@@ -141,7 +141,7 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/napkin/, "napkin"],
   [/roll of/, "roll"],
   [/party line/, "telephone"],
-  [/gossip|gazette/, "newspaper"],
+  [/gossip|gazette|city final/, "newspaper"],
   [/blotter/, "blotter"],
   [/steel toe|kick him/, "shoe"],
   [/range finder/, "target"],

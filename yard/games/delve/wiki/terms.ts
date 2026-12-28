@@ -466,6 +466,7 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 const ofKind = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.name] : []));
 const SPIKES = ofKind("spike");
 const TOOLS = ofKind("edge");
+const idsOf = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.id] : []));
 
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
@@ -573,6 +574,15 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.cairn, T.light, T.guard, T.ore, T.loose, T.noise, T.rise, T.cracks, T.undermined, T.blinded],
+  kinds: [
+    { forms: ["[Tt]ools?"], cards: idsOf("edge") },
+    // "Wall 5" is what a wall says of itself, and names no other.
+    { forms: ["(?:walls?)", "Walls"], says: "\\bWall \\d" },
+    { forms: ["(?<=\\b[Cc]ards that )hit", "(?<=\\b[Yy]our )hits"], says: "\\bHit \\d" },
+    { forms: ["[Dd]igs", "(?<=\\b(?:you|first) )dig", "dug"], says: "\\b[Dd]ig (?:\\d|all)" },
+  ],
   asks: ASKS,
   pages: RUN_PAGES,
   ruleTitles: RULE_TITLES,

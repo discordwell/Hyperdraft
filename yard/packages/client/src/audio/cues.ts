@@ -254,6 +254,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   answered: (e) => (e.card === null ? none : one("card.clip")),
   hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),
   floor: () => one("case.floor", { note: 0 }),
+  matched: (e) => (e.wilds === 0 ? none : one("case.floor", { note: 0 })),
   symbolsLost: () => one("case.lost"),
   held: (e) => (e.added > 0 ? one("case.held") : none),
   // On the frame the stamp is down (encounter/fx/fx.ts `stampOf`).

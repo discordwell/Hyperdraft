@@ -10,6 +10,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { crest } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
@@ -109,6 +110,7 @@ function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly 
           <span data-home={ART.relic(r.relic)} style={{ position: "relative", display: "block" }}>
             <Art artKey={ART.relic(r.relic)} w={pic} h={pic} fit="contain" />
           </span>
+          <WorksWith thing={r} style={{ top: 0, right: 0 }} />
         </span>
         <span className="col" data-told="" style={{ width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "17px 20px 25px" : wide ? "18px 30px 31px" : "17px 24px 29px", paddingTop: `calc(${phone || !wide ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 25 : wide ? 31 : 29}px + 24px * var(--text-more, 0))` }}>
           <Shell w={w} h={phone ? 108 : 118} seed={r.relic} />

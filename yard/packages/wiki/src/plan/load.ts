@@ -11,12 +11,15 @@ import type { WikiGame } from "../build.ts";
 import type { Hints } from "../hints.ts";
 import { finalsIn } from "../pictures.ts";
 import type { OwnPlan } from "./core.ts";
+import { keepOddsOnDisk } from "./kept-odds.ts";
 import type { PlanLook, SkinOf } from "./look.ts";
 import { lookOf } from "./look.ts";
 import { planPage } from "./page.ts";
 import type { Aim, RunPlan, Thing } from "./plan.ts";
 import { planFaults } from "./plan.ts";
 import { esc } from "./strip.ts";
+
+keepOddsOnDisk();
 
 /** The file a game says its plan in, or what its pack leaves out of one, from the repository's root. */
 export const planFileOf = (id: string): string => `yard/games/${id}/wiki/plan.ts`;

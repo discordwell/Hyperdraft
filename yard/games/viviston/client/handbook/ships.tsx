@@ -2,14 +2,15 @@
 // stands and how often.
 
 import type { Difficulty, Rank } from "../../rules/types.ts";
-import { among, rarities, showsOf } from "../../wiki/odds.ts";
+import { onWreck, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
 import { ACTS, entryAt, groupsWith, holdsBack, onHardOf, onlyWith, rankOf, sameSize } from "../../wiki/pages.ts";
 import { actsOf, besideLast, book, calledBy, elsewhere, endOf, exactOf, hardSheetOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
-import { CITY, SHIPS_SAY, STOPS_SAY, oneIn, percents, words } from "../../wiki/words.ts";
+import { CITY, SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
+import { peopleOf } from "../peoples.ts";
 import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { ARM_IDS, Exactly } from "./people.tsx";
@@ -107,8 +108,7 @@ function WholeShip({ id }: { readonly id: string }) {
   const last = sheet.last;
   const who = foes[id]?.frees, callers = calledBy(id);
   const waters = useWaters(acts);
-  const chances = among(book, parts, showsOf(book, rank));
-  const shown = rarities(book, [parts], showsOf(book, rank));
+  const chances = onWreck(book, id, rank);
   return (
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
@@ -119,7 +119,7 @@ function WholeShip({ id }: { readonly id: string }) {
       <Asked of={`e:${id}`} inFight />
       <section>
         <h2>{SHIPS_SAY.carries}</h2>
-        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), percents(shown))} />}</p>
+        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(parts.length, showsOf(book, rank) - 1, SHIPS_SAY.makes[peopleOf(id) ?? "melk"], percent(numbers.stolen))} />}</p>
         {!last && <div className="hb-leaves hb-carried">{parts.map((p) => <span key={p}><To to={`c:${p}`} className="hb-lift"><Leaf id={p} w={158} /></To><Chance p={chances.get(p) ?? 0} /></span>)}</div>}
       </section>
       <div className="hb-two">

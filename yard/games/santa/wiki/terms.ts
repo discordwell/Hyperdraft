@@ -83,4 +83,4 @@ const ASKS: GameTerms["asks"] = {
   "t:grit": ["grit", "strength"],
 };
 
-export const terms: GameTerms = { game: "santa", asks: ASKS, terms: WORDS };
+export const terms: GameTerms = { game: "santa", asks: ASKS, terms: WORDS, goes: ["subagent", "cached", "bleeding", "block", "exhaust", "exposed"] };

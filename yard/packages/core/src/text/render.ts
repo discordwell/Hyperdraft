@@ -485,6 +485,9 @@ function opText(tc: TextCtx, op: Op): string {
 /** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
 export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
 
+/** The reasons of all its parts, each once, or null with none. */
+export const allLess = (each: readonly (string | null)[]): string | null => [...new Set(each.filter((s) => s !== null))].join(" ") || null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives, run?: RunState): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
@@ -679,6 +682,12 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
       return "Whoever goes down stays down.";
     case "symbolTwice":
       return `Each ${mod.symbol} on your cards counts twice.`;
+    case "newestInHand":
+      return `You start every ${encounterWord(wordsOf(tc.game))} with your newest card in hand.`;
+    case "hurtHitHalf":
+      return "Enemies with half their health or less hit half as hard.";
+    case "misfitsMatch":
+      return "Two symbols that fit nothing make one that does.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";

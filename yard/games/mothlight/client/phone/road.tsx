@@ -13,6 +13,7 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { TAP_WHOLE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
@@ -160,7 +161,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
           {stock.relics.map((r, i) => (
             <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
               <button type="button" className="trader-pick" aria-pressed={picked === r.relic} data-picked={picked === r.relic ? "" : undefined} data-opens={relic(r.relic) ?? undefined} data-offer={`relic/${r.relic}`} aria-label={r.name} {...whyNot(r.sold ? null : shortOf(r.price, gold))} onClick={() => { if (relic(r.relic) === null) return; setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} style={{ left: -152, top: -132, width: 304, height: 156 + px(108) }}>
-                <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
+                <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /><WorksWith thing={r} style={{ top: 0, right: 0 }} /></span>
                 <span className="trader-said" style={{ left: 0, right: 0, top: 156 }}>
                   <b style={{ fontSize: asText(px(18)), columnGap: px(9) }}>{r.name}<span><Money n={r.price} size={17} /></span></b>
                   <span className="rule" data-words="rules" style={{ marginTop: px(3), fontSize: asText(px(14)), lineHeight: 1.26 }}><RulesText text={r.text} size={px(14)} tips /></span>

@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { url } from "../look/art.ts";
 import { useSoftly } from "../look/softly-page.ts";
 import type { StopKind } from "../rules/types.ts";
-import { PAINTED } from "./berths.ts";
+import { FLEET, PAINTED } from "./berths.ts";
 
 const [A, B] = ["var(--sign)", "var(--signShade)"];
 /** The sign's colours on paper; a ground on which it needs others sets them. */
@@ -20,7 +20,7 @@ const Drawn = ({ of }: { readonly of: StopKind }) => <g dangerouslySetInnerHTML=
 /** In a square of 48. The light comes from the left: what is turned from it is the darker plane. */
 const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
   gate: <Drawn of="gate" />,
-  fight: <><path d="M24 2L19 19L4 37L17 34L20 43L24 38Z" fill={A} /><path d="M24 2L29 19L44 37L31 34L28 43L24 38Z" fill={B} /></>,
+  fight: null,
   hard: <><path d="M17 41V33L20 29H28L31 33V41ZM20 17L24 14L28 17V23L24 26L20 23Z" fill={B} /><path d="M5 5H43V43H5ZM10 10V38H38V10Z" fill={A} fillRule="evenodd" /><path d="M14 8H17V40H14ZM22.5 8H25.5V40H22.5ZM31 8H34V40H31Z" fill={A} /></>,
   boss: <Drawn of="boss" />,
   port: <><path d="M22.2 1H25.8V9H40V20H36.4V12.6H11.6V20H8V9H22.2Z" fill={B} /><path d="M2 20H46V44H2Z" fill={A} /><path d="M7 24H8.8V40H7ZM13.4 24H15.2V40H13.4ZM19.8 24H21.6V40H19.8ZM26.2 24H28V40H26.2ZM32.6 24H34.4V40H32.6ZM39 24H40.8V40H39Z" fill={DISC} /></>,
@@ -32,11 +32,18 @@ const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
 export const isStop = (kind: string): kind is StopKind => Object.hasOwn(SIGNS, kind);
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 
+/** One ship from too far off to say whose or what it is, its bow to the left as they all come, about its middle, and clear of what lies under it. */
+const HULL_ = "M-33 1L-18-6.5L12-8.5L20-5V6L12 9L-18 7Z", BELLS = "M20-6.5L32-8.5V-1L20 0ZM20 1.5L32 1V8.5L20 7Z", ONE = `<path d="${HULL_}${BELLS}" fill="#fbf0dc" stroke="#fbf0dc" stroke-width="6.4" stroke-linejoin="round"/><path d="${BELLS}" fill="#b3adb8"/><path d="${HULL_}" fill="#96909d"/><path d="M-33 1L-18 7L12 9L20 6V1Z" fill="#736d7d"/><path d="${HULL_}${BELLS}M-18-6.5V7M-33 1H20" fill="none" stroke="#1d1722" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+/** Where so many of them lie: one after the other from the upper left on, as far as there is room, and each to be counted. */
+const LIE: readonly { readonly k: number; readonly at: readonly (readonly [x: number, y: number])[] }[] = [{ k: 1, at: [] }, { k: 1, at: [[0, 0]] }, { k: 1, at: [[-14, -12], [14, 12]] }, { k: 0.94, at: [[-24, -21], [0, 0], [24, 21]] }, { k: 0.8, at: [[-28, -25.5], [-9.5, -8.5], [9.5, 8.5], [28, 25.5]] }];
+/** So many ships, all of one shape, for the chart tells of a fight how many wait there and not which (the owner, 2026-12-28). In a box of `FLEET` about its middle, as text, for the lines of the way back too (`way.ts`). */
+export const fleet = (n: number): string => { const { k, at } = LIE[Math.min(n, LIE.length - 1)]!; return at.map(([x, y]) => `<g transform="translate(${x} ${y}) scale(${k})">${ONE}</g>`).join(""); };
 /** What the chart fetches before it is seen. */
 export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
-/** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people. A painted one goes out over both sides by `--over`. */
-export function Node({ kind, size, whose, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly className?: string | undefined }) {
+/** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people; `ships`: how many wait there. A painted one goes out over both sides by `--over`. */
+export function Node({ kind, size, whose, ships = 3, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly ships?: number; readonly className?: string | undefined }) {
   const paint = PAINTED[kind], [src] = useSoftly(paint === undefined ? [] : [url(`stop-${kind}`)]);
+  if (kind === "fight") return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", overflow: "visible", "--over": `${(((FLEET[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><g transform="translate(32 32)" dangerouslySetInnerHTML={{ __html: fleet(ships) }} /></svg>;
   if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", "--over": `${Math.max(0, ((paint[0] - 64) * size) / 128).toFixed(1)}px` } as CSSProperties}><image href={src} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>
