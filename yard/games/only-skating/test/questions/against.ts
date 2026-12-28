@@ -874,7 +874,7 @@ export const PROOFS: Proofs = {
         }
         const [second, third, last] = got;
         if (difficulty === "regular") expect(third).toBe(second);
-        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the Last Park` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the Last Park`);
+        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the last fight` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the last fight`);
       }
     },
   },
