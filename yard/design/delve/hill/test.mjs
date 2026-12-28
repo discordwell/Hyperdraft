@@ -100,7 +100,8 @@ function wander(how, each, chased = false) {
     for (const r of k.rooms) {
       const said = sign(k, r), to = said.by === "loose" ? route(k, r.cells) : null;
       if (to === null) continue;
-      if (!same(to.blocks, way(k, to.to, reach(k)))) other++;
+      const quietest = way(k, to.to, reach(k));
+      if (quietest === null || !same(to.blocks, quietest)) other++;
       const ev = dig(k, to.blocks, false).events, fight = ev.find((e) => e.e === "fight");
       if (fight === undefined || ev.some((e) => e.e === "wakes" || e.e === "flees")) continue;
       kept++;

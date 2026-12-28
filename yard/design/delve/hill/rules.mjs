@@ -10,7 +10,7 @@ import { hill } from "./ground.mjs";
 import { BANDS, FAR, FARTHER, H, HAS, HEAP, NEAR, ORE_IN, R, ROOM_0, ROWS, SHELF, TAKEN, W, round, sides } from "./grid.mjs";
 
 export * from "./grid.mjs";
-export { FINDS, OPENINGS } from "./ground.mjs";
+export { FINDS, KINDS, OPENINGS, kindOf } from "./ground.mjs";
 export { NUM, SHOWN, forgeAt, greatAt };
 
 /** `met`: what this player has found before, by name, and in which of their hills last. What was never found comes first. */
@@ -24,6 +24,9 @@ export function start({ seed = 1, hard = false, met = {} } = {}) {
     ahead: 0, carried: 0, moss: 0, lamp: false, kept: [], swings: 0, short: 0, end: null, /** The layer she fell in. */ fell: null,
   };
   s.rock.forEach((k, i) => { if (k === R.OPEN) light(s, [], i); });
+  // What makes the hill's kind is seen from the first look on, however dark the rock round it is: kegs, water, and the stones over the den.
+  const den = denOf(s);
+  s.rock.forEach((k, i) => { if (k === R.KEG || k === R.SPRING || (k === R.LOOSE && den.cells.some((j) => (j - i) % W === 0 && j > i && j - i <= ROWS * W))) s.seen[i] = 2; });
   return s;
 }
 
@@ -249,6 +252,8 @@ export const byWater = (s, i) => {
 
 /** `stunned`: the bang that made this noise has hit the bear, so it is no call to it. */
 function noise(s, ev, q, i, n, quiet, stunned = false) {
+  // Her own bear walks with her: nobody is left who hears, not a keg either that another one or a cart has lit.
+  if (s.bear.hers) quiet = "hers";
   ev.push({ e: "noise", at: i, n, quiet });
   if (quiet) return;
   // Who sleeps in the rock hears what is near.
@@ -355,7 +360,7 @@ function goes(s, ev, q, to) {
 const beside = (s) => !s.end && about(s) && (s.bear.at === s.at || sides(s.bear.at).includes(s.at));
 /** Whether something that hits this cell hits the bear: it fills a room it is in. */
 const onBear = (s, i) => !s.bear.hers && (i === s.bear.at || s.rooms.some((r) => r.open && r.cells.includes(i) && r.cells.includes(s.bear.at)));
-/** The hill has hit it: it is half as strong, and sits for a while. */
+/** The hill has hit it: a third weaker, and it sits for a while. */
 function struck(s, ev, by) {
   s.bear.hurt++;
   s.bear.daze = NUM.daze;
