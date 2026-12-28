@@ -298,7 +298,7 @@ export type PatternSwap = {
     | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
-  /** What the change comes to, for the step that makes it: "the Ragman swings his hook instead of calling more". */
+  /** What the change comes to, for the step or the piece that makes it: "the Ragman swings his hook instead of calling more", "Ashworth never Blocks". */
   readonly says?: string;
 };
 

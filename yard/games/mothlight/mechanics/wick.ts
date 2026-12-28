@@ -6,7 +6,7 @@ import type {
 } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, kindSaid, mechState, openPlayerTurn,
-  loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
+  loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, staticsOf, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
@@ -77,7 +77,7 @@ export type WickView = {
   /** The most health this fight's beacon gives for each light it takes, or 0 where the lights stay yours. */
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
-  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; /** The energy the win is read by: what is left once the card that wins is done. Unknown of one that is over. */ readonly on?: number } | null;
+  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; /** The energy the win is read by: what is left once the card that wins is done. Unknown of one that is over. */ readonly on?: number; /** The next fight begins in a dark that costs something. */ readonly costs?: true } | null;
   /** The same of a win on no energy, on exactly 1, and on more. */
   readonly wins: { readonly none: Won; readonly one: Won; readonly more: Won } | null;
   /** Whom the foes' blows land on if the turn ends now, one after another: a foe, or "you". Null where nothing turns them. */
@@ -97,6 +97,8 @@ export type WickView = {
   readonly owes: boolean;
   /** The Flame of a foe that falls is yours. */
   readonly snuffs: boolean;
+  /** Marks on foes never fade. */
+  readonly stays: boolean;
   /** The card that lies on top of your draw pile once this turn has ended, by an Old Cork. */
   readonly cork: string | null;
   /** Whom the Block you lose as your next turn starts hits, by a Harbour Wall, for how much, and what of it that one's own Block stops. */
@@ -538,8 +540,9 @@ const beaconGives = (es: EncSim): number => (atBeacon(es) && es.run.act < es.gam
  */
 export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): Won {
   const kept = lightsKept(es, s, energy), each = beaconGives(es);
-  if (kept.last === "out") return { ...kept, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp), on: energy };
-  return each === 0 || kept.lit === 0 ? { ...kept, gave: 0, heals: 0, on: energy } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0, on: energy };
+  const costs = kept.lit === 0 && !endsRun(es) && darkCosts(es.game, es.run) ? { costs: true as const } : {};
+  if (kept.last === "out") return { ...kept, ...costs, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp), on: energy };
+  return each === 0 || kept.lit === 0 ? { ...kept, ...costs, gave: 0, heals: 0, on: energy } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0, on: energy };
 }
 
 function lightsKept(es: EncSim, s: Fight, energy: number): Omit<Won, "gave" | "heals" | "on"> {
@@ -756,7 +759,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, one: holds(es, "star"), everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     ...(holds(es, "neverLit") || endsRun(es) ? { won: null, wins: null } : { won: lightsAfter(es, s, es.enc.player.energy), wins: { none: lightsAfter(es, s, 0), one: lightsAfter(es, s, 1), more: lightsAfter(es, s, 2) } }), called: called(es), takes: takesOf(es), top: es.enc.piles.window.map((uid) => kindSaid(es.game, es.run.deck[uid]!.card, es.run.deck[uid]!.tier)), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
-    dark: takesCard(es, s, cardsATurn(es.game, es.run)), snuffs: snuffs(es), ...endsWith(es),
+    dark: takesCard(es, s, cardsATurn(es.game, es.run)), snuffs: snuffs(es), stays: staticsOf(es, "statusesStay").length > 0, ...endsWith(es),
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;

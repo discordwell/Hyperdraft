@@ -78,6 +78,11 @@ export type Fish = {
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Sword Tip hit for 5 and said 1/1, 2026-12-23). */
   readonly adds: number;
+  /**
+   * How often it strikes as its strike comes, which the plan may change. Regression (a player on a phone, 2026-12-28): Rent Book has her biggest
+   * strike once more, and "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
+   */
+  readonly times: number;
   /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
   readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
@@ -219,6 +224,8 @@ export type Board = {
   readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
+  /** Those who come with the ink in her arms and have no place yet (whose.tsx): what they are, as they join. */
+  readonly waits: readonly string[];
   readonly swift: readonly Swift[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
   readonly draws: number;
@@ -413,6 +420,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       rise: f.rise,
       takes: a?.takes ?? 0,
       strike: capped ? { n: most, at: "h" } : (a?.strike ?? null),
+      times: out?.strikers[f.id]?.times ?? f.strikes,
       blows: (a?.lands ?? []).map((x, i, all) => {
         if (i === 0) return capped ? most : (a?.strike?.n ?? x.n);
         // Of a blow that a kin or the hunter's last health stops short it is said what it throws, as of the first one.
@@ -502,7 +510,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const rule = h === undefined ? null : ruleOf({ foe: h });
   // One that sleeps through this turn is the harder for it.
   const slept = rule?.word === "sleeps" && own !== null && sleepsOn(own) ? rule.harder : 0;
-  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own, greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0) + slept) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
+  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : begun ? hpNow(h) : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own, greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0) + slept) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [], answers: [], lit: x.lit }));
@@ -567,6 +575,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,
+    waits: key?.waits ?? [],
     swift: swiftOf(key?.told ?? []),
     draws: key?.unknown.draws ?? 0,
     // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.

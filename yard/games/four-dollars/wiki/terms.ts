@@ -240,7 +240,7 @@ export const terms: GameTerms = {
       page: [
         `Every hit of an attack on them is ${MORE} bigger, rounded down, and more points of Exposed don't make it bigger still. They make it last longer.`,
         "Yours drops by 1 at the end of your turn. An enemy's drops by 1 after the enemies and the Scene have acted.",
-        "When you put Exposed on an enemy that had none, it skips its first drop. So 1 Exposed lasts through your next turn.",
+        "In the turn you put Exposed on an enemy it doesn't drop, whether a card, a relic or a step of the case did it. So 1 Exposed lasts through your next turn.",
         "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so Exposed doesn't change it.",
         "The number an enemy shows over its head already counts your Exposed.",
       ],
@@ -837,7 +837,7 @@ export const terms: GameTerms = {
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
     row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", `An exhibit is in it too, such as ${FINDS}. ${exhibitSaid({})}`, "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
-    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
+    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or you start that case with 1 symbol filled.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
     row({
       id: "favor",
       name: "Owes you one",

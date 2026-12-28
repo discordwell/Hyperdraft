@@ -385,7 +385,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(9), heavy(12), stir(3)]], grows: 2, easier: { health: 85, strike: 2 } },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
-    own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
+    own: { word: "buried", says: "Your strikers cannot find it, but each guard that its strike reaches hits it back." },
     turns: [[grow(1)], [light(17), light(12), light(7)], [heavy(23), light(16), light(10)], [light(20), light(15), light(11)], [heavy(24), light(18), light(12)]],
     frenzy: [[light(20), light(17), heavy(23)]], grows: 2, easier: { health: 85, strike: 6 } },
   // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.

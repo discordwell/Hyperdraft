@@ -19,7 +19,7 @@ import type { Ahead, FallEv, FallState, NextStrike, Order, Playing, Told, ToldOf
 import { FALL, FALL_EV } from "../types.ts";
 import { strikesOn } from "./block.ts";
 import { cardOf, faceAt, foeOf, wholeCost } from "./data.ts";
-import { allMine } from "./floor.ts";
+import { allMine, theHunter } from "./floor.ts";
 import { frenziesFrom } from "./foes.ts";
 import { floorNow } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
@@ -81,9 +81,25 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
 export const showsNow = (es: EncSim, s: FallState, blind: readonly number[], orders: readonly Order[] = []): readonly NextStrike[] =>
   strikesOn(es, s, orders).map((x) => ({ ref: x.ref, foe: Number(x.foe), flags: x.flags, ...(x.hidden === true || blind.includes(Number(x.foe)) ? { amount: 0, hidden: true as const } : { amount: x.amount }) }));
 
-const NOTHING_STARTS = { stings: [], ring: null, starts: null, back: [], next: [], drops: 0, mana: { more: 0, food: 0 } } as const;
+/** Her next turn starts. A foe whose move was masked shows any, so it can; the Sting comes before all of them. */
+function begin(es: EncSim): void {
+  for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
+  startPlayerTurn(es);
+}
+const hunterHp = (es: EncSim): number => es.enc.enemies.find((e) => e.uid === theHunter(es))?.hp ?? 0;
+/** What the hunter loses as her next turn starts with the cards nobody has seen dealt that `way`. */
+function startLoses(game: Game, after: GameState, way: number): number {
+  const state = cloneState(after);
+  redrawOtherwise(state, way, kindIn(game));
+  const es = encSim({ game, state, log: createLog(false) });
+  const had = hunterHp(es);
+  begin(es);
+  return Math.max(0, had - hunterHp(es));
+}
+
+const NOTHING_STARTS = { stings: [], ring: null, starts: null, back: [], dawn: 0, next: [], drops: 0, mana: { more: 0, food: 0 } } as const;
 /** What her next turn starts with, that start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up; and what the hunt then shows. */
-function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "starts" | "back" | "next" | "drops" | "mana"> {
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "starts" | "back" | "dawn" | "next" | "drops" | "mana"> {
   const then = cloneState(after);
   const told: Told[] = [];
   let seen: number | null = null;
@@ -91,9 +107,8 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], b
   const s = fallOf(es);
   if (s === null || es.enc.outcome !== null) return NOTHING_STARTS;
   const waits = (s.flags[WAITS] ?? 0) + (s.flags[MORE_MANA] ?? 0);
-  // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
-  for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
-  startPlayerTurn(es);
+  const healthy = hunterHp(es);
+  begin(es);
   const fish = (t: Told): number | null => (t.who !== undefined && "f" in t.who ? t.who.f : null);
   const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
   const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
@@ -104,6 +119,7 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], b
   return {
     starts: then,
     back: ids,
+    dawn: seen === null || hunterHp(es) >= healthy ? Math.max(0, healthy - hunterHp(es)) : Math.min(...dealt(after, kindIn(game)).map((way) => startLoses(game, after, way))),
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
     ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
     next: es.enc.outcome === null ? showsNow(es, s, blind.map(Number)) : [],
@@ -146,6 +162,11 @@ export function hardAhead(game: Game, state: GameState): readonly number[] {
 const UNHURT = 1_000_000;
 /** How many other cards are tried on top at most: with the first, an answer in a few thousandths of a second on a full floor. */
 const OTHERS = 6;
+/** The ways of `redrawOtherwise` that are tried: all, or as many of them as unlike as can be. */
+function dealt(state: GameState, kind: UnseenKind): readonly number[] {
+  const ways = waysUnseen(state, kind), n = Math.min(ways, OTHERS);
+  return Array.from({ length: n }, (_, i) => Math.floor((i * ways) / n));
+}
 /** What of a card nobody has seen a rule reads as it comes: its kind, and how dear it is. */
 const kindIn = (game: Game): UnseenKind => (c) => {
   const card = cardOf(game, c.card);
@@ -200,8 +221,7 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
   let others: readonly Playing<GameState>[] | null = null;
   const played = (): readonly Playing<GameState>[] => {
     const kind = kindIn(game);
-    const ways = unknown.draws === 0 ? 0 : waysUnseen(state, kind);
-    return Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
+    return (unknown.draws === 0 ? [] : dealt(state, kind)).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
   };
   return { ...first, unknown, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [], whole };
 }

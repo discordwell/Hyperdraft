@@ -194,6 +194,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .on-one:has(b[data-more]) { gap: 8px; }
 .on-one-gives { display: grid; gap: 3px; }
 .on-one-gives > span { display: flex; align-items: center; gap: 7px; }
+.on-one-gives > span > i { min-width: 1.7em; font-style: normal; text-align: right; }
 .on-one[data-lit] { box-shadow: inset 0 0 0 1.5px rgba(${LAMP}, 0.66), 0 0 18px rgba(255, 176, 70, 0.3); }
 .on-one[data-lit] b, .on-one [data-now] { color: rgb(${LAMP}); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }

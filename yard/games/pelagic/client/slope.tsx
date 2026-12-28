@@ -45,7 +45,7 @@ const PLACES: readonly string[] = ["shop", "rest", "whale", "treasure"];
 const ROAD_AT = 620;
 const ROAD_MS = 900;
 /** The room of the key under a phone's map. */
-const KEY_H = 56;
+const KEY_H = 74;
 /** What UNDO takes of that row on a phone (undo.tsx `roadUndo`): the last of the key's words lay under it (by hand, 2026-12-27). */
 const PHONE_UNDO = 104 + PHONE.edge + 6;
 /** How far round her the dark is thinner there. */
@@ -280,9 +280,11 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         <div data-wipe="" style={{ position: "absolute", inset: 0 }}>
           <div style={{ position: "absolute", inset: 0 }}>
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} by={by} dark={ended !== undefined} />
+            {/* On a phone the key is a long way down: three players chose their first ways by finger with no word for what they chose (2026-12-28). */}
+            {scrolls && ended === undefined && map.stops.flatMap((s) => { const p = chart.at(s.id); return !next.includes(s.id) || s.kind === "last" ? [] : [<span key={s.id} data-stop-says={s.id} aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + chart.picture.h * 0.4, translate: "-50% 0", pointerEvents: "none", whiteSpace: "nowrap", fontSize: "var(--fs-md)", lineHeight: 1.1, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 0 6px var(--ink)" }}>{map.kinds[s.kind] ?? s.kind}</span>]; })}
           </div>
         </div>
-        {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} small={scrolls || w < 1200} style={scrolls ? /* Beside her health on the rope. */ { left: 56, right: PHONE_UNDO, top: h, height: KEY_H - 8, columnGap: 7, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}
+        {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 4 : 2} small={scrolls || w < 1200} style={scrolls ? /* Beside her health on the rope. */ { left: 56, right: PHONE_UNDO, top: h, height: KEY_H - 8, columnGap: 7, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}
