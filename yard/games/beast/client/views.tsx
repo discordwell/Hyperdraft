@@ -961,7 +961,9 @@ function Reward(props: Dressed) {
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
               {cellH > 0 && (
-                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                // What he healed stands under the sum, and the two are higher than the cells: they go up from the cells' foot. Regression (a player,
+                // 2026-12-28): the row grew by it, the page came down by it, and SKIP lay on the bonus he had taken.
+                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, height: cellH, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
                   <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o!, parts.cards.length)} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
