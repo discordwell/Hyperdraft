@@ -18,12 +18,18 @@ from src.table.games._ladder import deal_from
 from src.table.sides import across
 
 
+# Each to whoever plays it, and to whoever plays against it.
 NAMES = {
-    "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn."),
-    "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn."),
-    "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light."),
-    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, however much health they have. Destroy their mobs meanwhile."),
-    "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials."),
+    "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn.",
+                "They put up walls and torches, and strong golems behind them. Their buildings bring them cards, iron and health every turn."),
+    "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn.",
+              "They dig down to the diamonds and fight themselves: with a Diamond Sword they strike for 6 every turn."),
+    "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light.",
+               "They send monsters down all three lanes every turn. At night some also appear inside your base, where it has no light."),
+    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, however much health they have. Destroy their mobs meanwhile.",
+                   "They put oil on you: at 8 oil you have lost, however much health you have. Meanwhile they destroy your mobs."),
+    "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials.",
+                "They put out your torches. Many of their monsters are better in the dark, and some steal your cards and materials."),
 }
 
 
@@ -57,7 +63,7 @@ class Minecraft(TableGame):
     passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
+        return [Deck(key, *NAMES[key]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "compleated"  # 26 of 40 won on Regular, against the Miner 18 (2026-12-24)

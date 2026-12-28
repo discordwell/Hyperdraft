@@ -11,7 +11,7 @@ import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
 import { arrived, isLaid, leap } from './leaves';
-import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, say, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -112,6 +112,11 @@ function useAims() {
     /** It stands on ground that can be gone to, but is meant itself. What is theirs is struck or says why not, and the mob stays where it
      * is; clicked, another of yours is taken up instead. (Dragged onto one of yours, a mob goes where that one stands.) */
     meant: (what: string, side: Who | undefined) => strikes && what !== id && !open(`thing:${what}`) && (side === 'you' ? by !== 'drag' : !met(what)),
+    /** One of yours stands inside their base, and whoever is held can strike there: a press goes past it to the square one sees behind it. An Enderman's head
+     * lay over the red square of the forest, and two strikes in a row were lost on it (27 December 2026). By its numbers it is still taken up. */
+    lets: (what: string, card: McCard) => strikes && what !== id && card.side === 'you' && !!card.inside && !open(`thing:${what}`) && LANES.some((n) => open(`place:base${n}`)),
+    /** A card out of the hand that can go to no square of a base goes to none: its one lane is not meant there. */
+    bars: (base: string) => !!hold && !strikes && MOBS.has(board.cards[id]?.kind) && !SQUARES.some((q) => open(`place:${base}${q}`)),
     /** Nothing down this column of theirs can be struck. */
     shut: (n: number) => strikes && !open(`place:base${n}`),
     /** The torch of this lane cannot be struck out. */
@@ -159,7 +164,7 @@ const Away = createContext(false);
 
 function Piece({ id, card, at, places, line = null, room = Infinity, high: above = false }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number; high?: boolean }) {
   const { table, preview } = usePlay<McBoard>();
-  const { met, meant } = useAims(), reach = useReach();
+  const { met, meant, lets } = useAims(), reach = useReach();
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
   const mob = MOBS.has(card.kind);
@@ -169,10 +174,10 @@ function Piece({ id, card, at, places, line = null, room = Infinity, high: above
   const style = useBox(box);
   const foot = box.top + box.height;
   const { whole, least, line: lift } = plateFor(places);
-  const under = line !== null ? line + 4 - foot - (above ? lift : 0) : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
+  const under = line !== null ? line + 4 - foot - (above ? lift : 0) : !places.phone ? Math.min(0, places.foot - (places.tight ? 16 : 22) - foot) : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
   const away = useContext(Away);
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-reach={!ghost && reach.includes(real) ? '' : undefined} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
+    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-lets={!ghost && lets(real, card) ? '' : undefined} data-reach={!ghost && reach.includes(real) ? '' : undefined} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
       {away && <Picture of={card.name === 'Bed' && card.side === 'foe' ? 'Bed foe' : card.name} className="mc-flat" flip={mob && card.side === 'foe'} />}
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
@@ -215,8 +220,6 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
 
 // ── the ground ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const say = (mats: object) => Object.entries(mats).filter(([, k]) => k).map(([m, k]) => `${k} ${m}`).join(', ') || 'nothing';
-
 /** What the card (or the thing to craft) that one looks at still lacks, and this lane of yours gives: now, or if none does now, the next time you dig
  *  there. Four of five cards wanted redstone for five turns, and where it comes from stood small over the cave and nowhere else (2026-12-24). */
 function useSought(who: Who, { lanes, you }: McBoard, n: number): Stuff[] {
@@ -234,7 +237,7 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
   const box = places.round(at, 16 * places.size.node, (n ? 11 + depth * 2 : 12) * places.size.node);
   const [x, y] = useContext(Origin), sought = useSought(who, board, n);
   const says = mined ? `Mined this turn. The next time: ${say(gives)}.`
-    : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
+    : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   return (
     <>
       {who === 'you' ? <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says} />
@@ -270,13 +273,13 @@ function letsIn(who: Who, lit: boolean, { clock }: McBoard): string {
 
 function Square({ who, q, board, places }: Standing & { who: Who; q: number }) {
   const { piece, lit } = board[who].base[q];
-  const { met, shut } = useAims();
+  const { met, shut, bars } = useAims();
   const name = `${who === 'you' ? 'sq' : 'foe'}${q}`;
   const card = piece ? board.cards[piece] : undefined;
   return (
     <Spot
       name={name} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} base, ${ROWS[Math.floor(q / 3)]} square behind the ${board.lanes[q % 3].name}`}
-      data-met={met(name) ? '' : undefined} meant={who === 'foe' && shut(q % 3)} data-say={piece ? undefined : letsIn(who, lit, board)}
+      data-met={met(name) ? '' : undefined} meant={bars(who === 'you' ? 'sq' : 'foe') || (who === 'foe' && shut(q % 3))} data-say={piece ? undefined : letsIn(who, lit, board)}
     >
       {piece && known(card) && <Piece id={piece} card={card} at={places.square(who, q)} places={places} />}
     </Spot>

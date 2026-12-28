@@ -78,7 +78,7 @@ function paintedBox(w: number, h: number, px: number): Box {
 }
 
 /** Board and all: a phone on its side. Numbers are smaller there (minecraft.css, at 500 px of the whole window). */
-const LOW = 460;
+export const LOW = 460;
 /** From the right edge, on a wide screen: the other player's heart, and beside it on the sky what they hold (.mc-foe in minecraft.css, small and lower). */
 const HELD = (w: number, h: number) => 124 + (h <= LOW ? 256 : w <= 1360 || h <= 760 ? 372 : 438);
 /** A window this narrow is seen from behind your own base. */

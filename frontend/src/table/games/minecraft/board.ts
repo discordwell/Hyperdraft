@@ -6,6 +6,9 @@ export type Stuff = (typeof STUFFS)[number];
 export type Mats = Partial<Record<Stuff, number>>;
 export type Kind = 'folk' | 'monster' | 'block' | 'building' | 'gear' | 'event' | 'player';
 
+/** "2 stone, 1 iron". */
+export const say = (mats: object) => Object.entries(mats).filter(([, k]) => k).map(([m, k]) => `${k} ${m}`).join(', ') || 'nothing';
+
 export interface McCard {
   name: string;
   kind: Kind;
