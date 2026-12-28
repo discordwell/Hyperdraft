@@ -569,6 +569,12 @@ person.colonel_bixby.webp -filter -diff -merge
 person.company_doctor.webp -filter -diff -merge
 person.dead_watchman.webp -filter -diff -merge
 person.doc_asleep.webp -filter -diff -merge
+person.dot.webp -filter -diff -merge
+person.dot_cage.webp -filter -diff -merge
+person.dot_clerk.webp -filter -diff -merge
+person.dot_ledgers.webp -filter -diff -merge
+person.dot_loft.webp -filter -diff -merge
+person.dot_vault.webp -filter -diff -merge
 person.eddie_kane.webp -filter -diff -merge
 person.frankie.webp -filter -diff -merge
 person.ida_asleep.webp -filter -diff -merge

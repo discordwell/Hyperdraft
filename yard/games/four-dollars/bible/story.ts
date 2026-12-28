@@ -31,6 +31,8 @@
 //   beating him does not free her, and that is what the court is for.
 // - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
 //   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
+// - Dot wears a boy's grey tweed coat too big for her over a cream shirt, in the rooms as in the pictures, and carries her
+//   picks in a flat tin.
 // - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
 // - Sloane's office is one room: the map of Harrow, the calendar, the cot under the window, the green lamp and a
 //   candlestick telephone on the desk.
