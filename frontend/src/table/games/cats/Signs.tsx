@@ -132,6 +132,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), open = couch && !bet ? mayBecome(betOf(board, hold, null), who) : null, blind = !!board.trick?.covered && hold !== null;
+  const led = couch && over && over !== place ? betOf(board, hold, over) : null, helps = led && isLead(led) ? leadBrings(led, who, 'better') : null; // led for another place, it may make the couch better too
   const said = useSaid(`${who}_${place}`), { own, aside, here } = useClear(!!hold && by === 'drag', under, place, ends, tall, up, k);
   const { counts: { bowl: eats } = { bowl: undefined }, holds: thenHolds } = (preview?.board as CatsBoard | undefined)?.[who] ?? {}, odd = place === 'sunbeam' ? house.sun_each - rules.sunbeam : 0;
   // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
@@ -139,7 +140,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
   const counted = (lead: Bet & { answered: Answered }) => {
     return (couch ? ['better', 'points'] as const : [undefined]).map((only) => {
       const all = leadBrings(lead, who, only);
-      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, only)}>{between(all.by)}</Ticket>;
+      return all && !(over === place && all.kind === 'points') && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, board.cards, only)}>{between(all.by)}</Ticket>;
     });
   };
   const mouths = place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} thenHolds={thenHolds} says={said} />, carried = here && (!!up || aside !== null); // then the cat hangs over them
@@ -148,7 +149,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
     return by[1] ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{usually(by)}</Ticket> : null;
   };
   return (
-    <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
+    <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place && !helps ? '' : undefined} data-over={up && here ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
@@ -160,7 +161,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under, up
         </span>
       )}
       <span className="cats-tickets">
-        {bet && isLead(bet) ? counted(bet) : bet ? tells(takes(bet, who)) : open ? <Ticket by={open.by} who={who} kind="better" size={size * 0.62} when={open.asks && ASKS[open.asks]} say={ticketSays({ ...open, who, kind: 'better' })}>{between(open.by)}</Ticket> : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+        {helps ? <Ticket by={helps.by} who={who} kind="better" tile say={answeredSays(led as Bet & { answered: Answered }, board.cards, 'better')}>{between(helps.by)}</Ticket> : bet && isLead(bet) ? counted(bet) : bet ? tells(takes(bet, who)) : open ? <Ticket by={open.by} who={who} kind="better" size={size * 0.62} when={open.asks && ASKS[open.asks]} say={ticketSays({ ...open, who, kind: 'better' })}>{between(open.by)}</Ticket> : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
           const sure = what === 'better' ? better : points;
           return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} place={place} />;
         })}
@@ -198,7 +199,7 @@ export function Score({ who, house, told, grown, late, size, over, style }: { wh
       <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''}>
         <Deeds n={more} />
       </span>
-      {lead ? brings && <Ticket by={brings.by} who={who} say={answeredSays(lead, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : <Sure by={change} who={who} />}
+      {lead ? brings && <Ticket by={brings.by} who={who} say={answeredSays(lead, board.cards, 'points')}>{between(brings.by)}</Ticket> : there ? null : bet ? <Torn bet={bet} who={who} size={Math.max(24, size * 0.36)} /> : <Sure by={change} who={who} />}
     </span>
   );
 }
@@ -232,6 +233,7 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
             {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
             {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
+            {blanket && held && beats === false && <span className="cats-beaten"><Mark of="rosette" size={r * 0.5} /></span>} {/* the count's own sign on each it counts: the ringed ones were taken for them (a player, 2026-12-28) */}
           </span>
         ))}
       </span>

@@ -254,7 +254,7 @@ it.each(['mouse', 'touch'])('two cards that are asked for are marked and counted
 it.each(['mouse', 'touch'])('Energy goes from the tray on to a Pokémon, pulled or pressed, and the button makes it (%s)', async (by) => {
   const energy = { name: 'Lightning Energy', kind: 'Energy' };
   const { mine } = await sit('fight', {
-    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach up to 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
     moves: [pick(me, 'Attach it'), { ...END, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
   });
   expect(big().textContent).toBe('Attach none');
@@ -266,6 +266,22 @@ it.each(['mouse', 'touch'])('Energy goes from the tray on to a Pokémon, pulled 
   await only();
   fireEvent.click(big());
   await waitFor(() => expect(sent[0]).toBe(`pick|${me}`));
+});
+
+// On a phone an Energy taken up and pressed on to the lower half of a small Pokémon came straight back, and nothing said so: the minus comes up under the
+// finger, whose click arrives after it has gone. The frame keeps such a click off, but had forgotten what was touched once something had been held (2026-12-28).
+it('what a finger has laid on a Pokémon is not taken back by the click that comes after it', async () => {
+  const energy = { name: 'Lightning Energy', kind: 'Energy' };
+  const { mine } = await sit('fight', {
+    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach up to 2 Lightning Energy', where: 'play', options: [me, benched], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+    moves: [pick(me, 'Attach it'), pick(benched, 'Attach it'), { ...END, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
+  });
+  press(thing('e1', '.pk-spread'), 'touch');
+  await waitFor(() => expect(thing('e1', '.pk-spread').hasAttribute('data-held')).toBe(true));
+  press(mine, 'touch');
+  await waitFor(() => expect(big().textContent).toBe('Attach 1'));
+  fireEvent.click(document.querySelector('.pk-less')!, { detail: 1 });
+  expect(big().textContent).toBe('Attach 1');
 });
 
 // --- What nobody knows yet, and what has to be seen --------------------------------------------------------------------------------------

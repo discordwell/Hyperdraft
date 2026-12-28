@@ -82,6 +82,9 @@ _("Mobius the Frost Monarch", "summon @ > Kuriboh; pick their Mirror Force; pick
   hand="@", mine="Kuriboh", their_backs="Mirror Force, Waboku, Trade-In")
 _("Mystic Tomato", "attack @ > their Blue-Eyes White Dragon; = asks Sangan, -; pick Sangan; = atk: Sangan", mine="@", theirs="Blue-Eyes White Dragon", deck="Caius the Shadow Monarch, Marshmallon, Sangan")
 _("Raiza the Storm Monarch", "summon @ > Kuriboh; pick their Luster Dragon; = deck: their Luster Dragon; end; = hand: their Luster Dragon", hand="@", mine="Kuriboh", theirs="Luster Dragon, Sangan")
+# 28: Ring of Destruction, fired at the Raiza that had aimed at it, lay on top of the deck and was drawn again.
+_("Raiza the Storm Monarch", "summon their @ > their Kuriboh; pass; answer Ring of Destruction > their @; = grave: Ring of Destruction, their Kuriboh, their @",
+  their_hand="@", theirs="Kuriboh", backs="Ring of Destruction", first=1)
 _("Sangan", "play Dark Hole; = asks Kuriboh, Spirit Reaper; pick Kuriboh; = hand: Kuriboh", mine="@", hand="Dark Hole", deck="Kuriboh, Luster Dragon, Spirit Reaper")
 _("Sinister Serpent", "end; pick yes; = hand: @", grave="@", first=1)
 _("Solar Flare Dragon", "end; = they lose 2; = cannot attack their Luster Dragon", mine="@, @", theirs="Luster Dragon")

@@ -365,7 +365,7 @@ class Depths(TableGame):
     passing = {"Sea.events": None, "DepthsGame.last": []}
 
     def decks(self) -> list[Deck]:
-        return [Deck(f.id, f.name, f.line, art=f.art) for f in FLEETS.values()]
+        return [Deck(f.id, f.name, f.line, art=f.art, across=f.across) for f in FLEETS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "wolfpack", "silent"

@@ -277,7 +277,9 @@ def strikes(a: Attack, blows: tuple[int, ...], own: int, count: int, more: Itera
     struck = [d for d in a.does if d.op == "hurt" and d.who == "target"] if a.hit == 0 else []
     if struck:
         at = _read(_AIM[a.aim], mine)
-        return f"{it}, {a.name}, {does} to {at}.{asks}" if blows[0] else f"{it} {does}: {a.name} does {struck[0].n} to {at}, and there is none.{asks}"
+        vain = [why for why, _ in more]  # only the blow at the one in front grows by these: with two Ringmistresses behind it the paw stayed at 3 (a new player, 2026-12-28)
+        said = f" {', '.join(vain[:-1])}{' and ' if vain[1:] else ''}{vain[-1]} add{'s' * (len(vain) == 1)} nothing to that." if vain else ""
+        return f"{it}, {a.name}, {does} to {at}.{said}{asks}" if blows[0] else f"{it} {does}: {a.name} does {struck[0].n} to {at}, and there is none.{asks}"
     if isinstance(a.hit, Per) and a.hit != MIRROR:
         if not own:
             return f"{it} {does}: {a.name} does {_read(_n(a.hit), mine)}.{asks}"

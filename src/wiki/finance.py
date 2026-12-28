@@ -213,7 +213,7 @@ MANUAL = (
 
 GLOSSARY = (
     ("Capital", "What you live on. At {ZERO} you are out.", "test_what_a_turn_brings"),
-    ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_what_a_turn_brings"),
+    ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}. What you do not spend is gone.", "test_what_a_turn_brings"),
     ("Debt", "Each one is {ONE} more Attack, and costs the Rate at the end of its side's turn.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
     ("Credit", "How much Debt a Trader can carry.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),
     ("Rate", "What each Debt costs at the end of its side's turn. The next {AHEAD} days are known.", "test_what_is_borrowed_costs_the_rate_each_evening_until_it_is_paid_back"),

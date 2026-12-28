@@ -20,13 +20,17 @@ export function hangsOnBlocks({ lanes, could }: Combat, life: number): boolean {
   return stopped > 0 && all - stopped < life;
 }
 
+/** The word that takes an attacker past all that could block it, where it has one with a sign. */
+export const pastBy = (card: Card | undefined): string | undefined => ['flying', 'shadow', 'menace'].find((w) => card?.keywords?.includes(w));
+
 /** What of one attacker gets through, and to whom. */
 export function throughSays(board: MagicBoard, lane: Lane, by: Who, open = lane.open): string {
   const much = lane.most ? `${lane.through} to ${lane.most}` : `${lane.through}`, at = lane.at !== board.you.id && lane.at !== board.foe.id ? board.cards[lane.at]?.name : undefined;
   const to = at ?? (by === 'you' ? 'them' : 'you');
   if (lane.through === null) return `It attacks ${to}.`;
   if (!(lane.most ?? lane.through)) return `It attacks, and does no damage to ${to}.`;
-  return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.`;
+  const word = lane.past && pastBy(board.cards[lane.attacker]);
+  return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.${lane.past ? ` None of yours can block it${word ? `: ${word}` : ''}.` : ''}`;
 }
 
 /** A card in exile, as it will lie there: for how long. The critic, 2026-12-24: "It is gone for as long as the Priest is here." */

@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -189,6 +199,19 @@ describe('more than one thing to choose', () => {
     expect(made()).toEqual([]);
     press(button('Done'));
     await waitFor(() => expect(made()).toEqual(['imp']));
+  });
+
+  // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
+    two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
+    await sit();
+    drag(el('bolt'), el('imp'), by);
+    await later(20);
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
+    expect([note(), made()]).toEqual([undefined, []]);
+    wanders();
+    await waitFor(() => expect(made()).toEqual(['join']));
   });
 
   // 22: Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for.
@@ -355,6 +378,22 @@ describe('a finger', () => {
     expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
     letGo('touch', [60, 299]);
     await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
+  // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
+  it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
+    server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
+    await sit('imp');
+    lies(el('imp'), 0, 100, 300, 230);
+    lies(place('fire'), 0, 0, 400, 260);
+    document.elementFromPoint = () => el('imp');
+    for (const [to, done] of [[160, []], [110, ['fight']]] as const) {
+      point('pointerdown', el('imp'), 150, 220, 'mouse');
+      for (const y of [200, 180, to]) point('pointermove', window, 150, y, 'mouse');
+      letGo('mouse', [150, to]);
+      await later(30);
+      expect(made()).toEqual(done);
+    }
   });
 
   // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
