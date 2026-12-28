@@ -162,6 +162,8 @@ MANUAL = (
          "the trader in my hand is grey and i cant buy it", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played", "why cant i play a second big one", "why does the card go back to my hand", "i cant put the trader down", "<trader> is grey and i cant buy it"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time, and with them {FIXTURES} fixtures and {HIDDEN} face-down orders.",
          "how many traders can i have", "how many fixtures can i have", "how many face down orders can i have", "is my side full", "is there room for more traders", "is there a limit of traders", "my side is full", "no more room on my side", "maximum traders on the table", "no space for another trader", "how many traders fit on the board", "why cant i put down another trader", "is there a limit for fixtures", "how many cards can lie on my side"),
+        ("Where does a new Trader stand?", "Where there is room. The place means nothing: no card asks who stands beside whom.",
+         "can i choose where my trader stands", "who stands beside my trader", "can i put a trader between two others", "order of my traders", "move my traders around"),
         ("What is an order?", "A card that happens once and is gone. A face-down order waits first, and springs in their turn by itself.",
          "what is a order", "what is a face down order", "what is the envelope", "how do i use a face down order"),
         ("What is a fixture?", "A card that stays on your side and works all the time.",
@@ -194,7 +196,7 @@ MANUAL = (
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",
         "On a Trader: {{pin:{THREE}}}its Attack, {{patch:{THREE}}}its Health, {{slip}}a Debt, {{slip:{SIX}}}many of them, {{locked}}one that cannot be paid back "
-        "this turn, {{room}}room for one more, {{star}}it dies in this fight.",
+        "this turn, {{room}}room for one more, {{lying:{THREE}}}spent, {{star}}it dies in this fight.",
         "What a Trader can do: {{chevrons}}Fast, {{bend}}Slips past, {{stamp}}Tramples, {{umbrella}}Insured, {{barred}}it cannot block this turn, "
         "{{hourglass}}it dies when the turn ends.",
         "On a banner: {{gold:{CAPITAL}}}the Capital, {{black:{THREE}}}what an attack or a card takes, {{open:{THREE}}}what an attack takes if nobody blocks, "
