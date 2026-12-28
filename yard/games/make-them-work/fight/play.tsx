@@ -9,7 +9,7 @@ import type { Ev, Fight, Man } from "./rules.ts";
 import { clone } from "./rules.ts";
 
 /** What the page shows at a moment. `night`: the round it is in, or null by day. `total`: the hours handed over in this turn so far. */
-export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number };
+export type Now = { readonly fight: Fight; readonly playing: boolean; readonly night: number | null; readonly total: number; /** And by each of his, who has handed over anything. */ readonly by: ReadonlyMap<number, number> };
 
 /** Somebody of the fight, wherever they are in it. */
 export const find = (f: Fight, id: number): Man | undefined => f.crew.find((m) => m.id === id) ?? f.room.find((m) => m.id === id) ?? f.lift.find((m) => m.id === id);
@@ -91,12 +91,12 @@ const STARTS = 600;
 /** Plays `shown` for as long as the shell's replay runs, and tells `each` of every event as it comes (`late`: many at once, so none of them moves anything). */
 export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => void): Now {
   const store = useStore(), [, again] = useReducer((n: number) => n + 1, 0);
-  type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; done: boolean };
+  type Run = { readonly of: Shown; readonly at: readonly number[]; v: Fight; i: number; night: number | null; total: number; by: Map<number, number>; done: boolean };
   const run = useRef<Run | null>(null), tells = useRef(each);
   tells.current = each;
   if (run.current?.of !== shown) {
     const plays = shown.ev.length > 0 && shown.was !== null;
-    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: 0, night: null, total: 0, done: !plays };
+    run.current = { of: shown, at: plays ? lay(shown.ev, shown.fight.over).at : [], v: clone(plays ? shown.was! : shown.fight), i: 0, night: null, total: 0, by: new Map(), done: !plays };
   }
   useEffect(() => {
     const r = run.current!;
@@ -114,7 +114,7 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
         if (e.t === "night") r.night = 0;
         else if (e.t === "round") r.night = e.r;
         else if (e.t === "theirs") r.night = null;
-        else if (e.t === "strike" && e.side === 0) r.total += e.n - e.held;
+        else if (e.t === "strike" && e.side === 0) ((r.total += e.n - e.held), r.by.set(e.by, (r.by.get(e.by) ?? 0) + e.n));
         tells.current(e, r.v, t === Infinity || r.i - from > 14);
       }
       if (r.i > from && (now - drew > 45 || r.i === ev.length)) ((drew = now), (r.v = clone(r.v)), again());
@@ -125,5 +125,5 @@ export function usePlay(shown: Shown, each: (e: Ev, v: Fight, late: boolean) => 
     return () => cancelAnimationFrame(frame);
   }, [shown]);
   const r = run.current!;
-  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total };
+  return { fight: r.done ? shown.fight : r.v, playing: !r.done && r.i < r.of.ev.length, night: r.night, total: r.total, by: r.by };
 }

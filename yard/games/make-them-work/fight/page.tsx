@@ -118,7 +118,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     else if (e.t === "morning") worker.current = null;
     else if (e.t === "strike") {
       fly.fly("hours", e.by === 0 ? hand : spot(e.by), spot(e.at), ms);
-      if (e.n > e.held) fly.count(e.at, e.side === 1 ? -(e.n - e.held) : e.n - e.held, spot(e.at), e.side === 1 ? "var(--game-red)" : "var(--paper)");
+      if (e.n > e.held) fly.count(e.at, e.side === 1 ? -(e.n - e.held) : e.n - e.held, e.side === 1 ? spot(e.at) : [spot(e.at)[0], l.theirs.y + l.number + l.figure * 0.86], e.side === 1 ? "var(--game-red)" : "var(--paper)");
       if (e.side === 1) e.n > e.held && fly.shake(e.n - e.held);
       else fly.move(e.at, "hit");
     } else if (e.t === "poach") {
@@ -152,7 +152,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const at_ = can && !up && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && f.crew.length < DESKS && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
-  const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null, goes: seated, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, holds!.slice(FIGHT.length)) } : null };
+  const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null, goes: seated, by: now.playing || won ? now.by : null, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, holds!.slice(FIGHT.length)) } : null };
 
   // The last building of a city: first it says so, and only then does anybody speak.
   const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
@@ -355,7 +355,7 @@ function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fi
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? "wins" : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${signedOf(t.end).filter(canCome).length} signed` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? (t.rounds > 0 ? `wins in round ${t.rounds}` : "wins") : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${signedOf(t.end).filter(canCome).length} signed` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (

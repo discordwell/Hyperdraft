@@ -57,6 +57,8 @@ export type Scene = {
   readonly playing: boolean;
   /** What the held card has one of his hand over at once: who, and how many hours. */
   readonly now: { readonly id: number; readonly n: number } | null;
+  /** While a turn plays: what each of his has handed over in it so far. */
+  readonly by: ReadonlyMap<number, number> | null;
   /** It is won, and whoever has not signed goes home. */
   readonly goes: boolean;
   /** The numbers are those of a whole night. */
@@ -154,10 +156,10 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, ghost = false }:
     return () => clearTimeout(sits);
   }, [side]);
   // One number is never as wide as to touch the next one.
-  const says = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(m, hours, side, f.day), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), 0))));
+  const says = side === 1 && f.horn?.now === true ? [{ mark: "huh?" }] : doesNow(m, side === 0 && s.by !== null ? (s.by.get(m.id) ?? 0) : hours, side, f.day), large = Math.min(number, (r.w * 0.94) / (0.56 * Math.max(1, says.reduce((n, b) => n + ("sign" in b ? 2 : ("n" in b ? b.n : b.mark).length), 0))));
   const inner = (
     <>
-      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", paddingLeft: hours > 9 ? 0 : "5%" } : {}) }}>
+      <span className="display" data-does="" style={{ ...row, height: l.number, gap: l.phone ? 2 : 4, fontSize: large, lineHeight: 1, color: changed ? "var(--focus)" : side === 1 ? (hours > 0 ? HURTS : "var(--paper)") : HOURS, textShadow: "0 0 4px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink)", position: "relative", zIndex: 1, ...(m.who === ME && !f.sits && !l.phone ? { alignSelf: "stretch", justifyContent: "flex-start", transform: `translate(${-Math.round(l.number * 0.2)}px, ${Math.round(l.number * 0.95)}px)` } : {}) }}>
         {m.asleep || m.full || signs || s.first === m.id || (m.who === ME && f.sits) ? null : <Bits of={says} size={large} />}
         {m.full && <span style={tag(l, HOURS, "var(--ink)")}>full</span>}
       </span>

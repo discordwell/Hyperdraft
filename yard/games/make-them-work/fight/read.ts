@@ -8,6 +8,8 @@ export type Turn = {
   readonly end: Fight;
   /** Who hands him how much, a shrug taken off none of it, and what is shrugged off of all of it. */
   readonly costs: ReadonlyMap<number, number>; readonly held: number;
+  /** How many rounds a night went on for. */
+  readonly rounds: number;
   /** What Doug's own work costs him. */
   readonly tired: number;
   /** Hours that reach them, and hours that go to him, a shrug taken off neither. */
@@ -53,7 +55,7 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, costs, held, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, costs, held, rounds: events.filter((e) => e.t === "round").length, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
