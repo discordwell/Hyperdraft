@@ -197,6 +197,23 @@ it("the ore on the block a stone faces goes from there once the row as laid fell
   expect([f.has, new Set(said).size], said.join(" ")).toEqual([f.brief, said.length]);
 });
 
+// Regression (a player by hand, 2026-12-27): the Great Digger's "8" lay over "next card digs." on the Brace laid there.
+it("a number at the foot of a block leaves the last line of the card laid there free, on a desk", () => {
+  const over: string[] = [], seen = new Set<string>();
+  /** How far under the foot of its blocks what a number hangs on ends: a stretch's line, a shield's rim. */
+  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 };
+  for (const key of FOE_KEYS) for (const move of movesOf(key)) {
+    const f = foeFight([{ key, move: move.name, hp: 900, full: 900 }], ["pick", "pick", "pick", "pick", "pick"], { hard: true, lit: true, before: (es, c) => void (key === "delver" && Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 })) }), page = draw({ inner: f.s, row: rowOf(f.payload)! }, "desk");
+    for (const [, kind, height, up, down] of page.matchAll(/data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g)) {
+      seen.add(kind!);
+      const covers = Number(height) * (1 - Number(down) / 100) + Number(up) - (UNDER[kind!] ?? 0);
+      if (covers > 5) over.push(`${key}, ${move.name}: ${kind} covers ${covers.toFixed(1)}`);
+    }
+  }
+  expect(over).toEqual([]);
+  expect([...seen].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
 // Regression (a player by hand, 2026-12-27): what stands would have felled the foe at the next Work, so its move was crossed out over its
 // head. A card laid beside it kept the foe on its feet, its blow came off her health, and the crossed-out sign stayed.
 it("a move that what stands would keep from coming is over the foe's head again once the row laid lets it come", () => {
