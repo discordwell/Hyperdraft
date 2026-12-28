@@ -212,7 +212,9 @@ export const PICKS = {
 } as const;
 /** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
 export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
-export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
+export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them",
+  /** Where one that is better already is offered: whether it goes on getting stronger was asked, and no page said it (asked for so, 2026-12-28). */
+  ages: `A part with a + gets 1 stronger every ${FEEDS} days.` } as const;
 /** What time does for a part that was made better. */
 const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 /** How it comes to its grip, where one looks at it. */

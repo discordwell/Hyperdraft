@@ -231,6 +231,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
   const passing = useRef<Passing | null>(null);
+  /** A press began on this very page: the end of one that turned the page belongs to the page before. */ const began = useRef(false);
   /* Where a finger has come down, and what stood there then. It has rested ("held"): the click that some browsers give as it is lifted would set out for what it has just picked. */ const press = useRef<Tapped | "held" | null>(null);
   const sheet = useRef({ of: stopAt, at: -Infinity }); if (sheet.current.of !== stopAt) sheet.current = { of: stopAt, at: performance.now() }; const stood = (): number => performance.now() - sheet.current.at;
   useEffect(() => () => { passing.current = null; }, [live]);
@@ -266,7 +267,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   // From the stop that is pointed at, these can be gone to in one press; the others fall away.
   const onward = to === null ? null : journeys(obs.chart, to.id, [...stops.filter((s) => s.been).map((s) => s.id), ...to.way]);
   const look = (id: string, mouse?: PointerEvent): void => {
-    if (mouse !== undefined) { if (!moved(rest.current, mouse)) return; rest.current = null; }
+    // Where one plays by finger, a mouse that the browser makes up points at nothing: a map came with the card of a stop open that nobody had asked for (found by a player, 2026-12-28).
+    if (mouse !== undefined) { if (touch || !moved(rest.current, mouse)) return; rest.current = null; }
     const s = stops.find((x) => x.id === id);
     if (s === undefined || (stopAt === id && point.get().will !== null)) return;
     if (stopAt !== id) turnTo(id);
@@ -274,6 +276,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   };
   // The way down to the card crosses other stops. One of them opens once the mouse slows down on it, not as it passes.
   const lookAt = (id: string, mouse?: PointerEvent): void => {
+    if (mouse !== undefined && touch) return;
     if (mouse === undefined || to === null || to.id === id) { passing.current = null; look(id, mouse); return; }
     if (!moved(rest.current, mouse)) return;
     const { clientX: x, clientY: y } = mouse;
@@ -324,7 +327,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
-      <div className="pl" onPointerDown={(e) => { const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+      <div className="pl" onPointerDown={(e) => { began.current = true; const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+        if (e.detail > 0 && !began.current) { e.stopPropagation(); e.preventDefault(); return; } began.current = false;
         const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
         e.stopPropagation(); e.preventDefault(); if (does === "closes") { passing.current = null; turnTo(null); } else if (does === "looks") lookAt((was as Tapped).under!);
       }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
