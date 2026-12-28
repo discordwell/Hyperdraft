@@ -9,14 +9,14 @@ import theirs from './room/desk.theirs.webp';
 import { Candle, Flame, Wisp } from './signs';
 import { MOST_CANDLES, SIDES, type KinBoard, type Told } from './types';
 
-/** A candle that went out and stayed out: in which step, and who fell. */
+/** A candle that went out and stayed out: in which step, who fell, and by whom. */
 interface Out {
   n: number;
+  by?: string;
   form?: string;
   name?: string;
 }
 interface Doer {
-  id: string;
   form: string;
   name: string;
   candles: number;
@@ -24,7 +24,7 @@ interface Doer {
 
 export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, (Out | undefined)[]>; most: Doer | null } {
   const out: Record<Who, (Out | undefined)[]> = { you: [], foe: [] };
-  const doers = new Map<string, Doer & { who: Who }>();
+  const doers = new Map<string, { form: string; name: string }>(); // as each was at last
   for (const step of standing(steps) as Step<KinBoard>[]) {
     const before = steps[step.n - 1]?.board;
     if (!before) continue;
@@ -35,19 +35,21 @@ export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, 
       if (b.kind !== 'candles') return;
       const fell = told[i - 1]?.kind === 'fall' ? told[i - 1] : undefined;
       const was = fell?.id ? before.cards[fell.id] : undefined;
-      for (let k = 0; k < (b.n ?? 1); k++) out[b.who][b.left + k] = { n: step.n, form: fell?.form, name: fell && (was?.name ?? '') };
       const by = step.source;
       const doer = by ? [step.board.cards[by], before.cards[by]].find((c) => c?.kind === 'creature') : undefined;
       const side = b.who === 'you' ? 'foe' : 'you';
-      if (!by || !doer?.form || ![before[side], step.board[side]].some((s) => s.front === by || s.bench.includes(by))) return;
-      doers.set(by, { id: by, who: side, form: doer.form, name: doer.name, candles: (doers.get(by)?.candles ?? 0) + (b.n ?? 1) });
+      const did = !!by && !!doer?.form && [before[side], step.board[side]].some((s) => s.front === by || s.bench.includes(by));
+      if (did) doers.set(by, { form: doer.form!, name: doer.name });
+      for (let k = 0; k < (b.n ?? 1); k++) out[b.who][b.left + k] = { n: step.n, form: fell?.form, name: fell && (was?.name ?? ''), by: did ? by : undefined };
     });
   }
   const last = steps[steps.length - 1]?.board;
-  const winner = last && (last.you.candles > 0 ? 'you' : 'foe');
   // Two of one name are one to whoever reads it: "Highsun put out four candles", and it was a Highsun for all six (a new player, 2026-12-27).
   const named = new Map<string, Doer>();
-  for (const d of doers.values()) if (d.who === winner) named.set(d.form, { ...d, candles: d.candles + (named.get(d.form)?.candles ?? 0) });
+  for (const o of last ? out[last.you.candles > 0 ? 'foe' : 'you'] : []) {
+    const d = doers.get(o?.by ?? '');
+    if (d) named.set(d.form, { ...d, candles: (named.get(d.form)?.candles ?? 0) + 1 });
+  }
   return { out, most: [...named.values()].sort((a, b) => b.candles - a.candles)[0] ?? null };
 }
 

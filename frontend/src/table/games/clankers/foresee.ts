@@ -11,6 +11,8 @@ export interface Foreseen {
   body: ReadonlyMap<string, unknown>;
   /** What its power goes to; in an attack, with what it hits. */
   power: ReadonlyMap<string, unknown>;
+  /** What is left of a part that is hit and stays on. */
+  part: ReadonlyMap<string, number>;
   /** Parts that come off. */
   lost: ReadonlySet<string>;
   /** What is left of a workshop; of one that is lost, below nothing, by how much. */
@@ -26,14 +28,14 @@ export interface Foreseen {
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
 /** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
-export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), part: new Map(), lost: new Set(), shop: {}, water: new Map(), attack: null, if: {} };
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
 export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   const then = (preview?.board as Clankers | undefined) ?? board;
-  const body = new Map<string, unknown>(), power = new Map<string, unknown>(), lost = new Set<string>();
+  const body = new Map<string, unknown>(), power = new Map<string, unknown>(), part = new Map<string, number>(), lost = new Set<string>();
   const shop: Foreseen['shop'] = {};
   if (then !== board) {
     const still = new Set(robotsOf(then));
@@ -48,7 +50,13 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
       }
       if (is.body !== was.body) body.set(id, is.body);
       if (is.power !== was.power && !(preview!.move.kind === 'end' && fades(board, then, id, 'power'))) power.set(id, is.power); // that a bonus runs out with the turn is no news
-      if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
+      if (Array.isArray(is.parts)) {
+        for (const p of was.parts) {
+          const left = then.cards[p]?.body;
+          if (!is.parts.includes(p)) lost.add(p);
+          else if (typeof left === 'number' && left < (board.cards[p]?.body ?? 0)) part.set(p, left);
+        }
+      }
     }
     for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop || (then[who].workshop_below ?? 0);
   }
@@ -64,6 +72,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
         if (after !== (board.cards[id] as Robot | undefined)?.body) body.set(id, after);
         off.forEach((p) => lost.add(p));
       }
+      for (const [p, left] of Object.entries(lane.parts_after ?? {})) part.set(p, left);
     }
     // Their attack is followed by the end of their turn, and what fires then is certain as well: one number for both.
     const who = struck(attack), left = who === 'you' ? atTheEnd(attack) : attack.workshop_after;
@@ -78,5 +87,5 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
     if (back > 0 && typeof board.foe.new_robots_attack_at_once_by === 'string') [shop.you, conditions.you] = [{ unsure: true }, 'dash'];
     else if (back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
   }
-  return { body, power, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
+  return { body, power, part, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
 }

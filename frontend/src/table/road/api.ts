@@ -71,7 +71,7 @@ export const beatenOf = (road: Road): { offer: Offer; by: string | null; swaps: 
 // ------------------------------------------------------------------------------------------------ what this browser remembers
 
 const KEPT = 'hyperdraft:table:roads';
-export interface Standing { id: string; won: number; lost: number; of: number }
+export interface Standing { id: string; won: number; lost: number; of: number; when?: number }
 interface Kept {
   /** The road that goes on. */
   at?: Standing;
@@ -81,13 +81,15 @@ interface Kept {
   of?: number;
 }
 const all = (): Record<string, Kept> => read<Record<string, Kept>>(KEPT, {});
+/** Nobody has walked any road in this browser: it is told what one is. */
+export const neverWalked = (): boolean => Object.values(all()).every(({ best }) => !Object.keys(best).length);
 export const roadsOf = (game: string): Kept => all()[game] ?? { best: {} };
 
 export function keepRoad(road: Road): void {
   const { at, best } = roadsOf(road.game), [won, lost] = road.record;
   const far = road.level && { ...best, [road.level]: Math.max(won, best[road.level] ?? 0) };
   const goes = road.phase !== 'over' && (road.level !== null || !at || at.id === road.id); // one just looked at does not take the place of one that is under way
-  const now = goes ? { id: road.id, won, lost, of: road.matches } : at?.id === road.id ? undefined : at;
+  const now = goes ? { id: road.id, won, lost, of: road.matches, when: Date.now() } : at?.id === road.id ? undefined : at;
   write(KEPT, { ...all(), [road.game]: { at: now, best: far || best, of: road.matches } });
 }
 export function dropRoad(game: string, id: string): void {

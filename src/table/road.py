@@ -48,7 +48,7 @@ class Way:
         raise NotImplementedError
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Road:
     """``stops`` has a row for each match won and one for where the person stands: ``offers`` (deck, its cards, what it took as [card, out of
     whose deck]), ``matches`` (foe: which offer; match: its id; won; by: the card that ended it), ``swaps`` (None until they went on)."""
@@ -57,7 +57,7 @@ class Road:
     seed: int
     game: str
     deck: str
-    cards: list[str]  # as it set out
+    cards: list[str] = field(default_factory=list)  # as it set out
     level: Optional[str] = None  # said with the first match
     stops: list[dict[str, Any]] = field(default_factory=list)
 
