@@ -14,7 +14,7 @@ import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
 import type { GroundFacts } from "./plan.ts";
 import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
-import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintPlace } from "./places.ts";
+import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintMown, paintPlace } from "./places.ts";
 import { drawBroom, paintHome, paintStop } from "./ends.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
@@ -242,7 +242,7 @@ const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
 export type { GroundFacts, PlaceName, Scenery };
 /** A place of the city he is in, all grey but for the lawns that are mown, as large as its box: what a page stands before. */
 export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly town: Scenery; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} {...(town.tight === true && roomIsPainted(town.building) ? { part: ROOM_LOW } : {})} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
+  <Frame {...box} {...(town.tight === true && roomIsPainted(town.building) ? { part: ROOM_LOW } : {})} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} {...(at === "street" && town.building === undefined ? { people: (canvas: HTMLCanvasElement, _: number, wide: number, high: number) => paintMown(canvas, wide, high, town) } : {})} />
 );
 /** A fight's room that is painted has two floors, one for each row. */
 export const roomIsPainted = (building: string | undefined): boolean => PAINTED[`room/${building ?? ""}`] !== undefined;

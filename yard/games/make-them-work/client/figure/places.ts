@@ -499,6 +499,18 @@ export function paintGivesIn(canvas: HTMLCanvasElement, t: number, w: number, h:
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
 }
+/** Over a painted street, where every garden is still wild: the lawns that are mown by now, each as wide as its plot and with its path left free. Before the plot nobody has built on stands the town's one true thing, and it stays. */
+export function paintMown(canvas: HTMLCanvasElement, w: number, h: number, at: Scenery): void {
+  if (!stale(canvas, w, h, at.city, at.mown)) return;
+  const p = sheet(canvas, w, h, PLACE);
+  p.to.clearRect(0, 0, w, h);
+  for (const n of PLOTS.filter((n) => n !== FREE).slice(0, at.mown)) {
+    const x = -44 + n * PLOT;
+    lawn(p, x + 2, FOOT, PLOT - 3, 24, true, n + 20);
+    p.to.clearRect(x + 40 + p.x, FOOT + p.y, 14, 24);
+  }
+  if (at.city === "akron" && at.mown > 0) lawn(p, ALL.x0, FOOT + 36, W, 7, true, 77);
+}
 /** Over a painting of the same bed or elevator: only what is of today, and he. */
 export function paintInBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
   if (!stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) return;
