@@ -8,7 +8,7 @@ Crossed out is mended, with its commit. 22 of 113 so far.
 - D3 the Snatcher's hook lies over the first letter of its name: with the new map and loot
 - D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
 - D5 the small grey words "7 after next" cannot be read
-- ~~D6 a Sling that carries a container is drawn as a plain hand~~ BATCH3
+- ~~D6 a Sling that carries a container is drawn as a plain hand~~ 68319426b0
 - D7 a ship I caught cannot be thrown the turn after
 - D8 the two ways a part can get better stand crooked at the foot
 - D9 a small oval in the row of containers
@@ -36,7 +36,7 @@ Crossed out is mended, with its commit. 22 of 113 so far.
 - D33 Doctor Weight is see-through on the page after act 2: with the comic of the run
 - D34 the words under the city run into the frame of the map: with the new map and loot
 - D35 the last line in Absolute's box is cut by its lower edge: with the new map and loot
-- ~~D36 whether the count of my broken ships is right~~ BATCH3
+- ~~D36 whether the count of my broken ships is right~~ 68319426b0
 - H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers: LEFT, true so far, and a fault of the rules: no ship may strike harder on Regular than on Hard. Both sides are brought together once the new loot is counted
 - H2 a small grey dash stands in the button "Common" and in no other button of its row
 - H3 the mark of rarity cannot be seen for uncommon and rare
@@ -71,11 +71,11 @@ Crossed out is mended, with its commit. 22 of 113 so far.
 - P9 the thrown ship stands free again
 - P10 the help page explains keys and a pointer to somebody holding a phone
 - P11 a tap on another stop only shuts the open plate: with the new map and loot
-- ~~P12 the Lurker's plate says one sentence three times over~~ BATCH3
+- ~~P12 the Lurker's plate says one sentence three times over~~ 68319426b0
 - ~~P13 pulling the caught ship took one hand off it, and over the other ship the first offer was not the throw~~ fe22cafb1f, 5008a5fcf8
 - P14 the held wreck lies on a missile, their numbers 4 and 3 on one another
 - P15 what wrecks are good for
-- ~~P16 "Undo" lies on the words that say what will come~~ BATCH3
+- ~~P16 "Undo" lies on the words that say what will come~~ 68319426b0
 - P17 that a new hand takes away a hold place is only shown, not said
 - P18 what the round garden in the first bay is
 - P19 the three people's plates run into one another and their pictures are cut off by the top bar
@@ -97,7 +97,7 @@ Crossed out is mended, with its commit. 22 of 113 so far.
 - P38 a tap on the arm I want seems to do nothing
 - P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights: with the new map and loot
 - ~~P40 when hands hold a ship, a pull at the ship takes a hand off it instead~~ fe22cafb1f, 5008a5fcf8
-- ~~P42 a hand that got an order cannot be taken where it hangs; the finger takes the Command off it again~~ BATCH3
+- ~~P42 a hand that got an order cannot be taken where it hangs; the finger takes the Command off it again~~ 68319426b0
 - P43 "leave it" turns into "Eat 0"
 - P44 "NEEDS HITS OF 9" is printed across the ships it is about: with the new map and loot
 - P45 "Hardly any blood." cost me 24: with the new map and loot
@@ -115,4 +115,4 @@ Crossed out is mended, with its commit. 22 of 113 so far.
 - P58 letting go of a Champion that is about to leave keeps it here
 - P59 what is due next is hard to read at this size
 - P60 a hand let go on the bleeding bay took the container instead of closing the wound
-- ~~L1 an iron that is held and pulled into the ship is refused with a sentence that sends it there~~ BATCH3
+- ~~L1 an iron that is held and pulled into the ship is refused with a sentence that sends it there~~ 68319426b0
