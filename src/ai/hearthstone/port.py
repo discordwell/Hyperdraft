@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.hearth import decks  # noqa: F401  (the cards register themselves)
-from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, STEALTH, TAUNT, Card, Game, Illegal, Move, Side,
+from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, STEALTH, TAUNT, Card, Deck, Game, Illegal, Move, Side,
                                          Stone, new_game)
 
 SEATS = ("p1", "p2")
@@ -44,8 +44,13 @@ class Hearth:
         return copy
 
 
-def deal(deck_a: str, deck_b: str, seed: int) -> Hearth:
-    return Hearth(new_game((decks.deck(deck_a), decks.deck(deck_b)), seed))
+Lists = tuple[tuple[str, ...], tuple[str, ...]]
+
+
+def deal(deck_a: str, deck_b: str, seed: int, lists: Optional[Lists] = None) -> Hearth:
+    """The two classes with their decks, or with ``lists``: any cards of the game."""
+    two = (Deck(deck_a, lists[0]), Deck(deck_b, lists[1])) if lists else (decks.deck(deck_a), decks.deck(deck_b))
+    return Hearth(new_game(two, seed))
 
 
 def move_id(m: Move) -> str:

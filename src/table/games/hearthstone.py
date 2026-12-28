@@ -1,12 +1,14 @@
 """Nine Fires on the table (its id stays ``hearthstone``, which it grew out of): nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
+import json
 import random
 import re
 import time
 from functools import lru_cache
 from heapq import heapify, heappop, heappush
 from itertools import combinations
+from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
@@ -15,11 +17,12 @@ from src.ai.hearthstone.judge import GUIDE, judge
 from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, may_be, redeal, traps_of
 from src.ai.hearthstone.win import Eyes, _twin, _unknown, look, veiled
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, POISON, SHIELD,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, POISON, SHIELD, SPELL,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.road import Way
 
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
@@ -29,6 +32,8 @@ LOOKS, ENOUGH = 160, 40  # positions looked at for the most that what stands the
 # What a card answers to that no attack brings about, or says of itself for others to ask.
 SILENT = frozenset({"price", "tax", "burns", "embers", "bright", "still", "freezes", "taken", "burned", "dimmed", "melted"})
 REPLY = 3000  # positions looked at for the other side's win after one of the best lines
+#: What one copy adds to the chance of winning, measured (``scripts/table/road_learn.py``).
+ROAD: dict[str, float] = json.loads((Path(registry.__file__).with_name("road.json")).read_text())
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards whose words count something, or ask whether something is so: what the rules make of them now (``_comes_to``) stands on them.
 # Each says where it is seen: the enemy hero's loss, armor won, minions brought, or what the card itself has become.
@@ -67,6 +72,28 @@ def turned(d: Def, bonus: int = 0) -> dict[str, Any]:
     return {"across": said["text"], "ember_across": said["ember"]} if d.across else {}
 
 
+class Fires(Way):
+    """Any card of any class goes into any deck, twice at most."""
+
+    takes = 3
+
+    def list_of(self, deck: str) -> Sequence[str]:
+        return registry.deck_of(deck).cards
+
+    def most(self, card: str) -> int:
+        d = CARDS.get(card)
+        return 2 if d and not d.token and d.kind in (MINION, SPELL, WEAPON) else 0
+
+    def face(self, card: str) -> dict[str, Any]:
+        d = CARDS[card]
+        body = {"attack": d.atk, "health": d.hp, "printed_attack": d.atk, "printed_health": d.hp} if d.kind in (MINION, WEAPON) else {}
+        return {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "printed_cost": d.cost, "art": picture(d), "tribe": d.tribe,
+                **printed(d), **body, **({"ways": [_way(d, o, 0, d.atk, d.hp) for o in d.options]} if d.options else {})}
+
+    def worth(self, card: str) -> float:
+        return ROAD.get(card, 0.0)
+
+
 def _way(d: Def, o: Option, bonus: int, atk: int, hp: int) -> dict[str, Any]:
     """What stands there once ``d`` is played, or used, this way: the minion it brings, or ``d`` itself with what the way gives it."""
     text = boosted(o.text, bonus)
@@ -84,9 +111,10 @@ class Hearthstone(TableGame):
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
     looks = 8  # of three deals all agreed one time in nine on what one card in three decides
     passing = {"Game.log": None}
+    way = Fires()
 
     def decks(self) -> list[Deck]:
-        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
+        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, art=picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
         return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)

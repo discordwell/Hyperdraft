@@ -74,6 +74,7 @@
 .fi-slip b { position: relative; font: 800 calc(var(--slip, calc(26 * var(--u))) * .5) / 1 var(--t-display); white-space: nowrap; }
 .fi-slip[data-open] path { fill: rgb(30 18 50 / .28); stroke: rgb(255 250 240 / .7); stroke-width: 1.4; stroke-dasharray: 3.5 2.6; }
 .fi-slip[data-open] svg { filter: none; }
+.fi-slip[data-open] b { font-size: calc(var(--slip, calc(26 * var(--u))) * .78); }
 .fi-slip .fi-slip-plus { display: none; }
 .fi-slip.fi-now[data-open] path { fill: rgb(30 18 50 / .42); stroke: #fff; }
 .fi-slip.fi-now[data-open] .fi-slip-plus { display: block; fill: none; stroke: #fff; stroke-width: 2.6; stroke-dasharray: none; stroke-linecap: round; }
@@ -102,7 +103,7 @@
 .fi-told-sign .fi-star { position: static; width: 32px; height: 32px; }
 .fi-told-sign .fi-sign { width: 24px; } .fi-told-sign .fi-crate { width: 32px; height: 27px; }
 .fi-told-sign > :is(.fi-gold, .fi-black, .fi-red) { display: grid; place-items: center; min-width: 48px; height: 32px; padding: 0 6px; font: 800 20px / 1 var(--t-display); }
-.fi-told-sign > .fi-black[data-open] { border-bottom: 1.5px dashed var(--ink-dark); border-top-color: var(--ink-dark); color: var(--ink-dark); background: rgb(30 18 50 / .16); }
+.fi-told-sign > .fi-black[data-open] { border-bottom: 1.5px dashed #fff0e0; background: #6d6590; } /* on paper and on the dark plates of the list */
 .fi-told-pump { position: relative; width: 24px; height: 36px; } .fi-told-pump > img { position: absolute; inset: 0; object-position: 50% 100%; } .fi-told-pump > img:first-child { height: auto; inset: -20% 0 auto; }
 .fi-told-bet { width: 40px; height: 16px; fill: none; stroke: #8a5fc0; stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
 
@@ -245,7 +246,7 @@
 :is(.fi, .t-held) .fi-slip-button[aria-disabled=true] { opacity: 1; }
 .fi-slip-button:hover:not([aria-disabled=true]) { transform: translateY(calc(2 * var(--u))) scale(1.12); }
 .fi-trader[data-who=foe] .fi-pin > img { transform: rotate(204deg); }
-.fi-trader[data-rest] .fi-pin > img { transform: rotate(97deg); filter: brightness(1.5) saturate(.4) opacity(.8); }
+:is(.fi-trader[data-rest] .fi-pin, .fi-pin.fi-lying) > img { transform: rotate(97deg); filter: brightness(1.5) saturate(.4) opacity(.8); }
 .fi-trader[data-lined] .fi-pin > img { transform: rotate(0) scale(1.12); filter: drop-shadow(0 0 5px #ffe27a); }
 .fi-trader[data-who=foe][data-lined] .fi-pin > img { transform: rotate(180deg) scale(1.12); }
 button.fi-pin { cursor: pointer; }
@@ -399,6 +400,8 @@ button.fi-pin { cursor: pointer; }
 .fi-card-name { margin: -1cqw 0 0; padding: 2.2cqw 3cqw 2.6cqw; background: var(--house); color: #fff; font: 800 9cqw / 1 var(--t-display); text-align: center; text-wrap: balance; }
 .fi-card-text { flex: 1; display: grid; align-content: center; padding: 2cqw 6cqw 3cqw; font: 600 6.2cqw / 1.2 var(--t-display); text-align: center; text-wrap: pretty; }
 .fi-card:is([data-kind=trader], [data-kind=gear]) .fi-card-text { padding-bottom: 19cqw; }
+.fi-card-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw 4cqw; margin-bottom: 1cqw; font-weight: 800; } .fi-card-keys > span { display: inline-flex; align-items: center; gap: 1.6cqw; white-space: nowrap; }
+.fi-card-keys .fi-sign { width: 8.4cqw; box-shadow: 0 0 0 .7cqw #241a3a; }
 .fi-card-row { position: absolute; left: 3cqw; right: 3cqw; bottom: 2cqw; display: flex; align-items: center; justify-content: space-between; --slip: 9cqw; }
 .fi-card :is(.fi-pin, .fi-patch) { width: 19cqw; font-size: 11cqw; border-radius: 4cqw; outline-width: .6cqw; outline-offset: -2cqw; }
 .fi-card .fi-coin { position: absolute; left: -3cqw; top: -3cqw; width: 24cqw; font-size: 14cqw; box-shadow: inset 0 0 0 1.2cqw #d99414, inset 0 0 0 2.2cqw #ffe48a, 0 1cqw 3cqw rgb(20 10 40 / .45); }

@@ -10,13 +10,16 @@ import importlib
 import logging
 import random
 import time
-from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional, Sequence
+from dataclasses import KW_ONLY, dataclass, field
+from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat, state_digest
 from src.ai.core.port import Action, Decision, GamePort, Result
 from src.table import keep, telling
 from src.table.patience import on_the_clock
+
+if TYPE_CHECKING:
+    from src.table.road import Way
 
 log = logging.getLogger(__name__)
 
@@ -30,9 +33,11 @@ class Deck:
     id: str
     name: str
     line: str = ""
+    _: KW_ONLY
     art: Optional[str] = None
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
+    across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,7 @@ class TableGame:
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
+    way: Optional["Way"] = None  # what the road has to know of this game (``road.py``); None: no road leads through it
     tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
