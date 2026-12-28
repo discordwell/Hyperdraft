@@ -60,8 +60,9 @@ it('the second way to use a card stands in the window, on no button, and never o
   const lying: Laid = { ...phone, card: box(300, 180, 440, 376), hand: box(195, 285, 600, 390), row: box(0, 188, 844, 246), buttons: [box(608, 294, 692, 378), box(702, 250, 830, 378)], window: { width: 844, height: 390 } };
   const warp = (l: Laid, rests: Laid['card']): Laid => ({ ...l, card: box(20, 71, 200, 320), rests, label: { width: 121, height: 54 }, row: box(0, 422, l.window.width, l.window.height), hand: box(0, rests.top, l.window.width, l.window.height + 60), buttons: [] });
   const held = { ...warp(lying, box(370, 300, 450, 412)), label: { width: 314, height: 44 }, buttons: lying.buttons }; // 2026-12-25: on a phone on its side "Evoke" lay over Undo and over the middle of the big button
+  const buried: Laid = { ...lying, card: box(18, 259, 102, 375), hand: null, label: { width: 448, height: 85 } }; // 2026-12-28: from the graveyard it lay over the creature the spell was for
   const free = (l: Laid, ...boxes: Laid['card'][]): [Laid, Laid['card'][]] => [l, boxes];
-  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card, ...lying.buttons), free(held, held.rests!, ...held.buttons),
+  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card, ...lying.buttons), free(held, held.rests!, ...held.buttons), free(buried, buried.row!, buried.card, ...buried.buttons),
     ...[box(150, 680, 240, 860), box(290, 680, 380, 860)].map((rests) => free(warp(phone, rests), rests))];
   for (const [l, boxes] of laid) {
     const p = standsBeside(l), meets = (b: Laid['card']) => p.left < b.left + b.width && p.left + l.label.width > b.left && p.top < b.top + b.height && p.top + l.label.height > b.top;

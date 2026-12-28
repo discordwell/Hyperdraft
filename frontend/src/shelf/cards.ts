@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The match waits for your Ready', at: '2026-12-28T00:14:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Its windows flare up as you press', at: '2026-12-25T01:10:00Z' } },
+    news: { said: 'Beat a deck, take three cards', at: '2026-12-28T00:20:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
@@ -43,14 +43,14 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'What happened tells every point', at: '2026-12-28T00:15:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Ships no longer hide the numbers', at: '2026-12-28T00:16:00Z' } },
+    news: { said: 'See what an order will load', at: '2026-12-28T00:42:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The Red Rite holds a fourth Bell', at: '2026-12-25T02:31:07Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Forge gets a robot out sooner', at: '2026-12-25T02:14:45Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Today’s flag shows the right bill', at: '2026-12-25T03:42:00Z' } },
+    news: { said: 'A Trader stands where you put it', at: '2026-12-28T00:42:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
