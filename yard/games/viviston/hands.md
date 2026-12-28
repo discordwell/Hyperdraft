@@ -1,10 +1,10 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 90 of 151 so far.
+Crossed out is mended, with its commit. 98 of 151 so far.
 
 - D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
-- D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
+- ~~D2 the name "The Winch" runs into the edge of the planet~~ ebea3b5050
 - ~~D3 the Snatcher's hook lies over the first letter of its name~~ 1e4fe85910, the map tells how many wait and not which
 - D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
 - ~~D5 the small grey words "7 after next" cannot be read~~ 5ce194b7b8
@@ -21,7 +21,7 @@ Crossed out is mended, with its commit. 90 of 151 so far.
 - ~~D16 bits of the city's words stick out from behind the box~~ afc8b8e5c9
 - D17 pressing the Keelhaul takes hold of the Sling beside it: LEFT, taken back by the player: the chain was pulled, not the hand
 - D18 how the Keelhaul drags what it holds: LEFT, taken back by the player
-- D19 the ship on the page of the second act is not my ship
+- ~~D19 the ship on the page of the second act is not my ship~~ 150b384b67
 - ~~D21 the little box "A fight 2" hides the picture of the person beside that stop~~ afc8b8e5c9
 - ~~D23 the hand in the Great Shoulder does not act twice after a throw~~ f423278cc5
 - ~~D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands~~ 68319426b0, with D6
@@ -48,7 +48,7 @@ Crossed out is mended, with its commit. 90 of 151 so far.
 - ~~H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers~~ 8c4a9884a8
 - ~~H2 a small grey dash stands in the button "Common" and in no other button of its row~~ 3052e06d83
 - ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
-- H4 the picture of Chain is of another kind than all the others
+- ~~H4 the picture of Chain is of another kind than all the others~~ 150b384b67
 - ~~H5 ships' pictures lie over their names~~ d97af9c0ab
 - ~~H6 the parts in the card of The Muster are cut off at their sides~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H7 the card "Now" lies under Undo and Back and runs out of the picture~~ d97af9c0ab
@@ -58,7 +58,7 @@ Crossed out is mended, with its commit. 90 of 151 so far.
 - H12 the page did not answer after "The whole wiki", and a minute later the title stood there: LEFT, taken back: the browser had been opened anew
 - ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
 - H14 the panel about the captain's head shows an empty room
-- H15 words on the chart lie on a way
+- ~~H15 words on the chart lie on a way~~ 1e4fe85910, the map writes nothing under a fight any more
 - ~~H16 the wiki says twice what the Eider does, with two different numbers~~ bf05e98712
 - ~~H17 the picture shows other ships than the words, and a ship with fewer arms than mine~~ 13afafa6e5
 - H18 the chart says another number than the ship: with the new map and loot
@@ -89,13 +89,13 @@ Crossed out is mended, with its commit. 90 of 151 so far.
 - P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"
 - ~~P9 the thrown ship stands free again~~ f423278cc5
 - ~~P10 the help page explains keys and a pointer to somebody holding a phone~~ 5ce194b7b8
-- P11 a tap on another stop only shuts the open plate: with the new map and loot
+- ~~P11 a tap on another stop only shuts the open plate~~ ebea3b5050
 - ~~P12 the Lurker's plate says one sentence three times over~~ 68319426b0
 - ~~P13 pulling the caught ship took one hand off it, and over the other ship the first offer was not the throw~~ fe22cafb1f, 5008a5fcf8
 - ~~P14 the held wreck lies on a missile, their numbers 4 and 3 on one another~~ 5ce194b7b8
-- P15 what wrecks are good for
+- ~~P15 what wrecks are good for~~ 150b384b67
 - ~~P16 "Undo" lies on the words that say what will come~~ 68319426b0
-- P17 that a new hand takes away a hold place is only shown, not said
+- ~~P17 that a new hand takes away a hold place is only shown, not said~~ 150b384b67
 - P18 what the round garden in the first bay is
 - ~~P19 the three people's plates run into one another and their pictures are cut off by the top bar~~ 13afafa6e5
 - ~~P20 a hint says "this bay" and its line ends in the open sky~~ 5ce194b7b8
@@ -104,7 +104,7 @@ Crossed out is mended, with its commit. 90 of 151 so far.
 - ~~P23 a tap on "One way" does not choose it~~ d97af9c0ab
 - ~~P24 a hand pulled right after a throw did not go; the Snatcher's plate opened instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P25 "Only just taken, and it breaks as the turn ends."~~ 5ce194b7b8
-- P27 the colours in the hold and in the bar at the top do not tell of the same containers
+- ~~P27 the colours in the hold and in the bar at the top do not tell of the same containers~~ 150b384b67
 - P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge: with the new map and loot
 - ~~P29 words run onto the frames of the Drift's plates~~ d97af9c0ab
 - ~~P30 a ship flew in behind a loose wreck, and the wreck hides it~~ 5ce194b7b8
