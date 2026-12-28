@@ -69,7 +69,10 @@ function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: read
   const before = shown(f, payload), actors = signs(s, payload), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
   // What a thing that hides means to do is shown to nobody.
   const hidden = actors.some((a) => a.unknown);
-  const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
+  // Nor is which card the end itself draws (Turnstile, as one runs in): how many there are is, and so what they cost him.
+  const held = new Set(inFight(s)!.piles.hand.map((c) => c.uid as number));
+  const asSeen = <T,>(k: string, x: T): unknown => (k === "signs" ? (x as unknown as readonly FoeSign[]).map((sign) => ("cards" in sign.on ? { ...sign, on: { cards: sign.on.cards.map((c) => (held.has(c) ? c : "drawn")) } } : sign)) : x);
+  const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(asSeen(k, before[k])) === JSON.stringify(asSeen(k, then[k])) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
   // 2026-12-25: SCP-035, met later in a room that holds nobody for it, said it calls one more in, and nobody came.
   // What a burst lets out and stuns (Stampede) makes no move, as the page says, so it calls nobody.
   const stunned = flat(events).some((e) => e.e === "mech" && (e.ev === "crowd:tramples" || e.ev === "stunned")) ? cageIn(s, game).inCage : [];

@@ -704,8 +704,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn: the hollow fist stays over it with its number. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
-      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
+      a: "Yes, a turn later. The prize takes the wind-up, with anything it throws that turn, so it winds up again next turn and hits on the turn after that. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?", "Is a prize on a wind-up wasted?"],
     },
     {
       id: "prize-burst",

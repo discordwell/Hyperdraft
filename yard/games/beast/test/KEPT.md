@@ -155,6 +155,8 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 68 | What the game puts on the player can be paid off by everybody: Buffering, the card Hard puts into his deck, is played like any other, does nothing and is gone for that fight. | BRIEF 5.202 | the proof `buffering-stays` |
 | 69 | Sticky Fingers, Top Hat, Newton's Cradle, Baby Monitor and Oven Mitts each say what they do, and nothing in the game says what they go with. | 2026-12-28 | `wiki` "nothing says what the five finds go with" |
 | 70 | Each of those five changes what the strongest test player does, so that what is counted with it says what it is worth. | 2026-12-28 | `players` "with %s, and not without" |
+| 71 | A boss's name goes dark at enough Fright within one turn, and he loses the move he shows. The next turn it is lit again, and nothing is kept. What it takes is the same from his first turn to his last. | 2026-12-28 (two) | `off-air` "the whole name in one turn" and "what puts out the name of a boss who is several" |
+| 72 | Whatever takes a thing's move: one that was winding up in it winds up again, and the blow comes a turn later. | 2026-12-28 | `off-air` "whoever loses the turn it winds up in" |
 
 ## Promises
 
