@@ -298,6 +298,12 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     const seat = yields.has(f.id) && !isOut(f) ? seatOf(b, u, f.id) : null;
     return seat === null ? r : joined([r, { ...seat, x: seat.x + stage.x, y: seat.y + stage.y }]);
   };
+  /**
+   * One that stands in the lanes, at a strike or a guard, gives its place where that is, in her floor: a card let go in the
+   * open water over it named nobody. Regression (a player, 2026-12-28): six in the water, a Moray let go in the middle of
+   * it, and the 47/49 shark that guarded there sank for it. A press on it, with the card up, still means it.
+   */
+  const passed = (f: Fish): boolean => held?.now.by === "drag" && yields.has(f.id) && !(view?.aims.followers.includes(f.id) ?? false) && (f.order.kind === "g" || f.order.kind === "s");
   const full = new Set(view?.full.map(DROP.follower));
   const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
     const all = figs.flatMap((f) => boxes.get(f) ?? []);
@@ -355,7 +361,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, rect: whole(f, p.rect), exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
+    ...b.fish.filter((f) => !passed(f)).flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, rect: whole(f, p.rect), exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
     // The place of one that is out is hers too.
     ...b.fish.filter((f) => yields.has(f.id) && isOut(f)).flatMap((f): readonly Place[] => {
       const r = seatOf(b, u, f.id);

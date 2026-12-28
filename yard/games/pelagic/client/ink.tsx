@@ -30,6 +30,7 @@ import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { termShort } from "./foes.ts";
 import { armsOut, colourAt, colourInk, inkOf, inkSoFar } from "./play.ts";
+import { pointing } from "./pointing.ts";
 import type { InkCard, TurnView } from "./shape.tsx";
 import { DROP, THING, ZONE } from "./shape.tsx";
 import { idleInk } from "./turn.tsx";
@@ -193,7 +194,7 @@ function Gem(props: { readonly card: number; readonly colour: Colour; readonly d
   const { colour, does, idle } = props;
   const tip = useTip({ title: COLOUR_WORD[colour], line: `${capital(does)}.${idle ? " It would do nothing now." : ""}` }, { page: THING.term(TERM[colour]) });
   return (
-    <span data-tip-clear="" data-idle={idle ? "" : undefined} onPointerEnter={() => props.onLook(true)} onPointerLeave={() => props.onLook(false)} onFocus={() => props.onLook(true)} onBlur={() => props.onLook(false)} style={{ ...at(props.rect), zIndex: 7 }}>
+    <span data-tip-clear="" data-idle={idle ? "" : undefined} {...pointing(props.onLook, true)} style={{ ...at(props.rect), zIndex: 7 }}>
       <UiButton tip={tip} control={`${DROP.pearl(colour)}:${props.card}`} label={`${COLOUR_WORD[colour]}: ${does}`} attrs={{ "aria-pressed": `${props.on}` }} onClick={props.onPick} style={{ width: "100%", height: "100%", padding: 0, border: "none", borderRadius: 99, background: "transparent", minWidth: 0, minHeight: 0 }}>{null}</UiButton>
     </span>
   );
@@ -442,7 +443,7 @@ export function Ink(props: Props) {
         );
       })}
       {props.planning && held === null && given.flatMap((c, i) => {
-        if (i === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook(on ? { arm: i, colour: q.c } : null)} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
+        if (i === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook((was) => (!on ? null : was?.arm === i && was.colour === q.c ? was : { arm: i, colour: q.c }))} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
         return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
       })}
       {wrung.map((it) => {
