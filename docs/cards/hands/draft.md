@@ -80,6 +80,13 @@ saw: the window names only "your Whirler Rogue" as a thing to press, while rings
 (to 61: tapping the Monstrosaur took it as target, with an arrow and turn signs on the two Thopters, picture 440; the window's line is only for the Rogue herself)
 **looked up:** open, the same cause as P60: all others are chosen on the table and wear rings, only the card that asks is held out in the window. With the ring on the Rogue itself there is one way of choosing
 
+### P62 CANNOT TELL: whether I keep Loxodon Warhammer when I take a card from Cleo
+where: match 2, page after the game against Cleo, picture 443
+did: pressed "Back to the table", looked; pressed nothing on this page
+expected: the card I won from Ada among my own, or a word that a new one takes its place or comes beside it
+saw: "You beat Cleo" and "+1" as after Ada; row 3 of my cards shows two cards, neither of them the grey Warhammer
+**looked up:** open: the wiki says it under Three matches ("the new one takes its place, and the older one is yours to put into your deck"), the page on which one chooses does not. A word there, beside the card that has been the eighth so far, would do
+
 
 ## UNFINISHED
 
@@ -1126,4 +1133,16 @@ The whole match: won 2 of 3.
 - Nothing to decide: turn 1, turn 2 (Balmor), turn 3 (a land; the Bolt had no target yet).
 - My best turn: 8. Zealous Conscripts took Archangel of Thune, her only untapped creature, and eight attackers hit for 18 against 13. It needed five lands, both her others tapped from her own attack, and everything I had kept alive.
 - Ada's best turn: 5. Rishkar put counters on himself and Charming Prince, Rancor made the Prince 5/3 with trample: from one 2/2 to 8 power for three lands. It needed the Prince alive.
+
+## Match 2 (Hard), second game: against Cleo, won in 7 turns
+- My deck: the same blue and red, with Loxodon Warhammer won from Ada as an eighth card in the first hand. Cleo: white and blue, flyers and creatures that do something as they come.
+- Asked of me: how to share out Electrolyze (turn 3), what to do with four lands and seven cards in hand (turn 5), how to get past six blockers (turn 7).
+- Life: began 20 to 20; my lowest 17 (from turn 5 on, Cleo 15); end 17, Cleo below 0 (she stood at 4 and took 5).
+- Knew it from turn 6 on: Charging Monstrosaur attacked at once with four others, 15 to 6, and she had one creature that could block.
+- Card I did not want: Loxodon Warhammer, the card I had won: three to cast and three more to put on; it lay in hand all game, each turn a creature or a spell did more.
+- Nothing to decide: turn 1 (one land).
+- My best turn: 7. Viashino Pyromancer dealt 2 (6 to 4), Whirler Rogue turned both Thopters so that the Monstrosaur could not be blocked, 5 more, past six untapped creatures. It needed the Rogue and both Thopters alive since turn 4, and the Monstrosaur from turn 6.
+- Cleo's best turn: 6. Attended Knight with a Soldier, Walking Ballista and Faerie Seer: from two creatures to six. It needed six lands and four cards kept in hand; she did not attack in it.
+
+Match 2 stands at 2 won of 2. Stopped here as told, on the page with Cleo's cards; no card taken, the third game (against Bruno) not played, the last page of this match not seen.
 
