@@ -434,22 +434,32 @@ function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Go
   );
 }
 
+/** The card of a key, whatever its tier. */
+const cardOf = (key: CardKey): string => key.replace(/\+\d+$/, "");
+
 function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const took = [...(offer.got.cards ?? [])];
-  // Of two alike on offer, as many are ringed as were taken.
-  const taken = offer.cards.map((c) => ((i) => i >= 0 && took.splice(i, 1).length > 0)(took.indexOf(c)));
+  const took = [...(offer.got.cards ?? [])], out = (i: number): CardKey | null => (i < 0 ? null : took.splice(i, 1)[0]!);
+  // Of two alike on offer, as many are ringed as were taken. One that came better than it lay there is the same card, and stands as it came.
+  const same = offer.cards.map((c) => out(took.indexOf(c))), taken = same.map((t, i) => t ?? out(took.findIndex((k) => cardOf(k) === cardOf(offer.cards[i]!))));
+  // What a visit to a shop cost in all is no price of the one card given away there (a player, 2026-12-28: "−225 Out" beside it).
+  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined;
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
         {offer.cards.map((c, i) => (
-          <Face key={i} face={story.faces[c]} phone={phone} taken={taken[i]!} />
+          <Face key={i} face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />
         ))}
         {offer.relics.map((r) => (
           <Relic key={r} id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />
         ))}
       </div>
+      {paid && (
+        <div style={ROW}>
+          <Change of="gold" n={gold} line={gold < 0 ? `You paid ${-gold} here.` : undefined} />
+        </div>
+      )}
       <div style={ROW}>
-        <Gains got={offer.got} story={story} phone={phone} shown={offer} />
+        <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={{ cards: taken.flatMap((t) => t ?? []), relics: offer.relics }} />
       </div>
     </div>
   );

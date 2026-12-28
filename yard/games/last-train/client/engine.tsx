@@ -53,7 +53,7 @@ import { STARTS, openFight, startRun, startState } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/stops.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { BUCKS, bucksSaid, riderWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { betsOn } from "../mechanics/train/foe-words/bets.ts";
@@ -72,8 +72,8 @@ import { BESIDE } from "../mechanics/train/foe-words/beside.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { isOut } from "../mechanics/train/foe-words/moon.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
-import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { BUCKS_CARRIAGE, boltedOf, paysOnWin } from "../mechanics/train/bolted.ts";
+import { countingFirst, fightFlatcars, trainCount, whoseCarriages } from "../mechanics/train/carriages.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -923,10 +923,11 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
 /** What of a fight's pay her own things give, by name. */
 function paysOf(g: Game, run: RunState): readonly Pays[] {
   const by = new Map<string, Pays>();
-  for (const { from, money, heal } of paysOnWin(g, run)) {
-    const name = from.card !== undefined ? g.content.cards[run.deck[from.card as CardUid]!.card]!.name : isRider(from.key) ? RIDERS[from.key].name : g.content.relics[from.key as RelicId]!.name;
+  const r = trainRunOf(run);
+  for (const { from, money, heal, upTo } of paysOnWin(g, run, r === null ? 0 : countingFirst(g, run, r))) {
+    const name = from.card !== undefined ? g.content.cards[run.deck[from.card as CardUid]!.card]!.name : isRider(from.key) ? RIDERS[from.key].name : from.key === BUCKS_CARRIAGE ? BUCKS : g.content.relics[from.key as RelicId]!.name;
     const had = by.get(name) ?? { name, money: 0, heal: 0 };
-    by.set(name, { name, money: had.money + money, heal: had.heal + heal });
+    by.set(name, { name, money: had.money + money, heal: had.heal + heal, ...(upTo === true ? { upTo } : {}) });
   }
   return [...by.values()];
 }
@@ -937,9 +938,11 @@ function trainOf(g: Game, run: RunState): RunTrain {
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   const goes = backCarGoesAt(g, run, r);
+  const whose = r === null ? undefined : whoseCarriages(trainTuning(g), r, boltedOf(g, run));
   return {
     cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
+    ...(whose === undefined ? {} : { own: Object.fromEntries(Object.entries(whose).flatMap(([n, w]) => (w.bucks === true ? [] : [[w.rider, Number(n)]]))) }),
     ...(hauled(run) ? { hauled: true } : {}),
     ...(goes === null ? {} : { takesAt: goes }),
   };
@@ -1049,8 +1052,9 @@ export const engine: Engine<Shape> = {
     // a won run of 266 steps was told again for its page with four turns played out at each step, which nobody read, and
     // the page stood at "Reading the run" for a minute and a half.
     let read: { readonly fight: FightObs | null } | null = null;
-    const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, get fight() { return (read ??= { fight: fightOf(g, s, inner, legal) }).fight; }, legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(pays.length === 0 ? {} : { pays }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: riderWords(g, key) }));
+    const bucks = bucksSaid(g, train);
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, get fight() { return (read ??= { fight: fightOf(g, s, inner, legal) }).fight; }, legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(trainTuning(g).ridersCarriages ? { ownCars: true as const } : {}), ...(bucks === null ? {} : { bucks }), ...(bills.length === 0 ? {} : { billed: bills }), ...(pays.length === 0 ? {} : { pays }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

@@ -25,7 +25,7 @@ import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { atAct, BOSSES_LATER, packRun } from "../acts.ts";
 import { audio } from "../audio.ts";
-import { PhoneBackIn } from "../back_in.tsx";
+import { outAgain, PhoneBackIn } from "../back_in.tsx";
 import { TERMS } from "../deals.tsx";
 import { beatsOf, CAPTION_LINES, CARRIED, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
@@ -496,7 +496,10 @@ describe("a won run's last page", () => {
     const caught = (block: readonly BlockCell[]) => tagged(draw(block, 2), "data-caught").map((t) => t.v);
     // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
     const elsewhere = (["gate_one", "gate_two", "gate_chains", "gate_fire", "scp_3125"] as const).map((e): BlockCell => ({ heads: 1, kinds: [foeId(e)], classes: ["keter"], days: 0, hundred: false }));
-    for (const block of [BLOCK, [...BLOCK, ...elsewhere]]) expect(caught(block)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    for (const block of [BLOCK, [...BLOCK, ...elsewhere]]) {
+      expect(caught(block)).toEqual(BLOCK.flatMap((c) => c.kinds));
+      expect(tagged(draw(block, 2), "data-block-cell").length + outAgain({ block, screen: { view: "over", result: "won" } } as unknown as BeastObs, game).length).toBe(block.length);
+    }
     expect([caught([]), draw([], 2).includes('data-back-in="0"')]).toEqual([[], true]);
   });
 

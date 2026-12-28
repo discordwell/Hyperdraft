@@ -272,6 +272,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "stands
     bothLines: {
       stack: "add",
       says: (a) => {
+        if (a.who === "self") return alone(`a card you couple here does its Play line${often(a.n)} too`);
         const which = whichCards(a, "couple");
         const does = (one: boolean): string => `${one ? "does its Play line" : "do their Play lines"}${a.n === 1 ? "" : ` ${times(a.n)}`} too`;
         return alone(which === null ? `each card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
@@ -282,6 +283,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "stands
     moves: {
       stack: "any",
       says: (a) => {
+        if (a.who === "self") return alone(`you can move this carriage${a.activate === undefined ? "" : `, and it activates, ${times(a.activate)} a turn`}`);
         const played = a.till !== undefined;
         const can = `you can move your carriages${played ? " this turn" : ""}`;
         if (a.activate === undefined) return alone(can);

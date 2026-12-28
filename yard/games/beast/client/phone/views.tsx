@@ -45,6 +45,7 @@ import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { Explained, MiniThing, SHORT, TrophyFace, tagWords, thingName, trayCards, trayName, useLamps } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
+import { outAgain } from "../back_in.tsx";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
@@ -135,7 +136,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
             {!folds.has("owed") && <OwedItem o={o} />}
           </>
         }
-        cells={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+        cells={<CellsItem block={o.block ?? []} out={outAgain(o, gameAt(o))} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
       />
     </>
   );

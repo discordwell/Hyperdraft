@@ -27,6 +27,7 @@ import type { At } from "./steps.ts";
 import { asksWords, billOf, canTake, givesWords, shortWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
+import { trainTuning } from "../train/tuning.ts";
 import { asSheComes } from "../train/runstate.ts";
 import { AS_IT_IS, weighed } from "./worth.ts";
 
@@ -39,8 +40,8 @@ export type Way = WayWords & { readonly payload: string; readonly worth: number 
 /** The words of one, wherever they are read. */
 export type WayWords = { readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly bill?: Bill };
 
-/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. */
-export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[] };
+/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. `pays`: the money Ezra pays there whatever she chooses; absent where he pays none. */
+export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[]; readonly pays?: number };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -135,7 +136,7 @@ export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, S
       const there: RunState = { ...run, day: stop.row + 1, map: { ...map, at: stop.id } };
       const then = asSheComes(game, run, r, stop.row);
       const { kind, key, choices } = choicesAt(game, there, then, stop);
-      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r: then, stop: stop.id, choice: c.key }, c)) }];
+      return [stop.id, { kind, key, ...(trainTuning(game).ridersCarriages ? {} : { pays: EZRA_PAYS }), ways: choices.map((c) => wayWords({ game, run: there, r: then, stop: stop.id, choice: c.key }, c)) }];
     }),
   );
 }
@@ -160,9 +161,9 @@ export function takeAtStop(sim: Sim, was: TrainRun, payload: string, scenes: Rea
   const r = keepStanding(run, was, stop);
   const what = payload.slice(ROAD_ACT.length);
   const { ask } = roadOf(r);
-  // Ezra knows the works, and what stands at an Unknown stop is good for something on top. It comes last, so what was asked
-  // for all her money is what was said.
-  const ezra = (x: TrainRun): TrainRun => (now.kind !== "pickup" && now.kind !== "wreck" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0 ? earn(sim, x, EZRA_PAYS) : x);
+  // Ezra knows the works, and what stands at an Unknown stop is good for something on top; with a carriage of his own it is
+  // not. It comes last, so what was asked for all her money is what was said.
+  const ezra = (x: TrainRun): TrainRun => (!trainTuning(game).ridersCarriages && now.kind !== "pickup" && now.kind !== "wreck" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0 ? earn(sim, x, EZRA_PAYS) : x);
   const over = (x: TrainRun, how: string): TrainRun =>
     ezra(answered(run, now.kind === "deal" ? onRoad(x, { deals: (roadOf(x).deals ?? 0) + 1 }) : x, stop, now.key === null ? null : `${now.key}/${how}`));
   if (ask !== undefined) {

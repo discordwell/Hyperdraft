@@ -7,6 +7,7 @@ import { ownPage } from "../../../packages/wiki/src/registry.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import type { ActNo } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import { EZRA_PAYS } from "../content/riders.ts";
 import type { Standing } from "../mechanics/road/chart.ts";
 import type { WayWords } from "../mechanics/road/index.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/index.ts";
@@ -41,7 +42,7 @@ describe("the stops ahead, told by Ezra", () => {
     for (const run of [{}, { hp: 5, money: 0 }]) {
       const s = before(key, act, { run });
       const there = at(s);
-      expect(stopsAhead(game, s.run)![there.run.map!.at!]).toEqual({ kind: asks(there).kind, key, ways: words(there) });
+      expect(stopsAhead(game, s.run)![there.run.map!.at!]).toEqual({ kind: asks(there).kind, key, pays: EZRA_PAYS, ways: words(there) });
     }
   });
 });

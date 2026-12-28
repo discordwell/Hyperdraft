@@ -1,5 +1,5 @@
-// A boss opened directly, by the page's address: `?trial&start=bessemer`, and `?trial` alone for their names (asked for so,
-// 2026-12-24). All of it is trial.tsx's, a part of the script that no other page asks for.
+// A boss opened directly, by the page's address: `?trial&start=bessemer`, or a rider's own carriage, `?trial&start=nell`, and
+// `?trial` alone for their names (asked for so, 2026-12-24). All of it is trial.tsx's, a part of the script that no other page asks for.
 
 import { later } from "../../../packages/shell/src/app/later.ts";
 

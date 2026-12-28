@@ -14,7 +14,7 @@ import { doesPlayLine, playCard } from "./acts.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { actAhead } from "./forecast.ts";
 import { playsDone } from "./family/play.ts";
-import { doesBothLines } from "./lays.ts";
+import { doesBothLines, linesDone } from "./lays.ts";
 import type { Does } from "./plays-now.ts";
 import { doesNow } from "./plays-now.ts";
 import { ctxOf, trainIn } from "./port.ts";
@@ -131,7 +131,7 @@ function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
   const s = es === null ? null : trainIn(es);
   if (es === null || s === null) return [];
-  const laid = s.laid.filter((l) => l.lines !== undefined).flatMap((l) => {
+  const laid = s.laid.filter((l) => linesDone(ctxOf(es, s), l) > 0).flatMap((l) => {
     const ctx = copyOf(game, state)!;
     besideAtEnd(ctx, "end");
     return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);

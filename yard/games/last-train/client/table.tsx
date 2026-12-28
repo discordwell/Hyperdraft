@@ -39,6 +39,7 @@ import { carDrop, foeDrop, stageDrop } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
+import type { Whose } from "./whose.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { ART, DROP, FIG, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
 
@@ -894,8 +895,8 @@ export const isDark = (c: Pick<TrainCard, "sits" | "unstopped" | "dead">): boole
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
 export type StaysFor = "counted" | "foe" | "full";
-/** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal, what it `stays` for where it has none, and the energy it `paid`, which a lift gives back). */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null; readonly paid: number }) | null };
+/** What a flatcar holds as the page draws it: whose own carriage it is, where it has a rule (whose.tsx), the card coupled there, and the card laid there (its lift while legal, what it `stays` for where it has none, and the energy it `paid`, which a lift gives back). */
+export type FlatcarCards = { readonly flatcar: number; readonly whose: Whose | null; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null; readonly paid: number }) | null };
 
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
@@ -929,7 +930,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const there = views[0]!.find((x) => x.flatcar === f);
     const stays: StaysFor | null = there?.laid?.stays !== true ? (there?.laid?.noRoom === true ? "full" : null) : there.boarded ? "foe" : "counted";
     const marked = laid === null ? null : { ...laid, ...(there?.laid?.better === true ? { name: `${laid.name}+`, upgraded: true } : {}), line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
-    return { flatcar: f, coupled, marked };
+    return { flatcar: f, whose: views.map((vs) => vs.find((x) => x.flatcar === f)?.whose).find((x) => x !== undefined) ?? null, coupled, marked };
   });
 }
 
