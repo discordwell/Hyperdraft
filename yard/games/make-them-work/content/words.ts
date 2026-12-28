@@ -126,7 +126,7 @@ const HARD_TO_BEAR: Readonly<Record<string, string>> = {
   partner: "asks every evening what you did today",
   runclub: "runs beside the bus and waves",
   poster: "films you eating",
-  triathlon: "does push-ups at red lights",
+  triathlon: "does push‑ups at red lights",
   covers: "sits in your seat",
   hand: "reads your own words back to you",
   vest: "wants everybody to say their name first, every morning",
@@ -136,7 +136,7 @@ const HARD_TO_BEAR: Readonly<Record<string, string>> = {
   brand: "says that you could be a lifestyle",
   rival: `is ${RIVAL}`,
 };
-export const hardToBear = (who: string): string => (HARD_TO_BEAR[who] === undefined ? "" : `: ${HARD_TO_BEAR[who]}`);
+export const hardToBear = (who: string): string => HARD_TO_BEAR[who] ?? "";
 /** What the first of them says who would come along. */
 const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",

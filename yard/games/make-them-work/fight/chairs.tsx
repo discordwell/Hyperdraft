@@ -67,7 +67,7 @@ export function ChairsPage(props: Props) {
     onPointerDownCapture: (e: Press) => void (e.button === 0 && ((from.current = { ...a, x: e.clientX, y: e.clientY }), (dragged.current = false))),
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
   });
-  const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
+  const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : bears ? 126 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
   // On a phone the row makes room for the two buttons beside it.
   const aside = !phone ? 0 : w < 780 ? 170 : 100;
   const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
@@ -81,7 +81,7 @@ export function ChairsPage(props: Props) {
           {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{stays ? ownerStays(first, obs.own.signed) : asksAlong(turnOf(obs))}&rdquo;</span></span>}
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
-        <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
+        <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : bears ? 151 : 98), flex: "none" }}>
           {/* Whoever costs him something can be sent home again: this is the street, and they are let go on it or on its button. */}
           {bears && busy !== null && busy.chair !== null
             ? <span data-drop={`chair:${HOME}`} style={{ alignSelf: "stretch", width: Math.min(w * 0.7, 720), display: "grid", placeItems: "center", border: `3px ${drag?.over === HOME ? "solid" : "dashed"} var(--focus)`, background: `color-mix(in srgb, var(--focus) ${drag?.over === HOME ? 34 : 12}%, var(--ground))` }}><ActionButton actionKey={keyOf(busy, HOME)} control="home" onPressed={() => hold(null)} style={{ fontSize: phone ? 16 : 26, padding: phone ? "6px 14px" : "12px 24px" }}>SEND HOME</ActionButton></span>
@@ -98,7 +98,7 @@ export function ChairsPage(props: Props) {
             return <Chair key={i} nth={i} who={who} bears={bears} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length >= moves && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < moves ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_, obs.own.signed)}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : bears ? "In every fight they work for you, and cost you this much." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_, obs.own.signed)}”` : bears && came !== null ? `${inSentence(came)} ${hardToBear(came)}.` : along.length > 1 ? "They work from left to right. Drag them to change places." : bears ? "In every fight they work for you, and cost you this much." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><span style={{ visibility: held !== null && held.chair === null ? "hidden" : undefined }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></span><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
@@ -111,7 +111,7 @@ function Standing({ who, h, pose, phone }: { readonly who: string; readonly h: n
 }
 const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: "1px 6px", fontSize: phone ? 11 : 17, whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
 // "Costs you 4 patience a fight": main's words, 2026-12-28.
-const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight${hardToBear(who)}.` : ""}` });
+const wordsOf = (who: string, bears: boolean) => ({ title: PEOPLE[who]!.name, line: `${jobOf(who, 1, 0)}${bears ? ` Costs you ${bearing(who)} patience a fight: ${hardToBear(who)}.` : ""}` });
 /** What it costs him to have them along, as it is written on whoever costs him patience in a fight. */
 const Price = ({ n, phone, words = "", style }: { readonly n: number; readonly phone: boolean; readonly words?: string; readonly style?: CSSProperties }) => <span data-price={n} style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "var(--game-red)", color: "var(--paper)", borderRadius: 4, padding: phone ? "0 4px" : "1px 7px", fontSize: phone ? 12 : 18, fontWeight: 700, lineHeight: 1.25, whiteSpace: "nowrap", ...style }}><Glyph name="health" size={phone ? 11 : 16} />−{n}{words}</span>;
 
@@ -126,6 +126,8 @@ function Signed(props: { readonly who: string; readonly bears: boolean; readonly
       <Standing who={who} h={h} pose="signed" phone={phone} />
       <span style={plate(phone)}><Bits of={bitsOf(who)} size={phone ? 11 : 17} /></span>
       <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
+      {/* The joke stands beside its price: whoever found it in a box on the last evening wanted it here (a player by hand, 2026-12-28). */}
+      {props.bears && !phone && <span data-words="story" style={{ fontSize: 14, lineHeight: 1.12, height: 48, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal", textWrap: "balance", fontWeight: 400, letterSpacing: 0 }}>{hardToBear(who)}</span>}
     </>
   );
   return (
