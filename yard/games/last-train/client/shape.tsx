@@ -400,10 +400,10 @@ export type Pays = { readonly name: string; readonly money: number; readonly hea
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
  * fight's name, the scrip and the health healed. `tab`: how much of the scrip what she owes at the Company Store took,
- * where it took any. `torn`: she beat the men it sent for the rest, which is owed no more. `pays`: what of it her own things gave. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
+ * where it took any. `torn`: she beat the men it sent for the rest, which is owed no more. `pays`: what of it her own things gave. `fittings`: those it paid without asking. `cows`: how many of a herd she spared ride with her now. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
  * never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly torn?: true; readonly pays?: readonly Pays[]; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly torn?: true; readonly pays?: readonly Pays[]; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[]; readonly cows?: number };
 
 /**
  * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on

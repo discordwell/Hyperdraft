@@ -39,7 +39,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays what its lead's card shows: money, and most often one of ${eco.offerSize} cards, if you want one. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
@@ -530,6 +530,10 @@ function whoStands({ def }: CaseFacts): readonly string[] {
   return n.size === 0 ? [] : [`There from the start: ${listed([...n].map(([name, many]) => (many === 1 ? name : `${name} (${many})`)))}.`];
 }
 
+/** What a case pays that pays by how it ends, each way by the name it has on the lead. */
+const howItPays = ({ def, pays: ways }: CaseFacts): readonly string[] =>
+  (def.pays?.length ?? 0) < 2 ? [] : [`What it pays depends on how it ends. ${ways.replace(/ \(rules? .*\)$/, "").split("; ").slice(0, def.pays!.length).join("; ")}.`];
+
 /** A case as an event with a way for each step: what it asks for, what it does as it fills, and what comes then. A press on a step of the fight leads to its own here. */
 function caseEntry(f: CaseFacts): EventEntry {
   const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
@@ -537,7 +541,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const odd = oddRule(def.id), more = def.hardBeats ?? [];
   const text = [
     ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you(, \d+ on Hard)?\./, "$1 hits you for $2 every turn$3.")),
-    ...whoStands(f), ...(empty ? [] : redTrack(f)),
+    ...whoStands(f), ...(empty ? [] : redTrack(f)), ...howItPays(f),
   ].join(" ");
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
     const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
@@ -566,7 +570,7 @@ const stops: readonly StopEntry[] = [
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
   stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
-  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
+  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, one more of the kind that only bosses leave for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
   stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),
 ];
 

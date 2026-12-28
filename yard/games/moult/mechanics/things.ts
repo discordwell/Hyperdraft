@@ -120,7 +120,7 @@ const APART: [ThingRule & Rule, ThingDoes & Does] extends [never, never] ? true 
 void APART;
 
 /** What the view of a fight says of the things beside what it says of her shell: the Hinge would hold if her turn ended now (or holds), waits for the energy, or has held in this fight; how many of the hits that will miss her are gone as the foes' turn ends. */
-export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number; /** She has moulted with the Camp Bed, and gains no more Shell this turn. */ readonly bed: boolean };
+export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number; /** She has moulted with the Camp Bed, and gains no more Shell this turn. */ readonly bed: boolean; /** The first hit on her would miss if she ended her turn now (Oiled Silk). */ readonly silk: boolean };
 
 /** What is kept through a fight for the things. */
 type Kept = {
@@ -470,7 +470,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord + back;
     // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
     const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-    const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
+    const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s), silk: es.run.relics.includes(relicId("silk")) && es.enc.phase === "player" && es.enc.player.energy > 0 && at.things.brief === 0 && es.enc.player.block === 0 };
     const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
     return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, back, ...(wind === null ? {} : { gets: wind }), ...(view.moult.hurls === undefined ? {} : { hurls: { ...view.moult.hurls, n: hurlsOf(es, at, lent + shell + hurt) } }) }, ...mine } as unknown as Json;
   };
@@ -652,7 +652,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (hit.source.src === "card" && touchable(es).some((e) => e.uid === hit.foe)) of(s).things.struck += 1;
       const over = hit.amount - of(s).things.wall - hit.lost;
       if (over > 0 && hit.source.src === "card" && has(es, "couple") && es.enc.enemies.find((e) => e.uid === hit.foe)?.hp === 0) {
-        const other = es.enc.enemies.find((e) => e.uid !== hit.foe && e.hp > 0);
+        // Not to one out of reach: it went into the suit round the three lords, and that was gone for the turn (a player, 2026-12-28).
+        const other = touchable(es).find((e) => e.uid !== hit.foe && e.hp > 0);
         if (other !== undefined) pushEffect(es, [{ op: "damage", amount: over, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: other.uid } }, null);
         else pushEffect(es, [thingDoes("goesAfter", over)], SELF, null);
       }

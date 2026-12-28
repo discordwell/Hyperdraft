@@ -34,7 +34,7 @@
 // lands, so the figure winds up and strikes (the template's rule, ask T7-template-beats). A figure's weight is read
 // from the step's first observation where the step felled it.
 
-import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
+import type { EnemyId, EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { ACT_LEAD, KILL_GAP, blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
@@ -1288,6 +1288,8 @@ function goesBy(e: Defeated, at: At): OwnMove | null {
   const ms = GOES_BY[kind] ?? (standsOf(kind) === undefined ? undefined : DOWN_MS);
   return ms === undefined ? null : { pose: "hit", ms };
 }
+/** Whether it is a herd she spared: it goes with her, and stands by her train until then (scene.tsx `fallenOn`). */
+const spared = (e: Defeated, at: At): boolean => e.how === "fled" && foeDataOf(game, kindOfFoe(e, at) as EnemyId)?.herd !== undefined;
 const falls = (e: Defeated, at: At): Beat => {
   const by = goesBy(e, at);
   return { beat: "defeat", who: FIG.foe(e.enemy as number), how: "fall", weight: foeWeight(e.enemy as number, at), ...(by === null ? {} : { by }) };
@@ -1443,6 +1445,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
       if (leavesWith(g, within, at)) return lies(g, within, at);
+      // Regression (a player by hand, 28 December): the cows she spared lay there on their backs, as if she had felled them.
+      if (spared(g, at)) return [...(winsIt(g.enemy as number, at) ? paidBeats(at) : []), heard("cow.moo"), heard("cow.moo", { after: MOOS_AGAIN_MS, rate: 1.12, gain: -4 })];
       return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), falls(g, at), ...his(g, within, at).map((x) => falls(x, at)), ...(ofBoss(at) && within.at(-1)?.block === BLOCK.car && endOf(within.at(-1)!)?.ev === "fire" && lastFall(within[0], at) === e ? [RAN] : []), ...lies(g, within, at)];
     }
     case "cardMoved": {
