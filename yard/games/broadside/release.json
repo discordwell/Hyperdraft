@@ -1,14 +1,14 @@
 {
- "commit": "5a11145450ec19f32cb495e6335271c6ca1b3413",
+ "commit": "3701e3e2d4c4469870b0f7c03dcb18a204ff5be2",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T14:19:13Z",
+ "moved": "2026-12-28T16:35:52Z",
  "news": {
-  "said": "Beat Cold Start, and you can set out in his ship: four bays asleep, a loaded gun in each.",
-  "at": "2026-12-28T14:19:13Z"
+  "said": "Cold Start's bays now protect her all around while they sleep. Wake the last one, and all her guns fire.",
+  "at": "2026-12-28T16:35:52Z"
  }
 }
