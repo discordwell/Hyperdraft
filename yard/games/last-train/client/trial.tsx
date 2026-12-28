@@ -168,9 +168,9 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
         </div>
       ))}
       <span style={{ fontSize: 18, textAlign: "right" }}>Riders' carriages</span>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: 760 }}>
         {RIDER_STARTS.map(([name, k]) => (
-          <TipButton key={name} words={{ title: RIDERS[k].name, line: `${carriageWords(theirs, k) ?? ""}\nOne hard fight of Act ${RIDERS[k].act} on Hard, on that carriage's train. Your saved run waits.` }} data-control={`start:${name}`} aria-pressed={name === props.but} onClick={() => props.onPick(name)} style={PRESS}>
+          <TipButton key={name} words={{ title: RIDERS[k].name, line: `${carriageWords(theirs, k) ?? ""}\nOne hard fight of Act ${RIDERS[k].act} on Hard, with that carriage on the train. Your saved run waits.` }} data-control={`start:${name}`} aria-pressed={name === props.but} onClick={() => props.onPick(name)} style={PRESS}>
             {RIDERS[k].name}
           </TipButton>
         ))}
@@ -188,7 +188,7 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
 }
 
 /** On the title, where the address says `?trial`: it opens the boss that is named there, or lists their names. */
-export function Bosses({ style }: { readonly style: CSSProperties }) {
+export function Bosses({ style }: { readonly style: { readonly left: number; readonly top: number } }) {
   const open = useOpens();
   const [lists, setLists] = useState(false);
   useEffect(() => {
@@ -196,7 +196,7 @@ export function Bosses({ style }: { readonly style: CSSProperties }) {
     if (name === null || !open(name)) setLists(true);
   }, []);
   return lists ? (
-    <div className="plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", ...style }}>
+    <div className="plate" style={{ position: "absolute", zIndex: 5, padding: 14, borderRadius: "var(--radius)", boxSizing: "border-box", maxHeight: `calc(100% - ${style.top + 8}px)`, overflowY: "auto", ...style }}>
       <Names onPick={open} />
     </div>
   ) : null;
@@ -212,7 +212,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
   const lost = o.screen.view === "over" && o.screen.result === "lost";
   return (
     <div data-region="trial-over" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--game-ink-plum-deep)" }}>
-      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center" }}>
+      <div className="col plate" style={{ gap: phone ? 12 : 24, padding: phone ? 14 : 32, borderRadius: "var(--radius)", alignItems: "center", boxSizing: "border-box", maxHeight: "100%", overflowY: "auto" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 24 : 44 }}>{lost ? `${called} beat you.` : `You beat ${called.replace(/^The /, "the ")}, with ${o.run.hp} health left.`}</h1>
         <div className="row" style={{ gap: 12 }}>
           <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" onClick={() => props.send({ kind: "title" })} style={PRESS}>
