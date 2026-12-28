@@ -172,6 +172,7 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
   drawnPast: T.extraCard,
   cinderDrawn: T.cinder,
   played: T.play,
+  stands: T.couple,
   coupled: T.couple,
   shuffled: T.drawPile,
   lost: T.loose,

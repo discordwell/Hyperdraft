@@ -38,10 +38,17 @@ function Waits({ of, waits: { what, n, lasts } }: { readonly of: Told; readonly 
   return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
 }
 
+/** Her most health, told by a tap as well: a line over the number is all that tells it from her health (a player on a phone, 2026-12-27). */
+function Most({ of }: { readonly of: Told }): ReactNode {
+  const tip = useTipOn({ title: "Max health", line: `${of.text}.` }, "", { acts: false, focusable: false, hovers: false });
+  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-most=""><b>{signed(of.by!)}</b><Glyph name="health" size={34} /></span></span>;
+}
+
 /** Her health, her most and her purse go by a number; what waits in the fights ahead by the mark it will have on the bar. */
 function Sign({ of }: { readonly of: Told }): ReactNode {
   if (of.waits !== undefined) return <Waits of={of} waits={of.waits} />;
-  return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text} data-most={of.glyph === "most" ? "" : undefined}><b>{signed(of.by!)}</b><Glyph name={GLYPH[of.glyph]} size={34} /></span></span>;
+  if (of.glyph === "most") return <Most of={of} />;
+  return <span className="m-term"><span className="m-sign" role="img" aria-label={of.text}><b>{signed(of.by!)}</b><Glyph name={GLYPH[of.glyph]} size={34} /></span></span>;
 }
 
 /** What a thing of a trade does, in the rules' words: a relic's or a jar's own, else the line of the trade. */
