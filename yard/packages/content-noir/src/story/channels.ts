@@ -39,7 +39,7 @@ export const intro: readonly IntroPanel[] = [
   {
     panel: "panel/intro/stove",
     by: "bust/ida",
-    line: "I put my X on that paper, and a policeman signed it for me.",
+    line: "I put my X for the Ragman's boss, Mr. Ashworth, and a policeman signed it for me.",
     // Augie's narrated line (VOICE.md rule 3), his portrait in 1931 at his desk with the same paper (first-run.new.md 8).
     then: { by: "bust/augie_paper", line: "I read her all of it but my name." },
   },
