@@ -82,7 +82,7 @@ const linesAt = (w: number, px: number): number => Math.max(...WORDS.map((words)
 const leastPicture = (w: number, h: number, px: number): number => h - edgesOf(w).over - linesAt(w, px) * px * LEAD;
 
 const SIZES = Array.from({ length: 27 }, (_, i) => 25 - i / 2);
-/** What of a face's height the wordiest card's picture keeps: in a hand of `FULL` places and more, and on any other face, whose words stand a step or two larger. */
+/** What of a face's height the wordiest card's picture keeps: in a hand of `FULL` places and more or on faces under `READ.under` wide, and on any other face, whose words stand a step or two larger. */
 const KEEPS = { full: 0.25, few: 0.19 } as const, FULL = 7;
 /** What a card's words are read at, at the least, and on a face narrower than this: a phone's, and a hand's in a window up to 1440 wide. */
 const READ = { words: 16, under: 140, small: 13 } as const;
@@ -94,10 +94,10 @@ const found = new Map<string, Sizes>();
  * normal size of the text: as large as every card of the game stands at.
  */
 export function sizesAt(w: number, h: number, places = 1): Sizes {
-  const key = `${w} ${h} ${places >= FULL}`, had = found.get(key);
+  const full = places >= FULL || (places > 1 && w < READ.under), key = `${w} ${h} ${full}`, had = found.get(key);
   if (had !== undefined) return had;
   const at = (keeps: number): number => SIZES.find((px) => leastPicture(w, h, px) >= keeps * h) ?? SIZES.at(-1)!;
-  const sizes: Sizes = { name: nameSize(w - NAME.sides, NAME.most), words: Math.max(at(places >= FULL ? KEEPS.full : KEEPS.few), Math.min(w < READ.under ? READ.small : READ.words, at(0))) };
+  const sizes: Sizes = { name: nameSize(w - NAME.sides, NAME.most), words: Math.max(at(full ? KEEPS.full : KEEPS.few), Math.min(w < READ.under ? READ.small : READ.words, at(0))) };
   found.set(key, sizes);
   return sizes;
 }

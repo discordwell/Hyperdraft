@@ -3,10 +3,20 @@
 Players who had seen nothing of the game played whole runs by hand in a browser, each press made and looked at. Every line is
 where it was, what they did, what they expected and what they saw. Numbers are for good; the worst stands first in each part;
 what is mended is crossed out with its commit. Who: **A** knows deckbuilders, Regular, a desk of 1500 by 811. **B** has a phone
-held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **M** read still pictures of the pages, one by one.
+held sideways (844 by 390) and one finger, Regular. Both began on build 5960c0445c and went on with the newer ones. **M** read still pictures of the pages, one by one.
 
 ## What is wrong
 
+- ~~35. (B, Act 2, the shop, and Act 3, after a fight; A, Act 3, The Old Shark) "Sail on" led to an empty dark page: "The page stopped. Your run is saved."~~ `0ae9272675`: Pip's lantern had turned the
+  last "?" of the chart, and there was none left to turn.
+- ~~36. (A, Act 2, the second beacon) Mother of Bells beaten, Undo pressed on the page of her relics, and beaten again: the lower half of that page
+  was black, and its three relics had no pictures.~~ `3f87fd9b34`: the sea's clock begins anew after Undo into a fight, and the water had reckoned with the old one.
+- ~~37. (B, Act 2, the second beacon) While the Organist and the Pipe Eels rise and nothing can hurt them, Afterglow said 39 and First Light 20.~~
+  `d8b691c873`: 0 damage. (A and B met it again in Act 3, at The Keeper and the Gloam, on the build before that.)
+- ~~38. (A, Act 2, the second beacon, with Double Wick) The box over End turn said "1–2" before the light and before the win. A won with 2 energy, and the
+  lantern went out: 2 counts as 1 at the end of a turn, not as one wins.~~ `d8b691c873`: each of its two lines has its own number.
+- ~~39. (B, Act 3, a Deadweight and a Gloam) End turn said "You win, −4 health" with 39 over the foe and 15 Block; two cards later only "You win". Where the 4
+  came from was not to be found out.~~ `6ed4450e79`: a Storm Lantern and a Tide Table gave 20 Block as the turn ended; the paper says "You gain 20 Block first."
 - ~~27. (A, Act 2, The Vestry) First Light said "Deal 4 damage (halved)" at the Gargoyle, whose Hide takes 4 off each hit. Looked for what
   halves, and nothing does.~~ `6658a917b2`: 4 off a hit of 8 is half of it by chance; "(halved)" stands only where a foe halves.
 - ~~29. (B, Act 2) The paper of Open the Jar+ said "You start each turn with 3"; it had been 4 since The Buoy King.~~ `6658a917b2`: "with 3, and
@@ -30,6 +40,21 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
 
 ## What cannot be told from the page
 
+- ~~40. (A, Act 2, three Choristers) "You win with 0 energy: your lantern goes out and heals you 3." That the next fight then begins with a card fewer, and
+  foes with Flame, stood on the page after it.~~ `2cdbefa3f1`: it is said before End turn is pressed, and of a card that would win.
+- 41. (A, Act 2, a Night Heron and then a Black Urchin) The Urchin comes "with 89 Block, or with none if you hold 3 or more cards then". Do the cards in
+  the hand count if the Heron bleeds out after End turn? Neither sign says it.
+- 42. (A, Acts 2 and 3) A dark water chosen as the next stop had become an Ambush when A came to it, three times; once A had given up another way for
+  it. (6 shows it as it turns, and a "?" says that it can. That it costs a plan stays so.)
+- 43. (B, Act 2, the second beacon) The Pipe Eel's paper says with which move the Organist will come, by the cards played until then. B counted, ended the turn in
+  between, and it came with another. Whether the end of a turn turns it on is not said.
+- 44. (A, the chart) Mother of Bells told her health and first blow from two stops away; on the first map Grey Whiskers had not. (13 gives them from an
+  act's first day on.)
+- 45. (A) First Light+ said 9 at 1 energy, and 9 again at 2 after a drink that took the Flame: two sums, one number, and A had planned with 14.
+- 46. (B, Act 2, "Take one with you") A tap on the underlined word under a relic chooses the relic and opens no paper.
+- 47. (B, Act 3, a cove, on a phone) A finger on the empty strip beside the cards does not roll the page of "Upgrade a card".
+- ~~48. (B, Act 3) With the Drowned Bell the paper on a foe still said that it sheds 1 stack of Bleeding a turn.~~ `d8b691c873`: it says that they stay.
+- ~~49. (A, Act 2) Two and three wins in a row on 1 energy, and the lantern gave 2 Flame each time. (The same as 28.)~~ `6658a917b2`
 - ~~13. (A, Act 1, day 9, a cove) Rest or upgrade hangs on who guards the beacon, and the chart told only what it pays.~~ `afc20895ce`:
   its health and first blow stand there from the act's first day.
 - ~~14. (B, Act 1, day 9, a cove) The warm bed looked like a dearer and worse Rest; nothing said that one still rests or practises
@@ -59,7 +84,8 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
   signs.~~ `f699ee2998`: "2 more".
 - ~~10. (M) "Beat each beacon's keeper to relight it." had to be read twice.~~ `a16ce1d9cf`
 
-**Looked at and right as it is:** 31. (A) Prism hands on "all the marks" and the Great Candle's Burns down was not among them: the word *marks* says which
+**Looked at and right as it is:** 52. (A, the last page) Eight things in the row, nine on the string in the last fight: the ninth is Pip's own lantern, which is no
+relic. 50. (B) St. Elmo's Fire would deal 0 as it burns: its own hit had brought the Gloam to its last 1 health by then. 31. (A) Prism hands on "all the marks" and the Great Candle's Burns down was not among them: the word *marks* says which
 three are. 32. (B) The Ray's paper said the Gull would Dive for 19, and it came for 22: between the two B had put out every light, and in the dark
 foes come with 3 Flame; the paper says 22 from then on. 33. (B) Continue led back to two cards before the end of a fight: the browser had been
 closed from outside in that moment. 34. (B) Ripples struck again for less, because B was Shaken by then: so says Shaken.
@@ -68,8 +94,9 @@ closed from outside in that moment. 34. (B) Ripples struck again for less, becau
 
 - ~~8. (A, Act 1, day 4, The Stinging Net) Half of the page stayed plain dark blue for several seconds, the three answers beside it.~~
   `0ead8cdfb3`: its photograph stands there until the place is built.
-- 9. (A, Act 1, day 4, the shop) The same: cards and relics on plain dark blue, the boat and the trader came later.
-- 26. (A, Act 2, the cove) The same as 9.
+- ~~51. (B, Acts 2 and 3) "+12 health" stayed over the name of a fight on the new chart.~~ `d8b691c873`: it stands clear of the stops.
+- ~~9. (A, Act 1, day 4, the shop) The same: cards and relics on plain dark blue, the boat and the trader came later.~~
+- ~~26. (A, Act 2, the cove) The same as 9.~~ `bba844c1d8`, `cc9b55c886`: a photograph of the place stands there until it is built, and the prices can be read on it.
 - ~~11. (M) The opening shows three slim lighthouses; the second beacon is a church tower and the third an iron one.~~ `0f627fcdb9`: a church tower stands
   on the left and an iron one on the right, each with its lamp in it.
 
@@ -101,6 +128,31 @@ Health before and after says how low it went. "Not wanted" is a card or thing th
   against the other; won on turn 4, 57 of 64. Not wanted: three Cocoons in one hand, which only made the Ray hit harder.
 - A, Act 2, The Vestry, a Font Leech and a Gargoyle: Block first, the Leech with one large Afterglow, Bleeding under the Hide; unhurt, 74 of 74. Not
   wanted: First Light at little Flame; the third and fourth Cocoon.
+- A, Act 2, the hard fight, The Great Candle and a Wax Acolyte: take 19 on turn 1 to halve the Acolyte, then one long turn of lamp drinks into one large
+  Afterglow; 55 of 74. Not wanted: the last two Cocoons and First Lights.
+- A, Act 2, three Choristers whose blow grows with one's hardest hit: hardly a hit, Bleeding on one, spread with Prism; 51 of 74. Not wanted: Low Flight, Afterglow.
+- A, Act 2, a Beadle and a Blue Chime, one card fewer in the dark: four cards for the Chime on turn 1, then stop; 48 of 74. Not wanted: Spring Tide, which
+  would have been the fifth card.
+- A, Act 2, the beacon, Mother of Bells: long lamp turns, Bleeding for the last Chorister, a win on exactly 1 energy by one Undo; 54 of 74. Not wanted: Pour
+  the Oil at 1 energy.
+- A, Act 3, a Night Heron and then a Black Urchin: Bleeding that no longer fades, then few and large hits; 64 of 76. Not wanted: the Shadow in the hand.
+- B, Act 2, an Effigy that sleeps until it is hit and a Gargoyle: one hit on both once that was nearly free, then many small ones; 45 of 64. Not wanted: White Flame.
+- B, Act 2, a Wax Acolyte and a Beadle: the whole first hand on the Acolyte, Block before each fifth card; 45 of 64. Not wanted: White Flame.
+- B, Act 2, the beacon, The Drowned Organ, three Pipe Eels, the Organist: Block for what comes up, all three Eels at once, White Flame kept for the
+  Organist; won on turn 4, 52 of 64. Not wanted: St. Elmo's Fire.
+- B, Act 3, a Deadweight that takes 5 hits a turn, then a Gloam: exactly 1 energy as the first fell, so the Gloam came without Block; 64 of 66. Not wanted: Groundswell.
+- B, Act 3, a Black Pearl whose shell takes 8 off each hit, then a Gloam: few and large hits, the last one on exactly 1 energy; 49 of 66. Not wanted: the
+  Shadow the crab puts into the deck.
+- B, Act 3, a Night Heron and a Black Pearl at once: the crab before its two hits of 14, the Heron from above half its health in one turn; 36 of 66, from 37.
+  Not wanted: the Shadow again.
+- B, Act 3, a Lamprey and a Gloam at once: the Lamprey first, for it mends with every free card; the Gloam bled out; 34 of 66, from 36. Not wanted: White Flame.
+- A, Act 3, an Angler and then a Lamprey: Bleeding tripled on the first, Blood in the Water+ to end it; 64 of 76. Not wanted: the bait Firefly.
+- A, Act 3, the hard fight, The Fallen Moon: take one blow, triple the Bleeding, Blood in the Water+ for 220 and 61; 43 of 76. Not wanted: four Cocoons.
+- A, Act 3, the last beacon, The Walking Eclipse, three shapes: break the shell, bleed The Keeper out (212 Bleeding on 194 health), fell the Ring of Fire
+  with two First Light+ at 103 Flame; three turns, 56 of 69. **The run was won.** Not wanted: the Cocoons.
+
+**White Flame in B's hands**, after the first beacon: it lay there unwanted in three fights, for it puts the lantern out, and was burned with Feed the Wick.
+It came into its own at both beacons.
 
 **Seen in six of seven fights:** Cocoon, the starting deck's plain Block, is what nobody wants in a hand of Act 1, because the lantern
 already blocks 8 for ending on 1 energy. Nothing is changed for it before the counts are in.

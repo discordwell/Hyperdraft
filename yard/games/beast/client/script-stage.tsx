@@ -311,7 +311,7 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
 const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneAt(turn)).slice(0, line + 1).map((x) => ({ ...x, upto: Infinity }));
 
 /** What the last room's lines are laid by: the fight as either form lays it out, `room`, what of it they may stand on, and `counts`, where numbers and signs stand on it, but for the loose things' own on a desk. */
-export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean; /** Ruth is on her feet. */ readonly stands?: boolean };
+export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things" | "stage" | "undo">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean; /** Ruth is on her feet. */ readonly stands?: boolean };
 
 /** Where the lines stand in a fight now; `was`: where the window stood on this turn. */
 function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {

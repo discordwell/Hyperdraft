@@ -1869,9 +1869,17 @@
    "name": "Knuckle Coupler",
    "object": "the two halves of a railway coupler that has just shut by itself: two thick slate iron fists hooked into each other, their pale steel knuckles locked tight, and over them one fat steel pin with a round head that has dropped halfway into its hole"
   },
+  "leftovers": {
+   "name": "Leftovers",
+   "object": "an open lunch box of pale steel, square and deep, its lid standing up behind it on a fat hinge; in it lies the last half of a very thick cream-white cheese sandwich with one big round bite taken out of its corner, and beside it the empty place and a few big crumbs where the other half was"
+  },
   "long_siding": {
    "name": "Long Siding",
    "object": "two stubby empty boxcars of bare ash-grey planks with slate iron roofs, standing buffer to buffer on one short length of track that ends in a small slate stop; their wide doors stand open, and there is nothing in them but shadow"
+  },
+  "loop_line": {
+   "name": "Loop Line",
+   "object": "a closed ring of railway track lying flat like a crown, seen a little from above: two pale steel rails on short thick cream-white sleepers, and on it one small stout slate iron locomotive with a jade-green cab and a lemon-yellow lamp, running round"
   },
   "loose_screw": {
    "name": "Loose Screw",
@@ -1888,6 +1896,10 @@
   "old_flatcar": {
    "name": "Old Flatcar",
    "object": "one very old little railway flatcar: its ash-grey plank deck sags deep in the middle like an old cow's back, its four pale steel wheels are of four different sizes, and a wooden crutch is propped under the lowest part of the sag"
+  },
+  "old_tarp": {
+   "name": "Old Tarp",
+   "object": "one short empty flat railway wagon of slate iron with four fat wheels, and over it an old heavy bone-white tarpaulin, lashed down with a thick rope at each corner and sagging deep in the middle because nothing is under it, with two big square jade-green patches sewn on it"
   },
   "open_gate": {
    "name": "Open Gate",
@@ -2724,6 +2736,11 @@
    "char.riverboat_queen.attack": "7ef4e3ab5faf",
    "char.riverboat_queen.hit": "c77eb6e7d379",
    "char.riverboat_queen.idle": "ddb4890310a8"
+  },
+  "ask-28": {
+   "relic.leftovers": "6bda120ad9fb",
+   "relic.loop_line": "fd2378a3895e",
+   "relic.old_tarp": "456917b41c66"
   }
  },
  "refused": {

@@ -9,7 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
-import { barCounted } from "./bar.ts";
+import { barLands } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
@@ -163,7 +163,7 @@ const BIB_UP = actionId("brute_2");
 
 /** How many her two longest kinds have, as they are counted. */
 const longest = (es: EncSim, s: LineState): readonly [number, number] => {
-  const bar = barCounted(es, s.bar);
+  const bar = barLands(es, s);
   return KINDS.map((k) => bar[k]).sort((x, y) => y - x) as unknown as [number, number];
 };
 /** Whether her two longest kinds are level, two or more each. */
@@ -308,9 +308,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-air": {
     beside: true,
-    says: "While both stand, land four tricks, each worth more: nobody else comes.",
+    says: "While both stand, land four tricks in a row, each worth more: nobody comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
-    more: "In a row, and each has to be worth more points than the one before it. Plain cards between them don't count.",
+    more: "One worth no more points than the last starts the count again. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),

@@ -2,15 +2,17 @@
 // that get past your Block, and then your Bleeding, which Block does not stop.
 
 import type { GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { endTurnPlan, gameForRun, legalActions, step } from "../../../packages/core/src/index.ts";
+import { endTurnPlan, gameForRun, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 
 export type TurnEnd = {
   readonly lost: number; readonly falls: boolean; readonly hits: number; readonly bleeds: number;
   /** Ending it wins the fight, the last foe going under before the next turn: what the lantern is left with, or null in it where that is never lit. */
   readonly wins?: { readonly lantern: WickView["won"] };
+  /** The Block that comes to you before the first blow does, by what you hold: 39 against 15 was read as a mistake where 4 got through (a new player, 2026-12-28). */
+  readonly guards?: number;
   /** The cards of the hand that foes take as it ends, and how: they are marked while there is still time to play them (marked.tsx). */
   readonly takes?: readonly Took[];
 };
@@ -25,6 +27,13 @@ export const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === 
 export function leftBy({ lit, last, gave = 0, healed = 0 }: Lantern, events: readonly GameEvent[] = []): WickView["won"] {
   const on = events.flatMap((e) => (e.e === "mech" && e.by === "wick" && e.ev === "after" ? [e.n] : [])).at(-1);
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed, ...(on === undefined ? {} : { on }) };
+}
+
+/** The same of a step that wins the fight, and what the dark it leaves would cost: that the run does not keep, and the fight tells it (a new player, 2026-12-28). */
+export function wonOf(g: ReturnType<typeof gameForRun>, before: GameState, after: GameState, events: readonly GameEvent[]): WickView["won"] {
+  const left = leftBy(lanternOf(after.run), events), fight = observe(g, before).screen, wins = fight.view === "encounter" ? wickOf(fight)?.wins ?? null : null;
+  const told = left === null || wins === null ? undefined : [wins.none, wins.one, wins.more].find((w) => w.last === left.last);
+  return left === null || told === undefined ? left : { ...told, ...left, pays: told.pays };
 }
 
 /** The turn's end, played out. */
@@ -48,5 +57,6 @@ export function turnEndOf(state: GameState): TurnEnd | null {
   const end = events.findIndex(unseen), sure = end < 0 ? events : events.slice(0, end);
   const wins = sure.some((e) => e.e === "encounterEnded" && e.result === "victory");
   const takes = sure.flatMap((e) => (e.e === "mech" && e.by === "foes" && (e.ev === "steals" || e.ev === "buries") && e.about?.card !== undefined ? [{ card: e.about.card as unknown as number, by: e.ev === "steals" ? "foe-thief" as const : "foe-buries" as const }] : [])).filter(({ card }) => hand.includes(card));
-  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: leftBy(lanternOf(r!.state.run), events) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
+  const blow = sure.findIndex((e) => e.e === "hit" && e.target.unit === "player"), guards = sure.slice(0, Math.max(0, blow)).reduce((n, e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
+  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: wonOf(g, state, r!.state, events) } } : {}), ...(guards > 0 ? { guards } : {}), ...(takes.length === 0 ? {} : { takes }) };
 }

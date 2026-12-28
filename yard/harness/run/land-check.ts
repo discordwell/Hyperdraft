@@ -17,6 +17,7 @@ import { readManifest } from "../../packages/core/node/manifest.ts";
 import { browserHolders } from "../../packages/lock/src/index.ts";
 import { serve } from "../../packages/shell/gfx/serve.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
+import { OUT_OF_TIME } from "../../packages/tmp/src/slow.ts";
 import { type Ask, type Checked, type Red, type Stop, compileAgain, redIn, under } from "./land-asks.ts";
 import { MODULE, reached } from "./modules.ts";
 import { UNPLAYABLE, playable } from "./playable.ts";
@@ -60,9 +61,6 @@ export function projectsOf(game: string, changed: readonly string[]): readonly s
   const own = tsProjects(`games/${game}`);
   return [...own, ...all.filter((p) => !own.includes(p) && files.some((f) => compiles(p, f)))];
 }
-
-/** Whether a test failed only for want of time: that says how busy the machine was, not that the game is wrong. */
-const OUT_OF_TIME = /^(?:Error: |TestTimeoutError: )?(?:Test|Hook) timed out in \d+ms/;
 
 /** The worst first: what cannot be drawn, an error, a file that is not there, and then what the page only warns of. */
 export const worstFirst = (logged: readonly string[]): readonly string[] => {

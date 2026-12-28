@@ -221,10 +221,16 @@ export const isOpen = (fall: Pick<FallView, "hand">, c: InkCard): boolean => c.c
 /** What her arms hold is seen in: her hand, the ink as it stands, and her floor. */
 type Inking = Pick<FallView, "ink" | "hand" | "followers" | "floor">;
 
+/** Whether a card in her arms brings a ghost: as what it is, or as what she picked for it. */
+const brings = (fall: Pick<FallView, "hand">, c: InkCard): boolean => (c.colour === undefined ? fall.hand.find((h) => h.card === c.card)?.clouds.includes("drift") === true : c.colour === "drift");
+
+/** The card in her arms that goes back to the hand where a ghost is to stay away: the last given of those that bring one. */
+export const ghostCard = (fall: Pick<FallView, "hand">, arms: readonly InkCard[]): number | null => arms.findLast((c) => brings(fall, c))?.card ?? null;
+
 /** Whose places the ghosts of this ink take, as far as she has said, and how many she has still to say: none while it wants a card or a colour. */
 export function placesAsked(fall: Inking, arms: readonly InkCard[]): { readonly given: readonly number[]; readonly more: number } {
   if (arms.length === 0 || arms.length < fall.ink.takes || arms.some((c) => isOpen(fall, c))) return { given: [], more: 0 };
-  const drifts = arms.filter((c) => (c.colour === undefined ? fall.hand.find((h) => h.card === c.card)?.clouds.includes("drift") === true : c.colour === "drift")).length;
+  const drifts = arms.filter((c) => brings(fall, c)).length;
   const want = lacking(drifts * fall.ink.times, fall.floor, fall.followers.length);
   const given = (arms.at(-1)!.places ?? []).slice(0, want);
   return { given, more: want - given.length };

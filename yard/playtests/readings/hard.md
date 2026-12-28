@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 28 December 2026, 02:15 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 28 December 2026, 03:08 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
@@ -13,11 +13,11 @@ Whole runs on Hard, 28 December 2026, 02:15 UTC. Renewed whenever a game is coun
 | Last Train | 13 of 40 (1 / 6 / 20) | 3 of 10 (0 / 2 / 5) | 4 of 40 (0 / 14 / 22) | 8 of 40 (13 / 14 / 5) | `dc6886318c` (strongest, first run), 28 Dec; `ddde15632` (by habit), 25 Dec; `4902ce810` (beginner), 24 Dec |
 | Harrow | 17 of 40 (0 / 15 / 8) | 16 of 40 (0 / 13 / 11) | 5 of 40 (5 / 20 / 10) | 2 of 40 (7 / 26 / 5) | `7ccb60314` (strongest, by habit, first run), 25 Dec; `f7918c032` (beginner), 25 Dec |
 | Pelagic | 24 of 40 (0 / 5 / 11) | 5 of 40 (2 / 17 / 16) | 9 of 40 (0 / 11 / 20) | 1 of 40 (6 / 31 / 2) | `5d4b98324` (strongest), 26 Dec; `b946005ba` (by habit, beginner), 25 Dec; `f1f7caa1de` (first run), 28 Dec |
-| Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 5 of 40 (0 / 12 / 23) | 0 of 200 (110 / 88 / 2) | `d034fc48b` (strongest, by habit, beginner), 24 Dec; `cd6ac15413` (first run), 28 Dec |
+| Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 5 of 40 (0 / 16 / 19) | 0 of 200 (110 / 88 / 2) | `d034fc48b` (strongest, by habit, beginner), 24 Dec; `8853192147` (first run), 28 Dec |
 | Only Skating | 8 of 40 (0 / 9 / 7 / 16) | 7 of 40 (2 / 8 / 15 / 8) | 5 of 40 (1 / 17 / 11 / 6) | 11 of 40 (9 / 16 / 4) | `b34f8f3f6` (strongest, by habit, first run), 25 Dec; `e381be605` (beginner), 24 Dec |
 | Everybody Back In | 12 of 20 (0 / 1 / 7) \* | 4 of 40 (5 / 23 / 8) | 5 of 40 (4 / 25 / 6) | 0 of 40 (16 / 23 / 1) | `68d9b275d` (strongest, first run), 26 Dec; `93da6247f` (by habit), 25 Dec; `78a214e1c` (beginner), 24 Dec |
 | Delve! | 4 of 20 (0 / 9 / 7) \* | 13 of 40 (0 / 15 / 12) | 0 of 40 (4 / 31 / 5) | 1 of 40 (13 / 25 / 1) | `4b6991940` (strongest, first run), 26 Dec; `9aa85a4b8` (by habit, beginner), 25 Dec |
-| Hold Fast | 242 of 384 (0 / 19 / 123) | 29 of 96 (0 / 9 / 58) | 13 of 200 (8 / 97 / 82) | 0 of 96 (56 / 40 / 0) | `7957bc957` (strongest, by habit, first run), 27 Dec; `a99a79c2b` (beginner), 25 Dec |
+| Hold Fast | 242 of 384 (0 / 19 / 123) | 29 of 96 (0 / 9 / 58) | 13 of 200 (5 / 121 / 61) | 0 of 96 (56 / 40 / 0) | `7957bc957` (strongest, by habit), 27 Dec; `a6889f29b` (first run), 28 Dec; `a99a79c2b` (beginner), 25 Dec |
 | PONDEROUS | 16 of 40 (5 / 6 / 13) | 9 of 40 (5 / 9 / 17) | 1 of 40 (12 / 18 / 9) | 3 of 40 (16 / 16 / 5) | `a959c927b` (strongest, first run), 25 Dec; `d1f34ca14` (by habit), 24 Dec; `d750b09e9` (beginner), 25 Dec |
 | Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549` (strongest, by habit, beginner), 25 Dec; `0c2510e2e` (first run), 25 Dec |
 | Moult | 4 of 22 (0 / 3 / 15) \* | 0 of 40 (5 / 17 / 18) \* | 0 of 40 (8 / 20 / 12) \* | 0 of 72 (69 / 3 / 0) | `3e3b1730d` (strongest, by habit), 28 Dec; `8ef3b4a4e` (first run), 28 Dec; `0574a5107a` (beginner), 25 Dec |
@@ -41,11 +41,11 @@ Whole runs on Hard, 28 December 2026, 02:15 UTC. Renewed whenever a game is coun
 | Last Train | 16 of 42 (its lead counted) | 4 of 40 (0 / 14 / 22) | `0d4214528` (Regular), `dc6886318c` (Hard) |
 | Harrow | 14 of 40 (1 / 7 / 18) | 5 of 40 (5 / 20 / 10) | `0a3669f96` (Regular), `7ccb60314` (Hard) |
 | Pelagic | 11 of 20 (0 / 0 / 9) | 9 of 40 (0 / 11 / 20) | `96d8616de` (Regular), `f1f7caa1de` (Hard) |
-| Mothlight | 18 of 40 (0 / 6 / 16) | 5 of 40 (0 / 12 / 23) | `6d988b6c3` (Regular), `cd6ac15413` (Hard) |
+| Mothlight | 18 of 40 (0 / 6 / 16) | 5 of 40 (0 / 16 / 19) | `6d988b6c3` (Regular), `8853192147` (Hard) |
 | Only Skating | 22 of 40 (0 / 1 / 10 / 7) | 5 of 40 (1 / 17 / 11 / 6) | `5a91c8ab3` (Regular), `b34f8f3f6` (Hard) |
 | Everybody Back In | 22 of 40 (2 / 8 / 8) | 5 of 40 (4 / 25 / 6) | `68d9b275d` |
 | Delve! | 24 of 40 (2 / 6 / 8) \* | 0 of 40 (4 / 31 / 5) | `9aa85a4b8` (Regular), `4b6991940` (Hard) |
-| Hold Fast | 96 of 200 (0 / 60 / 44) | 13 of 200 (8 / 97 / 82) | `7957bc957` |
+| Hold Fast | 62 of 200 (0 / 80 / 58) | 13 of 200 (5 / 121 / 61) | `a6889f29b` |
 | PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 1 of 40 (12 / 18 / 9) | `d750b09e9` (Regular), `a959c927b` (Hard) |
 | Put It Down | 92 of 200 (floors 9 to 11: 77, floor 13: 31) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | `d6a683698` (Regular), `0c2510e2e` (Hard) |
 | Moult | 7 of 39 (2 / 11 / 19) \* | 0 of 40 (8 / 20 / 12) \* | `8ef3b4a4e` |

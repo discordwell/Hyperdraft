@@ -35,12 +35,12 @@ import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
 import { boardOf } from "./board/board.ts";
-import { clearOf } from "./board/clear.ts";
+import { clearOf, over } from "./board/clear.ts";
 import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
-import { seenAt } from "./board/pins.ts";
+import { seenAt, tagOf } from "./board/pins.ts";
 import { DIVED } from "./board/scene.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
@@ -286,6 +286,42 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
   );
 }
 
+/** Everyone in the water with their numbers, and her life, in px of the page: what is said over the water keeps clear of them. */
+function inWater(l: FightLayout, u: Measure, b: Board): readonly Rect[] {
+  const life = lifeBox(u, { moves: true, doubt: false, marks: 0 });
+  return [...seenAt(b, u, restOf(b, u, live.spots)), { x: lifeLeft(u, u.marenBar.x, life, true), y: u.marenBar.y * u.k - life.h / 2, w: life.w, h: life.h }].map((r) => ({ ...r, x: l.stage.x + r.x, y: l.stage.y + r.y }));
+}
+
+/** The letters of what is asked over the hand (packages/shell/src/ui/hand/Hand.tsx), across: one of them, and what stands round them. */
+const ASKS = { letter: 11.2, round: 30, h: 28, gap: 8 } as const;
+
+/**
+ * Where what is asked of the hand stands, and BACK: low over the hand where there is room beside those that eat, else in the
+ * open water. Regression (a player, 2026-12-28): "SPEND 6 CARDS" and BACK lay on the numbers of four that ate.
+ * `first`: where it stands with nobody in the way; `words`: the longest it is while it is asked.
+ */
+function askedAt(l: FightLayout, u: Measure, b: Board, first: Pick<Rect, "x" | "y">, words: string, back: { readonly w: number; readonly h: number } | null): { readonly ask: Rect; readonly back: Rect | null } {
+  const px = u.phone ? 13 : 20;
+  const tags = [...restOf(b, u, live.spots).ways.values()].map((w) => tagOf(b, u, w)).map((p): Rect => ({ x: l.stage.x + p.x * u.k - px * 2, y: l.stage.y + p.y * u.k - px, w: px * 4, h: px * 2 }));
+  const food: Rect = { x: l.stage.x + u.food.x * u.k - px * 3, y: l.stage.y + (u.food.y + 19) * u.k - px, w: px * 6, h: px * 2 };
+  // The hunter's life with what is written under it.
+  const his: Rect = { x: l.stage.x + u.hunterBar.x * u.k - 160 * u.k - px, y: l.stage.y, w: l.stage.w, h: (u.hunterBar.y + 130) * u.k };
+  const taken = [...inWater(l, u, b), ...tags, food, his];
+  const from = l.stage.x + (u.wait.x + u.wait.rx) * u.k;
+  const water: Rect = { x: from, y: l.stage.y + 6, w: l.stage.x + l.stage.w - 6 - from, h: l.hand.y - 6 - l.stage.y };
+  const put = (want: Rect, more: readonly Rect[]): Rect => {
+    const all = [...taken, ...more];
+    const lies = (p: Pick<Rect, "x" | "y">): boolean => all.some((t) => over({ ...want, ...p }, t) > 0);
+    const low = clearOf(want, all, { ...water, y: want.y, h: want.h });
+    return { ...want, ...(lies(low) ? clearOf(want, all, water) : low) };
+  };
+  const ask = put({ ...first, w: ASKS.round + words.length * ASKS.letter, h: ASKS.h }, []);
+  return { ask, back: back === null ? null : put({ ...back, x: ask.x + ask.w + ASKS.gap, y: ask.y + (ask.h - back.h) / 2 }, [ask]) };
+}
+
+/** What the spend step asks, as she names the cards one by one. A stranger, 2026-12-28: "SPEND 6 CARDS" stood there whatever she had chosen. */
+const spendAsks = ({ extra, marked, short }: NonNullable<TurnView["spend"]>): string => (marked.length === 0 && short > 0 ? `SPEND ${short} ${short === 1 ? "CARD" : "CARDS"}` : short > 0 ? `SPEND ${short} MORE` : extra === 1 ? "THIS ONE GOES" : `THESE ${extra} GO`);
+
 /**
  * Why a card or a fish was refused, at the place it was, for a moment (board/live.ts `say`). It says the rule in a few
  * words; that the current carries it back says the no (carried.ts).
@@ -298,15 +334,9 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly b:
     if (w === null) return null;
     const [px, py] = w.on === "water" ? [l.stage.x + w.x * u.k, l.stage.y + w.y * u.k] : [w.x, w.y];
     const [wide, high] = [Math.min(props.width - 12, 12 + w.text.length * (props.phone ? 7.8 : 9.2)), props.phone ? 30 : 38];
-    const life = lifeBox(u, { moves: true, doubt: false, marks: 0 });
     const held = live.scene?.hand ?? null;
     const body = held === null ? undefined : live.scene?.actor(FIG.follower(held.id));
-    const inWater: readonly Rect[] = [
-      ...seenAt(b, u, restOf(b, u, live.spots)),
-      { x: lifeLeft(u, u.marenBar.x, life, true), y: u.marenBar.y * u.k - life.h / 2, w: life.w, h: life.h },
-      ...(held === null || body === undefined ? [] : [{ x: (held.x - body.w / 2) * u.k, y: (held.y - body.h / 2) * u.k, w: body.w * u.k, h: body.h * u.k }]),
-    ];
-    const taken = inWater.map((r) => ({ ...r, x: l.stage.x + r.x, y: l.stage.y + r.y }));
+    const taken = [...inWater(l, u, b), ...(held === null || body === undefined ? [] : [{ x: l.stage.x + (held.x - body.w / 2) * u.k, y: l.stage.y + (held.y - body.h / 2) * u.k, w: body.w * u.k, h: body.h * u.k }])];
     const p = clearOf({ x: px - wide / 2, y: py - high, w: wide, h: high }, taken, { x: 6, y: l.stage.y + 2, w: props.width - 12, h: l.stage.h - 4 });
     return { x: p.x + wide / 2, y: p.y + high };
   }, [w?.id]);
@@ -475,6 +505,8 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
     inked(giveInk(fall, view, m.local.arms, colour));
   };
   /** What stands in her arms from now on; the ink itself, once that is all it needs. */
+  /** A card in her arms goes back to the hand. */
+  const armBack = (uid: number): void => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } });
   const inked = (arms: readonly InkCard[]): void => {
     const key = inkOf(fall, arms);
     if (key === null) return void send({ kind: "local", msg: { t: "arms", arms } });
@@ -498,7 +530,10 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const askew = stands(laid, l.hand);
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
   const askX = l.stage.x + u.food.x * u.k + 32;
-  const ask = { x: askX, y: l.hand.y - 40 - (phone ? 0 : 30), w: phone ? 210 : Math.min(210, l.hand.x + l.hand.w - askX - tap - 12) };
+  const askY = l.hand.y - 40 - (phone ? 0 : 30);
+  const spends = spending && t.spend !== null ? t.spend : null;
+  const asks = choice !== null ? `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` : spends === null ? null : spendAsks(spends);
+  const askOf = asks === null ? null : askedAt(l, u, board, { x: askX, y: askY }, spends === null ? asks : spendAsks({ ...spends, marked: [], short: spends.extra }), spends === null ? null : { w: 84, h: tap });
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const terms = useTerms();
   const takes = board.playing ? null : (thiefOf(board)?.takes ?? null);
@@ -516,11 +551,9 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   });
   /** How large the card that is up is: under what is asked over the hand. */
   // One that has to be told whose place it takes is as high as the row: come up higher it stood over the two lowest places.
-  const lifted = raisedSize(l.hand, wantsPlace(card) ? 0 : choice !== null || spending ? l.hand.y - ask.y - 30 : undefined);
+  const lifted = raisedSize(l.hand, wantsPlace(card) ? 0 : asks !== null ? l.hand.y - askY - 30 : undefined);
   const spots = laid.map((s, i): HandSpot => ({ ...s, ...(phone ? {} : { lifted }), ...(askew && cards[i] !== undefined && cards[i].picked !== true ? { lean: leanOf(cards[i].uid) } : {}) }));
   const [last, next] = [cards.length === 0 || row.length === 0 ? undefined : laid[row.length - 1], unseen > 0 ? laid[cards.length] : undefined];
-  /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
-  const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
@@ -575,7 +608,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {dives && <style>{DIVES}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} then={board} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over, opens: opensInk(card, board, u, fall.ink.takes) }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
+      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over, opens: opensInk(card, board, u, fall.ink.takes) }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={armBack} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />
@@ -587,7 +620,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
       {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
-      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} />}
+      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} onBack={armBack} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {fetcher !== undefined && <AtHome o={o} t={t!} fish={fetcher} stage={l.stage} card={phone ? { w: 78, h: 110 } : z.card} phone={phone} send={send} />}
@@ -596,8 +629,8 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
       <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
-      {spending && (
-        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
+      {askOf !== null && askOf.back !== null && (
+        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ ...at(askOf.back), padding: 0, zIndex: "var(--z-live)" }}>
           BACK
         </ActionButton>
       )}
@@ -624,7 +657,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
 
       {/* ---- the piles, the limit and the hand */}
       {piles}
-      {phone && (limitWas !== null || hands.hand.length >= fall.handLimit - 1) && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, transform: `translateX(calc(${PHONE.tap}px - 100%))`, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
+      {phone && asks === null && (limitWas !== null || hands.hand.length >= fall.handLimit - 1) && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, transform: `translateX(calc(${PHONE.tap}px - 100%))`, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
@@ -648,8 +681,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
         heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, 0).h * u.k)}
         // Her fish have the number keys.
         digits={false}
-        askAt={ask}
-        {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
+        {...(askOf === null || asks === null ? {} : { ask: asks, askAt: askOf.ask })}
         // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
         // before the words go under 14, and all of it where they need it.
         least={wordsAt(laid[0])}
