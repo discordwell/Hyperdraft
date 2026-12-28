@@ -1,14 +1,14 @@
 {
- "commit": "1db6406f9637ac61dabfa9dc3635959b6b195b6d",
+ "commit": "38ecb3fbf77787c1b7000ff115d2e1336533fb69",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T11:36:32Z",
+ "moved": "2026-12-28T13:12:00Z",
  "news": {
-  "said": "On a phone, whoever can strike you within three turns is always in the picture.",
-  "at": "2026-12-28T11:36:32Z"
+  "said": "A second press sends a ship to a free space again.",
+  "at": "2026-12-28T13:12:00Z"
  }
 }
