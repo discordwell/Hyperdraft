@@ -9,8 +9,8 @@ import { AIR, PAGE_KEPT, type Box } from "../framing.ts";
 export type Spot = readonly [x: number, y: number];
 /** Where the camera is: the middle of what it shows, and how much nearer than the whole painting. */
 export type Eye = { readonly at: Spot; readonly near: number };
-/** The one lamp in it that goes red: where, how large it is (of the painting's height), and how much brighter than as painted it is `ms` into the picture. */
-export type Lamp = { readonly at: Spot; readonly far: number; readonly lit: (ms: number) => number };
+/** The one lamp in it that comes on, red, as it is painted: where, and how large it is (of the painting's height). Until then it is off, as every other on its board is. */
+export type Lamp = { readonly at: Spot; readonly far: number };
 /** Somebody in it who breathes: the middle of the chest, how far it carries, how deep and how slowly. */
 export type Breath = { readonly at: Spot; readonly far: number; readonly deep: number; readonly ms: number };
 
@@ -39,7 +39,6 @@ export const SHUTS = { from: 500, meets: 2500 } as const;
 export const DOOR = { left: 877, right: 1004, meets: 980, foot: 797 } as const;
 /** The second picture: when the one lamp goes red. The music stops with it, and for so long nothing is heard at all. */
 export const RED_AT = 1500, STILL_MS = 1100;
-const wave = (ms: number, round: number, off = 0): number => Math.sin((2 * Math.PI * (ms + off)) / round);
 const SHOTS: readonly Shot[] = [
   {
     // Both of them, his open paw and all his days on the wall.
@@ -90,7 +89,7 @@ const SHOTS: readonly Shot[] = [
     to: { at: [0.8, 0.33], near: 1.55 },
     still: { at: [0.55, 0.42], near: 1 },
     goes: [RED_AT + 250, 11000],
-    lamp: { at: [0.9366, 0.4655], far: 0.0155, lit: (ms) => 1.5 + 0.7 * wave(ms - RED_AT, 1500) },
+    lamp: { at: [0.936, 0.4674], far: 0.0155 },
     breathes: [{ at: [0.57, 0.5], far: 0.32, deep: 0.004, ms: 3900 }, { at: [0.24, 0.45], far: 0.14, deep: 0.005, ms: 2300 }],
     says: [RED_AT + STILL_MS, RED_AT + STILL_MS + 1000, RED_AT + STILL_MS + 2700],
   },
