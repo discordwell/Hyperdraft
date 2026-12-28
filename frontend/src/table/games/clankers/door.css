@@ -147,6 +147,7 @@
   [data-game=clankers] .t-seat-deck > span { padding-top: 4px; }
 }
 @media (min-width: 701px) and (max-height: 500px) { /* a phone on its side: what a deck does stands whole over the choice */
+  [data-game=clankers] .t-door-foot:has(> .t-continue) { background: url(./hall/phone-bench.webp) 0 100% / 100% 58px no-repeat; } /* the bench goes on under the edge, where one's own AI stands */
   [data-game=clankers] .t-door { --panel: 236px; }
   [data-game=clankers] .t-door-head { top: calc(var(--strip) + var(--girder) + 8 * var(--u)); } [data-game=clankers] .t-door-head::after { height: calc(10 * var(--u)); } [data-game=clankers] .t-door-head p { line-height: 1.15; } /* its lower corners lay under the decks */
   .t-table[data-game=clankers] .t-door-head > .t-door-record { top: calc(-1 * (var(--strip) + var(--girder) + 8 * var(--u))); z-index: 3; min-height: var(--strip); padding: 0; background: none; } /* on the strip: it lay over the name */

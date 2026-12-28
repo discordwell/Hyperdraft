@@ -12,7 +12,8 @@
   "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
   "end": "At the end of this turn, with all that fires then, this workshop {left}.",
   "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
-  "stands": "As the attack stands, {what}."
+  "stands": "As the attack stands, {what}.",
+  "through": "What is left of the hit goes on into the workshop."
  },
  "lies": "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute.",
  "compute": {

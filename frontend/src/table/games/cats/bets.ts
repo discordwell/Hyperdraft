@@ -128,7 +128,7 @@ export function leadBrings(bet: Bet & { answered: Answered }, who: Who, only?: k
 export function answeredSays(bet: Bet & { answered: Answered }, cards: CatsBoard['cards'], only?: keyof Change): string {
   const [you, foe] = (['you', 'foe'] as const).map((who) => (only ? { points: 0, better: 0, [only]: bet.answered[who][only] } : bet.answered[who])), points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
   const named = (who: Who) => { const { by, points: n } = bet.answered[who]; return by && only !== 'better' && (n || !bet.answered[who].better) ? cards[`~${by}`]?.name : undefined; }, spoils = you.points <= 0 && !you.better && bet.rivals.length > 1 ? named('you') : undefined, best = foe.points && bet.rivals.length > 1 ? named('foe') : undefined;
-  const mine = spoils ? `Against ${spoils} you ${you.points ? `lose ${points(you.points)}` : 'get nothing'}` : you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `You can count on your cats getting ${step(you.better)}` : 'You cannot count on anything';
+  const mine = spoils ? `Against ${spoils} you ${you.points ? `lose ${points(you.points)}` : 'get nothing'}` : you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `${you.better > 0 ? 'You can count on your cats getting' : 'It may well make your cats'} ${step(you.better)}` : 'You cannot count on anything';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
   /** The other end of it, where that is another number. */
   const other = (who: Who, when: string, whose: string): string => {
@@ -137,6 +137,7 @@ export function answeredSays(bet: Bet & { answered: Answered }, cards: CatsBoard
     if (all.kind === 'better') return `, ${when} ${n ? step(n) : 'nothing'}`;
     return n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;
   };
+  if (only === 'better' && !foe.better && !leadBrings(bet, 'foe', only)) return `${mine}${other('you', 'at best', 'you')}.`; // "brings them nothing" stood at the couch, and their score got 2
   return `${mine}${other('you', 'at best', 'you')}. The best answer they are likely to have${best ? `, ${best},` : ''} ${theirs}${other('foe', 'at worst', 'they')}.`;
 }
 

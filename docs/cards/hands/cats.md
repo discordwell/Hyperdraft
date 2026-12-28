@@ -407,12 +407,13 @@ expected: a "+1" at my couch, because her note says "Counts on your couch as wel
 saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
 **looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
 
-### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~
+### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~  (also Q14)
 where: match 1, turn 10, picture 062
 did: woke The Shadow Loaf with Midnight Pancake, "Wake this one"
 expected: 6 on her, because the couch says "+5", her own number is 1, and the three beside her (8, 13, 7) carry the +5
 saw: 1 on her, while the two houses were counted up for the end
 **looked up:** mended in 05404bb62e with a test: the woken cat shows what she is worth with the couch
+**looked up:** Q14: the same: played again from the same position in the newest build she has her 8 from the first moment; the page had been opened before that landed
 
 ### ~~E3 CANNOT TELL: nothing shows that The Alley Phantom will come back when I hold her over a round she loses~~
 where: match 1, turn 6, picture 046, and turn 8, picture 050
@@ -427,6 +428,36 @@ did: led The Yowling Stranger in order to lose him to them and expected to lead 
 expected: to lead round 2, because in match 1 I led after every round I lost and they after every round I won
 saw: they led. The book says "You take turns at it" (picture 082), and only Greg, the other side's house in match 1, has "After you lose a round you lead the next". During match 1 his sign stood on their wall, but I took what he did for the rule. "Then the other one leads" in How to play (picture 081) can be read either way
 **looked up:** mended in 723472641e: the sign between the houses said "Whoever loses leads the next round" where Greg's rule did it; now "By the rule of Greg, they lead the next round too if they lose", his frame shines while it works, and the book says "the other one leads, whoever won"
+
+### ~~E5 WRONG: the button "Send this one to their bowl" lies over the Undo ball and touches the words "Take them home"~~
+where: match 2, turn 6, pictures 104 and 105 (a second look, unchanged)
+did: won with The Bedraggled Earl and was asked for my choice
+expected: the buttons beside each other, as "Undo" and "Wake this one" stood in match 1 (picture 061)
+saw: the red button covers the right part of the Undo ball and reaches down to the words "Take them home"; the alarm clock that stood there is gone, so "Take them home" is only words
+**looked up:** mended in 609bbadb86: a question of yes and no has a patch for each beside the ball of Undo, on every size of window
+
+### ~~E6 CANNOT TELL: the button speaks of one cat, his note of both~~
+where: match 2, turn 6, picture 105
+did: read the button after The Bedraggled Earl had won
+expected: "both", because his note says "When he wins, you may send both cats to eat at their bowl"
+saw: "Send this one to their bowl". Only The Bedraggled Earl sits up in my sunbeam; I cannot tell whether Sir Reginald Loafington II goes too
+- cleared up: with the pointer on the button (picture 106) only The Bedraggled Earl shows pale at their bowl, "+3" for them and "-2" for me. Sir Reginald Loafington II, who is Fluffy, stays in their sunbeam. The note's "both cats" does not hold here and does not say so; the "+3" does
+**looked up:** mended in 609bbadb86: "Send only this one to their bowl" where the other one does not go
+
+### ~~E7 CANNOT TELL: their sunbeam rose by 6 for two cats, and the summary counts one cat more than lie there~~
+where: match 2, turn 9, pictures 117 to 120, and the end, pictures 125 and 127
+did: lost Princess Mayhem the Fourth to Toby the Tubster in their sunbeam, then rested the pointer on round 9 in the strip at the end
+expected: 24 there, 2 for each of 12 cats (10 lay there and were worth 20; Princess Mayhem the Fourth and Toby the Tubster came)
+saw: 26, and "makes each of the 13 cats in their sunbeam worth 2 points. 6 points their way". I count 12 in picture 120, and the history names only two that lay down in round 9
+**looked up:** mended in fb0e002bd0: "lies down and counts as two" stands in the history, and the line of a round no longer counts cats ("makes each cat in their sunbeam worth 2 points")
+
+### ~~E8 WRONG: the figures of the end stand over cats in their sunbeam, and the pointer cannot reach them~~
+where: match 2, the end, "Look back" open, picture 128
+did: rested the pointer at 675,257, where a cat lay in their sunbeam, to read Toby the Tubster
+expected: his note; "Look back" is there for looking at the houses again
+saw: the note of Sir Reginald Loafington. He with his 37 stands before the lower right of the sunbeam also while I look back
+- cleared up (7): the book says of Toby the Tubster "Counts as two cats" (picture 129). 13 and 26 are right. On the table nothing had told me so: he came out of their hidden hand, and the history says only "Toby the Tubster lies down: their sunbeam"
+**looked up:** mended in fb0e002bd0: with "Look back" the two heads and their numbers go home, and every cat can be read
 
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
@@ -454,7 +485,30 @@ where: after match 1, pictures 048 to 050
 did: pressed round 5 in the strip under "You won", then "Back to now", then the spot where "Other decks" had stood
 expected: "now" to be the end page I had come from, with "Again on Hard", "Other decks" and "Look back"
 saw: the table without them, and "The match is over" at the ball of wool. A small button "You won" with a bent arrow stands in the top bar instead; the page did not say that the buttons are behind it.
+
+(5 to 7 were written down only after match 2 had ended, not at the moment I met them.)
 **looked up:** mended in 6ea0f9fe79 for all games: after a match the button that ends a look back says "You won" or "The end" and leads to the last page
+
+### ~~X5 CANNOT TELL: "the next place" that Loud Kevin sends the others to is not named~~
+where: match 2, round 9, pictures 081 to 084; wiki, pictures 056 and 057
+did: lifted Pillow Princess and Loud Kevin and rested them over the sunbeam and the couch
+expected: to know from his words where my cats would run
+saw: "When he lies down, the others there run on to the next place." Which place comes after which is not said there. I worked it out from the forecasts: from the sunbeam it seems to be the bowl (-14).
+**looked up:** mended in 609bbadb86: "next place" is a word that explains itself when pointed at, and stands in the wiki: after the couch the sunbeam, then the bowl, then the couch again
+
+### ~~X6 CANNOT TELL: a wide forecast does not say which cat brings the bad end of it~~
+where: match 2, round 7, picture 075, and round 9, picture 081
+did: rested Tabitha over my bowl, later Pillow Princess over my sunbeam
+expected: to see which of their cats is the danger, since the faces of the cats that beat me are shown
+saw: "-5 ... +12" with "9/9" and no face at all; "-14 ... +4" with "6/7" and only Hairball's face. The danger came from cats that I would beat; I had to remember Hairball and Loud Kevin from the wiki.
+**looked up:** mended in 609bbadb86: the face of the cat that brings the bad end hangs on the forecast at your number (here Loud Kevin, there Hairball); its words name it as before
+
+### ~~X7 WRONG: at the end the cats on the back of my couch sit in front of my deck's sign~~
+where: after match 2, picture 090
+did: nothing, it stood there with "You won"
+expected: the sign with the broken rosette, the arrow and +2 to stay clear, as during the match
+saw: the heads of The Bedraggled Earl and Cinnamon Bun cover its lower edge.
+**looked up:** mended in 609bbadb86: at the end the sign of your deck goes up to where its head and number were
 
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
@@ -539,6 +593,32 @@ saw: two pink paws that were not there before. My guess: one for the match I won
 
 added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared up. That note lies over the title "Cats".
 **looked up:** meant so: a paw for a match won with that deck; it says "Won on Regular." when it is touched (the player found it)
+
+### ~~Q11 CANNOT TELL: two forecasts for the same move do not agree about my couch~~
+where: match 2, round 5, picture 095
+did: pressed The Landlord, then my couch; they can answer only with Loud Kevin or Hairball
+expected: the badge at my couch and the one at their score to tell the same story. Their Landlord earns 1 for each cat on my couch
+saw: at my couch "+2" and no range; at their score "-1...+2". -1 can only be if a cat fewer lies on my couch, as when Loud Kevin sends the others on; then "+2" at the couch is not sure
+
+added under 7: match 2, round 7, picture 110: I had to press a cat in their sunbeam to take it, and The Landlord there was half covered by their hand (4 and 1 lie over him); only his hat and sign stood out to press.
+added under 8: the same again with "Take this one" over the clock and "Take nobody" touching its lower edge (match 2, round 7, picture 111).
+**looked up:** mended in 0d1ba478b7: the couch says "-1…+2" as their score does; how good the cats get is told by the worst of all cats they are seen to hold (Loud Kevin, who sends the others on); with a test; and its words no longer say "brings them nothing" there
+
+### ~~Q12 CANNOT TELL: the ball of wool "Undo" is pink at the start of some of my turns and grey at the start of others, and nothing says what it would take back~~
+where: match 2, rounds 5, 7 and 9 pink (pictures 089, 108, 116); rounds 6, 8 and 10 grey (pictures 097, 112, 119)
+did: looked at it; did not press it
+expected: a word on how far back it goes (my last cat, the whole round) and why it is not there now
+saw: "Undo" in both colours. It seems to be pink when my last cat was an answer to theirs, and grey when I had played first
+
+added under 12: my guess does not hold: in round 3 (picture 084) my last cat had been an answer too, and "Undo" was grey. So I cannot tell.
+**looked up:** meant so: held or pointed at, the ball says it: "Take the last move back", or why not ("The other side has moved", "Something hidden was shown"); grey is after they have moved or something hidden was seen
+
+### ~~Q13 CANNOT TELL: the head above the line on the last page is not the cat that won, and at round 9 it is a cat of theirs on my side~~
+where: match 2, end page, pictures 123 and 125
+did: pressed the ninth place in the row of ten
+expected: on my side a cat of mine, there The Shadow Loaf, who won that round
+saw: Doctor Naptime's head, their cat, above the line with a green edge; words: "The Shadow Loaf beat Doctor Naptime, who sent Sergeant Snuggles from their bowl to their sunbeam. 2 points your way." At round 6 The Landlord's head stands below the line though he was not played in it. It seems to be the cat that moved the points
+**looked up:** mended in fb0e002bd0: the head is the cat that moved the points (a player of 24 December asked for that), and the line now names it first: "Doctor Naptime lost to The Shadow Loaf, and sent ..."
 
 
 ## After each fight
@@ -631,6 +711,17 @@ added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared u
 - In round 10 I let go of The Cat Burglar where I only meant to look; Undo took it back.
 - Afterwards, from match 2: that the loser leads is not the rule, you take turns. In match 1 it only looked like it. My "lose a round on purpose so that I lead the next" rested on a wrong belief.
 
+# Match 2: Hard, lost 14 to 37, 10 rounds
+- Mine: Naptime Denial. Theirs: Naptime Tyrants.
+- What it asked: spoil their house instead of filling mine; count how many places their bowl has left (six, because of Sergeant Snuggles); guess from the small faces shown while I hold a cat what they can still have.
+- How I stood: 0 to 0 as it began, 0 to 7 after round 1. Furthest behind 11 to 34 after round 9. End 14 to 37.
+- From which turn I knew: round 9, when Toby the Tubster (3) beat Princess Mayhem the Fourth (4). Until then one round could have turned it: the page showed up to +36 for me and -24 for them. After round 7 that was the only way left that I saw.
+- Card I did not want by then: Whispertoes. She is 11 only when she leads, and in rounds 7 and 9 I led something else; as an answer she is 3. Eclipse stayed in my hand too: she takes 1 a cat from the sunbeam she lies in, and whenever I could have played her as an answer she either won, and lay in mine, or the round was for the bowl.
+- Turns with nothing to decide: round 4 (all three of my cats lost; I gave The Alley Phantom, who comes back) and round 10 (all three lost; Sergeant Snuggles stays with me for 3).
+- My mistake: round 1, I led The Yowling Stranger, 9, where the smaller number wins, to put him into their house. It cost 7, 5 of them for Tabitha, and I had believed that I would lead again.
+- My best turn: round 8, Loud Kevin beat Biscuit and drove Doctor Naptime to my bowl, +3. Round 6 with The Bedraggled Earl was meant as the first half of a better one: he went to their bowl as the fifth of six.
+- Their best turn: round 7. I led The Shadow Loaf under the blanket for the bowl so that they would win her and have seven there, sick, -22. They answered with Doctor Naptime: he sent everybody from the bowl to the sunbeam, where Sir Reginald Loafington II makes each cat worth 1 more once four lie there. 23 to 26 instead of 23 to 1. It needed the Doctor in hand and Sir Reginald II in the sunbeam, where he had stayed in round 6 although he lost.
+
 ### X
 
 # Match 1: Hard, Naptime Tyrants (mine) against Shadow Cats, WON 19 to 15, 10 rounds
@@ -643,6 +734,16 @@ added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared u
 - My best round: round 7. Doctor Naptime answered for the couch and lost, but lay down, and my five sick cats (-5) went to the sunbeam: 6 to 13. It needed a sick bowl, and it was a round after Biscuit, whose +3 did not matter in the end.
 - Their best round: round 3. Princess Mayhem the Fourth (4, the smaller wins) for the sunbeam: my three cats there went to them; 15 to 0 became 11 to 8. It needed my filled sunbeam, their empty one, and no cat below 4 in my hand (Marshmallow, a 3, had become a 9 through the very cats lying there). Round 5 was as strong: Midnight Pancake (5) under the blanket for my bowl, which I beat, and 15 became 4.
 
+# Match 2: Regular, Greg's Diary (mine) against Naptime Denial, WON 19 to 8, 10 rounds
+
+- What it asked of me: to choose which rounds to lose, because I lead the next one 2 better, and to keep my bowl from overflowing when Hairball or Loud Kevin could still come.
+- How I stood: 0 to 0 at the start; 7 to 2 after round 2; at my lowest 7 to 11 after round 4; 11 to 11 after round 5; 19 to 8 after round 8 and at the end.
+- I knew how it would end in round 10, before my last lead: Cinnamon Bun over the couch said "0 to +13" for me and "-2 to 0" for them, at 19 to 8. From round 8 on it looked likely, by The Cat Burglar's theft.
+- Card I did not want by then: Loud Kevin (7, smaller number wins when he leads). In round 9 leading him said "-14 to 0" for the sunbeam and "-14 to +11" for the couch, and only one of their seven possible cats would have lost to him. He stayed in my hand to the end.
+- Rounds with nothing to decide: round 2 nearly (The Yowling Stranger in my house made my hand 3 worse; only Sir Reginald Loafington II would come home on losing). Round 8 as well: one cat of mine could win, and the page marked it.
+- My best round: round 8. They led Princess Mayhem the Fourth (6, the smaller wins) for the couch; The Cat Burglar (5) beat her and took The Shadow Loaf from their bowl to mine: 16 to 11 became 19 to 8. It needed a scrappy lead of theirs, a number of mine just below hers, and a cat at their bowl.
+- Their best round: round 3. The Shadow Loaf (1) beat my Princess Mayhem the Fourth (3) for the bowl, because the smaller wins when she leads: 2 became 8. It needed my scrappy lead and one of the only two cats below 3.
+
 ### Q
 
 # Match 1: Regular, my Greg's Diary against Naptime Tyrants. Won 41 to 4, 10 rounds
@@ -653,4 +754,13 @@ added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared u
 - Nothing to decide: rounds 1, 3 and 5. All my cats lost, and The Alley Phantom, who comes back to my hand, was the plain choice each time.
 - My best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 6, the smaller number wins. She traded my empty sunbeam for their five cats, two of them Tabithas at 5 points each: 3 to 25 became 28 to 2 ("48 points your way"). It needed Toby gone, my lost round 7 (I gave them my own Tabitha to get her back), nothing in my sunbeam, and the lead.
 - Their best turn: round 7, The Magnificent Bartholomew led for the sunbeam as a 15 and won, brought a further cat out of the deck, and with my Tabitha made 9 into 25. It needed a couch of 5.
+
+# Match 2: Hard, my Shadow Cats against Naptime Denial. Lost 8 to 27, 10 rounds
+- Asked of me: to read their open hand and pick a round I was sure to win; to choose the place for it; from round 6 on to weigh my big couch against their Landlord, who earns 1 for each cat on it.
+- Standing: 0 to 0 at the start. Furthest behind 5 to 23 after round 8. Closest 6 to 7 after round 7. End 8 to 27.
+- Knew how it would end: from round 8 on. Princess Mayhem led for the sunbeam and the smaller number won; with 6 from my couch every cat of mine was too big. All three answers I tried showed 16 or 18 points for them. In round 9 my own Princess showed 0 of 3.
+- Card I did not want by then: my own Princess Mayhem the Fourth: 10 with the couch, so she could not win when she led, and in round 10 they led a cat for which the smaller number wins. She stayed in my hand.
+- Nothing to decide: round 10 (all my cats lost, one of them cost me nothing), and nearly round 8.
+- My best turn: round 7, The Cat Burglar led for the bowl as a 7 and beat Loud Kevin; I took The Landlord out of their sunbeam: 5 to 15 became 6 to 7. It needed the lead, 4 cats on my couch, and their Landlord lying where I could take him.
+- Their best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 4 and traded sunbeams; both Landlords went to them, each worth 6 for the 6 cats on my couch: 6 to 7 became 5 to 23. It needed my full couch, both Landlords in my sunbeam, and the lead.
 

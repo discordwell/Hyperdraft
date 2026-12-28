@@ -63,7 +63,7 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - The cat that leads, the place it leads for, its number, and whether the bigger or the smaller number wins, and that a tie goes to the lead. A blanket when it leads unseen.
 - On each cat in your hand while you answer: its number now, and whether it wins. While you lead: its number, which changes with the place you hold it over.
 - Over a place, before you let go: what goes where and what both scores become (`preview`). Green is good for you and red is bad for you, whichever side's number it is, before the move and after it.
-- **What nobody can know yet is shown as a range and never as a fact.** While you hold a cat to lead, or an answer to a blanket: the faces of every cat it may meet, with their numbers, the ones that beat it in front (`bets` on the board, `src/ai/cat_house/bets.py`); and at each score a ticket with the least and the most that house gets: torn in two, your win on the left and theirs on the right, where it hangs on who wins; one half where the other brings it nothing, and whole where both come to the same. A preview is certain only where every deal that is still possible agrees (`deals()` in the engine).
+- **What nobody can know yet is shown as a range and never as a fact.** While you hold a cat to lead, or an answer to a blanket: the faces of every cat it may meet, with their numbers, the ones that beat it in front (`bets` on the board, `src/ai/cat_house/bets.py`); and at each score a ticket with the least and the most that house gets: torn in two, your win on the left and theirs on the right, where it hangs on who wins; one half where the other brings it nothing, and whole where both come to the same. Where one cat of theirs would cost you points, its face hangs on that ticket. A preview is certain only where every deal that is still possible agrees (`deals()` in the engine).
 - The head of each house with its rule, and a gift waiting for the next cat ("3 better").
 - Their hand, as far as you see it (always, with Gary at the head). Hovering over the ears behind the hedge names the cats still to come.
 - At the end, the ten rounds side by side: how far each went your way or theirs, and the one that turned the match.
@@ -79,10 +79,16 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - **Fluffy cats have low numbers on purpose** (4.9, the others 5.4 to 6.3): to stay at home after a lost trick is worth a lot. Naptime Tyrants won 68 of 100 with it and 24 without.
 - **The second click, "Lie down here", is meant.** Undo could take back only 33 of 140 such picks.
 - **Shadow Cats are weak on Regular because of the bot, not of their list:** it looks one trick ahead and hardly uses the hand they see. Lists that were even on Regular gave Couch against Shadow 33 of 100 on Hard.
+- **Six new players, 28 December 2026:** what they ran into and what became of it is in [hands/cats.md](hands/cats.md), what their twelve matches showed of the balance in [hands/cats.balance.md](hands/cats.balance.md). No number was changed for it. The largest thing left there is Princess Mayhem the Fourth: her trade was the great round of eight of the twelve.
+- **A new player takes who leads for a reward or a punishment.** One lost a round on purpose in two matches because "the loser leads next", and another could not tell who would: it looks so until one side leads after a round it won, and Greg's rule makes it true for one house. So who leads next is said by name.
+- **Whose head stands over a round is asked both ways:** one player wanted the cat that did it, another the cat that won. It is the one that did it, and the line begins with its name, so that the two agree.
+- **Why a forecast is not what one expects:** `python scripts/table/cats_bet.py MATCH CAT PLACE` prints what each answer they may have would bring, best for them first. The sign over a cat is told by the first of these that they are likely enough to hold.
 
 **Tried, and did not work**
 
 - Other ways to spend the same looks: play-outs mixed into the estimate 47.7 of 100, play-outs alone 49.8, more curiosity 47, less 52 (576 matches each).
 - An exact search for sure wins at the end: in the last two rounds Hard already keeps 468 of 470.
 - Evening the decks with a quick Hard, or by adding up single swaps: lists that were even at 600 looks had a pairing of 68 at 10,000. Two swaps can be worth more together than each alone.
+- A sign that falls back to the number printed on a cat when nobody has told it one: it is taken for the truth and stays (The Shadow Loaf sat with her 1 beside three that had the couch counted). Only a number she has had is kept.
+- Numbers of their open hand on the cats behind the hedge: they lay on those in the sunbeam in front. They are pinned to the leaves.
 - Cats on your couch may be played again: who leads at half time then wins 73 of 100, as the rules are 64. One bowl for both houses: 70, and the Snack deck dies.

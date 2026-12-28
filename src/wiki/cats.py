@@ -239,6 +239,7 @@ GLOSSARY = (
     ("Better", "Its number is that much bigger in a round.", _PLACES),
     *((breed.capitalize(), BREED_TEXT[breed], _BREEDS) for breed in E.BREEDS),
     ("Runs off", "Leaves the house, and is gone for this match.", _POWERS),
+    ("Next place", "After the couch comes the sunbeam, then the bowl, then the couch again.", _POWERS),
 )
 
 
