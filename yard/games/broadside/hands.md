@@ -30,8 +30,12 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P56 After Undo two wide buttons stood where four had been.~~ 28 Dec: which orders stand there comes from the state alone. ~~P37 Those four were narrower than their words.~~ 28 Dec: "Swing" and "Now", with the arrow.
 - ~~P53, D14, H11 The box of a foe said "size 4", without a name.~~ 28 Dec. `held.check`, "whoever is pointed at has a name".
 - ~~P35 Load stood on her while a card was held.~~ ~~P42 A figure on her own bow.~~ 28 Dec.
-- D13 A dark box over the top of the board, above a Jammed card. 28 Dec: the filter it came with is gone from the card; it never came up on this machine, so nobody has seen it go.
-- P10 The cards lie over the place where the next foe comes in. Better since P14, not gone.
+- D13 A dark box over the top of the board, above a Jammed card. 28 Dec: the filter that came with it is gone from the card. The box never came up on the machine this was mended on, so nobody has seen it go.
+- ~~P61 On the page after a lost run the first sentence ran under her deck.~~ ~~P62 In "Look back" the row of turns slid back with every tap.~~ ~~D20 A small red 18 between the head of the page and a card at Cover.~~ ~~D15, P48 "needs 4" twice over one ship.~~ ~~D24 "misses him now" over a torpedo that hits.~~ 28 Dec.
+- ~~P58 The bow bay could be hit only in a narrow strip between two side bays.~~ 28 Dec: 24 to 30 dots of the phone there, and 60 at her nose.
+- ~~D11 Go lay over the foot of a refitted card.~~ 28 Dec: where the rule is long the picture is lower. ~~H14, P47 A name lay on "Freighters, frozen in".~~ 28 Dec: it keeps clear of the next two stops and of the end. ~~P36 Names and figures on the map lay on one another.~~ 28 Dec, with P18. ~~P63 The list of his orders was cut through its fifth line.~~ 28 Dec.
+- D21 One picture on the map has a grey ground. P44 Signs from stern to bow over her.
+- P10, P67, P68 The cards, or the bar at the top, lie over the place where the next foe comes in, or over a foe. Better since P14, not gone: whoever is out of the picture has a plate at the rim, with his picture and an arrow.
 - P12 Near the upper edge the name of a foe covers it.
 
 ## Nobody can tell
@@ -39,7 +43,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~C3 The freighters fly behind her on the first page and ahead of her on the map.~~ 27 Dec: those three come after her.
 - ~~C4 "She is through."~~ ~~C5 the ship beyond the wall has no name~~ ~~C7 "Fight" is "match" on the cards~~ ~~C9 "None at her ends"~~ ~~C11 the counts on the last page~~ ~~C14 sentences read twice~~ 27 Dec.
 - C8 What comes after turn 8, and why a boss has no last turn.
-- C10 "Launcher" stands over the card "Boarding Pod" and reads as its name.
+- ~~C10 "Launcher" stood over the card "Boarding Pod" and read as its name.~~ 28 Dec: whoever is out of the picture has a plate at the rim, with his picture, his name and the way to him.
 - ~~D1 Who is "he" on the first page?~~ 27 Dec: "Captains think one turn ahead." and "Captains think as far ahead as you do."
 - ~~D3 Go stayed grey, and no word said that a second stop is wanted.~~ 27 Dec: "And the one after it".
 - ~~H3 Which ships go out at once.~~ ~~P4 "the pale one" is the darker one.~~ ~~P5 "Point at a swing", with a finger.~~ ~~P6 "leaves", with no word on who.~~ 27 Dec.
@@ -54,8 +58,12 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~H12 His torpedo in a green frame while Fighters are held, and they do not go there.~~ 28 Dec: what a card can stop is dashed, a place it goes to is filled, and over anybody else it says "On an open bay" before it is let go.
 - ~~P57 "blocked".~~ 28 Dec: "cannot leave".
 - ~~D9 What takes the Gun+.~~ ~~D10 Whether a torpedo hits for 4 or 6.~~ ~~D12 What shot down the Bombers.~~ ~~H10 What a ram takes when he falls in the same turn.~~ ~~P41 A green ×2.~~ 28 Dec.
-- P24 "needs 1" beside a shield. H8 Why his Corvette does 4 to her bow.
-- P22 A flight at a side whose armor stops all of it shows no figure.
+- ~~D16 Why the Chasers leave.~~ 28 Dec: the box says it. ~~D17 The same hit as 3 and as 2.~~ 28 Dec: the sum of all that could go there says "up to". ~~P59 Fire says "Nobody in reach" with two flights beside the guns.~~ ~~P60 Fire looks usable when it is not.~~ ~~P50 Torpedoes are not in "Ships out".~~ 28 Dec.
+- ~~H8 A Corvette of his does 4, and its words say 2.~~ 28 Dec: "Twice this turn". ~~P39 Three more armor for a turn, and no word why.~~ 28 Dec: "Seal the Bays: +3 armor" stands on him. ~~P51 "in 3 turns −8" was gone once the card was let go.~~ 28 Dec: it says "if he turns". ~~D19 "Undo the turn" on the page of finds.~~ 28 Dec: "the last turn of the fight".
+- ~~P46 Prices of the Foundry with signs and no words.~~ 28 Dec.
+- ~~P55 Which end of him is his bow.~~ 28 Dec: the pale hull where he will lie has an arrow on its bow.
+- D18 A torpedo of hers turned red after Fire. D22 A green line to a rock. D23 Five crosses on one another. P40 Two square signs on his deck. P64, P65: those are the shell's.
+- ~~P22 A flight at a side whose armor stops all of it shows no figure.~~ 28 Dec: a shield and "needs 2". ~~P24 What "1 short" says.~~ 28 Dec: "needs 1".
 
 ## Unfinished
 

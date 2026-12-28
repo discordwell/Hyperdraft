@@ -36,10 +36,12 @@ export function cards(name, lots, { takes = null, cls = '' } = {}) {
 }
 /** A page that is a list: its title, the way back, and the cards. back: the attributes of the button. */
 export const page = (title, back, name, lots, more = '') => `<header><h2>${title}</h2><button ${back} class="go">Back</button></header>${more}${cards(name, lots)}`
+/** What is shown large ends over Go: where its rule is long its picture is lower. (A refitted Torpedo lay under Go with its last line: a player by hand, 28 December 2026.) */
+export function trims(at) { const all = [...at?.querySelectorAll('.big>i') ?? []]; for (const i of all) i.style.height = ''; const over = at ? at.scrollHeight - at.clientHeight : 0; if (over > 0) for (const i of all) i.style.height = `${Math.max(56, i.offsetHeight - over)}px` }
 /** This one is shown large. False where it was already. */
 function looks(e) {
   const all = e.closest('.cards'), name = all.dataset.list, q = larges.get(name)?.[+e.dataset.n]; if (!q || e.matches('.seen')) return false
-  for (const o of all.querySelectorAll('.seen')) o.classList.remove('seen'); e.classList.add('seen'); seen.set(name, q.is); const at = all.querySelector('.large'); at.innerHTML = q.html; at.classList.toggle('two', at.querySelectorAll('.big').length > 1); return true
+  for (const o of all.querySelectorAll('.seen')) o.classList.remove('seen'); e.classList.add('seen'); seen.set(name, q.is); const at = all.querySelector('.large'); at.innerHTML = q.html; at.classList.toggle('two', at.querySelectorAll('.big').length > 1); if (!all.closest('.phone')) trims(at); return true
 }
 /** For the whole table, once: the pointer, the keyboard, or a finger's first tap, which takes nothing (`looked`). */
 export function listens(root) {
