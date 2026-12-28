@@ -32,8 +32,9 @@ fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
 gen and batch paint on the plan's allowance and on nothing else: with it used up (FULL), no
-picture is begun until its five hours, or its week, start anew. What is used is read from the
-record of the last picture and kept beside the lock (codex-allowance.json).
+picture is begun until its five hours, or its week, start anew. Before every picture they read
+what is used from the newest record of any session on the same login, and keep it beside the lock
+(codex-allowance.json). While somebody else draws on the plan too, they stop earlier (SHARED).
 
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 ~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
@@ -179,7 +180,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     shutil.rmtree(work, ignore_errors=True)
     if rollout is None:
         raise GenError(2, f"no Codex rollout found (exit {proc.returncode}): {tail}")
-    note_allowance(rollout)
+    note_allowance(last_said(rollout), ours=1)
     gens, call_at, last_msg, has_tool = read_rollout(rollout)
     done = [(g, t) for g, t in gens if g.get("status") == "completed" and not g.get("failure")]
     if not done:
@@ -374,35 +375,93 @@ def allowance_path():
     return lock_path().with_name("codex-allowance.json")
 
 
-def note_allowance(rollout):
-    """Keeps what this session's record says of the plan last: how much is used, and when it starts anew."""
-    said = [line for line in rollout.read_text(errors="replace").splitlines() if '"rate_limits"' in line and '"used_percent"' in line]
+# The plan is not ours alone. On 28 December 2026 three sessions of another project took it from 34 to 100 in a quarter of an hour, and a
+# picture of ours that began at 88 ended on the credits. So while it rises by more than our own pictures take of it (`EACH` at the most),
+# and for `QUIET` seconds after, none is begun from `SHARED` on.
+SHARED, EACH, QUIET = 85, 3, 600
+_LOOK = threading.Lock()
+
+
+def last_said(record, tail=None):
+    """What a session was told last of the plan its login has: how much is used, when it starts anew, and when that was said. None where nothing was."""
+    with open(record, "rb") as fh:
+        if tail:
+            fh.seek(max(0, os.fstat(fh.fileno()).st_size - tail))
+        lines = fh.read().decode(errors="replace").splitlines()
+    for line in reversed(lines):
+        if '"rate_limits"' not in line or '"used_percent"' not in line:
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:  # the line the tail begins in
+            continue
+        limits = (rec.get("payload") or {}).get("rate_limits") or {}
+        return {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"], "at": ts(rec["timestamp"])} for k in FULL if limits.get(k)}
+    return None
+
+
+def noted_allowance():
+    try:
+        return json.loads(allowance_path().read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def note_allowance(said, ours=0):
+    """Keeps `said` if it is newer than what is kept, and whether the plan rose by more than our own pictures since then take: `ours` are done now, and others run."""
     if not said:
         return
-    limits = (json.loads(said[-1]).get("payload") or {}).get("rate_limits") or {}
-    noted = {k: {"used": limits[k]["used_percent"], "anew": limits[k]["resets_at"]} for k in FULL if limits.get(k)}
-    path = allowance_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
-    tmp.write_text(json.dumps(noted))
-    os.replace(tmp, path)
+    with _LOOK:
+        was = noted_allowance() or {}
+        five, before = said.get("primary"), was.get("primary") or {}
+        if five:
+            ours += before.get("ours", 0)
+            if five["at"] <= before.get("at", 0):
+                said = {**was, "primary": {**before, "ours": ours}}
+            else:
+                rise = five["used"] - (before["used"] if before and abs(before["anew"] - five["anew"]) < 120 else 0)
+                five["others"] = five["at"] if before and rise > EACH * (ours + len(_LIVE)) else before.get("others", 0)
+        path = allowance_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
+        tmp.write_text(json.dumps(said))
+        os.replace(tmp, path)
+
+
+def look_at_allowance():
+    """What is used now: what our last picture was told, or what any other session on the same login has been told since. A login is known by when its plan starts anew."""
+    noted = noted_allowance()
+    if noted is None:
+        return None
+    since, newest = max((noted.get("primary") or {}).get("at", 0), time.time() - 3600), None
+    for record in glob.glob(str(CODEX_HOME / "sessions/*/*/*/rollout-*.jsonl")):
+        try:
+            said = last_said(record, 1_000_000) if os.path.getmtime(record) > since else None
+        except OSError:  # gone since it was listed
+            continue
+        if said and "primary" in said and any(k in said and k in noted and abs(said[k]["anew"] - noted[k]["anew"]) < 120 for k in FULL):
+            newest = max(newest or said, said, key=lambda x: x["primary"]["at"])
+    note_allowance(newest)
+    return noted_allowance()
 
 
 def wait_for_allowance():
     """Returns when the plan has room for one more picture."""
     said = None
     while not STOPPING.is_set():
-        try:
-            noted = json.loads(allowance_path().read_text())
-        except (OSError, ValueError):
+        noted = look_at_allowance()
+        if noted is None:
             return
-        until = max((w["anew"] for k, w in noted.items() if w["used"] >= FULL[k]), default=0)
+        shared = time.time() - (noted.get("primary") or {}).get("others", 0) < QUIET
+        full = {**FULL, "primary": SHARED} if shared else FULL
+        until = max((w["anew"] for k, w in noted.items() if w["used"] >= full[k]), default=0)
         left = until - time.time()
         if left <= 0:
             return
         if said != until:
             said = until
-            print(f"codex_image: the plan's allowance is used up; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}, and none is painted on credits", file=sys.stderr, flush=True)
+            why = "somebody else draws on the plan too, and its allowance is nearly used up" if shared else "the plan's allowance is used up"
+            print(f"codex_image: {why}; no picture is begun before {datetime.fromtimestamp(until):%d %b %H:%M}{', or before nobody else has drawn on it for a while' if shared else ''}, and none is painted on credits", file=sys.stderr, flush=True)
         STOPPING.wait(min(left + 1, 30))
 
 
