@@ -326,6 +326,8 @@ export type BeastObs = Observation & {
    * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
+  /** Before an act whose video is to be picked: those shot in this run that are not offered again (mechanics/cage/videos.ts `videosShot`). */
+  readonly shot?: readonly { readonly id: string; readonly act: number }[];
   /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
   readonly video?: VideoView & { /** Whoever stays in the cage gets out as things stand (video-corner.tsx `filmedThen`). */ readonly goes?: true };
 };
