@@ -889,6 +889,12 @@ function glassFigure(glass: string, real: (key: string) => boolean = isReal): st
   return real(figure) ? figure : null;
 }
 
+/**
+ * How far under the pane's foot a visitor's portrait goes: each is painted down to another height, the night man's to 0.79 of
+ * his. Regression (a new player, 2026-12-28): he ended in a straight line a hand above the foot of the glass.
+ */
+const VISITOR_FOOT = "-19%";
+
 function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; /** The portrait of whoever is there with something to sell, seen where no other face is. */ readonly visitor: string | null; readonly lamp: Rect | null; readonly act: number; /** How long after the office he is at the glass, in ms at Normal; null where he stood there already. */ readonly comes: number | null }) {
   const r = props.rect;
   const comes = props.comes === null ? undefined : `${props.comes}ms`;
@@ -915,7 +921,7 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       {props.glass === null && props.visitor !== null && (
-        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
+        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: VISITOR_FOOT, height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
           <Shifting>
             <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
           </Shifting>
