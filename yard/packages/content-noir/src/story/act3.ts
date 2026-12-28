@@ -28,7 +28,6 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: THE_CIVIC_IMPROVEMENT_BALL, ...served,
     picture: { cracked: "close/ball" },
-    passed: [],
   },
 
   // --- The midpoint

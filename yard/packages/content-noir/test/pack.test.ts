@@ -58,7 +58,9 @@ describe("the pack hangs together", () => {
     const opens = content.acts.find((a) => a.act === 3)!.opensOn!.map((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? content.cases[t.case]! : null; });
     expect(opens.length).toBeGreaterThan(1);
     expect(opens.filter((c) => !c?.beats.some((b) => b.steps.some((x) => x.name === "Serve the papers"))).map((c) => c?.id)).toEqual([]);
-    expect(opens.filter((c) => !/\bserved?\b.*\bpaper/.test(noirStory.cases.find((x) => x.case === c?.id)?.cracked.join(" ") ?? "")).map((c) => c?.id)).toEqual([]);
+    // Served, or fought out of the room with the papers unread (`passed`).
+    const said = (id: string) => { const t = noirStory.cases.find((x) => x.case === id)!; return [t.cracked, t.passed ?? t.cracked].map((w) => w.join(" ")); };
+    expect(opens.filter((c) => said(c!.id).some((w) => !/\bserved?\b.*\bpaper/.test(w))).map((c) => c?.id)).toEqual([]);
   });
 
   // The owner, of the first line he read, "Read me this carbon. Bring my Dot home." (BRIEF 5.21, 9 December 2026): an act begins with no call.
