@@ -10,6 +10,8 @@
 //                                    --beside c,d gives those to every deck first: what a card is worth to a deck of that kind;
 //                                    --again 1 deals other hands: what is found twice is so
 //   levers --game X                  what harder hits, thicker foes and foes that come later cost each of those decks
+//   tricks --game X [--runs 24] [--seconds 120] [--most 3] [--trick "a|b, c, *d"] [--thing "a, *b"] [--never "*c"] [--look strongest]   which tricks break it, what it takes to find
+//                                    them, whether one of them wins by itself, and what is taken in every deck (bin/tricks.ts)
 //   draws  --cards 20 [--pieces 2] [--draws 3 --each 2 --cost 1]   how soon a deck brings its pieces together
 //
 //   --threads N   five at most by default, at the lowest priority     --careful   the player thinks a turn further (six times the time)
@@ -18,9 +20,11 @@ import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { manifestOf } from "@yard/sim";
 import type { Bend, Care, Plan, Ran, Said, Taste, Worths } from "../src/index.ts";
+import type { Look } from "../src/turns.ts";
+import { tricks } from "./tricks.ts";
 import { CAREFUL, LENT, QUICK, Threads, came, fightsOf, keep, recall, round, runsOf, usual, worths } from "../src/index.ts";
 
-export const about = "learn|decks|cards|levers|draws --game <id>: what each card saves, whether the deck matters and whom a change hurts, by a player that taught itself the game";
+export const about = "learn|decks|cards|levers|draws|tricks --game <id>: what each card saves, whether the deck matters and whom a change hurts, by a player that taught itself the game";
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? Number.NaN : xs.reduce((a, x) => a + x, 0) / xs.length);
 /** Half the width of the 95% interval of a mean. */
@@ -38,19 +42,35 @@ export async function main(argv: readonly string[]): Promise<number> {
   const { values: v, positionals: [what] } = parseArgs({
     args: [...argv], allowPositionals: true,
     options: {
-      game: { type: "string" }, rounds: { type: "string", default: "3" }, runs: { type: "string", default: "60" }, card: { type: "string" }, fights: { type: "string", default: "2000" }, beside: { type: "string" }, again: { type: "string", default: "0" }, threads: { type: "string" }, careful: { type: "boolean", default: false },
+      game: { type: "string" }, rounds: { type: "string", default: "3" }, runs: { type: "string" }, card: { type: "string" }, fights: { type: "string", default: "2000" }, beside: { type: "string" }, again: { type: "string", default: "0" }, threads: { type: "string" }, careful: { type: "boolean", default: false },
       cards: { type: "string" }, pieces: { type: "string", default: "2" }, draws: { type: "string", default: "0" }, each: { type: "string", default: "2" }, cost: { type: "string", default: "1" }, out: { type: "string" },
+      seconds: { type: "string", default: "120" }, most: { type: "string", default: "3" }, trick: { type: "string" }, thing: { type: "string" }, never: { type: "string" }, free: { type: "boolean", default: false }, look: { type: "string", default: "plain" },
     },
   });
   if (what === "draws" && v.cards !== undefined) {
     draws({ cards: Number(v.cards), pieces: Number(v.pieces), draws: Number(v.draws), each: Number(v.each), cost: Number(v.cost) });
     return 0;
   }
-  if (v.game === undefined || !["learn", "decks", "cards", "levers"].includes(what ?? "")) {
+  if (v.game === undefined || !["learn", "decks", "cards", "levers", "tricks"].includes(what ?? "")) {
     console.error(`usage: pnpm yard count ${about}`);
     return 2;
   }
   const { game } = v;
+  if (what === "tricks") {
+    if (manifestOf(game).rules === "own") {
+      console.error(`yard count tricks: ${game} has rules of its own, and the search knows only games on the shared ones`);
+      return 2;
+    }
+    // At most three threads by default: a few minutes of a machine that others use too.
+    const threads = new Threads(v.threads === undefined ? Math.min(3, usual()) : Number(v.threads));
+    try {
+      const told = await tricks(threads, game, { runs: Number(v.runs ?? 24), seconds: Number(v.seconds), most: Number(v.most), trick: v.trick, thing: v.thing, never: v.never, free: v.free, look: v.look as Look | "strongest", again: Number(v.again) });
+      if (v.out !== undefined) writeFileSync(v.out, JSON.stringify(told));
+    } finally {
+      await threads.end();
+    }
+    return 0;
+  }
   if (what !== "learn" && recall(game).plan === null) {
     console.error(`yard count: nobody knows ${game} yet; first: pnpm yard count learn --game ${game}`);
     return 2;
@@ -62,7 +82,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const threads = new Threads(v.threads === undefined ? usual() : Number(v.threads));
   const care = v.careful ? CAREFUL : QUICK;
   try {
-    const told = what === "learn" ? await learn(threads, game, Number(v.rounds)) : what === "decks" ? await decks(threads, game, Number(v.runs), care) : what === "cards" ? await these(threads, game, v.card!.split(","), Number(v.fights), care, v.beside?.split(","), Number(v.again)) : await levers(threads, game, care);
+    const told = what === "learn" ? await learn(threads, game, Number(v.rounds)) : what === "decks" ? await decks(threads, game, Number(v.runs ?? 60), care) : what === "cards" ? await these(threads, game, v.card!.split(","), Number(v.fights), care, v.beside?.split(","), Number(v.again)) : await levers(threads, game, care);
     if (v.out !== undefined) writeFileSync(v.out, JSON.stringify(told));
   } finally {
     await threads.end();

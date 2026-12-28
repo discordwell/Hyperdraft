@@ -24,9 +24,10 @@ const CSS = `
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 18%, 100% 36%, calc(100% - 6px) 55%, 100% 74%, calc(100% - 7px) 100%, 0 100%, 7px 82%, 0 64%, 6px 45%, 0 26%); }
 .promo-left { color: var(--game-red); font-variant-numeric: tabular-nums; }
 .promo-room { flex: 1000 1 0; min-width: 0; display: flex; justify-content: center; container-type: inline-size; }
-@container (max-width: 470px) { .promo-room .promo { gap: 9px; padding: 3px 14px 4px; font-size: 12.5px; } .promo-room .promo-words > * { display: block; } }
-@container (max-width: 315px) { .promo-room .promo-words { display: none; } }
-@container (max-width: 120px) { .promo-room .promo { display: none; } }
+/* Each as wide as it is at the most, and a little: one line 580 px, two lines 320, the time alone 112. Regression (a player, 2026-12-27): one line stood in 480, on his health and on the cookies. */
+@container (max-width: 604px) { .promo-room .promo { gap: 9px; padding: 3px 14px 4px; font-size: 12.5px; } .promo-room .promo-words > * { display: block; } }
+@container (max-width: 344px) { .promo-room .promo-words { display: none; } }
+@container (max-width: 124px) { .promo-room .promo { display: none; } }
 `;
 
 /** The strip: paper, his words and the time that is left. */

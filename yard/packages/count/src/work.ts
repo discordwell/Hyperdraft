@@ -21,6 +21,9 @@ import { Taster } from "./tastes.ts";
 import { Fighter } from "./fighter.ts";
 import type { Trial } from "./tried.ts";
 import type { Lesson, Worth } from "./worth.ts";
+import type { PostsJob, TrailsJob } from "./trick-work.ts";
+import { doPosts, doTrails } from "./trick-work.ts";
+import type { Trail, Tried } from "./turns.ts";
 
 /** Every card a run can be offered, once: what a game has laid aside (`Content.notOffered`) is not among them. */
 export const offered = (game: Game): string[] => Object.values(game.content.cards).filter((c) => ["common", "uncommon", "rare"].includes(c.rarity) && isOffered(game, c.id)).map((c) => c.id);
@@ -38,6 +41,9 @@ export type Work = {
   tries: [{ readonly game: string; readonly worth: Worth; readonly care: Care; readonly board: Board; readonly at: number; readonly from: number; readonly fights: number; readonly only?: readonly string[] | undefined; /** Cards every deck is given first: the kind of deck a card is asked about. */ readonly beside?: readonly string[] | undefined }, { readonly trials: readonly Trial[]; readonly lessons: readonly Lesson[] }];
   runs: [{ readonly game: string; readonly worth: Worth; readonly care: Care; readonly seeds: readonly number[]; /** Go on whatever a fight costs (boards.ts). */ readonly on?: boolean; /** Who chooses between fights; absent, the sim's quick player. */ readonly by?: Plan | Taste }, readonly Ran[]];
   fights: [{ readonly game: string; readonly worth: Worth; readonly care: Care; readonly boards: readonly Board[]; readonly shuffles: readonly number[]; readonly learns: boolean; /** So many cards of the pool put into the deck, others each time: a player learns nothing of a card it never holds. */ readonly tries: number; readonly lent?: number; readonly bend?: Bend | undefined }, { readonly fought: readonly (Fought | null)[]; readonly lessons: readonly Lesson[]; readonly acts: number; readonly ms: number }];
+  /** Decks before foes that hardly fall, and whole runs told turn by turn (tricks.ts). */
+  posts: [PostsJob, readonly (Tried | null)[]];
+  trails: [TrailsJob, readonly Trail[]];
 };
 export type WorkOf = { [K in keyof Work]: { readonly kind: K; readonly input: Work[K][0] } }[keyof Work];
 
@@ -139,6 +145,8 @@ export function fight(at: World, b: Board, shuffle: number, worth: Worth, care: 
 const some = (pool: readonly string[], n: number, roll: number): string[] => Array.from({ length: n }, (_, i) => `${pool[mix(roll, i) % pool.length]}${mix(roll, i, 7) % 3 === 0 ? "+" : ""}`);
 
 export async function doWork(w: WorkOf): Promise<Work[keyof Work][1]> {
+  if (w.kind === "posts") return doPosts(w.input);
+  if (w.kind === "trails") return doTrails(w.input);
   const at = await load(w.input.game);
   switch (w.kind) {
     case "runs":
