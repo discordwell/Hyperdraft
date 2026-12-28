@@ -76,7 +76,7 @@ export function Slip({ open = false, locked = false, children, className = '' }:
 }
 
 /** A coin with an amount of Cash on it. */
-export function Coin({ children, className = '', ...says }: { children?: ReactNode; className?: string }) {
+export function Coin({ children, className = '', ...says }: { children?: ReactNode; className?: string; 'data-say'?: string }) {
   return <span className={`fi-coin ${className}`} {...says}>{children}</span>;
 }
 

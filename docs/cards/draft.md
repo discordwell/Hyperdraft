@@ -81,6 +81,8 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 - **The ratings are fitted on how the decks lay before the first move** (`order` in the lines of `scripts/cube/play.py`). What a side has drawn by the end lets out who won, since the winner drew last.
 - **Hard's attack with everything from a losing position is meant.** Played on 60 times each way, 72 such attacks won 55 of 100 and holding back 51.
 - **A new moment in the core's `STOPS` changes the computer's play too,** since the core asks both sides there. What only a person should be asked, or not be asked, belongs in `src/ai/draft/stops.py`.
+- **A player's match from before a change of the rules stands up only with the rules of that day.** A match under way goes on (the server keeps the position), but `scripts/table/hands/stand.py` plays its moves over again, and another way to pay or one question more stops it. `git archive` the commit before the change and serve that beside the new page.
+- **The eighth card is meant, and three of three new players took it for a fault.** The card taken from a beaten deck begins the next match in the hand; who draws on the first turn and cannot play discards. “End turn” now shows how many cards it takes. Whether the prize should do more than that is open ([hands/draft.md](hands/draft.md), W11).
 - **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
 
 **Tried, and did not work**
