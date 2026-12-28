@@ -207,6 +207,9 @@ def test_programs_on_a_robot_and_what_keeps_them_off():
     assert at.sends() == {r.id}, "it holds while it is outermost"
     at.play("Garbage Collector", r)
     assert not at.sends() and at.held() == ["Vault Bracer"]
+    at = At("Mortar Lieutenant: Containment Lattice", theirs=("Tinkerling",), ai="BULWARK-9")
+    assert not at.sends() and any(m[:2] == ("act", at.mine[0].id) for m in C.moves(at.s)), "it can still shoot"
+    assert at.end().lost == (0, 1), "and fires as the turn ends"
     for over, needle in (("Bunker Cradle", 5), ("Containment Lining", 3), ("Logic Buffer", 0)):
         at = At("Bastion Frame: Logic Lance", theirs=(f"Bastion Frame: {over}",))
         at.attack(at.mine[0], by=at.theirs[0])
@@ -219,6 +222,7 @@ def test_mirths_crowd():
     spark.dmg = 1
     at.attack(spark, buzzer)
     assert at.lost[1] == 2 and names(at.s.seats[0].floor) == ["Joyful Walker", "Tinkerling", "Tinkerling"], "both broke on the water, and hit nothing"
+    assert [e["out_of"] for e in at.s.log if e["what"] == "build"] == [spark.id, buzzer.id], "whose wreck each climbs out of is told"
     had = at.power(walker)
     at.play("Joybomb", at.s.seats[0].floor[1])
     assert at.lost[1] == 3 and len(at.s.seats[0].floor) == 2 and at.power(walker) > had, "out of a Tinkerling none climbs"
