@@ -303,7 +303,7 @@ class Pokemon(TableGame):
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
+        return [Deck(key, key, LINES[key], art=picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
         return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)

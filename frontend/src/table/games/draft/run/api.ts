@@ -13,6 +13,8 @@ export type PackCard = Card & { rarity: string; value: number };
 export interface Lists {
   spells: string[];
   lands: Partial<Record<Colour, number>>;
+  /** The lands were set by the person, and no card that comes or goes changes them. */
+  by_hand?: boolean;
 }
 
 export interface Seat {

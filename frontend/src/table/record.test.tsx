@@ -48,7 +48,7 @@ it('each sign says what it came to, under a mouse, and under a finger until that
   expect(strip()).toBeEmptyDOMElement();
   play(true, false);
   const el = strip(), told = () => document.querySelector('.t-record-told')?.textContent, signs = [...el.querySelectorAll('.t-record-last > i')];
-  const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+  const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
   touch([...el.querySelectorAll('i svg')].pop()!);
   expect(told()).toMatch(/^Lost on Hard/);
   touch(document.body);

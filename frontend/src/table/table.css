@@ -231,7 +231,7 @@
 .t-door-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; align-content: start; column-gap: 32px; }
 .t-door-head > * { grid-column: 1; }
 .t-door-head > .t-door-record { grid-area: 1 / 2 / span 3; display: grid; justify-items: end; gap: 10px; font-size: 17px; }
-.t-door-record:empty { display: none; }
+.t-table .t-door-head > .t-door-record:empty { display: none; }
 /* A low window: Play stays in sight while the decks scroll under it. */
 @media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } .t-credit { margin: 0; padding-bottom: 14px; } }
 .t-continue { margin-right: auto; min-height: 52px; }
