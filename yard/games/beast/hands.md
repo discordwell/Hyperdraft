@@ -21,6 +21,10 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
 21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
    The dark that keeps the white numbers clear of the room lay round it too. It lies round the white ones alone now (85c661ecdc).
+25. ~~On a phone, act 2, asleep: over the cat, the sign for its push lay on the tag of what it pays (P21).~~
+   Two signs over the narrowest line stand in one row, clear of the tag (76398493de).
+26. ~~On a phone, between Act 1 and Act 2, with Block left over: the health bar was cut off at its lower edge (P20).~~
+   The page of what was healed starts under the bar's own edge (eda42531ba).
 
 ## Can't tell
 
@@ -48,6 +52,18 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The sign for "hits harder", which the thing wears once it is out, stands beside the 6 (fdb6247910).
 22. ~~The words for Hype said "with one card it holds the door for you", and not with which (P10).~~
    They name it: Crowd Barrier (252bc22705).
+27. ~~Act 1, stop 12: Wall of Sound+, played after 7 Loud, put up no bars, and its sign was the one for the turn's noise so far (P17).~~
+   It says "your noise after this card", and wears the sign for a card's own Loud (2c9992f571).
+28. ~~Triple Dog Dare said "put one on top", and the next card drawn that turn was another (P16).~~
+   It says "keep one for next turn", which is what it does (d5cad5428e).
+29. ~~Last to Leave says 3 health, and the dare it became cost 5 (P18).~~
+   An open dare that costs more than the one before it says why: each dare still open makes the next one cost more (2439699bc8).
+30. ~~Act 2, map after stop 4: a fight's words began with "Held.", its name or a state it was in; and the tip had named another fight than the nearest (D7).~~
+   A name stands in the title, "Fight: Held", and the tip names "the nearest Fight ahead that it has no name for yet" (3691348736).
+31. ~~On a phone, "Take a second one": the card and the card made better stood side by side, and nothing said which one he gets (P22).~~
+   The card stands alone there, and where one is taken out (7f9e1e7ddb).
+32. ~~Under "Hype: 2" the words said "You have none yet" (H6).~~
+   They meant the cards that use it, and say so: "No card of yours does yet" (ca432ae5c8).
 
 ## Unfinished
 

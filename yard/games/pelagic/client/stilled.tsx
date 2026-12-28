@@ -16,16 +16,19 @@ import { depthOf } from "../skin/places.ts";
 import { coast, svg } from "../skin/sea.ts";
 import { makesWebgl2 } from "../skin/theatre.ts";
 import { lostNow } from "./bar.tsx";
+import { costsArm } from "./ends.ts";
 import type { Cast, Figure } from "./board/cast.ts";
 import { castFlat, eyeMark, onSheet } from "./board/cast.ts";
 import type { Beaten, Solid } from "./board/left.ts";
 import { lainIn, lying, takes } from "./board/left.ts";
 import type { Measure, Pt } from "./board/measure.ts";
 import { clamp, lerp } from "./board/measure.ts";
+import { RIDER, WHISK, gripOn, ridesOn } from "./board/parting.ts";
 import type { Moving } from "./board/scene.ts";
-import { follow } from "./board/scene.ts";
+import { LATE, follow } from "./board/scene.ts";
 import { eyeAt, sizeOf } from "./board/size.ts";
 import { shut } from "./board/skin-paint.ts";
+import { paintKept } from "./board/skin-parting.ts";
 import { heldOut } from "./board/skin-works.ts";
 import { solidOn } from "./board/stage.tsx";
 import type { Model } from "./shape.tsx";
@@ -59,6 +62,12 @@ function homeToHer(f: Figure, t: number, to: Pt): Figure | null {
   const k = t / BACK, e = k * k * (3 - 2 * k);
   if (k >= 1) return null;
   return { ...f, x: lerp(f.x, to.x, e), y: lerp(f.y, to.y, e) - 46 * Math.sin(Math.PI * k), h: f.h * lerp(1, 0.7, e), rot: lerp(f.rot, 0.5, e), motion: { ...f.motion, t: f.motion.t + 2 * t } };
+}
+
+/** Whisk, `k` of the way from where he fought to where he rides: he is there at once if he did not fight. */
+function comes(from: Figure | null, k: number, to: Pt & { readonly h: number }): Pt & { readonly h: number } {
+  const e = from === null ? 1 : k * k * (3 - 2 * k), { x, y, h } = from ?? to;
+  return { x: lerp(x, to.x, e), y: lerp(y, to.y, e) - 60 * Math.sin(Math.PI * e), h: lerp(h, to.h, e) };
 }
 
 /** What is pointed at on the page, in the water's units, for her to hold an arm out to: kept outside the page, which is not drawn anew for it. */
@@ -119,8 +128,12 @@ export function Stilled(props: StilledProps) {
       return;
     }
     const beaten: Beaten | null = had?.beaten ?? (known ? lainIn(hunt, u) : null);
-    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero) ?? [];
-    const size = sizeOf("maren", "maren");
+    // At the end of Act 2 one of her arms is in the grip of the one that lies here, and Whisk is with her (board/parting.ts).
+    const cost = costsArm(hunt), rides = (f: Figure): boolean => cost && f.art === WHISK;
+    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero && !rides(f)) ?? [];
+    /** Where he was in the hunt, if he fought in it: from there he comes to her. */
+    const whisk = had?.hers.find(rides) ?? null;
+    const size = sizeOf("maren", "maren"), whole = beaten === null ? null : sizeOf(beaten.art, "boss"), big = whole === null ? 1 : whole.w / whole.h;
     const { clock } = store, began = clock.now();
     const start = was ?? latest.current.her;
     const her: Moving & { x: number; y: number; rot: number } = { v: {}, x: start.x, y: start.y, rot: was?.rot ?? 0 };
@@ -171,15 +184,17 @@ export function Stilled(props: StilledProps) {
       animals.draw([
         ...(calm ? [] : own.flatMap((f) => (f.art === ARM.key ? homeToHer(f, t / pace, { x: her.x - 0.42 * size.w, y: her.y + 0.12 * size.h }) : away(f, t / pace, 0)) ?? [])),
         ...(calm ? [] : (had?.kin ?? []).flatMap((f) => away(f, t / pace, u.W) ?? [])),
-        { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up), given: calm ? 0 : (was?.motion.given ?? 0) * (1 - clamp((t / pace - 0.8 * BACK) / (0.4 * BACK))) } },
+        { id: FIG.hero, art: cost ? LATE : "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up), given: calm ? 0 : (was?.motion.given ?? 0) * (1 - clamp((t / pace - 0.8 * BACK) / (0.4 * BACK))) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
+        ...(cost ? [{ id: "freed", art: WHISK, ...comes(whisk, calm ? 1 : clamp(t / pace / BACK), { ...ridesOn({ x: her.x, y: her.y, h: size.h }), h: RIDER }), rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 2.4), strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 } }] : []),
         ...(calm ? [] : (had?.held ?? []).flatMap((f) => away(f, t / pace, 0) ?? [])),
       ], p.u);
       // Her plate goes with her.
       const plate = document.querySelector<HTMLElement>("[data-her-plate]"), off = (her.x - p.her.x) * p.u.k;
       if (plate !== null) plate.style.translate = Math.abs(off) < 0.3 ? "" : `${off.toFixed(1)}px`;
       const paints = arm.out > 0.01, eye = lain === null ? undefined : animals.marks().get(eyeMark(lain.figure.id)), lid = beaten === null ? null : eyeAt(beaten.art);
-      if (!paints && painted && (had === null || t > 3)) return;
+      const keeps = cost && lain !== null;
+      if (!paints && !keeps && painted && (had === null || t > 3)) return;
       painted = !paints;
       const k = (c2.height / h) * p.u.k;
       for (const [pencil, front] of [[g, false], [o, true]] as const) {
@@ -189,6 +204,7 @@ export function Stilled(props: StilledProps) {
         if (paints) heldOut(pencil, act, { x: her.x, y: her.y, ...size }, arm, clamp(arm.out), calm ? 0 : t, front);
       }
       if (lain !== null && eye !== undefined && lid !== null) shut(o, eye.x, eye.y, Math.max(lid.r * lain.figure.h * 1.05, 4), lain.figure.rot, lain.lids);
+      if (keeps) paintKept(o, act, beaten!.art, gripOn(beaten!.art, { ...lain.figure, w: lain.figure.h * big }), t, calm);
     };
     again.current = draw;
     const { aim } = latest.current;
