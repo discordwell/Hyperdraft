@@ -245,6 +245,8 @@ export function makeView(canvas) {
     struck(now);
     moving(now);
     boss();
+    // It sleeps as long as the bear does.
+    if (!v.s.bear.up && !v.shut && v.bossPose === undefined) { const [a, b] = v.on(9.1, H - 2.5); zeds(a, b, k(), now, 14); }
     drawBits(dt);
     bear(now, dt);
     her(now);
@@ -592,9 +594,8 @@ export function makeView(canvas) {
       g.restore();
     });
     const at = (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5);
-    let cost = o.cost;
     // The sign of a stone stands on the stone, so that it is not on the sign of a room under it.
-    for (const i of o.hits) { const keg = v.known.rock[i] === R.KEG; cost = Math.ceil(cost / 2); board(...at(keg ? i : i - W), u, [[keg ? "keg" : "loose", ""], ["heart", `−${cost}`]], "#DDF3D2", 1); }
+    o.hits.forEach((i, n) => { const keg = v.known.rock[i] === R.KEG; board(...at(keg ? i : i - W), u, [[keg ? "keg" : "loose", ""], ["heart", `−${o.blows[n]}`]], "#DDF3D2", 1); });
     for (const i of o.wets) board(...at(i), u, [["spring", ""], ["ear", "0"]], "#D5F0FA", 1);
   }
   /** Its way to her, once it is up; and while a way of hers is thought of, what it will have dug by then, and where it will be. */
