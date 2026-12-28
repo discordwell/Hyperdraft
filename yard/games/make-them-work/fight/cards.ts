@@ -192,7 +192,7 @@ export const CARDS: Readonly<Record<string, Card>> = {
 
   nightshift: card("common", "night", 1, [{ v: "cans", n: 2 }], { does: [{ v: "cans", n: 3 }] }),
   quick: card("common", "night", 0, [{ v: "sip", times: 1 }, { v: "draw", n: 1 }], { does: [{ v: "sip", times: 2 }, { v: "draw", n: 1 }] }),
-  alarm: card("common", "night", 0, [{ v: "wake" }], { does: [{ v: "wake" }, { v: "draw", n: 1 }] }),
+  alarm: card("common", "night", 1, [{ v: "wake" }], { cost: 0 }),
   everyone: card("uncommon", "night", 1, [{ v: "everybody" }], { cost: 0 }),
   noclocks: card("rare", "night", 1, [{ v: "noclocks", n: 1 }], { does: [{ v: "noclocks", n: 2 }] }),
 
@@ -219,7 +219,8 @@ export const CARDS: Readonly<Record<string, Card>> = {
   hedge: card("common", "chores", 1, [{ v: "hand", n: 14 }], { does: [{ v: "hand", n: 22 }] }),
   recycling: card("common", "chores", 1, [{ v: "hands", n: 5, times: 3 }], { does: [{ v: "hands", n: 5, times: 5 }] }),
   sowhat: card("common", "chores", 1, [{ v: "shrug", n: 6 }, { v: "draw", n: 1 }], { does: [{ v: "shrug", n: 10 }, { v: "draw", n: 1 }] }),
-  sleepin: card("uncommon", "chores", 0, [{ v: "sleepIn" }], { does: [{ v: "sleepIn" }, { v: "draw", n: 1 }] }),
+  // For nothing, the two of them took away the morning after and the boss, "without thinking" (players by hand, 2026-12-28).
+  sleepin: card("uncommon", "chores", 1, [{ v: "sleepIn" }], { does: [{ v: "sleepIn" }, { v: "draw", n: 1 }] }),
 
   referral: card("rare", "chores", 1, [{ v: "referral", n: 1 }], { cost: 0 }),
 

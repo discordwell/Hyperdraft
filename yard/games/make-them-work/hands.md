@@ -210,14 +210,17 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 - F187. ~~"7 TO PICK FROM" on the winning button and six stand there: it counted heads and the page each kind once. (desk6 0416, phone3 0687)~~ mended
 - F188. On Regular patience hardly matters from act 3 on: 115 of 115 after every fight, two fights running without losing a point, "the 115 has become a decoration"; "lying down gives 20% more" is worth nothing to somebody who is full. (desk6, phone3, phone6)
-- F189. Alarm 4:55+ (0, nobody sleeps in, draw) and Sleep In+ (0, the boss does nothing, draw) are played whenever they come, "without thinking, and the two dangers of this game, the morning after and the boss, are gone". (phone3 0667, 0745, 0749)
+- F189. ~~Alarm 4:55+ (0, nobody sleeps in, draw) and Sleep In+ (0, the boss does nothing, draw) are played whenever they come, "without thinking, and the two dangers of this game, the morning after and the boss, are gone". (phone3 0667, 0745, 0749)~~ mended: each costs 1, the Alarm made better 0 and Sleep In made better draws; whole runs count the same (knows on Hard 22 of 40, looks on Regular 12 of 40)
 - F190. The Chief Efficiency Officer on a chair with cards that give threads: a night of eleven rounds that wins on day 2 or 3, three fights running, "nothing stops it but a bad first hand". (phone6)
 - F191. Doug sits down on day 1 because it costs nothing, and stays sitting: "the hero of the game does nothing in the last three fights". (desk6 0398, 0410, 0414)
 - F192. The -2 of each chair flies over the +3 h of the same person as a fight begins: "+32 H" is read. (desk7 0115, only with the price on)
-- F193. With five up there the labels run into each other: the boss's arrow lies on the next one's red label, "rks 2 times". (desk7 0132, desk)
+- F193. ~~With five up there the labels run into each other: the boss's arrow lies on the next one's red label, "rks 2 times". (desk7 0132, desk)~~ mended: how high somebody up there is stands at their feet, as in his own row
 - F194. Senior Partner and Side Hustler both take all calls: who gets them cannot be told before the evening. (phone3 0698)
-- F195. Whom one had pressed in between stands second in "goes first", and nothing shows a second place. (desk6 0359)
+- F195. ~~Whom one had pressed in between stands second in "goes first", and nothing shows a second place: the same picture, and +295 or +187. (desk6 0359, 0440; phone6 0618, 0621, four times)~~ mended: after whoever goes first it is from left to right again; "goes first" stays while the pointer is on a button
 - F196. Whoever is still up there when the boss signs fades out, and nobody learns where they go. (desk6 0342)
+- F198. ~~"Everybody, Now" and Crate of Cans are taken while all of his sleep, and do nothing. (desk6 0446)~~ mended: crossed out, and the card says why
+- F199. The last boss goes in a second and a half: 3,753 h between two blinks, +1,950 lies over his face, and of the twelve Founders two are ever seen. (phone3 0774)
+- F200. Phone man, Accountability Partner, Senior Partner in that order with Reply All: calls times emails times steps, and all three grow. Four fights of act 4 in 2 to 4 days, 50 patience in all. (phone3 0705, 0755, 0773)
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)

@@ -836,13 +836,14 @@ export type Do =
 /** Whether a card for the open table would do anything now: emails can only go where there are some. */
 const does = (f: Fight, uid: string): boolean => idle(f, uid) === null;
 /** What is missing for a card to do anything. */
-export type Missing = "emails" | "desks" | "rivals" | "signed" | "sleepers" | "steps" | "cans" | "row";
+export type Missing = "emails" | "desks" | "rivals" | "signed" | "sleepers" | "awake" | "steps" | "cans" | "row";
 type Asks = { readonly n?: number; readonly every?: number };
 const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing | null>>> = {
   intern: (f) => (f.crew.length >= DESKS ? "desks" : null),
   friends: (f) => (f.today.length === 0 ? "signed" : f.crew.length >= DESKS ? "desks" : null),
   newcans: (f) => (f.today.length === 0 ? "signed" : null),
   ...(Object.fromEntries((["rivalsWork", "rivalcans", "emailRivals", "rivalsHand", "olympics"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
+  ...(Object.fromEntries((["everybody", "cans"] as const).map((v) => [v, (f: Fight) => (f.crew.some((m) => !m.asleep && !(m.who === ME && f.sits)) ? null : "awake")])) as object),
   sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
   titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),
   thread: (f, p) => (f.desk[0].emails < p.every! ? "emails" : null),
@@ -899,9 +900,10 @@ export function apply(f: Fight, key: string, ev: Log = null): Fight {
       ev?.push({ t: "horn" });
       break;
     case "aim": {
+      // After whoever goes first it is from left to right again. Whom he had pressed before stood second, which nothing
+      // showed: the same picture gave two very different nights (two players by hand, six times, 2026-12-28).
       const at = Number(x);
-      f.aim.splice(f.aim.indexOf(at), 1);
-      f.aim.unshift(at);
+      f.aim = [at, ...f.room.map((m) => m.id).filter((n) => n !== at && f.aim.includes(n))];
       ev?.push({ t: "aim", id: at });
       break;
     }
