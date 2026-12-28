@@ -153,7 +153,7 @@ export function WikiRoot(props: WikiRootProps) {
   const pressed = useRef<{ readonly on: number; readonly finger: boolean; readonly lit: boolean }>({ on: -1, finger: false, lit: false });
   /** The lit thing that is to be pointed at once the page it stands on is there again. */
   const sought = useRef<number | null>(null);
-  /** Where the mouse was last, and whether it has rested there since a thing was shown: what comes to lie under it then is not pointed at. */
+  /** Where the mouse was last, and whether it has rested there since a thing or a page was shown: what comes to lie under it then is not pointed at. */
   const mouse = useRef<{ readonly x: number; readonly y: number; readonly rests: boolean } | null>(null);
 
   const later = (ms: number, does: () => void): void => {
@@ -162,6 +162,8 @@ export function WikiRoot(props: WikiRootProps) {
     if (ms === 0) does();
     else waits.current = setTimeout(does, ms);
   };
+  /** What the mouse lies on from here on was brought under it, until it moves (`rests`). */
+  const restsNow = (): void => void (mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true });
   const clear = (): void => later(0, () => (setOn(-1), setPeeks([]), setSaid(null)));
   const pick = (n: number | null): void => {
     if (picks.current?.n === n) return;
@@ -188,7 +190,7 @@ export function WikiRoot(props: WikiRootProps) {
   const see = (tos: readonly string[], page: string): void => {
     const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => (t.to === to || pageOfLit(t) === to) && now[n] != null)).find((n) => n >= 0) ?? -1;
     if (i < 0) return go(page, line);
-    mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true };
+    restsNow();
     clear();
     setLists(false);
     if (table) return pointAt(i);
@@ -211,6 +213,8 @@ export function WikiRoot(props: WikiRootProps) {
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
+    // Regression (new players, 2026-12-27): a word was pressed, the page it led to had a name where the mouse lay, and that name's answer covered the page before a line of it was read.
+    restsNow();
     clear();
     const i = sought.current;
     sought.current = null;
@@ -500,7 +504,7 @@ export function WikiRoot(props: WikiRootProps) {
         {table ? (
           <Table lit={lit} on={on} onPoint={(i) => i !== on && !pressed.current.lit && point(i)} />
         ) : (
-          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
+          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), restsNow(), peeks.length > 0 ? clear() : later(0, () => {}))}>
             {reads}
           </main>
         )}

@@ -62,6 +62,7 @@ const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
   trick: "A card that puts one of the four symbols up. Most of your cards are tricks.",
+  plain: "A card with damage and none of the four symbols. Its damage is added to your hit last, and no symbol makes it bigger.",
   line: "All the cards you have played since you last hit somebody, added up. It hits nobody until you say so.",
   bar: `Play ${PAIR.cards[0]} and ${PAIR.cards[1]}: their ${PAIR.points} points hit for ${PAIR.lands}. More symbols up here, and more kinds of them, and you hit harder.`,
   land: "You hit a foe with everything you have built up. That ends your turn.",

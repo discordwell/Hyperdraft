@@ -51,8 +51,9 @@ function partsOf(stood: readonly (Stood | null)[]): Part[] {
 /**
  * The lines from the newest moment to the oldest, `at` the one the run stands at. The map between two stops has none: the
  * fight or the stop after it begins one step on. Under the newest moment's own line everything leads to where it began.
+ * `word`: what the game calls a turn (`GameWords.turn`).
  */
-export function linesOf(stood: readonly (Stood | null)[], at: number): readonly Line[] {
+export function linesOf(stood: readonly (Stood | null)[], at: number, word = "turn"): readonly Line[] {
   const newest = stood.length - 1, marks: Omit<Line, "where">[] = [];
   const parts = partsOf(stood);
   for (const p of parts) {
@@ -64,7 +65,8 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
         const now = stood[i];
         if (now === null || now === undefined || !("turn" in now) || now.turn === turn) continue;
         turn = now.turn;
-        marks.push(i === from ? { at: i, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign } : { at: i, says: `Turn ${turn}`, name: `Turn ${turn}`, sign: null });
+        const called = first(`${word} ${turn}`);
+        marks.push(i === from ? { at: i, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign } : { at: i, says: called, name: called, sign: null });
       }
   }
   if (marks.at(-1)?.at !== newest) marks.push(newestLine(newest, at));
