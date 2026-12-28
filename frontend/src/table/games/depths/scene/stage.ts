@@ -9,7 +9,7 @@ import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
-import { ON_ITS_WAY, PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
+import { LIFTED, ON_ITS_WAY, PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
 import { sharesOf } from '../losses';
@@ -1113,7 +1113,7 @@ export class Stage {
         const [lo, hi] = held.between;
         if (b.ghost) {
           at = gap ? this.home({ berth: gap }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: pointer.y };
-          if (gap) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
+          if (gap) at.y -= LIFTED(m); // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
@@ -1121,7 +1121,7 @@ export class Stage {
           want = clamp(a * 0.3, -0.14, 0.14);
         } else if (gap) { // pulled there it lies there already; a tap shows it on its way
           const to = this.home({ berth: gap }), far = held.pulled || held.sent ? 1 : ON_ITS_WAY;
-          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? (m.phone ? 9 : 20) : 0) };
+          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? LIFTED(m) : 0) };
           k = 190;
         } else if (held.pulled) {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
