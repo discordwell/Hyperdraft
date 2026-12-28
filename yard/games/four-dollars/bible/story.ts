@@ -26,8 +26,9 @@
 // - The Ragman's book: a red-brown ledger as long as a man's forearm, on a chain, as large at his belt as on Sloane's desk.
 //   Sloane takes it off him, reads it and burns it that night, so that nobody can collect on what he signed. Ida's paper
 //   is no part of it, and the suit hangs on that.
-// - Dot ran from Mr. Ashworth, who owns her. The Ragman's boys caught her at the rail yards the same night: Sloane reads
-//   it in the first office, and the Ragman says it when he is found.
+// - Dot ran from the Ragman, who kept her ten years for Mr. Ashworth. His boys caught her at the rail yards while Sloane was
+//   looking: a road kid says it on day 9, and the Ragman says it in every run. That she was never his is his last word:
+//   beating him does not free her, and that is what the court is for.
 // - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
 //   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
 // - Dot asks Sloane for work when Act 2 begins, over the miners' papers.

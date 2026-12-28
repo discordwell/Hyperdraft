@@ -28,7 +28,7 @@ const ragmanLoft = (picture: string) =>
     speaker: "bust/ragman",
     head: "bust/ragman",
     picture: { cracked: picture },
-    cracked: ["I only caught her, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill."],
+    cracked: ["She was never mine, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill."],
     knows: [],
   }) as const;
 

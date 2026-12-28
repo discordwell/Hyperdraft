@@ -91,7 +91,7 @@ export const royce: BossFight = {
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
     speaker: "bust/captain_royce", head: "bust/captain_royce",
-    cracked: ["The Ragman only caught her, Augie. Mr. Ashworth owns her, up on Crown Hill."],
+    cracked: ["She was never the Ragman's, Augie. Mr. Ashworth owns her, up on Crown Hill."],
     knows: [],
   },
 };

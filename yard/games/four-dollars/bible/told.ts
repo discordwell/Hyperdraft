@@ -104,17 +104,17 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.loft.cage": {
     opening: { by: "ragman", text: "My boys caught her at the rail yards. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "I only caught her, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
+    close: { by: "ragman", text: "She was never mine, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
   },
   "a1.loft.vault": {
     opening: { by: "ragman", text: "My boys caught her at the rail yards. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "I only caught her, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
+    close: { by: "ragman", text: "She was never mine, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
   },
   "a1.loft.roofs": {
     opening: { by: "ragman", text: "My boys caught her at the rail yards. She's mine by the paper you signed." },
     lines: [],
-    close: { by: "ragman", text: "I only caught her, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
+    close: { by: "ragman", text: "She was never mine, Mr. Sloane. Mr. Ashworth owns her, up on Crown Hill." },
   },
   "a1.close": {
     lines: [
