@@ -5,7 +5,7 @@
 // from his next move on he swings twice and hands you one paper, and it holds back one of the two (mechanics
 // case/rooms/act1/signed.ts). Whoever closes in time pays little for it, and a deck that is behind has to sign or fall.
 
-import { cardId, caseId, enemyId } from "@yard/core";
+import { cardId, caseId, enemyId, papersSaid } from "@yard/core";
 import type { ActionDef, Effect } from "@yard/core";
 import { LAST_WAVE_TURN, action, also, always, apply, attack, cycle, defeatOrLay, face, fleeAll, says, self, step, symbols, together, wave } from "../../dsl.ts";
 import { DOT } from "../../act2/people.ts";
@@ -17,6 +17,8 @@ const PATROLMAN = enemyId("royces_patrolman");
 const SIGN_IT = cardId("sign_it");
 const STATEMENT = cardId("signed_statement");
 const CASE = caseId("captain_royce");
+/** What each paper of his still in the deck asks on top in the last case. */
+const STATEMENT_ASKS = 1;
 
 const BLEED = 20;
 /** Each of the two blows once his testimony is read. */
@@ -60,11 +62,11 @@ export const royce: BossFight = {
       base: face(0, signed, ["exhaust"], []),
       upgraded: face(0, signed, ["exhaust"], []),
     },
-    { type: "junk", id: STATEMENT, name: "Signed Statement", rarity: "special", leaves: "shop", lastBossAsks: 1 },
+    { type: "junk", id: STATEMENT, name: "Signed Statement", rarity: "special", leaves: "shop", lastBossAsks: STATEMENT_ASKS },
   ],
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
-    mech: says(["Every other turn he hands you Sign It: he holds back one blow, but the paper stays in your deck.", "Each paper makes the last boss ask 1 more."], "Sign It: he holds back one blow", { pic: "paper" }, {
+    mech: says(["Every other turn he hands you Sign It: he holds back one blow, but the paper stays in your deck.", `With it there, ${papersSaid(STATEMENT_ASKS)}.`], "Sign It: he holds back one blow", { pic: "paper" }, {
       rule: { id: "signed", who: ROYCE, paper: STATEMENT, pen: SIGN_IT, read: READ, twice: twice.map((a) => a.id), once: once.map((a) => a.id), louder: ["blackjack_louder", "sign_or_bleed_louder"] },
     }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },

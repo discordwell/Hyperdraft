@@ -40,6 +40,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
+import { papersSaid } from "./things.ts";
 import { mulBps } from "../math.ts";
 import { healsNoneFrom, restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
@@ -64,7 +65,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
     const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w, dealRule(tc.game, "thrownIsGone") === true ? w.thrownTakenBy : undefined)].filter((x) => x !== undefined).join(" ");
-    const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
+    const asks = def.lastBossAsks === undefined ? "" : ` While it's in your deck, ${papersSaid(def.lastBossAsks)}.`;
     return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
   const face = upgraded ? def.upgraded : def.base;

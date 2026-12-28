@@ -1,7 +1,7 @@
 // Who calls in Act 2 (docs/yard/four-dollars/fights.md 9).
 
 import type { CallerDef, RelicDef } from "@yard/core";
-import { cardId } from "@yard/core";
+import { cardId, exhibitSaid } from "@yard/core";
 import { gold, given, lends, oneMore, starts, way } from "../callers.ts";
 import { HANGOVER } from "../cards/junk.ts";
 import { allEnemies, apply, damage, fill } from "../dsl.ts";
@@ -43,7 +43,7 @@ export const act2Callers: readonly CallerDef[] = [
     ways: [
       way("sew", "\"Sew it up properly\"", [{ days: 1 }], [{ heal: 30 }]),
       way("needle", "\"Something for the pain\"", [{ holds: HANGOVER }], [{ heal: 30 }]),
-      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "In one case of Act 3 a step starts with 2 circles filled."),
+      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "You start one case in Act 3 with 2 symbols filled."),
     ],
   }),
   caller({
@@ -82,7 +82,7 @@ export const act2Callers: readonly CallerDef[] = [
     id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "dayoff/tonic", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
-      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "It's proof: in Act 3's first case it fills 1 circle of a step."),
+      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], exhibitSaid({})),
       way("pour", "Pour it out in front of him", [], [{ work: "remove" }, lends(doctor, -30)]),
     ],
   }),
