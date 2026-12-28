@@ -45,8 +45,8 @@ export type FightTold = {
   readonly got?: Got;
 };
 
-/** A page that laid things out to take: a reward, a shop's shelf. */
-export type OfferTold = { readonly t: "offer"; readonly shop: boolean; readonly cards: readonly CardKey[]; readonly relics: readonly string[]; readonly got: Got };
+/** A page that laid things out to take: a reward, a shop's shelf. `got`: all of it together. `each`: in a shop every deal by itself, with what it cost; absent in a story of before that was told (28 December 2026). */
+export type OfferTold = { readonly t: "offer"; readonly shop: boolean; readonly cards: readonly CardKey[]; readonly relics: readonly string[]; readonly got: Got; readonly each?: readonly Got[] };
 
 /** Something else done at a stop, told as done ("Fixed Ollie"). `of`: what else could have been done there, where it was a choice. `name`: "" where the stop is named by it. */
 export type DeedTold = { readonly t: "deed"; readonly name: string; readonly of: readonly string[]; readonly got: Got };

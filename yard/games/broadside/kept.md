@@ -81,6 +81,8 @@ Files under `play/`: `fight` is `grid/shadow/test.mjs`, `says`, `lessons` are `g
 | 25 Dec | Her guns broke an arm of The Rake, and the swing that went with it still stood there and was drawn | ends: "whoever holds the end of an act" |
 | 25 Dec | Two or three cards that went for his guns were told as 1 hull | fight: "what an order is said to stop" |
 | 25 Dec | A Burglar and a Grapple+ that were only tried changed the fight they were tried from: a Minelayer lost its mine, a foe its way | fight: "a key that is offered" |
+| 28 Dec | He blocked her way without a ram, and the spaces she would have gone over were marked as ones on which small ships are crushed | fight: "what the page says End turn will do" |
+| 28 Dec | Cold Start: a gun that was just taken lay in a sleeping bay and in her hand, and another card was gone | fight: "Cold Start" |
 
 ## The pages
 
@@ -155,4 +157,5 @@ first, all from `play/`.
 | Held by his ram and then by a Grapple: the clamp said 2 turns, and it was three | 24 Dec | `held.check` "what a sign says" |
 | The map that came up under a mouse that rests told of a match long over | 24 Dec | `road.check` "the map that comes under a mouse" |
 | A phone was turned, and her piles lay on his hull until the next order | 24 Dec | `pages.check` "a match of the run" |
+| A ship that was picked up did not go to a lit space with a second press of the mouse | 28 Dec | `held.check` "a second press on a lit space" |
 | A flight that came home moved the other cards, and twice the wrong one was laid (a stranger) | 23 Dec | `held.check` "a flight that comes home" |

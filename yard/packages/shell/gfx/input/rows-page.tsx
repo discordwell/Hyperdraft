@@ -3,12 +3,15 @@
 
 import { useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { installTouchPage } from "../../src/theme/touch.ts";
 import { ScrollMore } from "../../src/ui/ScrollMore.tsx";
 
-function List(props: { readonly rows: number; readonly row: number; readonly gap: number; readonly whole: boolean }) {
-  const list = useRef<HTMLDivElement>(null);
+/** `round`: so much of the page over the list and beside it is empty, and holds a card a press would drag. */
+function List(props: { readonly rows: number; readonly row: number; readonly gap: number; readonly whole: boolean; readonly round?: number }) {
+  const list = useRef<HTMLDivElement>(null), { round = 0 } = props;
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", padding: `${round}px ${round}px 0 0` }}>
+      {round > 0 && <i data-drags="" style={{ position: "absolute", right: 0, bottom: 0, width: round, height: round, touchAction: "none" }} />}
       <div ref={list} data-list="" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         <h2 style={{ margin: 0, height: 40 }}>Things</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: props.gap }}>
@@ -24,4 +27,7 @@ function List(props: { readonly rows: number; readonly row: number; readonly gap
   );
 }
 
-export const draw = (props: Parameters<typeof List>[0]): void => createRoot(document.body.appendChild(document.createElement("div"))).render(<List {...props} />);
+export const draw = (props: Parameters<typeof List>[0]): void => {
+  installTouchPage();
+  createRoot(document.body.appendChild(document.createElement("div"))).render(<List {...props} />);
+};
