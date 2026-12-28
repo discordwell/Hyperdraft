@@ -14,6 +14,9 @@
 .di-fight .mx-unit { display: block; } .di-fight .mx-lane { height: 66cqh; } .di-fight .mx-lane > .mx-unit:first-child { align-self: end; } .di-fight .mx-lane > .mx-unit:last-child { grid-row: 3; align-self: start; }
 .di .mx-through { width: var(--w); height: 100%; aspect-ratio: auto; } .di .mx-through i { inset: 0 calc(50% - 46px) 4px; clip-path: none; background: #0f8a55; opacity: .85; -webkit-mask: var(--di-rows); mask: var(--di-rows); --di-rows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M4 20L46 5L88 20' fill='none' stroke='%23000' stroke-width='7'/%3E%3C/svg%3E") center bottom / 92px 24px repeat-y; }
 .di .mx-through b { padding: .2em .5em .2em .5em; border-radius: 4px; background: #c9f2d2; color: #14243c; font: 700 26px/1 var(--t-font); transform: rotate(-4deg); }
+/* As on the table: torn is who dies, and on a phone the name is at the top. */
+.di-fight { --mx-paper: #fff9ec; } .t-table[data-game=draft] .di-fight .mx-unit .mx-name { font-size: 12px; }
+@media (max-width: 700px), (max-height: 500px) { .t-table[data-game=draft] .di-fight .mx-unit .mx-name { top: 0; bottom: auto; padding: .2em .4em .9em; background: linear-gradient(rgb(16 14 40 / .84) 50%, transparent); line-height: 1.05; } }
 .di .mx-tie i { border-color: #f7f8f2; background: #c0283c; }
 .di-life { position: relative; flex: none; display: flex; align-items: center; } .di-life .dr-die { width: 74px; } .di-life .dr-die > b { font: 800 30px/1 var(--t-font); -webkit-text-stroke: 4px var(--rim); paint-order: stroke fill; } .di-life .dr-tagged { margin-left: -14px; transform: rotate(-5deg); } .di-life .dr-tag { min-height: 36px; font-size: 23px; }
 @media (prefers-reduced-motion: reduce) { .di-pack span { animation: none; } .di-pack span[data-taken] { transform: translate(-10cqw, 33cqh); } .di-pack span[data-taken='1'] { transform: translate(9cqw, 33cqh); } }

@@ -116,12 +116,12 @@ const bodyOf = (id: string, card: Card | undefined, l: Layout, mine: boolean): B
   const { w, h } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
   return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone) };
 };
-/** Tokens of one kind stand one behind the other. */
+/** Tokens of one kind stand one behind the other, for as long as nothing tells them apart. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
   const out: Body[] = [], piles = new Map<string, Body>();
   for (const id of ids) {
     const card = board.cards[id];
-    const like = card?.token ? `${card.name} ${card.power}/${card.toughness} ${!!card.tapped} ${!!card.sick}` : null, there = like === null ? undefined : piles.get(like);
+    const like = card?.token ? JSON.stringify([card.name, card.power, card.toughness, card.damage, card.counters, card.keywords, !!card.tapped, !!card.sick]) : null, there = like === null ? undefined : piles.get(like);
     if (there && there.ids.length < 12) {
       there.ids.push(id);
       continue;
@@ -329,12 +329,13 @@ const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && 
 function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Layout; name: string; after: number | null; /** What leaves it so, where it is a fight. */ fight: Combat | null; unsure?: boolean }) {
   const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
   const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = at.then?.after ?? null, will = then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
+  const long = String(life).length + (will === null ? 0 : will <= 0 ? 1.7 : String(will).length * 0.52); // in figures of the life: what the cloth has to hold
   const { speed } = board[who], broken = useAir(id) === null && is <= 0; // what took the last of it has been felt
   return (<>
     <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} broken={broken} />
-      <span className="ty-num" data-meant="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
+      <span className="ty-num" style={{ '--fit': Math.min(1, 3 / long) } as CSSProperties} data-meant="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
         <b>{life > 0 ? life : <Skull />}</b>
         {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
       </span>
@@ -496,7 +497,7 @@ const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To comb
 /** The open hand stops after your own spells. On a phone the button with the flag opens the cord, where the flags are set, and the hand is there; at a desk the cord is always there.
  * On a phone on its `side` it is there too, but no finger meets a flag 12 px wide (a player of 28 December set one and could not tell what he had done): it opens the large one. */
 function Buttons({ phone, side }: { phone: boolean; side: boolean }) {
-  const { table, game, board } = usePlay<MagicBoard>(), [cord, setCord] = useState(false), [told, setTold] = useState<string | null>(null), turn = useRef<HTMLDivElement>(null);
+  const { table, game, board, going } = usePlay<MagicBoard>(), [cord, setCord] = useState(false), [told, setTold] = useState<string | null>(null), turn = useRef<HTMLDivElement>(null);
   const { moves } = table, main = game.endMove?.(moves), wary = !!board.stops?.hold, more = useSeasoned(game.id) || wary, hold = more || side ? moves.find((m: Move) => m.kind === 'hold') : undefined;
   const opens = (on: boolean) => { setCord(on); setTold(null); };
   useEffect(() => {
@@ -516,7 +517,7 @@ function Buttons({ phone, side }: { phone: boolean; side: boolean }) {
       <div ref={turn} className="ty-turn" data-large={side || phone ? '' : undefined} data-open={cord && hold ? '' : undefined}>{(phone || side) && <p>{told ?? <>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></>}</p>}<Cord tells={phone || side ? setTold : undefined} />{(phone || side) && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`ty-small ${unsaid(m, main) ? 'mx-unsaid' : ''}`}>{WORDS[m.kind]}</MoveButton>)}
+          {[...moves, ...going.filter((m) => !moves.includes(m))].filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`ty-small ${unsaid(m, main) ? 'mx-unsaid' : ''} ${going.includes(m) ? 'ty-goes' : ''}`}>{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ty-opens ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => opens(!cord)}><Flag /></button> : !side && always}
         </div>

@@ -63,6 +63,49 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 28, Clankers on a phone: an old program was pulled onto a robot like the same card out of the hand, and nothing happened.
+  describe('an answer that hangs there like a card is pulled like one', () => {
+    const asks = [move('on-orc', { targets: ['orc'] }), move('on-rock', { targets: ['bolt'] })];
+    const hung = async (how: string) => {
+      plays({ Board: () => <><Thing id="imp" data-asks={how} /><Thing id="orc" /><Hand /></> });
+      two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+      await sit();
+      press(el('bolt'), 'mouse', 30, 300);
+    };
+    it.each(BY)('and what the game asks after it is answered where it is let go: %s', async (by) => {
+      await hung('next');
+      server.moved = page([step(1, board({}, { units: ['imp', 'orc'] }))], asks);
+      pull(el('imp'), el('orc'), by);
+      await waitFor(() => expect(made()).toEqual(['hit']));
+      await waitFor(() => expect(can('orc')).toBeDefined());
+      letGo(by);
+      await waitFor(() => expect(made()).toEqual(['hit', 'on-orc']));
+    });
+    it('and one that asks nothing more is given where it is let go', async () => {
+      await hung('whole');
+      pull(el('imp'), table());
+      expect(made()).toEqual([]);
+      letGo();
+      await waitFor(() => expect(made()).toEqual(['hit']));
+    });
+  });
+
+  // 28, Clankers: the sixth card of the first hand had been read, and stood raised, as if chosen, while the fourth and fifth were marked.
+  it('a card that was read goes down when another one is pressed', async () => {
+    plays({ gathers: { kind: 'back', word: (n: number) => `Give back ${n}` } });
+    server.match = page([step(0)], [...['bolt', 'rock'].map((source) => move(`back-${source}`, { kind: 'back', source })), END]);
+    await sit();
+    under(el('rock'));
+    point('pointerover', el('rock'), 60, 300);
+    point('pointermove', el('rock'), 60, 300);
+    await waitFor(() => expect(el('rock').dataset.raised).toBe(''));
+    under(el('bolt'));
+    point('pointerover', el('bolt'), 30, 300);
+    press(el('bolt'), 'mouse', 30, 300);
+    await waitFor(() => expect(button('Give back 1')).toBeTruthy());
+    expect(el('rock').dataset.raised).toBeUndefined();
+  });
+
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it('keeps the place it had before what is foreseen moved it', async () => {
     await sit();
