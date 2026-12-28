@@ -25,6 +25,7 @@ import { KING_COMES } from "../../content/act3/ways.ts";
 import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
+import { NOISE } from "../../mechanics/types.ts";
 import { terms } from "../../wiki/terms.ts";
 import { engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
@@ -208,6 +209,25 @@ describe("a control that refuses", () => {
       }
     }
     expect(said.size, [...said].join(" ")).toBeGreaterThan(3);
+  });
+
+  // Regression (a player by hand, 2026-12-27): the wolf beside "Dig on" was a part of its button, and pressed to learn who he was he dug.
+  it("holds no figure with words of its own: whoever the digs feed stands beside their button, and says who he is", () => {
+    const fed = all.flatMap((d) => d.els.filter((e) => "data-waits-for" in e.attrs).map((e) => ({ d, e })));
+    expect(new Set(fed.map((x) => x.d.form)).size).toBe(2);
+    for (const { d, e } of fed) {
+      expect(around(e.parent).some((x) => x.tag === "button"), `${d.id}, ${d.form}: he stands in a button`).toBe(false);
+      expect([e.attrs["data-tip"] ?? "", e.attrs["aria-label"] ?? ""].every((x) => x !== ""), `${d.id}, ${d.form}: he says nothing`).toBe(true);
+    }
+  });
+
+  // Regression (a reader, 2026-12-28): both lay beaten, and the choice after them still had the boss, the second beast and its health beside it.
+  it("shows who waits with the act's boss on the pages before him, and no longer once he is beaten", () => {
+    const waits = (id: string, form: Form): boolean => {
+      const s = frame(id), { run } = s.inner, [kind] = Object.keys(game.content.enemies);
+      return draw({ ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, [NOISE]: { act: run.act, count: 0, waits: { kind: kind!, level: 1 } } } } } }, form).search(/ data-waits-(?:ahead|for)="/) >= 0;
+    };
+    for (const form of FORMS) expect([FRAME.rewardWaits, FRAME.rewardActEnd].map((id) => waits(id, form)), form).toEqual([true, false]);
   });
 
   // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why.

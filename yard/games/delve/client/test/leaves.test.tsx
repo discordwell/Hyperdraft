@@ -28,6 +28,7 @@ import { dataFn } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { rowOf as laidAs } from "../../mechanics/course/row.ts";
+import { NOISE } from "../../mechanics/types.ts";
 import type { FoeFight, FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
@@ -269,6 +270,22 @@ describe("a Work as it is told", () => {
     }
     expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
     expect([...seen].sort()).toEqual(["came", "went"]);
+  });
+
+  // Regression (a reader, 2026-12-28): the wolf her noise woke ran in from the edge, where another of his kind waited, and that one was gone.
+  it("leaves who waits at the edge there until he comes himself, whoever of his kind the noise wakes", () => {
+    const s = saveOf("encounter-delve_fight_1"), enc = (s.inner.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc, loud = { ...(enc.mech![NOISE] as object), heard: 40 };
+    const pick = enc.piles.hand.find((c) => s.inner.run.deck[c.uid]!.card === kindId("pick"))!.uid;
+    const from: DelveState = { ...s, inner: { ...s.inner, screen: { screen: "encounter", enc: { ...enc, mech: { ...enc.mech, [NOISE]: loud } } } } as GameState, row: [{ uid: pick as unknown as number, at: 3 }] };
+    const store = storeOf(from), clock = store.clock as ManualClock, seen: string[] = [];
+    store.settleNow();
+    const count = (page: string, attr: string): number => new Set([...page.matchAll(new RegExp(` ${attr}="([^"]+)"`, "g"))].map((m) => m[1])).size;
+    expect(store.press(KEY.work)).toBeNull();
+    for (let ms = 0; ms < 20_000; ms += 100, clock.advance(100)) {
+      const page = pageOf(store), now = `${store.getSnapshot().model.view?.inner.encounter?.enemies.length} there, ${count(page, "data-waiting")} at the edge`;
+      if (seen.at(-1) !== now) seen.push(now);
+    }
+    expect(seen).toEqual(["2 there, 1 at the edge", "3 there, 1 at the edge", "4 there, 0 at the edge"]);
   });
 
   // Regression (2026-12-22, a run played through in the browser): a Hall Miner brought into the King's fight stands in front of

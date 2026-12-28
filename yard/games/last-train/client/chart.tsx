@@ -14,7 +14,7 @@
 // left. On a phone held sideways it is the same chart (phone/chart.tsx `PhoneRunBody`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CaseDef, CaseId, Difficulty, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps, Size } from "../../../packages/shell/src/game.ts";
@@ -392,14 +392,29 @@ const LIGHTS = `
 .lt-sign-lights { position: absolute; left: 50%; top: 50%; width: ${FITTING}px; height: ${FITTING}px; margin: ${-FITTING / 2}px; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px ${INKS.white}, 0 0 14px 6px ${INKS.lemon}, inset 0 0 12px 3px ${INKS.lemon}; animation: lt-sign-lights ${LIT_MS}ms ease-out; }`;
 const Lights = (props: { readonly of: string; readonly still: boolean }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={props.still ? { animationName: "lt-sign-lit" } : undefined}><style>{LIGHTS}</style></span>;
 
-/** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
+/** Between two signs of the bar; and the least one is drawn at. */
+const HELD_GAP = 4, FITTING_LEAST = 22;
+/** The fittings the run holds, in the bar. Where they are too many for it their signs are smaller, and from the least size on they lie one over the next; every control beside them keeps its size. (A player by hand on a phone, 2026-12-28: eight whole ones lay one over the next.) */
 export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][]; /** Those that have answered something, by their pictures, each with what told it last: its sign lights at each. */ readonly lit?: Readonly<Record<string, string>>; /** With the motion off. */ readonly still?: boolean }) {
-  if (props.things.length === 0) return null;
+  const row = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState(FITTING);
+  const n = props.things.length;
+  // Each has a place as wide as a whole sign while there is room, whatever its sign's size, so the measure does not move what it measures.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el === null) return;
+    const fit = (): void => setSize(Math.max(FITTING_LEAST, Math.min(FITTING, Math.floor(el.clientWidth / n) - HELD_GAP / 2)));
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [n]);
+  if (n === 0) return null;
   return (
-    <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
+    <span ref={row} data-region="relics" style={{ display: "flex", alignItems: "center", flex: `0 1 ${n * (FITTING + HELD_GAP)}px`, minWidth: 0 }}>
       {props.things.map((thing) => (
-        <span key={thing.picture} style={{ position: "relative", display: "flex", flex: "0 1 auto", minWidth: 0 }}>
-          <ThingHeld thing={thing} size={FITTING} />
+        <span key={thing.picture} style={{ position: "relative", display: "flex", justifyContent: "center", flex: "1 1 0", minWidth: 0 }}>
+          <ThingHeld thing={thing} size={size} />
           {props.lit?.[thing.picture] !== undefined && <Lights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
         </span>
       ))}
@@ -409,13 +424,13 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 
 /** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
 const BAR_ITEMS = { w: 471, held: TAP + 14 } as const;
-/** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
+/** The room the day takes there ("10/12"). */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
 export const DAYS = game.content.economy.daysPerAct;
 /** What a day of the act says, in the bar and in the map's margin. */
 const dayTip = (day: number): TipWords => ({ title: `Day ${day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` });
-const TRAIN_LEAST = 150;
+const TRAIN_LEAST = 120;
 
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
@@ -458,11 +473,7 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
   const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
-  const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
-  // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
-  // and the chart said it nowhere but by the parts of its foot, which nobody read as days.
-  const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
-  const room = day ? all - DAY_W : all;
+  const room = phoneTrain ? box.size.w - BAR_ITEMS.w - DAY_W - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   return (
     <RunBar
       {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} o={pageObs(props.model)} w={Math.min(room, 460)} h={TAP} /> } : {})}
@@ -470,7 +481,10 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
       left={
         <>
           <Purse money={o.run.gold} shows={shows.gold} line={SPENT_LINE} over={props.over === true} />
-          {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />}
+          {/* How far along the act she is, as a fight's bar says it. Regressions: the fight said 4/12 and the chart said it nowhere
+              but by the parts of its foot, which nobody read as days (a player's look, 2026-12-23); on a phone it went for her
+              train's picture as the third fitting came aboard (a player's run, 2026-12-27). */}
+          <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />
           <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>
       }

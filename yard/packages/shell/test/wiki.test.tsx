@@ -86,6 +86,12 @@ describe("the panel of a game without the frame", () => {
     expect(tagsWith(page("c:guard", { wiki: { cardFace: () => ({ title: "Guard", text: "Gain 5." }) as unknown as CardFace } }), { "data-card": "Guard" }).length).toBeGreaterThan(0);
   });
 
+  // Regression (readers of a game's pages, 2026-12-27): a beast whose jaws the fight moves by themselves stood there without them.
+  it("draws a foe with all the sheets its stage lays on it, the lowest first", () => {
+    const art = { ...tiny.art, figure: () => "body.webp", over: () => ["upper.webp", "lower.webp"] };
+    expect([...page("e:wolf", { art }).matchAll(/<img src="([^"]+)"/g)].map((m) => m[1])).toEqual(["body.webp", "upper.webp", "lower.webp"]);
+  });
+
   // Regression (a player's run on Hard, 2026-12-23): the page said 16 beside a foe about to hit for 18.
   it("tells a foe by the numbers of the run that is played", () => {
     const wolf: AskPage = { id: "e:wolf", kind: "foe", title: "Wolf", text: "Health 16, 20 on Hard.\nSwing: 16 damage. On Hard: 18 damage.", links: [] };

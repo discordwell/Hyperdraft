@@ -7,9 +7,10 @@ import { game } from "../../content/index.ts";
 import { Entry, sumOf, wordedOf } from "../hand/Entry.tsx";
 import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, wordsFrom } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
-import { HAND_H, encounterOf, faceOf } from "../table.tsx";
+import { phoneSpots } from "../stage/phone.tsx";
+import { HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 import type { Size } from "./page.tsx";
-import { begin, draw, encOf, fight, inStore, open } from "./page.tsx";
+import { begin, boxAt, draw, encOf, fight, inStore, open } from "./page.tsx";
 
 const ALL = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")).map((c) => c.id as string);
 /** Hands of so many, every card of the game in one of them. */
@@ -84,4 +85,11 @@ it("on a phone a press beside what is picked up plays nothing", () => {
   const page = draw(store, "phone");
   expect(page).toContain('data-control="play-here"');
   expect(metAt(page, 425, 40)).not.toMatch(/data-action-key/);
+});
+
+// "2×6" became "20" as she moulted, the hand went from two rows to one, and her finger came down on another card (a player, 2026-12-27).
+it.each(["phone", "small"] as const)("the numbers on the cards do not change how many rows they stand in: %s", (size) => {
+  const enc = encounterOf(observe(game, holding(["cut"], 3)))!, { hand } = layoutOf(boxAt(size), enc, enc.enemies);
+  const rows = (n: number, need: number): number => new Set(phoneSpots(n, hand, () => Array.from({ length: n }, () => need)).map((s) => s.y)).size;
+  for (let n = 1; n <= 10; n++) expect(rows(n, 110), `${n} cards`).toBe(rows(n, 50));
 });

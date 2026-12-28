@@ -23,6 +23,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { InDeck } from "./InDeck.tsx";
 import { CountPips, DeckStrip, RunScreen } from "./parts.tsx";
 import { said } from "./again.ts";
 
@@ -106,7 +107,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
           {cards.map((c, i) => (
             <Pick key={i} id={c.card} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>
-                <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} />
+                <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} foot={<InDeck piece={c} more={picked.filter((x) => x !== i).map((x) => cards[x]!)} />} />
               </Find>
             </Pick>
           ))}
@@ -120,6 +121,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
                 <span className="tx" data-words="rules">
                   <Words text={r.text} />
                 </span>
+                <InDeck piece={{ relic: r.relic }} />
               </span>
             </Pick>
           ))}

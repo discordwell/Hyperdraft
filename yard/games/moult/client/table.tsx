@@ -561,7 +561,9 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
       const now = lands === 0 ? { glyph: "slip", n: null, times: 1 } : { n: per, times: lands };
       return [c, { sum: per * lands, chip: per === c.n && m === 0 ? c : { ...c, ...now, tip: `${c.tip.slice(0, c.tip.indexOf(": ") + 2)}${lands === 0 ? "It will miss." : `${blowOf(per, lands)}.`} ${why}` } }] as const;
     }));
-    return [...told.values()].reduce((n, x) => n + x.sum, 0) === total ? { ...i, chips: i.chips.map((c) => told.get(c)?.chip ?? c) } : i;
+    // An old shell in front of her takes the first of it, whichever hit that is: the signs say what comes down.
+    const down = [...told.values()].reduce((n, x) => n + x.sum, 0);
+    return down === total || Math.max(0, down - (she.stand?.hp ?? 0)) === total ? { ...i, chips: i.chips.map((c) => told.get(c)?.chip ?? c) } : i;
   }
   if (enc.incoming.unknown.length > 0) return whole;
   if (total === n * times || passes) return whole;

@@ -42,7 +42,7 @@ of it had been painted.
 **15 times, 13 after the rule of the 7th.** Above the drags since readers of the story pages met it in all twelve games (27).
 - **Met in:** Harrow 6, 7, 20; Delve! 10; Only Skating 19; the Beast 23, 25, 27; HOLD FAST 23, 26, 27; Last Train 27. By the readers, of twelve games: no step from the opening
   to the first fight 12; the last enemy falls, and on the next page he is somewhere else 10, or stands there whole 6; why the enemy does it 9; times and numbers that disagree 9;
-  the story says one thing and the fight does another 8; what I am or carry looks other in the story than in the fight 8.
+  the story says one thing and the fight does another 8; what I am or carry looks other in the story than in the fight 8. Make Them Work! 27: one lost page for all four acts.
 - **Made by:** the page after a fight is drawn from what was planned, and not from how the fight ended: Last Train's Company Town was painted whole a day before anybody made it
   fall to pieces. A page that depends on whom the run met is looked at with one of them: four of Moult's ten bosses had none, two of Pelagic's four first the wrong one. And the
   breaks were looked at with other questions: is there a page, does a press lead on, how does it move (in one of eight films "it lies there again" was noted as a matter of time).

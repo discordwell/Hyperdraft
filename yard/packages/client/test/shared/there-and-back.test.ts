@@ -146,6 +146,29 @@ it("takes a card laid in a spend slot back out of it, and what was done last goe
   expect(store.getSnapshot().undoDepth).toBe(depth);
 });
 
+// Regression (a player by hand, 2026-12-27): the page was opened again in the middle of a turn, and the cards he had laid for a step
+// were back in his hand.
+it("a page opened again has the cards in the spend slots that lay there, and UNDO takes them out as before", () => {
+  const storage = memoryStore(), { store } = testStore(noir, storage);
+  store.newRun("regular", { seed: 1 });
+  while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+  while (store.getSnapshot().screen !== "encounter") { store.press(store.getSnapshot().obs!.legal[0]!.key); store.timeline.finish(); }
+  store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play")!.key);
+  store.timeline.finish();
+  for (const uid of [...store.spendable()].slice(0, 2)) store.stage(uid as CardUid);
+  const lay = store.getSnapshot().staging;
+  expect(lay.spend).toHaveLength(2);
+  const later = testStore(noir, storage).store;
+  expect(later.continueRun()).toBe(true);
+  expect(later.getSnapshot().staging).toEqual(lay);
+  expect([later.undo(), later.getSnapshot().staging.spend]).toEqual([true, lay.spend.slice(0, 1)]);
+  // The turn after has nothing of it.
+  later.press(later.endTurnKey()!);
+  const third = testStore(noir, storage).store;
+  third.continueRun();
+  expect(third.getSnapshot().staging.spend).toEqual([]);
+});
+
 it("stands as it stood wherever he goes back to on Regular, in the middle of what is being told too", () => {
   tells(5);
 });

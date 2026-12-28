@@ -1,4 +1,4 @@
-// What two bosses have written on themselves, over their flat pictures: the Town Clock's hour with its hand (skin/clock.ts), and
+// What two bosses have written on themselves, over their flat pictures: the Gatehouse Clock's hour with its hand (skin/clock.ts), and
 // what each of the Giant's hammers takes (skin/giant.ts). Their bodies write it themselves, so only a browser with no 3D stage
 // draws this. Regression (2026-12-24, somebody new to the clock): without it the clock stood at one all fight, and there
 // was no number on either hammer.

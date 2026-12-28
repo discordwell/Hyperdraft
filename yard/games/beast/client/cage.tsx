@@ -1637,8 +1637,16 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 /** When a forfeit booked now is paid: with his next turn, or with his next fight where this turn's end is the room's. */
 const paidAt = (lands: DareView["lands"]): string => (lands === "room" || lands === "fight" ? "as your next fight starts" : "at the start of your next turn");
 
-/** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
-export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn"): TipWords {
+/** Why a dare costs more than the one taken before it. Regression (a player, 2026-12-28): a card had said 3 health, the dare it became cost 5, and its words gave no reason. */
+const STEPS_UP = " Each dare still open makes the next one cost more.";
+
+/** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. `before`: the one that lay open as it was taken. */
+export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn", before: DareView["open"][number] | null = null): TipWords {
+  const w = openDareWords(d, mat, lands);
+  return d.now === "open" && before !== null && d.forfeit > before.forfeit ? { ...w, line: `${w.line}${STEPS_UP}` } : w;
+}
+
+function openDareWords(d: DareView["open"][number], mat: DareView["mat"], lands: DareView["lands"]): { readonly title: string; readonly line: string } {
   const at = paidAt(lands);
   if (d.clean !== undefined) {
     if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
@@ -1687,9 +1695,9 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number; 
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it, and judged so by that card's own door. */ readonly then: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly before: DareView["open"][number] | null; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it, and judged so by that card's own door. */ readonly then: boolean }) {
   const d = props.d;
-  const w = props.noWin === null ? dareWords(d, props.mat, props.lands) : { title: NO_WIN, line: props.noWin.line };
+  const w = props.noWin === null ? dareWords(d, props.mat, props.lands, props.before) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
   const lost = d.now === "lost", ended = props.told || props.then;
   return (
@@ -1815,7 +1823,7 @@ export function DareChips(props: DareChipsProps) {
         const byHand = lies.empty !== undefined && lies.now === "open", then = props.then?.[i], later = byHand || (then !== undefined && then.now !== lies.now) ? then : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
         const noWin = later !== undefined ? null : d.empty !== undefined ? handNoWin(d, props.stuck === true) : d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things);
         return (
-          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
+          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} before={v.open[i - 1] ?? null} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
         );
       })}
       {v.due.map((n, i) => (

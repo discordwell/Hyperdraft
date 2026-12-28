@@ -5,16 +5,17 @@
 //
 // A common one is a small thing at a fight's start or softens one cost. An uncommon one changes what a card or a stop is
 // worth. A rare one is worth a card every turn. A boss's is the largest, most of them take something, and only a boss
-// gives one: hard fights, finds and shops roll the other three rarities.
+// gives one: hard fights, finds and shops roll the other three rarities. None waits for a later act (the owner, 27 December
+// 2026: "if you find a combo enabler early you can build your run around it"): how rare it is, is its price.
 
 import type { RelicRarity } from "../../../packages/core/src/index.ts";
 import type { Rule } from "../mechanics/types.ts";
 
 /**
  * A fitting. `berth`: it holds a card for one of so many of the front carriages, the one thing no rule says
- * (mechanics/train/runstate.ts). `from`: the act a run is first offered it in, wherever fittings are offered.
+ * (mechanics/train/runstate.ts).
  */
-export type FittingRow = { readonly name: string; readonly rarity: RelicRarity; readonly rules: readonly Rule[]; readonly says?: string; readonly berth?: number; readonly from?: 2 | 3 };
+export type FittingRow = { readonly name: string; readonly rarity: RelicRarity; readonly rules: readonly Rule[]; readonly says?: string; readonly berth?: number };
 export type FittingRows = Readonly<Record<string, FittingRow>>;
 
 /** Each by its key, which is its relic's id and names its picture. */
@@ -65,13 +66,18 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }],
     says: "Each time your train activates, first generate {heat} Heat. Heal {heal} more after each fight.",
   },
+  // Three in the way of Ice Cream (the owner, 28 December 2026: "just a good card but there are definitely decks that build
+  // around it better than others"): each is good for anybody, says one plain thing and names no kind of card, and nothing on
+  // the page or in the wiki's hints tells what goes with it. `old_tarp`, `leftovers`, `loop_line`.
+  old_tarp: { name: "Old Tarp", rarity: "common", rules: [{ do: "on", hears: "turnEnd", then: [{ do: "block", n: 2, per: "empty" }] }] },
   // Uncommon.
+  leftovers: { name: "Leftovers", rarity: "uncommon", rules: [{ do: "while", what: "spills" }] },
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
-  brass_bell: { name: "Cowbell", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
+  brass_bell: { name: "Cowbell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
   swing_coupling: { name: "Swing Coupling", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "hit", n: 1 }] }, { do: "while", what: "swingLay" }] },
   flying_switch: { name: "Flying Switch", rarity: "uncommon", rules: [{ do: "while", what: "freeLays", first: 1 }, { do: "while", what: "moreCars", n: -1 }] },
   bigger_whistle: {
-    name: "Bigger Whistle", rarity: "uncommon", from: 2,
+    name: "Bigger Whistle", rarity: "uncommon",
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
     says: "A Highball costs no energy. The {on.nth|nth} time your train activates each turn, it Rattles every foe for {rattle} turn.",
   },
@@ -106,14 +112,18 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
-  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to couple that turn, unless its carriage did its Play line." },
+  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to couple that turn, unless its carriage did its Play line." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }] },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 3 }] }], says: "Gain {scrip} more money after each fight." },
   grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at a station, a random card is upgraded too." },
   // Rare.
+  loop_line: {
+    name: "Loop Line", rarity: "rare", rules: [{ do: "on", hears: "shuffled", first: 1, then: [{ do: "activate", who: "all" }] }],
+    says: "The first time each turn your discard pile is shuffled into your draw pile, your whole train activates.",
+  },
   superheater: {
-    name: "Superheater", rarity: "rare", from: 2,
+    name: "Superheater", rarity: "rare",
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],
     says: "Each time your train activates, first generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that time.",
   },
@@ -123,7 +133,7 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "fireproof", who: "front" }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "light", who: "front" }] }],
     says: "As your {on.nth|nth} turn starts, set your front carriage alight. Your front carriage never burns up: when it would, its fire goes out.",
   },
-  open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
+  open_gate: { name: "Open Gate", rarity: "rare", rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },
   // A boss's.
   first_class_berth: { name: "First-Class Berth", rarity: "boss", rules: [], berth: 3, says: "Choose a card and one of your first three carriages. It starts every fight coupled there." },

@@ -1839,8 +1839,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   amp: { glyph: "power", bare: true },
   megaphone: { glyph: "power", bare: true },
   // It lands once anyway, and its words say the whole ("three times over").
-  louder: { glyph: "scare", per: "noise", plus: 1 },
-  wall: { glyph: "bars", per: "noise" },
+  // This and Wall of Sound count each card's own Loud as it is played, and not the turn's so far, whose sign is `noise`.
+  louder: { glyph: "scare", per: "loud", plus: 1 },
+  wall: { glyph: "bars", per: "loud" },
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it.
   scareByStar: { glyph: "scare", per: "starstruck" },
@@ -2246,7 +2247,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
         return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       // A hit that is not coming at all: Cardboard Box's turn (mechanics/cage/this-turn.ts).
       if (p.hits === 0) return [{ glyph: "hit", n: 0, times: 1, tip: said("it doesn't hit you this turn") }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
+      // What it gains by getting out is in the number before it is out, so the sign it then wears stands beside it. Regression (a player, 2026-12-27): a fist went
+      // from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+      const outBy = p.byThen.some((b) => b.on === "it" && String(b.status) === CORNERED && b.stacks > 0);
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, ...(outBy ? { ends: statusGlyph(CORNERED) } : {}), tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
       // What the status does, said with it: its note (round 1's looker-rules, 2026-12-12).

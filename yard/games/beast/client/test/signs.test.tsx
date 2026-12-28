@@ -9,6 +9,7 @@ import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, e
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import { story } from "../../bible/story.ts";
@@ -43,12 +44,13 @@ import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
-import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, lostBy, thingFigure, VALUE } from "../shape.tsx";
+import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
-import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
+import { cardNumbers, comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho } from "../who.ts";
-import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
+import { cardFace } from "../wiki.tsx";
+import { around, boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, readOf, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
 /** A store at a fight, with a card of the hand held (its place in it as it was given) or none. */
@@ -240,6 +242,26 @@ describe("the plate under a thing", () => {
     }
     expect(hits).toBeGreaterThan(30);
   });
+
+  // Regression (a player, 2026-12-27): a fist went from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+  it("has the sign of what makes it harder beside the hit of a thing that is in a cage that will not hold it, and of no other", () => {
+    const f = foeFight([{ key: "moth", in: true }, "moth"], ["duck"], { bars: 0 }), ends = enemiesOf(f).map((e) => intentOf(e)!.chips.filter((c) => c.glyph === "hit").map((c) => c.ends));
+    expect(ends).toEqual([["cornered"], [undefined]]);
+  });
+
+  // Regression (a player, 2026-12-27): the dark that keeps his white numbers clear of the picture lay round the dark number on the white shield too.
+  it.each(FORMS)("has his Block's number clear on its shield, with no shadow round it, on a %s", (form) => {
+    const f = foeFight(["moth"], ["duck"]), page = whole({ ...f, s: edit(f.s, (es) => void (es.enc.player.block = 11), game) }, form);
+    const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs.style ?? "")));
+    expect([on(valueField.block(HERO)), on(valueField.hp(HERO))]).toEqual([[false], [true]]);
+  });
+});
+
+// Regression (a player, 2026-12-28): Wall of Sound+ wore the sign for the turn's noise so far, and after Loud 7 it put up no bars, for it counts what comes after it.
+it("the sign for this turn's noise so far is on no card whose words don't count this turn's Loud", () => {
+  const wears = Object.values(game.content.cards).filter((c) => cardNumbers(null, { card: c.id, tier: 0 }).some((x) => x.per === "noise")).map((c) => [c.name, /this turn's Loud/.test(cardFace(c.id)!.text)]);
+  expect(wears.length).toBeGreaterThan(2);
+  expect(wears.filter(([, says]) => says !== true)).toEqual([]);
 });
 
 // Regressions (2026-12-24): the sign counted things where the door counts heads, so it stood on a dare that was then won; and on a phone it was nowhere. As
@@ -261,6 +283,9 @@ describe("the sign that a dare can't be won", () => {
     expect(taken(["moth"])).toEqual([["This dare can't be won", LOST]]);
     expect(taken(["moth", "moth"])[0]![0]).toBe("Dare: the next door shuts on two or more");
     if (form === "desk") expect(page(foeFight(["moth"], ["bet_cant", "duck"]))).toContain(LOST);
+    // Regression (a player, 2026-12-28): the second dare cost 5 where its card had said 3, and nothing said why.
+    const two = foeFight(["moth", "moth", "moth", "moth"], ["last_to_leave", "last_to_leave"]), lines = tagged(page(playIn(playIn(two, 0), 1), form), "data-dare").map((t) => / data-tip-line="([^"]*)"/.exec(t.tag)![1]!);
+    expect(lines.map((l) => [/you lose (\d+) health/.exec(l)?.[1], l.includes("Each dare still open makes the next one cost more.")])).toEqual([["7", false], [expect.not.stringMatching(/^7$/), true]]);
   });
 
   it("stands on a dare on an empty hand once a card is left that can't be played, and on none that may still be won", () => {

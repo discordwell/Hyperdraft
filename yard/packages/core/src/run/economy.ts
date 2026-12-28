@@ -198,6 +198,9 @@ export function economyFaults(content: Content): readonly string[] {
     out.push(...wholeFaults("economy.fence.trade.starter", eco.fence.trade.starter));
     for (const k of ["halfPrice", "fixed"] as const) if ((eco.fence[k] ?? 0) > 0) out.push(`economy.fence.${k} is ${eco.fence[k]} and the first shelf is traded for: it has no price and no tier of its own`);
   }
+  const found = Object.values(content.relics).filter((r) => r.found === true);
+  for (const r of found) if (r.rarity !== "boss") out.push(`relic ${r.id} is a find of the road and ${r.rarity}: a find is a boss's`);
+  if (eco.finds === undefined ? found.length > 0 : found.length === 0) out.push("economy.finds says how likely a find of the road is, and relics marked `found` are what it may be: a game has both or neither");
   const fenceOnly = new Set<string>();
   for (const def of Object.values(content.cards)) {
     if (def.type === "junk" || def.fenceOnly !== true) continue;

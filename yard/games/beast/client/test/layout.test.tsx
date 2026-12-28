@@ -457,7 +457,8 @@ describe("a phone", () => {
           expect([page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)], `${at(s)}: ${cards} cards in sight`).toEqual(bonus === 0 ? [false, true] : [page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)]);
           if (bonus === 0) continue;
           const { r } = page.parts.find((x) => x.name === "bonus 1")!, room = r.w - BONUS_REST;
-          expect(r.h).toBe(TAP);
+          // Regression (a player, 2026-12-28): two lines of its name and one of its price stood in 44 px, from edge to edge.
+          expect(r.h, at(s)).toBeGreaterThanOrEqual(2 * 1.1 * BONUS_PX + 1.15 * 11 + 2 * 6);
           for (const name of BONUSES) expect([name, wrap(name, BONUS_PX, room).fits, wrap(name, BONUS_PX, room).lines <= 2], at(s)).toEqual([name, true, true]);
           expect(wrap("For 16 prize money", 11, room - 16).lines, at(s)).toBe(1);
         }
@@ -482,6 +483,8 @@ describe("a phone", () => {
           const said = miniName(name, shop.thing.w);
           expect([name, setW(said) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h, said.px >= (s.w >= 844 ? 11 : 8)], at(s)).toEqual([name, true, true, true]);
         }
+        // Regression (a player, 2026-12-28): the page had room to spare under a tray, and the card with the most words had no picture for want of it.
+        expect(room.y + room.h - (a.y + a.h), at(s)).toBeLessThan(12);
         expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y, a.w >= 136], at(s)).toEqual(Array(6).fill(true));
         for (const n of [0, 5, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
         const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });

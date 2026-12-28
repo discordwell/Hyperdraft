@@ -249,8 +249,8 @@ export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords 
 /** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
 export const listsAttrs = (rows: readonly Listed[]): Readonly<Record<string, string>> => (rows.length === 0 ? {} : { "data-lists": rows.map((x) => x.title).join(" | ") });
 
-/** A row's name with its number, said once: a mark's own title may end in it ("Snaps back 6"). */
-const rowName = (x: Listed): string => (x.n === undefined || x.n === null || x.title.endsWith(` ${x.n}`) ? x.title : `${x.title} ${x.n}`);
+/** A row's name with its number, said once: a mark's own title may have it ("Snaps back 6"; a player by hand, 2026-12-27: "4 bluesilver ore 4"). */
+const rowName = (x: Listed): string => (x.n === undefined || x.n === null || x.title.split(/\D+/).includes(`${x.n}`) ? x.title : `${x.title} ${x.n}`);
 
 /**
  * The rows a popout lists, each a glyph, its name and its words with their terms marked; a row that opens something

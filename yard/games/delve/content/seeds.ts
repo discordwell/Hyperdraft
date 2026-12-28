@@ -54,7 +54,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   temper: [
     { card: "drill", says: "Lay it right of Temper: it hits or digs for more each turn." },
     { card: "drawedge", says: "Lay Sharpen after a tool: the next card gets the tool's level." },
-    { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
+    { card: "adze", says: "It hits harder right of Temper, and so do the hits after it." },
   ],
   // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave
   // back 12 and not 6), for neither lights a third light. Over the same 8 starts each, 1 ended with the jar, 1 with Moonstone, 2 with

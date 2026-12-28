@@ -1181,6 +1181,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * fight the card is read in, so a card that counts something can say its number (rules.ts `CardNow`).
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow) => string | null;
+  /** What a card printed at `cost` costs whoever holds these relics, on every face of the run's but the hand's (`costs`), as `cardText` words it by them. Absent: what is printed. */
+  readonly cardCost?: (game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]) => number;
   /**
    * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
    * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
@@ -2607,6 +2609,12 @@ export function mechFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
 export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier, held, now) ?? risk?.cardText?.(game, card, tier, held, now) ?? null;
+}
+
+/** What a card printed at `cost` costs by the relics held (Mechanic.cardCost). */
+export function mechCardCost(game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]): number {
+  const { defining, risk } = game.rules.mechanics;
+  return (defining.cardCost ?? risk?.cardCost)?.(game, card, tier, cost, held) ?? cost;
 }
 
 /** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */

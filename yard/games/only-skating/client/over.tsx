@@ -20,6 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { art, sceneMiddle } from "./art.tsx";
 import { drawnAs, fallPicture, whoFell } from "./fall.tsx";
+import { Given, givenOver } from "./given.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
@@ -27,6 +28,7 @@ import { pageObs, plateNow } from "./shape.tsx";
 import { usePageCame } from "./pointed.ts";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
+import { godsHeld } from "./table.tsx";
 import { TakeBack } from "./take-back.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import { OnTail, Tail } from "./way-on.tsx";
@@ -68,15 +70,18 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
 
 /**
  * The files of the painting on the panel that comes, by its name (laid.tsx `over`, "over:scene:2"), for the shell's
- * `GameClient.needs`: it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
+ * `GameClient.needs`, with what her gods have made of her in it (given.tsx): it is on the page before its words. It is the only picture there: who speaks is a name on a slip.
  */
 export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
   const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
   if (key == null) return [];
   const who = whoFell({ picture: key }), fell = who === null ? null : fallPicture(art, who);
   // One cut out lies on the ground of his place.
-  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...filesOf(art, fell?.key ?? key)];
+  return [...(fell?.as === "cut" ? filesOf(art, plateNow(pageObs(m))) : []), ...[fell?.key ?? key, ...givenOver(fell?.key ?? key, godsOf(m))].flatMap((k) => filesOf(art, k))];
 }
+
+/** The gods whose blessings she holds as the page stands. */
+const godsOf = (m: Told): ReturnType<typeof godsHeld> => { const o = pageObs(m); return o === null ? [] : godsHeld(o.gods); };
 
 /** Whether one of them lies over the page now: the page under it is out of reach. */
 export const pictureStands = (m: Parameters<typeof overPictures>[0] & Pick<Model, "scene">): boolean => m.scene < overPictures(m).length;
@@ -168,7 +173,8 @@ export function SceneOver(props: Props) {
   usePageCame(n);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
-  const front = burns && picture.picture === scenePictureKey("a4-down", 2) ? { front: <Mark moves={level !== "off" && !store.clock.frozen()} /> } : {};
+  const drawn = drawnAs(picture, plateNow(pageObs(m)), art), size = props.box.size;
+  const front = <><Given picture={drawn.picture} gods={godsOf(m)} w={size.w} h={size.h} />{burns && picture.picture === scenePictureKey("a4-down", 2) && <Mark moves={level !== "off" && !store.clock.frozen()} />}{drawn.front}</>;
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
@@ -177,7 +183,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={drawnAs({ ...picture, ...front }, plateNow(pageObs(m)), art)} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...drawn, front }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

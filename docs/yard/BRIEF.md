@@ -6811,3 +6811,11 @@ About 00:08 UTC, of the line that a part on offer in Only Skating names the card
 About 00:17 UTC, of the Throwing Spar, which adds a thrown ship's whole hull to its own blow, and which we had wanted to curb:
 
 > I feel like that's actually fine to have. Generally Hold Fast feels like it's just full of powerful things
+
+### 5.239 Some mystery to fights (HOLD FAST, 2026-12-28)
+
+About 00:33 UTC:
+
+> I'd like the loot that ships drop to be a bit more random. Maybe it's a part from a list and then parts from sort of a random list. Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act.
+>
+> Like some pieces are just good for particular fights and that's fine, as long as they're balanced overall.

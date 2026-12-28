@@ -1987,6 +1987,11 @@ export type ArtTable = {
   picture(key: string): string | null;
   /** A figure's picture in a pose, or null: the stage then draws the stand-in, leaning as the pose would. */
   figure(art: string, pose: string): string | null;
+  /**
+   * What a figure is drawn with besides, in a pose, the lowest first: limbs its stage moves by themselves, each on a sheet of the same size
+   * and place as the figure's own. The wiki, the last runs and a kept run lay them on it (ui/Foe.tsx `FoeSheets`). Absent, or empty: its picture is all of it.
+   */
+  over?(art: string, pose: string): readonly string[];
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
   /** Every painting's own very small copy (art/small.ts): it stands in a picture's place until that is here, and no drawing made in code does. Absent: the drawings do. */
@@ -2167,6 +2172,10 @@ export type GameWords = {
    * won." and "You lost." `null` for one its page says in a way of its own.
    */
   readonly over?: { readonly won?: string | null; readonly lost?: string | null };
+  /** What a turn of a fight is called where the game's pages have their own word for it ("day"): UNDO says "Back to day 3", its list and a kept run "Day 2". Absent: "turn". */
+  readonly turn?: string;
+  /** What is done to a card that gets better, where the game has its own word for it ("underlined"): over the better one, beside a card one holds, stands "Once underlined". Absent: "upgraded". */
+  readonly upgraded?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the

@@ -884,6 +884,13 @@ export function lineKeyOf(o: Pick<DelveObs, "inner">): string | null {
 export type Came = Outcome["came"][number];
 
 /**
+ * Whom the noise woke: they come up out of the hollow past the course, and never from the edge, where another of their kind may wait.
+ * Regression (a reader, 2026-12-28): a wolf the noise woke took the outline of the wolf at the edge for his own, so he ran in from
+ * there, the edge stood empty, and nobody could tell which of the two had come.
+ */
+const outOfTheHollow = (n: NoiseView | null): ReadonlySet<number> => new Set([...(n?.woken ?? []), ...(n?.bone?.foes ?? [])]);
+
+/**
  * Each figure of a wave waiting for the cleared room that the Work as laid brings in, with the foe it comes in as: the
  * k-th of its kind to come for the k-th of its kind waiting, as the replay hands each foe it brings in to the first
  * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
@@ -896,12 +903,12 @@ export function wavesCameIn(o: Observation, enc: EncounterView, after: Pick<Outc
   const forward = after.came.find((c) => c.uid === after.noise?.forward);
   const waits = ((enc.mech?.[NOISE] as NoiseView | undefined)?.told ?? []).findIndex((t) => t.waited === "boss");
   if (forward !== undefined && waits >= 0) out.set(toldFigure(waits), forward);
-  const seen = new Map<string, number>();
+  const seen = new Map<string, number>(), up = outOfTheHollow(after.noise);
   wavesComing(o, enc).forEach(({ enemy, when }, k) => {
     if (when !== "cleared") return;
     const n = seen.get(enemy) ?? 0;
     seen.set(enemy, n + 1);
-    const came = after.came.filter((c) => c.enemy === enemy)[n];
+    const came = after.came.filter((c) => c.enemy === enemy && !up.has(c.uid))[n];
     if (came !== undefined) out.set(waveFigure(k), came);
   });
   return out;
@@ -937,9 +944,9 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
   const came = v === null ? [] : rosterOf(m).filter((e) => !enc.enemies.some((x) => x.uid === e.uid) && v.enemies.some((x) => x.uid === e.uid));
-  const gone = new Set<FigureId>();
+  const gone = new Set<FigureId>(), up = outOfTheHollow(noiseOf(m.obs));
   for (const e of came) {
-    const w = all.find((x) => !gone.has(x.id) && x.enemy === e.enemy);
+    const w = all.find((x) => !gone.has(x.id) && x.enemy === e.enemy && (x.from === "noise" || !up.has(e.uid as unknown as number)));
     if (w !== undefined) gone.add(w.id);
   }
   return all.filter((x) => !gone.has(x.id));
@@ -1824,7 +1831,7 @@ export function foeSays(intent: IntentView | null, hidden: boolean, justIn = fal
   const says = (lights: boolean): string => intentLine(intent, w, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
   // The light laid where there is room for it; the "?" over his head says it anyway (`darkHead`).
   const next = says(asks.lights === true && wordsIn(`${says(true)} ${asks.rule}`) <= FOE_WORDS);
-  return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
+  return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || said.includes(s) || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
 }
 export function foeSaid(name: string, ...of: Parameters<typeof foeSays>): { readonly title: string; readonly line: string } {
   const { next, rule } = foeSays(...of);

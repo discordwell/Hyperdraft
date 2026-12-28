@@ -107,7 +107,7 @@ import { inParting, oreWon } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
-import { raiseName } from "../mechanics/course/words.ts";
+import { ofAlike, raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
@@ -187,6 +187,8 @@ export type ForgeOffer = {
   readonly ways?: readonly Way[];
   /** Whether the forge here takes the card no higher after this raise (`ForgeRaise`), where the page has asked. */
   readonly ends?: boolean;
+  /** How many just like it the deck holds, for the raise is one card's (`ForgeRaise`), where the page has asked. */
+  readonly alike?: number;
 };
 
 /** So much ore of a metal, as a raise's price; and that with what the pack holds of the metal. */
@@ -228,7 +230,7 @@ const otherWays = (ore: OrePrice | null | undefined, ways: readonly Way[]): stri
     .join("");
 
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; /** Whether the forge here takes it no higher after this. */ readonly ends?: boolean; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; /** Whether the forge here takes it no higher after this. */ readonly ends?: boolean; /** How many just like it the deck holds: the raise is one card's. */ readonly alike?: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -237,7 +239,7 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
  */
 export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string; readonly reads: string } {
   const c = offer.card;
-  const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
+  const cost = `${ofAlike(offer.alike ?? 1)}It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing). One to the top of its act
   // too, before it is paid for (a player, 2026-12-27: with 6 ore left, neither of two raised cards was on the shelf again,
   // and nothing had said why).
@@ -315,7 +317,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   // Whether the same menu has nothing more for the card once it stands at the raise's level.
   const ends = (r: ForgeRaise): boolean => forgeMenu(played, { ...run, deck: { [r.card.uid]: { ...run.deck[r.card.uid]!, tier: r.to } } } as RunState, { ore: plenty } as Json).length === 0;
   // In the module's order (best first), as asked with ore of every metal.
-  return raisesWith(plenty).map((r) => ({ ...(nearest(r.card.uid) ?? r), ...(ends(r) ? { ends: true } : {}) }));
+  return raisesWith(plenty).map((r) => ({ ...(nearest(r.card.uid) ?? r), alike: o.inner.run.deck.filter((c) => c.card === r.card.card && c.tier === r.card.tier).length, ...(ends(r) ? { ends: true } : {}) }));
 }
 
 /** A tile of the forge: a raise the ore reaches (its offer, a control) or one it does not (short, no control). */
@@ -335,7 +337,7 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
     if (open === undefined) return { short: r };
     listed.add(open);
     // A raise owed for nothing takes no ore, whatever the pack holds.
-    return { open: { ...open, ...(open.ore === null ? {} : { ways: r.ways }), ...(r.ends === true ? { ends: true } : {}) } };
+    return { open: { ...open, ...(open.ore === null ? {} : { ways: r.ways }), ...(r.alike === undefined ? {} : { alike: r.alike }), ...(r.ends === true ? { ends: true } : {}) } };
   });
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }

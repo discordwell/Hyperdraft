@@ -21,7 +21,7 @@ import { faceOf } from "./cards.tsx";
 import { HOVER } from "./hover.ts";
 import { useCardTip } from "./meant.ts";
 import { readable } from "./letters.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidRoom, saidTall, setAway, swim } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
@@ -74,7 +74,7 @@ const find = (sel: string): Element | null => (typeof document === "undefined" ?
 
 /** How large its cards stand and where, `card` a card's size in her hand. */
 export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number): readonly Rect[] {
-  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidRoom(u.phone) - 10);
+  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidTall(u.phone) - 10);
   return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h }, n, u.phone ? 6 : 12);
 }
 
@@ -115,7 +115,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
       {look !== null && asks !== null && (
-        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace} tip={asks}>
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidTall(phone)} room={saidRoom(stage, board, u, places[0]!.y - saidTall(phone))} phone={phone} pace={pace} tip={asks}>
           {asks.title}
           {look.cards.length > 1 && <small>{look.cards.length === 2 ? "the other goes" : "the others go"} {LET_GO[look.letGo].said}</small>}
         </Said>

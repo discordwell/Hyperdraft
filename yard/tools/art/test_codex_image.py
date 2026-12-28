@@ -242,6 +242,19 @@ class StandIn(unittest.TestCase):
             return [x for v in value for x in self.absolute(v)]
         return [value] if isinstance(value, str) and (os.path.isabs(value) or str(self.home) in value) else []
 
+    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on from the credits the login holds and said nothing.
+    def test_with_the_plans_allowance_used_up_the_next_picture_waits_until_it_starts_anew(self):
+        anew = time.time() + 3
+        os.environ["FAKE_CODEX_USED"] = self.env["FAKE_CODEX_USED"] = f"96:{anew}"
+        self.addCleanup(os.environ.pop, "FAKE_CODEX_USED", None)
+        jobs = self.dir / "jobs.json"
+        jobs.write_text(json.dumps([{"prompt": "A lamp.", "out": "a.png"}, {"prompt": "A door.", "out": "b.png"}]))
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(codex_image.main(["batch", str(jobs), "-j", "1"]), 0)
+        self.assertLess((self.dir / "a.png").stat().st_mtime, anew)
+        self.assertGreaterEqual((self.dir / "b.png").stat().st_mtime, anew)
+        self.assertIn("allowance is used up", said.getvalue())
+
     # Regression (ask T6-sidecar-paths): every provenance file named the account in a public repository.
     def test_a_picture_made_in_the_repository_records_no_absolute_path(self):
         ref = self.repo / "art-runs/yard-lamp/ref.png"

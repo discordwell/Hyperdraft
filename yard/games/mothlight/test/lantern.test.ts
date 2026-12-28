@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, mechOfferCards, observe, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { goOn } from "../client/saved.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
 
@@ -73,6 +74,76 @@ it("the text says whom each blow goes to, what a win leaves on what energy, and 
   }
 });
 
+// KEEP 76 (2026-12-28).
+it("what an Oilskin Bag held at a win is drawn first in the next fight, after a save too: each card that is still in the deck, upgraded or not", () => {
+  const hand = (s: GameState) => page(begin(structuredClone(s), "1_mast")).hand.map((c) => c.uid as number), without = (s: GameState) => { const bare = structuredClone(s); bare.run.relics = []; return bare; };
+  const won = goOn(JSON.parse(JSON.stringify(play(fight(["beam", "wake", "salt", "dusk", ...FILL, ...FILL, ...FILL], { room: "1_shore", relics: ["bag"], foes: [1] }), "play:1:e1"))))!;
+  delete won.run.deck[3 as never];
+  Object.assign(won.run.deck[4 as never]!, { tier: 1 });
+  expect(hand(won).slice(0, 3)).toEqual([2, 4, 5]);
+  expect(hand(won).length).toBe(hand(without(won)).length);
+  // Won with nothing in the hand, it holds nothing, and not what it held before.
+  const next = begin(won, "1_steps", [1]), { piles } = enc(next);
+  piles.discard.push(...piles.hand.splice(0).map((h) => h.uid));
+  enc(next).enemies[0]!.statuses.bleeding = 5;
+  const again = play(next, "endTurn:");
+  expect(hand(again)).toEqual(hand(without(again)));
+});
+
+// KEEP 77 (2026-12-28).
+it("the text names the card an Old Cork brings back, and none where a Power stays, a card has burned or a foe digs it up", () => {
+  const ends = (card: string, room = "1_mast", ...relics: string[]) => {
+    const laid = withEnergy(quiet(fight([card, ...FILL, ...FILL, ...FILL], { room, relics: ["cork", ...relics] })), 9);
+    enc(laid).player.statuses.grit = 5;
+    const s = play(laid, legal(laid).find((k) => `${k}:`.startsWith("play:1:"))!), then = page(play(s, "endTurn:"));
+    return [line(s, "goes on top of your draw pile") !== "", then.hand.some((c) => c.uid as number === 1)];
+  };
+  // Drink the Lamp Dry is back in the hand by then, which the Grate burns.
+  for (const [card, ...where] of [["beam"], ["fold"], ["drink"], ["drink", "1_mast", "grate"]] as const) expect(ends(card, ...where), card).toEqual([true, true]);
+  for (const [card, ...where] of [["pilotlight"], ["firefly"], ["beam", "2_under"]] as const) expect(ends(card, ...where), card).toEqual([false, false]);
+});
+
+// KEEP 78 (2026-12-28).
+it("a Harbour Wall deals what the text says of it, to the foe it names, and nothing where the Block stays", () => {
+  const ends = (cards: readonly string[], foes: readonly number[], ...relics: string[]) => {
+    let s = withEnergy(fight([...cards, ...FILL, ...FILL], { room: "1_bar", relics: ["harbour", ...relics], foes }), 9);
+    for (const uid of cards.keys()) s = play(s, legal(s).find((k) => `${k}:`.startsWith(`play:${uid + 1}:`))!);
+    enc(s).enemies[0]!.statuses.bleeding = 2;
+    const [, to = "", n = "0"] = /hits (.+) for (\d+)\.$/.exec(line(s, "The Block you lose")) ?? [], was = page(s).enemies, then = page(play(s, "endTurn:")).enemies;
+    const lost = was.map((e) => e.hp - (then.find((x) => x.uid === e.uid)?.hp ?? 0) - (e.statuses["bleeding"] ?? 0));
+    return { said: was.map((e) => (to !== "" && (to === e.name || to === `${e.name} ${e.uid}`) ? Number(n) : 0)), lost };
+  };
+  for (const [foes, at] of [[[400, 400, 400], 0], [[1, 400, 400], 1]] as const) {
+    const { said, lost } = ends(["fold", "fold", "fold", "fold", "fold"], foes);
+    expect(said[at], `${foes}`).toBeGreaterThan(0);
+    expect(lost.slice(at), `${foes}`).toEqual(said.slice(at));
+  }
+  for (const { said, lost } of [ends(["fold", "fold", "fold", "fold", "fold"], [400, 400, 400], "chain"), ends(["fold", "fold", "fold", "fold", "raft"], [400, 400, 400])]) expect([said, lost]).toEqual([[0, 0, 0], [0, 0, 0]]);
+});
+
+// KEEP 79 (2026-12-28).
+it("a Candle Snuffer gives the Flame of a foe that falls once the card is done: the next foe takes no more for it", () => {
+  const after = (...relics: string[]) => {
+    const s = withEnergy(quiet(fight(["ripples", ...FILL], { room: "1_bar", relics, foes: [1, 400, 400] })), 9);
+    enc(s).enemies[0]!.statuses.grit = 5;
+    const was = flame(s), then = play(s, "play:1");
+    return { flame: flame(then) - was, left: page(then).enemies.map((e) => e.hp) };
+  };
+  const bare = after();
+  expect(bare.left.length).toBe(2);
+  expect(after("snuffer")).toEqual({ flame: bare.flame + 5, left: bare.left });
+  // Of the blows set for a turn each has its number on a sign: whoever the first fells makes the second no stronger.
+  const starts = (...relics: string[]) => {
+    const s = withEnergy(quiet(fight(["comet", "comet", ...FILL], { room: "1_bar", relics, foes: [1, 400, 400] })), 9);
+    enc(s).enemies[0]!.statuses.grit = 5;
+    const was = flame(s), then = play(play(play(s, "play:1"), "play:2"), "endTurn:");
+    return { flame: flame(then) - was, left: page(then).enemies.map((e) => e.hp) };
+  };
+  const without = starts();
+  expect(without.left.length).toBe(2);
+  expect(starts("snuffer")).toEqual({ flame: without.flame + 5, left: without.left });
+});
+
 // KEEP 16 (2026-12-24): "This leads to optimal play being unfun." Whoever can win does not stay for what the run keeps.
 it("no card and no relic gives health, buttons, cards or relics to the run before the fight is won", () => {
   const kept = ({ run }: GameState) => ({ health: run.hp, most: run.maxHp, buttons: run.gold, relics: run.relics.length, cards: Object.values(run.deck).filter((c) => c.lifetime === "run").length });
@@ -115,19 +186,20 @@ it("the dark takes no card from a hand that a relic has made short, and nothing 
   expect(holder.foesFlame).toBe(bright.foesFlame);
 });
 
-// KEEP 65 (the owner, 2026-12-23).
-it("Act 1 gives one rare thing, card or relic, and no second", () => {
-  const rare = (act: 1 | 2, deck: string[], relics: string[] = []) => { const run = { ...fight([...deck, ...FILL], { relics }).run, act }; return [mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare"), relicPool(game, run, ["rare"]).length > 0]; };
-  expect([rare(1, []), rare(1, ["sunrise"]), rare(1, [], ["fireflyjar"]), rare(2, ["sunrise"], ["fireflyjar"])]).toEqual([[true, true], [false, false], [false, false], [true, true]]);
+// KEEP 65 (the owner, 2026-12-27).
+it("Act 1 offers what a deck can be built on, whatever the run has already", () => {
+  const run = { ...fight([...FILL, "sunrise"], { relics: ["fireflyjar"] }).run, act: 1 as const };
+  expect(mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare")).toBe(true);
+  // A beacon's relic lies on the road of an act too, one and no second, and none that only pays.
+  const lies = Array.from({ length: 80 }, (_, n) => roadRelics(game, { ...run, seed: seed(n + 1) }));
+  for (const road of lies) { expect(road).toContain(relicId("moth_doublewick")); expect(road.filter((r) => game.content.relics[r]!.rarity === "boss")).toHaveLength(1); }
+  expect(new Set(lies.flat())).toEqual(new Set([...relicPool(game, run, ["common", "uncommon", "rare"]), ...["dark", "candle", "bell", "coat", "grate", "glass", "chain"].map((r) => relicId(`moth_${r}`))]));
 });
 
 // KEEP 41 (2026-12-24).
-it("a Dark Lantern run is offered nothing that needs a light, and Act 1 no second half of a pair that breaks the game", () => {
+it("a Dark Lantern run is offered nothing that needs a light", () => {
   const all = rewardCards(game), offered = (act: 1 | 2, deck: string[], relics: string[] = []) => mechOfferCards(game, { ...fight([...deck, ...FILL], { relics }).run, act }, all).map((c) => c.name);
   for (const name of ["Leave a Light On", "Blow Out the Lamp", "Lightkeeper"]) expect([offered(1, []).includes(name), offered(1, [], ["dark"]).includes(name)], name).toEqual([true, false]);
   const relics = relicPool(game, fight(FILL, { relics: ["dark"] }).run, ["common", "uncommon", "rare", "boss"]).map((r) => game.content.relics[r]!);
   expect(relics.filter((r) => /your lantern/.test(r.says ?? "")).map((r) => r.name)).toEqual([]);
-  for (const [held, other] of [["ashmoths", "Tinderbox"], ["ashmoths", "Daybreak"], ["ashmoths", "Flying Cinders"], ["tinder", "Ash Moths"]] as const) {
-    expect([offered(1, []), offered(1, [held]), offered(2, [held])].map((names) => names.includes(other)), `${held} and ${other}`).toEqual([true, false, true]);
-  }
 });
