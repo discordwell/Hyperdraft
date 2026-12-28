@@ -617,6 +617,8 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
     ...(phone === undefined ? [] : f.who.filter((w) => w.inside !== undefined).map((w): Box => ((at, half) => [at.x - half, 0, at.x + half + BODY / 2, at.y])(poseOf(l, drawnNow, w), HELD / 2 / fit.k))),
     ...sat.flatMap((w): Box[] => { const by = before?.get(w.uid); if (by === undefined) return []; const at = saidAt(poseOf(l, drawnNow, w)), half = wornWide(w, told(w) ? leaves(w) : null, then === null || told(w) ? null : meansOf(now, w.uid), then === null || told(w) ? null : slidesAt(f, w), laterOf(w)) / 2; return [[at.x + by - half, at.y - 26 - WORN_AT - 76, at.x + by + half, at.y - 26 - WORN_AT]]; }),
     ...cratesOver(l, drawnNow, f.who),
+    // The grips lie over the ends: the note of a man who hung from his stood behind it, "18" of three figures (a new player, 12-28).
+    ...(then === null || f.tips <= 0 ? [] : ENDS.map((e): Box => ((x, y, half) => [x - half, y - half, x + half, y + half])(l.x[e] + (e === 0 ? 44 : -44), yOf(l, now.h[e]) - THICK / 2, (phone === undefined ? 60 : 36 / fit.k) / 2))),
     ...(f.cage === undefined ? [] : [((c, top): Box => [c.x, top, c.x + c.w, top + CABIN.sign])(cabinIn(l), l.floor - CABIN.h - CABIN.sign)]),
   ];
   const talk = talks(phone === undefined ? wide : speak.map((w) => ((a) => (onFloor(w) || a.x - a.w / 2 < phone.free[0] || a.x + a.w / 2 > phone.free[1] ? a : { ...a, top: 3 / fit.k }))(saysOf(w, two.has(w.uid)))), f.lesson && phone === undefined ? 118 : f.lesson ? 4 / fit.k : bar + 4, q, read);
