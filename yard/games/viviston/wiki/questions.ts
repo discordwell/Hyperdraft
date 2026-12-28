@@ -18,9 +18,8 @@ import { SALVAGE } from "../content/salvage.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
-import { hitsIn } from "../rules/reckon.ts";
 import { EACH, harderAt } from "../rules/siege.ts";
-import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
+import { ACT_NAMES, actsOf, besideLast, blowsIn, book, homeOf, nameOf } from "./source.ts";
 import { CITY, inside, list, WHICH_HAND, words } from "./words.ts";
 
 const { start, port, relights } = NUMBERS;
@@ -55,7 +54,7 @@ export const NEXT = { grip: 10, pull: 12 } as const;
 /** A ship that strikes twice, and the lights at which its blows are told. */
 const DARKER = { foe: "wrecker", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
-const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
+const blow = Math.round(ship(DARKER.foe, "hit") * blowsIn(DARKER.foe, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
 /** The ships whose own blows are blunt, by the act they are met in. The last ship's way of striking is a surprise, and is not told here (asked for so, 2026-12-24). */

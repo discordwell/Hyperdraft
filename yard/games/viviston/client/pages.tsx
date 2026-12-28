@@ -1,7 +1,8 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect } from "react";
+import { Picked } from "./picked.tsx";
+import { useContext, useEffect } from "react";
 import { ARMS } from "../content/arms.ts";
 import type { Can } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
@@ -19,7 +20,7 @@ import { briefOf, faceOf, linesOf, named, piles, saysAt, saysOn } from "./face.t
 import type { Laid, Written } from "./fit.ts";
 import { DRAWN_OUT, below, fit, lies } from "./fit.ts";
 import { Wreck } from "./fight/wreck.tsx";
-import { Box, Figure } from "./marks.tsx";
+import { Box, Figure, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, isPhone, overhead, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
@@ -28,7 +29,7 @@ import { sound } from "./sound/mouth.ts";
 import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
-import { ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
+import { PICKS, ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
 import { volleysAt } from "../rules/siege.ts";
 import { Said } from "./steps/said.tsx";
 import { ArmPic, isDrawn } from "../look/arm-pic.tsx";
@@ -159,11 +160,11 @@ export function ArmPage(props: Props) {
   );
 }
 function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; readonly h: number }) {
-  const at = h < 200 ? 0.55 : 0.6;
+  const at = h < 200 ? 0.55 : 0.6, picked = useContext(Picked);
   return (
-    <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
+    <span className="hf-card hf-arm" data-family="grown" {...(picked ? { "data-picked": "" } : {})} style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
       {newBody && isDrawn(kind) ? <><Hide family="grown" id={kind} w={w} h={h} /><span style={{ position: "absolute", left: 0, top: 4 }}><ArmPic kind={kind} w={w} h={h * (at - 0.03) - 4} /></span></> : <Hide family="grown" id={kind} w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />}
-      <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
+      <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>{/* tapped, nothing said that it was meant, nor that a second tap takes it (a player on a phone, 2026-12-28) */ picked && <span className="hf-takes-it">{PICKS.grow("").does}<Mark name="go" size={15} /></span>}
     </span>
   );
 }

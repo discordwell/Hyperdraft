@@ -182,7 +182,7 @@ export const WRECKS = {
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
   /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
-  leave: "leave it", none: "no free cubicle",
+  leave: "leave it", leaves: "Leave it", none: "no free cubicle",
   worth: (eat: number, strip: number | null, feasts: boolean): string => (eat <= 0 && strip === null ? "Your blood is full, and no cubicle is free for a container." : strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
   /** Somebody aboard keeps the smallest wreck of a fight. */
   kept: (name: string): string => `${name} keeps it.`,

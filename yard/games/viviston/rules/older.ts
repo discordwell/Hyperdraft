@@ -1,5 +1,6 @@
 // A run that an older build saved, in the shape this one keeps: what stood there stands there, and nobody is lost.
 
+import { whole, wholes } from "../fight/types.ts";
 import type { Book } from "./book.ts";
 import { bossesOf, stopOf } from "./chart.ts";
 import { isCity } from "./reckon.ts";
@@ -48,7 +49,8 @@ export function broughtUp(book: Book, saved: RunState): RunState {
     now.asks.push({ ask: "aboard", who: [who, ...others], from: "lifeboat", deal: null });
   }
   if (s.place.at === "end" && s.place.wounds === undefined) s.place = { at: "end", won: s.place.won, wounds: [] };
-  s.cost ??= costOf(book, s);
+  s.cost = wholes(s.cost ?? costOf(book, s));
+  s.blood = whole(s.blood); s.tally.bloodLost = whole(s.tally.bloodLost);
   // Until 2026-12-24 whoever came back took a signal of the act. They stand on its chart now, or on the next one, where this one is behind her.
   if (s.returns === undefined) {
     s.promises = s.promises.map(({ id, act }) => ({ id, act }));
