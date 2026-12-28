@@ -15,7 +15,7 @@ import { CARD_KEYS, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { BlessingId } from "../../mechanics/types.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
-import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
+import { edit, fightOf, lineIn, plantHand, read } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import { leftsOf } from "../costs.ts";
 import { engine } from "../engine.tsx";
@@ -58,6 +58,14 @@ function told(then: unknown, comes: unknown, at = ""): { readonly at: string; re
 const NOTHING: Partial<Played> = { leaps: [] };
 
 describe("a card's numbers before it is played", () => {
+  // Regression (found, 2026-12-28): where a landing counts her hand, a card that draws said what the bar would come to by the
+  // cards it was dealt as it was tried; and Switch Up by those she had just put away, which may come back. In these two every
+  // deal comes out alike, and it is no more hers to know.
+  it.each([["boardslide", ["kickflip", "smith"]], ["switch_up", ["kickflip", "kickflip", "kickflip"]]] as const)("leave open what hangs on what %s draws, with Hand-Me-Downs", (card, rest) => {
+    const all = [card, ...rest], dealt = fightOf(game, fight("a1-first-boots"), [...all, ...(card === "switch_up" ? [] : Array.from({ length: 9 }, () => "kickflip"))], { parts: ["hand_me_downs"], fixed: card === "boardslide" ? [0] : [] });
+    const s = plantHand(game, dealt, all, 9), [first] = read(game, s).enc.piles.hand, key = plays(s).find((p) => p.card === (first!.uid as number))!.key;
+    expect(played(s, key)?.line.times).toBe(UNSURE);
+  });
   it("are the numbers after it is played, for every play of the hand in every kept fight", () => {
     expect(kept.length).toBeGreaterThanOrEqual(20);
     let [cards, sure, unsure] = [0, 0, 0];

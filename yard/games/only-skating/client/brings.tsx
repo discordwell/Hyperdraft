@@ -82,9 +82,11 @@ export function Brings(props: { readonly bring: Bring | undefined; readonly w: n
     const hidden = (x: HTMLElement): boolean => getComputedStyle(x).visibility === "hidden", comes = hidden(picture);
     const seen = (q: string): readonly Box[] => [...el.parentElement!.querySelectorAll<HTMLElement>(q)].filter((x) => x.offsetWidth > 0 && (comes || !hidden(x))).map(boxOf);
     const foot = boxOf(picture).bottom - 2, wheel = seen(".card-cost")[0] ?? null, others = seen("[data-takes], [data-card-signs], [data-stamp]");
-    const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false);
-    if (adds !== 0 && bare !== (whole === null)) return setBare(whole === null);
-    const is = whole ?? lies(true) ?? { left, top, px };
+    const lies = (bare: boolean): Lies | null => (({ box, px, top }) => pieceLies({ left: at.in, right, top, foot, px, least: at.least, wheel, others, ...box }))(lay(bare)), whole = lies(false), alone = whole ?? lies(true);
+    if (adds !== 0 && bare !== (whole === null && alone !== null)) return setBare(whole === null && alone !== null);
+    // With no place clear of all that, it is as small as can be read, in its corner. Regression (played in a low window,
+    // 2026-12-28): it was as large as its number asks for then, and lay over the card's name and its points.
+    const { w } = lay(false).box, small = Math.min(at.least, px, (right - at.in) / Math.max(w, 0.1)), is = alone ?? { left: right - w * small, top, px: small };
     Object.assign(el.style, { fontSize: `${is.px}px`, left: `${is.left}px`, top: `${is.top}px` });
   });
   if (!shows) return null;

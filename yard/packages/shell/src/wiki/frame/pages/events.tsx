@@ -93,27 +93,31 @@ export function EventsPage() {
   const { w, form, reached } = useFrame();
   const { stops, eventKinds } = w.e;
   const events = w.e.events.filter((v) => !untold(w.at.get(`v:${v.id}`), reached));
-  const size = form !== "desk" ? 44 : 64;
+  const size = form !== "desk" ? 44 : 64, last = w.e.sections.events?.stopsLast === true;
+  const places = (
+    <div className="wk-stops">
+      {stops.map((s) => (
+        <To key={s.id} to={`s:${s.id}`} className="wk-stop">
+          <Pic pic={s.pic ?? null} w={size} h={size} />
+          <b>{s.name}</b>
+          <p>
+            <Plain text={s.line} />
+          </p>
+        </To>
+      ))}
+    </div>
+  );
   return (
     <div className="wk-events">
       <Head name={headOf(w, "events")}>
         <p>{w.e.sections.events?.line ?? "Where you can stop, and what you find there."}</p>
       </Head>
-      <div className="wk-stops">
-        {stops.map((s) => (
-          <To key={s.id} to={`s:${s.id}`} className="wk-stop">
-            <Pic pic={s.pic ?? null} w={size} h={size} />
-            <b>{s.name}</b>
-            <p>
-              <Plain text={s.line} />
-            </p>
-          </To>
-        ))}
-      </div>
+      {last ? null : places}
       {eventKinds.map((k) => (
         <OfKind key={k.id} kind={k} events={events.filter((v) => v.kind === k.id)} />
       ))}
       <OfKind kind={null} events={events.filter((v) => !eventKinds.some((k) => k.id === v.kind))} />
+      {last ? places : null}
     </div>
   );
 }

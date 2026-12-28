@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, endTurnPlan, spendAction } from "@yard/core";
-import { BITER, caseOf, enc, end, gameWith, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { BITER, caseOf, enc, end, gameWith, noir, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const game = gameWith({
   cards: [sym("t_lips", "lips")],
@@ -40,5 +40,13 @@ describe("a blow felt late", () => {
     expect(ended(s, 2).s.run.hp).toBeGreaterThanOrEqual(1);
     expect(ended(s, 2).s.screen.screen).toBe("reward");
     expect(ended(s).s.screen.screen).toBe("over");
+  });
+
+  // Regression (28 December, played by hand): the street gave him back his health, and the 52 he was still to feel took them again.
+  it("is gone with the street of Around the Block, which starts over as he came in", () => {
+    let s = start(noir, { case: "around_the_block", deck: ["duck", "duck", "duck", "duck", "duck"], relics: ["novocain"], hp: 400 });
+    for (const from = enc(s).turn; enc(s).turn < from + 3; s = end(noir, s));
+    expect([s.run.hp, enc(s).late]).toEqual([400, undefined]);
+    expect(end(noir, s).run.hp).toBe(400);
   });
 });
