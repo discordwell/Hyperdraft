@@ -47,10 +47,20 @@ const tellings = new WeakMap<object, Map<string, Promise<Told>>>();
 /** A run that has ended, as it can be kept: what the index says of it, its lines, its story as it was told on the way, and the fight it was lost in, where one can ask about it. */
 export type Ended = { readonly run: KeptRun; readonly lines: readonly KeptLine[]; readonly tale: Tale | null; readonly lost?: FightKept | null };
 
+/** Its story as it is kept; null for a run that has none, or where a game fails to say what its last page shows. */
+function storyOf({ game, getSnapshot }: Keeps, tale: Tale | null, last: unknown): KeptStory | null {
+  const { model } = getSnapshot();
+  try {
+    return tale === null ? null : storyAt(game, tale, last as never, () => model);
+  } catch (e) {
+    console.error("the run's story could not be closed", e);
+    return null;
+  }
+}
+
 /** Lays an ended run on the shelf with its story. `last`: what its last page shows. */
 export function keepEnded(store: Keeps, { run, lines, tale, lost = null }: Ended, last: unknown): Keeping {
-  const { shelf, game } = store, { model } = store.getSnapshot(), head = lines[0];
-  const story = tale === null ? null : storyAt(game, tale, last as never, () => model);
+  const { shelf, game } = store, head = lines[0], story = storyOf(store, tale, last);
   // A run of this build alone is stepped to its last fight when he asks why he lost it. One that went through several is not.
   const by = head?.t === "head" ? game.engine.contentHash(head.setup.tuning ?? null) : null, crossed = head?.t === "head" && head.build.contentHash !== by;
   const kept = shelf.keep(lines, story === null || lost === null || !crossed || by === null ? story : { ...story, lost: { by, fight: lost } });
