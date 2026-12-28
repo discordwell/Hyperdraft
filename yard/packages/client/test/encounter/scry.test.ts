@@ -66,8 +66,8 @@ describe("the row and the tray", () => {
       expect([g.rows, g.card.w >= wide, g.card.h >= tall], at).toEqual([1, true, true]);
       expect([g.panel.y >= 0, g.panel.y + g.panel.h <= l.bottom.y, slotRect(g, n - 1).x + g.card.w <= tray.x], at).toEqual([true, true, true]);
       for (let sent = 1; sent <= n; sent++) {
-        const s = trayStack(g, sent, true), top = tray.y + s.first, foot = top + (sent - 1) * s.step + s.card.h;
-        expect([top >= tray.y + 30, foot <= g.panel.h, sent === 1 || s.step + s.dx > 0 || s.card.w >= tray.w - 16], `${sent} of ${at} sent`).toEqual([true, true, true]);
+        const s = trayStack(g, sent, true);
+        expect([s.first >= 30, s.first + s.card.h < tray.h - 6, (sent - 1) * s.dx + s.card.w < tray.w - 6, sent === 1 || s.dx > 0 || s.card.w >= tray.w - 17], `${sent} of ${at} sent`).toEqual([true, true, true, true]);
       }
     }
   });

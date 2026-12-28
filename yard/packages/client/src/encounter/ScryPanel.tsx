@@ -37,7 +37,7 @@ import { BACK_MS, designPoint, drawnRect } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { Arrangement, Place, ScryGeometry, ScryPending } from "./scry.ts";
-import { IN_AIR, answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, placeAt, put, scryGeometry, scryId, shownOf, slotRect, trayRect, trayStack, unchanged } from "./scry.ts";
+import { IN_AIR, TRAY_EDGE, answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, placeAt, put, scryGeometry, scryId, shownOf, slotRect, trayRect, trayStack, unchanged } from "./scry.ts";
 import type { Belongs } from "./useCarried.ts";
 import { useCarried } from "./useCarried.ts";
 
@@ -253,7 +253,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const belongs = (h: Held): Belongs => {
     if (h.to === null && !h.home) return { to: { ...point.current, k: IN_AIR }, where: AIR.away, slide: paced(CARRIED.ms) };
     const [i, o] = [drawn.kept.indexOf(h.uid), drawn.out.indexOf(h.uid)];
-    const r = i >= 0 ? slotRect(g, stands(h.uid, i)) : { x: tray.x + 8 + o * stack.dx, y: tray.y + stack.first + o * stack.step, ...outCard };
+    const r = i >= 0 ? slotRect(g, stands(h.uid, i)) : { x: tray.x + TRAY_EDGE.frame + TRAY_EDGE.air + o * stack.dx, y: tray.y + TRAY_EDGE.frame + stack.first, ...outCard };
     return { to: { x: r.x + r.w / 2, y: r.y + r.h / 2, k: r.w / g.card.w }, where: h.home ? "home" : String(h.to), slide: paced(h.home ? BACK_MS : SETTLE_MS) };
   };
   /** Its place in the row and what lies there of it: the card itself is drawn by who carries it. */
@@ -284,7 +284,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             .map((i) => <div key={i} data-scry-gap={i} aria-hidden="true" style={at(gapMarker(g, places[i] ?? behind, behind), { borderLeft: "var(--stroke-heavy) dashed var(--spot)", pointerEvents: "none" })} />)}
         <Tray r={tray} n={drawn.out.length} takes={marks !== null && a.kept.includes(marks)} hot={inHand?.to === "tray"} glyph={glyph} onClick={(e) => tapTray(null, e)}>
           {a.out.map((uid) => [uid, Math.max(0, drawn.out.indexOf(uid))] as const).map(([uid, i]) => (
-            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid, e))} style={{ position: "absolute", left: 8 + i * stack.dx, top: stack.first + i * stack.step, cursor: "grab", touchAction: "none", visibility: inHand?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
+            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid, e))} style={{ position: "absolute", left: TRAY_EDGE.air + i * stack.dx, top: stack.first, cursor: "grab", touchAction: "none", visibility: inHand?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
               <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} trueSize typeWord={false} wordless={wordless} />
             </div>
           ))}
