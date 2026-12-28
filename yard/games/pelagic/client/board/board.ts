@@ -219,6 +219,8 @@ export type Board = {
   readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
+  /** Those who come with the ink in her arms and have no place yet (whose.tsx): what they are, as they join. */
+  readonly waits: readonly string[];
   readonly swift: readonly Swift[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
   readonly draws: number;
@@ -567,6 +569,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,
+    waits: key?.waits ?? [],
     swift: swiftOf(key?.told ?? []),
     draws: key?.unknown.draws ?? 0,
     // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.

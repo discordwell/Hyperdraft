@@ -41,12 +41,15 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   if (more === 0) return null;
   const boxes = boxesAt(board, u, true);
   const n = more - (seen === arms ? 0 : 1);
+  // One who sinks for it as things stand (a fry of hers goes before a ghost) is asked for only where the others are too few.
+  const goes = board.fish.filter((f) => f.room && f.dies === "now" && !given.includes(f.id) && over?.id !== f.id).map((f) => f.id);
+  const sunk = board.fish.length - goes.length - given.length < more ? [] : goes;
   const bed = doneRect(u, stage, board.food.pays.each > 0);
   return (
     <>
-      <Waiting n={n} rect={bed} onNone={() => props.onBack(ghostCard(fall, arms)!)} />
+      <Waiting who={Array.from({ length: n }, (_, i) => board.waits[i] ?? "ghost")} rect={bed} onNone={() => props.onBack(ghostCard(fall, arms)!)} />
       {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHO SINKS TO LET THE GHOST IN?" : `WHICH ${n} SINK TO LET THE GHOSTS IN?`}</Said>}
-      {board.fish.flatMap((f) => {
+      {board.fish.filter((f) => !sunk.includes(f.id)).flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
         const taken = given.includes(f.id);
@@ -65,9 +68,9 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   );
 }
 
-/** The ghosts that have no place yet, side by side, and of several how many. Pressed, none comes: over one of hers that eats there too, who has her own place to be pressed at. */
-function Waiting(props: { readonly n: number; readonly rect: Rect; readonly onNone: () => void }) {
-  const { n, rect } = props;
+/** Those that have no place yet, side by side, and of several how many. Pressed, none comes: over one of hers that eats there too, who has her own place to be pressed at. */
+function Waiting(props: { readonly who: readonly string[]; readonly rect: Rect; readonly onNone: () => void }) {
+  const { who, rect } = props, n = who.length;
   const tip = useTip({ title: n === 1 ? "No ghost" : "No ghosts", line: "Nobody sinks, and the card goes back to your hand." });
   if (n === 0) return null;
   const one = rect.h * 0.62;
@@ -76,9 +79,9 @@ function Waiting(props: { readonly n: number; readonly rect: Rect; readonly onNo
   const [w, h] = [Math.max(rect.w * 0.82, step * (n - 1) + one * 1.5), rect.h * 0.82];
   return (
     <UiButton tip={tip} control="ghosts-none" label={`${n === 1 ? "One ghost wants a place." : `${n} ghosts want a place each.`} Send ${n === 1 ? "it" : "them"} away: the card goes back to the hand.`} attrs={{ "data-ghosts-wait": `${n}` }} onClick={props.onNone} style={{ position: "absolute", left: rect.x, top: rect.y + (rect.h - h) / 2, width: w, height: h, minWidth: 0, minHeight: 0, padding: 0, zIndex: 8, boxSizing: "border-box", borderRadius: h, ...PLATE.aimed, background: PLATE.bubble, transition: "width .18s ease-out" }}>
-      {Array.from({ length: n }, (_, i) => (
-        <span key={i} style={{ position: "absolute", left: w / 2 + (i - (n - 1) / 2) * step - one / 2, top: (h - one) / 2 - h * 0.06, opacity: 0.8, filter: "grayscale(.75) brightness(1.7)" }}>
-          <Art artKey={ART.crew("ghost")} w={one} h={one} fit="contain" />
+      {who.map((kind, i) => (
+        <span key={i} data-waits={kind} style={{ position: "absolute", left: w / 2 + (i - (n - 1) / 2) * step - one / 2, top: (h - one) / 2 - h * 0.06, opacity: 0.8, filter: "grayscale(.75) brightness(1.7)" }}>
+          <Art artKey={ART.crew(kind)} w={one} h={one} fit="contain" />
         </span>
       ))}
       {n > 1 && <span style={{ ...MARK, left: "50%", bottom: 0, transform: "translate(-50%, 22%)", fontSize: size, padding: "4px 11px" }}>{n}</span>}
