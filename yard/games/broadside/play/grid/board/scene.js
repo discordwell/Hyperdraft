@@ -190,9 +190,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** A space of the board is never narrower than so many pixels: who does not fit then has a small picture at the rim, with an arrow. ("Half the size", 12 times in two matches.) */
   let tight = 1 // smaller by a third where somebody who must be seen would lie outside or behind a lift of her hand: a ship of hers there could not be taken up
-  const least = () => (phone ? 22 : Math.max(30, Math.min(56, H * 0.06))) * tight
+  const least = () => (phone ? 30 : Math.max(30, Math.min(56, H * 0.06))) * tight
   /** Who must be seen; and whether a space may be smaller for them. */
-  const musts = () => { const must = wants.filter((w) => w.must); tight = 1; if (!holds(nearest(must), must)) tight = 0.66; return must }
+  const musts = () => { const must = wants.filter((w) => w.must); const fits = () => holds(nearest(must), must); tight = 1; if (!fits()) tight = phone ? 0.85 : 0.66; if (phone && must.some((w) => w.him) && !fits()) tight = 0.62 /* but whoever has a ship as large as hers is seen whole */ /* on a phone she is the largest thing there is, and whoever has no room beside her then stands at the rim (a player by hand, 28 December 2026: her bays could not be made out) */; return must }
   /** From a picture that holds whoever must be seen to one that holds as many of the others as may be, the nearest to her first: moved over for them, and a little farther off, but no more. Whoever has no room even so lies outside, with a name at the rim. (A foe under Swing and Fire, a torpedo behind the hand: they were neither seen nor pointed at, 21 times in three first games. 24 December 2026) */
   const FARTHER = phone ? { here: 1.8, comes: 1.4 } : { here: 1.6, comes: 1.22 } /* here: who lies there now. A Launcher lay wholly under the hand while a space was a hundred pixels wide (a newcomer, 25 December 2026) */; function wider(view, must) {
     const list = [...must], first = view.far, room = S * frustum().k / least() * (phone ? 1 : 1.14); for (const w of wants.filter((w) => !w.must).sort((a, b) => a.x * a.x + a.z * a.z - b.x * b.x - b.z * b.z)) { const more = [...list, w], to = holds(view, more) ? view : least1(view, more, Math.min(first * FARTHER[w.here ? 'here' : 'comes'], room)); if (to) { list.push(w); view = to } } return { view, list }
@@ -208,7 +208,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
-    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own, here }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own, here } })]
+    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, h = 0, pad, clear, must, own, here, him }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: h * S, pad, clear, must, own, here, him } })]
     if (guest) return; const now = goes?.to ?? eye, must = musts(), all = nearest(wants), fits = holds({ ...all }, wants), small = S * frustum().k / now.far < least() / tight * 0.98 /* he began far off, and a space is smaller than it should be */; wide1 = calm && now.far > all.far * (small ? 1.2 : 1.7) ? wide1 + 1 : 0; aims1 = fits ? wants : wider(nearest(must), must).list
     if (calm && wide1 < 2 && keeps(s, must)) return
     wide1 = 0; airy = calm ? 1.15 : 1; nears(s)
@@ -342,7 +342,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** A great ship breaks up, and its wreck stays where it lay (../her/wreck.js). It is part of the turn that did it; whoever cut that turn short sees it when it is asked for afterwards. done: it lies there already. (The lead, 2026-12-23.) */
   async function dies(id, done = false, half = false) {
     const p = on.get(id); if (!p || !ship.has(p.kind) || p.wreck) return; p.wreck = true; cut(p); if (done) return void pose(p, { sunk: true })
-    jolt(0.6); hurt.take(p, ship.dies(p, half), { n: 4 }); await wait(ship.dying(p))
+    jolt(0.6); hurt.take(p, ship.dies(p, half, [...on.values()].find((q) => q !== p && ship.has(q.kind) && !q.wreck)), { n: 4 }); await wait(ship.dying(p))
   }
   /** a great ship goes: whoever is held would go with it, and pulls (../pieces/claw.js) */
   const goes1 = (a) => ['move', 'turn'].includes(a.do) && ship.has(on.get(a.id)?.kind)

@@ -169,6 +169,7 @@ export function refuses(s, id, along) { // along: the thing a Hauler that was pi
         if (s.him) for (const by of [-1, 1]) if (why || !to.includes(`call${by}`)) for (const c of bowTo(s, by)) list.push({ to: { cell: c }, why: why ?? (calling(s) ? 'Called already' : 'He never swings that way') })
         for (let b = 0; b < 6; b++) no(b, why ?? 'This goes beside his bow')
       }
+      else if (K.order === 'wheel' && !poor && to.length === 1) for (let b = 0; b < 6; b++) { if ((b < 3 ? 'w-1' : 'w1') !== to[0]) no(b, 'The arm holds her') }
       else if (K.order !== 'foe') { if (poor || !to.length) for (let b = 0; b < 6; b++) no(b, why) } else for (let b = 0; b < 6; b++) no(b, poor ?? 'This goes on a foe')
     }
   }

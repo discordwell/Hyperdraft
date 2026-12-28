@@ -10,6 +10,16 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~H1 A tab of "Plan a run" opens in the middle of its page.~~ 27 Dec, in packages/wiki, for every game.
 - ~~P2 The finger lay on the near bay, and the Corvette went into the far one.~~ 27 Dec: over her holds a card comes down to the finger. The same case of `held.check`.
 - ~~P3 The red number on a dark End turn cannot be read.~~ 27 Dec.
+- ~~P7 A finger that rested on a small sign took the card.~~ 28 Dec: at the foot of a card that is offered a tap reads the sign, and a rest reads it anywhere.
+- ~~P17 A finger that rested on a stop chose it, for 2 hull.~~ 28 Dec: a rest reads the stop, a tap chooses it.
+- ~~P21 A finger that rested on Swing ordered it.~~ 27 Dec, and tried again on the 28th: a rest of a third of a second or more orders nothing.
+- ~~P11 On the page Signs the plates lay on one another.~~ 28 Dec.
+- ~~P13 Swing, Fire and the dots changed their places when the hand grew.~~ 28 Dec: on a phone they keep their corner.
+- ~~P14, P19 On a phone she was so small that her bays could not be made out.~~ 28 Dec: a space is a third larger in most turns, and whoever has no room beside her stands at the rim. In a fight with a captain both are still seen whole.
+- ~~P18 The price of a turn, a name and Undo lay on other things on the map.~~ 28 Dec.
+- ~~D6 His wreck lay in her deck.~~ 28 Dec: his pieces come to lie beside her.
+- P10 The cards lie over the place where the next foe comes in. Better since P14, not gone.
+- P12 Near the upper edge the name of a foe covers it.
 
 ## Nobody can tell
 
@@ -20,6 +30,14 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~D1 Who is "he" on the first page?~~ 27 Dec: "Captains think one turn ahead." and "Captains think as far ahead as you do."
 - ~~D3 Go stayed grey, and no word said that a second stop is wanted.~~ 27 Dec: "And the one after it".
 - ~~H3 Which ships go out at once.~~ ~~P4 "the pale one" is the darker one.~~ ~~P5 "Point at a swing", with a finger.~~ ~~P6 "leaves", with no word on who.~~ 27 Dec.
+
+- ~~D4 A red box with an arrow in it.~~ 28 Dec: it says "A Corvette lies there".
+- ~~D5 A ram told as "up to −3" next turn and then as −7 in two.~~ 28 Dec: where the turn after takes more, that stands under it.
+- ~~H4 What the yellow ships are.~~ 28 Dec: "Freighters, frozen in".
+- ~~P8 The signs at the foot of a card.~~ 28 Dec, with P7. ~~P9 Whether Burglar+ costs an order.~~ 28 Dec: "What it stole costs no order."
+- ~~P15 Six cards lost their words because one had four lines.~~ 28 Dec: six cards have the whole width now.
+- ~~P16 Whose −2 that is on the map.~~ 28 Dec: it stands beside the sign of its own stop. ~~P20 What a plate is.~~ 28 Dec: "A bow that stops a hit has one armor less for the whole fight."
+- P22 A flight at a side whose armor stops all of it shows no figure.
 
 ## Unfinished
 

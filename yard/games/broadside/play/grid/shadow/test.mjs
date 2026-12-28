@@ -237,6 +237,12 @@ const SAID = {
   'a Decoy draws the guns of a captain on its side, and none from behind her': () => [[2, -2].map((off) => { const s = bare([0, 6], {}, { fire: 1 }); for (const b of [0, 1, 2]) s.him.bays[b] = gun(); put(s, 'decoy', cell(s, 0, off)); return lost(s) > 0 }), [false, true]],
   'a mine brings what its card says, past the armor of the bow that comes over it': () => { const s = bare([14, 0], {}, { lights: 20, lightsMax: 20, speed: 2 }); torpedo(s, cell(s.him, 4, 0), 0, { kind: 'mine', card: 'mine', mine: 1, n: CARDS.mine.hits, run: 0 }); return [20 - press(s, 'end').him.lights, CARDS.mine.hits] },
 }
+test('the arm of a ship one sets out in strikes whom it comes over once a turn, and holds her from swinging the other way until she has the second', () => {
+  let struck = 0; for (const { events, at } of TURNS.filter(({ s }) => s.ship === 'rake')) { const who = events.filter((e) => e.t === 'hit' && e.by === 'reap').map((e) => e.to); struck += who.length; assert.equal(new Set(who).size, who.length, `${at}: one is struck twice`) }
+  assert.ok(struck > 3, `${struck} struck`); const swings = (parts) => legal(rules.start(1, 'road.minefield', 'hard', { deck: ['gun'], parts, ship: 'rake' })).filter((k) => k.key.startsWith('wheel:')).map((k) => k.key).sort()
+  assert.deepEqual([swings([]), swings(['arm'])], [['wheel:-1'], ['wheel:-1', 'wheel:1']])
+})
+
 test('what a card, a sign or the wiki says is what the fight does', () => { for (const [what, does] of Object.entries(SAID)) { const [is, said] = does(); assert.deepEqual(is, said, what) } })
 
 test('three torpedoes of one side that turn in one turn fly past one another, hers and his', () => { // 23 December 2026, found by hand: two of three of a Spread were gone
