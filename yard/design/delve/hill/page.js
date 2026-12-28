@@ -583,8 +583,7 @@ hill.addEventListener("pointerdown", (e) => {
   wake();
   if (v.wholeGoal === 1) { whole(false); return; }
   el("menu").style.display = "none";
-  if (watching !== null) return;
-  if (over) return;
+  if (watching !== null || over || v.room !== null || v.moves()) return;
   hill.setPointerCapture(e.pointerId);
   pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
   held = true;
@@ -725,7 +724,10 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(60, now - last);
   last = now;
+  const moved = v.moves();
   v.frame(now, dt);
+  // It has come to rest, and another block than before lies under the pointer.
+  if (moved && !v.moves()) look();
   requestAnimationFrame(frame);
 }
 let near = 0;

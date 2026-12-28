@@ -185,6 +185,9 @@ export function makeView(canvas) {
     g.globalAlpha = 1;
   }
 
+  /** Whether the hill is on its way to another layer. What is under a pointer then is not what somebody meant to press. */
+  v.moves = () => Math.abs(v.cam - v.camGoal) > 0.03;
+
   v.frame = (now, dt) => {
     v.time = now;
     const u = v.still ? 1 : 1 - Math.exp(-dt / 130), quick = v.still ? 1 : 1 - Math.exp(-dt / 90);
