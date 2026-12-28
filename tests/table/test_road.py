@@ -59,7 +59,8 @@ def after(c: TestClient, address: str, page: dict, won: bool | None, foe: int = 
 def swaps(page: dict) -> list[list[str]]:
     """As many as one taking is, of cards the deck may hold once more, for the first of one's own."""
     stop, held = page["stops"][-1], Counter(card for card, _ in page["cards"])
-    beaten = stop["offers"][stop["matches"][-1]["foe"]]["cards"]
+    offer = stop["offers"][stop["matches"][-1]["foe"]]
+    beaten = (offer.get("lies") or offer)["cards"]
     takes = [c for c in dict.fromkeys(beaten) if c not in held][:page["takes"]]
     return [[take, give] for take, (give, _) in zip(takes, page["cards"])]
 

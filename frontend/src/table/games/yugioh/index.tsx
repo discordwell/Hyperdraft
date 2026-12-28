@@ -85,7 +85,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 function lying(card: Card, id: string, board: DuelBoard): string[] {
   const said: string[] = [], went = wentBy(card), { out } = passedBy(card), not = out.filter((k) => k !== 'neither').map((k) => MOMENTS[k]?.words ?? k);
   if (!card.hidden && !card.live && !card.idle) said.push('Works from the next turn on.');
-  if (went) said.push(card.yours ? `They saw it let ${went} pass.` : `Let ${went} pass.`);
+  if (went) said.push(card.yours ? `They saw it let ${went} pass, and may guess what it answers: right, it is destroyed.` : `Let ${went} pass.`);
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
   if (card.hidden && board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
@@ -147,7 +147,7 @@ function picked(step: Step<DuelBoard>, before: DuelBoard, name: (id: string | nu
 function tell(step: Step<DuelBoard>, before: DuelBoard): string {
   const name = (id: string | null | undefined) => {
     const c = id ? step.board.cards[id] ?? before.cards[id] : undefined, was = id ? before.cards[id] : undefined;
-    return !c ? 'a card' : c.hidden || (was?.hidden && step.kind !== 'answer') ? (c.kind === 'monster' ? 'a face-down monster' : 'a face-down card') : c.name;
+    return !c ? 'a card' : c.hidden || (was?.hidden && step.kind !== 'answer' && id !== step.source) ? (c.kind === 'monster' ? 'a face-down monster' : 'a face-down card') : c.name;
   };
   const on = step.targets.length ? ` on ${step.targets.map(name).join(' and ')}` : '';
   switch (step.kind) {

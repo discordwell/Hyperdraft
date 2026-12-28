@@ -351,6 +351,15 @@ def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
     assert [b["shows"] for h in told for b in h.beats if b["kind"] == "comes"] == [t.named("Vorstclaw")]
 
 
+# Reported 2026-12-28: while an attack would kill me, no block of mine showed that who I block would die; the next one, which saved me, showed both.
+def test_a_block_shows_who_dies_of_it_though_the_attack_kills_all_the_same():
+    s = Scene(mine=["Kor Skyfisher"], theirs=["Attended Knight", "Vorstclaw"], life=5)
+    t = Table(s.their_turn("Attended Knight", "Vorstclaw"))
+    knight, mine = t.named("Attended Knight"), t.named("Kor Skyfisher")
+    t.do(next(m.id for m in t.moves().values() if m.source == mine and knight in m.targets))
+    assert t.fight["result"]["you"] <= 0 and t.fight["result"]["dies"] == [knight]
+
+
 # Reported 2026-12-28: Travel Preparations showed {1}{G} over the graveyard, and took {1}{W}.
 def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
     def shown(t: Table, name: str) -> tuple:
@@ -361,3 +370,13 @@ def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
     s = Scene(mine=["Fallen Shinobi"], lands=0)
     s.g.obj[s.g.lib[1][0]].card = D.card_named("Attended Knight")
     assert shown(Table(s.attack("Fallen Shinobi")), "Attended Knight") == ("{0}", "{2}{W}")
+
+
+# Reported by three players, 2026-12-28: the card won for a match was thrown away at the end of turn 1, and nothing had said so.
+def test_the_board_says_how_many_cards_the_end_of_the_turn_takes():
+    t = Table(Scene(hand=["Vorstclaw"] * 8 + ["Forest"], lands=0))
+    assert t.board["you"]["throws"] == 2
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named("Forest")))
+    assert t.board["you"]["throws"] == 1 and "throws" not in t.board["foe"]
+    t.do("go:end")
+    assert len(t.game.g.hand[0]) == 8 and t.game.g.ask.of == 1

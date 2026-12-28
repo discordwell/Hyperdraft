@@ -37,6 +37,8 @@ function Life({ id, who, ghost, health, left, most, out, falls, style }: { id: s
 /** Somebody is pointed at, there; or nobody any more. */
 export type Points = (id: string | null, at: { clientX: number; clientY: number }) => void;
 
+const SIZES: readonly Size[] = ['small', 'grown', 'vast'];
+
 export function Kin({ id, who, spot, ghost = false, onPoint }: {
   id: string;
   who: Who;
@@ -55,7 +57,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const then = seen?.kind === 'creature' ? seen : undefined;
   const size: Size = c.size ?? 'small';
   const m = measure(c.form);
-  const h = front ? half.tall[size] : Math.min(half.small[size], (plan.wide ? 134 : 50) / m.r); // spread wings do not reach over the next one
+  const tallOf = (form: string, of: Size) => (front ? half.tall[of] : Math.min(half.small[of], (plan.wide ? 134 : 50) / measure(form).r)); // spread wings do not reach over the next one
+  const h = tallOf(c.form, size);
   const vast = front && size === 'vast';
   const point = front ? half.front : half.bench(spot);
   const cut = vast ? h * 0.1 : 0; // the vast stand behind the table: what is under its edge is not seen, however they lean
@@ -67,13 +70,17 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const cups = cupsOf(lights, list(then?.lights));
   // What is held can be fed to it: an empty cup waits for each light that would come.
   const held = play.card(play.hold?.source ?? '');
-  const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && held?.hands_on;
+  const passed = held?.hands_over && own && play.hold?.picked.length === 1 ? play.card(play.hold.picked[0].replace(/^thing:/, ''))?.lights?.slice(-held.hands_over) : held?.hands_on; // who gets them is asked by the cups that wait for them
+  const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && passed;
   if (waits) cups.push(...waits.map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0) || (!ghost && c.kind === 'creature' && known(c.health) === 0); // it is torn from when the blow lands until it burns
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
-  const struck = play.preview?.move.kind === 'attack' && left < health;
+  const blow = play.preview?.move.kind === 'attack' && left < health ? play.preview.move : undefined;
+  // The star says what the paw says. What the heart loses until they are to move is another number: it stops at what is left, and they may heal first (a new player, 2026-12-28).
+  const dealt = (blow?.targets[0] === id && blow.placement === null && known(play.card(blow.source ?? '')?.attacks?.[blow.modes[0] ?? 0]?.damage)) || health - left;
+  const less = then && !falls && SIZES.indexOf(then.size!) < SIZES.indexOf(size) ? then : undefined; // it would go back a size
   const room = plan.cup.room[front ? 'front' : 'bench'], each = plan.wide ? 1.08 : 0.9; // of its width, from one to the next: as close as they stand in kindling.css
   const inRow = (rows: number) => Math.ceil(cups.length / rows || 1);
   const wide = (rows: number) => Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / inRow(rows) / each);
@@ -115,7 +122,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
-      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined}
+      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined} data-less={less ? '' : undefined}
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >
@@ -127,7 +134,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
-      {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
+      {less?.form && <span className="kin-less" style={{ width: u(tallOf(less.form, less.size!) * measure(less.form).r), height: u(tallOf(less.form, less.size!)) }}><Picture src={paper(less.form)} turned={turned(less.form, half.faces)} /></span>}
+      {blow && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{dealt}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
       <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(inRow(rows) * cup * each + 0.5), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}

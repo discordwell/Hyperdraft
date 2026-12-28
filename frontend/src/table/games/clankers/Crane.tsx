@@ -170,6 +170,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   }, [load?.id, load?.theirs, load?.over, hall, homes.foe]);
   // A program of theirs is a sheet one reads, and as such it goes to whom it is for.
   const sheet = !!load?.runs && load.theirs, { standsMs, beats } = table, bill = useRef<HTMLDivElement>(null);
+  const abreast = !phone && s < 0.65; // a phone held sideways: the picture beside the words, as a card is held up there
   const [tall, setTall] = useState(phone ? 190 : 260), [read, setRead] = useState(false);
   useLayoutEffect(() => {
     if (!sheet) return;
@@ -188,7 +189,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
     const at = bolted(robot, [...partsOf(board, robot), { id: load.id, card }], w, h, on).pop()!;
     goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y - (load.theirs ? (phone ? 3 : 6) : 0), w: at.w, turn: at.turn, flip: at.flip, over: load.theirs ? above(spot.y - h + at.y, at.h, phone ? 40 : 90) : 0 };
   } else if (sheet) {
-    const spot = load?.over ? places.get(load.over) : undefined, wide = phone ? 166 : 216, top = hall.girder + (phone ? 26 : 44);
+    const spot = load?.over ? places.get(load.over) : undefined, wide = phone ? 166 : abreast ? 250 / s : 216, top = hall.girder + (phone ? 26 : 44);
     if (read && spot) goal = { x: spot.x, y: Math.max(top + (tall * DONE) / 2, spot.y - sizeOf(board.cards[load!.over!], spot).h - (tall * DONE) / 2 + (phone ? 4 : 10)), w: wide, turn: 0, flip: false };
     else { // to be read: over whom it is for, or beside them where they stand as high as it hangs
       const clear = !spot || spot.y - spot.h > top + tall - (phone ? 10 : 20), way_ = spot && spot.x > hall.mid ? -1 : 1;
@@ -387,7 +388,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       )}
       {card && sheet && (
         <div ref={hung_} className="clk-load" data-theirs={load!.theirs ? '' : undefined}>
-          <div className="clk-bill" ref={bill} key={load!.id} data-read={read ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, scale: read ? String(DONE) : undefined }}>
+          <div className="clk-bill" ref={bill} key={load!.id} data-abreast={abreast ? '' : undefined} data-read={read ? '' : undefined} style={{ width: wide * s, marginLeft: (-wide * s) / 2, marginTop: (-tall * s) / 2, scale: read ? String(DONE) : undefined }}>
             <Cutout card={card} /><Bill card={card} id={load!.id} board={table.coming?.board ?? board} />
           </div>
         </div>

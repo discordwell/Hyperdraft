@@ -368,8 +368,8 @@ def swallow(d: Duel, me: int, cid: str, picks: tuple) -> None:
 
 
 monster("Thousand-Eyes Restrict", 63519819, 1, "DARK", "Spellcaster", 0, 0,
-        "Once a turn: swallow 1 of their monsters and take on its ATK and DEF; it falls in this one's place. No other "
-        "monster can attack or change how it stands.", sub="fusion", tags="eats freeze", use=_eyes_use, used=_eyes_used,
+        "Metamorphosis makes it of a level 1 monster. Once a turn: swallow 1 of their monsters and take on its ATK and DEF; "
+        "it falls in this one's place. No other monster can attack or change how it stands.", sub="fusion", tags="eats freeze", use=_eyes_use, used=_eyes_used,
         lock=lambda d, side, seat, m: True)
 
 monster("Dark Balter the Terrible", 80071763, 5, "DARK", "Fiend", 2000, 1200,
@@ -831,7 +831,7 @@ monster("The White Stone of Legend", 79814787, 1, "LIGHT", "Dragon", 300, 250,
         on={"buried": _stone_calls})
 
 monster("Five-Headed Dragon", 99267150, 12, "DARK", "Dragon", 5000, 5000,
-        "Only a LIGHT monster can destroy it in battle.", sub="fusion", tags="fears_light no_special")
+        "Dragon's Mirror makes it of 5 Dragons. Only a LIGHT monster can destroy it in battle.", sub="fusion", tags="fears_light no_special")
 
 
 def _dragons(d: Duel, me: int) -> list[str]:

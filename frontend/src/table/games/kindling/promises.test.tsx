@@ -234,6 +234,27 @@ it('whoever can grow is seen without a pointer, in front and on the bench, yours
 
 // --- Attacking ---------------------------------------------------------------------------------------------------------------------------
 
+// The Wake, let go on who should eat the ghost, said only "Choose what it goes for, or put it back" (a new player, 2026-12-28).
+it('a charm that brings something to one of yours is let go on either of the two first', () => {
+  const on = { you: { front: 'a', bench: ['b'] }, foe: { front: 'f', bench: ['g'] }, cards: {} } as unknown as KinBoard;
+  const ends = (pairs: [string, string][], ...spots: string[]) => {
+    const all = game.moves!(pairs.map((targets) => moveOf(targets.join(' to '), 'play', { source: 'card', targets })), on);
+    let hold = { source: 'card', picked: [] as readonly string[] };
+    for (const spot of spots) {
+      const got = answer(all, hold, thing(spot), undefined, (m) => game.sole!(m, on));
+      if (got?.kind !== 'more') return got?.kind === 'move' ? got.move.id : got;
+      hold = got.hold as typeof hold;
+    }
+    return [...question(all, hold).spots.keys()];
+  };
+  const wake: [string, string][] = [['g0', 'a'], ['g0', 'b'], ['g1', 'a'], ['g1', 'b']], pour: [string, string][] = [['a', 'b'], ['b', 'a']];
+  expect(ends(wake, 'b')).toEqual([thing('g0'), thing('g1')]);
+  expect(ends(wake, 'b', 'g1')).toBe('g1 to b');
+  expect(ends(wake, 'g1', 'b')).toBe('g1 to b');
+  expect(ends(wake.slice(0, 2), 'b')).toBe('g0 to b');
+  expect(ends(pour, 'a')).toBe('a to b'); // from the one it is let go on, as it says
+});
+
 // Only the one in front took the pull: Alley Reaper, who strikes others, was sent at him for 0, and Forked Lightning asked for its second one (2026-12-24).
 it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
   const [f, b1, b2] = ['f', 'b1', 'b2'].map(thing), blow = (id: string, targets: string[]) => moveOf(id, 'attack', { source: 'a', targets, modes: [0] });
@@ -244,6 +265,20 @@ it('a blow is pulled onto whoever it strikes, in front or on the bench', () => {
   expect(pulls([blow('hurt', ['b2'])])).toEqual({ [b2]: 'hurt' });
   expect(pulls([blow('with b1', ['f', 'b1']), blow('with b2', ['f', 'b2'])])).toEqual({ [f]: 'more', [b1]: 'with b1', [b2]: 'with b2' });
   expect(pulls([blow('rain', ['f'])], ['b1', 'b2'])).toEqual({ [f]: 'rain', [b1]: 'rain', [b2]: 'rain' });
+});
+
+// A paw of 5 held a star of 4 over a heart of 4, and one of 6 a star of 8 over somebody who would be healed and go back a size (a new player, 2026-12-28).
+it('the star over whom one is about to strike says what the paw says', async () => {
+  const attacks = [{ name: 'Forget', cost: 0, damage: 6, says: '' }], x0 = creature('Nobody', 'small', { attacks });
+  await open(position({ x0, x1: creature('Leaffall', 'grown', { health: 12, full_health: 12 }) }), [moveOf('attack', 'attack', { source: 'x0', targets: ['x1'], modes: [0] })]);
+  const after = position({ x0, x1: creature('Twiglet', 'small', { health: 4, full_health: 9 }) }), fetched = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: after })) : fetched(url, init)));
+  point('pointerdown', $('[data-thing=x0]')!, [300, 400], 'mouse');
+  point('pointermove', $('.kin')!, [500, 400], 'mouse');
+  await waitFor(() => expect(holding()).toBe(true));
+  point('pointermove', $('[data-thing=x1]')!, THERE, 'mouse');
+  await waitFor(() => expect($('[data-thing=x1] .kin-blow')?.textContent).toBe('6'));
+  expect($('[data-thing=x1] .kin-less')).toBeTruthy(); // and the smaller one it would be stands before it
 });
 
 // Nothing said that a strike ends the turn (2026-12-23), and a tap on the lit bell put the attack back (2026-12-24).
@@ -303,7 +338,11 @@ it('the last page counts the candles of two creatures of one name together', () 
   const board = (front: string, left: number) => ({ you: half(front, 3), foe: half('y', left), cards: { [front]: { name: 'Highsun', form: 'highsun', kind: 'creature' } } });
   const blow = (n: number, front: string, out: number, left: number) => ({ n, by: 'you', kind: 'attack', source: front, targets: [], placement: null, undoes: null, board: board(front, left), beats: [{ kind: 'candles', who: 'foe', n: out, left }] });
   const steps = [{ n: 0, by: null, kind: 'deal', source: null, targets: [], undoes: null, beats: [], board: board('a', 6) }, blow(1, 'a', 2, 4), blow(2, 'a', 2, 2), blow(3, 'b', 0, 2), blow(4, 'b', 2, 0)];
-  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6 });
+  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6, of: 2 });
+  // One is lit again and another creature puts it out: "six" and the last by somebody else made seven of six (2026-12-28).
+  const lit = { ...blow(3, 'a', 0, 2), by: 'foe', kind: 'play', beats: [{ kind: 'relight', who: 'foe', left: 2 }] }, last = blow(4, 'c', 2, 0);
+  last.board.cards.c = { name: 'Furnace Wyrm', form: 'furnace', kind: 'creature' };
+  expect(candlesOf([...steps.slice(0, 2), blow(2, 'a', 3, 1), lit, last] as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 4, of: 1 });
 });
 
 // Their creature said "your deck" and meant theirs (2026-12-23).
