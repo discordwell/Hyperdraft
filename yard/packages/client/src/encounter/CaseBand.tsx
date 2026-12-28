@@ -370,14 +370,6 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
               </Fragment>
             ))}
           </div>
-          {t.tab.length > 0 && !t.over && <Tab parts={t.tab} act={m.act} u={u} />}
-          {t.state === "open" && typeof t.life?.left === "number" && (
-            // The next to go, and what can still be dealt him before that.
-            <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>
-              <Sym name="ko" size={18 * u} />
-              <span className="num">{t.life.left}</span>
-            </span>
-          )}
         </>
       )}
       {wakes && <CostsTomorrow u={u} step />}
@@ -419,7 +411,18 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
           </span>
         )
       )}
-      <PutHere step={t.key} m={m} u={u} />
+      {/* What hangs under it, side by side: the cards put on it, then its tab. */}
+      <span className="enc-foot">
+        <PutHere step={t.key} m={m} u={u} />
+        {!lost && t.state !== "done" && !t.over && t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
+        {!lost && t.state === "open" && typeof t.life?.left === "number" && (
+          // The next to go, and what can still be dealt him before that.
+          <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>
+            <Sym name="ko" size={18 * u} />
+            <span className="num">{t.life.left}</span>
+          </span>
+        )}
+      </span>
       {first && (
         <span className="enc-first" aria-hidden="true">
           <Sym name="first" size={18 * u} />

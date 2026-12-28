@@ -1717,6 +1717,8 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {/* Where no stage draws the room he fell in, a lost run's picture is his cell, and no act's name belongs over that. */}
+      {!won && tape === null && <style>{"[data-chapter] { visibility: hidden; }"}</style>}
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}

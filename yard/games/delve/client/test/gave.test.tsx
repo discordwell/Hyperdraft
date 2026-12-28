@@ -1,10 +1,14 @@
 // What she gets and pays, as the page has it (KEPT.md B19, B20, R6, R11, R15): at an event, after a fight, at the trader's, at a
 // forge and overnight, each thing once and with what it is.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { rngKeys } from "../../../../packages/core/src/index.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { EVENTS, betOf } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import { KIT_DOES, pieceOf } from "../../content/kit.ts";
@@ -17,10 +21,10 @@ import type { Gave } from "../event.ts";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { nightsAt } from "../bunk.tsx";
-import { forgeOffers } from "../views.tsx";
+import { forgeOffers, oreGains } from "../views.tsx";
 import { payOf } from "../won.tsx";
 import { goodsOf } from "./control-of.ts";
-import { FORMS, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
+import { FORMS, boxOf, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
 import type { Form } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
 import { lastWork, walked } from "./walked.ts";
@@ -144,6 +148,13 @@ describe("what a won fight gives", () => {
   });
 
   // Regression (a first-time player, 2026-12-23): he took his card, and to dig on was gone with the page. Nothing had said so.
+  // Regression (a player on a phone, 2026-12-28): 9 ore dug, 1 more, and the page said "+16": the 6 the fight had paid stood nowhere but in the words of the mark.
+  it("tells what the fight paid apart from what was dug, in one mark that comes to the sum", () => {
+    const store = storeAt(null) as unknown as Store<GameShape>;
+    const says = (n: number, paid: number, narrow: boolean): string[] => words(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(BoxContext.Provider, { value: boxOf("phone") }, oreGains([{ metal: 4, n, paid }], "16px", narrow))))).match(/\+\d+/g) ?? [];
+    for (const narrow of [false, true]) expect([says(16, 6, narrow), says(16, 0, narrow), says(6, 6, narrow)]).toEqual([["+10", "+6"], ["+16"], ["+6"]]);
+  });
+
   it("says at Skip that it leaves the seam, exactly where to skip then does and there is more to dig", () => {
     const s = frame("reward"), { screen } = s.inner, then = (q: DelveState, key: string): DelveState => {
       const r = engine.step(q, key as ActionKey);
@@ -204,14 +215,15 @@ describe("the trader", () => {
 });
 
 // Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved one place, and
-// the next press raised Deep Drill where Step Up had stood. 2026-12-24: two of one card were not told apart.
+// the next press raised Deep Drill where Step Up had stood. 2026-12-24: two of one card were not told apart. A player, 2026-12-28:
+// one Brace raised stood there twice, as raised and as its next raise, and looked like two; with a Clay Mould, all its copies did.
 it("no tile of the forge moves under the hand as cards are raised, on the map's page, on the reward's and on a phone", () => {
   const rich = (name: string): DelveState => {
     const s = frame(name), { run } = s.inner, pick = Object.values(run.deck).find((c) => c.card === kindId("pick"))!, course = run.mech![COURSE] as object;
     return having(s, { act: 2, deck: { ...run.deck, ...Object.fromEntries([901, 902].map((uid) => [uid, { ...pick, uid }])) } as never, mech: { ...run.mech, [COURSE]: { ...course, ore: { 2: 99, 3: 99 } } } as never });
   };
-  for (const [name, form] of [["run", "desk"], ["reward-raised", "desk"], ["run", "phone"]] as const) {
-    const store = storeAt(rich(name));
+  for (const [name, form, mould] of [["run", "desk", false], ["reward-raised", "desk", false], ["run", "phone", false], ["run", "desk", true], ["reward-raised", "phone", true]] as const) {
+    const s = rich(name), store = storeAt(mould ? having(s, { relics: [...s.inner.run.relics, "delve_mould" as never] }) : s);
     /** The forge's row as its page draws it: each place by its card and level, or by the card raised out of it. */
     const row = () => {
       const page = pageOf(store, form), forge = page.slice(page.indexOf('data-region="forge"'));
@@ -222,10 +234,13 @@ it("no tile of the forge moves under the hand as cards are raised, on the map's 
     };
     const first = row();
     expect(new Set(first).size, `${name}, ${form}: a place for each card and level`).toBe(first.length);
-    for (const want of ["pick", "brace", "pick", "wall"] as const) {
+    for (const want of mould ? (["pick", "brace", "wall"] as const) : (["pick", "brace", "pick", "wall"] as const)) {
       const before = row(), o = store.obs()!, f = forgeOffers(o, o.legal).find((x) => x.card?.card === kindId(want) && x.card.tier === 1)!;
       press(store, f.key);
-      expect(row().slice(0, before.length), `${name}, ${form}, ${want} raised`).toEqual(before.with(before.indexOf(`${kindId(want)}@1`), `raised ${f.card!.uid}`));
+      // The next raise of the card stands in its place, unless it has one already for a copy of it.
+      const next = `${kindId(want)}@2`, now = row(), names = now.filter((x) => !x.startsWith("raised"));
+      expect(now.slice(0, before.length), `${name}, ${form}, ${want} raised`).toEqual(before.with(before.indexOf(`${kindId(want)}@1`), before.includes(next) ? `raised ${f.card!.uid}` : next));
+      expect(new Set(names).size, `${name}, ${form}, ${want} raised: ${now.join(", ")}`).toBe(names.length);
     }
   }
 });

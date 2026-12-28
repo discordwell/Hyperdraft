@@ -1706,9 +1706,11 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
 
 // ---- a card's face -------------------------------------------------------------------------------------------------------
 
-/** The trophy that keeps one card of his hand as the turn ends, where he holds one. */
-export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null =>
-  o.run.relics.find((r) => gameAt(o).content.relics[r.relic]?.passives.statics.some((s) => s.mod === "endOfTurnKeep")) ?? null;
+/** The trophy that keeps one card of his hand as the turn ends, where he holds one; none beside one that keeps them all (Sticky Fingers). */
+export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null => {
+  const keeps = o.run.relics.flatMap((r) => (gameAt(o).content.relics[r.relic]?.passives.statics ?? []).flatMap((s) => (s.mod === "endOfTurnKeep" ? [{ r, all: s.which === "all" }] : [])));
+  return keeps.some((k) => k.all) ? null : (keeps[0]?.r ?? null);
+};
 
 /** A card of his hand as it prints itself, where the numbers on it now are others: they are drawn in the colour of more or of less. */
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {

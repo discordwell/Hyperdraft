@@ -135,7 +135,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const p = layout.playerPlate;
   return (
     <>
-    {layout.health !== undefined && <span {...tip} data-region="his-health" style={at(layout.health, { zIndex: "var(--z-live)" })}><Health hp={hp} max={max} size={number} style={{ width: "100%" }} /></span>}
+    {/* A step's tab hangs down over its upper edge. */}
+    {layout.health !== undefined && <span {...tip} data-region="his-health" style={at(layout.health, { zIndex: "calc(var(--z-live) - 1)" })}><Health hp={hp} max={max} size={number} style={{ width: "100%" }} /></span>}
     <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, p, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", alignItems: "flex-start", gap: 8 * u })}>
       {!phone && <Health hp={hp} max={max} size={number} style={{ minWidth: slip - 8 * u }} />}
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 * u }}>
