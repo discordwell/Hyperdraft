@@ -56,7 +56,26 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // The lift, one way or the other: a run meets one of the two.
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 23.8, 23.8 (3% won)
   step: { act: 1, rank: "boss", foes: ["cage", "sitter", "boy", "widow"] },
+  // The afternoon, floors 14 to 20: some of them lie asleep on the lid (`NAPS`).
+  winks: { act: 2, rank: "fight", soft: true, foes: ["sitter", "aunt"] },
+  lullaby: { act: 2, rank: "fight", soft: true, foes: ["boy", "widow"] },
+  whisper: { act: 2, rank: "fight", foes: ["aunt", "keeper"] },
+  hammock: { act: 2, rank: "fight", foes: ["sailor", "sitter"] },
+  tired: { act: 2, rank: "fight", foes: ["sitter", "night"] },
+  visit: { act: 2, rank: "fight", foes: ["aunt", "boy"] },
+  needs: { act: 2, rank: "fight", foes: ["widow", "sailor"] },
+  tiptoe: { act: 2, rank: "hard", foes: ["sitter", "keeper", "widow"] },
+  naptime: { act: 2, rank: "hard", foes: ["boy", "aunt", "boy"] },
+  // Floors 21 to 25: the stairs have been washed.
+  washing: { act: 2, rank: "fight", foes: ["aunt", "keeper"] },
+  deck: { act: 2, rank: "fight", foes: ["sailor", "keeper"] },
+  scales: { act: 2, rank: "fight", foes: ["widow", "sitter"] },
+  hands: { act: 2, rank: "hard", foes: ["boy", "sailor", "keeper"] },
+  duet: { act: 2, rank: "hard", foes: ["widow", "aunt", "widow"] },
+  corner: { act: 2, rank: "boss", foes: ["widow", "keeper", "sailor"] },
 };
+/** Who is met only where the stairs are wet, and who only below that (../content/index.ts). */
+export const WASHING: readonly string[] = ["washing", "deck", "scales", "hands", "duet"];
 
 /**
  * Who hears it through the wall. When somebody goes home the next of these comes out of the door as the turn ends and gets on, so that as many as began are
@@ -67,6 +86,10 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
   lunch: ["boy", "widow"], moving: ["sitter", "widow"], school: ["aunt", "widow"],
   rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["sitter", "aunt", "widow"],
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
+  winks: ["widow", "boy", "sailor"], lullaby: ["sitter", "aunt", "keeper"], whisper: ["boy", "sitter", "widow"], hammock: ["boy", "aunt", "widow"], tired: ["keeper", "aunt", "widow"], visit: ["sitter", "widow", "keeper"], needs: ["boy", "sitter", "aunt"],
+  tiptoe: ["boy", "aunt", "sailor"], naptime: ["widow", "sitter", "keeper"],
+  washing: ["boy", "sitter", "widow"], deck: ["boy", "aunt", "sitter"], scales: ["boy", "keeper", "aunt"], hands: ["sitter", "aunt", "widow"], duet: ["boy", "keeper", "sitter"],
+  corner: ["sitter", "boy", "aunt"],
 };
 /**
  * From this floor on, counted from 0, on Regular as on Hard: all of them are behind the doors, the piano weighs 1 more at each end from the first turn on (at the lift too), and on a whole floor one of
@@ -75,6 +98,16 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
  */
 export const UPPER = 8;
 export const upper = (floor: number): boolean => floor >= UPPER;
+/** From this floor on, counted from 0, it is the second act; and there they want it so many times what they want on the last floors of the first, and with every floor so much more. */
+export const NOON = 13;
+export const AFTER = { from: 0.45, each: 0.02 } as const;
+/** How much more the piano weighs at each end from the first turn on: on the last floors of the morning 1, and in the afternoon 2, on Hard 3; 1 less at the corner, where the next flight carries some of it. */
+export const tiredOn = (floor: number, hard: boolean, corner: boolean): number => (floor >= NOON ? (hard ? 3 : 2) - (corner ? 1 : 0) : upper(floor) ? 1 : 0);
+/** And from this one on the stairs have been washed: everybody lets go one rung sooner. Before it some lie asleep on the lid as they come, by the group and by their places in it. */
+export const WET = 20;
+export const NAPS: Readonly<Record<string, readonly number[]>> = { winks: [0], lullaby: [0], whisper: [0], hammock: [0], tired: [0], visit: [0], needs: [0], tiptoe: [0, 2], naptime: [0, 2] };
+/** Whoever is woken wants it so much more, as a share of what he wanted at first. */
+export const CROSS = 0.25;
 /** How many of them there are on a floor: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
 export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : upper(floor) ? 3 : 2);
 /**
@@ -120,6 +153,11 @@ export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 18, then: ["aunt", "wi
 export const HEAVIER = { hard: 2, regular: 1 } as const;
 /** After so many turns each time one more gets out of the cage: on Hard, and on Regular. By the other way of the lift it is every turn. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
+/**
+ * The corner of floor 26: the stairs are too narrow to turn, and one end lies on the next flight, so many rungs higher than the other (`awry`). When both ends have been down at
+ * the rung `mark`, in one turn or in several, it comes round a bit, and from the turn's end on it is the other end that lies higher. After `takes` bits, on Hard and on Regular, it is round. They want it `want` times what they would elsewhere on that floor.
+ */
+export const CORNER = { awry: 2, mark: 3, takes: { hard: 5, regular: 4 }, want: 1.1 } as const;
 /** And that in words. */
 export const everySo = (turns: number): string => (turns === 1 ? "Every turn" : `Every ${turns} turns`);
 /** So many of them it lets out at most. */
