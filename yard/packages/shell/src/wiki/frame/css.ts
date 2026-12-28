@@ -311,7 +311,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
 .wk-gang em { position: absolute; left: 50%; top: calc(100% - 10px); transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-dark .wk-pic { filter: brightness(0) opacity(.75); }
-.wk-act .wk-open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; padding: 16px 28px; }
+.wk-act .wk-open { position: absolute; right: ${D.gut}px; top: 20px; font-size: 22px; padding: 10px 20px; }
 .wk-spoil { padding: 14% 0; text-align: center; }
 .wk-spoil p { margin: 14px 0 22px; font-size: 22px; }
 .wk-scene { position: relative; isolation: isolate; overflow: hidden; margin: -10px -${D.gut}px 0; }
@@ -407,6 +407,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-first .wk-gl { grid-row: span 2; align-self: start; color: var(--w-hot); }
 .wk-first b { font-size: 25px; line-height: 1; }
 .wk-first p { margin: 5px 0 0; font-size: 17px; line-height: 1.32; }
+/* The game's own pages at the end of how to play: a picture where a first word has its sign. */
+.wk-firsts.wk-owns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-owns .wk-first { grid-template-columns: auto 1fr; } .wk-owns .wk-pic { grid-row: span 2; }
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }
@@ -496,7 +498,7 @@ ${SMALL} .wk-prose > p, ${SMALL} .wk-told, ${SMALL} .wk-shown p, ${SMALL} .wk-sm
 ${SMALL} .wk-head { gap: 6px 14px; margin-bottom: 12px; } ${SMALL}.wk-root h1 { font-size: calc(38px * var(--w-k)); } ${SMALL} .wk-head p { font-size: 16px; } ${SMALL}.wk-root h2 { font-size: calc(27px * var(--w-k)); margin: 22px 0 10px; } ${SMALL}.wk-root h2 small { font-size: 16px; } ${SMALL} .wk-big { font-size: 19px; }
 ${SMALL} .wk-cg, ${SMALL} .wk-both .wk-cg { row-gap: 14px; } ${SMALL} .wk-sorter select { min-height: 40px; } ${SMALL} .wk-chip { font-size: 16px; min-height: 40px; } ${SMALL} .wk-more .wk-chip { min-height: 40px; } ${SMALL} .wk-filters { position: static; } ${SMALL} .wk-ways, ${SMALL} .wk-more { flex-wrap: nowrap; overflow-x: auto; touch-action: var(--pan-x, pan-x); margin-right: -${P.gut}px; scrollbar-width: none; } ${SMALL} .wk-more .wk-fg { flex-wrap: nowrap; } ${SMALL} .wk-more .wk-fg, ${SMALL} .wk-chip { flex: none; }
 ${SMALL} .wk-switch button { min-height: 40px; padding: 8px 12px; font-size: 16px; white-space: nowrap; }
-${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
+${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-act .wk-open { right: ${P.gut}px; top: 8px; font-size: 18px; padding: 8px 14px; } [data-form="tall"] .wk-act .wk-open { position: static; margin-top: 6px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
 ${SMALL} .wk-left { left: ${P.gut + 34}px; top: 12px; bottom: 8px; } ${SMALL}.wk-root .wk-left h1 { font-size: calc(36px * var(--w-k)); } ${SMALL} .wk-left p { font-size: 16px; margin: 6px 0; } ${SMALL} .wk-hp { font-size: calc(24px * var(--w-k)); } ${SMALL} .wk-left .wk-eyes p { font-size: 15px; margin-top: 4px; }
 ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big { font-size: 18px; } ${SMALL} .wk-rule .wk-door { font-size: 16px; }
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-any { gap: 2px 14px; } ${SMALL} .wk-tsum .wk-from { padding: 4px 2px; font-size: 17px; line-height: 1.4; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }

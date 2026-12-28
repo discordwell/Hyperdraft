@@ -4,7 +4,8 @@
 It reads the image call's arguments from the instruction, sleeps FAKE_CODEX_SLEEP seconds (0 by default), writes a
 1x1 PNG where the image tool saves one and a session rollout that records the call under CODEX_HOME, and exits. Each
 session writes its pid into FAKE_CODEX_PIDS (a folder) as it starts, so a test can see which are running. With
-FAKE_CODEX_FLAT (such as 1672x941) the picture is that large, in one flat colour that its prompt decides.
+FAKE_CODEX_FLAT (such as 1672x941) the picture is that large, in one flat colour that its prompt decides. With
+FAKE_CODEX_USED (such as 96:1798434925) the session says that so much of the plan's five hours is used, and when they start anew.
 """
 import base64
 import hashlib
@@ -54,5 +55,8 @@ records = [
                                             "savedPath": str(saved), "result": base64.b64encode(image).decode(), "generationId": sid}}},
     {"timestamp": now, "payload": {"type": "task_complete", "last_agent_message": "DONE"}},
 ]
+if os.environ.get("FAKE_CODEX_USED"):
+    used, anew = map(float, os.environ["FAKE_CODEX_USED"].split(":"))
+    records.insert(-1, {"timestamp": now, "payload": {"type": "token_count", "rate_limits": {"primary": {"used_percent": used, "resets_at": anew}}}})
 (day / f"rollout-{now[:19].replace(':', '-')}-{sid}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
 print("DONE")

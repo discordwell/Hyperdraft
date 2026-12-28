@@ -591,15 +591,14 @@ const signs: readonly SignEntry[] = [
   { sign: "justIn", name: "Just in", line: "Somebody who has only just come in does nothing yet.", to: "t:just-in" },
   { sign: "goesFirst", name: "Moves early", line: "He makes his move before your cards land.", to: "t:spend-limit" },
   { sign: "arrive", name: "Comes in", line: "Somebody else walks in.", to: "t:arrives" },
-  { sign: "rises", name: "Gets up", line: "He gets up from under his towel, and is the man whose face it shows.", to: "t:arrives" },
+  { sign: "rises", name: "Gets up", line: "Whoever lies there gets up. Below a foe you have to beat more than once it says how often, and with how much health.", to: "t:arrives" },
   { sign: "flee", name: "Leaves", line: "Somebody walks out. That counts as beaten.", to: "t:flee" },
   { sign: "heal", name: "Heal", line: "It gets back that much health, or gives it to another." },
   { sign: "advance", name: "Advance", line: "It fills more of the red track beside the case.", to: "t:rival" },
   { sign: "rewrite", name: "Rewrite", line: "It changes what a step asks for.", to: "t:rewrite" },
   { sign: "emptied", name: "Empties circles", line: "It empties that many circles you have filled on a step. The step still asks for as many.", to: "t:step" },
-  { sign: "gift", name: "A card", line: "It puts a card into your hand." },
+  { sign: "gift", name: "A card for your hand", line: "It puts a card into your hand." },
   { sign: "again", name: "They come back", line: "Each time you clear the room, they come in again.", to: "t:wave" },
-  { sign: "gets_up", name: "Gets up", line: "Beat him, and he gets up again. It says how often, and with how much health." },
   { sign: "water", name: "Cold water", line: "The room itself hits you for that much. Block stops it." },
   { sign: "earth", name: "Falling rock", line: "The room itself hits you for that much. Block stops it." },
   { sign: "tag", name: "A tag", line: "The bailiff's. A relic with a tag on it is off for this fight.", to: "t:relic" },
@@ -626,7 +625,7 @@ const signs: readonly SignEntry[] = [
     { sign: "owed", name: "Owes you one", line: "Somebody does you a favor in a fight, once, whenever you ask on your turn.", to: "t:favor" },
     { sign: "clue", name: "Clue", line: "What you find out stands in your casebook.", to: "t:flag" },
     { sign: "maxHp", name: "Max health", line: "You can have that much more health from now on.", to: "t:hp" },
-    { sign: "pickOne", name: "A card", line: "Pick a card for your deck.", to: "t:card-reward" },
+    { sign: "pickOne", name: "A card for your deck", line: "Pick a card for your deck.", to: "t:card-reward" },
     { sign: "pickTwo", name: "Two cards", line: "Pick 2 of the cards offered.", to: "t:card-reward" },
     { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
     { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
@@ -664,8 +663,8 @@ const IN_CASES: Readonly<Record<string, readonly string[]>> = Object.values(cont
 export const entries: OwnEntries = {
   signLooks: SIGN_LOOKS,
   looks: LOOKS,
-  // The corner's five and the one a foe's trait wears are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
-  drawn: ["glyph:gets_up", "glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-sound", "glyph:tab-settings"],
+  // The corner's five are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
+  drawn: ["glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-sound", "glyph:tab-settings"],
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),

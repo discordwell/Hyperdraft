@@ -210,6 +210,16 @@ describe("a control that refuses", () => {
     expect(said.size, [...said].join(" ")).toBeGreaterThan(3);
   });
 
+  // Regression (a player by hand, 2026-12-27): the wolf beside "Dig on" was a part of its button, and pressed to learn who he was he dug.
+  it("holds no figure with words of its own: whoever the digs feed stands beside their button, and says who he is", () => {
+    const fed = all.flatMap((d) => d.els.filter((e) => "data-waits-for" in e.attrs).map((e) => ({ d, e })));
+    expect(new Set(fed.map((x) => x.d.form)).size).toBe(2);
+    for (const { d, e } of fed) {
+      expect(around(e.parent).some((x) => x.tag === "button"), `${d.id}, ${d.form}: he stands in a button`).toBe(false);
+      expect([e.attrs["data-tip"] ?? "", e.attrs["aria-label"] ?? ""].every((x) => x !== ""), `${d.id}, ${d.form}: he says nothing`).toBe(true);
+    }
+  });
+
   // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why.
   it("has every card of the deck on the night's list, each that cannot be raised with why and no control", () => {
     const base = frame(FRAME.rest), [high, highest, junk] = Object.keys(base.inner.run.deck) as [string, string, string];

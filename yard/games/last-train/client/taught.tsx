@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
 /** `lever` is told no more: a device that has it fought before the lesson was there. `plays`: a fight has been fought here, and how a card is played and laid is known. */
@@ -82,23 +83,22 @@ export function useHurry(taught: ReturnType<typeof useTaught>, playing: boolean)
   return on;
 }
 
-/** Where a line's pointer stands on its ticket: the side it leaves by, and how far along it. */
-export type Points = { readonly side: "right" | "left" | "down"; readonly at: number };
+/** How wide the sight stands before the line, and the gap after it, over the words' size. */
+export const HINT_SIGN = 1.75;
 
 /**
- * The sight's line on a bone ticket, its corner pointing at the foe. It gives way while a foe's own tooltip is open: the two
- * stand in one place and say the same, and the tooltip is the one asked for.
+ * The sight's line, on a plate of the page's own with the sight before it. Regression (a reader new to the game, 2026-12-27): it
+ * stood on bone with a corner toward the foe, as what is said does, and was read as the dog's words. `bar`: it lies on the run bar
+ * (chart.tsx `BAR_LAYER`). It gives way while a foe's own tooltip is open: the two stand in one place and say the same, and the
+ * tooltip is the one asked for.
  */
-export function Ticket(props: { readonly line: string; readonly rect: Rect; readonly points: Points; readonly px: number }) {
+export function Hint(props: { readonly line: string; readonly rect: Rect; readonly px: number; readonly bar: boolean }) {
   const read = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
   if (read !== null && read.el.closest("[data-control=aim-sight]") !== null) return null;
-  const { side, at: along } = props.points;
-  const nib: CSSProperties =
-    side === "right" ? { right: -8, top: along, transform: "rotate(45deg)" } : side === "down" ? { bottom: -8, left: along, transform: "rotate(135deg)" } : { left: -8, top: along, transform: "rotate(-135deg)" };
   return (
-    <span data-taught="sight" data-words="line" style={{ ...at(props.rect, { height: undefined }), boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "2px solid var(--game-ink-plum)", background: "var(--paper)", color: "var(--on-paper)", fontSize: props.px, fontWeight: 600, lineHeight: 1.28, textWrap: "balance", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" } as CSSProperties}>
-      {props.line}
-      <i aria-hidden="true" style={{ position: "absolute", width: 12, height: 12, background: "inherit", border: "solid var(--game-ink-plum)", borderWidth: "2px 2px 0 0", ...nib }} />
+    <span data-taught="sight" data-words="line" style={{ ...at(props.rect, { height: undefined }), boxSizing: "border-box", display: "flex", alignItems: "center", gap: props.px * 0.45, padding: "7px 10px", borderRadius: 4, border: "2px solid var(--game-ring)", background: "var(--game-ink-plum)", color: "var(--game-ink-bone)", fontSize: props.px, fontWeight: 600, lineHeight: 1.28, textWrap: "balance", pointerEvents: "none", zIndex: props.bar ? "calc(var(--z-flight) + 2)" : "calc(var(--z-live) + 2)" } as CSSProperties}>
+      <Glyph name="aim" size={props.px * 1.3} style={{ flex: "none", color: "var(--game-ring)" }} />
+      <span>{props.line}</span>
     </span>
   );
 }

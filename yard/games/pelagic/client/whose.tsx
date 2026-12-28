@@ -16,7 +16,7 @@ import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { LOSS, PLATE } from "./board/skin-paint.ts";
 import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
-import { Said, saidRoom } from "./offered.tsx";
+import { Said, saidTall } from "./offered.tsx";
 import { givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
 import { ART, CONTROL } from "./shape.tsx";
@@ -41,7 +41,7 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   return (
     <>
       <Waiting n={n} rect={bed} />
-      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidRoom(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHOSE PLACE DOES THE GHOST TAKE?" : `WHOSE ${n} PLACES DO THE GHOSTS TAKE?`}</Said>}
+      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHOSE PLACE DOES THE GHOST TAKE?" : `WHOSE ${n} PLACES DO THE GHOSTS TAKE?`}</Said>}
       {board.fish.flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];

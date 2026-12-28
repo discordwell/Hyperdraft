@@ -13,8 +13,8 @@ import { foeMoves, moveDoes } from "../../../packages/wiki/src/said.ts";
 import { cardKey } from "../content/cards.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
-import type { Change, Omen, Plan } from "../content/road.ts";
-import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
+import type { Change, Choice, Omen, Plan } from "../content/road.ts";
+import { AMBUSH_FLAME, choices, earnedBy, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { answersAt, choiceHere } from "../mechanics/road.ts";
 import { flameOf } from "../mechanics/wick.ts";
@@ -69,16 +69,22 @@ export function says(change: Change): string {
       return "Go on to any stop of the next row";
     case "omen":
       return omenSays(change.omen);
+    case "later":
+      return change.says;
   }
 }
-const waits = (act: ActNo): Hidden => {
-  // The chart lays the act's choices in an order of its own, each as likely to come first.
-  const all = choices.filter((c) => c.act === act);
-  return {
-    title: `What waits there in Act ${act}, 1 in ${all.length} each`,
-    lines: [],
-    named: all.map((c) => ({ name: c.name, lines: c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`) })),
-  };
+/** What it takes for a choice to come, as a sentence; none where it comes by itself. */
+export const comesAfter = (c: Choice): string | null => {
+  const by = earnedBy(c).map(({ of, says }) => `“${says}” at ${of.name}`);
+  return by.length === 0 ? null : `Comes only after ${by.length === 1 ? by[0]! : `${by.slice(0, -1).join(", ")} or ${by.at(-1)!}`}.`;
+};
+const waits = (act: ActNo): readonly Hidden[] => {
+  const [back, all] = [true, false].map((is) => choices.filter((c) => c.act === act && (c.after !== undefined) === is)) as [Choice[], Choice[]];
+  const named = (of: readonly Choice[]) => of.map((c) => ({ name: c.name, lines: [...[comesAfter(c)].filter((x) => x !== null), ...c.answers.map((a) => `${a.says}: ${a.does.map(says).join(". ")}.`)] }));
+  return [
+    { title: `What waits there in Act ${act}, those you never met first`, lines: [], named: named(all) },
+    ...(back.length === 0 ? [] : [{ title: `Who finds you again in Act ${act}`, lines: [], named: named(back) }]),
+  ];
 };
 
 // ---- the keepers ---------------------------------------------------------------------------------------------------
@@ -127,7 +133,7 @@ export const own: OwnPlan = {
     hidden: {
       // His lead's words, 2026-12-22: until a run has met one, the page says "Dark water: something waits there".
       gives: ["Something waits there.", "A lit lantern shows what it is before you sail to it."],
-      hidden: acts.map(waits),
+      hidden: acts.flatMap(waits),
     },
     dark: { name: "A choice", instead: true, gives: ["Two or three answers, each saying what it gives and what it costs."] },
     ambush: { name: "An ambush", gives: [`Each foe starts with Flame, at least ${acts.map((act) => `${AMBUSH_FLAME[act]} in Act ${act}`).join(", ")}.`] },

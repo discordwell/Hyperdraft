@@ -3,7 +3,12 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/lesson.test.tsx --maxWorkers 2
 
-import { describe, expect, it } from "vitest";
+import { act as acting, createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -18,7 +23,7 @@ import { STEPS } from "../lesson.ts";
 import { isPhoneLayout } from "../phone/fight.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { encounterOf, endsOf, laysOf, layoutOfModel, playsOf } from "../table.tsx";
-import { redraw } from "./page-at.tsx";
+import { boxAt, redraw } from "./page-at.tsx";
 
 const DESK: Size = { w: 1728, h: 934 };
 const PHONE: Size = { w: 844, h: 390 };
@@ -156,4 +161,30 @@ describe("the tutorial's lesson", () => {
         expect([modelOf(store).lesson, store.turnBack()]).toEqual([undefined, false]);
       }
   });
+});
+
+// A player by finger, 27 December: the tip on aiming lay over two of three foes, and came again turn after turn.
+it("the tip on aiming goes with the turn it was read in, and on a phone lies over no foe", async () => {
+  for (const name of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(name, () => 0);
+  const s = aRun(page(), 1), box = boxAt(PHONE);
+  // Clinker's word stands on the bar through the first turn.
+  act(s, endsOf(modelOf(s).legal).endTurn);
+  /** A card that hits, coupled: from then on it matters where the train aims. */
+  const couples = async (): Promise<void> => {
+    const hits = encounterOf(modelOf(s).obs)!.hand.find((c) => /damage/.test(String(c.text)))!;
+    await acting(async () => act(s, laysOf(modelOf(s).legal, hits.uid as unknown as number).find((l) => l.over !== true)!.key));
+  };
+  const up = await mounted(createElement(StoreContext.Provider, { value: s as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+  const tip = () => up.of("span").find((x) => x["data-taught"] === "sight");
+  await couples();
+  expect(tip()).toBeDefined();
+  const at = up.styleOf("data-taught", "sight"), [x, y] = [Number.parseFloat(String(at["left"])), Number.parseFloat(String(at["top"]))];
+  const lies: Rect = { x, y, w: Number.parseFloat(String(at["width"])), h: 34 };
+  expect(layoutOfModel(modelOf(s), box, aspectOf)!.foes.filter((f) => meets(f.box, lies))).toEqual([]);
+  // The turn is ended, and plays out on the page.
+  s.setSettings({ speed: "normal" });
+  await acting(async () => void s.press(endsOf(modelOf(s).legal).endTurn!));
+  await acting(async () => s.settleNow());
+  await couples();
+  expect(tip()).toBeUndefined();
 });

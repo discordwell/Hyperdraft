@@ -83,6 +83,12 @@ export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly
 /** An empty block a laid card counts. */
 export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap activates once more for it.` });
 
+/**
+ * Regression (a player by hand, 2026-12-27): "+1" stood over each of four empty blocks and the card past them said ×4, not ×5:
+ * the fight was over at the fourth. The block whose activation never comes has the flag of all that comes after the end.
+ */
+export const lateGapWords = (name: string): TipWords => ({ title: "Too late", line: `${name} counts this empty block, but the fight is over before the activation it gives.` });
+
 /** An empty block whose card would go more often (2026-12-24, Counting Stones). */
 export const namedWords = (at: number, times: number, up: number, names: readonly string[]): TipWords => ({ title: `Block ${at + 1}`, line: `The card you lay here activates ${times === 2 ? "twice" : `${times} times`} this turn${up === 0 ? "" : `, ${levels(up)} higher`}, by your ${[...new Set(names)].join(" and ")}.` });
 
@@ -92,6 +98,6 @@ export function emptyChips(turn: CourseTurn | null, at: number, nameOf: (uid: nu
   const named = turn?.named[at];
   return [
     ...(named === undefined ? [] : [{ glyph: "twice" as const, mark: `×${named.times}${named.up === 0 ? "" : ` +${named.up}`}`, words: namedWords(at, named.times, named.up, named.by.map(nameOf)) }]),
-    ...(gap === undefined ? [] : [{ glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap)) }]),
+    ...(gap === undefined ? [] : [gap.late ? { glyph: "late" as const, mark: "", words: lateGapWords(nameOf(gap.by)) } : { glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap.by)) }]),
   ];
 }

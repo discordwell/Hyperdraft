@@ -215,7 +215,7 @@ export class Tips {
    */
   private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
   /** The press whose hold opened a control's words before its finger was heard to lift: the lift may still say that it was a tap (`touchUp`). */
-  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly untook: () => void } | null = null;
+  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly x: number; readonly y: number; readonly untook: () => void } | null = null;
   /** The finger's press under way, as the page's window heard it, and the innermost anchor it came down on, which the browser tells before the press itself. */
   private down: (TouchAt & { readonly target: EventTarget | null }) | null = null;
   private under: { readonly press: Press; readonly pointerId: number } | null = null;
@@ -593,13 +593,28 @@ export class Tips {
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, untook: p.untook };
+      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, x: e.clientX, y: e.clientY, untook: p.untook };
     });
     this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
+  /**
+   * The hold told already was none, by the press's own time: its words close. True where it was so.
+   *
+   * Regression (a new player on a phone, twice, 2026-12-27): on a page busy as the finger set off, a swipe over a list opened the words of the card it began on.
+   */
+  private untell(e: TouchAt): boolean {
+    const { told } = this;
+    if (told === null || told.pointerId !== e.pointerId || e.timeStamp === undefined || e.timeStamp - told.at >= TIP_PRESS_MS) return false;
+    this.told = null;
+    told.untook();
+    this.taken = this.heldPress = null;
+    this.hide(told.id);
+    return true;
+  }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
-    const p = this.pressing, m = this.mute;
+    const p = this.pressing, m = this.mute, told = this.told;
+    if (told !== null && Math.hypot(e.clientX - told.x, e.clientY - told.y) > TIP_SLOP) this.untell(e);
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
     if (m !== null && m.pointerId === e.pointerId && Math.hypot(e.clientX - m.x, e.clientY - m.y) > TIP_SLOP) this.mute = null;
   }
@@ -614,16 +629,8 @@ export class Tips {
    * words and began no run.
    */
   touchUp(e: TouchAt): void {
-    const told = this.told;
-    if (told !== null && told.pointerId === e.pointerId) {
-      this.told = null;
-      if (e.timeStamp !== undefined && e.timeStamp - told.at < TIP_PRESS_MS) {
-        told.untook();
-        this.taken = this.heldPress = null;
-        this.hide(told.id);
-        return;
-      }
-    }
+    if (this.untell(e)) return;
+    if (this.told?.pointerId === e.pointerId) this.told = null;
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
@@ -653,6 +660,7 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    this.untell(e);
     if (this.told?.pointerId === e.pointerId) this.told = null;
     this.untake(e.pointerId);
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = this.mute = null;
@@ -1622,7 +1630,8 @@ function PinMark() {
 export const EXPLAIN_WORDS = {
   wiki: "Wiki",
   noUpgrade: "No further upgrade.",
-  upgraded: "Upgraded",
+  once: "Once",
+  upgraded: "upgraded",
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
@@ -1758,13 +1767,14 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { ups, part } = props, px = useTextPx();
-  // Beside its words the card's own name, with its mark of an upgrade, says what it is.
-  const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
+  // Regression (newcomers to two games, by finger, 2026-12-27): beside the words of a card held on a phone stood a second one, better
+  // and with a + to its name, and no word over it: "which one do I get?"
+  const words = useContext(StoreContext)?.game.words;
   const upgrades = ups !== null && ups.length > 0 && (
-    <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
-        {said}
-      </div>}
+    <div data-upgrades="" style={{ marginTop: part === "faces" ? 4 : 6 }}>
+      <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, lineHeight: 1.2, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+        {ups.length === 1 ? `${EXPLAIN_WORDS.once} ${words?.upgraded ?? EXPLAIN_WORDS.upgraded}` : EXPLAIN_WORDS.upgrades}
+      </div>
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
     </div>
   );
