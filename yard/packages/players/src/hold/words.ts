@@ -16,6 +16,8 @@ const NUMBERED = new Set(["a", "f", "c", "k", "s", "p", "g", "h", "b"]);
 export function namesIn(h: Hold, f: Fight): Names {
   const known = h.book.door.known;
   return (id) => {
+    // Swarmers can be sent to her as well.
+    if (id === "her") return "you";
     const name = h.words.nameOf(known, f, id);
     if (id[0] === "x") { const [foe = "", nth = "0"] = id.slice(1).split("."); return `blow ${Number(nth) + 1} of ${h.words.nameOf(known, f, foe)} ${foe}`; }
     return NUMBERED.has(id[0]!) ? `${name} ${id}` : name;
@@ -25,7 +27,7 @@ export function namesIn(h: Hold, f: Fight): Names {
 export const nameAmong = (h: Hold, things: readonly Thing[], id: string): string => `${h.words.nameOf(h.book.door.known, { things } as Fight, id)} ${id}`;
 /** All that somebody may call it by: the whole name, the name alone, the id alone. */
 function calledIn(h: Hold, f: Fight, names: Names): (id: string) => readonly string[] {
-  return (id) => [names(id), ...(NUMBERED.has(id[0]!) ? [id, h.words.nameOf(h.book.door.known, f, id)] : id[0] === "r" ? [id, `bay ${Number(id[1]) + 1}`] : id[0] === "w" ? [id, `wound ${Number(id[1]) + 1}`, `wound at bay ${Number(id[1]) + 1}`] : [id])];
+  return (id) => [names(id), ...(NUMBERED.has(id[0]!) ? [id, h.words.nameOf(h.book.door.known, f, id)] : id[0] === "r" ? [id, `bay ${Number(id[1]) + 1}`] : id[0] === "w" ? [id, `wound ${Number(id[1]) + 1}`, `wound at bay ${Number(id[1]) + 1}`] : id === "her" ? ["yourself", "me"] : [id])];
 }
 
 /** The verbs of a fight: what the page says of each, and what is understood besides. `who` and `to` stand for the names. */
@@ -42,6 +44,7 @@ function saysOf(verb: string, to: string, from: string): readonly string[] {
     case "put": return ["WHO: in front of TO", "Put WHO in front of TO"];
     case "stow": return [`WHO: into cubicle ${to}`];
     case "sit": return [`WHO: to place ${Number(to) + 1}`];
+    case "swarm": return ["Swarmers: to WHO", "Send the Swarmers to WHO", "Swarmers to WHO"];
     default: return ["End the turn", "End turn"];
   }
 }
@@ -104,7 +107,8 @@ function runOffers(h: Hold, s: RunState, obs: Seen): Offer[] {
       case "none": return say(key, "None of them", "take none of them", "take nothing");
       case "over": return a === "container" ? say(key, "Cut a container loose", "cut loose a container", "a container") : deck(key, a);
       case "pick": case "home": return a === "" ? say(key, "Leave a part here") : deck(key, a);
-      case "way": return a === "own" ? say(key, "Your own way", "own way", "own") : say(key, "The metal's way", "metal's way", "metal way", "metal");
+      // Each way has a name of its own on its card.
+      case "way": { const { uid } = page as Extract<typeof page, { kind: "further" }>, one = obs.deck.find((c) => c.uid === uid)!, way = h.page.faceOf({ id: one.id, level: 1, way: a as "own" | "metal" }).way ?? a; return say(key, `Choose ${way}`, way, ...(a === "own" ? ["own", "own way", "one way"] : ["metal", "metal's way", "the other way"])); }
       case "back": return say(key, "Go back", "back");
       case "deal": {
         const { who, goods } = (page as Extract<typeof page, { kind: "port" }>).deals[i]!, seller = name(who);
@@ -119,7 +123,7 @@ function runOffers(h: Hold, s: RunState, obs: Seen): Offer[] {
         return verb === "lift" ? say(key, `Lift ${low(full)}`, `lift ${full}`, `take ${full}`) : say(key, `Put down ${low(full)}`, `put ${full} down`, `put down ${full}`);
       }
       case "done": { const { held } = page as Extract<typeof page, { kind: "graveyard" }>; return held > 0 ? say(key, "Take them", "take it", "go on", "done") : say(key, "Take nothing", "go on", "done"); }
-      case "choose": { const label = h.signals[(page as Extract<typeof page, { kind: "signal" }>).id]!.choices.find((c) => c.id === a)!.label; return say(key, label); }
+      case "choose": { const { id, about } = page as Extract<typeof page, { kind: "signal" }>; return say(key, h.page.signalWords(id, about).choice(a)); }
       case "leave": return page.kind === "port" ? say(key, "Undock", "leave", "go on") : page.kind === "signal" ? say(key, "None of these", "go on", "leave") : say(key, "Go on", "leave");
       default: return say(key, "Go on", "on");
     }

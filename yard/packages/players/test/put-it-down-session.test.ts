@@ -24,10 +24,10 @@ import { keepApart } from "./apart.ts";
 const GAME = new URL("../../../games/put-it-down/", import.meta.url);
 const root = testDir("yard-pid-");
 keepApart();
-/** The command with `args`: how it ended, and what it said. */
-function pid(command: string, run: string, ...args: string[]): { readonly ok: boolean; readonly said: string } {
+/** The command with `args`: how it ended, what it said, and what of that is its answer: Node may write a warning of its own beside it. */
+function pid(command: string, run: string, ...args: string[]): { readonly ok: boolean; readonly said: string; readonly out: string } {
   const r = spawnSync("node", [fileURLToPath(new URL("../bin/put-it-down-session.ts", import.meta.url)), command, "--dir", join(root, run), ...args], { encoding: "utf8" });
-  return { ok: r.status === 0, said: r.stdout + r.stderr };
+  return { ok: r.status === 0, said: r.stdout + r.stderr, out: r.stdout };
 }
 
 const screenOf = (p: Pid, way: Way, all: boolean): string => tell(pidPage(p, way, { all }));
@@ -164,7 +164,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
     }
     expect(wrong).toEqual([]);
     pid("new", "d", "--seed", "13", "--hard");
-    const { did, stopped, page } = JSON.parse(pid("act", "d", "--json", "go:9z; out:c1; pass:").said);
+    const { did, stopped, page } = JSON.parse(pid("act", "d", "--json", "go:9z; out:c1; pass:").out);
     expect({ did, stopped }).toEqual({ did: [], stopped: { command: "go:9z", refused: true, why: expect.any(String), notDone: ["out:c1", "pass:"] } });
     expect(page).toMatchObject({ line: 0, at: { place: "map" } });
   }, 120_000);
@@ -192,7 +192,7 @@ describe.skipIf(!existsSync(new URL("fight/door.ts", GAME)))("a model's run of P
   it("gives out the game's wiki by name, and says that Keep Playing holds and what it takes", async () => {
     for (const [run, knows] of [["asks", "all"], ["shut", "page"]] as const) pid("new", run, "--seed", "9", "--hard", "--knows", knows);
     expect(pid("wiki", "asks", "the boy").said).toMatch(/^The boy .*\n(.*\n)*.*on the first floor and \d+ on the eleventh/);
-    expect(JSON.parse(pid("wiki", "asks", "--json", "the boy").said)).toMatchObject({ pages: [{ kind: "foe", name: "The boy" }] });
+    expect(JSON.parse(pid("wiki", "asks", "--json", "the boy").out)).toMatchObject({ pages: [{ kind: "foe", name: "The boy" }] });
     expect(pid("wiki", "shut", "the boy")).toMatchObject({ ok: false, said: expect.stringContaining("only what its own pages have shown") });
     const p = await openPid(), start = structuredClone(stateOf(play(p, { difficulty: "hard", start: newRun(p, { seed: 9, difficulty: "hard" }), steps: [] }, ["1"], 1).way)), way: Way = { difficulty: "hard", start, steps: [] };
     expect(screenOf(p, way, false)).not.toContain("Keep Playing holds");
