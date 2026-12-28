@@ -477,7 +477,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "With Just a Rehearsal alone used up, Lost Episodes has nothing to bring back. With Last to Leave used up it is played.",
     plays: [
-      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Again", "just_a_rehearsal"), card("Lost", "bury_tape"), ...rest(6)]), script: [...plays("Hello1", "Hello2", "Again"), choose("Hello1"), now(pile("exhausted", "Again"), can("Lost", false))] },
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Again", "just_a_rehearsal"), card("Lost", "bury_tape"), ...rest(6)]), script: [...plays("Hello1", "Hello2", "Again"), now(pile("exhausted", "Again"), can("Lost", false))] },
       { setup: EYES([card("Dare", "last_to_leave"), card("Lost", "bury_tape"), ...rest(8)]), script: [now(can("Lost", false)), ...plays("Dare"), now(pile("exhausted", "Dare"), can("Lost", true))] },
     ],
   },

@@ -24,7 +24,7 @@ import { READS_USED } from "../mechanics/cage/box.ts";
 import { cageOps } from "../mechanics/cage/data.ts";
 import { ALONE, strikesAlone } from "../mechanics/cage/ops/dread.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
-import { backNow } from "../mechanics/cage/ops/picks.ts";
+import { leftToTake } from "../mechanics/cage/ops/picks.ts";
 import { fewerNext } from "../mechanics/cage/ops/turn.ts";
 import { endsSaid } from "../mechanics/cage/tells.ts";
 import type { MoveShown } from "../mechanics/cage/turn-end.ts";
@@ -375,9 +375,14 @@ const eachBack = (game: Game, was: GameState, opened: GameState): readonly { rea
   });
 /** The cards a rehearsal's page can give back, in the order he played them, and how many of them he may take. */
 function picksIn(game: Game, was: GameState, opened: GameState): Pick<PlayPreview, "comesBack" | "picks"> {
-  const s = cageStateOf(was), out = was.screen.screen === "encounter" ? (was.screen.enc.turnState.out ?? []).map(Number) : [];
+  const picks = toTake(game, opened), out = was.screen.screen === "encounter" ? (was.screen.enc.turnState.out ?? []).map(Number) : [];
   const back = eachBack(game, was, opened).map((x) => x.back).sort((a, b) => out.indexOf(a.uid) - out.indexOf(b.uid));
-  return s === null || back.length === 0 ? {} : { comesBack: back, picks: backNow(encSim({ game, state: was, log: createLog(false) }), s) };
+  return picks === null || back.length === 0 ? {} : { comesBack: back, picks };
+}
+/** How many cards he can still take off the page that is open (`BeastObs.toTake`). Null with none open, and where no count of them is kept. */
+export function toTake(game: Game, state: GameState): number | null {
+  const s = cageStateOf(state), ask = state.screen.screen === "encounter" ? listOpen(state.screen.enc) : null;
+  return s === null || ask === null ? null : leftToTake(encSim({ game, state, log: createLog(false) }), s, { ev: ask.by.ev, n: ask.n, taken: ask.taken, laid: ask.laid });
 }
 /** The cards on the page a rehearsal opened, each as it would be in his hand (`BeastObs.asTaken`). Null with no such page open. */
 export function asTaken(game: Game, state: GameState): NonNullable<BeastObs["asTaken"]> | null {

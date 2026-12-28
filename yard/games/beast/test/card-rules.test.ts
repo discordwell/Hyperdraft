@@ -167,19 +167,22 @@ describe("what a card gives", () => {
     expect(hand(playIn(g, 0, 1))).not.toContain("got_your_nose");
   });
 
-  // As asked, 2026-12-27.
-  it.each(TIERS)("Just a Rehearsal takes back a card of this turn for each thing in the cage, those he picks, louder, the better face each made better, and is used up (tier %i)", (tier) => {
-    const cards: readonly KindKey[] = ["surprise", "duck", "put_up_bars"];
-    const after = (...row: ThingPut[]): FoeFight => playIn(playIn(playIn(foeFight(["monitor", ...row], [["just_a_rehearsal", tier], ...cards]), 1, 0), 2), 3);
-    const f = after(caged("moth"), caged("moth")), g = then(then(playIn(f, 0), `chooseCard:${f.hand[3]}`), `chooseCard:${f.hand[1]}`);
+  // As asked, 2026-12-27 and 12-28: with the cage alone to count, it lay dark at a lone boss.
+  it.each(TIERS)("Just a Rehearsal takes back two cards of this turn and one more for each thing in the cage, those he picks, louder, the better face each made better, and is used up (tier %i)", (tier) => {
+    const cards: readonly KindKey[] = ["surprise", "duck", "put_up_bars", "duck", "put_up_bars"];
+    const after = (n: number, ...row: ThingPut[]): FoeFight => cards.slice(0, n).reduce((f, _, i) => playIn(f, i + 1, i === 0 ? 0 : null), foeFight(["monitor", ...row], [["just_a_rehearsal", tier], ...cards.slice(0, n)]));
+    const take = (f: FoeFight, ...at: number[]): FoeFight => at.reduce<FoeFight>((g, i) => then(g, `chooseCard:${f.hand[i]}`), playIn(f, 0));
+    const f = after(3), g = take(f, 3, 1);
     const held = piles(g).hand.map((h) => [kindOf(g, h.uid), g.s.run.deck[h.uid]!.tier, cageOps(faceNow(now(g), h.uid)!.effect).at(-1)!.n]);
     const more = held[0]![2] as number;
     expect(more).toBeGreaterThan(0);
     expect(held).toEqual([["put_up_bars", tier, more], ["surprise", tier, loud("surprise") + more]]);
     expect(piles(g).exhausted).toContain(f.hand[0]);
-    // With room for all of them nobody asks, and with nobody in there it is not played.
-    expect(hand(playIn(after(caged("moth"), caged("moth"), caged("moth")), 0))).toEqual(cards);
-    expect([ways(after()), why(after())]).toEqual([[], expect.stringContaining("cage")]);
+    expect(now(g).enc.pending).toBeNull();
+    const five = after(5, caged("moth"), caged("moth")), four = take(five, 5, 1, 4, 2);
+    expect([piles(four).hand.map((h) => h.uid), now(four).enc.pending]).toEqual([[5, 1, 4, 2].map((i) => five.hand[i]), null]);
+    // With room for all of them nobody asks.
+    expect(hand(playIn(after(3, caged("moth"), caged("moth")), 0))).toEqual(cards.slice(0, 3));
   });
 
   it.each(TIERS)("I'll Pay You to Get In has a thing walk in calm, for prize money by what it still needs (tier %i)", (tier) => {

@@ -3,8 +3,8 @@
 // at the shop: a card pressed stands large, and TAKE IT takes it.
 //
 // Exact words asked for, 2026-12-24: "Pick a card", TAKE IT with its price, GO BACK until a card was taken and DONE after,
-// in one place. The Hype beside the heading is what is left to spend. The cards stand by name: the page never says or shows
-// the order they lie in.
+// in one place. Beside the heading stands what is left: the Hype to spend, or how many more he may take (2026-12-28). The
+// cards stand by name: the page never says or shows the order they lie in.
 
 import type { CSSProperties } from "react";
 import type { ListView } from "../../../packages/core/src/index.ts";
@@ -53,7 +53,7 @@ export function PickPage(props: { readonly model: Model; readonly list: ListView
         <TakeOut
           cards={cards}
           words={{ ask: list.title, gone: list.cost === undefined ? "It goes to your hand." : `It costs ${list.n} Hype, and goes to your hand.`, take: "Take it" }}
-          signs={{ ask: <Heading title={list.title} hype={list.cost === undefined ? null : (cageOf(o)?.hype ?? 0)} />, gone: () => null }}
+          signs={{ ask: <Heading title={list.title} hype={list.cost === undefined ? null : (cageOf(o)?.hype ?? 0)} more={o.toTake ?? null} />, gone: () => null }}
           price={list.cost === undefined ? null : <InHype n={list.n} size={18} />}
           zone="choice"
           top={props.top}
@@ -77,15 +77,16 @@ const InHype = (props: { readonly n: number; readonly size: number }) => (
 );
 
 /**
- * What is asked, and beside it the Hype he has where the cards cost some. On a phone it stands beside the second key, and
+ * What is asked, and beside it the Hype he has where the cards cost some, or how many more he may take where his card says so. On a phone it stands beside the second key, and
  * takes no more of the page's height than that with a pale card's reason under it: the list lost a row as one was read.
  */
-function Heading(props: { readonly title: string; readonly hype: number | null }) {
+function Heading(props: { readonly title: string; readonly hype: number | null; readonly more: number | null }) {
   const phone = useForm() === "phone";
   return (
     <h2 className="display" style={{ margin: phone ? "-4px 0" : 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1, display: "inline-flex", alignItems: "center", gap: phone ? 12 : 18 }}>
       {props.title}
       {props.hype !== null && <HypeLeft n={props.hype} size={phone ? 20 : 28} />}
+      {props.more !== null && <span data-pick-left={props.more} style={{ opacity: 0.7, whiteSpace: "nowrap" }}>{`${props.more} left`}</span>}
     </h2>
   );
 }

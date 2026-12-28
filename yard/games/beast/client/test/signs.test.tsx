@@ -547,10 +547,11 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["monitor", { key: "rats", in: true }, { key: "eyes", in: true }], ["trick_or_treat"]);
     return [[f, 0, { "data-aim-at": f.things.map((uid) => thingFigure(uid)) }]];
   },
-  // As asked, 2026-12-27: how many he may pick, where he played more than come back.
+  // As asked, 2026-12-27: how many he may pick, where he played more than come back; and 2026-12-28, on the page too.
   "the cards Just a Rehearsal brings back, and of how many he picks": () => {
-    const after = (...played: number[]) => played.reduce((f, i) => playIn(f, i, i === 1 ? 0 : null), foeFight(["monitor", { key: "moth", in: true }], ["just_a_rehearsal", "surprise", "duck"]));
-    return [[after(1), 0, { "data-aim-at": ["played"], "data-picks": [] }], [after(1, 2), 0, { "data-aim-at": ["played"], "data-picks": [will(1)] }]];
+    const after = (...played: number[]) => played.reduce((f, i) => playIn(f, i, i === 1 ? 0 : null), foeFight(["monitor"], ["just_a_rehearsal", "surprise", "duck", "duck"]));
+    const f = after(1, 2, 3), page = { ...f, s: act(f.s, `play:${f.hand[0]}`, game).state }, one = { ...f, s: act(page.s, `chooseCard:${f.hand[1]}`, game).state };
+    return [[after(1, 2), 0, { "data-aim-at": ["played"], "data-picks": [] }], [f, 0, { "data-aim-at": ["played"], "data-picks": [will(2)] }], [page, null, { "data-pick-left": [2] }], [one, null, { "data-pick-left": [1] }]];
   },
   "the prize money Give It Away leaves him": () => {
     const f = foeFight(["monitor"], ["give_away", "duck"], { before: (es) => void (es.run.gold = 20) }), g = act(act(f.s, `play:${f.hand[0]}`, game).state, "doneChoosing", game).state;

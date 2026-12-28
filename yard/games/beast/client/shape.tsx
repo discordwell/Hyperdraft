@@ -306,6 +306,8 @@ export type BeastObs = Observation & {
   readonly byName?: Readonly<Record<number, ByName>>;
   /** Each card he can take back, as it would then be in his hand, while Just a Rehearsal waits for his pick (turn.tsx `asTaken`); absent elsewhere. */
   readonly asTaken?: Readonly<Record<number, { readonly card: CardView; readonly back: TakenBack }>>;
+  /** How many cards he can still take off the page that is open, where its card takes more than one and says how many (turn.tsx `toTake`); absent elsewhere. */
+  readonly toTake?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**

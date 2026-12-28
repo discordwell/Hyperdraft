@@ -432,8 +432,8 @@ const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `scareByBlow` (n times all the move it shows would hit him for; Boo!, 2026-12-24).
  * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
  *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
- *   `pickNewBetter` (the same, made better). 2026-12-27: `backByHeads` (one of the cards played this turn for each thing in the
- *   cage, each Loud n more this fight), `betterByHeads` (the same, each made better too).
+ *   `pickNewBetter` (the same, made better). 2026-12-27: `backByHeads` (two of the cards played this turn and one more for each
+ *   thing in the cage, each Loud n more this fight), `betterByHeads` (the same, each made better too).
  * - 2026-12-27, two prices: marks' `rile` (this fight, what is loose hits harder, as often as a thing that got out n times),
  *   giveaway's `giveMoney` (n prize money gone).
  */

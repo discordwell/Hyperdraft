@@ -57,6 +57,6 @@ export const PLAIN_KINDS = {
   quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext", 1), c("draw", 1)), upgraded: face(0, c("calm"), c("hushNext", 2), c("draw", 1)) },
   // Draft-1 109 (Counting Gloves, draft-1 443; Sixth Sense, draft-2 545): a card more every turn for the rest of the fight.
   night_shift: { name: "Night Shift", group: "plain", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("drawMore", 1)), upgraded: face(0, c("drawMore", 1), c("draw", 1)) },
-  // As asked, 2026-12-24. As asked, 2026-12-27: one card for each thing in the cage and no longer the whole turn, and there is one of it.
+  // As asked, 2026-12-24. As asked, 2026-12-27: a card for each thing in the cage and no longer the whole turn, and there is one of it. 2026-12-28: and two whatever is in there.
   just_a_rehearsal: { name: "Just a Rehearsal", group: "plain", aimed: false, usedUp: true, onlyOne: true, rarity: "rare", base: face(0, c("backByHeads", 2)), upgraded: face(0, c("betterByHeads", 2)) },
 } as const satisfies Record<string, Kind>;
