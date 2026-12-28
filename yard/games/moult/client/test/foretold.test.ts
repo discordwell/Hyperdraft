@@ -14,6 +14,7 @@ import type { ShellId } from "../../mechanics/shells.ts";
 import type { Tried } from "../engine.tsx";
 import { wouldWear } from "../stage/worth.ts";
 import { encounterOf, intentOf, landing, plateShown } from "../table.tsx";
+import * as lab from "../../test/helpers/fight.ts";
 import type { Open } from "./page.tsx";
 import { ROOMS, draw, encOf, fight, open, press } from "./page.tsx";
 
@@ -163,4 +164,20 @@ it("hits that miss leave the others as they were", () => {
   }
   expect(wrong).toEqual([]);
   expect(met).toBeGreaterThan(2);
+});
+
+// 28: over the Doorhead, let move twice, stood that it keeps the door, and it struck for 33 as well.
+it("over one that is let move twice stand both its moves, and they come to what End turn counts", () => {
+  const wrong: string[] = [];
+  for (const room of ROOMS) for (let s = lab.fight(room, "", { hp: 9000, shell: 0 }), turn = 1; turn <= 3 && lab.inFight(s); turn++, s = lab.end(lab.wears(s, 0))) {
+    const has = lab.holding(lab.wears(s, 0), "twomoves"), { enemies } = lab.page(has);
+    enemies.forEach(({ uid, enemy }, k) => {
+      const at = enemies.length === 1 ? undefined : `${k + 1}`;
+      if (!lab.able(has, at === undefined ? "twomoves" : `twomoves@${at}`)) return;
+      const enc = lab.page(lab.play(has, "twomoves", at)), chips = over(enc.enemies.find((e) => e.uid === uid)!, enc);
+      const sum = chips.filter((c) => c.glyph === "hit" || (c.glyph === "cutsOther" && beastsIn(enc)?.cuts?.on === "her")).reduce((n, c) => n + c.n! * c.times, 0), comes = enc.incoming.bySource.filter((x) => x.actor === uid).reduce((n, x) => n + x.total, 0);
+      if (enc.enemies.find((e) => e.uid === uid)?.traits?.some((t) => t.id === "then") === true && sum !== comes) wrong.push(`${room} ${turn} ${enemy}: ${sum}, and ${comes} comes`);
+    });
+  }
+  expect(wrong).toEqual([]);
 });
