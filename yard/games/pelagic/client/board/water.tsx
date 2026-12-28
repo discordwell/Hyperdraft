@@ -32,6 +32,7 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { foeLine, heroLine, withLine } from "../after.tsx";
 import { asInHand, printedFaceOf, wearsCard } from "../cards.tsx";
+import { pointing } from "../pointing.ts";
 import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, orderText } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
@@ -929,10 +930,7 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
       swallowReleaseClick();
       props.send({ kind: "act", key: act });
     },
-    onPointerEnter: (e) => e.pointerType === "mouse" && point(true),
-    onPointerLeave: (e) => e.pointerType === "mouse" && point(false),
-    onFocus: () => point(true),
-    onBlur: () => point(false),
+    ...pointing(point),
   });
   const card = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (

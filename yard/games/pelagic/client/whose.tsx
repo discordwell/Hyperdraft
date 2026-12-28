@@ -18,6 +18,7 @@ import { LOSS, PLATE } from "./board/skin-paint.ts";
 import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
 import { Said, saidTall } from "./offered.tsx";
 import { givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
+import { pointing } from "./pointing.ts";
 import type { InkCard } from "./shape.tsx";
 import { ART, CONTROL } from "./shape.tsx";
 import { MARK, doneRect } from "./ways.tsx";
@@ -49,9 +50,9 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
         const seat = seatOf(board, u, f.id);
         return (seat === null ? [r] : isOut(f) ? [r, seat] : [joined([r, seat])]).map((q, i) => {
           const lit = taken || over?.id === f.id && over.i === i;
-          const on = (is: boolean) => () => setOver(is ? { id: f.id, i } : null);
+          const look = (on: boolean): void => setOver((was) => (!on ? null : was?.id === f.id && was.i === i ? was : { id: f.id, i }));
           return (
-            <span key={`${f.id}:${i}`} onPointerEnter={on(true)} onPointerLeave={on(false)} onFocus={on(true)} onBlur={on(false)} style={{ position: "absolute", left: stage.x + q.x, top: stage.y + q.y, width: q.w, height: q.h, zIndex: 7 }}>
+            <span key={`${f.id}:${i}`} {...pointing(look, true)} style={{ position: "absolute", left: stage.x + q.x, top: stage.y + q.y, width: q.w, height: q.h, zIndex: 7 }}>
               <UiButton control={i === 0 ? CONTROL.whose(f.id) : `${CONTROL.whose(f.id)}:seat`} label={taken ? `${f.name} keeps its place.` : `The ghost takes the place of ${f.name}, who sinks.`} onClick={() => { setOver(null); props.onPick(givePlace(arms, f.id)); }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, minWidth: 0, minHeight: 0, background: "none", borderRadius: "46%", boxShadow: lit ? PLATE.landing.boxShadow : "none", border: lit ? `5px solid ${PLATE.marked}` : "none" }}>{null}</UiButton>
             </span>
           );
