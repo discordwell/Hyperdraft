@@ -48,6 +48,8 @@ export type FlatcarView = {
   readonly gives?: readonly ("heat" | "draw")[];
   /** For a dead card's that works (Dead Ringers): the kind of the card whose Couple side it does. */
   readonly does?: string;
+  /** A dead carriage that nothing has work: a Cinder's, or a card's that stands there dead (language.ts `stand`). */
+  readonly dead?: true;
   /** Alight: how many of your turns' ends it has left, this one's among them (1: it burns up as this turn ends). Null: not alight. */
   readonly alight: number | null;
   /** Whether that fire goes out then, and the carriage stays. */
@@ -128,9 +130,10 @@ const doesAgain = (plays: readonly ObservedCard[]): string => (plays.length === 
 /** What a chip says of why its carriage sits out. */
 const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next time only", drag: "Drag" };
 
-/** Whose words a card's carriage has where it stands, or would, and at which tier: its own, or for a Copycow those of the one it copies, which `whose` says before them. With no fight to read (`ctx` null), its own at the tier printed on it. */
+/** Whose words a card's carriage has where it stands, or would, and at which tier: its own, for a Copycow those of the one it copies, which `whose` says before them, and nobody's ("") for a dead one. With no fight to read (`ctx` null), its own at the tier printed on it. */
 function wordsAt(ctx: TrainCtx | null, uid: number, card: ObservedCard): { readonly key: string; readonly tier: number; readonly whose: string } {
   const works = ctx === null ? null : worksAs(ctx, uid);
+  if (ctx !== null && works === null && dataOfCard(ctx, uid) === null) return { key: "", tier: 0, whose: "" };
   if (ctx === null || works === null || works.of === uid) return { key: card.key, tier: works?.tier ?? card.tier, whose: "" };
   const from = coupledFlatcars(ctx).find((f) => ctx.s.cars[at(f)] === works.of);
   return { key: ctx.port.card(works.of).key, tier: works.tier, whose: `Does what carriage ${from} does${works.times === 1 ? "" : `, ${times(works.times)}`}: ` };
@@ -150,6 +153,7 @@ function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCa
  */
 function sitsOutNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCard, place: Place, sits: Sits, stops: Sits = sits): string {
   const { key, tier, whose } = wordsAt(ctx, uid, card);
+  if (key === "") return doesNow(game, ctx, uid, card, place);
   return `Sits out: ${SITS[sits]}.${stillWords(game, key, tier, place, stops, whose)}${aflame(place.alight, 0, place.goesOut)}`;
 }
 
@@ -185,10 +189,11 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
   const alightTimes = ctx === null ? 2 : holding(ctx, "alightTimes", 2);
   /** The cards whose Play lines a carriage does each turn, or none for one that does no card's. */
   const playsOf = (uid: number, f: number): NonNullable<FlatcarView["plays"]> | null => (coupledOn === null ? null : playsDone(coupledOn, uid, f)?.flatMap((l) => (cards[String(l.card)] === undefined ? [] : [{ uid: l.card, ...cards[String(l.card)]! }])) ?? null);
-  /** The kind of the card a dead one does the side of, coupled there or laid. */
-  const doesAs = (uid: number): { readonly does?: string } => {
-    const of = coupledOn === null || dataOfCard(coupledOn, uid) !== null ? undefined : worksAs(coupledOn, uid)?.of;
-    return of === undefined ? {} : { does: coupledOn!.port.card(of).key };
+  /** Of a dead one, coupled there or laid: the kind of the card it does the side of, or that nothing has it work. */
+  const doesAs = (uid: number): Pick<FlatcarView, "does" | "dead"> => {
+    if (coupledOn === null || dataOfCard(coupledOn, uid) !== null) return {};
+    const of = worksAs(coupledOn, uid)?.of;
+    return of === undefined ? { dead: true } : { does: coupledOn.port.card(of).key };
   };
   // What counts on a carriage where that is more than what is aboard it.
   const stands: Partial<ReturnType<typeof standsWith>> = ctx === null ? {} : standsWith(ctx);

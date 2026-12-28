@@ -404,7 +404,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   });
 }
 
-type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
+type Opening = { holds: number; lost: number; stand: { hp: number; of: number; readonly dead?: boolean } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -420,7 +420,7 @@ export function withRoad(inner: Mechanic): Mechanic {
       s.holds = Math.max(5, s.holds + total(s, "holds"));
       s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
       const up = total(s, "stands");
-      if (up > 0) s.stand = { hp: up, of: up };
+      if (up > 0) s.stand = { hp: up, of: up, dead: true };
       return s as unknown as Json;
     },
     run: {

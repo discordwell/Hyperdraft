@@ -525,6 +525,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* Regression (a newcomer on a phone, 2026-12-25): Rosa's name and what she says were cream on the white of her towel. */
 [data-form="phone"] .caller-room[data-there]::after { inset: 25% 0 0; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
+[data-form="phone"] .caller-room[data-sits="low"] img { object-position: 50% 100% !important; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 
 /* The shop and the days off as rooms (§5). */
