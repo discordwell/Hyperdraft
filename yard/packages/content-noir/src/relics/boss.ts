@@ -2,6 +2,9 @@
 // added), in the section's table order.
 // Gin Mill and Desk Sergeant's Ledger are part 1 section 6.3's samples; Gin
 // Mill's Drunk 5 is part 4's.
+// The five marked `found` want a deck built round them, so one of them may lie on the road before its boss (the owner,
+// 2026-12-27: "if you find a combo enabler early you can build your run around it"). The others make any deck stronger as
+// they come, for a price, and stay with a boss.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
@@ -9,7 +12,7 @@ import { allEnemies, apply, fill } from "../dsl.ts";
 
 export const bossRelics: readonly RelicDef[] = [
   {
-    id: relicId("gin_mill"), name: "Gin Mill", rarity: "boss",
+    id: relicId("gin_mill"), name: "Gin Mill", rarity: "boss", found: true,
     passives: {
       // 2026-12-04, drinking's third design: 5, read as turn 1 starts (40% miss, 20% dead symbols), then 4 and 3, so every
       // deck pays three turns and the drinker more; at 4 it cost a turn of 20/20 and one of 20/0.
@@ -27,7 +30,7 @@ export const bossRelics: readonly RelicDef[] = [
   },
   {
     // Its price is in the keeping: Junk stays too, and a hand stops at 10.
-    id: relicId("desk_drawer"), name: "Desk Drawer", rarity: "boss",
+    id: relicId("desk_drawer"), name: "Desk Drawer", rarity: "boss", found: true,
     passives: { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "all", to: "hand" }] },
   },
   {
@@ -50,7 +53,7 @@ export const bossRelics: readonly RelicDef[] = [
     },
   },
   {
-    id: relicId("lamp_pin"), name: "Lamp Pin", rarity: "boss", apart: "no Hunch",
+    id: relicId("lamp_pin"), name: "Lamp Pin", rarity: "boss", found: true, apart: "no Hunch",
     passives: { triggers: [], statics: [{ mod: "drawPerTurn", delta: 2 }, { mod: "spendLimitAlways", delta: -1 }, { mod: "hunchThreshold", n: 6 }] },
   },
   {
@@ -64,11 +67,11 @@ export const bossRelics: readonly RelicDef[] = [
   },
   // The doubled pool (2026-12-19).
   {
-    id: relicId("old_badge"), name: "Old Badge", rarity: "boss",
+    id: relicId("old_badge"), name: "Old Badge", rarity: "boss", found: true,
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "scryBonus", n: 2 }, { mod: "drawPerTurn", delta: -1 }] },
   },
   {
-    id: relicId("revolver"), name: "Revolver", rarity: "boss", apart: "no Hunch",
+    id: relicId("revolver"), name: "Revolver", rarity: "boss", found: true, apart: "no Hunch",
     passives: { triggers: [], statics: [{ mod: "symbolIsWild", symbol: "boot" }, { mod: "hunchThreshold", n: 6 }] },
   },
 ];

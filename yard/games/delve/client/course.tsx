@@ -31,6 +31,7 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
@@ -61,7 +62,7 @@ import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wa
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { LAMP_WORDS, NOBODY, ROOM_LIFTS, TAKEN_LIGHT, jarLights, spikeLine } from "../mechanics/course/cards-now.ts";
-import { burntBlocks, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { burntBlocks, listed, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
@@ -1060,18 +1061,23 @@ const heapNote = (s: NonNullable<CourseView["blocks"][number]["stands"]>): MarkN
   s.cairns === undefined ? null : { glyph: "cairn", n: s.cairns, title: `Counts as ${s.cairns} Cairns`, line: "Each card laid on it is gone for the fight and made it count as one more." };
 
 /** What the Work as laid and the foes' turn after it make of a card or thing, over its block: what a wall hits for, and whom a Swinging Gate sends to the end of the line (2026-12-24). */
-function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after" | "laidOn">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
+function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after" | "laidOn" | "carried" | "strewn" | "heals">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
   const row = o.row;
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
   for (const { at, uid } of places) {
     const hits = wallHit(o, uid), sent = [...new Set(turn.after.sent.filter((s) => s.by === uid).map((s) => s.foe))];
+    const on = turn.carried[uid] ?? [], heals = turn.heals[uid];
     const notes: MarkNote[] = [
       ...(hits === null ? [] : [{ glyph: "hit" as const, n: hits.n, title: "Hits this Work", line: hits.line }]),
+      // What a keepsake makes of it (28 December 2026), under that keepsake's name.
+      ...(on.length === 0 ? [] : [{ glyph: "hit" as const, lead: "→", n: on.reduce((n, d) => n + d.amount, 0), title: KEEPSAKE_POOL.longhandle.name, line: `What is left as a foe falls hits the next one: ${listed(on.map((d) => `${names.foe(d.foe)} for ${d.amount}`))}.` }]),
+      ...(heals === undefined ? [] : [{ glyph: "health" as const, lead: "+", n: heals, title: KEEPSAKE_POOL.supper.name, line: `It is still waiting when you win the fight, so it heals ${heals}.` }]),
       ...(sent.length === 0 ? [] : [{ glyph: "far" as const, lead: "→", title: "In the foes' turn", line: `${sent.map(names.foe).join(" and ")} ${sent.length === 1 ? "hits it and goes" : "hit it and go"} to the end of the line.` }]),
     ];
     if (notes.length > 0) out.set(at, notes);
   }
+  for (const { at, n } of turn.strewn) out.set(at, [...(out.get(at) ?? []), { glyph: "guard", n, title: KEEPSAKE_POOL.bale.name, line: `This block is empty, so it gives ${n} Guard as the Work passes it.` }]);
   for (const { at, stands } of course.blocks) {
     if (stands === null) continue;
     const on = turn.laidOn.find((l) => l.at === at), note = on === undefined ? heapNote(stands) : laidOnNote(on, stands, names.thing(on.uid));
@@ -1379,7 +1385,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // On a phone, the face a thing stands on: the seam's chip stands in the row of marks over its block, as a laid card's
   // face's does. Regression (delve-merge verify-r1, fell-face-wall at 750, 800 and 844): in a phone's block, a finger
   // wide, the wall's after chip wrapped under its health, and the seam's chip at the face's foot stood over its number.
-  const seamOver = isPhone(l) ? (course.blocks.find((b) => seamEnd(course) === b.at && (b.stands !== null || onBlock.has(b.at)) && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
+  // So it does over a bare one that gives Guard (Straw Bale, 28 December 2026), whose mark lay on it.
+  const strewn = new Set(fired === 0 ? shownTurn?.strewn.map((x) => x.at) : []);
+  const seamOver = isPhone(l) ? (course.blocks.find((b) => seamEnd(course) === b.at && (b.stands !== null || onBlock.has(b.at) || strewn.has(b.at)) && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
   // Where the ore is dug from any block (the Geode), what each card digs stands over that card on a phone, whose tile holds no words.
   const digsBy: ReadonlyMap<number, FaceDig> = new Map(isPhone(l) && fired === 0 && course.seam.all === true ? row.laid.flatMap((x) => { const d = digFires(o, x.uid); return d === null ? [] : [[x.at, d] as const]; }) : []);
   const floor = digFloor(o, course);

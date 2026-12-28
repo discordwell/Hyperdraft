@@ -2697,14 +2697,14 @@ export type GameClient<G extends GameShape> = {
   readonly lookback?: () => Worker;
   /**
    * The page of a run its player kept (kept/; docs/yard/shell/kept-runs.md). `map`: which way an act goes on its map there, on a
-   * desk, as on the game's own: up where this says nothing; a phone's goes across. `look`: what a state of the run shows, for a
+   * desk, as on the game's own: up where this says nothing; a phone's goes across, from the right for "back". `look`: what a state of the run shows, for a
    * game whose observation is its own; without it that page has its fights and no more, and a game on packages/core needs none.
    * `own`: a part of the game's script that writes the run down and draws the page itself, for a run that `RunLook` has no words
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
    * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
    */
-  readonly kept?: { readonly map?: "up" | "down"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
+  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

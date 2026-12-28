@@ -30,7 +30,7 @@ import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { struck } from "../ui/struck-out.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
-import { useThing, useTip } from "../ui/Tip.tsx";
+import { TAKES_CLICKS, useThing, useTip } from "../ui/Tip.tsx";
 import { Coming } from "./Layer.tsx";
 import { fileName, saveFile } from "./file.ts";
 import type { KeptRun } from "./shelf.ts";
@@ -183,7 +183,7 @@ function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; rea
 /** A map to look back at: no way goes on from it, so no stop of it is planned or walked past that was never reached. */
 function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly phone: boolean }) {
   const { stopGlyphs, kept } = useStore().game;
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : (kept?.map ?? "up")} />;
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={kept?.map === "back" ? "back" : phone ? "across" : (kept?.map ?? "up")} />;
 }
 
 const GAP = 14;
@@ -207,6 +207,8 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
     const el = list.current, last = props.ends && act === story.stops.at(-1)?.act;
     if (el === null) return;
     el.scrollTop = last ? el.scrollHeight : 0;
+    went.current = null;
+    reading();
     if (!last) return;
     const stays = new ResizeObserver(() => void (el.scrollTop = el.scrollHeight)), over = (): void => stays.disconnect();
     stays.observe(el);
@@ -215,21 +217,37 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
   }, [act]);
   const goTo = (e: MouseEvent): void => {
     const id = pressedStop(e, new Set(stops.flatMap((s) => (s.at === null ? [] : [s.at]))));
-    if (id !== null) list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    if (id === null) return;
+    list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    went.current = id;
+    read(id);
+  };
+  // The map marks the stop the list tells of: the one pressed while it stands there whole or at the top, else the one at the list's top.
+  // Regression (a player on a phone, 2026-12-28): the ring stood on the act's last stop, and the list told of the first.
+  const went = useRef<string | null>(null), [reads, read] = useState<string | null>(null);
+  const reading = (): void => {
+    const el = list.current;
+    if (el === null) return;
+    const { top, bottom } = el.getBoundingClientRect(), told = [...el.querySelectorAll<HTMLElement>("[data-kept-stop]")].map((s) => ({ id: s.dataset["keptStop"]!, r: s.getBoundingClientRect() })).filter((s) => s.id !== "");
+    const there = told.find((s) => s.id === went.current);
+    if (there !== undefined && there.r.top >= top - 4 && there.r.top < bottom - 40) return read(there.id);
+    went.current = null;
+    read((el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2 ? told.at(-1) : (told.filter((s) => s.r.top <= top + 40).at(-1) ?? told[0]))?.id ?? null);
   };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", gap: GAP }}>
       {map !== null && (
         <div className="col" style={{ flex: "none", width: w, gap: 6 }}>
           {tabs}
-          <div onClick={goTo}>
-            <Way map={map} w={w} h={room.h - under} phone={phone} />
+          {/* A finger's tap goes there too, and held it says what the stop is: a tap opened its words alone (a player on a phone, 2026-12-28). */}
+          <div onClick={goTo} {...{ [TAKES_CLICKS]: "" }}>
+            <Way map={reads === null ? map : { ...map, at: reads }} w={w} h={room.h - under} phone={phone} />
           </div>
         </div>
       )}
       <div className="col" style={{ flex: "1 1 0", minWidth: 0, minHeight: 0, gap: 0 }}>
         {map === null && tabs}
-        <div ref={list} data-region="kept-stops" tabIndex={0} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
+        <div ref={list} data-region="kept-stops" tabIndex={0} onScroll={reading} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
           {stops.map((s, i) => (
             <Stop key={i} first={i === 0} stop={s} story={story} map={map} phone={phone} />
           ))}

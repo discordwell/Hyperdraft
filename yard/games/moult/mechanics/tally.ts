@@ -21,6 +21,8 @@ export type Bout = {
   /** The health it cost her, and the hardest blow she struck in it. */
   readonly lost: number; readonly blow: number;
 };
+/** A foe as a fight left it: the move it showed, the Shell it had, and the signs of its rules. */
+export type As = { readonly move: string | null; readonly block: number; readonly signs: readonly { readonly id: string; readonly n?: number }[] };
 export type Tally = {
   readonly fights: number; readonly turns: number; readonly moults: number; readonly might: number; readonly blow: Blow;
   /** The cast that was hers as the last fight ended: one that stood, one that lay there, or none. */
@@ -33,6 +35,8 @@ export type Tally = {
   readonly stood?: readonly string[];
   /** And how many of its kind each of them had before it; a run that ended before 2026-12-27 does not say. */
   readonly kin?: readonly number[];
+  /** And as what each of them stood there, for the picture it has of that: an open door is no door (2026-12-28). A run that ended before does not say. */
+  readonly as?: readonly As[];
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: Had & { readonly stop: string | null };
 };
@@ -67,6 +71,7 @@ export function withTally(inner: Mechanic): Mechanic {
     const c = uid === null ? undefined : es.run.deck[uid as never];
     return c === undefined ? null : { id: c.card, tier: c.tier };
   };
+  const asIs = (es: EncSim, s: Json, e: EncounterState["enemies"][number]): As => ({ move: e.intent?.action ?? null, block: e.block, signs: (inner.foes?.traits?.(es, s, e.uid) ?? []).map(({ id, n }) => ({ id, ...(n === undefined ? {} : { n }) })) });
   const has = (es: EncSim): Had => ({ gold: es.run.gold, jars: favorsOf(es.run).length, hp: es.run.hp });
   return {
     ...inner,
@@ -149,7 +154,7 @@ export function withTally(inner: Mechanic): Mechanic {
             fights: was.fights + (es.enc.outcome === "victory" ? 1 : 0), turns: was.turns + es.enc.turn, moults: was.moults + moults,
             might: Math.max(was.might, now.might), blow: harder(was.blow, now.blow),
             cast: stand !== null ? "stands" : cast > 0 ? "lies" : null, had, bouts: [...(was.bouts ?? []), bout], ...(now.by === undefined ? {} : { by: now.by }),
-            ...(es.enc.outcome === "victory" ? {} : { stood: es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.enemy as string), kin: es.enc.enemies.filter((e) => e.hp > 0).map((e) => kinOf(es, e)) }),
+            ...(es.enc.outcome === "victory" ? {} : ((stood) => ({ stood: stood.map((e) => e.enemy as string), kin: stood.map((e) => kinOf(es, e)), as: stood.map((e) => asIs(es, s, e)) }))(es.enc.enemies.filter((e) => e.hp > 0))),
           } satisfies Tally,
         } as unknown as Json;
       },
