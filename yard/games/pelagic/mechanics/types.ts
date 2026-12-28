@@ -388,6 +388,8 @@ export type FallFoe = {
   readonly second?: { readonly health: number; readonly each: number };
   readonly own?: OwnRule;
   readonly turned?: { readonly turns: number; readonly frenzy: boolean; readonly grow: number };
+  /** Of a boss: the health its marks are written for. On Hard it has more, and turns of its own (foes.ts `HARDER`). */
+  readonly written?: number;
 };
 /**
  * A hunter's own rule: the one thing true in its hunt and in no other. `says` is the whole of it, in twelve words or

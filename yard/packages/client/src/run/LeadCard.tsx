@@ -497,7 +497,7 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
   return (
     <span className="lead-marks" data-region="lead-marks">
       {shown.map((f) => (
-        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "ink"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
       ))}
     </span>
   );

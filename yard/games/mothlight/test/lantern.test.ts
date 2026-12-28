@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, gameForRun, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { goOn } from "../client/saved.ts";
 import { game } from "../content/index.ts";
+import { LIGHT_TRIAL, wickOf } from "../mechanics/wick.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
 
 /** The Flame the next fight starts with: the lantern's. */
@@ -202,4 +203,27 @@ it("a Dark Lantern run is offered nothing that needs a light", () => {
   for (const name of ["Leave a Light On", "Blow Out the Lamp", "Lightkeeper"]) expect([offered(1, []).includes(name), offered(1, [], ["dark"]).includes(name)], name).toEqual([true, false]);
   const relics = relicPool(game, fight(FILL, { relics: ["dark"] }).run, ["common", "uncommon", "rare", "boss"]).map((r) => game.content.relics[r]!);
   expect(relics.filter((r) => /your lantern/.test(r.says ?? "")).map((r) => r.name)).toEqual([]);
+});
+
+// KEEP 81 (2026-12-28): on trial. Whoever has won five fights on exactly 1 energy has one great turn for them, and a dark road after it.
+it("the lights spent at a beacon give what the press says, each more than the one before, once, and leave the lantern dark", () => {
+  const trial = gameForRun(game, { tuning: LIGHT_TRIAL }), press = "mech:wick:spend";
+  const begun = (lit: number, room = "1_quay") => { const s = fight(["firefly", ...FILL, ...FILL, ...FILL, "beam"], { room, lit, foes: [1] }); return { ...s, run: { ...s.run, tuning: LIGHT_TRIAL } }; };
+  const can = (s: GameState): boolean => legalAction(trial, s, press) !== null;
+  const does = (s: GameState, key: string): GameState => { const r = step(trial, s, legalAction(trial, s, key)!.action); if (!r.ok) throw new Error(r.rejected.reason); return r.state; };
+  const at = (s: GameState) => { const { screen } = observe(trial, s); if (screen.view !== "encounter") throw new Error(screen.view); return { energy: screen.energy, hand: screen.hand.length, wick: wickOf(screen)! }; };
+  let last = 0, grew = 0;
+  for (const lit of [1, 2, 3, 4, 5, 6, 7]) {
+    const s = begun(lit), was = at(s), says = was.wick.spend!, after = does(s, press), is = at(after);
+    expect([is.energy - was.energy, is.hand - was.hand, is.wick.due]).toEqual([says.energy, says.cards - says.waits, says.waits]);
+    expect([says.lights, says.energy - last > grew, can(after)]).toEqual([lit, true, false]);
+    [last, grew] = [says.energy, says.energy - last];
+    // A card that has no room comes as one is played.
+    if (says.waits > 0) expect(at(does(after, "play:2"))).toMatchObject({ hand: is.hand, wick: { due: says.waits - 1 } });
+    for (const energy of [0, 1, 2]) {
+      const won = does(withEnergy(structuredClone(after), energy), "play:1:e1");
+      expect([flame(begin(won, "1_mast")), won.run.maxHp, won.run.hp]).toEqual([0, s.run.maxHp, s.run.hp]);
+    }
+  }
+  expect([can(begun(0)), can(begun(3, "1_shore")), legal(fight(FILL, { room: "1_quay", lit: 3 })).includes(press)]).toEqual([false, false, false]);
 });

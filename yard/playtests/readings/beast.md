@@ -1,4 +1,4 @@
-# Everybody Back In: first runs on Hard counted on 541821008c by 04:48 UTC on 28 December 2026 (live a76a8af091 plays the same, with its videos switched off), everything else on the builds named under How
+# Everybody Back In: first runs on Hard counted on 541821008c by 04:48 UTC on 28 December 2026 (live 84e87d31c8 plays the same, with its videos switched off), everything else on the builds named under How
 
 - **For a first run Hard is kinder than it should be.** Somebody who knows such games and has never seen this one won 9 of 40; 2 to 8 of 100 is the aim. On 26 December it was 5 of 40 from the same starts; 6 are won only now, 2 only then. Since then five trophies are new, nothing waits for a later act, the first storeroom draws from every common and uncommon trophy, and a boss who is frightened enough loses his next move.
 - **For a very strong player Hard is far too easy:** our strongest program won 12 of 20, and 11 of 20 on the build before. 20 to 30 of 100 is the aim. One that plays by habit won 4 of 40 on 25 December, where 10 to 20 of 100 is the aim.

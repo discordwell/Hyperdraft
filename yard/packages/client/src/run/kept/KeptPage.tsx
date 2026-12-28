@@ -12,7 +12,7 @@ import { DISTRICT_IDS, noir, noirCity, whereOf } from "@yard/content-noir";
 import { SURE_MS } from "../../../../shell/src/app/starts.ts";
 import { fileName, saveFile } from "../../../../shell/src/kept/file.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "../../../../shell/src/kept/story.ts";
-import { useTold } from "../../../../shell/src/kept/telling.ts";
+import { useFar, useTold } from "../../../../shell/src/kept/telling.ts";
 import { useStore } from "../../shared/app/context.tsx";
 import { endScale } from "../../shared/layout/end.ts";
 import { PHONE, useFrameNow } from "../../shared/layout/phone.ts";
@@ -61,7 +61,7 @@ export function KeptPage(props: { readonly runId: string }) {
 
 function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly phone: boolean }) {
   const store = useStore();
-  const told = useTold(store.keeps, run.runId, run.endedAt), story = told?.story ?? null;
+  const told = useTold(store.keeps, run.runId, run.endedAt), story = told?.story ?? null, far = useFar(run.runId);
   const acts = story === null ? [] : [...new Set(story.stops.map((s) => s.act))];
   const [picked, pick] = useState<number | null>(null);
   // A lost run lies open at the act it was lost in, any other where it began.
@@ -91,7 +91,7 @@ function Book({ run, runs, phone }: { readonly run: KeptRun; readonly runs: read
       <i className="kept-staples" style={{ backgroundImage: `url(${STAPLES})` }} />
       {story === null || act === null ? (
         <p className="kept-note serif" role="status" data-kept-note="">
-          {told === undefined ? KEPT.told.coming : note}
+          {told !== undefined ? note : far === null ? KEPT.told.coming : `${KEPT.told.coming}: ${far}%`}
         </p>
       ) : (
         <div className="kept-spread">

@@ -15,7 +15,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Sum } from "../mechanics/road.ts";
 import type { Said } from "../mechanics/tells.ts";
-import { costs, keeps, leaves } from "../mechanics/tells.ts";
+import { costs, dueSaid, keeps, leaves } from "../mechanics/tells.ts";
 import { art } from "./art.tsx";
 import type { MothObs } from "./engine.tsx";
 import { AIMED_LOOK } from "./phone/plays.tsx";
@@ -47,7 +47,8 @@ type Won = NonNullable<WickView["won"]>;
 export function onOneTip(wick: WickView | null, act: number): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, beacon = (wick?.beacon ?? 0) > 0, flame = wick?.spark ?? WICK_TUNING.spark;
   const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
-  const wins = won === null ? "" : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : wick?.one === true ? oneRule : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}`;
+  // Its lights spent at this beacon (on trial, spend.tsx), no win lights it.
+  const wins = won === null ? "" : (wick?.spent ?? 0) > 0 ? " Your lights are spent: your lantern is dark after this fight, however you win." : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : wick?.one === true ? oneRule : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}`;
   return { title: "Exactly 1 energy left", line: `End your turn with it: gain ${flame} Flame, and every hit does ${flame} more for the rest of the fight.${wins}` };
 }
 
@@ -74,7 +75,7 @@ type Line = { readonly on: "end" | "win"; readonly sums: readonly Sum[]; readonl
 function onOne(wick: WickView | null, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
-  if (wick === null || won === null) return [end];
+  if (wick === null || won === null || wick.spent > 0) return [end];
   const { beacon, wins } = wick, now = keeps(won), { gave, lit } = now ? won : (wins?.one ?? won);
   const win: Line = { on: "win", sums: [["win"], ...(beacon > 0 ? [["most", `+${gave}`] as const] : starts(flameOf(lit)))], now };
   return [end, win];
@@ -130,17 +131,17 @@ export function LostCard({ rect, over, small = false }: { readonly rect: { reado
 export const handFullAt = ({ figures: [pip, foe], stage }: { readonly figures: readonly { readonly plate: { readonly x: number; readonly w: number } }[]; readonly stage: { readonly w: number } }): number => (pip!.plate.x + pip!.plate.w + (foe?.plate.x ?? stage.w / 2)) / 2;
 
 /** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). It starts up at each card there was no room for (`crowded`, of the step shown). */
-export function HandFull({ hand, crowded, x, y, pace, small = false }: { readonly hand: number; readonly crowded: number; readonly x: number; readonly y: number; readonly pace: number; readonly small?: boolean }) {
+export function HandFull({ hand, due, crowded, x, y, pace, small = false }: { readonly hand: number; /** Cards of a spent light that come as it has room. */ readonly due: number; readonly crowded: number; readonly x: number; readonly y: number; readonly pace: number; readonly small?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (crowded > 0 && pace > 0) ref.current?.animate?.([{ scale: 1, boxShadow: "0 0 0 0 var(--focus)" }, { scale: 1.7, boxShadow: "0 0 0 3px var(--focus)", offset: 0.25, easing: "ease-out" }, { scale: 1.6, boxShadow: "0 0 0 3px var(--focus)", offset: 0.6 }, { scale: 1, boxShadow: "0 0 0 0 var(--focus)" }], { duration: 900 * pace, easing: "ease-out" });
   }, [crowded]);
   const cap = game.content.economy.handCap;
-  const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. No more are drawn or made.` });
+  const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. ${due > 0 ? dueSaid(due) : "No more are drawn or made."}` });
   if (hand < cap) return null;
   return (
     <div {...tip} ref={ref} data-table="" data-region="hand-full" data-crowded={crowded > 0 ? crowded : undefined} className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
-      <Glyph name="deck" size={small ? 14 : 20} /> {cap}/{cap}
+      <Glyph name="deck" size={small ? 14 : 20} /> {cap}/{cap}{due > 0 && ` +${due}`}
     </div>
   );
 }
