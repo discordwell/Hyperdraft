@@ -111,4 +111,5 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
 }
 
 /** A card that is in the first hand of a match, beside the seven. */
-export const InHand = ({ card }: { card: string }) => <Sign sign={<HandSign />} name="One more in hand" says={`${card} is in your first hand from the next match on, as an eighth card, until you win another. At the end of your turn you still discard down to seven.`}>+1</Sign>;
+export const inHand = (card: string) => `${card} is in your first hand from the next match on, as an eighth card, until you win another. At the end of your turn you still discard down to seven.`;
+export const InHand = ({ card }: { card: string }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card)}>+1</Sign>;
