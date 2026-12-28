@@ -95,14 +95,20 @@ export function step(before, key) {
       if (s.left[i] <= 0) breaks(s, ev, q, i);
     }
     settle(s, ev, q);
-    if (s.rock[i] === R.OPEN) s.at = i;
+    if (s.rock[i] === R.OPEN) s.at = i; else stepsBack(s, mine);
     noise(s, ev, q, i, n, quiet);
   }
   settle(s, ev, q);
-  if (s.rock[i] === R.OPEN && !(about(s) && s.bear.at === i)) s.at = i;
+  if (s.rock[i] === R.OPEN && !(about(s) && s.bear.at === i)) s.at = i; else stepsBack(s, mine);
   if (beside(s)) meets(s, ev);
   for (const r of s.rooms) if (r.open && !r.done && !s.end) plays(s, ev, r);
   return { state: s, events: ev };
+}
+
+/** Where a stone has come down on the place she swung from, she stands in the nearest open ground that was hers. */
+function stepsBack(s, mine) {
+  const seen = new Set([s.at]);
+  for (const i of seen) { if (s.rock[i] === R.OPEN) { s.at = i; return; } for (const j of sides(i)) if (mine[j]) seen.add(j); }
 }
 
 export const over = (s) => s.end;
@@ -129,25 +135,25 @@ export function forecast(s) {
 const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(great_(s) / 2 ** hits); };
 const denOf = (s) => s.rooms.find((r) => r.kind === "den");
 /**
- * What the page says of the bear: what it takes from her now, in how many noises it is with her if she stays where she is
- * (`null` asleep or hers, `Infinity` if it has lost her), the cells it will go through to her, and where it `stands` after each
- * of those noises, the ones it only sits through left out.
+ * What the page says of the bear if she stays where she is: what it takes from her now, in how many noises it is with her (`null`
+ * asleep or hers, `Infinity` if it has lost her or will on its way), the cells it goes through, where it `stands` after each of
+ * those noises, the ones it only sits through left out, and the cells of its way where a loose stone or a keg `hits` it.
  */
 export function bearSign(s) {
-  const b = s.bear, cost = bearCost(s);
-  if (!about(s)) return { cost, comes: null, path: [], stands: [] };
-  const to = trail(s), path = [], stands = [];
-  if (byWater(s, b.at) || to[b.at] === Infinity) return { cost, comes: Infinity, path, stands };
-  for (let i = b.at, stride = b.stride; ; ) {
-    const j = onward(s, to, i);
-    if (j === -1) break;
-    for (; stride < strides(s, j); stride += 2) if (path.length > 0 && stands.at(-1) !== i) stands.push(i);
+  const b = s.bear, cost = bearCost(s), path = [], stands = [], hits = [];
+  if (!about(s)) return { cost, comes: null, path, stands, hits };
+  const to = trail(s);
+  if (byWater(s, b.at) || to[b.at] === Infinity) return { cost, comes: Infinity, path, stands, hits };
+  let comes = b.daze, i = b.at, stride = b.stride;
+  for (let j = onward(s, to, i); j !== -1; j = onward(s, to, i)) {
+    for (; stride < strides(s, j); stride += 2) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
     stride -= strides(s, j);
-    path.push(j);
-    i = j;
+    path.push((i = j));
+    if (byWater(s, i)) { stands.push(i); return { cost, comes: Infinity, path, stands, hits }; }
+    if (s.rock[i] === R.KEG || (s.rock[i - W] === R.LOOSE && s.rock[i] !== R.OPEN && s.rock[i] !== R.HOLLOW)) { hits.push(i); comes += NUM.daze; stride = 0; }
   }
-  if (path.length > 0) stands.push(path.at(-1));
-  return { cost, comes: b.daze + Math.max(0, Math.ceil((to[b.at] - b.stride) / 2)), path, stands };
+  if (path.length > 0) stands.push(i);
+  return { cost, comes, path, stands, hits };
 }
 /** A loose stone lies on this room: it falls in as soon as somebody opens it, and the fight is over before she comes. */
 const under = (s, r) => !r.open && r.cells.some((i) => s.rock[i - W] === R.LOOSE);
