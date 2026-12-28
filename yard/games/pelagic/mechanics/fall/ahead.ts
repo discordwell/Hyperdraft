@@ -64,10 +64,11 @@ function run(es: EncSim, a: Action, huntsTurn: () => void): void {
 }
 
 /** A log that hears the fall's own events. */
-const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog => ({
+const hearing = (on: (t: Told) => void, unseen: () => void = () => {}, drawn: () => void = () => {}): EventLog => ({
   enabled: true,
   emit(e) {
     if (e.e === "cardMoved" && e.from === "unseen") unseen();
+    if (e.e === "cardMoved" && e.to === "hand" && (e.from === "unseen" || e.from === "window")) drawn();
     if (e.e !== "mech" || e.by !== FALL) return;
     const own = e.about?.own as unknown as ToldOf | undefined;
     on({ ...(own ?? { cause: { by: "rule", key: e.ev } }), ev: e.ev as FallEv, n: e.n });
@@ -194,11 +195,12 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
     const copy = cloneState(state);
     deal(copy);
     const told: Told[] = [];
+    const drawn: number[] = [];
     const log = hearing((x) => told.push(x), () => {
       if (way !== null) return;
       draws += 1;
       from ??= told.length;
-    });
+    }, () => drawn.push(told.length));
     const es = encSim({ game, state: copy, log });
     if (ends) for (const e of es.enc.enemies) if (blind.includes(e.uid as EnemyUid)) e.intent = null;
     let hunt: number | null = null;
@@ -206,7 +208,7 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
       hunt = told.length;
     });
     for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
-    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen, blind) : NOTHING_STARTS) };
+    return { told, drawn, after: copy, hunt, ...(ends ? startsAfter(game, copy, now.enc.piles.unseen, blind) : NOTHING_STARTS) };
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);

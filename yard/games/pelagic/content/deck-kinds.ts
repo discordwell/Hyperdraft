@@ -1,4 +1,4 @@
-// The kinds of deck Pelagic means to be won with: its seven builds, each from the day the last of its commons and
+// The kinds of deck Pelagic means to be won with: its eight builds, each from the day the last of its commons and
 // uncommons is in the offers (content/pool.ts). Until then a deck of it cannot be drafted on purpose.
 
 import type { DeckKind } from "../../../packages/core/src/index.ts";
@@ -16,6 +16,8 @@ const KINDS: Readonly<Record<Build, { readonly name: string; readonly whole: Ste
   vent: { name: "the Vent", whole: 3 },
   ink: { name: "Ink", whole: 3 },
   sting: { name: "Sting", whole: 4 },
+  // A strike let through pays: health for what each of them gives (the owner's page of 2026-12-28).
+  wounds: { name: "Wounds", whole: 6 },
 };
 
 /** The kinds whose cards are in, each with the cards of the deck that belong to it. */

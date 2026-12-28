@@ -187,6 +187,19 @@ describe("a control that refuses", () => {
   });
 
   // A player, 2026-12-22: with only Rubble in the hand all was grey at the stall, and it went back without a word.
+  // Regression (a player on a phone, 2026-12-28): of the blue corner with a diamond on a card offered no word stood anywhere.
+  it("says of a card offered with the corner of a rare one how rare it is", () => {
+    const base = frame("reward"), seen = { reward: 0, stall: 0 }, marks: readonly string[] = ["uncommon", "rare"], rares = Object.values(game.content.cards).filter((c) => marks.includes(c.rarity));
+    const offers = [0, 40].map((k) => ({ ...base, inner: { ...base.inner, screen: { screen: "reward", queue: [{ choice: "card", options: rares.slice(k, k + 3).map((c) => ({ card: c.id, upgraded: false, tier: 0 })) }], later: [], followUps: [], bossClosed: false } } }) as unknown as DelveState);
+    for (const form of FORMS) for (const [at, s] of [["stall", frame(FRAME.trader)], ...offers.map((o) => ["reward", o])] as ["stall" | "reward", DelveState][]) for (const e of readOf(draw(s, form)).els) {
+      const mark = e.attrs["data-rarity-mark"], button = around(e).find((x) => x.tag === "button" && "data-tip-line" in x.attrs);
+      if (mark === undefined || !marks.includes(mark) || button === undefined) continue;
+      seen[at]++;
+      expect(button.attrs["data-tip-line"]!.toLowerCase(), `${at}, ${form}`).toMatch(new RegExp(`\\b${mark}\\b`));
+    }
+    expect([seen.reward > 3, seen.stall > 1]).toEqual([true, true]);
+  });
+
   it("says at the stall why a card trades for none of hers, and why none of the pack's pays for one of hers", () => {
     const base = frame(FRAME.trader), rubble = Object.values(game.content.cards).find((c) => c.type === "junk")!.id, said = new Set<string>();
     for (const [gold, deck] of [[0, Object.values(base.inner.run.deck)], [500, Object.values(base.inner.run.deck).slice(0, 2)]] as const) {
@@ -427,13 +440,17 @@ describe("the way on", () => {
   it("a raise made on the map ends on the map, its one way on waiting for the press", () => {
     const from = frame(FRAME.runElite), { run } = from.inner, map = run.map!;
     const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
-    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } };
+    const on = (m: object, day: number): DelveState => ({ ...from, inner: { ...from.inner, run: { ...run, map: { ...map, ...m }, day, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } });
     const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
-    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
-    const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
-    if (!r.ok) throw new Error(r.reason);
-    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
-    expect(draw(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    // And before the act's first stop, which opens by itself only where there is nothing to do first (a player by hand, 2026-12-28).
+    const first = map.stops.find((x) => x.row === 0 && game.content.map!.kinds[x.kind]?.does.does === "fight")!;
+    for (const [where, s] of [["between two stops", on({ at: at.id }, at.row + 2)], ["as the act opens", on({ at: null, stops: map.stops.filter((x) => x.row > 0 || x === first) }, 1)]] as const) {
+      expect(acts(s).filter((l) => l.t === "travel"), where).toHaveLength(1);
+      const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
+      if (!r.ok) throw new Error(r.reason);
+      expect(acts(r.state).map((l) => l.t), where).toEqual(["travel"]);
+      expect(draw(r.state), where).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    }
   });
 });
 
@@ -448,6 +465,8 @@ describe("on every fight's page", () => {
       expect(/data-status-of="hero" data-status="lamp"[\s\S]{0,600}?aria-label="Lights lit (\d+)\./.exec(page)?.[1] ?? /aria-label="Lights lit (\d+)\.[^>]*data-status-of="hero" data-status="lamp"/.exec(page)?.[1], `${id}, ${form}`).toBe(`${lights}`);
       expect(names, id).toEqual([...names].sort((a, b) => a.localeCompare(b)));
       expect(names, id).toHaveLength(enc.unseenCount);
+      // Regression (a player on a phone, 2026-12-28): "Lights lit 0 0 lights are lit".
+      expect(/aria-label="[^".]* (\d+)\. \1 [^"]*/.exec(page)?.[0], `${id}, ${form}: a number said twice on end`).toBeUndefined();
       counts.add(lights);
     }
     expect([...counts].sort()).toEqual(expect.arrayContaining([0, 1]));

@@ -55,7 +55,7 @@ export type Costs = {
 };
 
 /** The order parts are read in: as they come. */
-const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "strikes", "enters", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "mends", "wants", "energy"];
+const ORDER: readonly PartWhy[] = ["blow", "hits", "bares", "block", "place", "strikes", "enters", "asks", "closes", "falls", "learns", "grip", "hangs", "line", "tows", "mends", "wants", "energy"];
 const inOrder = (a: SeenPart, b: SeenPart): number => ORDER.indexOf(a.part.why) - ORDER.indexOf(b.part.why);
 
 const NO_BILL: Bill = { blows: [], parts: [] };
@@ -204,7 +204,7 @@ export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
 };
 
 /** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. Beside another part, of the `row` it lies in, it has its number: a sign without one among them took nothing, to who read it on a phone (2026-12-24). */
-export const isAll = (p: SeenPart, comes: Comes | null, row: readonly SeenPart[]): boolean => row.length === 1 && !p.pale && !["bares", "block", "grip", "mends", "line", "learns", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
+export const isAll = (p: SeenPart, comes: Comes | null, row: readonly SeenPart[]): boolean => row.length === 1 && !p.pale && !["bares", "block", "grip", "mends", "line", "tows", "learns", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
 
 /** What an end comes to, as its price is written: so much, nothing, health gained, all she has (`fatal`), Bail Money's, or what nobody can know. */
 export type Comes = { readonly n: N; readonly fatal: boolean } | { readonly gains: number } | { readonly stands: number } | "hidden";

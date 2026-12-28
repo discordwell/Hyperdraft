@@ -36,6 +36,7 @@ import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
 import { asked, leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
+import { called, strangerNames, strangersTo } from "./run/met.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
@@ -1031,6 +1032,8 @@ export type RunView = {
   readonly onward?: CaseId;
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
+  /** What each person this run has not stood before is called, by id (content `PersonDef.unmet`); absent when there is none. */
+  readonly strangers?: Readonly<Record<PersonId, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
   readonly flagNames?: Readonly<Record<string, string>>;
   /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
@@ -1323,9 +1326,9 @@ function stageView(es: EncSim): StageView {
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
-    people: peopleIn(kase, open, (s) => filled.has(s)).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
+    people: peopleIn(kase, open, (s) => filled.has(s)).map((p) => ({ who: p.who, name: personName(es, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
     waiting,
-    line: lineView(game, stageLine(kase, enc.stage.line)),
+    line: lineView(es, stageLine(kase, enc.stage.line)),
   };
 }
 
@@ -1336,18 +1339,19 @@ function stageLine(kase: CaseDef, line: EncounterState["stage"]["line"]): Line |
   return typeof line === "number" ? beatLine(kase, line) : stepLine(kase, line.step);
 }
 
-function lineView(game: Game, line: Line | null): StageView["line"] {
+function lineView(es: EncSim, line: Line | null): StageView["line"] {
+  const { game } = es;
   if (line === null) return null;
   const who = line.who;
   // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
-  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
+  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(es, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says, ...(line.narrated === true ? { narrated: true as const } : {}) };
 }
 
-function personName(game: Game, who: PersonId): string {
-  const def = game.content.people[who];
+function personName(es: EncSim, who: PersonId): string {
+  const { content } = es.game, def = content.people[who];
   if (def === undefined) throw new Error(`unknown person ${who}`);
-  return def.name;
+  return strangerNames(strangersTo(content, es.run, es.enc.caseId))[who] ?? def.name;
 }
 
 
@@ -1806,7 +1810,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         size: stepSize(s.def),
         filled: s.filled,
         ...(s.over === true ? { over: true as const } : {}),
-        ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
+        ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: called(strangersTo(game.content, es.run, enc.caseId), enemyDef(game.content, s.def.life.rises).name), left: lifeLeft(es, s), lost: s.lost === true } }),
         onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(game, es.run, piece) }),
@@ -2210,6 +2214,7 @@ export function observe(game: Game, state: GameState): Observation {
   const played = playNames(game, state, legal);
   const wilds = relicWilds(game, run);
   const under = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : null;
+  const strangers = strangersTo(game.content, run, state.screen.screen === "encounter" ? state.screen.enc.caseId : undefined);
   return {
     run: {
       act: run.act,
@@ -2228,7 +2233,8 @@ export function observe(game: Game, state: GameState): Observation {
         return promises.length === 0 ? {} : { promises };
       })(),
       ...(run.onward === undefined ? {} : { onward: run.onward }),
-      flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
+      flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, called(strangers, f.meaning)])),
+      ...(strangers.length === 0 ? {} : { strangers: strangerNames(strangers) }),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
         return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };

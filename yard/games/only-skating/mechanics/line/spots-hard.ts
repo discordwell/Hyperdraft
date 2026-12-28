@@ -73,7 +73,7 @@ function clearingCosts(at: SpotAt): string {
   return short === 0 ? forEach(`${each.coin} coin`) : `The landing that clears this room costs you ${coin} coin and ${health} health.`;
 }
 /** And under it what the three prices beside the cloth go by. */
-const BY_KIND = "It goes by the kind your bar has most of. Coin you can't pay costs health instead, and the landing that wins is free.";
+const BY_KIND = "It goes by the kind your bar has most of, and two level cost health. Coin you can't pay costs health instead, and the landing that wins is free.";
 /**
  * The three prices of the Private View as they hang beside the cloth, each for one she fells: the health for two kinds level
  * too. Regression (2026-12-24, somebody new): the sign had only what her line would pay with, so the other two were found out by paying.
@@ -83,7 +83,7 @@ function priceTags(hard: boolean, at: SpotAt | null): readonly SpotTag[] {
   const lit = (on: boolean): Pick<SpotTag, "lit"> => (lies && on ? { lit: true } : {});
   const one = at === null ? null : paysFor(at.es, coin, 1), broke = one !== null && one.coin === 0;
   return [
-    { kinds: ["spin", "grind"], mark: costs(health), says: `Mostly spins or grinds: ${health} health for each of them.`, ...lit(kind !== "hands" && kind !== "flip") },
+    { kinds: ["spin", "grind"], mark: costs(health), says: `Mostly spins or grinds, or two kinds level: ${health} health for each of them.`, ...lit(kind !== "hands" && kind !== "flip") },
     { kinds: ["hands"], mark: broke ? costs(one.health) : { does: "coin", n: `${coin}` }, says: broke ? `Mostly hand tricks: ${coin} coin for each of them, and you can't pay, so ${one.health} health.` : `Mostly hand tricks: ${coin} coin for each of them.`, ...lit(kind === "hands") },
     { kinds: ["flip"], mark: { does: "short", n: "1" }, says: "Mostly flips: one card less in your next hand for each of them.", ...lit(kind === "flip") },
   ];

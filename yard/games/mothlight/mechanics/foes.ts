@@ -485,7 +485,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
     // A foe about to bleed out: whether the seven cards still in the hand would count was not to be known (a new player, 2026-12-28).
     const bare = roomOf(es)?.bare, late = bare?.hold === "block" ? "" : ` If that is after your turn, the ${bare === undefined ? "energy you ended it with counts" : "cards you ended it with count"}.`;
-    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(bare)}. ${many ? "They make" : "It makes"} no move that turn. ${many ? REST_ALL : REST_ONE}${late}${rulesOf(es, ids)}`;
+    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(bare)}.${late} ${many ? "They make" : "It makes"} no move that turn. ${many ? REST_ALL : REST_ONE}${rulesOf(es, ids)}`;
   }
   return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} as that turn ends. ${many ? REST_ALL : REST_ONE}${opening(es, s, next!)}`;
 }
