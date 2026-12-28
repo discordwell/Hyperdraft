@@ -43,7 +43,7 @@ export function sleeperOf(m: Pick<Model, "obs" | "shown">): { readonly who: Deve
 
 export type Phase =
   | { readonly at: "notes"; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; /** They come for a present that lies there already. */ readonly lit?: boolean; /** One press takes them all: a page saved with the stamp's old rule. */ readonly all?: boolean; /** As many as one likes: so many are taken. */ readonly any?: number }
-  | { readonly at: "drawer"; readonly things: readonly { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; readonly lit?: boolean }
+  | { readonly at: "drawer"; readonly things: readonly { readonly id: string; readonly name: string; readonly text: string; readonly key: ActionKey | null }[]; readonly skip: ActionKey | null; readonly lit?: boolean; /** Whose shelf they come from, where there are several: a present given three fights ago. */ readonly from?: string }
   | { readonly at: "ask"; readonly leave: string | null; readonly keep: string; readonly gives: string }
   | { readonly at: "left"; readonly gives: string; readonly moves: boolean; readonly onGo: () => void };
 
@@ -167,7 +167,7 @@ export const TakeIt = () => <span className="i-takes display">Take it</span>;
 /** The sack as it is now: a parcel for each he can still give, and the one at the bottom with a name on it. */
 export function SackRow(props: { readonly n: number; readonly s: number }) {
   const { n, s } = props, tip = useTip(n === 0 ? NOT_HERE : presentsLeft(n), { page: "t:present" });
-  if (n === 0) return <span {...tip} role="img" aria-label={`${NOT_HERE.title}. ${NOT_HERE.line}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 12 * s, flex: "none", cursor: "help" }}><Parcel w={52 * s} /><Tag w={30 * s} /></span>;
+  if (n === 0) return <span {...tip} role="img" aria-label={`${NOT_HERE.title}. ${NOT_HERE.line}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 12 * s, flex: "none", cursor: "help" }}><Parcel w={52 * s} /><Tag w={30 * s} /><span className="d-words" style={{ fontSize: s < 0.8 ? "var(--fs-sm)" : "var(--fs-md)", fontWeight: 700, lineHeight: 1.1, alignSelf: "center" }}>For another house</span></span>;
   return <span {...tip} role="img" aria-label={n === 1 ? "1 present left" : `${n} presents left`} style={{ display: "inline-flex", gap: 7 * s, flex: "none" }}>{Array.from({ length: n }, (_, i) => <Parcel key={i} w={52 * s} />)}</span>;
 }
 
@@ -175,7 +175,9 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   const { size, phone, who, phase, sack } = props, l = phone ? PHONE : DESK, kx = size.w / l.of[0], ky = size.h / l.of[1], u = Math.min(kx, ky), left = phase.at === "left" || ((phase.at === "notes" || phase.at === "drawer") && phase.lit === true), runs = phase.at === "left" && phase.moves;
   const [, cy, cw, ch] = l.card, hang = notesAt(phase.at === "notes" ? phase.cards.length : 3, phone), cx = hang.x, [px, py, pw] = l.paper, [tx, ty, tw] = l.strip, w = cw * u, h = ch * u, c = coverOf(size, l), pic = ([x, y]: readonly [number, number]) => ({ left: c.left + x * c.k, top: c.top + y * c.k }), parcel = l.parcel * u, stands = pic(PICTURE.place);
   // The open drawer's width: his list is as wide as that leaves it.
-  const drawer = phase.at === "drawer" ? Math.min((phone ? 440 : 610) * kx, phase.things.length * (phone ? 290 : 296) + (phone ? 40 : 90)) : 0, strip = Math.min(tw * kx, drawer === 0 ? Infinity : Math.max(190, size.w - (tx + 38) * kx - drawer));
+  // Four of them need more than a drawer's room: on a phone all of the page, two and two. Regression (a player at a desk, 2026-12-27, and worse on a phone): the shelf ran out of the page's foot, there with all that one can press.
+  const many = phase.at === "drawer" && phase.things.length > 1, tall = phone ? 42 : 60;
+  const drawer = phase.at === "drawer" ? (many ? Math.min(size.w - 16, phone ? size.w : (phase.things.length * 240 + 60) * kx) : Math.min((phone ? 440 : 610) * kx, (phone ? 290 : 296) + (phone ? 40 : 90))) : 0, strip = Math.min(tw * kx, drawer === 0 ? Infinity : Math.max(190, size.w - (tx + 38) * kx - drawer));
   // The place for a present, pressed: it is left there where that is asked, and before that it says what comes first and lights it.
   const store = useStore(), leave = phase.at === "ask" ? phase.leave : null, [called, setCalled] = useState(0), first = phase.at === "notes" ? "First choose a card." : phase.at === "ask" && leave === null ? NOT_HERE.line : null;
   useEffect(() => setCalled(0), [phase.at]);
@@ -205,9 +207,12 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
       {/* Under the open drawer, which stands before the desk. */}
       {left && <div aria-hidden="true" style={{ position: "absolute", left: stands.left - parcel / 2, top: stands.top - parcel * 0.84, pointerEvents: "none", ...(runs ? { animation: "d-drop 300ms ease-in both" } : {}) }}><div style={runs ? { animation: `d-press 200ms ${T.press}ms ease-in-out both` } : undefined}><Parcel w={parcel} /></div></div>}
       {phase.at === "drawer" && (
-        <div style={{ position: "absolute", width: drawer, top: (phone ? 128 : 350) * ky, right: 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", boxShadow: "inset 0 26px 0 var(--k)", padding: phone ? "34px 12px 8px" : "46px 24px 18px", boxSizing: "border-box" }}>
-          <div key={called} data-region="options" className={called > 0 ? "row d-called" : "row"} style={{ gap: phone ? 8 : 16, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={Math.min(280, (600 * kx) / phase.things.length - 16)} take={{ title: `Take ${t.name}`, line: "It works for the rest of the run." }} moveOn="relic" {...(phone ? {} : { picture: 118 })} under={<TakeIt />} />)}</div>
-          {phase.skip !== null && <div className="row" style={{ justifyContent: "flex-end", marginTop: phone ? 6 : 16 }}><ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }}>Leave it</ActionButton></div>}
+        <div style={{ position: "absolute", width: drawer, top: (phone ? (many ? 54 : 122) : many ? 300 : 350) * ky, right: many && phone ? 8 : 24 * kx, bottom: 0, background: "var(--board)", border: "4px solid var(--k)", borderBottom: "none", padding: phone ? `${tall + 8}px 12px 8px` : `${tall + 18}px 24px 18px`, boxSizing: "border-box" }}>
+          <div className="row" style={{ position: "absolute", left: 0, right: 0, top: 0, height: tall, padding: phone ? "0 2px 0 12px" : "0 8px 0 24px", boxSizing: "border-box", background: "var(--k)", color: "var(--paper)", alignItems: "center", justifyContent: "space-between", flexWrap: "nowrap", gap: 12 }}>
+            <span className="display" style={{ fontSize: phone ? 18 : 26, lineHeight: 1, whiteSpace: "nowrap" }}>{phase.from === undefined ? "" : `${phase.from}'s bookshelf. Take 1 rare artifact.`}</span>
+            {phase.skip !== null && <ActionButton actionKey={phase.skip} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }} style={{ boxShadow: "none", ...(phone ? { minHeight: 38, padding: "3px 14px", fontSize: "var(--fs-lg)" } : { minHeight: 46, padding: "6px 18px" }) }}>{many ? "Leave them" : "Leave it"}</ActionButton>}
+          </div>
+          <div key={called} data-region="options" className={called > 0 ? "row d-called" : "row"} style={{ gap: phone ? 8 : 16, flexWrap: many && phone ? "wrap" : "nowrap", alignItems: "stretch", justifyContent: "center" }}>{phase.things.map((t) => <ThingOffer key={t.id} thing={{ picture: `relic/${t.id}`, name: t.name, text: t.text }} actionKey={t.key} width={many ? Math.floor((drawer - (phone ? 48 : 64)) / (phone ? 2 : phase.things.length)) - (phone ? 0 : 16) : 280} take={{ title: `Take ${t.name}`, line: "It works for the rest of the run." }} moveOn="relic" {...(phone ? {} : { picture: 118 })} under={many && phone ? undefined : <TakeIt />} />)}</div>
         </div>
       )}
       {phase.at === "ask" && paper(

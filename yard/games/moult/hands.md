@@ -30,12 +30,14 @@ where: act 3, stop 39, The King at Nineteen, turn 2 (, then 379 to 382)
 did: killed the lord in the visor with The Old Claw Will Do
 expected: the suit to stand on, or to come apart, with the two living lords to be seen
 saw: suit, name line and signs of the suit gone; the two other lords' plates (165/165 each) hang in the air and their lines point at the empty scaffolding. It stayed so after two more looks.
+**looked up:** mended: what was left of the kill went into the suit, which is out of reach, and broke it; a test
 
 ### T7 WRONG: with Chained Collars the damage left over from a kill did not go on to another foe
 where: the same blow ()
 did: hit the lord in the visor, who had 18 health, for 49 (33 and half as much again, he was Cracked)
 expected: the 31 left over on one of the two other lords; the Collars say "Damage left over from a kill goes on to another foe"
 saw: both others still at 165 of 165
+**looked up:** mended: the same; it goes on to a lord now
 
 ## CANNOT TELL
 
@@ -67,12 +69,14 @@ where: act 3, stop 37, turn 2, the second Gentleman of the Seam ()
 did: spent my last energy on a Plate, then moulted; afterwards pointed at his sign, then at my things one after another
 expected: the words at his sign to name what makes his hit miss, and what I had just lost
 saw: "Hooks. 9 damage. Its 2 Might is in it." It was Oiled Silk (ends the turn Soft with energy left, first hit misses): the last energy was gone. I found that only by pointing at the things myself. The sign also says 9 while Don't Let It Set lets only 3 through, as End turn says (-3); the words at the sign do not name the card.
+**looked up:** mended: a hit that will miss says so with the relic it hangs on: "It will miss: Oiled Silk, as long as you stay Soft with energy left"
 
 ### T8 CANNOT TELL: the last lord stood at 42 of 165 after 117 damage and nothing at him says why
 where: act 3, stop 39, turn 2 ()
 did: killed the lord at the belly (30 health) with a Small Claw First+ of three hits at 49; the rest went on to the Lord at the Claw, who had 79
 expected: him dead, 117 was left over
 saw: 42 of 165, just at the small mark on his bar. Pointing at his bar, his sign and his Cracked gives no word about a floor or about the mark. I take it for the quarter below which some foes do not fall before they have moved.
+**looked up:** mended with T6: the suit's plate says it ("Until the claw has come down once, no hit takes the Lord at the Claw below a quarter"), and the suit was gone
 
 ### T9 CANNOT TELL: his sign says two hits of 9 where, as far as I can reckon, one of 18 misses and one of 18 comes
 where: the same turn ()
@@ -81,6 +85,13 @@ expected: to be told which of my things takes the half away
 saw: "9 damage, 2 times. It would be 18: the rest does not reach you." The Oiled Silk (first hit misses) comes to the same sum, but the words describe two half hits, and name nothing.
    added to 8: three more hits of 49 on him left him at 42; it is a floor.
    added to 6: at the start of my next turn the suit stood there again, with the one lord left in it and the two other faces dark (). So it was missing only from the first death to the end of that turn.
+**looked up:** mended: the same words as T4
+
+### T11 CANNOT TELL: a Plate I only wanted to give to the Taster could not be played after a moult
+where: act 3, stop 42, turn 1, Vinegaroon and Taster (, 482-1)
+did: moulted, then dragged a Plate (0 energy) out to be the first card, which the Taster eats
+expected: it to be eaten; what the card would do does not matter then
+saw: it went back to the hand, "Camp Bed: no Shell." for a moment at the hand. In the fight at stop 37 Plates that gave 0 Shell could be played while A Slap in Passing lay out, so I had taken it that they always can. Nothing on the card itself says that it can not be played: it shows a 0 as its price like the others.
 
 ## UNFINISHED
 
@@ -97,6 +108,7 @@ where: act 3, stop 38, the oyster ()
 did: opened the oyster
 expected: a drawing of the thing, as with Cheap Pauldron and Shell Soup Pot above it
 saw: a blue W
+**looked up:** open: the picture is ordered (list 140) and has not come; the letter stands in for it
 
 ## Mended, or meant so
 
@@ -293,12 +305,13 @@ saw: "+43" beside the heart and 68 of 68; the page does not say what gave it
 (20 again, act 3, stop 14 (rest): after the first upgrade The Arm as Well stands chosen, not Hang It on the Nail as twice before; so it is not always the same card, and nothing says how it is picked)
 **looked up:** mended: the note on her heart says "A won fight gives 6 back. The rest of these 43 came from Moss Bandage."
 
-### ~~D26 WRONG: the page broke off when I rested the pointer on Moult in the last fight~~
+### ~~D26 WRONG: the page broke off when I rested the pointer on Moult in the last fight~~  (also T10)
 where: act 3, stop 15 (Loy in your old shell), turn 2
 did: rested the pointer on Moult, as in many fights before; nothing was pressed. I wore 28 Shell from the turn before, Flung Skin was in play, an old shell of 20 stood in front of me, I had seven cards in the hand
 expected: the preview of what a moult would do
 saw: everything gone, an empty page with "The page stopped. Your run is saved." and a button "Go on"
 **looked up:** mended: pointing at Moult after a card stopped the page, when a card's words after the moult were too wide for where it stood raised; whatever is drawn has a height now; made to happen again first, and a test
+**looked up:** T10: the same, in a page opened with an earlier build; the same press goes through in the build that is up
 
 ### ~~H1 CANNOT TELL: a small red "1" stands above the Deck ribbon and nothing says what it is~~
 where: act 1, map before the first stop
@@ -1087,6 +1100,13 @@ Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of a
   Took Oil for New Joints (the first card after a moult costs nothing); Pickling Vinegar came along, 13 pearls.
   Card: Sit on Them, Don't Let It Set, Drag One Over. Took none.
 - Stop 40, event The King at Four: sleep in his shell for 11 pearls (+13 health), or carry it off (10 health, 20 Shell in front of me for 5 fights). Slept: 73 of 73.
+- Act 3, stop 41 (a second hard fight; the first run rested at this stop): Lords of the Left Seam, the Right Seam and the Nape, 170 each, the King's Leg that comes down for 50 on whoever strikes hardest, and a Petitioner coming in after the first turn. Won, 3 turns. Asked: which of them to fell first, and that the last lord cannot fall below a quarter before the Leg has come down. First turn: six moults for 10 health, Nothing in the Way and Don't Let It Set down, 26 Might for the next turn. Second turn: Small Claw First+ on the Petitioner, Crusher+ through the left lord into the right one, the Claw on the Nape down to 43, Feel It Tomorrow against the Leg. Third turn: the moult threw off the 12 that waited, a Cut. Health 73 at the start, lowest 51, 59 at the end. Did not want by then: Plate, Another One Under It, On Second Thoughts+ and Pad It Out+ (no Shell comes under Don't Let It Set).
+  Took Quick Hook (the first attack of a fight costs nothing, attacks that cost no energy deal 4 more); 14 pearls.
+  Card: Barely Felt It, The Arm as Well+, Put My Back Out. Took The Arm as Well+.
+- Act 3, stop 42 (the first run met the same pair a stop later): Vinegaroon 180 and Taster 170. Won, 2 turns. Asked: what to give the Taster as the first card. First turn a Plate, then four moults, A Slap in Passing, Don't Let It Set and two Cuts, 18 Might kept. Second turn Small Claw First+ to the Taster, back in hand by the moult, Crusher+ for 128 on the Vinegaroon, Put My Back Out+ for 175 on the Taster, who was Cracked by then. Health 59 at the start, lowest 53, 59 at the end. Did not want by then: Pad It Out+, Nothing in the Way (two energy, the fight was over that turn).
+  Card: Leave Him the Arm+, Get My Wind Back, Not Yet+. Took Leave Him the Arm+. 7 pearls.
+- Stop 43, event Spoken For: 10 Shell at every start for 6 health, or a Wooden Arm for two limbs in the next fight. Took the 10 Shell: the first moult is then worth 8 Might, and the night after gives the 6 health back.
+- Stop 44, rest: Sleep +20 or Upgrade a card. Slept, health 73 of 73.
 
 ## Their fights
 
@@ -1290,3 +1310,10 @@ Laid out for me: health 67 of 68, 23 pearls, 18 cards (my deck from the end of a
   Took Oil for New Joints (the first card after a moult costs nothing); Pickling Vinegar came along, 13 pearls.
   Card: Sit on Them, Don't Let It Set, Drag One Over. Took none.
 - Stop 40, event The King at Four: sleep in his shell for 11 pearls (+13 health), or carry it off (10 health, 20 Shell in front of me for 5 fights). Slept: 73 of 73.
+- Act 3, stop 41 (a second hard fight; the first run rested at this stop): Lords of the Left Seam, the Right Seam and the Nape, 170 each, the King's Leg that comes down for 50 on whoever strikes hardest, and a Petitioner coming in after the first turn. Won, 3 turns. Asked: which of them to fell first, and that the last lord cannot fall below a quarter before the Leg has come down. First turn: six moults for 10 health, Nothing in the Way and Don't Let It Set down, 26 Might for the next turn. Second turn: Small Claw First+ on the Petitioner, Crusher+ through the left lord into the right one, the Claw on the Nape down to 43, Feel It Tomorrow against the Leg. Third turn: the moult threw off the 12 that waited, a Cut. Health 73 at the start, lowest 51, 59 at the end. Did not want by then: Plate, Another One Under It, On Second Thoughts+ and Pad It Out+ (no Shell comes under Don't Let It Set).
+  Took Quick Hook (the first attack of a fight costs nothing, attacks that cost no energy deal 4 more); 14 pearls.
+  Card: Barely Felt It, The Arm as Well+, Put My Back Out. Took The Arm as Well+.
+- Act 3, stop 42 (the first run met the same pair a stop later): Vinegaroon 180 and Taster 170. Won, 2 turns. Asked: what to give the Taster as the first card. First turn a Plate, then four moults, A Slap in Passing, Don't Let It Set and two Cuts, 18 Might kept. Second turn Small Claw First+ to the Taster, back in hand by the moult, Crusher+ for 128 on the Vinegaroon, Put My Back Out+ for 175 on the Taster, who was Cracked by then. Health 59 at the start, lowest 53, 59 at the end. Did not want by then: Pad It Out+, Nothing in the Way (two energy, the fight was over that turn).
+  Card: Leave Him the Arm+, Get My Wind Back, Not Yet+. Took Leave Him the Arm+. 7 pearls.
+- Stop 43, event Spoken For: 10 Shell at every start for 6 health, or a Wooden Arm for two limbs in the next fight. Took the 10 Shell: the first moult is then worth 8 Might, and the night after gives the 6 health back.
+- Stop 44, rest: Sleep +20 or Upgrade a card. Slept, health 73 of 73.

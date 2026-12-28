@@ -371,7 +371,7 @@ export const COUNTERS = {
 export const dragsSays = ({ from, n, brings }: Dragging): string => `From turn ${from} every foe gains ${n} Might as each turn starts.${brings === true ? " Loy brings it into the next shell." : ""}`;
 
 /** A rule or a state that is not told by another's sign, or by a blow's. */
-export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "inTurns";
+export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "then" && id !== "inTurns";
 
 /** When a blow comes that does not wait for the turn's end: its sign stands over its head beside the blow's. */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
@@ -382,7 +382,7 @@ export type Mark = StatusChip & { readonly rests?: true };
 export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   const all = e.traits ?? [];
   // Its orders hang between it and her, and a blow that comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderStill" && t.id !== "next" && t.id !== "inTurns");
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderStill" && t.id !== "next" && t.id !== "then" && t.id !== "inTurns");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
@@ -457,6 +457,7 @@ export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.p
 export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
   // One blow, one sign: the move that draws it back shows it already.
   if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
+  if (t.id === "then") return (({ what, hits, says }) => (hits.length === 0 ? [{ glyph: "act", n: null, times: 1, tip: says }] : hits.map((hit) => ({ glyph: "hit", n: hit.n, times: hit.times, tip: `Then ${what}: ${blowOf(hit.n, hit.times)}${pastSays(hit)}.` }))))(t as NextBlow);
   // One some turns off: how many, and the blow, with its number: the hourglass before it says that it is not this turn's.
   if (t.id === "inTurns") return (({ n, times, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "winds", n, times, tip: says }])(t as LaterBlow);
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
@@ -533,12 +534,29 @@ function makers(e: EnemyView, enc: EncounterView, times: number, all: Intent["ch
   ];
 }
 /**
+ * The second of two moves where the first has changed it: the Antlion's sand puts its jaws in the next, and each of a Victualler's Man's blows makes
+ * the one after it harder. What comes in all is known, so its sign says the rest of that.
+ */
+function settled(means: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+  const she = enc === null ? null : viewOf(enc), then = means?.chips.filter((c) => c.tip.startsWith("Then ")) ?? [];
+  if (means === null || then.length === 0) return means;
+  // What it draws back in the first comes in the second, and nothing next turn.
+  const i: Intent = { ...means, chips: means.chips.map((c) => (c.glyph === "winds" ? { ...c, glyph: "act", n: null, times: 1, tip: `${c.tip.slice(0, c.tip.indexOf(": "))}.` } : c)) };
+  if (enc === null || she === null || enc.incoming.unknown.length > 0 || elsewhere(she, e.uid) || she.halved || she.stand !== null || she.slip + she.decoys > 0) return i;
+  const sum = (chips: Intent["chips"]): number => chips.reduce((n, c) => n + (c.glyph === "hit" || (c.glyph === "cutsOther" && beastsIn(enc)?.cuts?.on === "her") ? c.n! * c.times : 0), 0), first = i.chips.filter((c) => !then.includes(c));
+  const rest = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0) - sum(first);
+  if (rest === sum(then)) return i;
+  return { ...i, chips: [...first, rest > 0 ? { glyph: "hit", n: rest, times: 1, tip: `Then its next move, ${rest} damage in all.` } : { glyph: "act", n: null, times: 1, tip: "Then its next move, no blow." }] };
+}
+
+/**
  * An intent's hit as it will land on her or on her cast, before Shell: the engine's own number has the statuses in it, and
  * what a relic or a rule of hers takes off a hit is only in what ending the turn now comes to (`incoming`). A foe whose
  * blow goes to somebody else keeps the number it swings with. Its words begin with the number on its sign, and then say what
  * made it: a sign said 4 and its note 9, four times (a stranger, 2026-12-23).
  */
-export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+export function landing(means: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+  const i = settled(means, e, enc);
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
   // It goes to another than her, by a rule of hers or since the way is shut.
@@ -571,13 +589,15 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   if ((she as Partial<ThingView>).door === "shuts") return as({ n, times }, `${swings}.`, "It does not reach you if you end your turn now.");
   // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole. What a hit comes to is known and not read off
   // the sum: one of 6 was told as two of 3, halved by a fence that had been used up (a player, 2026-12-27).
-  const away = Math.min(times, she.slip + she.decoys), per = half ? Math.floor(n / 2) : n;
+  const { silk = false } = she as Partial<ThingView>, away = Math.min(times, she.slip + she.decoys + (silk ? 1 : 0)), per = half ? Math.floor(n / 2) : n;
+  // Whose doing it is where it hangs on her last energy: the sign went from a miss to 9 as she spent that, and a player looked through all her things for it (2026-12-28).
+  const whose = silk && she.slip + she.decoys === 0 ? ": Oiled Silk, as long as you stay Soft with energy left" : "";
   for (let m = 1; m <= away; m++) {
     const lands = times - m;
     if (per * lands !== total) continue;
     // One that finds nobody has the sign of a miss, as she has it for the hits that will.
-    if (lands === 0) return as({ glyph: "slip", n: null, times: 1 }, "It will miss.", `It would be ${swings}.`);
-    return as({ n: per, times: lands }, `${blowOf(per, lands)}.`, `${m === 1 ? "One more" : `${m} more`} will miss.`, ...(per === n ? [] : [`It would be ${n}: ${halved}.`]));
+    if (lands === 0) return as({ glyph: "slip", n: null, times: 1 }, `It will miss${whose}.`, `It would be ${swings}.`);
+    return as({ n: per, times: lands }, `${blowOf(per, lands)}.`, `${m === 1 ? "One more" : `${m} more`} will miss${whose}.`, ...(per === n ? [] : [`It would be ${n}: ${halved}.`]));
   }
   // What her Might stops goes hit by hit, until it is gone: no two of them need be alike.
   const even = total === 0 || (she.barely === 0 && total % times === 0), lands = even ? { n: total / times, times } : { n: total, times: 1 };

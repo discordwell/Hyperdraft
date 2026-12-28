@@ -275,6 +275,17 @@ const LAST_SWINGS: Readonly<Record<NonNullable<EncounterView["lastSwings"]>, str
   stop: "Closing this case stops every swing.",
 };
 
+/**
+ * What the room's own rule says of a step by its name. Regression (a new player on a phone, 2026-12-28): each card played filled a
+ * ring of Wake the ward, and only what the rule's sign has under it said so, not the step that was pressed.
+ */
+function ruleOf(enc: EncounterView, step: string): string | null {
+  const says = (enc.mech?.["case"] as CaseView | undefined)?.says;
+  if (says === undefined || !step.includes(" ")) return null;
+  const said = `${says.line} ${says.more ?? ""}`.split(/(?<=[.!?])\s+/).filter((x) => x.includes(step));
+  return said.length === 0 ? null : said.join(" ");
+}
+
 function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number): TipWords {
   if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
@@ -301,6 +312,8 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
+  const rule = state === "done" ? null : ruleOf(enc, s.name);
+  if (rule !== null) lines.push(rule);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   if (owed > 0) lines.push(`${owed} more go${owed === 1 ? "es" : ""} here when whoever you pinned it on falls.`);

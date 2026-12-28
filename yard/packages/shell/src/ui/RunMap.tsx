@@ -79,7 +79,8 @@ export type RunMapProps = {
   /**
    * Which way the act runs: "up" (absent), its first row at the foot and its boss at the top, as a climb; "down", its
    * first row at the top, as a dig into the ground (ask G2-map-down); "across", its first row at the left and its boss
-   * at the right, for an act of more rows than its box is stops tall (a phone held sideways holds four, never twelve).
+   * at the right, for an act of more rows than its box is stops tall (a phone held sideways holds four, never twelve);
+   * "back", the same from the right to the left.
    */
   readonly direction?: MapDirection;
   /**
@@ -129,7 +130,8 @@ export const StopReach = (props: { readonly of: { readonly x: number; readonly y
 export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode; readonly page?: string };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
-export type MapDirection = "up" | "down" | "across";
+export type MapDirection = "up" | "down" | "across" | "back";
+const lies = (direction: MapDirection | undefined): boolean => direction === "across" || direction === "back";
 
 /** The parts of the map a game may ink its own way (`RunMapProps.inks`). */
 export type MapInks = { readonly taken: string; readonly ahead: string; readonly open: string; readonly shut: string; readonly course: string; readonly stop: string; readonly here: string };
@@ -139,7 +141,7 @@ export const MAP_INKS: MapInks = { taken: "var(--paper)", ahead: "var(--paper)",
 
 /**
  * Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way: the
- * first row at the foot (`up`, a climb), at the top (`down`, a dig) or at the left (`across`: a row's stops stand under
+ * first row at the foot (`up`, a climb), at the top (`down`, a dig), at the left (`across`) or at the right (`back`; a row's stops stand under
  * each other, as far apart in every row as the fullest row's do, about the middle).
  */
 export function mapLayout(map: MapFacts, direction: MapDirection = "up"): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
@@ -162,8 +164,8 @@ export function mapLayout(map: MapFacts, direction: MapDirection = "up"): Readon
   const inRow = Array.from({ length: rows + 1 }, (_, r) => map.stops.filter((s) => row.get(s.id) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0)));
   const widest = Math.max(1, ...inRow.map((x) => x.length));
   for (const [r, here] of inRow.entries()) {
-    if (direction === "across") {
-      here.forEach((s, i) => out.set(s.id, { x: rows === 0 ? 0.5 : r / rows, y: 0.5 + (i - (here.length - 1) / 2) / widest, row: r }));
+    if (lies(direction)) {
+      here.forEach((s, i) => out.set(s.id, { x: rows === 0 ? 0.5 : direction === "back" ? 1 - r / rows : r / rows, y: 0.5 + (i - (here.length - 1) / 2) / widest, row: r }));
       continue;
     }
     here.forEach((s, i) => out.set(s.id, { x: (i + 1) / (here.length + 1), y: rows === 0 ? 0.5 : direction === "down" ? r / rows : 1 - r / rows, row: r }));
@@ -219,7 +221,7 @@ export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h
   const keyH = opts.legend === false ? 0 : keyHeight(w);
   const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
-  const across = opts.direction === "across";
+  const across = lies(opts.direction);
   const tap = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
   // On a way that is only looked back at a press goes to the stop nearest to it (kept/Kept.tsx): there none lies over the next.
   const stop = opts.walked === true ? Math.min(tap, ((across ? w : mapH) / rows) * 0.92) : tap;
@@ -269,7 +271,7 @@ export function RunMap(props: RunMapProps) {
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   const kinds = props.legend === false ? [] : keyKinds(map);
   const unit = stop / 56;
-  const across = props.direction === "across";
+  const across = lies(props.direction);
   const cornered = geo.under < UNDER_H;
   const [pointed, points] = usePointedStop(), shows = drawn === undefined && props.walked !== true, by = !shows || pointed === null ? null : waysBy(map, pointed);
   return (

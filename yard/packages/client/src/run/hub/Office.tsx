@@ -155,7 +155,7 @@ function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; 
   );
 }
 
-/** What stands on the door and brings no lead: what it is, for whoever holds it to ask. */
+/** What stands on the door and brings no lead: what it is, for whoever rests the pointer on it or holds it to ask. */
 const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string; readonly line: string }>>> = {
   chalk_cage: { title: "A birdcage in chalk", line: "The Ragman's men have the girl you're looking for." },
   landing_lamp: { title: "A lamp on the landing", line: "One of the League's. Nobody saw who brought it." },
@@ -167,7 +167,7 @@ const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string;
  */
 function OnTheDoor(props: { readonly id: OfficeProp; readonly at: Rect; readonly door: Rect }) {
   const { title, line } = ON_THE_DOOR[props.id]!;
-  const tip = useTip({ page: null, title, line, only: null }, { focusable: false });
+  const tip = useTip({ page: null, title, line }, { focusable: false });
   const { at } = props;
   const [w, h] = [Math.max(at.w, 44), Math.max(at.h, 44)];
   return <span {...tip} data-on-door={props.id} role="img" aria-label={title} style={{ position: "absolute", left: at.x + (at.w - w) / 2 - props.door.x, top: at.y + (at.h - h) / 2 - props.door.y, width: w, height: h }} />;
@@ -656,8 +656,11 @@ const UNDER_TAG = 3;
 /** About how high the way's name is under the door. */
 const WAY_NAME = 28;
 
-/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size. */
-const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
+/**
+ * Where whoever stands behind the door's glass is pressed: all of him that is seen, down to a little over the door's own middle, which stays GO
+ * OUT's at every size. Regression (a new player on a phone, 2026-12-28): it was the glass's upper half, and a press on his chest opened the map.
+ */
+const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h * 0.92 });
 
 /** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */
 function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
