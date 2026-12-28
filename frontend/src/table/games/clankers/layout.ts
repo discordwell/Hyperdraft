@@ -138,7 +138,7 @@ const roomFor = (hall: Hall, n: number): number => ROOMS[hall.phone ? 'phone' : 
 
 /** The small ones are set by eye, so that the fourth moves the first three as little as can be. The best place comes first. */
 const FLOOR: Record<number, readonly (readonly [d: number, y: number, h: number])[]> = {
-  3: [[330, 694, 318], [596, 545, 258], [150, 412, 205]],
+  3: [[330, 694, 318], [645, 694, 240], [150, 412, 205]], // the second beside the first, its head under the workshop's number
   7: [[350, 694, 222], [530, 694, 222], [170, 694, 222], [710, 694, 222], [360, 446, 196], [165, 446, 196], [556, 446, 196]],
 };
 

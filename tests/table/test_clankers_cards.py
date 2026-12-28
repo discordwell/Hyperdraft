@@ -207,6 +207,9 @@ def test_programs_on_a_robot_and_what_keeps_them_off():
     assert at.sends() == {r.id}, "it holds while it is outermost"
     at.play("Garbage Collector", r)
     assert not at.sends() and at.held() == ["Vault Bracer"]
+    at = At("Mortar Lieutenant: Containment Lattice", theirs=("Tinkerling",), ai="BULWARK-9")
+    assert not at.sends() and any(m[:2] == ("act", at.mine[0].id) for m in C.moves(at.s)), "it can still shoot"
+    assert at.end().lost == (0, 1), "and fires as the turn ends"
     for over, needle in (("Bunker Cradle", 5), ("Containment Lining", 3), ("Logic Buffer", 0)):
         at = At("Bastion Frame: Logic Lance", theirs=(f"Bastion Frame: {over}",))
         at.attack(at.mine[0], by=at.theirs[0])

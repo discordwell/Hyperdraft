@@ -178,7 +178,7 @@ MANUAL = (
         "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
         "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
         "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
-        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. Where a robot they build may attack at once, a question mark stands there.",
+        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. [unsure] Nobody can tell, for a robot they build may attack at once.",
         "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
         "[hours {N3}] Turns until overtime.",
         "A dark plate says what a part, a chassis or a program does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
@@ -263,6 +263,10 @@ SIDES = {
 SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
 
 
+# Beside a part in the yard. A lance that had grown "for good" lay there small again, and nobody knew who may take it (players, 2026-12-27).
+LIES = "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute."
+
+
 # Who plays the two introduction pictures.
 SHOWN = ("Ironclad Foreman", "Modular Railgun", "Tungsten Carapace", "Sparkbot", "Tickle-Saw")
 
@@ -273,6 +277,7 @@ def said() -> dict[str, dict]:
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
         "ahead": AHEAD,
+        "lies": LIES,
         **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),

@@ -187,7 +187,7 @@
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
 .t-read-flavour { font-style: italic; opacity: .72; font-size: 16px; }
 .t-read-wiki { display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 28px; font-size: 16px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; } .t-read-wiki svg { width: 20px; height: 20px; }
-@media (pointer: coarse) { .t-read-wiki { min-height: 44px; min-width: 88px; margin-block: -6px -10px; } }
+@media (pointer: coarse) { .t-read-wiki { min-height: 44px; min-width: 88px; justify-content: center; box-sizing: border-box; padding-inline: 12px; margin-block: 0 -4px; border-radius: 10px; background: color-mix(in srgb, currentColor 13%, transparent); text-decoration: none; } } /* as large as it looks: a press beside the word went to the wiki (Clankers, 2026-12-27) */
 .t-read-close { position: absolute; z-index: 2; inset: 0 0 auto; height: 0; }
 .t-read[data-rolls] .t-read-words > * { padding-inline-end: 26px; }
 .t-read .t-close { position: absolute !important; z-index: 1; top: 4px; right: 4px; color: inherit; } /* whatever a game says of all that lies on its strip */

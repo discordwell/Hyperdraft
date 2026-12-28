@@ -355,6 +355,7 @@
 .hs-deck .hs-back { box-shadow: 2px 2px 0 #2b2630, 4px 4px 0 #6a5c4c, 6px 6px 0 #2b2630; }
 .hs-deck .hs-burnt { --g: calc(40 * var(--u)); left: calc(-14 * var(--u)); top: calc(-10 * var(--u)); }
 .hs-grave .hs-card { filter: grayscale(.6) brightness(.8); }
+.hs-piles .t-pile :is(.hs-tab, .hs-plate) { display: none; } /* as large as in the hand they stood out over the pile and its number */
 .hs-backs { display: flex; flex: 1; justify-content: center; padding: 0 calc(10 * var(--u)); }
 .hs-behind { flex: 0 1 calc(36 * var(--u)); min-width: 0; position: relative; height: calc(48 * var(--u)); }
 .hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; box-shadow: -1px 0 2px rgb(0 0 0 / .6); } /* a filter here is a render pass for each card they hold, in every picture */
@@ -395,6 +396,7 @@
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
+.hs:not([data-phone]) .hs-ask[data-low] { top: calc(647 * var(--u)); translate: -50% -50%; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 /* The dead held out to be chosen from; Undo stays free. */
@@ -529,6 +531,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-threat { position: absolute; z-index: 4; left: calc(76 * var(--u)); bottom: calc(56 * var(--u)); display: flex; align-items: center; gap: .18em; padding: .1em .12em; font: 700 calc(40 * var(--u)) / 1 var(--t-display); --blood: #c60820; color: var(--blood); filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(20 10 10 / .6)); }
 .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(76 * var(--u)); }
 .hs-threat[data-change=good] { --blood: #0b7d45; }
+.hs:not([data-phone]) .hs-hero:has(.hs-armor .hs-will) .hs-threat { bottom: calc(124 * var(--u)); } /* above the Armor as it will be, not under it */
 .hs-threat[data-kills] { padding: .16em .3em; font-size: calc(33 * var(--u)); background: #b01028; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came); --blood: #fff6e2; }
 .hs-threat[data-own-touch] { cursor: help; }
 .hs-threat > i { display: flex; align-items: center; gap: .04em; }

@@ -111,6 +111,8 @@ export interface MachineProps {
   way: Way;
   /** What the sizes are counted in: pixels, or `cqw` on a card. */
   unit?: string;
+  /** So far to both sides of its middle its own two numbers lie over what it stands on. */
+  stands?: number;
   /** The radius of the numbers on its parts; 0 draws none. */
   tag?: number;
   /** Parts a hit is about to take off. */
@@ -120,14 +122,14 @@ export interface MachineProps {
 }
 
 /** The figure alone: chassis, shadow and parts. */
-export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: MachineProps) {
+export function Machine({ robot, parts, w, h, way, unit = 'px', stands = 0, lost, part }: MachineProps) {
   const u = (n: number) => `${n.toFixed(2)}${unit}`;
   const body = bodyOf(robot), flip = body.looks !== way;
   return (
     <>
       <Cutout card={robot} shade flip={flip} className="clk-cast" />
       <span className="clk-whole">
-      {body.cart && <Cart w={w} h={h} unit={unit} />}
+      {body.cart && <Cart w={w} h={h} unit={unit} stands={stands} />}
       <Cutout card={robot} flip={flip} className="clk-body" />
       <Worn card={robot} flip={flip} level={wounds(robot.chassis_body, robot.chassis_full_body)} />
       {bolted(robot, parts, w, h, way).map((p) => {
@@ -140,13 +142,13 @@ export function Machine({ robot, parts, w, h, way, unit = 'px', lost, part }: Ma
   );
 }
 
-/** What stands on wheels because its painting has no feet. */
-function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
-  const wide = w * 0.72, high = h * 0.17;
+/** What stands on wheels because its painting has no feet. The wheels stand outside its numbers: two of them between those were taken for a sign (2026-12-27). */
+function Cart({ w, h, unit, stands }: { w: number; h: number; unit: string; stands: number }) {
+  const high = h * 0.17, wheel = high * 0.3, wide = Math.max(w * 0.72, 2 * (stands + wheel)), low = high * 0.68;
   return (
-    <svg className="clk-cart" viewBox="0 0 120 30" preserveAspectRatio="none" style={{ width: `${wide}${unit}`, height: `${high}${unit}`, left: `${(w - wide) / 2}${unit}`, bottom: `${-high * 0.42}${unit}` }}>
-      <path d="M6 2H114L119 17H1Z" fill="#4b5455" stroke="#1d2324" strokeWidth="1.6" /><path d="M8 4H112" stroke="#a9b5ae" strokeWidth="1.4" />
-      {[16, 45, 75, 104].map((x) => <g key={x}><circle cx={x} cy="21" r="8" fill="#2a3031" stroke="#111516" strokeWidth="1.6" /><circle cx={x} cy="21" r="3" fill="#a08a5a" /></g>)}
+    <svg className="clk-cart" viewBox={`0 0 ${wide} ${high}`} style={{ width: `${wide}${unit}`, height: `${high}${unit}`, left: `${(w - wide) / 2}${unit}`, bottom: `${-high * 0.42}${unit}` }}>
+      <path d={`M${wheel * 0.6} ${high * 0.08}H${wide - wheel * 0.6}L${wide} ${high * 0.56}H0Z`} fill="#4b5455" stroke="#1d2324" strokeWidth={high * 0.055} /><path d={`M${wheel * 0.8} ${high * 0.14}H${wide - wheel * 0.8}`} stroke="#a9b5ae" strokeWidth={high * 0.05} />
+      {[wheel, wide - wheel].map((x) => <g key={x}><circle cx={x} cy={low} r={wheel} fill="#2a3031" stroke="#111516" strokeWidth={high * 0.055} /><circle cx={x} cy={low} r={wheel * 0.38} fill="#a08a5a" /></g>)}
     </svg>
   );
 }
