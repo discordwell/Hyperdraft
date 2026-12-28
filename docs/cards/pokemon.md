@@ -76,7 +76,9 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 - **Hard's Energy goes to whoever needs none when it is stalled and losing, and the cause is not in `weigh`.** All its play-ons are lost there, so every move is worth 0 and the policy's first thought decides. That policy does not know how to stall; it would have to be taught.
 - **Dragapult plays two Dragapult ex and three Night Stretcher, not three and two.** With the third it won 64 of 100 against Festival, so 57 (500 matches).
 - **For a first count of a list let the policy play alone:** `hard:deals=0` in `scripts/pokemon_lab.py`, 2,000 matches in 40 seconds compiled. For a single card it is a hint only, up to ten points off: prove a swap on Hard.
-- **A question with one answer is answered by the table** (`Pokemon.only`), but two kinds stay questions on purpose: whatever lays a Pokémon on the Bench, since its Prize cards lie there from then on, and "up to two".
+- **A question with one answer is answered by the table** (`Pokemon.only`), but three kinds stay questions on purpose: whatever lays a Pokémon on the Bench, since its Prize cards lie there from then on, "up to two", and everything before the first turn. Two of three new players had the match begin under their hands, and one of them lost the first turn to an "End turn" that stood where "Ready" had been (28 December).
+- **What the table answers by itself has to be seen.** A card that nobody was asked about comes as a `look` beat with `sought`, the question it answers. Without it a second card stood in the hand and nobody knew where from.
+- **A change to `only` ends the replay of matches that were begun before it.** They go on from their kept position and say "The game was updated"; a match of a player's list can then no longer be stood up at an earlier picture.
 - **Charizard ex is a Darkness Pokémon, weak to Grass, in a deck of Fire Energy.** That is the printed card, and no slip.
 - **A new card whose picture stands in a frame goes into `FRAMED` in `Ground.tsx`,** with how far across the Pokémon stands. One that is missing there is cut and laid out as a picture that fills the card.
 
