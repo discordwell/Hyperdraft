@@ -76,10 +76,13 @@ function probeExtra(es: EncSim, unit: UnitRef, behaviour: string): number {
   return 0;
 }
 
-/** Rule 156: a status you apply comes from your cards, Habits or relics (start-of-turn effects included, rule 13). */
+/**
+ * Rule 156: a status you apply comes from your cards, Habits or relics (start-of-turn effects included, rule 13), or from a
+ * step of the case that you filled: that is done as your turn ends, and what it put on him has to be there in your next one.
+ */
 function youApply(ctx: EffectCtx): boolean {
   const src = ctx.source.src;
-  return src === "card" || src === "habit" || src === "relic";
+  return src === "card" || src === "habit" || src === "relic" || src === "step" || src === "optional";
 }
 
 /** Whether statuses on that side fall by themselves no more (static `statusesStay`). */

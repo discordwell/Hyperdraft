@@ -171,6 +171,18 @@ describe("how a case of Act 1 can end, and what it leaves you", () => {
     expect(asks(signed.run) - asks(s.run)).toBe(1);
   });
 
+  // Regression (a player at a desk, 2026-12-28): the step said 2 Exposed on him, and in the next turn he had 1. The first was
+  // gone as the enemy turn ended, before anybody could use it.
+  it("what a step puts on somebody as your turn ends is there in your next one, whole", () => {
+    const s = edit(at("fingers_farrow", Array<string>(12).fill("snoop")), (c) => {
+      const { beats } = enc(c).progress;
+      beats[0]!.steps[0]!.filled = true;
+      for (const st of beats[1]!.steps) for (const g of st.def.goals) if (g.goal === "symbols") st.placed = g.count - 1;
+    });
+    const promised = progressSteps(enc(s).progress).flatMap((x) => x.def.onFill).flatMap((o) => (o.op === "applyStatus" && o.status === "exposed" ? [o.stacks] : []));
+    expect([foe(end(s, inHand(s, "snoop").slice(0, 1)), "fingers_farrow").statuses.exposed]).toEqual(promised);
+  });
+
   it("Fingers Farrow: as your turn ends he takes the dearest card you did not use, the one he said, and not one you pitched", () => {
     const met = edit(at("fingers_farrow", ["haymaker", ...JABS]), (c) => { const e = enc(c); e.piles.unseen.push(...(e.taken ?? []).map((t) => t.card)); delete e.taken; });
     const s = setHand(met, [2, 1, 3, 4, 5]);

@@ -18,6 +18,7 @@
 //   at half its nerve or more comes in, any other with a chance of a half, and the bars are worth what they hold on
 //   average over those sets (`barsHeld`).
 // - A Cornered thing by its worse hits: its next move's extra, which the leaf's flat price does not see.
+// - A blow put off by a turn, for its wind-up was lost: half of it, for the next hands may shut the thing in before it comes.
 // - The Stick of Chalk ready for his next card: its Fright on each loose thing, as far as the thing's nerve, as the leaf
 //   would price it had it landed at the door (T5 r6).
 // - Hype by the readers the deck holds: what its best reader makes of it, held at the share of a hand a card is drawn
@@ -68,6 +69,8 @@ const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
 /** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Perfect Lock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
+/** A blow that comes a turn later than it was to, of what it would take. */
+const PUT_OFF = 0.5;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
 
@@ -247,6 +250,8 @@ export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: num
     if (e !== undefined) v -= stacksOf(e, CORNERED) * th.times;
     v -= riledBlow(es, th);
   }
+
+  v += PUT_OFF * (s.putOff ?? 0);
 
   // Hype, by the readers the deck holds, never more than the room can still take.
   const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, port, ctx, th), 0);

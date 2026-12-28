@@ -39,6 +39,7 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
+import { dims } from "./off-air.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -476,6 +477,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
+  dims(s, port, uid, on === undefined ? lands : took);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: Math.max(0, n - Math.max(lands, th.left)), by, stray: !own, noise: how.most !== undefined });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
@@ -487,6 +489,7 @@ function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void 
   const n = th.left;
   port.loseNerve(uid, n);
   gave(s, uid, n);
+  dims(s, port, uid, n);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: 0 });
 }
 
@@ -1499,6 +1502,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   delete s.last;
   s.marks = [];
   s.prized = [];
+  delete s.putOff;
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
   if (s.heHides === true) {

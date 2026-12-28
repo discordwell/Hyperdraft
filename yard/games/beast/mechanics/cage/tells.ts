@@ -18,6 +18,7 @@ import { FOES, keyOf } from "./foes/index.ts";
 import { IN_ITS_NUMBERS, signText } from "./foes/words.ts";
 import { behindTip, bossSays, byFlags, comesAlone, lastActOf, leavingKinds, putPast, walkedPast, wayPastLine } from "./last-fight.ts";
 import { countedWhy, lostBy, noMove, orderLine, shotsAhead } from "./moves.ts";
+import { nameSays } from "./off-air.ts";
 import { cardSaid } from "./named.ts";
 import { UNPAID_ONE, givenBack, offerTip, payTip, shutTip } from "./pay-words.ts";
 import { COUNTED_THERE, PILE_TIPS, pileTip } from "./pile-words.ts";
@@ -96,6 +97,7 @@ function thisTurn(es: EncSim, v: CageView, { shown, signs }: Pressed, held: read
       ...(own.both.length === 0 ? [] : [`As your turn ends: ${own.both.join(" ")}`]),
       ...(played.length === 0 ? [] : [`${PILE_TIPS.played.title}: ${played.join(", ")}. ${PILE_TIPS.played.line} ${COUNTED_THERE}${few ? ` ${PILE_TIPS.draw.title}: ${PILE_TIPS.draw.line}` : ""}`]),
       ...(field === null ? [] : [`${FIELD_NAME}: ${fieldCosts(field.next, field.anew, false)}${field.drawn === 0 ? "" : ` ${fieldDraws(field.drawn, field.next)}`}${field.next * field.block > 0 ? ` ${fieldGives(field.next, field.next * field.block)}` : ""}`]),
+      ...(v.air === undefined ? [] : [`The name over the door: ${asWho(es.game, v.things.find((x) => v.air!.who.includes(x.uid))?.name ?? "", nameSays(v.air))}`]),
       ...(v.gate?.beastMode === true ? [BEAST_MODE_SAYS] : []),
       ...(v.hype === null && hype > 0 ? [`Hype: ${hype}. ${HYPE_UNREAD}`] : []),
     ],
