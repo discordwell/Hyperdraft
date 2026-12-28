@@ -18,6 +18,13 @@ saw: the first and the third pull rolled it, the second left it where it was. Th
 (added to 21 and 26: back on the first page a grey broken window has joined the red one, and the Warrior's picture still wears the red one, picture 199; that fits a match won and a match lost, but still no word says it)
 **looked up:** not found again: 32 pulls on this same list on a phone held sideways, quick ones one after the other and slow ones, from four places, and each rolled it. The page of the picture was an old one
 
+### R6 WRONG: the headings "Warlock" and "Your deck" run into the first card's cost diamond
+where: road, page after match 2, "Take up to 3 cards, each for one of yours", picture 177
+did: pressed "To their cards" and looked
+expected: headings standing free above the cards
+saw: the diamond "1" of the first card in each half touches and covers the lower edge of the heading above it
+**looked up:** true (picture 177): in both halves the first card's cost diamond reaches up over the heading. It is the road's own page and went to the road's builder
+
 
 ## CANNOT TELL
 
@@ -402,6 +409,13 @@ expected: one more burn, since the Maiden says "Whenever you melt a stone, you m
 saw: the stone is gone, but the fire stays dark and Red Mask and Hearth Keeper in my hand cannot be burned; nothing says that only my own stones count
 **looked up:** mended in 73c4d77952: whoever melts a stone has melted it, whosever it was: the Maiden gives the burn, Ember Blade and Plate Up count it, Master of the Forge brings you their card; what the enemy melts of yours is no longer counted as your doing
 
+### ~~R5 WRONG: a press on "End turn" right after my power did nothing, and nothing said so~~
+where: match 2 (road, Warlock), turn 7, pictures 161 to 163
+did: pressed my power Plate Up, then in the same command pressed "End turn"
+expected: the turn ends, as it did with the same two presses in match 1, turn 5
+saw: Plate Up was carried out (armor 6, a card from the deck burned), but it was still my turn 7, "End turn" bright and waiting; the list "What happened" ends with "You use Plate Up"; the difference to match 1 is that this time the power also burned the top card of my deck
+**looked up:** meant so: a stone had been melted that turn, so Plate Up would burn the top card of the deck too, and what shows a card cannot be undone. Such a power is only taken up by the first press; the big button then says "+3 Armor" in gold and makes it, and that is what the second press did. In match 1 nothing had been melted: Undo could take it back, so one press was enough. Played again with nine pauses from 0 to 5 s: always the same, no press is lost
+
 
 ## After each fight
 
@@ -484,4 +498,14 @@ Regular. My deck Warrior, the other side's Rogue. Lost, 13 turns.
 - Turns in which there was nothing to decide: turn 13. Turn 1 nearly so.
 - The best turn of the other side: turn 6. It played Red Sky Dragon (which had burned before), took Silent Visitor back and killed my own Red Sky Dragon with it, then Out of the Dark for four Shades with Charge, which hit me at once. It needed several cards already taken back that match, and stones that had become cheap.
 - My best turn: turn 7. Burned Red Sky Dragon for 2 on Silent Visitor, Ring of the Hammer swept away four Shades, Forge Maiden, Molten Steel melting the dragon's stone for 8 on their dragon, then a Stone Breaker taken back for 0. It needed the dragon in my hand and the Maiden giving the fire a second time. Turn 11 was close to it: Last One Standing took four minions from the other side.
+
+## Match 2 (first on the road)
+Regular. My deck Warrior, the other side's Warlock. Won, 9 turns.
+- What it asked of me: clearing the other side's board nearly every turn while the Warlock paid his own life for speed, choosing which stone to melt for exactly enough damage, and keeping cheap old stones to take back.
+- How I stood: at the beginning 30 life against 30. After turn 6: 13 against 19, with a skull and -12 beside my hero. That 13 was the lowest. At the end 13 life and 2 armor against 0.
+- From which turn I knew the end: turn 9, when Last One Standing cost 1 to take back and dragon 7 and blade 6 made exactly his 13. It had turned in my favour in turn 7.
+- Cards I did not want by then: The Old River (10 mana, never playable), the second Stone Breaker (4 mana for a 4/3, nothing worth melting).
+- Turns in which there was nothing to decide: none; turns 3 and 4 were nearly the same turn (burn a General, Anvil Brute melts it).
+- The best turn of the other side: turn 4. Feed the Fire burned Burning Mare and killed my Anvil Brute, the Mare was taken back at once and played, hit me for 5, and its attack burned Coal Thrower for 1 more. It needed the Mare in hand together with Feed the Fire.
+- My best turn: turn 7. Forge Maiden and two Molten Steels: the Master's stone for 5 on Burning Mare, a dragon's stone for 8 on Pit Lord, each melt giving one more burn, then Plate Up for 3 armor and a card burned from the deck. It needed five stones and the Maiden together with both Steels in hand. Turn 9 as above.
 

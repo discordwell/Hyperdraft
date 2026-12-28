@@ -65,5 +65,6 @@ From the repository's root. In a copy of the tree with the compiled cores laid i
 | Only the page: decks, pairings, cards, the ten greatest turns | `python scripts/table/count.py depths --page --out ~/count` |
 | This table, from every game that has a file there | `python scripts/table/count.py all --page --out ~/count` |
 | Only players who never end a turn, to find one without end | `python scripts/table/count.py depths --dawdlers --seconds 40 --out ~/count` |
+| What a changed rule or card does to one deck: the same deals under the rules of an older commit and under today's | `python scripts/table/before_after.py hearthstone Warrior HEAD~20` |
 
 It plays three matches at once at low priority and stands back while the machine is busy. A match is the same whenever it is played again, as long as the rules, the decks and the bots are. After a change of a deck or a card the old file has to go: matches of two versions in one file say nothing of either.
