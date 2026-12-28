@@ -127,12 +127,14 @@ it("the Doorhead and the Master Gunner say a turn before what they strike for", 
 
 // 25: "Kill it now and it fires 28 as it falls", and it fired 41: so late on Hard its blow is three hits, and the shot as it falls is one.
 it("a Master Gunner fires as it falls what its sign says, and shows its blow as it comes, on every stop", () => {
-  for (const stop of [1, 12]) for (const cast of [0, 17]) {
-    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop }), "master_gunner", "fires"), "cut")), gunner = foe(s, "master_gunner");
+  // 28: with the Bit of Fence up the sign over its head said 40, and killed it fired 80.
+  for (const stop of [1, 12]) for (const cast of [0, 17]) for (const relics of [[], ["wedge"]]) {
+    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop, relics }), "master_gunner", "fires", relics.length === 0 ? 0 : 5), "cut")), gunner = foe(s, "master_gunner");
     her(s).cast = cast;
+    enc(s).player.block = 0;
     Object.assign(gunner, { hp: 1, block: 0 });
-    const [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${hit.perHit} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
-    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
+    const lands = (n: number): number => (relics.length === 0 ? n : Math.floor(n / 2)), [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${lands(hit.perHit)} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
+    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell, ${relics.join()}`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
   }
 });
 

@@ -10,7 +10,9 @@ import { NO_REST, UNHURT, restSaid } from "../../mechanics/tells.ts";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
 import { Money, Sums } from "../token.tsx";
+import type { Friend } from "../../content/road.ts";
 import type { Sum } from "../../mechanics/road.ts";
+import { Company } from "./company.tsx";
 import type { Stands } from "./stands.ts";
 import { useStands } from "./stands.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
@@ -44,10 +46,10 @@ function places(box: DesignBox, act: number): readonly [bed: At, rest: At, study
   return [at(436), at(880), at(1324)];
 }
 
-export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
+export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number; readonly company: readonly Friend[] }) {
   const [bed, rest, study] = places(props.box, props.act), ground = useCove(props.act);
   return (
-    <Place box={props.box} region="cove" {...ground}>
+    <Place box={props.box} region="cove" {...ground} {...(ground.open ? { under: <Company box={props.box} act={props.act} who={props.company} /> } : {})}>
       <style>{grows(roadStyle)}</style>
       {!props.bed.slept && <ForSale at={bed} bed={props.bed} />}
       <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} sums={[["health", `+${props.heals}`]]} />

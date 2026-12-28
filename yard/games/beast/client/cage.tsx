@@ -128,6 +128,7 @@ export const RUN_NOW = kindNamed("runNow");
 export const LOCK_ONE = kindNamed("lockOne");
 const BRAWL = kindNamed("brawl");
 const SOOTHE = kindNamed("soothe");
+const RILED = kindNamed("rile");
 
 /** The keys that press and hold (fight.tsx `fightKeys` reads them), named in each control's tooltip. */
 const PRESS_KEY = "E";
@@ -517,10 +518,14 @@ export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { rea
 /** What ends a mark, on its chip. The card that takes it off too is on the mark's own wiki page. */
 const TILL_SHUT = "This lasts until a door shuts on it.";
 
-/** The hover of a thing that got out `out` times: what that does to its hits is its title, since the cards have no word for it (2026-12-23). */
-export function corneredTip(out: number): TipWords {
-  const how = out === 1 ? "It got out when the cage burst." : `It got out of the cage ${out === 2 ? "twice" : `${numberWord(out)} times`}.`;
-  return { title: `Hits ${harder(CAGE_TUNING.cornerBps * out)}`, line: `${how} ${TILL_SHUT}` };
+/** How many times over a thing hits harder: once for each time it got out, and what a card made of everything loose (Nowhere to Hide, 2026-12-27). */
+export const harderBy = (x: Pick<CageThing, "out" | "riled">): number => x.out + (x.riled ?? 0);
+
+/** The hover of a thing that hits harder: how much is its title, since the cards have no word for it (2026-12-23). */
+export function corneredTip(x: Pick<CageThing, "out" | "riled">): TipWords {
+  const how = x.out === 0 ? null : x.out === 1 ? "It got out when the cage burst." : `It got out of the cage ${x.out === 2 ? "twice" : `${numberWord(x.out)} times`}.`;
+  const riled = x.riled === undefined ? null : `${RILED ?? "A card"} made everything loose hit harder this fight.`;
+  return { title: `Hits ${harder(CAGE_TUNING.cornerBps * harderBy(x))}`, line: [how, riled, TILL_SHUT].filter((s) => s !== null).join(" ") };
 }
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
@@ -566,12 +571,12 @@ export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "
 
 /**
  * A thing's statuses as its line draws them, by the ids its chips carry (`data-status`): the state's, with Cornered
- * counted as the times it got out (the cage's own count, `CageThing.out`; T3-cage-screen (5)), not its hit's stacks.
+ * counted as the times over it hits harder (`harderBy`; T3-cage-screen (5)), not its hit's stacks.
  * facts.tsx `figures` gives these for a thing, so `screen.truth` holds the line's chips to what the state holds.
  */
-export function statusesShown(statuses: Readonly<Record<string, number>>, thing: Pick<CageThing, "out"> | null): Readonly<Record<string, number>> {
+export function statusesShown(statuses: Readonly<Record<string, number>>, thing: Pick<CageThing, "out" | "riled"> | null): Readonly<Record<string, number>> {
   const held = Object.fromEntries(Object.entries(statuses).filter(([id, n]) => n !== 0 && id !== CORNERED));
-  return thing !== null && thing.out > 0 ? { ...held, [CORNERED]: thing.out } : held;
+  return thing !== null && harderBy(thing) > 0 ? { ...held, [CORNERED]: harderBy(thing) } : held;
 }
 
 /** A status's words from the game's table: its name, and its note without the name it opens with. What a thing's own moves add to its hits is said by its number, with `why`, what raises it. */
@@ -866,7 +871,7 @@ export function ThingLine(props: ThingLineProps) {
     { key: "push", glyph: "push", n: x.push, ghost: ghostOf(x.push, pv?.push), struck: idleNow(x, pv), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
     ...(x.foe !== undefined && givesBack(x.foe) > 0 ? [belly(fig, x.foe)] : []),
     ...(x.inCage ? [{ key: "in-cage", tone: "his" as const, glyph: "cage" as const, n: null, attrs: { "data-line-in-cage": fig }, tip: tipOf(x.name, IN_CAGE_TIP) }] : []),
-    ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, tip: tipOf(x.name, corneredTip(x.out)) }] : []),
+    ...(harderBy(x) > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: harderBy(x), field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, tip: tipOf(x.name, corneredTip(x)) }] : []),
     ...plateMarks(x, pv, props.onBody).map((m) => {
       const ghost = m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null;
       return { key: `mark-${m.id}`, changed: ghost !== null, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}), glyph: MARK_GLYPH[m.id], n: markN(m), ghost, attrs: { "data-mark": m.id, "data-mark-of": fig }, tip: tipOf(x.name, { title: m.name, line: m.tip }) };
@@ -1630,8 +1635,16 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 /** When a forfeit booked now is paid: with his next turn, or with his next fight where this turn's end is the room's. */
 const paidAt = (lands: DareView["lands"]): string => (lands === "room" || lands === "fight" ? "as your next fight starts" : "at the start of your next turn");
 
-/** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
-export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn"): TipWords {
+/** Why a dare costs more than the one taken before it. Regression (a player, 2026-12-28): a card had said 3 health, the dare it became cost 5, and its words gave no reason. */
+const STEPS_UP = " Each dare still open makes the next one cost more.";
+
+/** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. `before`: the one that lay open as it was taken. */
+export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn", before: DareView["open"][number] | null = null): TipWords {
+  const w = openDareWords(d, mat, lands);
+  return d.now === "open" && before !== null && d.forfeit > before.forfeit ? { ...w, line: `${w.line}${STEPS_UP}` } : w;
+}
+
+function openDareWords(d: DareView["open"][number], mat: DareView["mat"], lands: DareView["lands"]): { readonly title: string; readonly line: string } {
   const at = paidAt(lands);
   if (d.clean !== undefined) {
     if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
@@ -1680,9 +1693,9 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number; 
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it, and judged so by that card's own door. */ readonly then: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly before: DareView["open"][number] | null; readonly mat: DareView["mat"]; readonly lands: DareView["lands"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean; /** It is as the card in the air would leave it, and judged so by that card's own door. */ readonly then: boolean }) {
   const d = props.d;
-  const w = props.noWin === null ? dareWords(d, props.mat, props.lands) : { title: NO_WIN, line: props.noWin.line };
+  const w = props.noWin === null ? dareWords(d, props.mat, props.lands, props.before) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
   const lost = d.now === "lost", ended = props.told || props.then;
   return (
@@ -1808,7 +1821,7 @@ export function DareChips(props: DareChipsProps) {
         const byHand = lies.empty !== undefined && lies.now === "open", then = props.then?.[i], later = byHand || (then !== undefined && then.now !== lies.now) ? then : undefined, d = later ?? (byHand && props.hand !== undefined ? { ...lies, empty: props.hand } : lies);
         const noWin = later !== undefined ? null : d.empty !== undefined ? handNoWin(d, props.stuck === true) : d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things);
         return (
-          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
+          <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} before={v.open[i - 1] ?? null} mat={v.mat} lands={v.lands} noWin={noWin} told={i < told.length} then={later !== undefined} /></Breaks>
         );
       })}
       {v.due.map((n, i) => (

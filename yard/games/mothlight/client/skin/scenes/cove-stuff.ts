@@ -11,6 +11,8 @@ export const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const clamp = (x: number, low = 0, high = 1): number => min(high, max(low, x));
 /** 0 before `from`, 1 after `to`, smooth between. */
 export const ramp = (x: number, from: number, to: number): number => { const u = clamp((x - from) / (to - from)); return u * u * (3 - 2 * u); };
+/** There from `a` to `b`, and gone again from `c` to `d`. */
+export const between = (x: number, a: number, b: number, c: number, d: number): number => ramp(x, a, b) * (1 - ramp(x, c, d));
 export const times = (n: number, make: (i: number) => void): void => { for (let i = 0; i < n; i++) make(i); };
 
 /** What a shape is of. Its grain runs along the x of the shape's own measure (`Grain`). */
