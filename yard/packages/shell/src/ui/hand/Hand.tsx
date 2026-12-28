@@ -286,7 +286,7 @@ const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.
 
 /** What a card's control says it can do, or why it can do nothing. */
 function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): string {
-  if (card.answer !== undefined) return card.answer === null ? "It can't be chosen now." : isUp ? "Press it again to play it." : "Press it to choose it.";
+  if (card.answer !== undefined) return card.answer === null ? (card.why ?? "It can't be chosen now.") : isUp ? "Press it again to play it." : card.picked === true ? "Press it to take it back." : "Press it to choose it.";
   if (!lifts(card)) return cantSay(card);
   const only = card.any === undefined ? onlySaid(spotsOf(card, places)) : null;
   if (card.why !== undefined && !isUp) return `${card.why} ${only === null ? "Press it to see where else it can go." : `It can still go to ${only}: drag it there, or press it and then ${only}.`}`;
@@ -334,6 +334,12 @@ function CardControl(props: { readonly card: HandCard; readonly how: string; rea
   const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up, and the raised card has the keys' ring.
   const face: CSSProperties = { ...BARE, ...props.box, ...(props.ringed ? {} : { outline: "none" }) };
+  if (card.picks !== undefined && card.answer != null)
+    return (
+      <UiButton control="pick" label={card.face.title} selected={card.picked === true} onClick={card.picks} style={face} attrs={{ ...attrs, "aria-pressed": card.picked === true ? "true" : "false" }} tip={quiet}>
+        {props.children}
+      </UiButton>
+    );
   if (card.answer !== undefined)
     return (
       <ActionButton actionKey={card.answer} control="answer" tip={card.tip === undefined && !props.looked ? undefined : quiet} style={face} attrs={card.picked === undefined ? attrs : { ...attrs, "aria-pressed": card.picked ? "true" : "false" }}>
@@ -1202,6 +1208,7 @@ export function Hand(props: HandProps) {
       // the next one too, which had come under the pointer between the presses.
       const first = lastPress();
       if (e.detail !== 0 && first !== null) swallowAgain(first);
+      if (e.detail !== 0 && card.answer === null) refuse(card.why ?? "It can't be chosen now.", designPoint(e.clientX, e.clientY));
       return;
     }
     if (e.detail !== 0) {
@@ -1239,8 +1246,8 @@ export function Hand(props: HandProps) {
   const least = props.least ?? 14;
   const page: Rect = { x: 0, y: 0, w: Math.max(props.table.rect.x + props.table.rect.w, row.x + row.w), h: row.y + row.h };
   const playable = (c: HandCard) => (c.answer !== undefined ? c.answer !== null : c.waits === true || plays(c));
-  /** The mark of a card that can't be played now. */
-  const cant = (c: HandCard): "true" | undefined => (c.answer === undefined && !playable(c) ? "true" : undefined);
+  /** The mark of a card that can't be played now, or not be chosen where one is asked for. Regression (a player, 2026-12-27): asked for three to send he pressed one that cannot go, twice; it was as bright as the one beside it, and no word came. */
+  const cant = (c: HandCard): "true" | undefined => (playable(c) ? undefined : "true");
   const state = (c: HandCard): CardState => ({ playable: playable(c), up: stands(c.uid), picked: c.picked === true });
   /** The whole card in a box of this size, whatever the row shows of it. */
   const wholeIn = (face: CardFace, w: number, h: number, how: Pick<Parameters<typeof Card>[0], "kindWord" | "wordsFirst">): ReactNode => {
@@ -1496,7 +1503,7 @@ export function Hand(props: HandProps) {
           );
         })}
       </div>
-      {beyond !== null && side?.sign !== undefined && held === null && home !== apart && !(raisedAt === last && raised !== null) && <div data-side-sign="" style={{ ...at(side.rect), pointerEvents: "none" }}>{side.sign}</div>}
+      {beyond !== null && side?.sign !== undefined && held === null && home !== apart && !(raisedAt === last && raised !== null) && <div data-side-sign="" style={{ ...at(side.rect), pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>{side.sign}</div>}
       {looked !== null && typeof props.look === "function" && <div data-own-look="" style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close, null, rectOf(looked.uid))}</div>}
       {(["left", "right"] as const).map((side) => more[side] && (
         <div key={side} data-row-more={side} aria-hidden="true" onPointerDown={pressMore} onClick={roll(side)} style={{ position: "absolute", left: side === "left" ? row.x : row.x + row.w - MORE_W, top: row.y, width: MORE_W, height: row.h, display: "grid", alignItems: "center", justifyItems: side === "left" ? "start" : "end", padding: "0 2px", boxSizing: "border-box", pointerEvents: "auto", touchAction: "none", cursor: "pointer", zIndex: "var(--z-live)" }}>

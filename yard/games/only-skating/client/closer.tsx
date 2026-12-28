@@ -27,7 +27,7 @@ import { kerbH } from "./kerb.tsx";
 import { useLiesOver } from "./over-page.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
-import { PageCard } from "./pick.tsx";
+import { OverEdge, PageCard } from "./pick.tsx";
 import { Strip } from "./cost.tsx";
 import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
@@ -51,7 +51,7 @@ export type CloseUp = {
   /** The act that takes it, or null where she cannot (her coin does not reach): it can still be looked at. */
   readonly key: string | null;
   /** What is looked at: cards side by side (a fix: as it is, then as it becomes), or a thing with a picture, a name and words. */
-  readonly show: { readonly cards: readonly CardFace[] } | { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode };
+  readonly show: { readonly cards: readonly CardFace[]; /** On the last of them, over its upper edge. */ readonly over?: ReactNode } | { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode };
   /** A line over the buttons, where the thing's own face does not say it all. */
   readonly says?: string;
   /** What stands on the tail that takes it, and what that costs under it. */
@@ -176,7 +176,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
     if (e.target === e.currentTarget) back();
   };
-  const shown = !("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} />;
+  const shown = !("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} over={up.show.over} room={room} zone={props.zone} arrow={phone ? 18 : 34} />;
   // What takes it lies over the page's own way on, where every way on is (way-on.tsx), and the way back on a strip of paper over that.
   const ways = !taken && leaves === null && (
     <>
@@ -228,18 +228,19 @@ export function largeIn(room: { readonly w: number; readonly h: number }, n: num
 }
 
 /** Cards side by side, as large as the room holds them, an arrow between a card and what it becomes. */
-export function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
+export function Cards(props: { readonly cards: readonly CardFace[]; readonly over?: ReactNode; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
   const n = props.cards.length, { w, h } = largeIn(props.room, n, props.arrow);
   return (
     <div data-region="closer-cards" style={{ display: "flex", alignItems: "center", flex: "none" }}>
       {props.cards.map((c, i) => (
-        <span key={i} style={{ display: "flex", alignItems: "center", ...(i < n - 1 ? { opacity: 0.72 } : {}) }}>
+        <span key={i} style={{ position: "relative", display: "flex", alignItems: "center", ...(i < n - 1 ? { opacity: 0.72 } : {}) }}>
           {i > 0 && (
             <svg aria-hidden="true" width={props.arrow * 2} height={props.arrow * 2} viewBox="0 0 24 24" style={{ flex: "none" }}>
               <path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="var(--hot)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
           <PageCard face={c} size={{ w, h }} zone={`${props.zone}-closer`} />
+          {i === n - 1 && props.over !== undefined && <OverEdge h={h} cost={c.cost}>{props.over}</OverEdge>}
         </span>
       ))}
     </div>

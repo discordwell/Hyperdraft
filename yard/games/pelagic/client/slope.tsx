@@ -7,6 +7,7 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -39,7 +40,7 @@ const STOP_MS = 340;
 /** How much of the map is lit as the page opens, so the stops open first are there from the first frame. */
 const LIT = 0.12;
 /** The stops that are places of their own act (skin/stops/), told by the map before she is there. */
-const PLACES: readonly string[] = ["shop", "rest", "treasure"];
+const PLACES: readonly string[] = ["shop", "rest", "whale", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
@@ -239,6 +240,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const point = (e: PointerEvent | FocusEvent) => {
     // A mouse that still lies where it pressed the page before points at nothing: CONTINUE and END TURN lie where the boss does.
     const press = lastPress();
+    // Nor does one that lies somewhere while a finger plays. Regression (by finger, 2026-12-28): it lay where a cave came to be, so the other
+    // stop she could go to sank back with its way as if it were out of reach.
+    if ("pointerType" in e && e.pointerType === "mouse" && inputKind() === "touch") return;
     if ("clientX" in e && press !== null && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
     const id = (e.target as Element).closest("[data-stop]")?.getAttribute("data-stop") ?? null;
     if (id === pointed) return;

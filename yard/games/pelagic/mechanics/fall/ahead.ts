@@ -15,7 +15,7 @@ import type { Action, CardUid, EncSim, EnemyUid, EventLog, Game, GameState, Unse
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
 import { isRefused, parseHow } from "../how.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, NextStrike, Playing, Told, ToldOf, Was } from "../types.ts";
+import type { Ahead, FallEv, FallState, NextStrike, Order, Playing, Told, ToldOf, Was } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
 import { strikesOn } from "./block.ts";
 import { cardOf, faceAt, foeOf, wholeCost } from "./data.ts";
@@ -25,6 +25,8 @@ import { floorNow } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
 import { creatureName } from "./say.ts";
+import { WAITS } from "./verbs/ground.ts";
+import { MORE_MANA } from "./verbs/index.ts";
 
 /** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
 function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
@@ -75,19 +77,20 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
   take: () => [],
 });
 
-/** The strikes the hunt shows as things stand, with nobody told anything. `blind`: foes whose move she has not seen. */
-const showsNow = (es: EncSim, s: FallState, blind: readonly EnemyUid[]): readonly NextStrike[] =>
-  strikesOn(es, s, []).map((x) => ({ ref: x.ref, foe: Number(x.foe), flags: x.flags, ...(x.hidden === true || blind.includes(x.foe) ? { amount: 0, hidden: true as const } : { amount: x.amount }) }));
+/** The strikes the hunt shows as things stand, with nobody told anything but `orders`. `blind`: foes whose move she has not seen. */
+export const showsNow = (es: EncSim, s: FallState, blind: readonly number[], orders: readonly Order[] = []): readonly NextStrike[] =>
+  strikesOn(es, s, orders).map((x) => ({ ref: x.ref, foe: Number(x.foe), flags: x.flags, ...(x.hidden === true || blind.includes(Number(x.foe)) ? { amount: 0, hidden: true as const } : { amount: x.amount }) }));
 
-const NOTHING_STARTS = { stings: [], ring: null, back: null, next: [], drops: 0 } as const;
+const NOTHING_STARTS = { stings: [], ring: null, starts: null, back: [], next: [], drops: 0, mana: { more: 0, food: 0 } } as const;
 /** What her next turn starts with, that start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up; and what the hunt then shows. */
-function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back" | "next" | "drops"> {
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "starts" | "back" | "next" | "drops" | "mana"> {
   const then = cloneState(after);
   const told: Told[] = [];
   let seen: number | null = null;
   const es = encSim({ game, state: then, log: hearing((t) => told.push(t), () => (seen ??= told.length)) });
   const s = fallOf(es);
   if (s === null || es.enc.outcome !== null) return NOTHING_STARTS;
+  const waits = (s.flags[WAITS] ?? 0) + (s.flags[MORE_MANA] ?? 0);
   // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
   for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
   startPlayerTurn(es);
@@ -95,13 +98,17 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], b
   const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
   const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
   const at = told.findIndex((t) => t.ev === FALL_EV.ring);
-  const ids = told.slice(0, seen ?? told.length).flatMap((t) => (t.ev === FALL_EV.join ? (fish(t) ?? []) : [])).filter((id) => !unseen.includes(s.followers.find((f) => f.id === id)?.card as CardUid));
+  const known = told.slice(0, seen ?? told.length);
+  const sum = (ev: FallEv): number => known.reduce((n, t) => n + (t.ev === ev ? t.n : 0), 0);
+  const ids = known.flatMap((t) => (t.ev === FALL_EV.join ? (fish(t) ?? []) : [])).filter((id) => !unseen.includes(s.followers.find((f) => f.id === id)?.card as CardUid));
   return {
-    back: ids.length === 0 ? null : { ids, after: then },
+    starts: then,
+    back: ids,
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
     ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
-    next: es.enc.outcome === null ? showsNow(es, s, blind) : [],
-    drops: told.slice(0, seen ?? told.length).reduce((n, t) => n + (t.ev === FALL_EV.drop ? t.n : 0), 0),
+    next: es.enc.outcome === null ? showsNow(es, s, blind.map(Number)) : [],
+    drops: sum(FALL_EV.drop),
+    mana: { more: waits + sum(FALL_EV.mana), food: sum(FALL_EV.paid) },
   };
 }
 

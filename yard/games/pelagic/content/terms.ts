@@ -376,6 +376,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.hard, "Hard fight", "term", ["Hard fights?"], stop.hard, ["The map shows each Hard fight, so you never walk into it unawares."], "stop-hard"),
     row(TERM.fight, "Fight", "term", ["Fights?"], stop.fight, ["The first stop of every act is a Fight."], "stop-fight"),
     row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
+    row(TERM.whale, "From the whale", "term", ["From the whale"], stop.whale, ["Every way down Act 1 comes by it.", "You can leave all three."], "stop-whale"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand beside you in the last fight, against Carmine.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),

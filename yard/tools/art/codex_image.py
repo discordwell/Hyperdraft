@@ -570,6 +570,9 @@ def cmd_batch(a):
     if state["stopped"] is not None:
         summary.update(not_started=not_started, stopped=f"{a.stop_after} jobs in a row failed; the last: {state['stopped']}")
     print(json.dumps(summary))
+    if a.game and summary["skipped"] + failed < len(results):
+        print(f"codex_image: once they are in the game: `pnpm yard art people {a.game} [<name>]` shows who is in every picture of it, whoever is named nowhere first; "
+              f"`pnpm yard film seams {a.game} run` has somebody who knows nothing go through a whole run", file=sys.stderr)
     return 1 if failed or not_started else 0
 
 

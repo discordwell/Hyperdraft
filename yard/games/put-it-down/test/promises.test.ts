@@ -1,7 +1,7 @@
 // What this game promises, asked of fights of every kind played by chance (played.ts): one test for all keys, people and floors.
 
 import { expect, test } from "vitest";
-import { type Fight, MID, PLACES, type Shown, add, loadOf, onIt, people, plan, slope, turnOver } from "../fight/beam.ts";
+import { type Fight, MID, PLACES, type Shown, add, isLevel, loadOf, onIt, people, plan, slope, turnOver } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import { KINDS } from "../fight/foes.ts";
 import { meansOf } from "../fight/means.ts";
@@ -28,13 +28,13 @@ test("there is always something to do until it is won or lost, and END TURN is t
 
 // In 8 of 11 turns of a real run nobody was on it when the turn began: whoever got on slid off again before the player could act (12-24). By the lift it still
 // came where all of them had gone home (12-25).
-test("a turn begins level, with somebody on it unless a key or nine crates keep them off, and each has a place of his own", () => {
+test("a turn begins level, or as aslant as the corner has it, with somebody on it unless a key or nine crates keep them off, and each has a place of his own", () => {
   for (const { says, f, next } of played(6)) {
     const places = onIt(f).map((w) => w.place);
     expect(new Set(places).size, says).toBe(places.length);
     if (next !== "end" || f.just.useful > 0) continue;
     const then = door.step(f, door.read(f, next)!).state;
-    if (door.over(then) === null && onIt(then).length < PLACES) expect([slope(then), people(then).some((w) => w.place >= 0 || w.hung === true || w.inside !== undefined)], says).toEqual([0, true]);
+    if (door.over(then) === null && onIt(then).length < PLACES) expect([isLevel(then) && slope(then) === (then.corner === undefined ? 0 : then.corner.high === 1 ? 2 : -2), people(then).some((w) => w.place >= 0 || w.hung === true || w.inside !== undefined)], says).toEqual([true, true]);
   }
 });
 

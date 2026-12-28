@@ -16,7 +16,8 @@ import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
-import { withArt } from "../pack.tsx";
+import { underRelics, withArt } from "../pack.tsx";
+import { saidOf } from "../without.ts";
 import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace, usePays } from "./goes.tsx";
 import { Lively } from "./lively.tsx";
@@ -28,7 +29,7 @@ import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
 import { takesPearls } from "./paying.ts";
 
-export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
+export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; /** Of a card, her relics: they change what it says. */ readonly relics?: readonly string[]; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
 
 const PASK = new URL("./pictures/stall/pask.webp", import.meta.url).href, BOARD = new URL("./pictures/stall/board.webp", import.meta.url).href;
 /** How wide he is for his height. */
@@ -144,7 +145,9 @@ type Placed = { readonly ware: Ware; readonly className: string; readonly style?
 const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
 function Buys(props: Placed): ReactNode {
   const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? [w.says, w.why].filter(Boolean).join(" ") : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
+  // Half of its words were gone, and nothing said that a relic of hers takes them (a player, 2026-12-27).
+  const { by, printed } = w.face === undefined ? { by: [], printed: "" } : underRelics(w.face, w.relics ?? []), lacks = by.length === 0 ? "" : saidOf({ by, says: printed });
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? [w.says, w.why].filter(Boolean).join(" ") : [lacks, better ? upgradeHint(useForm()) : ""].filter(Boolean).join(" "), held: "" }, w.says);
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
 }
 function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {

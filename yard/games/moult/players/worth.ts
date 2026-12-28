@@ -4,13 +4,14 @@
 // a person sees does.
 
 import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
-import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts";
+import { enemyDef, opsIn, touchable, waveSlots } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome, madeOf } from "../mechanics/beasts.ts";
 import { DRESSED } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
+import { TUNING, holdsNow, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
+import { dearIn, kindOf } from "../mechanics/shells.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -206,9 +207,8 @@ const PROPS: ReadonlySet<string> = new Set(["suit", "empty", "scratches"]);
 
 type Order = { readonly id: string; readonly hits: readonly { readonly n: number; readonly times: number }[] }[];
 const orders = { regular: new WeakMap<object, Order>(), hard: new WeakMap<object, Order>() };
-/** What it does to her in a turn, over the round of its moves, as it has grown so far. */
-export function threat(es: EncSim, e: EnemyState, s: Kept): number {
-  const def = enemyDef(es.game.content, e.enemy);
+/** The round of its moves, each by the hits in it. */
+function orderOf(es: EncSim, def: EnemyDef): Order {
   let order = orders[es.run.difficulty].get(def);
   if (order === undefined) {
     const { then } = def.pattern;
@@ -219,6 +219,11 @@ export function threat(es: EncSim, e: EnemyState, s: Kept): number {
     });
     orders[es.run.difficulty].set(def, order);
   }
+  return order;
+}
+/** What it does to her in a turn, over the round of its moves, as it has grown so far. */
+export function threat(es: EncSim, e: EnemyState, s: Kept): number {
+  const def = enemyDef(es.game.content, e.enemy), order = orderOf(es, def);
   const data = def.mech?.[MOULT] as unknown as BeastData | undefined;
   const mine = s.beasts?.foes[e.uid];
   const grit = (e.statuses as { grit: number }).grit;
@@ -302,10 +307,14 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const mine = s.beasts;
   const boss = es.enc.tier === "boss";
   const casts = castWorth(es);
+  const kind = kindOf(es.game), near = touchable(es)[0]?.uid;
+  // Where a hit takes 1 whatever its size, all that is counted here as damage is so many hits, and she has so much less to lose.
+  const blows = kind.most === null ? 0 : es.enc.enemies.reduce((n, e) => { const o = orderOf(es, enemyDef(es.game.content, e.enemy)); return n + o.reduce((m, { hits }) => m + hits.reduce((k, h) => k + h.times, 0), 0) / Math.max(1, o.length); }, 0);
+  const bite = kind.most === null ? 1 : (dearIn(es.game) * kind.most) / Math.max(3, es.enc.enemies.reduce((n, e) => n + threat(es, e, s), 0) / Math.max(0.5, blows));
   const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s), at: placeIn(es, e) };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s), at: placeIn(es, e), ...(e.uid === near ? { near: true as const } : {}) };
   });
   // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
   for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
@@ -328,13 +337,18 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
   const drawn = Math.max(0, 5 - (holdsRule(es, "handless") ? 0 : Math.max(0, s.lost - s.spared)) - (mine?.glued.length ?? 0)), thins = PACE[drawn]!, lasts = p.block >= TUNING.per ? 1.5 : 3;
   /** The fight from here with this much Might and Shell, `late` turns spent on it first, her hand as thin as it is or whole again. */
-  const from = (might: number, shell: number, late: number, pace: number): Ahead => {
+  const from = (might: number, shell: number, late: number, pace: number, { thrown = 0, piled = 0 }: { readonly thrown?: number; readonly piled?: number } = {}): Ahead => {
     let deals = Math.max(3, r.d + might * r.h);
+    // What she puts on she throws sooner or later; and with other limbs than three, so many cards more or fewer are played.
+    if (kind.throws > 0) deals += 0.5 * kind.throws * r.b;
+    if (kind.runs) deals *= Math.min(2, limbsOf(s) / 3) ** 0.8;
     if (grown > 0) deals += 0.5 * grown * r.h * Math.min(8, foes.reduce((n, f) => n + f.hp, 0) / deals);
-    const all0 = foes.reduce((n, f) => n + f.hp, 0) / deals;
+    const left = (f: (typeof foes)[number]): number => (thrown > 0 && f.near === true ? Math.max(0, f.hp - thrown) : f.hp);
+    const all0 = foes.reduce((n, f) => n + left(f), 0) / deals;
     let turns = late + Math.min(all0 * (1 / pace - 1), lasts * (1 - pace)), loss = 0;
     for (const f of foes) {
-      turns += Math.max(0, f.hp - 0.33 * deals * Math.min(f.x.exposed, f.hp / deals)) / deals;
+      const hp = left(f);
+      turns += Math.max(0, hp - 0.33 * deals * Math.min(f.x.exposed, hp / deals)) / deals;
       loss += f.t * Math.max(0, turns - 0.35) - 0.33 * f.t * Math.min(f.x.shaken, turns);
       // A blow drawn back lands next turn, unless it is felled first.
       if (f.due !== null && turns > f.due.after - 0.65) { turns += f.due.shell / deals; loss += Math.max(0, f.due.n - f.t) * Math.min(1, turns - f.due.after + 0.65); }
@@ -346,20 +360,21 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
     if (st.shaken > 0) turns += 0.33 * Math.min(st.shaken, turns);
     if (st.exposed > 0) loss += 0.5 * all * Math.min(Math.max(0, st.exposed - 1), turns);
     loss += (st.bleeding * (st.bleeding + 1)) / 2;
-    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? (p.block >= TUNING.per ? 0.5 : 0.2) * Math.min(24, s.eyes) + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3 - (1 - pace) * Math.min(turns, lasts)) + casts * Math.min(1, turns / 2);
-    return { turns, loss: loss - stops };
+    const stood = kind.piles ? Math.min((s.stand?.hp ?? 0) + piled, Math.max(0, loss - 0.85 * shell)) : (s.stand?.hp ?? 0);
+    const stops = 0.85 * Math.min(shell, loss) + 0.75 * stood + (turns > 0.6 ? (p.block >= TUNING.per ? 0.5 : 0.2) * Math.min(24, s.eyes) + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3 - (1 - pace) * Math.min(turns, lasts)) + casts * Math.min(1, turns / 2);
+    return { turns, loss: (loss - stops) * bite };
   };
   const now = from(st.grit, p.block, 0, thins);
   if (p.block < TUNING.per || shut || stays) return now;
   // What stands on her then is still on from last turn, all of it, unless a Vinegaroon has sprayed her.
-  const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, oldNext(s as never, p.block)), 0, 0.33 * moultCost(es), 1);
+  const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, oldNext(s as never, p.block)), 0, 0.33 * moultCost(es), 1, { thrown: hurlsOf(es, s as never, p.block, TUNING.per, oldNext(s as never, p.block)), ...(kind.piles ? { piled: p.block } : {}) });
   return out.loss < now.loss ? out : now;
 }
 
 export type Temper = { readonly death: number; readonly boss: boolean; /** It sees this turn's numbers and nothing behind them. */ readonly plain?: boolean; /** It never climbs out: what stands on her is no Might to come. */ readonly stays?: boolean };
 /** A state after a turn has ended, in health. A turn more is dearer the longer the fight has gone on: whoever stands safe behind Shell and Slips would otherwise stand there for ever. */
 export function worthOf(es: EncSim, t: Temper): number {
-  const { hp } = es.run;
+  const hp = es.run.hp * dearIn(es.game);
   if (t.plain === true) return atSight(es);
   // No turn's end may be worth more than having won: a player who gains by the fight going on never ends it.
   if (es.enc.outcome === "victory") return 6 + (t.boss ? 0.55 : 1) * hp;
@@ -384,7 +399,7 @@ function atSight(es: EncSim): number {
   const s = es.enc.mech![MOULT] as unknown as Kept;
   let left = 0;
   for (const e of es.enc.enemies) left += e.hp + 0.7 * e.block + 5 + 5 * (e.enemy === ("corpse_carrier" as never) ? (s.beasts?.foes[e.uid]?.n ?? 0) : 0);
-  return es.run.hp - 0.62 * left + 0.3 * es.enc.player.block + 1.6 * grit + 5 * es.enc.piles.habits.length + 0.25 * s.eyes - 1.5 * s.lost;
+  return es.run.hp * dearIn(es.game) - 0.62 * left + 0.3 * (es.enc.player.block + (kindOf(es.game).piles ? Math.min(40, s.stand?.hp ?? 0) : 0)) + 1.6 * grit + 5 * es.enc.piles.habits.length + 0.25 * s.eyes - 1.5 * s.lost;
 }
 
 /** Where a man stands in a queue, the first at 0; null for whoever is in none. */

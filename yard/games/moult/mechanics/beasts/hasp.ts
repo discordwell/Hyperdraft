@@ -8,6 +8,7 @@ import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
 import { LUNGE, holdsNow, movesNow, throughSet, trim } from "../moult.ts";
+import { kindOf, partOf } from "../shells.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -277,7 +278,7 @@ export const HASP: Table<HaspRule> = {
       const set = a.mine.more > 0;
       a.mine.more = 0;
       if (!set || shows(a.e) !== r.on || !yourTurn(a.es)) return;
-      say(a, "hair", a.hits(r.on).all, "The arm comes down.");
+      say(a, "hair", a.hits(r.on, true).all, "The arm comes down.");
       movesNow(a.es, a.e.uid);
     },
     marks: (a, r) => (shows(a.e) === r.on || a.order(1) === r.on ? [{ id: "atFirst", name: "Hair trigger", says: `${shows(a.e) === r.on ? "The" : "Next turn the"} first card you play brings the arm down, once the card has done its work.` }] : []),
@@ -325,7 +326,7 @@ export const HASP: Table<HaspRule> = {
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
     words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} off it in a turn and it drops them.`}` },
-    size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a)),
+    size: (a, r, move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a, move)),
     turn: (a) => void (a.mine.n = 0),
     hurt(a, r, hit) {
       if (hit === null) return;
@@ -411,7 +412,7 @@ export const HASP: Table<HaspRule> = {
       const off = Math.abs(a.es.enc.player.block - a.mine.n);
       a.mine.in = false;
       say(a, off === 0 ? "fits" : "misfit", off, off === 0 ? "It fits." : null);
-      if (off > 0) loseHp(a.es, PLAYER, off, { src: "enemy", enemy: a.e.uid });
+      if (off > 0) loseHp(a.es, PLAYER, partOf(kindOf(a.es.game), off), { src: "enemy", enemy: a.e.uid });
     },
     marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `This turn: ${a.mine.n} Shell.` }] : []),
     // She has a turn to come nearer.
@@ -436,13 +437,14 @@ function knocked(a: At, r: Knocks): void {
 /** The cards she has still to play before the ceiling comes down. */
 const cardsTo = (mine: At["mine"], r: Knocks): number => Math.ceil((due(mine, r) - mine.n) / (mine.in ? 2 : 1));
 
-/** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up, if anything is there. With no card left to draw it said 36, and 30 came. */
-function stillTakes(a: At): number {
-  if (shows(a.e) !== "climbs") return 0;
+/**
+ * What the Robber has besides by the time it makes this move: the last card she plays this turn (21 was said, and 24 came, 2026-12-25), and what it
+ * takes on the way up, if anything is there. Called down by a moult it takes nothing on the way: 8 was said, and 5 came (2026-12-28).
+ */
+function stillTakes(a: At, move: string): number {
   const { window, unseen } = a.es.enc.piles, { last } = a.s.beasts;
-  // And before that the last card she plays this turn: 21 was said, and 24 came (2026-12-25).
-  const robbed = yourTurn(a.es) && last !== null && !isFavor(a.es.run, last) ? 1 : 0;
-  return robbed + (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0 ? 1 : 0);
+  const robbed = yourTurn(a.es) && last !== null && !isFavor(a.es.run, last), climbs = shows(a.e) === "climbs" && move !== LUNGE;
+  return (robbed ? 1 : 0) + (climbs && (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0) ? 1 : 0);
 }
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {

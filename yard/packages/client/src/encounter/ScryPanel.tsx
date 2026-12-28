@@ -258,7 +258,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   };
   /** Its place in the row and what lies there of it: the card itself is drawn by who carries it. */
   const slot = (uid: CardUid, i: number, tapped?: (e: ReactMouseEvent<HTMLElement>) => void) => (
-    <Slot key={uid} r={slotRect(g, stands(uid, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} wordless={wordless} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
+    <Slot key={uid} r={slotRect(g, stands(uid, i))} badge={g.badge} n={i + 1} c={face.get(uid)!} isNew={isNew.has(uid)} drawnBy={i >= 0 && i < (p.draws ?? 0) ? (p.by?.name ?? "This") : null} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} held={inHand?.uid !== uid ? null : i < 0 ? "gone" : inHand.to === null ? "air" : "lies"} act={props.m.act} wordless={wordless} onPointerDown={grab(uid)} onClick={(e) => tapped?.(e)} />
   );
   return (
     <>
@@ -393,6 +393,8 @@ function Slot(props: {
   readonly n: number;
   readonly c: CardView;
   readonly isNew: boolean;
+  /** What draws it into his hand as soon as DONE is pressed, by name; null where it stays on the pile. */
+  readonly drawnBy: string | null;
   /** Which of the new ones it is while they are turned over, from the stack they came in as, at `from`; null once it lies face up. */
   readonly turns: number | null;
   readonly from: number;
@@ -405,7 +407,7 @@ function Slot(props: {
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { r } = props;
-  const tip = useTip(props.isNew ? { page: "t:scry", title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { page: "t:window", title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
+  const tip = useTip(props.drawnBy !== null ? { page: "t:scry", title: "Into your hand now", line: `${props.drawnBy} draws it as you press DONE.` } : props.isNew ? { page: "t:scry", title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { page: "t:window", title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
   // On a phone the number is pressed as a tap's size, reaching over the head's gap; the card over its foot keeps its own.
   const pad = useTapPad(true);
   return (
@@ -413,6 +415,7 @@ function Slot(props: {
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>
         {props.n}
         {!props.isNew && <Sym name="window" size={14} />}
+        {props.drawnBy !== null && <span style={{ fontSize: "0.8em" }}>NOW</span>}
         {pad.node}
       </span>
       {props.held !== null && props.held !== "gone" && <div data-scry-place={props.held} aria-hidden="true" style={{ position: "absolute", left: 0, top: props.badge, width: r.w, height: r.h, boxSizing: "border-box", border: `var(--stroke-heavy) ${props.held === "lies" ? "solid" : "dashed"} var(--spot)`, borderRadius: "var(--radius-card)", pointerEvents: "none" }} />}

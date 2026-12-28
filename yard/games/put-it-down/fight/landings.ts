@@ -2,14 +2,18 @@
 // ones have nothing but sky beyond the rail, and where they are all of one mind the whole floor's windows stand open. The lift keeps the middle
 // one, since its cabin is cut out of that picture (../art/lift.py). Pure.
 
-/** The pictures by their keys, and the last floor each stands on. A new one is cut in with `python3 games/put-it-down/art/take_in.py SHEET.png bg.fight.low --whole`. */
-const LANDINGS = { low: { key: "bg/fight/low", to: 4 }, middle: { key: "bg/fight", to: 8 }, high: { key: "bg/fight/high", to: Infinity }, whole: { key: "bg/fight/whole", to: 0 } } as const;
+import { TO_AN_ACT } from "../content/says.ts";
 
-/** The picture's key. `kind`: what the stop is on the map. `painted`: whether a picture is there; the middle one stands in for one that is not. */
+/** The pictures by their keys, the last floor each stands on, and which stands in where it is not painted yet. A new one is cut in with `python3 games/put-it-down/art/take_in.py SHEET.png bg.fight.low --whole`. */
+const STAIRS = [{ key: "bg/fight/low", to: 4 }, { key: "bg/fight", to: 8 }, { key: "bg/fight/high", to: 13 }, { key: "bg/fight/siesta", to: 20, or: "bg/fight/high" }, { key: "bg/fight/wash", to: Infinity, or: "bg/fight/high" }] as const;
+/** Where they are all of one mind, and where an act's last fight is: from the first floor on, and from the second act on, where the stairs of that floor stand in, asleep or washed as they are. */
+const WHOLE = [{ key: "bg/fight/whole" }, { key: "bg/fight/hot" }] as const, LAST = [{ key: "bg/fight" }, { key: "bg/fight/corner", or: "bg/fight/high" }] as const;
+
+/** The picture's key. `kind`: what the stop is on the map. `painted`: whether a picture is there; the first act's middle one stands in for one that is not and names no other. */
 export function landingOf(at: { readonly floor: number; readonly kind: string | undefined }, painted: (key: string) => boolean): string {
-  const { low, middle, high, whole } = LANDINGS;
-  const one = at.kind === "boss" ? middle : at.kind === "hard" ? whole : at.floor <= low.to ? low : at.floor <= middle.to ? middle : high;
-  return painted(one.key) ? one.key : middle.key;
+  type Hung = { readonly key: string; readonly or?: string };
+  const act = at.floor > TO_AN_ACT ? 1 : 0, stairs: Hung = STAIRS.find((x) => at.floor <= x.to)!, one: Hung = at.kind === "boss" ? LAST[act] : at.kind === "hard" ? WHOLE[act] : stairs;
+  return [one.key, one.or, stairs.key, stairs.or].find((key) => key !== undefined && painted(key)) ?? STAIRS[1].key;
 }
 
 /** The red door at the left, which every landing has at the same place: the middle of its frame and its leaf, and how wide the note on it is, in shares of the picture's width; and the least it is, in px. */

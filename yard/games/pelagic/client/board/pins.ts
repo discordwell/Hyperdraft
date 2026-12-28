@@ -52,13 +52,19 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
+/** Her fish's numbers over those of the food, where they would lie on them: a fish held low over the middle of it (a player by finger, 2026-12-28: "→ 4/4" lay on "2 → 0"). */
+function overFood(p: Pin, m: Measure): Pin {
+  const size = letter(m, 20, 13) / m.k, top = m.food.y + 19 - size * 1.5;
+  return Math.abs(p.x - m.food.x) < size * 4.6 && p.y > top && p.y < m.food.y + 19 + size * 1.5 ? { ...p, y: top } : p;
+}
+
 function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pin): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
     if (c === null) return;
     out.set(`fig:${fig}`, { x: c.x, y: c.y, fade: c.fade });
-    const plate = plateOf(c, hers, m);
+    const plate = hers ? overFood(plateOf(c, hers, m), m) : plateOf(c, hers, m);
     out.set(`plate:${fig}`, c.rides === true ? { ...plate, fade: 0 } : plate);
   };
   for (const f of b.fish) each(f.fig, true);

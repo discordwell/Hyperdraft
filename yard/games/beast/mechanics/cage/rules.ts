@@ -32,6 +32,7 @@ import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesTook, foesWait, foesWalk, takenBy } from "./foes/index.ts";
+import { harderTimes } from "./ops/marks.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { beastMode } from "./beast-mode.ts";
 import { asleepIn } from "./deals.ts";
@@ -475,7 +476,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? Math.max(0, n - Math.max(lands, th.left)) : 0, by });
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: Math.max(0, n - Math.max(lands, th.left)), by, stray: !own, noise: how.most !== undefined });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
 
@@ -839,6 +840,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
   const beside = how.own !== null ? 0 : besideBars(s, port, ctx);
+  const whole = how.own !== null ? cagePush(s, port, ctx) : push;
   // What The Architect had them push less, and the bars The Perfect Lock leaves: each works at a door alone, so the door tells it.
   const less = how.own === null && ctx.r.clown_car ? cagePush(s, port, { ...ctx, r: { ...ctx.r, clown_car: false } }) - push : 0;
   const stays = how.own === null && !how.held && ctx.r.padlock && spareShare(s, ctx) < 100 ? shareFloor(Math.max(0, s.bars - Math.max(0, push - beside)), spareShare(s, ctx)) : 0;
@@ -879,7 +881,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   if (how.own === null && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
-  const ones = loose(s, port).filter((th) => th.allOne !== undefined);
+  const outside = loose(s, port), ones = outside.filter((th) => th.allOne !== undefined);
   port.cage(views.map((th) => th.uid));
   for (const th of ones) {
     const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * (views.length - free.length));
@@ -891,7 +893,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   addHype(s, port, ctx, s.powers.wild * heads, "wildHype");
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
   if (ctx.r.chalk) s.chalk[how.mid ? "pending" : "ready"] = ctx.t.chalk;
-  if (acts("door")) at.door({ ...pointCtx(s, port, ctx), mark, cell, mid: how.mid, held: how.held });
+  if (acts("door")) at.door({ ...pointCtx(s, port, ctx), mark, cell, mid: how.mid, held: how.held, push: whole, loose: outside.map((th) => th.uid) });
   if (s.foes !== undefined) foesShutOut(pointCtx(s, port, ctx), { cell, held: how.held, mid: how.mid });
   return mark;
 }
@@ -972,7 +974,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
-  { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
+  { name: "harder hits", on: (s, th) => harderTimes(s, th.uid) > 0 },
   { name: "Jumpy", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
@@ -1091,7 +1093,7 @@ function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
  */
 export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
   return {
-    frighten: (uid, n) => frighten(s, port, ctx, uid, n),
+    frighten: (uid, n, how) => frighten(s, port, ctx, uid, n, { ...(how?.stray === undefined ? {} : { stray: how.stray }), ...(how?.noise === true ? { most: n } : {}) }),
     takes: (th, n, own) => takes(s, port, ctx, th, n, own),
     gave: (uid, n) => gave(s, uid, n),
     meets: (th, n, own) => meets(s, port, ctx, th, n, own),

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, forecastTurn, legalAction, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, forecastTurn, legalAction, legalActions, mechState, newRun, nextStops, observe, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -33,11 +33,11 @@ function dealer<T>(all: readonly T[], r: Rand): (n: number) => T[] {
 
 const signsIn = (events: readonly EventBlock[]): FoeSign[] => flat(events).flatMap((e) => signIn(e) ?? []);
 const inFight = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
-/** What each thing on the board is shown to do, as core reads it for the page (observe.ts `encounterView`). */
-const signs = (s: GameState): readonly PlanActor[] => {
+/** What each thing on the board is shown to do once he ends the turn so, as core reads it for the page (observe.ts `encounterView`). */
+const signs = (s: GameState, payload: "press" | "hold" = "press"): readonly PlanActor[] => {
   if (inFight(s) === null) return [];
   const es = read(s, game);
-  return planOf(es, forecastTurn(es)).actors.filter((a) => a.uid !== null && a.arrival === null);
+  return planOf(es, forecastTurn(es, { payload })).actors.filter((a) => a.uid !== null && a.arrival === null);
 };
 const signOf = (s: GameState, uid: number): IntentView | null => signs(s).find((a) => a.uid === uid)?.intent ?? null;
 const calls = (i: IntentView | null): boolean => i?.parts.some((p) => p.part === "mech" && p.ev === "call") === true;
@@ -66,12 +66,14 @@ function misread(events: readonly EventBlock[]): readonly string[] {
 /** The turn ended, held to what was shown before it: what is apart, and the fight after. */
 function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: readonly string[]; readonly signs: readonly FoeSign[]; readonly next: GameState } {
   const f: FoeFight = { game, s, things: [], hand: [] };
-  const before = shown(f, payload), actors = signs(s), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
+  const before = shown(f, payload), actors = signs(s, payload), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
   // What a thing that hides means to do is shown to nobody.
   const hidden = actors.some((a) => a.unknown);
   const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
   // 2026-12-25: SCP-035, met later in a room that holds nobody for it, said it calls one more in, and nobody came.
-  const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
+  // What a burst lets out and stuns (Stampede) makes no move, as the page says, so it calls nobody.
+  const stunned = flat(events).some((e) => e.e === "mech" && (e.ev === "crowd:tramples" || e.ev === "stunned")) ? cageIn(s, game).inCage : [];
+  const called = actors.filter((a) => a.acts && calls(a.intent) && !stunned.includes(a.uid!)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
   if (inFight(after) !== null && came < called) apart.push(`${called} call one more in, and ${came} came`);
   if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
   apart.push(...misread(events));
@@ -137,6 +139,17 @@ describe("every room of the game is played as it was shown", () => {
     const met = ROOMS.map(([act, difficulty]) => walk(act, difficulty).met);
     expect(Object.keys(FOES).filter((k) => !BY_THEIR_MOVE.includes(k) && met.some((m) => m.has(k)) && met.every((m) => (m.get(k)?.size ?? 0) === 0))).toEqual([]);
   });
+});
+
+// Regression (2026-12-28): SCP-650 walks in as the turn ends, Turnstile draws a card for it, and SCP-7416's cut was told with the name of a card
+// that the turn then did not draw. That there is one more to pay for is known, and which one is not.
+it("a card drawn as the turn ends is counted before it, and not named", () => {
+  const pile = KIND_KEYS.slice(0, 12), f = foeFight(["tapper", "grub"], [], { trophies: ["turnstile"], bars: 40, hard: true, pile });
+  const before = shown(f), then = press(f), cut = (lines: readonly string[]): string => lines.find((x) => x.includes("left in your hand") && x.includes("hits you for"))!;
+  expect(cut(then.said)).toBe(`SCP-7416 hits you for 2: ${game.content.cards[kindId(pile[0]!)]!.name} is left in your hand.`);
+  expect([before.signs, before.lost]).toEqual([then.signs, then.lost]);
+  const { screen } = observe(game, f.s), told = screen.view === "encounter" ? (screen.mechLines ?? []) : [];
+  expect(told).toContain("  As your turn ends: SCP-7416 hits you for 2: the card you draw is left in your hand.");
 });
 
 /** The Doorman's furnace adds the card that burns as he hits, and whether SCP-3198 shoots at him at all is up to who stands before it by then: nobody knows either yet. SCP-650 and SCP-2303 get out of one burst more by themselves. */

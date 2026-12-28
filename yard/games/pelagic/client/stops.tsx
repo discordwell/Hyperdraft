@@ -30,7 +30,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardWorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { TERM } from "../content/term-ids.ts";
+import { STOP } from "../content/keys.ts";
+import { STOP_TERM, TERM } from "../content/term-ids.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import { waySaid } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
@@ -73,6 +74,7 @@ const kindWord = (kind: string, or: string): string => game.content.map?.kinds[k
 export const STOP_WORDS = {
   reward: "Reward",
   keepsake: "Keepsake",
+  whale: kindWord("whale", "From the whale"),
   treasure: kindWord("treasure", "Treasure"),
   unknown: kindWord("unknown", "Unknown"),
   rest: NAMES?.rest ?? "Rest",
@@ -526,7 +528,7 @@ export function Reward(props: Props) {
   return o.screen.choice.choice === "prizeRelic" ? <Treasure {...props} /> : <Won {...props} />;
 }
 
-/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). Where the things from the whale lie is the same page for now, with its own picture and word (the lead's brief, 2026-12-28). */
 export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -534,7 +536,8 @@ export function Treasure(props: Props) {
   const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
-  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
+  const kind = o.run.map?.stops.find((s) => s.id === o.run.map?.at)?.kind === STOP.whale ? STOP.whale : STOP.treasure;
+  return <Lying m={m} box={props.box} send={props.send} region={kind} art={ART.stop(`${kind}-${o.run.act}`)} title={<Title glyph={`stop-${kind}`} word={STOP_WORDS[kind]} thing={THING.term(STOP_TERM[kind])} box={props.box} />} offers={offers} leave={leave} others={others} />;
 }
 
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------

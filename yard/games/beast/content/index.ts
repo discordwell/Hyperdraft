@@ -24,7 +24,7 @@ import { HARD_PUSH } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { LOCKER_DRAWS, LOCKER_SURE, LOCKER_TEN, RELICS } from "./relics.ts";
+import { LOCKER_DRAWS, LOCKER_FROM, LOCKER_SURE, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
@@ -54,6 +54,9 @@ const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
+/** No top for a turn's plays. Core reads it as a number; a safe integer is never reached. */
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
 const economy: Economy = {
@@ -63,10 +66,10 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
-  // turn never pass the hand by more than that: a cap on them that no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so a turn ends
+  // by itself, and nothing counts its plays but a deal that sets how many (deals/enormous-trousers.ts).
   handCap: HAND_CAP,
-  playsPerTurn: { limit: 60, shownFrom: 50 },
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
   // seam heal (story section 8, `seams`: full on Regular, nine tenths on Hard; B5.14-seams "the player heals fully or
   // nearly"); A6 sets the share. It heals what is missing after an act's boss, before the next act's opening.
@@ -182,10 +185,10 @@ const content: Content = {
   hardJunk: BUFFERING.id,
   map: PLAN,
   // The low-security storeroom (8.4; LN125; 2026-12-23): three lockers standing open after the first fight's own rewards,
-  // a thing in each, one to take or none. Nobody is there and no scene plays. A3 r2 (LN340, LN364): three
-  // of the ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
+  // a thing in each, one to take or none. Nobody is there and no scene plays. A3 r2 (LN340, LN364): three,
+  // drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
   // One of the three always does something for the starting deck (2026-12-22).
-  firstChoice: { at: "firstFight", relics: LOCKER_TEN.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) },
+  firstChoice: { at: "firstFight", relics: LOCKER_FROM.map(trophyId), drawRelics: LOCKER_DRAWS, sureRelics: LOCKER_SURE.map(trophyId) },
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,

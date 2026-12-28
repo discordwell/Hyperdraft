@@ -6,7 +6,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 
 | | Shown by |
 |---|---|
-| What the page foretells is what happens: a card held, Moult, End turn, the sign over a foe, its note, the Shell she wakes with | foretold, floors, ahead |
+| What the page foretells is what happens: a card held, Moult, End turn, the sign over a foe, its note, the Shell she wakes with; in each of her shells | foretold, floors, ahead |
 | A card outside a fight says what it would do with the relics she has | words, stops |
 | The tutorial's words are true of the rules, whatever order she does a step in, and leaving it leaves the run as it was | lesson |
 | The wiki's key has every sign that stands on a fight's page | rooms |
@@ -88,6 +88,7 @@ Each stood alone in the game's code on 2026-12-25 and was taken out again. Every
 | The Shell she wakes with is not said | foretold |
 | What strikes her at once is not said on the card | foretold |
 | With Moult pointed at, a foe shows the blow it had before it | foretold, ahead |
+| Moult promises Might in the shell that is thrown and gives none (2026-12-28) | foretold |
 | A foe's health rises and no rule is named | telling |
 | Loy's bar runs down as he still runs to her old shell | telling |
 | The rest of a card strikes whoever climbs out of the shell | telling |

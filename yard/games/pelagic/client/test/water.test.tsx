@@ -193,7 +193,8 @@ describe("a fish taken up by its number", () => {
   // Regression (2026-12-24): no letter that was refused said why.
   it("takes the order of each place by the place's letter, a guard round every strike in turn, and is told why where it may not", () => {
     const met = { given: 0, refused: 0 };
-    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), ...every(20)]) {
+    // With one strike alone G pressed again sent the same order, and the engine refused it (2026-12-28).
+    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), stateOf(new Water({ hunt: "a1-shark", floor: ["rockfish"] })), ...every(20)]) {
       const { m, b, t } = into(s);
       for (const [i, f] of b.fish.entries()) {
         expect(pressed(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
