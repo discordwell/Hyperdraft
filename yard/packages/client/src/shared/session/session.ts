@@ -21,7 +21,7 @@ import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
-import { toldAtOnce } from "./journal.ts";
+import { goneIn, toldAtOnce } from "./journal.ts";
 import { firstIn, firstKey } from "./first.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -537,6 +537,7 @@ export class Session {
     const found = receiptOf(r.events, before, after);
     const steps = filledIn(r.events);
     const flags = flagsIn(r.events);
+    const gone = goneIn(r.events);
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
@@ -562,6 +563,7 @@ export class Session {
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
+      ...(gone.length > 0 ? { gone } : {}),
     };
     const ended = hasRunEnded(r.events);
     const undoable = this.free ? !movedOn(this.state, r.state, r.events, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);

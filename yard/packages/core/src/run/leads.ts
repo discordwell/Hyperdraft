@@ -15,7 +15,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorCard, favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyValue, goldMid, offerSlots, paidGold, wayGold } from "./economy.ts";
+import { economyValue, goldMid, offDutyBar, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
@@ -540,12 +540,14 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  * Rules 115 and 116, read a day ahead for the board: the lead tomorrow's new
  * lead pushes out if the board the cap counts is still full once tomorrow's
  * cold leads have left, or null when tomorrow brings no new lead or room is
- * left.
+ * left, as it is on a day with no day off to take.
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
   // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
   if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow) || lastOpenTo(game, run, tomorrow, lastFreeDay(game, run)) === null) return null;
+  // No day off to take: he goes out on one of those the cap counts, and there is room.
+  if (offDutyBar(game, run) !== null && capped(game, run).length === run.leads.length) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }

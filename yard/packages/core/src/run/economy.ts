@@ -220,3 +220,17 @@ export function economyFaults(content: Content): readonly string[] {
   checked.set(content, out);
   return out;
 }
+
+/**
+ * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front"): why no off-duty action
+ * may be taken today, or null when one may: none left this act; or, under economy.offDutyWhen's `afterLead`, no lead
+ * followed yet this act, or one taken yesterday.
+ */
+export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | null {
+  if (run.offDutyLeft <= 0) return "noneLeft";
+  if (game.content.economy.offDutyWhen === "afterLead") {
+    if (run.actLog.followed === 0) return "noLeadYet";
+    if (run.actLog.lastOffDuty !== 0 && run.actLog.lastOffDuty === run.day - 1) return "yesterday";
+  }
+  return null;
+}
