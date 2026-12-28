@@ -123,6 +123,8 @@ export function seated(lay: Layout, floors: Record<Who, readonly Stands[]>, befo
     const keep = before && !again && comeIn(lay, half[who], floors[who], had, who === 'you', led);
     if (keep) keep.forEach((spot, id) => out.set(id, spot));
     if (keep) continue;
+    const next = [...had.values()].sort((a, b) => b.y - a.y)[0]; // the row is drawn up anew, and who is led in has his place in it by where he is held
+    if (led && next && !had.has(led.id) && floors[who].some(({ id }) => id === led.id)) had.set(led.id, { ...next, x: led.x });
     const cards = new Map(inOrder(lay, floors[who], had).map(({ id, card }) => [id, card]));
     const rows = inRows(lay, [...cards.keys()].map((id) => [id]), half[who].h, lay.phone ? Math.min(cards.size, ABREAST.phone) : 0).reverse(), row = rows.flat(); // the row that is not full is the one behind
     spots(lay, half[who], rows.map((r) => r.map((id) => cards.get(id))), () => who === 'you', true).forEach((spot, i) => out.set(row[i], spot));

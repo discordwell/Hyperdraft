@@ -90,6 +90,9 @@ export interface Day {
   /** By then its bills have taken all it has. */
   you_out?: boolean;
   they_out?: boolean;
+  /** The Debt that cards put on it until then. */
+  your_debt_from?: { name: string; n: number }[];
+  their_debt_from?: { name: string; n: number }[];
 }
 
 /** The board that a preview lets the street show already. Not at the end of the turn: what is asked there is today's bill,

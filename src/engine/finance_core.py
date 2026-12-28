@@ -838,29 +838,44 @@ def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int], int]:
     return 0, s.capital, takes(g.log, seat), rate
 
 
-def evenings(f: Floor, days: int) -> tuple[list[Optional[tuple[int, int, bool]]], list[Optional[tuple[int, int, bool]]]]:
-    """For each seat what the Rate is when its turn ends today and on the days after, what it takes then, and whether it has
-    nothing left by then, if nobody does anything more; None: it has paid that day already. By the same code that ends a turn, so
+def _put_on(g: Floor, seat: int) -> dict[str, int]:
+    """The Debt that cards have put on the Traders of ``seat`` that stand there, in all that the log tells, by the card's name."""
+    put: dict[str, int] = {}
+    for e in g.log or ():
+        if e["what"] == "debt" and e["by"] is not None:
+            p, by = g.find(e["id"]), g.find(e["by"])
+            if p is not None and by is not None and p.seat == seat:
+                put[by.card.name] = put.get(by.card.name, 0) + e["n"]
+    return put
+
+
+Evening = tuple[int, int, bool, dict[str, int]]
+
+
+def evenings(f: Floor, days: int) -> tuple[list[Optional[Evening]], list[Optional[Evening]]]:
+    """For each seat what the Rate is when its turn ends today and on the days after, what it takes then, whether it has
+    nothing left by then, and what Debt cards have put on it until then, if nobody does anything more; None: it has paid that day
+    already. By the same code that ends a turn, so
     what the cards do until then is in it (Compound Interest's Debt was not, 2026-12-24); an attack that is lined up is left out."""
     if f.winner is not None or f.phase == "deal":
-        still = [[(f.rate(seat, day), 0, False) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
+        still = [[(f.rate(seat, day), 0, False, {}) if day >= f.bill_day(seat) else None for day in range(f.day, f.day + days)] for seat in (0, 1)]
         return still[0], still[1]
     g = _left_alone(f)
     # Its type is said: from "[None] * days" alone the compiler holds that nothing else is ever in it, and wrote over every day (2026-12-25).
-    found: tuple[list[Optional[tuple[int, int, bool]]], list[Optional[tuple[int, int, bool]]]] = ([None] * days, [None] * days)
+    found: tuple[list[Optional[Evening]], list[Optional[Evening]]] = ([None] * days, [None] * days)
     while g.winner is None and g.day < f.day + days:
         seat, day = g.active, g.day
         s, paid = g.seats[seat], g.seats[seat].paid
         _dusk(g)
-        rate = g.rate(seat)
+        rate, put = g.rate(seat), _put_on(g, seat)
         if not g.over():
             _pay(g)
-        found[seat][day - f.day] = (rate, s.paid - paid, s.capital <= 0)
+        found[seat][day - f.day] = (rate, s.paid - paid, s.capital <= 0, put)
     for seat in (0, 1):                                # somebody is out by then: what the others would still owe
         for i in range(days):
             if found[seat][i] is None and f.day + i >= f.bill_day(seat):
                 rate = g.rate(seat, f.day + i)
-                found[seat][i] = (rate, rate * g.seats[seat].debt, g.seats[seat].capital <= 0)
+                found[seat][i] = (rate, rate * g.seats[seat].debt, g.seats[seat].capital <= 0, _put_on(g, seat))
     return found
 
 

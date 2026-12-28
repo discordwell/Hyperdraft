@@ -65,7 +65,8 @@ const WHEN = ['today', 'tomorrow', 'in 2 days', 'in 3 days'];
 /** A red slip under a flag. `owes`: their Debt now; by then a card may have made it more. */
 export function slipSays(who: Who, day: Day, i: number, owes: number): string {
   const bill = num(who === 'you' ? day.your_bill : day.their_bill) ?? 0, rate = num(who === 'you' ? day.your_rate : day.their_rate) ?? 0, debt = rate ? bill / rate : 0;
-  return `${have(who)} pay ${bill} ${WHEN[i]}${Number.isInteger(debt) && debt ? `: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${rate}` : ''}.`;
+  const from = (who === 'you' ? day.your_debt_from : day.their_debt_from) ?? [], told = debt === owes + from.reduce((all, f) => all + f.n, 0); // else something has wiped some off again
+  return `${have(who)} pay ${bill} ${WHEN[i]}${Number.isInteger(debt) && debt ? `: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${rate}` : ''}.${told ? from.map((f) => ` ${f.name} gives ${f.n} of it.`).join('') : ''}`;
 }
 
 /** What one side pays for a Debt that day, where the flag says another Rate. */
