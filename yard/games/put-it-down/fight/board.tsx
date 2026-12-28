@@ -29,6 +29,7 @@ import { type Outcome, type Outcomes, type Stuck, outcomesOf, stuckIn } from "./
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { CORNER } from "./foes.ts";
+import { PITCH, type RowOf, rowsIn } from "./scales.ts";
 import { Blows } from "./blows.tsx";
 import { Iron, Marks, blows } from "./marks.tsx";
 import { Behind } from "./doors.tsx";
@@ -254,15 +255,15 @@ const larger = (fit: Fit, origin: string): { readonly transform?: string; readon
 const Plate = (props: { readonly hot?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : INK.lacquer, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
 
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
-function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** The run ends here: it comes to the floor. */ readonly down: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; readonly fit: Fit; /** The fight is won: it goes with the table. Of a lost one it stays, for it says what they could not carry. */ readonly goes: boolean }) {
-  const { l, e, weigh, f, down, owes, fit } = props;
+function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** The run ends here: it comes to the floor. */ readonly down: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; /** From one square to the next. */ readonly pitch: number; readonly fit: Fit; /** The fight is won: it goes with the table. Of a lost one it stays, for it says what they could not carry. */ readonly goes: boolean }) {
+  const { l, e, weigh, f, down, owes, pitch, fit } = props;
   const heavy = weigh?.heavy[e] ?? 0, up = weigh?.up[e] ?? 0;
   const held = weigh?.held[e] ?? (e === 0 && f.just.back > 0 ? 0 : f.arms[e]);
   const full = f.rules[e === 0 ? "his" : "hers"]!;
   const who = e === 0 ? "he" : "she", breaks = heavy - held;
   const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: `${weigh?.rests === e ? "It stands on the floor, which carries it, with everybody there. " : ""}When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
-  const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: 20, height: 20, boxSizing: "border-box", ...style }} />;
-  const w = 26 * Math.max(heavy, held, full) + 8;
+  const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: pitch * 20 / PITCH, height: pitch * 20 / PITCH, boxSizing: "border-box", ...style }} />;
+  const w = pitch * Math.max(heavy, held, full) + 8;
   // What of hers is his: he holds her end too.
   const lent = e === 1 && f.just.one > 0 ? heldBy(f, 0) : 0;
   /** What whoever stands below carries of it, by his weight: gold, and square as a weight is. */
@@ -277,8 +278,8 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
       {/* The number, for there is no room for so many dots: they lay over the other end's and over the count in the middle (12-24). */}
       {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} />{Math.max(0, full - owes)}<span style={{ width: 16, height: 16, borderRadius: "50%", background: HUE[e] }} /></Plate>}
       </span>
-      <span data-weights="" style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, { ...(i < held ? {} : { "data-red": `${e}-${i - held}` }), ...(i < heavy - up ? {} : { "data-up": "" }) }, { ...(i < heavy - up ? {} : { clipPath: "polygon(50% 0, 100% 46%, 74% 46%, 74% 100%, 26% 100%, 26% 46%, 0 46%)" }), background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
-      <span style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}</span>
+      <span data-weights="" style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, { ...(i < held ? {} : { "data-red": `${e}-${i - held}` }), ...(i < heavy - up ? {} : { "data-up": "" }) }, { ...(i < heavy - up ? {} : { clipPath: "polygon(50% 0, 100% 46%, 74% 46%, 74% 100%, 26% 100%, 26% 46%, 0 46%)" }), background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: pitch * 6 / PITCH, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => ((d) => one(`h${i}`, { "data-dot": i, ...(d?.below === true ? { "data-below": "" } : {}) }, { borderRadius: d?.below === true ? 4 : d?.strength === false ? "2px 2px 50% 50%" : "50%", background: d === undefined ? "transparent" : d.below === true ? "var(--focus)" : HUE[d.of], border: `3px solid ${d?.below === true ? INK.lacquer : HUE[d?.of ?? e]}`, opacity: d === undefined ? 0.4 : 1 }))(dots[i]))}</span>
     </div>
   );
 }
@@ -506,10 +507,13 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
  * How far in what is said under an end reaches (`Scale`): with eleven weights on hers and the sign of the next turn before them it lay over the count in the middle, and
  * neither was to be read (12-24).
  */
-const reaches = (l: Lay, e: End, weigh: Then["weigh"], f: Fight, owes: number, q: number): number => {
-  const heavy = weigh?.heavy[e] ?? 0, held = weigh?.held[e] ?? f.arms[e], full = f.rules[e === 0 ? "his" : "hers"]!;
-  const sign = Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owes === 0 ? 0 : 92), wide = q * (26 * Math.max(heavy, held, full) + 20 + (sign === 0 ? 0 : sign + 16));
-  return e === 0 ? l.x[0] - 132 + wide : l.x[1] + 132 - wide;
+const rowsOf = (l: Lay, weigh: Then["weigh"], f: Fight, owe: Two, q: number): { readonly pitch: number; readonly between: readonly [number, number] } => {
+  const row = (e: End): RowOf => {
+    const heavy = weigh?.heavy[e] ?? 0, held = weigh?.held[e] ?? f.arms[e];
+    return { n: Math.max(heavy, held, f.rules[e === 0 ? "his" : "hers"]!), sign: Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owe[e] === 0 ? 0 : 92) };
+  };
+  const [from, to] = [l.x[0] - 132, l.x[1] + 132], { pitch, wide } = rowsIn((to - from) / q, [row(0), row(1)]);
+  return { pitch, between: [from + q * wide[0], to - q * wide[1]] };
 };
 /**
  * On a phone, and wherever there is no room for it between the two, it stands a row higher, on the floor over the scales, where the sign of the slope over it leaves room: three counts lay under what is said under both ends, and none
@@ -746,8 +750,8 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} floor={lowest(taken, e) === 0} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={marks === e ? rungs : null} does={does} />)}
       {f.corner !== undefined && now.corner !== undefined && end.corner !== undefined && !won && <div data-table="" style={{ position: "absolute", left: l.x[0] + (l.x[1] - l.x[0]) * 0.32, top: l.floor - 6, transform: `translate(-50%, -100%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", zIndex: 2 }}><Bits f={f} now={now} end={end} /></div>}
       <Behind f={taken} was={f} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
-      {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={[...countedIn(now), ...heldIn(taken)].reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), (then !== null && tires(now) !== null ? 1.5 : 0) + (now.cage === undefined ? 0 : 2))} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{[...countedIn(now), ...heldIn(taken)].map((c) => <CountPlate key={c.what} c={c} />)}{now.cage !== undefined && <Ridden f={now} rides={(then === null ? now : end).cage?.n ?? now.cage.n} />}{then !== null && <Tires f={now} />}</Middle>}
-      {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} goes={won} />)}
+      {f.lesson !== true && <Middle l={l} fit={fit} h={(now.h[0] + now.h[1]) / 2} many={[...countedIn(now), ...heldIn(taken)].reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), (then !== null && tires(now) !== null ? 1.5 : 0) + (now.cage === undefined ? 0 : 2))} between={rowsOf(l, then?.weigh ?? null, now, (then === null ? f : end).owe, fit.q).between}>{[...countedIn(now), ...heldIn(taken)].map((c) => <CountPlate key={c.what} c={c} />)}{now.cage !== undefined && <Ridden f={now} rides={(then === null ? now : end).cage?.n ?? now.cage.n} />}{then !== null && <Tires f={now} />}</Middle>}
+      {((weigh, { owe }) => ((pitch) => ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={weigh} f={now} down={then !== null && end.down === e} owes={owe[e]} pitch={pitch} fit={fit} goes={won} />))(rowsOf(l, weigh, now, owe, fit.q).pitch))(then?.weigh ?? (ev?.t === "weigh" ? ev : null), then === null ? f : end)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => (x.inside !== undefined && w.inside === undefined ? <WouldOpen key={w.uid} spot={to} /> : (Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 || (w.inside !== undefined && x.inside === undefined)) && <Pale key={w.uid} w={x} pose={to} />))(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {/* Whom one of them runs into, or falls on, and who does: there where it happens. */}
