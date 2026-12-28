@@ -774,7 +774,7 @@ function SaidBody(props: { readonly title: string; readonly text: string; readon
         <CardName label={props.title} />
         {props.n > 1 && <span data-copies-chip={props.n}>×{props.n}</span>}
       </span>
-      <span data-words="rules" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
+      <span data-words="rules" data-said-words="" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
         <RulesText text={props.text} size={SAID_TAB.words} tips={false} />
       </span>
     </>
@@ -886,7 +886,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
 }
 
 /** The cards used up this fight (not the ones in Wait For It's box), as the replay has folded them, each faced as the deck faces it. */
-function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
+export function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || o === null) return [];

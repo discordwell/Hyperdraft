@@ -1301,8 +1301,8 @@ function ShellCard(props: CardProps) {
     // On a page that is not laid out every size fits, so nothing measured there is kept.
     const laid = text.clientWidth > 0;
     const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${now.beside}|${what}`, measure) as ReturnType<typeof measure>) : measure());
-    // Two fits that each ask for the other end here, at the one whose picture is in its window. Regression (Pelagic, 2026-12-28):
-    // Trickster Octopus at 98 by 206 had room for its picture beside its cost only while it was not there, and the page was thrown out.
+    // Two fits that each ask for the other end here, at the one whose picture is in its window. Regression (a game on a phone, 2026-12-28):
+    // a card at 98 by 206 had room for its picture beside its cost only while it was not there, and the page was thrown out.
     const ends = (): void => {
       if (tried.current.key !== fitKey) tried.current = { key: fitKey, fits: new Set(), again: 0 };
       const { fits: had } = tried.current, asks = JSON.stringify(next);

@@ -6,13 +6,14 @@
 import { afterEach, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { drags, dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { refusals } from "../../../../packages/shell/src/ui/refused.ts";
 import { game } from "../../content/index.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { edit, fightOf, read } from "../../test/helpers/fight.ts";
 import { REFUSES } from "../chipper.tsx";
-import { cardGoes, cardMeets, playsOf } from "../fight.tsx";
+import { asksWhom, cardGoes, cardMeets, playsOf } from "../fight.tsx";
 import { engine } from "../engine.tsx";
 import { LINE_UID } from "../line.tsx";
 import { CONTROL, DROP, END, ZONE, mechOf } from "../shape.tsx";
@@ -82,6 +83,14 @@ it("a card let go on one who does not take it goes home, though the stage behind
   const s = guarded(true), plays = playsOf(engine.legal(engine.observe(s)), handUid(s, "stomp")), [big, small] = foesOf(s).map((f) => f.at) as [string, string];
   const rect = (x: number) => ({ x, y: 0, w: 200, h: 400 }), places = [{ name: DROP.stage, rect: { x: 0, y: 0, w: 1000, h: 500 } }, { name: big, rect: rect(300) }, { name: small, rect: rect(700) }];
   expect([400, 800, 100].map((x) => cardGoes(plays, false, dropUnder(places.filter((p) => cardMeets(plays, p.name)), x, 200)))).toEqual([null, small, small]);
+});
+
+// Regression (played by mouse, 2026-12-28): Stomp let go on the empty stage, where every other card had been played, lay in the hand again without a word.
+it("a card for one of several is asked which where it is let go over none of them, and not over the hand it came from", () => {
+  const s = aimed(), plays = (k: CardKey) => playsOf(engine.legal(engine.observe(s)), handUid(s, k)), hand = 600;
+  const said = (k: CardKey, y: number): boolean => { refusals.clear(); return asksWhom(plays(k), { x: 500, y }, hand) && refusals.get() !== null; };
+  expect([said("stomp", 200), said("stomp", 700), said("ollie", 200)]).toEqual([true, false, false]);
+  refusals.clear();
 });
 
 // Regression (tried on the page, 2026-12-24): Stomp held over one of them said nothing on anybody's bar of what it lands, and lay over all of him.

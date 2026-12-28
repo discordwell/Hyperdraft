@@ -65,3 +65,17 @@ it("the signs lie over the stage while a card is picked up", () => {
   const over = (attr: string, value: string): number => (([, name, more]) => LAYER[name!]! + Number(more ?? 0))(/z-index:[^;]*var\(--z-(\w+)\)(?: \+ (\d+))?/.exec(on.find((e) => e.attrs[attr] === value)!.attrs["style"]!)!);
   expect(over("data-region", "corner")).toBeGreaterThan(over("data-control", CONTROL.playHere));
 });
+
+// Regression (played by hand, 2026-12-28): ten cards kept in a Scry were in no pile, neither in its number nor in what it opened.
+it.each(FORMS)("%s: the cards a Scry left on top are in the draw pile, by its number and as it is opened", (form) => {
+  const all = fightOf(game, fight("a1-knees"), STARTER), kept = edit(game, all, ({ enc: { piles } }) => {
+    const p = piles as unknown as { readonly unseen: number[]; readonly window: number[] };
+    p.window.push(...p.unseen.splice(0, 3));
+  });
+  const [had, has] = [all, kept].map((s) => {
+    const store = storeAt(s), n = elements(drawn(store, form).page).find((e) => e.attrs["data-value-of"] === "draw")!.text;
+    store.openDrawer(DRAWER.draw);
+    return [Number(n), listed(drawn(store, form).drawer).length];
+  });
+  expect(has).toEqual(had);
+});
