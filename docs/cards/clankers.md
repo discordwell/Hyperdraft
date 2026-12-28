@@ -68,9 +68,13 @@ The other cards and the older decks of the CLAN set are in the code and are not 
 - **The hand is filled to six every turn** (`HAND`). So a card that draws a card is worth next to nothing, and a cheap card has to be a worse rate than a dear one, since cheap ones never run out.
 - **Two pairs of cards belong together.** Foundryman at 3 compute and Containment Baffle at 2: change one, and count Forge against Ethos and against Bulwark. Workshop Sprinkler's four attacks (`WATER`) and the 1 damage of Repair Subroutine: the Sprinkler alone used to decide the match against Mirth (86 of 100 or 13), now it is 71 or 50.
 - **The bot's opening numbers for Foundryman, Containment Baffle and Sparkbot are older than what these cards cost or hit for now** (`keep.*` in `src/ai/clankers/judge.json`). Run `scripts/table/clankers_learn.py hand` before judging a deck by how its bot opens.
+- **Grey is read as "exhausted", whatever it was meant for.** Six new players in two rounds ([what they found](hands/clankers.md)): whatever is grey for another reason, or for longer, needs a sign of its own on the robot, as the lock and the open lock are. And a hit that goes on past a blocker is the one rule they had to work out by themselves: every number and line that shows it should also say it when pointed at.
+- **With mixed decks the AI of the workshop decides more than any card:** BULWARK-9 adds 14 points in 100 to its side, ETHOS-7 takes 10 away (20,835 matches, Regular on both sides). The best card adds 3.
+- **Ethos's second turn can take 25 of 40, and no answer to it was found.** It is rare: 15 or more in 4 of 120 matches, 20 or more in 1, always as the second player ([how it was counted](hands/clankers.balance.md)).
 
 **Tried, and did not work**
 
+- A face on the crane's sign that shows how the match goes: four of six new players looked for its meaning. It is gone, the sign hangs there only when it has something to say.
 - A judge learned from 4,000 matches: it foretells the winner better and won 41 to 49 of 100. More tries, longer play-outs and a better quick player: no more than today's 60 tries over 4 turns. A Hard that sees everything wins 48 (120).
 - A robot that may block one more attacker for each part on it, to hold Mirth: 4.4 blocks a match after 4.2, and Mirth won as much.
 - Tungsten Carapace for 2: Forge 45 of 100 against Ethos, but 70 against Bulwark. What saves the tall robot from the one saves it from the other.
