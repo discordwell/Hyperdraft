@@ -121,7 +121,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game.id} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
+        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}
@@ -157,7 +157,9 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   const deck = decks.find((d) => d.id === chosen), { DeckStands } = game;
   const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Deck | null>(null);
-  const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck, line = (!yours && told?.across) || told?.line;
+  const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck;
+  const lineOf = (d: Deck | undefined) => (!yours && d?.across) || d?.line || '', line = lineOf(told);
+  const most = decks.map(lineOf).reduce((all, one) => (one.length > all.length ? one : all), '');
   /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
   const shows = (d: Deck | undefined) => (DeckStands && d ? {
     onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
@@ -177,7 +179,7 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
-        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}><small>{title}</small><strong>{told?.name}</strong>{line && <p>{line}</p>}</div>
+        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}><small>{title}</small><strong>{told?.name}</strong>{line && <p data-most={most}><span>{line}</span></p>}</div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (

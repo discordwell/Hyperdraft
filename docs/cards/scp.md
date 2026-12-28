@@ -75,11 +75,15 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the decks are even as far as 254 matches can tell (44 to 57 of 100), and no game stays open longer: 45 ±10 of 100 matches to the last turn. The Defector in Blue and Agent No-Name are hardly ever anything but fuel, played in 7 to 20 of 100.
 - **Nothing in the repository can teach the bots' three nets again** (`net.json`, `guest.json`, `read.json` in `src/ai/scp`). They were fitted on matches of a copy of the game in C++, which is on the branch `saved/cards-labs`, `coordinator/reports/next/kept/scp/`; that the fits beside it are the very ones is not proved. Each reads a fixed row of numbers (`facts` and `more` in `value.py`, `facts` in `read.py`): another row or order there makes it wrong without an error.
 - **A lie has to cost the one who opens it** (`LIE_BURNS`, and one more card for each heat). When it cost nothing the thieves opened every cell and the guards won none. Now guards who never lie win 32 of 100 and those who lie 49: count these two again after a change to the rules.
 - **The thieves need 9 points and both sides start with 5 cards:** with 8 and 6 the guards won 39 of 100, with these 49 (320 matches each).
 - **Three lists are as they are on purpose.** The Black Files hold one Black Vault: with it they won 11 to 32 more of 100 against each deck of thieves, and with two more still. The Red Rite has no Red-String Office, which is the card against the Black Files (37 against it, 62 without). The Wrecking Crew has nobody who breaks an alarm: with Agent No-Name the Black Files won 26 against it.
 - **A move that points at a hidden card names its place, never the card's number,** as The Burning Elevator does. The bot thinks in dealt worlds, where another card lies in that place; with a number Hard thought the move did nothing.
+
+- **New players take the thieves' hand for cards to play and not for their life** (six matches of three new players, 28 December 2026, [hands/scp.md](hands/scp.md)). Both who lost as thieves were burned out in round 4 by the guards' own turn (The Amnestic Broadcast, The Helpful Knife) with one or two cards in hand, not in a break-in. "End turn" warns of it now. No number was changed.
+- **The guards can be stuck ahead.** One new player had 4 of 6 locked up after turn 3 and lost in round 12: The Basement Ocean needs a second turn to be locked up, and in the hand it is worth 3 points to a break-in into the office. Not counted yet over many matches.
 
 **Tried, and did not work**
 

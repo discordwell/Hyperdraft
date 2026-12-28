@@ -178,6 +178,17 @@ def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asks):
     assert (asked(t), t.game.g.over) == (asks, None if asks else 0)
 
 
+# A new player, 2026-12-28: Lotleth Troll and another blocked together, two Swamps stood open to regenerate him, and he was dead without a word:
+# the table had thought they would hit the other one first.
+def test_who_blocks_with_two_is_asked_before_either_of_them_is_hit():
+    t = Table(Scene(mine=["Lotleth Troll", "Merfolk Branchwalker+1"], theirs=["Attended Knight"], colours="B", lands=2).their_turn())
+    they(t, "pass"), they(t, "attack", "Attended Knight")
+    for name in ("Lotleth Troll", "Merfolk Branchwalker"):
+        t.do(f'guard:{t.named(name)}>{t.named("Attended Knight")}')
+    t.do("go:block")
+    assert asked(t) == "blocks"
+
+
 # Two Islands and three Swamps: Looter il-Kor took a Swamp, and Gatekeeper of Malakir came in without its kicker.
 def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)

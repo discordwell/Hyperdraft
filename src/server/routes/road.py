@@ -114,7 +114,7 @@ async def play(id: str, ask: Play) -> dict[str, Any]:
                 due = await asyncio.to_thread(walk.next_match, ask.foe, ask.level)
             except Refused as why:
                 raise HTTPException(status_code=409, detail=str(why))
-            you = due["seed"] % 2  # who plays first
+            you = due["you"]
             decks, lists = (pair if you == 0 else pair[::-1] for pair in (due["decks"], due["lists"]))
             dealt = await table.deal(Setup(walk.run.game, decks, you, walk.run.level, due["seed"], {"lists": lists, "run": id}))
             walk.began(ask.foe, dealt.match.id)

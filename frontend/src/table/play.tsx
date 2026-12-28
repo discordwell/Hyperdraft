@@ -52,12 +52,16 @@ const atUpperEdge = (target: Element | null, y: number): boolean => {
   return !!box && y < box.top + box.height * 0.22;
 };
 const SLACK = 7; // px a finger or mouse may wander in a tap
+const WANDERS = 18; // px it may on what is asked for, which nobody pulls anywhere: one that had wandered 8 px was told to choose what it had just chosen (Finance's Merger, 2026-12-28)
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
 /** The same for a card pressed high up while it was being read: large, it stood over the table, and what lies under it was not meant. */
 const AWAY_HIGH = 100;
 /** And with a finger on the table, as far as the thing's own ground goes: whoever stands half on it is not meant by one who sets it down again. */
 const AWAY_FINGER = 30;
+/** Pulled so far, as a part of its own height or width, a thing of the table has left its place, however much of that is still under the pointer: a wide wall
+ * was pulled 130 px up into the fight, let go over its own head, and went back without a word (Magic, twice, 2026-12-28). */
+const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
@@ -80,6 +84,9 @@ interface Press {
   hand: boolean;
   at: number;
   told?: boolean;
+  /** It began on a button that lies on the thing, which has the press; pulled, it is the thing that comes along (a Trader taken by its belly, just over its
+   * places for Debt, borrowed on the way to their banner and did not attack: Finance on a phone, 2026-12-28). */
+  button?: boolean;
   /** It began on the shade of what was read: it may read the next one or pull it along, and let go it does nothing. */
   reads?: boolean;
   /** What is held lies there already and asks for its target (a card in the fire): pulled from there, it is drawn onto it in one go. */
@@ -97,6 +104,9 @@ function straight(points: Way['points']): boolean {
 const waits = (held: Hold | null, asked: Question): boolean => !!held?.source && hasThings(asked) && held.picked.some((p) => !isUse(p));
 const mustWait = ({ hold, asked, moves }: { hold: Hold | null; asked: Question; moves: readonly Move[] }, id: string | null): boolean => (
   id !== null && id !== hold?.source && waits(hold, asked) && moves.some((m) => m.source === id && can(m)));
+
+/** What is held asks for this one. */
+const wanted = ({ hold, asked }: { hold: Hold | null; asked: Question }, id: string | null): boolean => hold !== null && id !== null && id !== hold.source && asked.spots.has(thing(id));
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
@@ -161,6 +171,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
+  /** What a finger touched last, if it was a thing. The browser gives the click to what lies there by then: a card that had gone back into the hand
+   * left a pile under the finger, and that opened (kindling, 2026-12-24). It outlasts the listeners, which are set up anew when a hold ends (2026-12-28). */
+  const touchedOn = useRef<Element | null>(null);
+  /** The button a press began on is no longer meant, also when it ends there again. */
+  const strayed = useRef(false);
   const pressedAt = useRef<{ x: number; y: number; at?: number; word?: string }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
@@ -600,12 +615,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
   const onself = useCallback((x: number, y: number): boolean => {
-    const { hold: held, inHand: ofHand } = live.current;
-    const { current: from } = taken;
+    const { hold: held, inHand: ofHand, by: grip } = live.current;
+    const { current: from } = taken, far = from === null ? Infinity : Math.hypot(x - from.x, y - from.y);
     if (!held) return false;
     if (setDown(x, y)) return true;
+    if (far < (from?.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) return true;
+    if (grip === 'drag' && !ofHand && from?.ground?.width && far > Math.min(from.ground.width, from.ground.height) * LEFT) return false;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
-    return (from !== null && Math.hypot(x - from.x, y - from.y) < (from.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) || under?.dataset.thing === held.source;
+    return under?.dataset.thing === held.source;
   }, [setDown]);
   /** On a card that stands lifted or under it, down to the hand it came from: a second quick tap falls there while it still
    * rises. Over the place it was taken from too: what is shown of the move can push the hand along, and the card slides
@@ -723,11 +740,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
-    if (laysOn(id)) {
+    const places = !s.laying || laysOn(id) ? [id] : [...new Set(s.moves.filter((m) => can(m) && m.source === id && m.targets.length === 1).map((m) => m.targets[0]))];
+    const onto = places.length === 1 ? places[0] : null; // a card of the question that can lie in one place only goes there (Pokémon's Energy, 2026-12-28)
+    if (laysOn(onto)) {
       const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
-        lay(id);
+        lay(onto);
         if (s.hold) drop();
       }
       return;
@@ -931,14 +950,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
-      touchedOn = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
+      strayed.current = false;
+      touchedOn.current = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
     };
-    /** What a finger touched last, if it was a thing. The browser gives the click to what lies there by then: a card that had gone back into the hand
-     * left a pile under the finger, and that opened (kindling, 2026-12-24). */
-    let touchedOn: Element | null = null;
     const clicking = (e: MouseEvent) => {
-      const button = touchedOn && e.detail > 0 ? (e.target as Element).closest?.('button, a') : null;
-      if (!button || button.contains(touchedOn)) return;
+      if (strayed.current && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const button = touchedOn.current && e.detail > 0 ? (e.target as Element).closest?.('button, a') : null;
+      if (!button || button.contains(touchedOn.current)) return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -955,12 +977,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.button !== 0) return;
       const read = s.looking;
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
-      if (target.closest(OWN)) return;
+      const id = dataset(target, 'thing'), own = target.closest(OWN);
+      const button = !!own?.matches('button[data-move]') && !s.hold && dataset(target, 'hand') === null && usable(id);
+      if (own && !button) return;
       acting.current = e.pointerId;
       opened = null;
-      const id = dataset(target, 'thing');
-      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, onward: laidHere(s, id, target), way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
+      const press: Press = pressed.current = { id, target, button, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, onward: laidHere(s, id, target), way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
+      if (button) return;
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
       if (touch) {
@@ -989,7 +1013,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!press) return;
       const dx = x - press.x;
       const dy = y - press.y;
-      if (Math.hypot(dx, dy) <= SLACK) return;
+      if (Math.hypot(dx, dy) <= (wanted(s, press.id) ? WANDERS : SLACK)) return;
       press.pulled = true;
       clearTimeout(timer);
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
@@ -1086,7 +1110,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
         }
         return;
       }
-      if (!was || was.reads) return;
+      strayed.current = !!was?.button && !!was.pulled;
+      if (!was || was.reads || was.button) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
