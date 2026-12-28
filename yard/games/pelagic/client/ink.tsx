@@ -428,6 +428,8 @@ export function Ink(props: Props) {
         {[armsRect(u, takes), bodyRect(u)].map((r, i) => <span key={i} style={at(scaled(u, stage, r))} />)}
       </div>}
       {props.planning && <InkPrice has={has} takes={takes} next={done ? takes : next} done={done} asleep={few} u={u} stage={stage} />}
+      {/* The last of the three lay on the first letters of the hunter's rule there (a player, 2026-12-28): its words give way, its signs stay. */}
+      {phone && props.planning && (held === null ? open !== null : held.opens) && <style>{`[data-region="own-rule"][data-words] > .display { opacity: 0 !important; }`}</style>}
       {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
       {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; } [data-in-arm][data-overlaid] [data-card-name] { display: none !important; }`}</style>}
       {props.planning && arms.map((c, i) => {

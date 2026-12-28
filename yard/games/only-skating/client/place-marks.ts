@@ -88,6 +88,6 @@ export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly
   // The sentence over it has the price; what that leaves out is said here.
   ...(figure.priced === undefined ? [] : [{ glyphs: ["health" as const], n: `\u2212${figure.priced.costs}`, says: figure.priced.says, pays: false, whole: figure.priced.says }]),
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
-  // What the men who go home take off the boss is on the sign itself, with its number (2026-12-25, by thumb: it was said three times).
-  ...pays.filter((p) => !(p.pays === "here" && figure.marks.some((m) => m.does === "gate"))).map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).words}`, pays: true })),
+  // What the men who go home take off the boss is on the sign itself, with its number, and so is who leaves (by thumb: said three times, 2026-12-25; twice, 2026-12-28).
+  ...pays.filter((p) => !(p.pays === "here" && figure.marks.some((m) => m.does === "gate" || m.does === "out"))).map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).words}`, pays: true })),
 ];

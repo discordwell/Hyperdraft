@@ -4,10 +4,10 @@
 // The owner, 2026-12-24: "If it provides gameplay hints I think that's actually good"; and of a hint that gives the answer:
 // "I don't want to destroy the magic".
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { DeckEntry } from "../../../../../wiki/src/entries.ts";
 import { hintAt } from "../../../../../wiki/src/entries.ts";
-import { CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls } from "../bits.tsx";
+import { CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls, useInSight } from "../bits.tsx";
 import { entry, headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
@@ -21,9 +21,7 @@ const BEGINS = 3;
 export function HintsPage(props: { readonly asked: string | null }) {
   const { w, form } = useFrame();
   const lit = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    lit.current?.scrollIntoView({ block: "center" });
-  }, [props.asked]);
+  useInSight(lit, props.asked);
   /** What the hint with this head has on it: the one that is asked for is lit. */
   const marks = (head: string, own: string) => (hintAt(head) === props.asked ? { className: cls(own, "wk-asked-for"), ref: (el: HTMLElement | null) => void (lit.current = el) } : { className: own });
   const { plans, mistakes, say, sections } = w.e;

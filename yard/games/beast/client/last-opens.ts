@@ -6,6 +6,7 @@
 import type { Point, Rect, Shot } from "../../../packages/shell/src/game.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
 import { HEAD } from "./corners.ts";
+import { BAR_H } from "./phone/rect.tsx";
 import { HERO } from "./shape.tsx";
 import type { FightLayout } from "./table.tsx";
 
@@ -29,11 +30,13 @@ const NEARER = { field: 2.6, beast: 2.3 } as const;
 /**
  * Where the two signs stand, `u` the size of a chip (1 on a desk): the field's over the gap, or where it was, for the whole fight, and
  * under what stands in the picture's corners; Beast Mode's over his head. The machine's window keeps off the first, which has a number.
+ * Regression (a player on a phone, 2026-12-28): the first lay across the bar, half over UNDO, where no finger reached it; and the second on his Hype.
  */
-export function lastSignsAt(l: Pick<FightLayout, "gapAt" | "stands" | "window" | "stage">, u: number): { readonly field: Rect; readonly beast: Rect } | null {
-  const him = l.stands.get(HERO)?.intent;
-  if (l.gapAt === undefined || him === undefined) return null;
-  const top = u === 1 ? l.window.y + HEAD : l.stage.y;
+export function lastSignsAt(l: Pick<FightLayout, "gapAt" | "stands" | "window" | "stage" | "counts">, u: number): { readonly field: Rect; readonly beast: Rect } | null {
+  const desk = u === 1, head = l.stands.get(HERO)?.intent;
+  if (l.gapAt === undefined || head === undefined) return null;
+  const top = desk ? l.window.y + HEAD : BAR_H + 2;
+  const him = desk ? head : { x: head.x, y: Math.min(head.y, l.counts.y - 2) };
   const over = (at: Point, w: number, h: number): Rect => ({ x: at.x - (w * u) / 2, y: Math.max(top, at.y - h * u), w: w * u, h: h * u });
   return { field: over(l.gapAt, 96 * FIELD_LARGER, 30 * FIELD_LARGER), beast: over(him, 44, 30) };
 }

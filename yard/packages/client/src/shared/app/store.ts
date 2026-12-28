@@ -528,8 +528,15 @@ export class Store {
   /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
   drawn: PageView = plainView(this);
 
+  /** Whether one press is settling several choices (`pressAll`), of which the page hears once. */
+  private together = false;
+
   private emit(): void {
     this.snap = this.build();
+    if (!this.together) this.tell();
+  }
+
+  private tell(): void {
     for (const fn of this.listeners) fn();
   }
 
@@ -1358,16 +1365,27 @@ export class Store {
   // -------------------------------------------------------------------------
   // The one path every press takes
 
-  /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
+  /**
+   * Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops
+   * them. The page goes from before the first to after the last. Regression (28 December): while the next page's pictures
+   * came, the draft stood there with four of its five cards gone and the ticks on others, and with the last card of the row
+   * among the five it went blank.
+   */
   pressAll(keys: readonly string[]): string | null {
     this.presses++;
-    for (const key of keys) {
-      this.timeline.finish();
-      this.inertUntil = this.endsFrom = 0;
-      const refused = this.send(key);
-      if (refused !== null) return refused;
+    this.together = true;
+    try {
+      for (const key of keys) {
+        this.timeline.finish();
+        this.inertUntil = this.endsFrom = 0;
+        const refused = this.send(key);
+        if (refused !== null) return refused;
+      }
+      return null;
+    } finally {
+      this.together = false;
+      this.tell();
     }
-    return null;
   }
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */

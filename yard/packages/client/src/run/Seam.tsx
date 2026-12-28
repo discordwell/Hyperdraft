@@ -103,7 +103,7 @@ function Sheet(props: { readonly scene: Cutscene }) {
 
 /** The page a beat stands on: two may stand on one, for the heal fills over the picture the act closed on. */
 function pageOf(b: Beat, says: readonly string[]): Page | null {
-  if (b.at === "act") return { key: `act.${b.act}`, shows: <ActCard card={{ act: b.act }} says={says} /> };
+  if (b.at === "act") return { key: `act.${b.act}`, shows: <ActCard card={{ act: b.act }} heal={b.heal === null ? 0 : b.heal.to - b.heal.from} says={says} /> };
   const scene = b.at === "cutscene" ? b.scene : b.over === null ? null : { ...b.over, at: b.over.panels.length - 1 };
   if (scene === null) return { key: "dark", shows: <div className="panel-sheet dark" /> };
   return scene.panels[scene.at] === undefined ? null : { key: `${scene.id}.${scene.at}`, shows: <Sheet scene={scene} /> };

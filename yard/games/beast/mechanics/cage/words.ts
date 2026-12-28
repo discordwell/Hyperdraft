@@ -728,8 +728,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     const [first, ...then] = AGAIN.has(op.ev) || op.ev === "letIn" ? text.split(". ") : [text];
     body.push({ ev: op.ev, text: op.ev === "scareLoose" && others ? first!.replace("every loose thing", "every other loose thing") : first!, op: i, floor: null, ...(then.length === 0 ? {} : { tail: `. ${then.join(". ")}` }) });
   }
-  // A dare's own sentence is the longest a card has: a letter less after it (no face longer than 108).
-  if (lead.length > 0) for (const b of body) if (b.ev === "creepLoose") b.text = b.text.replace("every loose thing", "all loose things");
+  // A dare's own sentence is the longest a card has, and "Used up." ends it: fewer letters between the two (no face longer than 108).
+  if (lead.length > 0) for (const b of body) b.text = b.ev === "creepLoose" || b.ev === "scareLoose" ? b.text.replace("every loose thing", "loose things") : b.ev === "topdeck" ? b.text.replace(" cards, keep one ", ", keep 1 ") : b.text;
   return { face, shown, lead, body, loud };
 }
 
@@ -799,7 +799,7 @@ const PLAIN_NOW: ReadonlySet<string> = new Set(["bars", "hype", "trend"]);
  * A card's whole words at a tier (13.1 `cardText`), or null for a card the cage does not word (junk, and a card that
  * carries no cage word). Sentences in this order: another module's word first (a dare card opens with its dare), then
  * each of its operations in order (a power's rule leads its face), a reader said with its floor; "Used up." where the
- * face is used up, but on a dare; "Stays until played." where it stays (core `pocket`); its Loud last, "Loud N." or "Quiet.". `aimed` leads an aimed card's face and says nothing: the first
+ * face is used up; "Stays until played." where it stays (core `pocket`); its Loud last, "Loud N." or "Quiet.". `aimed` leads an aimed card's face and says nothing: the first
  * aimed word names "a thing", and the words after it say "it". In a fight's hand (`now`) its numbers are those it gives
  * now, on the thing named (`on`) where one is.
  */
@@ -825,8 +825,8 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
     numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
   }
   const sentences = [...lead, ...numbered].map(sentence);
-  // Every dare card is used up, and the dare's own tip says so (wiki/terms.ts; 2026-12-23, fewer words on a face).
-  if (face.keywords.includes("exhaust") && (lead.length === 0 || goneOncePlayed(game, card))) sentences.push(goneOncePlayed(game, card) ? GONE_FOR_GOOD : "Used up.");
+  // Regression (two players, 2026-12-28): from 2026-12-23 a dare did not say it, and they looked for the card they had played in the discard pile.
+  if (face.keywords.includes("exhaust")) sentences.push(goneOncePlayed(game, card) ? GONE_FOR_GOOD : "Used up.");
   // A3 r1 (synthesis 9.6): core's `pocket`, a card that stays in his hand as the turn ends (Echo, Going Live).
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
   // `pocket` keeps it only where it is not played.

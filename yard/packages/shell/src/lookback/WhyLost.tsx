@@ -15,7 +15,7 @@ import { struck } from "../ui/struck-out.tsx";
 import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
-export const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes up to a minute." } as const;
+export const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes up to a minute and a half." } as const;
 /** What the button says. A page whose row of keys keeps its place once it is pressed says it there again. */
 export const ASKS = "WHY DID I LOSE?";
 /** What the two buttons say where a game gives no words of its own for them. */
