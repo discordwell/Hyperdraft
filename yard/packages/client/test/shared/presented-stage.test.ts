@@ -3,7 +3,7 @@
 // kept through a beat that opens with none of its own, as core's staging keeps it.
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, PersonId, StepKey } from "@yard/core";
+import type { CaseId, GameEvent, Observation, PersonId, StepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PresentedStage } from "../../src/shared/app/stage.ts";
 import { stageOnEvent } from "../../src/shared/app/stage.ts";
@@ -41,4 +41,11 @@ describe("several lines said at once", () => {
     // Nobody waits for the last one, so nothing is counted down.
     expect(turnsIn(talk(SILENCE, woke.said.slice(0, 1), 0), 0)).toBe(null);
   });
+});
+
+// Regression (28 December 2026): core called a sleeper on the cable car "A doctor" for a run that never met him, and the page his name.
+it("the stage a case opens on calls nobody by a name the run has not heard", () => {
+  const newest = { run: { strangers: { doc: "A doctor" } }, screen: { view: "encounter", stage: start, scene: { tell: null } } } as unknown as Observation;
+  const open = stageOnEvent(start, { e: "encounterStarted", case: "the_midnight_incline" as CaseId } as GameEvent, newest, noir.content)!;
+  expect(open.people.filter((p) => p.name === "Doc Hennessy" || p.name === "A doctor").map((p) => p.name)).toEqual(["A doctor"]);
 });

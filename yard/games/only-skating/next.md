@@ -3,15 +3,16 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:18 UTC.
+Last changed: 28 December 2026, 04:46 UTC.
 
 ## Where it stands
 
 - **The trunk is `yard-trunk`;** `skate/main` is kept equal to it. Every batch that plays through goes onto it the same hour and is what one can play.
-- **In work:** new players carry whole runs through by hand (a desk on Regular, a wiki reader on Hard, a phone held sideways), and one builder mends what they write down while they play
-  (branch `skate/hands`). Beside it the one large thing for somebody's tenth run is being built (branches `skate/round` for the rule, `skate/lap` for its moment on the page).
-- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card is made weaker, and one find is added that lets a line
-  go round. How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
+- **Nothing is in work.** In the round of 27 and 28 December three people who had never seen the game played it by hand for hours (a desk on Regular, a phone held sideways on Regular, somebody with the wiki beside them on Hard), and most of
+  what they wrote down was mended while they played ([hands.md](hands.md)). The next round begins with new players, for these have seen the game: two rounds in which somebody new finds nothing wrong and nothing they cannot tell, and
+  this part is done.
+- **The measure for "it has to be earned" is there for this game** (27 December): nothing breaks it any more, and nothing pops. So no strong card was made weaker, and one find was added that lets a line
+  go round (No Brakes). How hard Regular and Hard shall be, the owner has not said yet; those numbers rest.
 
 ## What is open, in this order
 

@@ -412,12 +412,13 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
 function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean; readonly did?: string }) {
   const size = phone ? 36 : 40;
   const said = (cards: readonly CardKey[] | undefined): boolean => cards?.some((c) => did.includes((story.faces[c]?.title ?? "\0").replace(/\++$/, ""))) === true;
-  const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
+  // What went out is as dim as what was left lying: "Out" between two cards did not say which of them it was (a phone player, 2026-12-28).
+  const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[], gone?: true) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
         {word !== "" && <small style={{ opacity: 0.8 }}>{word}</small>}
-        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} phone={phone} />)}
-        {relics?.map((r) => <Relic key={r} id={r} story={story} size={size} />)}
+        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} phone={phone} {...(gone ? { taken: false } : {})} />)}
+        {relics?.map((r) => <Relic key={r} id={r} story={story} size={size} {...(gone ? { left: true } : {})} />)}
       </span>
     );
   return (
@@ -428,7 +429,7 @@ function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Go
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {/* As it is from here on, with its number on it where the game gives one (a player, 2026-12-27: "Better" beside it told him nothing). */}
       {row(said(got.better) ? "" : "Now", got.better)}
-      {row(said(got.gone) ? "" : "Out", got.gone, got.lost)}
+      {row(said(got.gone) ? "" : "Out", got.gone, got.lost, true)}
     </>
   );
 }

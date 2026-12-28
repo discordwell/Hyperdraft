@@ -12,10 +12,26 @@ it("the page after a win on Regular lights HARD till he has won there, and says 
   await assets();
   const p = testStore();
   win(p);
+  p.store.goHub({ at: "walk" });
   p.store.advanceCutscene(true);
   const page = renderWithCutscene(p.store, frameAt(1024, 768));
   expect(tagsWith(page, { "data-move-on": "again" }).map((t) => [/data-control="(\w+)"/.exec(t)![1], /data-first/.test(t)])).toEqual([["hard", true], ["regular", false]]);
   expect(page.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Win, and these eight each tell it another way.");
+});
+
+// Regression (a stranger, 28 December 2026): the ending began as Ashworth fell, and no page showed his last word or what was left of him.
+it("Ashworth's last word stands before the ending, and one press goes on", async () => {
+  await assets();
+  const p = testStore();
+  win(p);
+  const page = renderWithCutscene(p.store, frameAt(1024, 768));
+  expect(tagsWith(page, { "data-region": "close-card" })).toHaveLength(1);
+  expect(tagsWith(page, { "data-speech": "bust/ashworth" })).toHaveLength(1);
+  expect(tagsWith(page, { "data-region": "close-slip" })).toEqual([]);
+  p.store.goHub({ at: "walk" });
+  expect(p.store.getSnapshot().cutscene).toMatchObject({ id: "ending", at: 0 });
+  p.store.advanceCutscene(true);
+  expect(p.store.getSnapshot()).toMatchObject({ screen: "over", seam: null, cutscene: null });
 });
 
 // Regression (a stranger, 28 December 2026): the last headline read ALDERMAN ASHWORTH DEAD, and no page before it had called him that.

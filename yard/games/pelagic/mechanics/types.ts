@@ -38,8 +38,8 @@ export type Keyword =
   | { readonly kw: "gulp" | "young"; readonly n: number };
 export type KeywordName = Keyword["kw"];
 
-/** The seven ways to build a deck. Offers read it; no page ever says it. */
-export type Build = "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "ink";
+/** The eight ways to build a deck. Offers read it; no page ever says it. */
+export type Build = "wounds" | "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "ink";
 
 /**
  * What a card asks before she lets go of it (rules 3): `of` a foe, a kin, one of hers, any creature, a card in the spent
@@ -704,9 +704,10 @@ export type NextStrike = { readonly ref: StrikeRef; readonly foe: number; readon
  * `dawn`: what the hunter loses of its health as it starts, whatever cards come then (one that joins may strike or have others strike).
  * `next`: the strikes the hunt shows once that turn has started, before she has told anybody anything in it.
  * `drops`: the food that falls as that turn starts, up to the first card nobody has seen. `mana`: what she then has beside what her sources and
- * stones give, up to the same card, and how much food of what this turn leaves is gone for it (Oil Flask).
+ * stones give, up to the same card, and how much food of what this turn leaves is gone for it (Oil Flask). `drawn`: for each card that comes to her
+ * hand from the deck, how much was told before it.
  */
-export type Playing<S> = { readonly drops: number; readonly mana: ManaAhead; readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly starts: S | null; readonly back: readonly number[]; readonly dawn: number };
+export type Playing<S> = { readonly drops: number; readonly mana: ManaAhead; readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly drawn: readonly number[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly starts: S | null; readonly back: readonly number[]; readonly dawn: number };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look

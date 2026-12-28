@@ -5,11 +5,11 @@
 import type { OpModule, TextCtx } from "../rules.ts";
 import type { ActionId } from "../ids.ts";
 import type { ActorRef } from "../ops.ts";
-import type { PatternDef } from "../content.ts";
+import type { ActionDef, PatternDef } from "../content.ts";
 import { actionDef, refreshSwappedIntents } from "../engine/intents.ts";
 import { caseDef, enemyDef } from "../engine/lookup.ts";
-import { midSentence } from "../text/grammar.ts";
-import { actionText } from "../text/render.ts";
+import { andList, midSentence, withVoice } from "../text/grammar.ts";
+import { actionText, clauses } from "../text/render.ts";
 
 export const swapAction: OpModule<"swapAction"> = {
   execute(op, _ctx, es) {
@@ -32,9 +32,24 @@ export const swapAction: OpModule<"swapAction"> = {
       const from = shown(op.from);
       if (from !== null) return `${owner} does ${shown(op.to) ?? "nothing"} instead of ${from}`;
     }
+    // So is a foe's, whose intent shows no name either. Regression (a stranger on a phone, 2026-12-28): "Walks Over to Him
+    // becomes You're in the Way" was two blows of 25 nobody had looked for.
+    if (tc.combat !== null && pattern !== null && op.actor.actor === "enemy") {
+      const [was, does] = [op.from, op.to].map((id) => moveSaid(tc, actionDef(pattern, id, tc.combat!.es.run.difficulty)));
+      return `${owner} does ${does} instead of ${was}`;
+    }
     return `${owner}'s ${actionName(pattern, op.from)} becomes ${actionName(pattern, op.to)}`;
   },
 };
+
+/** A foe's move by its name and what it does; a blow and a call without their numbers, which his intent shows. */
+function moveSaid(tc: TextCtx, action: ActionDef): string {
+  if (action.effect.length === 0) return "nothing";
+  const some = (op: "attack" | "summon"): boolean => action.effect.some((o) => o.op === op);
+  const rest = action.effect.filter((o) => o.op !== "attack" && o.op !== "summon");
+  const does = [some("attack") ? "hits you" : "", some("summon") ? "calls more" : "", rest.length === 0 ? "" : clauses(withVoice(tc, "it"), rest)].filter((said) => said !== "");
+  return `“${action.name}${does.length === 0 ? "" : `: ${andList(does)}`}”`;
+}
 
 /** The actor's pattern; the Scene's is known only in combat, from the encounter's case. */
 function patternFor(tc: TextCtx, actor: ActorRef): PatternDef | null {

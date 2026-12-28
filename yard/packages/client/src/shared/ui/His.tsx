@@ -18,6 +18,7 @@ import { PHONE_ENC } from "../layout/encounter-phone.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
+import { actedIn } from "./acted.ts";
 import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
@@ -161,7 +162,8 @@ function KeptSign(props: { readonly run: RunView; readonly size: number; readonl
   const { relics } = props.run;
   const [first] = relics;
   const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.waits !== undefined ? `${r.name} (${r.waits} waits)` : r.name);
-  const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${relics.map(nameOf).join(", ")}. Press to read them.` });
+  const acted = [...actedIn(useSnap().lastEvents)].flatMap(([id, n]) => relics.filter((r) => r.relic === id).map((r) => (n > 1 ? `${r.name} ×${n}` : r.name)));
+  const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${acted.length === 0 ? "" : `Just used: ${acted.join(", ")}. All of them: `}${relics.map(nameOf).join(", ")}. Press to read them.` });
   return (
     <button type="button" {...tip} className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${relics.length}`} style={{ ...props.style, "--cut": "var(--ink)" } as CSSProperties}>
       <Sym name="relic" size={props.size} />
