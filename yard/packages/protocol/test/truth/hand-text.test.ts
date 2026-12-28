@@ -167,9 +167,11 @@ describe("hand card numbers", () => {
           if (card === undefined) continue;
           for (const text of [card.text, ...(card.against ?? []).map((a) => a.text)]) if (/\([^)]*(for each|equal to)/.test(text)) bad.push(`${c.name}: ${text}`);
           const printed = cardText({ game: noir, combat: null }, c, upgraded);
-          if (card.rule !== undefined) {
+          // Why it does less now stands behind its rule, or alone.
+          const rule = card.less === undefined ? card.rule : card.rule?.replace(card.less, "").trim();
+          if (rule !== undefined && rule !== "") {
             ruled++;
-            if (!printed.includes(card.rule.split(". ")[0]!) || !/for each|equal to/.test(card.rule)) bad.push(`${c.name}: its rule is ${card.rule}`);
+            if (!printed.includes(rule.split(". ")[0]!) || !/for each|equal to/.test(rule)) bad.push(`${c.name}: its rule is ${rule}`);
           } else if (/^(?!At |Whenever |When |Spent)[^.]*(for each|equal to)/.test(printed) && !/for each|equal to/.test(card.text) && card.miss === null) bad.push(`${c.name}: "${card.text}" says nothing of "${printed}"`);
           const r = rand(1);
           for (const l of legalActions(noir, s)) if (l.action.t === "play" && l.action.card === card.uid) bad.push(...checkPlay(told, seen, card, l, s, r));
