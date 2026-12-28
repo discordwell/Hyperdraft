@@ -35,12 +35,13 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
-import { cageOps, ruleCtx } from "./data.ts";
+import { cageOps, ruleCtx, thingDataOf } from "./data.ts";
 import { frightenShort, shareFloor, statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
 import { caughtInRun } from "./ops/build.ts";
 import { creepOf } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
+import { worthOf } from "./ops/turn.ts";
 import { plainSaid } from "./plain.ts";
 import { cageTuning } from "./tuning.ts";
 import { BAR, BLOCK, FOE_HP } from "./value.ts";
@@ -593,8 +594,21 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
+/**
+ * What a card that stays in his hand is worth at a leaf (Sticky Fingers, 2026-12-28), beside the third that core gives any card in a hand
+ * there: a card more next turn. Never so much that one with work to do now, on a single thing even, is better held.
+ */
+const STAYS = 0.5;
+
+/** All that stay, for as much as there is left to do here. Without it the searching player played what had no use this turn, for his turn's end stands behind the leaf. */
+function stays(es: EncSim, s: CageState, ctx: RuleCtx): number {
+  if (!ctx.r.sticky_fingers) return 0;
+  const left = es.enc.enemies.reduce((n, e) => (s.inCage.includes(e.uid) ? n : n + FOE_HP * e.hp + BAR * (thingDataOf(es.game, e.enemy)?.push ?? 0)), 0);
+  return Math.min(left, STAYS * es.enc.piles.hand.reduce((n, h) => n + worthOf(es, h.uid), 0));
+}
+
 /** Echo Chamber's and The Loud Hawk's at a leaf: the Loud that lands again as the next turn starts, on each loose thing as far as it goes, and for the noise readers the deck holds. */
-function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
+function landsAgain(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const was = peek(s)?.carry ?? 0;
   const n = was <= 0 ? 0 : LOUD_AGAIN.reduce((sum, k) => sum + (ctx.r[k] ? share(was, N[k].againBps) : 0), 0);
   if (n <= 0) return 0;
@@ -615,7 +629,7 @@ export const trophies: Family = {
   grows: {},
   line,
   counts: () => [],
-  value,
+  value: (es, s, ctx) => stays(es, s, ctx) + landsAgain(es, s, ctx),
   at,
   trophies: TROPHY_RULES,
 };

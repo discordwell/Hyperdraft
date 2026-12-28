@@ -152,6 +152,8 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 66 | Each card put to work opens a door in the Doorman's coat. That does nothing to his first form; in his second he reaches through one more a turn, each worth more, and his sign says so before. | BRIEF 5.165 | `gate` "has a door in his coat for each card put to work" |
 | 67 | UNDO takes back what showed him nothing: the choice among Free Samples' three, and not the draw of them. | 2026-12-24 | `card-rules` "Free Samples' draw stands" |
 | 68 | What the game puts on the player can be paid off by everybody: Buffering, the card Hard puts into his deck, is played like any other, does nothing and is gone for that fight. | BRIEF 5.202 | the proof `buffering-stays` |
+| 69 | Sticky Fingers, Top Hat, Newton's Cradle, Baby Monitor and Oven Mitts each say what they do, and nothing in the game says what they go with. | 2026-12-28 | `wiki` "nothing says what the five finds go with" |
+| 70 | Each of those five changes what the strongest test player does, so that what is counted with it says what it is worth. | 2026-12-28 | `players` "with %s, and not without" |
 
 ## Promises
 
