@@ -41,7 +41,7 @@ export const glasshouse = foe({
   act: 2, hull: PANES * PANE, tally: true, pull: 24, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
   n: NUMBERS,
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} plates break one by one. Each takes {pane}, a bent one stays bent, and no hit goes through to the next. Every turn it throws one more lump of iron, up to {most:word}: grab them, and throw them back.", lobs: "Iron",
-  hard: { even: 0.723,
+  hard: {
     // Whoever met it for the first time was ended by the glass on top of the blades: it asks the same of her, and each of them takes less (asked for so, 2026-12-25).
     pieces: PANES / ROW, pull: 33, n: { fall: 9, cut: 7.4, pot: 14.8 },
     text: "Its {of:word} plates break one by one. Each takes {pane}, a bent one stays bent, and no hit goes through to the next. No more than a row of {row:word} breaks in a turn. The turn after, that row falls on every bay, caught or not, and then it starts again with one lump of iron. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
