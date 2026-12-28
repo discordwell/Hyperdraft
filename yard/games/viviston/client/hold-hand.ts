@@ -28,6 +28,8 @@ export type Painted = {
 };
 /** How high a picture is by which the size of its hand is reckoned. */
 export const highOf = (hand: Painted): number => hand.like ?? hand.h;
+/** Where a part is shown small and by itself, `high` dots high. In ink all of its picture is hand and what is in it, and hangs from above as it does from her in a fight: of two thirds of it, as of the others that have an arm under them (`handful`: the share that is no arm), the lance had no points and the suture no hook (a player, 2026-12-28). */
+export const shownSmall = (hand: Pick<Painted, "w" | "h" | "ink">, high: number, handful: number): { readonly width: number; readonly height?: number; readonly rotate?: string } => (hand.ink === true ? { width: (high / hand.h) * hand.w, height: high, rotate: "180deg" } : { width: (high / handful / hand.h) * hand.w });
 const OLD = {
   /** Its fingers up. */
   up: { w: 280, h: 389, wrist: { x: 47, y: 374 }, half: 40, pinch: { x: 214, y: 122 } },

@@ -23,6 +23,7 @@ import { shownOf } from "../../look/parts.ts";
 import { Organ } from "../card.tsx";
 import { faceOf } from "../face.ts";
 import type { Painted } from "../hold-hand.ts";
+import { shownSmall } from "../hold-hand.ts";
 import { reach } from "../berths.ts";
 import { Craft } from "../craft.tsx";
 import { Face } from "../marks.tsx";
@@ -60,8 +61,7 @@ function Pic({ id, way, high }: { readonly id: string; readonly way: Way | null;
   const held = shownOf(id, faceOf({ id, way }).family);
   return held === null ? <Organ card={{ id, way }} /> : <InHand {...held} high={high} />;
 }
-/** In ink all of its picture is hand and what is in it, and hangs from above as it does from her in a fight: of two thirds of it, as of the others that have an arm under them, the lance had no points and the suture no hook (a player, 2026-12-28). */
-const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h" | "ink">; readonly src: string; readonly high: number }) => (hand.ink === true ? <img src={src} alt="" draggable={false} data-whole="" style={{ width: (high / hand.h) * hand.w, height: high, rotate: "180deg" }} /> : <img src={src} alt="" draggable={false} style={{ width: (high / HANDFUL / hand.h) * hand.w }} />);
+const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h" | "ink">; readonly src: string; readonly high: number }) => <img src={src} alt="" draggable={false} {...(hand.ink === true ? { "data-whole": "" } : {})} style={shownSmall(hand, high, HANDFUL)} />;
 /** An arm of a kind of its own: its hand at what it does. */
 function Arm({ story, id, took }: { readonly story: Story; readonly id: string; readonly took?: boolean | undefined }) {
   const phone = useForm() === "phone", name = nameIn(story, id), tip = useTip({ title: name, line: story.names[id]?.line ?? "" });
