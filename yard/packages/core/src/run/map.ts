@@ -604,6 +604,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       out.push(`${s.id} is a ${s.kind} with no case of its pool that may stand on row ${r + 1} on any route`);
     if (s.case !== null && (rules.caseRows?.[s.case] ?? 0) > r) out.push(`${s.id} holds ${s.case} below its row ${(rules.caseRows?.[s.case] ?? 0) + 1}`);
     if (s.case !== null && rules.follows?.[s.case] !== undefined) out.push(`${s.id} holds the follow-up ${s.case} as the map is made, before any route has met ${rules.follows[s.case]}`);
+    if (d?.does.does === "prize") for (const r of d.does.relicsOf ?? []) if (game.content.relics[r] === undefined) out.push(`${s.id} is a ${s.kind} that draws from ${r}, which is not a relic of the game`);
     if (d?.does.does === "prize") for (const c of d.does.cards ?? []) if (game.content.cards[c] === undefined) out.push(`${s.id} is a ${s.kind} that offers ${c}, which is not a card of the game`);
   }
   // The rows every way can turn to one kind on (`MapSpacing.lastFork`, `forks`).

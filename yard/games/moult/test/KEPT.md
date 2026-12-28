@@ -124,6 +124,7 @@ none of these is not kept.
 | 24 | Your Squire's claw came again the turn after | loy |
 | 24 | Of a boss he had no shell of he wore another's, and the story showed another's pictures | loy |
 | 27 | After four of the ten bosses no picture told that he has its shell | loy |
+| 28 | With Hard lit the wiki gave Regular's numbers for Loy: one hit that cannot miss for three, a shell that comes down for 40 for 55 | wiki |
 
 ## Bugs: the road and the page
 

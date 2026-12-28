@@ -30,7 +30,7 @@ import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { struck } from "../ui/struck-out.tsx";
 import type { TipWords } from "../ui/Tip.tsx";
-import { useThing, useTip } from "../ui/Tip.tsx";
+import { TAKES_CLICKS, useThing, useTip } from "../ui/Tip.tsx";
 import { Coming } from "./Layer.tsx";
 import { fileName, saveFile } from "./file.ts";
 import type { KeptRun } from "./shelf.ts";
@@ -183,7 +183,7 @@ function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; rea
 /** A map to look back at: no way goes on from it, so no stop of it is planned or walked past that was never reached. */
 function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly phone: boolean }) {
   const { stopGlyphs, kept } = useStore().game;
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={phone ? "across" : (kept?.map ?? "up")} />;
+  return <RunMap map={map} open={{}} w={w} h={h} glyphs={stopGlyphs?.() ?? {}} walked legend={!phone} direction={kept?.map === "back" ? "back" : phone ? "across" : (kept?.map ?? "up")} />;
 }
 
 const GAP = 14;
@@ -207,6 +207,8 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
     const el = list.current, last = props.ends && act === story.stops.at(-1)?.act;
     if (el === null) return;
     el.scrollTop = last ? el.scrollHeight : 0;
+    went.current = null;
+    reading();
     if (!last) return;
     const stays = new ResizeObserver(() => void (el.scrollTop = el.scrollHeight)), over = (): void => stays.disconnect();
     stays.observe(el);
@@ -215,21 +217,37 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
   }, [act]);
   const goTo = (e: MouseEvent): void => {
     const id = pressedStop(e, new Set(stops.flatMap((s) => (s.at === null ? [] : [s.at]))));
-    if (id !== null) list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    if (id === null) return;
+    list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    went.current = id;
+    read(id);
+  };
+  // The map marks the stop the list tells of: the one pressed while it stands there whole or at the top, else the one at the list's top.
+  // Regression (a player on a phone, 2026-12-28): the ring stood on the act's last stop, and the list told of the first.
+  const went = useRef<string | null>(null), [reads, read] = useState<string | null>(null);
+  const reading = (): void => {
+    const el = list.current;
+    if (el === null) return;
+    const { top, bottom } = el.getBoundingClientRect(), told = [...el.querySelectorAll<HTMLElement>("[data-kept-stop]")].map((s) => ({ id: s.dataset["keptStop"]!, r: s.getBoundingClientRect() })).filter((s) => s.id !== "");
+    const there = told.find((s) => s.id === went.current);
+    if (there !== undefined && there.r.top >= top - 4 && there.r.top < bottom - 40) return read(there.id);
+    went.current = null;
+    read((el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2 ? told.at(-1) : (told.filter((s) => s.r.top <= top + 40).at(-1) ?? told[0]))?.id ?? null);
   };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", gap: GAP }}>
       {map !== null && (
         <div className="col" style={{ flex: "none", width: w, gap: 6 }}>
           {tabs}
-          <div onClick={goTo}>
-            <Way map={map} w={w} h={room.h - under} phone={phone} />
+          {/* A finger's tap goes there too, and held it says what the stop is: a tap opened its words alone (a player on a phone, 2026-12-28). */}
+          <div onClick={goTo} {...{ [TAKES_CLICKS]: "" }}>
+            <Way map={reads === null ? map : { ...map, at: reads }} w={w} h={room.h - under} phone={phone} />
           </div>
         </div>
       )}
       <div className="col" style={{ flex: "1 1 0", minWidth: 0, minHeight: 0, gap: 0 }}>
         {map === null && tabs}
-        <div ref={list} data-region="kept-stops" tabIndex={0} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
+        <div ref={list} data-region="kept-stops" tabIndex={0} onScroll={reading} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
           {stops.map((s, i) => (
             <Stop key={i} first={i === 0} stop={s} story={story} map={map} phone={phone} />
           ))}
@@ -275,7 +293,7 @@ function Part(props: { readonly part: PartTold; readonly story: KeptStory; reado
   return (
     <div style={ROW}>
       {part.name !== "" && <Deed name={part.name} of={part.of} />}
-      <Gains got={part.got} story={story} phone={phone} />
+      <Gains got={part.got} story={story} phone={phone} did={part.name} />
     </div>
   );
 }
@@ -383,15 +401,17 @@ function Face({ face, phone, taken }: { readonly face: CardFace | undefined; rea
   );
 }
 
+/** `left`: of those offered, one that was not taken; the one that was has the frame a card taken has (two players, 2026-12-27: they read four of a start as theirs). */
 const Relic = ({ id, story, size, left }: { readonly id: string; readonly story: KeptStory; readonly size: number; readonly left?: boolean }) => (
-  <span data-kept-relic={id} style={left === true ? { opacity: 0.5 } : undefined}>
+  <span data-kept-relic={id} style={left === true ? { opacity: 0.5 } : left === false ? { display: "inline-flex", borderRadius: "50%", outline: "3px solid var(--focus)", outlineOffset: 1 } : undefined}>
     <ThingHeld thing={{ picture: `relic/${id}`, name: story.relics[id]?.name ?? id, text: story.relics[id]?.text ?? "" }} size={size} />
   </span>
 );
 
-/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. */
-function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean }) {
+/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. `did`: the step in words, which say of a card they name what became of it ("Upgraded Plate"). */
+function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean; readonly did?: string }) {
   const size = phone ? 36 : 40;
+  const said = (cards: readonly CardKey[] | undefined): boolean => cards?.some((c) => did.includes((story.faces[c]?.title ?? "\0").replace(/\++$/, ""))) === true;
   const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
@@ -407,8 +427,8 @@ function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonl
       {got.most !== undefined && <Change of="most" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {/* As it is from here on, with its number on it where the game gives one (a player, 2026-12-27: "Better" beside it told him nothing). */}
-      {row("Now", got.better)}
-      {row("Out", got.gone, got.lost)}
+      {row(said(got.better) ? "" : "Now", got.better)}
+      {row(said(got.gone) ? "" : "Out", got.gone, got.lost)}
     </>
   );
 }
@@ -435,7 +455,7 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const { end } = story, { glyphs } = useStore().game;
+  const { end } = story, { glyphs, words } = useStore().game;
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
   const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
   const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 28 : 36} />);
@@ -451,7 +471,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
       <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
-        {end !== null && held("gold", String(end.gold))}
+        {end !== null && held("gold", words.purse?.(end.gold, story.acts.at(-1)?.act ?? 1) ?? String(end.gold))}
         {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexWrap: "wrap", gap: 4 }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />

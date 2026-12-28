@@ -219,7 +219,7 @@ export function model(r: Rig, id: Animal, act: Act, reach: boolean | Arms = fals
     case 'gulper': gulper(r); break
     case 'isopod': isopod(r); break
     case 'hollis': hollis(r); break
-    case 'whale': whale(r, act !== 'bottom'); break
+    case 'whale': whale(r); break
   }
 }
 

@@ -17,6 +17,7 @@ import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { fetchBehind, holdUntil } from "./app/later.ts";
 import { tellOfManifest } from "./app/home-screen.ts";
+import { everyPicture } from "./art/again.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { filesOf } from "./art/resolve.ts";
@@ -193,6 +194,7 @@ keepStills(leftStills());
 leftPictures().here.forEach(hasLanded);
 document.title = game.words.title;
 trackWikiLinks(document);
+everyPicture(document);
 escapeLeavesScreen();
 if (runlog !== null) {
   // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.

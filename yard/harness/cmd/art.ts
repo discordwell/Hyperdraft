@@ -19,17 +19,24 @@
 // prints each style's red-plus-orange share beside the two discarded palettes and, with two or more batches, whether
 // the styles differ in dominant hue (L58). Exit 0 when every batch passes, 1 when one fails, 2 on misuse. A batch that
 // is not the game's kept finals is read with them for the floor of strong colour.
+//
+// `pnpm yard art people <game> [<name>]`: all pictures of a game on sheets, by who is in them; first everybody who is in one
+// and named nowhere in its order. With a name, those, and that one's. After a figure is changed, and when a round of
+// pictures is painted (tools/art/people.py).
 
+import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { ArtReport } from "../../tools/art/check/check.ts";
 import { PARTS, acceptedFor, artCheck, compareStyles, formatReport, readReferences, referencesFor } from "../../tools/art/check/check.ts";
 import { readBatch } from "../../tools/art/check/batch.ts";
-import { GAME_ART, artRuns, referencesAt, refsLine, wantedFor } from "../../tools/art/check/game.ts";
+import { GAME_ART, REPO, artRuns, referencesAt, refsLine, wantedFor } from "../../tools/art/check/game.ts";
 import type { Part } from "../../tools/art/check/rules.ts";
 import { TARGETS } from "../targets.ts";
 import { gameIds } from "../../packages/core/node/manifest.ts";
+import { peopleSubdir } from "../../loops/cache.ts";
+import { filmNeeds } from "../film/needs.ts";
 import { loadGame } from "../run/load-game.ts";
 
 /** The kept finals a batch is read with for the floor of strong colour: the game's, unless the batch is them. */
@@ -37,12 +44,23 @@ function keptDir(finals: string | null, batch: string): string | null {
   return finals !== null && existsSync(finals) && resolve(finals) !== resolve(batch) ? finals : null;
 }
 
-export const about = "check [<batch> ...] [--game <id>]: one verdict for a batch of pictures (hue, vibrancy, busyness, coverage, ...)";
+export const about = "check [<batch> ...] [--game <id>]: one verdict for a batch of pictures (hue, vibrancy, busyness, coverage, ...); people <game> [<name>]: all pictures of a game on sheets by who is in them, those named nowhere first";
 
-const USAGE = "usage: pnpm yard art check [<batch folder> ...] [--game <id>] [--refs <file>] [--parts a,b] [--workers N] [--json <file>] [--measure]";
+const USAGE = "usage: pnpm yard art check [<batch folder> ...] [--game <id>] [--refs <file>] [--parts a,b] [--workers N] [--json <file>] [--measure]\n       pnpm yard art people <game> [<name>]";
+
+/** All pictures of a game on sheets by who is in them: the finals of its art run, and what its own folder holds. */
+function people(game: string, who: string | undefined): number {
+  const own = join(REPO, "yard/games", game), run = artRuns(game) ?? join(REPO, "art-runs", `yard-${game}`), style = GAME_ART[game]?.style;
+  const finals = style === undefined ? null : join(run, "final", style);
+  const pictures = finals !== null && existsSync(finals) ? [finals, join(own, "client")] : [own];
+  const orders = [run, own].filter((d) => existsSync(d)).flatMap((d) => ["--orders", d]);
+  const out = join(REPO, "yard", peopleSubdir(game));
+  return spawnSync(filmNeeds().python, [join(REPO, "yard/tools/art/people.py"), "--out", out, ...(who === undefined ? [] : ["--who", who]), ...orders, ...pictures.filter((d) => existsSync(d))], { stdio: "inherit" }).status ?? 1;
+}
 
 export async function main(argv: readonly string[]): Promise<number> {
   const [sub, ...rest] = argv;
+  if (sub === "people" && rest[0] !== undefined && gameIds().includes(rest[0])) return people(rest[0], rest[1]);
   if (sub !== "check") {
     console.error(USAGE);
     return 2;

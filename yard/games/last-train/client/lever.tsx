@@ -448,9 +448,12 @@ function Price(props: { readonly x: number; readonly y: number; readonly size: n
   );
 }
 
-/** What the Boiler burns Daisy for, hung on the inner end of the notch whose end burns it: a heart and what it loses. The notch's own words say it whole. */
+/**
+ * What the Boiler burns Daisy for, hung on the inner end of the notch whose end burns it: a heart and what it loses. The notch's own words say it whole.
+ * Each clear of the others and of END TURN's words with three digits in it (a player by hand, 28 December: two lay on one another, and the third on the N).
+ */
 function Burns(props: { readonly notch: Notch; readonly n: number }) {
-  const [x, y] = { end: [-69, -36], highball: [-55, -62], wide: [-9, -70] }[props.notch] as [number, number];
+  const [x, y] = { end: [-60, -35], highball: [-67, -61], wide: [-6, -72] }[props.notch] as [number, number];
   const size = 16;
   const loses = `\u2212${props.n}`;
   const [heart, long] = [size * 0.95, loses.length * size * 0.5];

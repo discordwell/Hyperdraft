@@ -15,6 +15,13 @@ test("a newcomer keeps the piano up, however much they still want", () => {
   for (let seed = 1; seed <= 5; seed++) expect(door.forecast(newcomer(dice(seed))(f).reduce((g, a) => door.step(g, a).state, f)).down).toBeNull();
 });
 
+// On the floors after the lift a long fight was worth less to him than a lost one, and he let the piano fall on purpose: every count up there was too low (12-28).
+test("no fight is worth less than a lost one, however much they all want", () => {
+  const f = landing([7, 7], ([1, 2, 3, 4, 5, 6, 7] as const).map((place) => ["widow", place, 1500]), [], [1, 1]), lost = act(f, "end");
+  expect([door.over(f), door.over(lost)]).toEqual([null, "lost"]);
+  expect(door.value(f)).toBeGreaterThan(door.value(lost));
+});
+
 // He kept the end of the line that had won the last fight, which was END TURN, and every count of whole runs was too low by that (12-24).
 test("whoever plays by habit plays the first turn of a fight, also after one he won in the middle of a turn", () => {
   const s = engine.starts!["step"]!(3), at = (f: Fight, floors: number) => ({ ...s, path: s.path.slice(0, floors), place: { at: "fight", rank: "fight", group: "lunch", then: [], fight: f } }) as never;

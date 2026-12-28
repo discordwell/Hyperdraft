@@ -49,6 +49,7 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   let tab = 0;
   let heal = 0;
   const fittings: string[] = [];
+  const cows = all.reduce((n, e) => n + (e.e === "mech" && (e as Extract<GameEvent, { e: "mech" }>).by === TRAIN && (e as Extract<GameEvent, { e: "mech" }>).ev === "spared" ? (e as Extract<GameEvent, { e: "mech" }>).n : 0), 0);
   for (const e of all.slice(end + 1)) {
     if (e.e === "gold") {
       const { delta } = e as Extract<GameEvent, { e: "gold" }>;
@@ -63,7 +64,7 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   }
   // One it paid just now gives from the next fight on.
   const pays = (after.pays ?? []).filter((p) => !after.inner.run.relics.some((r) => r.name === p.name && fittings.includes(r.relic)));
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...((after.road?.torn ?? 0) > tab ? { torn: true as const } : {}), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...((after.road?.torn ?? 0) > tab ? { torn: true as const } : {}), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }), ...(cows === 0 ? {} : { cows }) };
 }
 
 /** What rode on each carriage of a fight, cards laid for the turn's end too. */

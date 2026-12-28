@@ -210,6 +210,8 @@ export type LineTurn = {
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
   /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
   readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
+  /** Those who hit harder for each of theirs standing (the Levy), and no harder for a ride: what a landing makes of it, it makes by whom it fells. */
+  readonly levied?: readonly number[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -858,7 +860,7 @@ export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightP
 export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>> };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held };
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

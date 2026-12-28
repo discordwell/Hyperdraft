@@ -475,6 +475,8 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
     inked(giveInk(fall, view, m.local.arms, colour));
   };
   /** What stands in her arms from now on; the ink itself, once that is all it needs. */
+  /** A card in her arms goes back to the hand. */
+  const armBack = (uid: number): void => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } });
   const inked = (arms: readonly InkCard[]): void => {
     const key = inkOf(fall, arms);
     if (key === null) return void send({ kind: "local", msg: { t: "arms", arms } });
@@ -575,7 +577,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {dives && <style>{DIVES}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} then={board} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over, opens: opensInk(card, board, u, fall.ink.takes) }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
+      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over, opens: opensInk(card, board, u, fall.ink.takes) }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={armBack} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />
@@ -587,7 +589,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
       {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
-      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} />}
+      {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} pace={paceOf(m.shell.settings)} onPick={inked} onBack={armBack} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {fetcher !== undefined && <AtHome o={o} t={t!} fish={fetcher} stage={l.stage} card={phone ? { w: 78, h: 110 } : z.card} phone={phone} send={send} />}
@@ -603,7 +605,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       )}
 
       {/* ---- the right column */}
-      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} next={board.playing ? 0 : board.mana.more} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && real !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : <Verdict board={real} rect={l.verdict} />)}</span>
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div
@@ -695,7 +697,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     if (next === null) return live.denies(m.local.pick, kind), true;
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
-    send({ kind: "act", key: next });
+    // It is there already, as a guard is with one strike to guard: the engine takes no order twice.
+    if (next !== KEY.order(m.local.pick, orderOf(t.draft, m.local.pick))) send({ kind: "act", key: next });
     return true;
   }
   if (t !== null && m.local.pick !== null && key === "r") {

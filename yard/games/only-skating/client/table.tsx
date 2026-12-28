@@ -1271,6 +1271,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const dmg = over?.ifRides === true && n !== null ? `${whole(n)} if you ride`
     : n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
+    : n !== null && typeof over?.falls?.n === "number" ? `${whole(n)}, ${over.falls.n === 0 ? "none" : over.falls.n} if your landing takes one of them out`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
     : n !== null && n !== p.perHit * p.hits ? whole(n)
@@ -1556,7 +1557,7 @@ export function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, 
 const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it does nothing this turn." };
 
 /** His move in words: the engine's own, or the chips' where riding makes another number of his hit or a part of it comes to nothing. */
-const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p, k) => chipOf(p, i, {}, over, 0, k === 0).tip).join(" "));
+const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && over?.falls === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p, k) => chipOf(p, i, {}, over, 0, k === 0).tip).join(" "));
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**

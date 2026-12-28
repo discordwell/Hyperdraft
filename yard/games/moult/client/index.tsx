@@ -39,7 +39,7 @@ import { withFeats } from "./pages/feats.ts";
 import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
-import { cardFace, terms, upgradesOf } from "./pack.tsx";
+import { cardFace, termsNow, upgradesOf } from "./pack.tsx";
 import { SHELL_SAYS, faceOf, meantBy } from "./table.tsx";
 
 installLook();
@@ -65,7 +65,7 @@ const client: GameClient<Shape> = {
     drawers: { deck: "Deck", map: "Map", relics: "Relics", draw: "Draw pile", discard: "Discard pile" },
     keywords: {},
     block: { word: "Shell", line: SHELL_SAYS },
-    terms,
+    get terms() { return termsNow().terms; },
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.

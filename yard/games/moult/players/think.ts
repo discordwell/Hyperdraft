@@ -7,6 +7,7 @@ import { caseDef, cloneState, endTurnThroughEnemyTurn, playActionsOf, startPlaye
 import type { PublicModel } from "../../../packages/sim/src/index.ts";
 import { applyInPlace, canMake, chanceMark, metChance, pendingChoice, resolvePending, simIn } from "../../../packages/sim/src/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
+import { fightOf, holdsNow } from "../mechanics/moult.ts";
 import type { Temper } from "./worth.ts";
 import { worthOf } from "./worth.ts";
 
@@ -44,7 +45,7 @@ function moves(es: EncSim, m: Mind): Action[] {
   // A relic somebody owes her costs nothing to take, and nothing is gained by waiting: she only has to say which.
   if (backs.length > 0) return backs;
   return all.filter((a) => {
-    if (a.t === "mech") return m.moults && (m.later !== true || es.enc.turn > 1) && (m.at === undefined || es.enc.turn >= m.at) && (m.plain !== true || es.enc.player.block >= 15);
+    if (a.t === "mech") return m.moults && (m.later !== true || es.enc.turn > 1) && (m.at === undefined || es.enc.turn >= m.at) && (m.plain !== true || es.enc.player.block >= Math.min(15, holdsNow(fightOf(es)!)));
     if (a.t !== "play") return true;
     const c = es.run.deck[a.card];
     const free = es.enc.piles.hand.find((h) => h.uid === a.card)?.free === true;

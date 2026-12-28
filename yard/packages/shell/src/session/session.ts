@@ -18,6 +18,7 @@ import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
 import type { FightKept, FightsKept } from "../lookback/kept.ts";
 import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
+import type { Told } from "../lookback/talk.ts";
 import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, setAside, writeSlot } from "./save.ts";
@@ -752,6 +753,14 @@ export class Session<G extends GameShape> {
   lostFight(): FightKept<G> | null {
     const now = this.now.fights?.now ?? null;
     return now?.lost === true ? now : null;
+  }
+
+  /** What was found of the fight this run was lost in goes with it (lookback/asking.ts). */
+  whyTold(fight: FightKept<G>, told: Told): void {
+    if (this.lostFight() !== fight) return;
+    const { moments, at } = this.way;
+    this.way = { ...this.way, moments: moments.map((m, i) => (i === at ? { ...m, fights: { ...m.fights!, now: { ...fight, told } } } : m)) };
+    this.save();
   }
 
   /** What the runs remembered here need of this one (past.ts), or null for one whose save says none of it. */

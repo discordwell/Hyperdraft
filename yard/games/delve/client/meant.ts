@@ -4,9 +4,8 @@ import { hitsYou } from "../../../packages/wiki/src/meant.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import type { DelveObs } from "./shape.tsx";
 import { calledOf } from "../mechanics/course/foes/called.ts";
-import { bothSides, cameIn, courseOf, encounterOf, intentOf, onFeet, turnedIn, turnedMove } from "./table.tsx";
+import { bothSides, cameIn, courseOf, encounterOf, intentOf, isBlowSign, onFeet, turnedIn, turnedMove } from "./table.tsx";
 
-const BLOW: ReadonlySet<string> = new Set(["hit", "reach", "behind", "foot"]);
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /**
@@ -25,6 +24,6 @@ export function meantBy(o: DelveObs, foe: number): readonly Meant[] | null {
   return (all?.chips ?? []).map(({ glyph, n, times, tip }): Meant => {
     // A blow is said as every game's wiki says one, and what else is true of it after that.
     const say = cap(tip.startsWith(name) ? tip.slice(name.length) : tip).replace(/^(?:It|He|She) hits you (?:\d+ times )?for \d+\./, () => hitsYou(n ?? 0, times));
-    return { glyph, n, times, say, ...(BLOW.has(glyph) && turned === 0 ? { hurts: "you" as const, tone: "hurts" as const } : { tone: "quiet" as const }) };
+    return { glyph, n, times, say, ...(isBlowSign(glyph) && turned === 0 ? { hurts: "you" as const, tone: "hurts" as const } : { tone: "quiet" as const }) };
   });
 }
