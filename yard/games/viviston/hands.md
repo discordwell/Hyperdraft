@@ -1,7 +1,7 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 58 of 151 so far.
+Crossed out is mended, with its commit. 70 of 151 so far.
 
 - D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
 - D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
@@ -45,13 +45,13 @@ Crossed out is mended, with its commit. 58 of 151 so far.
 - D42 names on the last page lie across the lamps of the city: with the comic of the run
 - D43 in the kept run the hands are cut off at the top: with the comic of the run
 - D44 day numbers on the maps of the kept run lie on the pictures of the stops: with the comic of the run
-- H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers: LEFT, being counted: no ship may strike harder on Regular than on Hard
+- ~~H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers~~ 8c4a9884a8
 - ~~H2 a small grey dash stands in the button "Common" and in no other button of its row~~ 3052e06d83
 - ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
 - H4 the picture of Chain is of another kind than all the others
-- H5 ships' pictures lie over their names
+- ~~H5 ships' pictures lie over their names~~ d97af9c0ab
 - H6 the parts in the card of The Muster are cut off at their sides: with the new map and loot
-- H7 the card "Now" lies under Undo and Back and runs out of the picture
+- ~~H7 the card "Now" lies under Undo and Back and runs out of the picture~~ d97af9c0ab
 - H8 "+0 with your hands" on Shared Tendon
 - H9 the last line in the card of a prison ship lies on the card's lower edge: with the new map and loot
 - ~~H11 numbers and hands lie on one another when several hands hold one ship over one bay~~ 5ce194b7b8
@@ -64,7 +64,7 @@ Crossed out is mended, with its commit. 58 of 151 so far.
 - H18 the chart says another number than the ship: with the new map and loot
 - H19 no way to refuse the old part when a part gets better
 - ~~H20 when a Station Keeper gives the Long Lance its second act~~ 05ffd4e4ca
-- H21 one press on "eat" did nothing, the second did it
+- H21 one press on "eat" did nothing, the second did it: LEFT, meant so: the wreck came under a pointer that lay still, and the first press only picks it, or a double press would eat two
 - ~~H22 pictures lie over the first letters in the wiki's search~~ 3052e06d83
 - H23 the card of Appeal runs out below its frame and out of the page: with the new map and loot
 - ~~H24 a container broken under a Station Keeper+ did not come back~~ 05ffd4e4ca
@@ -101,34 +101,34 @@ Crossed out is mended, with its commit. 58 of 151 so far.
 - ~~P20 a hint says "this bay" and its line ends in the open sky~~ 5ce194b7b8
 - P21 the ships at the top are cut off by the bar: LEFT, as D4
 - ~~P22 a hand meant for the ship took hold of the wreck beside it~~~~ fe22cafb1f, 5008a5fcf8
-- P23 a tap on "One way" does not choose it
+- ~~P23 a tap on "One way" does not choose it~~ d97af9c0ab
 - ~~P24 a hand pulled right after a throw did not go; the Snatcher's plate opened instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P25 "Only just taken, and it breaks as the turn ends."~~ 5ce194b7b8
 - P27 the colours in the hold and in the bar at the top do not tell of the same containers
 - P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge: with the new map and loot
-- P29 words run onto the frames of the Drift's plates
+- ~~P29 words run onto the frames of the Drift's plates~~ d97af9c0ab
 - ~~P30 a ship flew in behind a loose wreck, and the wreck hides it~~ 5ce194b7b8
 - ~~P32 the ship can be grabbed only beside itself, in the empty sky, not where it is drawn~~ fe22cafb1f, 5008a5fcf8
 - ~~P33 held things pile up over the fourth bay and their numbers cannot be read~~ 5ce194b7b8
-- P35 pulling the list up also chose a part
-- P36 the first parts (Hand, Sling, Suture, Great Arm) are not in the list of what can be cut loose
-- P37 "Cut Ship Hook loose ^" does not cut it loose
-- P38 a tap on the arm I want seems to do nothing
+- ~~P35 pulling the list up also chose a part~~ d97af9c0ab
+- ~~P36 the first parts (Hand, Sling, Suture, Great Arm) are not in the list of what can be cut loose~~ d97af9c0ab
+- ~~P37 "Cut Ship Hook loose ^" does not cut it loose~~ d97af9c0ab
+- ~~P38 a tap on the arm I want seems to do nothing~~ d97af9c0ab
 - P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights: with the new map and loot
 - ~~P40 when hands hold a ship, a pull at the ship takes a hand off it instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P42 a hand that got an order cannot be taken where it hangs; the finger takes the Command off it again~~ 68319426b0
-- P43 "leave it" turns into "Eat 0"
+- ~~P43 "leave it" turns into "Eat 0"~~ d97af9c0ab
 - P44 "NEEDS HITS OF 9" is printed across the ships it is about: with the new map and loot
 - P45 "Hardly any blood." cost me 24: with the new map and loot
 - P46 the map stands too far right after a fight, words and city are cut off
 - P47 the fight ended without a page for the spoils and without a word why: with the new map and loot
-- P48 the button says "Choose Or the other ->"
+- ~~P48 the button says "Choose Or the other ->"~~ d97af9c0ab
 - P50 the caption lies over what the picture shows: with the comic of the run
 - P51 the picture about the pilot shows neither him nor who was found: with the comic of the run
 - P52 the Auditor is blown up so far that its edges are steps: with the comic of the run
 - P53 the map of act 3 comes up with a plate open that I did not ask for: with the new map and loot
 - P54 the last stops of the map are drawn over the city and hard to tell from it: with the new map and loot
-- P55 with a hand away and a plate open, the top bar runs into itself
+- ~~P55 with a hand away and a plate open, the top bar runs into itself~~ cedeed7951
 - P56 the tops of the drawings in "May carry" are cut off: with the new map and loot
 - P57 with the finger on the wound of the fourth bay the page offers the hands of the first
 - P58 letting go of a Champion that is about to leave keeps it here
