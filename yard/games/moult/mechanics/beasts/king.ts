@@ -148,7 +148,8 @@ function hasShown(a: At, r: StrikesFirst): boolean {
   return r.till.some((move) => (own?.made[move] ?? 0) > 0) || (r.by !== undefined && own?.moving === true && r.till.includes(shows(by) ?? "")) || by.cursor.taken - 1 > Math.max(...r.till.map((move) => order.indexOf(move)));
 }
 /** It is held at a quarter now. Of two of a kind the first to fall is not, nor the other if she had it lower before. */
-const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || a.e.hp < quarterOf(a.e)));
+const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || wasLower(a)));
+const wasLower = (a: At): boolean => a.e.hp < quarterOf(a.e);
 
 /** The Vinegaroon's tail is up: it drips on her as the turn ends. 2026-12-23: turn 1 was hers to put on Shell in, for twice the Might on turn 2. */
 const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) === r.on && !a.s.wet && a.e.hp > 0;
@@ -502,7 +503,8 @@ export const KING: Table<KingRule> = {
     // In Act 3 one card can take a foe from whole to nothing: there the sign stands from the start (a player with 834 twice, 2026-12-28).
     rests: ({ e, es }) => es.run.act < 3 && 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
-    over: hasShown,
+    // The sign goes from one that has nothing to hold it: a player chose by it whom to kill first, and the other died under it (2026-12-28).
+    over: (a, r) => hasShown(a, r) || (r.last === true && others(a, a.e.enemy).length === 0 && wasLower(a)),
     marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.till !== undefined ? "" : r.but === undefined ? " A turn in which you keep Loy from moving does not count." : " The last shell coming down on you does not count, nor does a turn in which you keep Loy from moving."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
