@@ -209,6 +209,28 @@ def test_a_card_or_an_attack_shows_what_it_does_while_more_could_follow():
     assert life(struck, "Luster Dragon") == (alone, False)
 
 
+# 28: "name a type" let one name only what lay on the field, which was the Virus's own type too, and a look at that showed nobody who would fall.
+def test_the_virus_names_any_type_and_shows_who_falls_before_the_discard():
+    virus, frog = "Tribe-Infecting Virus", "their Sinister Serpent"
+    s = Scene(mine=[virus], theirs=["Sinister Serpent", "Luster Dragon"], hand=["Kuriboh", "Sangan"])
+    game = fork_for_seat(DuelGame(s.d), ME, HAND, random.Random(1))
+    ways = {m.label.split(": ")[1]: m for m in HAND.legal(game, HAND.decision(game)) if m.kind == "use"}
+    assert set(ways) == {"Reptile", "Aqua", "Dragon", "another type"}
+
+    def seen(named: str) -> tuple[list, list, int]:
+        looked = fork_for_seat(DuelGame(s.d), ME, HAND, random.Random(1))
+        GAME.foresee(looked, ways[named], ME)
+        now = GAME.board(looked, ME)
+        return *([s.d.name[c] for c in now[side]["monsters"] if c] for side in ("you", "foe")), len(now["you"]["hand"])
+    assert seen("Reptile") == ([virus], ["Luster Dragon"], 2), "which card goes is not said yet"
+    assert seen("Aqua") == ([], ["Sinister Serpent", "Luster Dragon"], 2)
+    assert HAND.apply(game, ways["another type"]).ok
+    s = Scene(mine=[virus], theirs=["Luster Dragon"], hand=["Kuriboh", "Sangan"])
+    assert all(m[2] != (Y.NO_ONE,) for m in Y.moves(s.d)), "no bot throws a card away for that"
+    Y.take(s.d, ("use", virus, (Y.NO_ONE,)))
+    assert s.pick("Kuriboh").d.grave == [["Kuriboh"], []] and board(s)["foe"]["monsters"].count(None) == 4
+
+
 # 24: The A. Forces came and only numbers changed; the button to turn a monster up said its printed ATK.
 def test_a_monster_says_which_card_raises_it_and_what_it_strikes_for_once_it_is_up():
     lady, hero = "D.D. Warrior Lady", "Elemental HERO Wildheart"

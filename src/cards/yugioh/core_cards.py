@@ -180,7 +180,7 @@ monster("Airknight Parshath", 18036057, 5, "LIGHT", "Fairy", 1900, 1400,
 def _virus_use(d: Duel, me: int, m: Mon) -> list[tuple]:
     if not d.hand[me]:
         return []
-    return [(race,) for race in sorted({x.card.race for x in ups(d, 1 - me, me)})]
+    return [(race,) for race in (*sorted({x.card.race for x in ups(d, 1 - me, me)}), Y.NO_ONE)]
 
 
 def _virus_used(d: Duel, me: int, cid: str, picks: tuple) -> None:
