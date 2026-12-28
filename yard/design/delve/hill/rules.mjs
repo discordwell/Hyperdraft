@@ -168,7 +168,7 @@ export function bearSign(s) {
   if (to[b.at] === Infinity) return { cost, comes: Infinity, path, stands, hits };
   let wet = byWater(s, b.at), comes = wet && !b.deaf ? Math.max(b.daze, NUM.daze) : b.daze, i = b.at, stride = b.stride;
   for (let j = onward(s, to, i); j !== -1; j = onward(s, to, i)) {
-    for (; stride < strides(s, j); stride += 2) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
+    for (; stride < strides(s, j); stride += NUM.pace) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
     stride -= strides(s, j);
     path.push((i = j));
     const hit = s.rock[i] === R.KEG || (s.rock[i - W] === R.LOOSE && s.rock[i] !== R.OPEN && s.rock[i] !== R.HOLLOW), was = wet;
@@ -280,23 +280,23 @@ function wakes(s, ev, q) {
   den.done = true;
   settle(s, ev, q);
 }
-/** What a cell costs it, in half blocks: rock is dug, open ground and a room it runs through. A hollow nobody has seen counts as rock, so that the page's number gives nothing away. */
-const strides = (s, i) => { const k = s.rock[i]; return k === R.SLATE || k === R.HALL ? Infinity : k === R.OPEN || k === R.ROOM || (k === R.HOLLOW && s.seen[i] === 2) ? 1 : 2; };
-/** For each cell the half blocks from there until it is beside her. */
+/** What a cell costs it, in steps through open ground: rock is dug, open ground and a room it runs through. A hollow nobody has seen counts as rock, so that the page's number gives nothing away. */
+const strides = (s, i) => { const k = s.rock[i]; return k === R.SLATE || k === R.HALL ? Infinity : k === R.OPEN || k === R.ROOM || (k === R.HOLLOW && s.seen[i] === 2) ? 1 : NUM.pace; };
+/** For each cell what it costs from there until it is beside her. */
 function trail(s) {
-  const to = new Array(s.rock.length).fill(Infinity), rows = [[], [], []];
+  const to = new Array(s.rock.length).fill(Infinity), rows = Array.from({ length: NUM.pace + 1 }, () => []), n = rows.length;
   to[s.at] = 0;
   for (const j of sides(s.at)) if (strides(s, j) < Infinity) { to[j] = 0; rows[0].push(j); }
-  // Costs are 1 and 2, so three rows of cells taken in turn are all the order there has to be.
-  for (let c = 0, idle = 0; idle < 3; c++) {
-    const row = rows[c % 3];
+  // Costs are 1 and the pace, so that many rows of cells and one more, taken in turn, are all the order there has to be.
+  for (let c = 0, idle = 0; idle < n; c++) {
+    const row = rows[c % n];
     idle = row.length === 0 ? idle + 1 : 0;
     for (let a = 0; a < row.length; a++) {
       const i = row[a], next = c + strides(s, i);
       if (to[i] !== c) continue;
-      for (const j of sides(i)) if (next < to[j] && strides(s, j) < Infinity) { to[j] = next; rows[next % 3].push(j); }
+      for (const j of sides(i)) if (next < to[j] && strides(s, j) < Infinity) { to[j] = next; rows[next % n].push(j); }
     }
-    rows[c % 3] = [];
+    rows[c % n] = [];
   }
   return to;
 }
@@ -307,13 +307,13 @@ function onward(s, to, i) {
   for (const j of sides(i)) { const c = strides(s, j) + to[j]; if (c < least) { least = c; best = j; } }
   return best;
 }
-/** So many noises bring it nearer: one block of rock each, or two of open ground. */
+/** So many noises bring it nearer: one block of rock each, or `pace` of open ground. */
 function comes(s, ev, q, n) {
   const b = s.bear;
   for (; n > 0 && about(s) && !s.end; n--) {
     listens(s, ev);
     if (b.daze > 0) { b.daze--; continue; }
-    b.stride += 2;
+    b.stride += NUM.pace;
     const hurt = b.hurt;
     while (!beside(s)) {
       const to = onward(s, trail(s), b.at);

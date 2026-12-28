@@ -76,8 +76,10 @@ export const MIND = {
   careful: 1, short: 1.2,
   /** From so few noises of its sleep on she thinks of the way she would run. */
   near: 14,
-  /** How much less the one who chooses trusts a hunt. */
-  wary: 3,
+  /** How the one who chooses reads the chances of each way: so much is added, and so much of it counts. `node fit.mjs` over hills the table does not count gave them. */
+  trust: { sneak: [1, 1], race: [0.75, 0.65], raceUp: [0.15, 0.65], hunt: [0.85, 1.1], huntUp: [0.1, 1.9] },
+  /** How little a second way counts beside the best one. */
+  open: 2,
   /** How often a loose stone or a keg she knows of will get it, before it is up. */
   trap: 0.2,
   /** Noises after it has got up, for each row between its den and the hall. */
@@ -252,7 +254,12 @@ const PURPOSE = {
   // The one who races fights it only where she would be lost without.
   race: (c, s) => (s.end ? c.race : s.bear.hers ? c.race - 20 : s.bear.up ? Math.max(c.race, c.hunt - 20) : c.race),
   hunt: (c) => c.hunt,
-  best: (c) => Math.max(c.sneak, c.race, c.hunt - MIND.wary),
+  // Three ways that are open are better than one of them.
+  best: (c, s) => {
+    if (s.end || s.bear.hers) return c.hunt + (s.end ? 0 : 1);
+    const t = MIND.trust, up = s.bear.up ? "Up" : "", all = [["race" + up, c.race], ["hunt" + up, c.hunt], ...(up ? [] : [["sneak", c.sneak]])].map(([way, v]) => t[way][0] + t[way][1] * v), most = Math.max(...all);
+    return most + Math.log(all.reduce((sum, v) => sum + Math.exp((v - most) * MIND.open), 0)) / MIND.open;
+  },
 };
 
 const touches = (s, i) => byWater(s, i) || s.rock[i - W] === R.LOOSE || [i - 1, i + 1, i - W, i + W].some((j) => s.rock[j] === R.SPRING);

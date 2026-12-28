@@ -30,6 +30,8 @@ export const NUM = {
   hit: 2 / 3,
   /** Once the bear is up, so many steps of hers through open ground are as good as a noise to it. */
   steps: 2,
+  /** Through rock it goes a block for each noise, through open ground so many. */
+  pace: 3,
   // `fight` and `hard` are what a room of each layer takes from her at level 0, `per` what each level takes off that, `ahead` what
   // each who went on before her adds. `boss` and `bossPer` are the same for the hall, `bear` and `bearPer` for the bear; neither ever
   // takes less than `least`. The bear sleeps through `breath` noises; the next one wakes it. As long as it sleeps the boss takes `asleep` less.
