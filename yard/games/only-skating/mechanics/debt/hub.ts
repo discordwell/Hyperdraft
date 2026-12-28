@@ -4,8 +4,7 @@
 // - **Where** (`offerPlace`): an act's stash, on the map after its first fight is won, and in Act 1 after its second, so that
 //   the run's first map asks one thing of her (promise 33); every Rest; the pump room, Act 4's Rest. Never at another stop,
 //   and never at the boss.
-// - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632) and each from the
-//   first act it is shown in (`BlessingDef.from`), drawn by
+// - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632), drawn by
 //   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
 //   road, the same in every run; there, where they take health (`healthFor`), none that gives health. The draw reads what the run's seed laid, never the seed itself, so a searching player's
 //   public samples (which draw the seed again) are shown what the truth shows.
@@ -100,9 +99,9 @@ export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
   const forHealth = healthFor(t, Number(run.act), r.blessings) !== null;
-  const from = new Map(blessingsOf(t).filter((b) => !(forHealth && blessingNumbers(b.id, t)["maxHp"] !== undefined)).map((b) => [b.id, b.from]));
-  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), [...from.keys()])
-    .filter((id) => from.get(id)! <= Number(run.act) && !held.has(id) && godsMayShow(game, id))
+  const may = blessingsOf(t).filter((b) => !(forHealth && blessingNumbers(b.id, t)["maxHp"] !== undefined)).map((b) => b.id);
+  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), may)
+    .filter((id) => !held.has(id) && godsMayShow(game, id))
     .slice(0, t.shown);
 }
 

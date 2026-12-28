@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollOffered, rollRelics } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, resume, rngKeys, roadRelics, rollOffered, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -262,7 +262,7 @@ const SUITED = 60;
  */
 function offersPart(es: EncSim, k: PartKey | undefined): void {
   const { run, enc, game } = es;
-  const key = rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), pool = () => relicPool(game, run, ["common", "uncommon", "rare"]), suits = lineSuits(game, run);
+  const key = rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), pool = () => roadRelics(game, run), suits = lineSuits(game, run);
   const relics = k !== undefined ? [part(k)] : rollOffered(game, run, key, pool(), game.content.economy.eliteRelicOffer, 0);
   const own = k === undefined && !relics.some(suits) ? rollRelics(game, run, key, pool().filter(suits), 1, SUITED) : [];
   if (own.length > 0) relics.splice(-1, 1, ...own);

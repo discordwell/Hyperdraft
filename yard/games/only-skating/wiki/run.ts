@@ -1,21 +1,20 @@
 // The wiki's page of what a fight's own page can't say (packages/wiki/src/own.ts `runParts`): what a debt costs in each act
-// and what pays it, what is offered only later or only beside something else, the undercity, every spot's trick with its
+// and what pays it, a boss's parts that lie on the road, the undercity, every spot's trick with its
 // pay, and the boards. Its numbers and its sentences are the rules' own; where a stop's offers stand on the plan's page
 // (./plan.ts), they are not said here.
 
 import type { ActNo, CaseId, RelicId } from "../../../packages/core/src/index.ts";
-import { andList, bossesOf, initialRun, seed } from "../../../packages/core/src/index.ts";
+import { andList, bossesOf, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { part, wayOf } from "../content/keys.ts";
+import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
-import { caseLineOf, lineOffersRelic } from "../mechanics/line/data.ts";
-import { rowOf, spotKeys, spotSays } from "../mechanics/line/spots.ts";
+import { caseLineOf } from "../mechanics/line/data.ts";
+import { spotSays } from "../mechanics/line/spots.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
@@ -55,30 +54,10 @@ function pays(kind: Kind): string {
   return `${capital(gods[kind].name)}, for ${KIND_WORD[kind].many}. ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${lower(says)}`).join(" ")}`;
 }
 
-/** What a part that does nothing alone waits for, by its key: a run without it is never offered the part. */
-const WAITS_FOR: Readonly<Record<string, string>> = {
-  cracked_deck: "a blessing",
-  gods_wheels: "a blessing",
-  pro_model: "a Style in your deck",
-};
-
-/** What is on offer later than the run's start: the blessings and the parts an act keeps back, those a trick alone gives, and those that wait for something of yours. */
-function later(): string[] {
-  const fresh = initialRun(game, { seed: seed(1), difficulty: "regular" });
-  const waits = Object.keys(game.content.relics).filter((id) => !lineOffersRelic(game, fresh, id as RelicId));
-  const by = new Map<string, string[]>();
-  for (const id of waits) {
-    const what = WAITS_FOR[id];
-    if (what === undefined) throw new Error(`the wiki does not say what the part ${id} waits for`);
-    by.set(what, [...(by.get(what) ?? []), nameOf(id)]);
-  }
-  const tricks = spotKeys().flatMap((k) => rowOf(k)!.pays.flatMap((p) => (p.pays === "part" && p.part !== undefined ? [{ key: k, name: nameOf(part(p.part)) }] : [])));
-  const caseOf = (key: string) => Object.values(game.content.cases).find((c) => caseLineOf(game, c.id)?.trick === key)!;
-  return [
-    ...blessingsOf(d).flatMap((b) => (b.from > 1 ? [`${b.name}, a blessing of ${gods[b.god].name}, is offered from Act ${b.from}.`] : [])),
-    ...tricks.map(({ key, name }) => `${name} is a part of Act ${caseOf(key).act}: the trick at ${caseOf(key).name} gives it, and nothing else does.`),
-    ...[...by].map(([what, names]) => `${andList(names)} ${names.length === 1 ? "is" : "are"} offered only while you have ${what}.`),
-  ];
+/** A boss's parts that lie on the road too, one an act at most, and what one costs in the shop. */
+function finds(): readonly string[] {
+  const names = Object.values(game.content.relics).filter((r) => r.found === true).map((r) => r.name);
+  return [`Now and then a hard fight or a shop has a part that otherwise only a boss gives: one an act at most. In the shop it is ${game.content.economy.finds!.price} coin.`, `It can be ${orList(names)}.`];
 }
 
 /** What a spot's trick pays, after what to do for it: some pay a thing, some what happens. */
@@ -112,7 +91,7 @@ export const runParts: readonly OwnPart[] = [
     ],
   },
   { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },
-  { title: "What comes later", lines: later(), act: 2 },
+  { title: "A boss's part on the road", lines: finds() },
   ...ACTS.flatMap((act): OwnPart[] => {
     const names = bosses(act);
     return names.length < 2 ? [] : [{ title: `Who waits at the end of Act ${act}`, lines: [`One of ${numberWord(names.length)}, dealt as the run starts: whoever you have not met for longest. The map says who from the first step.`, ...names], act }];

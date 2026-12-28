@@ -8,7 +8,6 @@ import { fact } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
-import { debtRunOf } from "../state.ts";
 import type { Bar, BarRead, Brings, CardFx, CardLine, CaseLine, Clause, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { countedLine, countsOver, countsTimes } from "./boards.ts";
@@ -143,13 +142,8 @@ export function lineOffersCard(game: Game, run: Pick<RunState, "act" | "relics" 
   return kind === null || kind === mostKind(deck);
 }
 
-/** The parts that only do something beside something else of hers, and what: none is offered to a run without it. */
+/** The parts that are for a run of one size alone: none is offered to another. One that waits for a card or a gift she can still find is offered all the same, and says what it waits for (its row's `works`, `now`). */
 const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boolean>>> = {
-  // A Style to have out.
-  pro_model: (game, run) => Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit"),
-  // A blessing, whose debt may still be paid.
-  cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
-  gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   // A deck small enough to go round in a fight.
   worn_in_deck: (_game, run) => Object.keys(run.deck).length <= 15,
 };

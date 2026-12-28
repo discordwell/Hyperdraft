@@ -91,6 +91,9 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   // A part is dear: she finds about eight a run, and a run saves for the one its deck wants.
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
+  // How often a part turns up, by how rare it is: nothing else keeps a strong one back (content/parts.ts).
+  relicOdds: { common: 6, uncommon: 4, rare: 2 },
+  finds: { odds: 6, price: 300 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
   deck: "changes",
