@@ -14,7 +14,7 @@ import { CORNERED } from "../../content/keys.ts";
 import { countedWhy } from "../../mechanics/cage/moves.ts";
 import type { SignChip } from "../cage.tsx";
 import { givesBack } from "../../mechanics/cage/foes/lizard.ts";
-import { IN_CAGE_TIP, STATUS_GLYPH, belly, breakPreview, corneredTip, familyWords, idleNow, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
+import { IN_CAGE_TIP, STATUS_GLYPH, belly, breakPreview, corneredTip, familyWords, harderBy, idleNow, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, PlayPreview, SignMark } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
@@ -45,7 +45,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
   out.push({ key: "push", glyph: "push", n: x.push, ...(idleNow(x, preview) ? { struck: true } : {}), tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.foe !== undefined && givesBack(x.foe) > 0) out.push(belly(fig, x.foe));
-  if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: corneredTip(x.out), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, field: VALUE.out(fig) });
+  if (harderBy(x) > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: harderBy(x), tip: corneredTip(x), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, field: VALUE.out(fig) });
   const changed = (id: string, n: number): boolean => preview?.marks !== undefined && (preview.marks[id] ?? 0) !== n;
   for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });
   for (const m of x.family) out.push({ key: `mark-${m.id}`, now: m.lands !== undefined, changed: changed(m.id, m.n), glyph: FAMILY_GLYPH[m.id], n: m.id === "guest" ? null : m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig, ...signThing(m.id) } });
@@ -77,6 +77,9 @@ export const chipRows = (chips: readonly LineChip[]): readonly Listed[] => chips
 /** The size of a tab's marks and the gap between two, in px. */
 const MARK_PX = 11;
 const MARK_GAP = 4;
+/** Between a number that stands alone and the Loud, which is at the tab's other end. */
+const ALONE_GAP = 1;
+const gapOf = (marks: number): number => (marks > 1 ? MARK_GAP : ALONE_GAP);
 
 /** How wide a tab's mark stands: its glyph, what it writes, and what a scaler counts. */
 const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x), MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
@@ -89,8 +92,8 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
  */
 export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number, least = 1): readonly CardNumber[] {
   const kept = numbers.slice(0, most);
-  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud), MARK_PX));
-  while (kept.length > least && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
+  const room = w - (loud === null ? 0 : MARK_PX + 1 + textW(String(loud), MARK_PX));
+  while (kept.length > least && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room - (loud === null ? 0 : gapOf(kept.length))) {
     const bare = kept.findLastIndex((x) => x.n === null);
     kept.splice(bare < 0 ? kept.length - 1 : bare, 1);
   }
@@ -108,10 +111,10 @@ export function ChipNumber(props: { readonly x: CardNumber }) {
 
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none; `struck`: the card makes no noise now), each on `paper` where a picture is behind them. */
 export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly struck?: boolean; readonly w: number; readonly most: number; readonly least?: number; readonly paper?: CSSProperties | undefined }) {
-  const loud = props.loud ?? null;
+  const loud = props.loud ?? null, marks = tabMarks(props.numbers, loud, props.w, props.most, props.least);
   return (
-    <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
-      {tabMarks(props.numbers, loud, props.w, props.most, props.least).map((x, i) => (
+    <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: gapOf(marks.length), fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {marks.map((x, i) => (
         <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           <ChipNumber x={x} />

@@ -4,7 +4,6 @@
 // aboard says aloud, and "she" for the ship stands nowhere a player reads (decided by the lead, 2026-12-24).
 // One word for one act: a part is made better, a part is left behind, a person comes aboard (decided by the lead, 2026-12-24).
 
-import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
 import { EACH, GROWTH, PER, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
@@ -51,6 +50,10 @@ export const SHUT = { opens: "Closed. Some finds open it.", stays: "Closed, for 
 export const BAR = {
   blood: { title: "Blood", line: "At 0 you die. Eating wrecks brings it back, and so does the drift." },
   /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
+  /** What is done now takes back that a ship breaks as the turn ends. */
+  lives: (name: string, hull: number): string => `${name.replace(/^./, (c) => c.toUpperCase())} no longer breaks: ${hull} left.`,
+  /** The act that broke it is taken back by what is done now. */
+  again: (name: string, hull: number): string => `${name.replace(/^./, (c) => c.toUpperCase())} is back: ${hull} left.`,
   price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Weapons for Viviston. Throw them, pay with them: each one you deliver is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
@@ -123,8 +126,6 @@ export const CHART = {
   lit: (n: number, then = n): string => (n < 0 ? `${-n} black` : `${n}${then < 0 || then === n ? "" : ` → ${then}`} ${(then < 0 ? n : then) === 1 ? "light" : "lights"}`),
   /** And under that what a light is, for as long as the first act lasts, what a day does to them and what she brings: three of four learned the one on the last day, and two the other on the tenth, one with five containers thrown by then (four new readers, 2026-12-27). */
   sum: { is: "each a district that still fights", day: "−1 a day", brings: (n: number): string => `+${n} for what you carry` },
-  /** What a ship on the chart asks for, that the first hands do not have. */
-  sought: (icon: string, n: number): string => (icon === "catch" ? `needs grip ${n}` : `needs hits of ${n}`),
   // For somebody who has not heard of the last ship yet (the lead, 2026-12-23).
   helps: (n: number): string => BAR.lights.line(n),
   // The dark shape before the city, whose name is not said before it is met (asked for so, 2026-12-24).
@@ -141,30 +142,21 @@ export const CHART = {
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
-  /** Of a prison ship that she can't go to yet. It said that it can take half her blood, and one of five lost none there (2026-12-26). */
-  hits: "Harder than a plain fight. What it costs you is said once you can go there.",
-  // Asked for by the lead, 2026-12-23: what a fight will about cost, and in red that it kills her if it goes badly.
-  // The red one is said only where it comes true every second time (fight/cost.ts, 2026-12-27).
-  costs: (cost: Cost): readonly [string, string] => {
-    if (cost === "dies") return ["", "Every second time, this fight kills you."];
-    // A range where it is wide, and no word for it (asked for so by the lead, 2026-12-26).
-    const { least, usual, most } = cost, about = (n: number): string => (n === 0 ? "Hardly any blood." : `About ${n} blood.`);
-    if (most === "dies") return [usual === 0 ? "Hardly any blood, or a lot." : `${usual} blood or more.`, ""];
-    return [most - least >= 10 ? (least === 0 ? `Up to ${most} blood.` : `${least} to ${most} blood.`) : about(most <= 5 ? 0 : usual), ""];
-  },
+  /** The ships at a fight, for whoever hears the page: the chart draws them. */
+  ships: (whose: readonly string[]): string => [...new Set(whose)].map((who) => { const n = whose.filter((x) => x === who).length; return `${n} ${who === "" ? "" : `${who} `}${n === 1 ? "ship" : "ships"}`; }).join(", "),
+  hits: "Harder than a plain fight.",
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
   heals: (n: number, lacks: number): string => (lacks <= 0 ? `A day there gives ${n} blood. You lack none.` : lacks < n ? `A day there gives ${n} blood. You lack ${lacks}.` : `A day there gives ${n} blood.`),
   hull: (n: number): string => `It has ${n} hull.`,
   with: (n: number): string => `If you go now, the battle begins with ${litOr(n)}${Math.abs(swarmersAt(n)) === 0 ? ", and nobody has Swarmers" : `: ${s(Math.abs(swarmersAt(n)), "Swarmer")} ${n > 0 ? "for" : "against"} you`}.`,
-  carries: "May carry",
   each: "Each wreck you hold",
   /** Where somebody aboard keeps the smallest, with their face after it; and where there is no other (reported 2026-12-24). */
-  but: "but the smallest", only: "This ship leaves only one.",
+  but: "but the smallest", only: (name: string): string => `There will be one wreck, and ${name} keeps it.`,
   // Asked for by the lead, 2026-12-23, in these words. `feasts`: eating it strips it as well. `shows`: "2 or 3" where a ship calls others that show fewer; the number is true, the words stay (asked for so, 2026-12-24).
   gives: ({ shows, eat, strip, feasts }: { readonly shows: readonly number[]; readonly eat: number; readonly strip: number; readonly feasts: boolean }): readonly [string, string, string] =>
     feasts ? [`graft one of ${shows.join(" or ")} parts,`, `or eat it for ${eat} blood`, `and strip it for ${boxes(strip)}`] : [`graft one of ${shows.join(" or ")} parts,`, `eat it for ${eat} blood,`, `or strip it for ${boxes(strip)}`],
-  person: "Somebody asks to come aboard.",
+  person: "Somebody asks to come aboard.", locked: (name: string): string => `${name} asks to come aboard.`,
   // Asked for by the lead, 2026-12-23: where nobody is left to meet, only what lies there instead.
   instead: (n: number): string => boxes(n),
   arm: "You grow another arm.",
@@ -173,7 +165,6 @@ export const CHART = {
   feed: { title: "Eat a container", line: (n: number, d: number): string => `+${n} blood, ${days(d)}` },
   point: "Each stroke across a way is a day. Point at a stop to see the way there.",
   /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container, a light" : "containers, each a light"} for Viviston.`,
-  fresh: "New run",
 } as const;
 
 export const WRECKS = {
@@ -187,6 +178,8 @@ export const WRECKS = {
   worth: (eat: number, strip: number | null, feasts: boolean): string => (eat <= 0 && strip === null ? "Your blood is full, and no cubicle is free for a container." : strip === null ? `You eat it for ${eat} blood. No cubicle is free for a container.` : `You eat it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strip it for ${boxes(strip)}`}.`),
   /** Somebody aboard keeps the smallest wreck of a fight. */
   kept: (name: string): string => `${name} keeps it.`,
+  /** And there is no other. `ship`: "the Raider". */
+  only: (name: string, ship: string): string => `${name} keeps the wreck of ${ship}, and you hold no other.`, on: "Go on",
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
 } as const;
 
@@ -221,7 +214,9 @@ export const PICKS = {
 } as const;
 /** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
 export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
-export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
+export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them",
+  /** Where one that is better already is offered: whether it goes on getting stronger was asked, and no page said it (asked for so, 2026-12-28). */
+  ages: `A part with a + gets 1 stronger every ${FEEDS} days.` } as const;
 /** What time does for a part that was made better. */
 const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 /** How it comes to its grip, where one looks at it. */
@@ -355,6 +350,9 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   back: (hand: string): string => `${hand}: its act taken back`,
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
+  /** Containers in her hands that no cubicle is free for: that was said only when they were gone (a player, 2026-12-28). */
+  stays: (n: number): string => `${n === 1 ? "One container finds" : `${n} containers find`} no cubicle`,
+  full: (n: number): string => `No cubicle is free for ${n === 1 ? "one container" : `${n} containers`}: ${n === 1 ? "it is" : "they are"} left behind.`,
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
   in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ /* with the number alone it was read as what the button asks for (2026-12-26) */ bleeds: (n: number): string => `Your wounds bleed ${n} first`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },

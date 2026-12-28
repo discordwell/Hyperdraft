@@ -115,8 +115,8 @@ export function corridorsOf(map: Pick<MapFacts, "paths">, sheet: Sheet): Readonl
   }));
 }
 
-/** The ways' widths, in the sheet's units: the paper either side that keeps two that cross apart, the print's edge, its tint, his chalk. */
-export const CORRIDOR = { casing: 7, print: 5, tint: 3, chalk: 2.5 } as const;
+/** The ways' widths, in the sheet's units: the paper either side that keeps two that cross apart, the print's edge, its tint, his chalk; and how far the knob it begins with reaches. */
+export const CORRIDOR = { casing: 7, print: 5, tint: 3, chalk: 2.5, knob: 3.6 } as const;
 
 /** The order the ways are drawn in: the shut ones first, so an open one passes over a shut one. */
 export function corridorOrder<P extends readonly [string, string]>(paths: readonly P[], shut: (a: string, b: string) => boolean): readonly P[] {

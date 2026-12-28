@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { game } from "../content/index.ts";
-import { type Fight, MID, START, inLift, lowBy, people } from "../fight/beam.ts";
+import { type Fight, MID, START, heldNext, inLift, lowBy, people, strengthOf } from "../fight/beam.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import { comesTo, costNow, door, upToDate, whyNot } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
@@ -76,6 +76,12 @@ test("the Goldfish Bowl pays for a turn without a throw, and not for one after w
   const f = landing([7, 7], [["sitter", 4, LOTS]], ["heave"]), with_ = { ...f, rules: { ...f.rules, bowl: 4 } }, arms = (g: Fight): number => act({ ...g, h: [7, 7] }, "end").arms[0];
   expect(arms(with_)).toBeGreaterThan(arms(act(with_, "lift:1=3")));
 });
+test("what the sign of the next turn says they can carry is what they carry then, with a crate under the end and Double Straps too", () => {
+  const f = landing([7, 7], [["sitter", 4, LOTS]], ["prop", "straps"]), rich: Fight = { ...f, breath: [9, 9], hold: [60, 60], owe: [2, -1] };
+  const now = act(act(rich, "play:c1@e1"), "play:c2"), then = act(now, "end");
+  expect(now.prop[1] * now.stay.straps).toBeGreaterThan(0);
+  for (const e of [0, 1] as const) expect(strengthOf(then, e) + then.prop[e], `end ${e}`).toBe(heldNext(now, e, now.owe[e]));
+});
 test("what adds to a crate's hit adds to it however the crate hits", () => {
   const more = [(f: Fight): Fight => ({ ...f, stay: { ...f.stay, hit: 28 } }), (f: Fight): Fight => ({ ...f, just: { ...f.just, crash: 28 } })];
   const beside: Fight = { ...landing([7, 7], [["sitter", 1, LOTS]], ["toolbox"]), breath: [9, 9] }, under = landing([7, 7], [["crate", 0], ["sitter", -1, LOTS]]), rolls = landing([7, 7], [["crate", 0], ["night", 4, LOTS]]);
@@ -109,6 +115,20 @@ test("a fight that waits is opened by the next build as it was left, whoever has
     }
   }
   expect(looked).toBe(12);
+});
+
+// The next build took the fight at the lift for one a floor higher, in the afternoon, found that the saved one had another form, and began it again (12-28).
+test("a last fight that waits is opened as it was left too, and so is one on every floor whose stairs have a rule", () => {
+  for (const id of ["lift", "step", "winks", "washing", "corner"]) for (const difficulty of ["regular", "hard"] as const) {
+    let s: ReturnType<typeof engine.newRun> = { ...engine.starts![id]!(3), difficulty };
+    for (let n = 0; n < 4; n++) {
+      const acts = engine.legal(engine.observe(s)), done = engine.step(s, (acts.find((a) => a.key === "f:end") ?? acts[0]!).key);
+      if (!done.ok) throw new Error(done.reason);
+      s = done.state;
+      if (s.place.at !== "fight") break;
+      expect(engine.migrateSave!(JSON.parse(JSON.stringify(s)), "", ""), `${id}, ${difficulty}, act ${n + 1}`).toEqual(JSON.parse(JSON.stringify(s)));
+    }
+  }
 });
 
 // A saved run opens and goes on, whatever has been built since.

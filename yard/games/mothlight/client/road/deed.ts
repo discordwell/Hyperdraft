@@ -32,7 +32,7 @@ export const LIGHT_MS = 110;
 /** Cards made better are held up to be read before they go into the deck. */
 const READ_MS = 260;
 
-const KINDS: Readonly<Record<LineView["icon"], PartKind>> = { health: "health", most: "most", gold: "gold", lantern: "light", dark: "light", burn: "burn", soot: "soot", card: "card", relic: "relic", better: "better", sail: "sail", bleeding: "ahead", flame: "ahead", wings: "ahead" };
+const KINDS: Readonly<Record<LineView["icon"], PartKind>> = { health: "health", most: "most", gold: "gold", lantern: "light", dark: "light", burn: "burn", soot: "soot", card: "card", relic: "relic", better: "better", sail: "sail", later: "ahead", bleeding: "ahead", flame: "ahead", wings: "ahead" };
 const SOOT = cardKey("soot");
 
 type Seen = Pick<MothObs, "run" | "road">;

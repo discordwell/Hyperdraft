@@ -12,7 +12,7 @@ Three acts: **the Approach** (the Melk, clan by clan), **the Cordon** (the Melk 
 
 **Whose a ship is can be felt.** The Melk come in and stay on her: ram, hook, saw, pile on. The Bitaxi will not be held: they slip out of a grip and keep out of reach. The Court ties her hands, and says so: each of its ships shows this turn's act and the next one's (`tells` in its record), and it comes so.
 
-**Whose a weapon was can be felt, too.** The parts off each people's ships have one word before their own rule (`content/parts/peoples.ts`): Melk iron **holds on**, Bitaxi ceramic **comes back**, the Court **gives orders**. Each of the three gives her one more act a turn, in its own way: iron stays on a ship and makes room for a new hand, ceramic is there again beside the new ones, the Court makes another hand act twice. What counts is how many hands act: more grip instead changed nothing (counted 2026-12-26). A wreck carries the parts of its own people; some Melk one stolen piece besides. A part whose own rule would fight its word has another rule, or none of the word.
+**Whose a weapon was can be felt, too.** The parts off each people's ships have one word before their own rule (`content/parts/peoples.ts`): Melk iron **holds on**, Bitaxi ceramic **comes back**, the Court **gives orders**. Each of the three gives her one more act a turn, in its own way: iron stays on a ship and makes room for a new hand, ceramic is there again beside the new ones, the Court makes another hand act twice. What counts is how many hands act: more grip instead changed nothing (counted 2026-12-26). A wreck shows one part of that ship's own first, and beside it whatever its people make, now and then something stolen (`content/parts/found.ts`). A part whose own rule would fight its word has another rule, or none of the word.
 
 ## The three things she has
 
@@ -43,7 +43,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 
 | | |
 |---|---|
-| **What a fight pays** | What she is holding when it ends, and nothing else. For each wreck in her hands, one choice of three: **graft** it (take one of the parts it shows, a card for good), **eat** it (blood), or **strip** it (a container). Parts are hunted: what a kind of foe may carry is known before the fight |
+| **What a fight pays** | What she is holding when it ends, and nothing else. For each wreck in her hands, one choice of three: **graft** it (take one of the parts it shows, a card for good), **eat** it (blood), or **strip** it (a container). The first of them is always one of that ship's own two or three, what one sees on it; the others come out of all that its people make, by rarity, and one in five is stolen (the owner, 2026-12-28: "a part from a list and then parts from sort of a random list"). So what a ship has on it is learned by meeting it, and the wiki has it |
 | **How a card joins** | It takes a rack for good. Two families: **taken** parts come off wrecks, big and strong and wanting hands; **grown** parts are her own, from quiet water, small and good with each other |
 | **How an artifact comes** | It is somebody who comes aboard. They ask, and **nobody comes aboard without a yes** (asked for by the lead, 2026-12-22): whoever a hard fight or a boss frees, whoever a signal brings, whoever wants a passage in a port. Escape pods (`lifeboat`) hold three people: all of them stand there at once, with what each does and costs, and one comes or nobody. It is one page and one ask of the run (`aboard`: `yes:<id>`, `nobody`). A no leaves the run as it was, but for what a signal had cost already; nobody asks twice, but for a passage |
 | **What growing and healing cost** | Days, in **quiet water**: heal, or further a part, or grow a new one. The first thing costs one day, the second two, the third three. She may lie there as long as she likes |
@@ -51,14 +51,14 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 | **What treasure is** | A **graveyard**: old wrecks. She takes what she can hold: each thing there wants one to four of her hands, and she has as many as she has |
 | **What a boss pays** | Another **hand**: one of three kinds of arm, each odd in its own way. She sets out with five, and has six and then seven |
 | **What an upgrade is** | A part grows further, one of **two** ways: its own, or the metal's. Once |
-| **How the map is travelled** | A chart of the act with every stop and lane in sight. She goes where she likes, back too, and each lane takes 1 to 3 days. Spent stops are open water. She may go for the boss whenever she can reach it. So the question is never which of two doors, but how much of this can we afford |
+| **How the map is travelled** | A chart of the act with every stop and lane in sight. She goes where she likes, back too, and each lane takes 1 to 3 days. It tells what kind of stop each is how many ships wait at a fight and whose they are, and not which, what they carry, who is locked up or what it will cost; only who ends the act is named (the owner, 2026-12-28: "some mystery to fights"; `TELLS` in `rules/observe.ts` decides it). Spent stops are open water. She may go for the boss whenever she can reach it. So the question is never which of two doors, but how much of this can we afford |
 
 ## The stops
 
 | Kind | In an act | What it is |
 |---|---|---|
-| `fight` | 5 to 6 | Its foes' names stand on the chart |
-| `hard` | 2 to 3 | A named ship with somebody locked up in it |
+| `fight` | 5 to 6 | The chart shows how many ships wait, and whose |
+| `hard` | 2 to 3 | A prison ship with somebody locked up in it; which it is, one finds out there |
 | `port` | 2 | Trade |
 | `quiet` | 2 | Heal, further, grow |
 | `lifeboat` | 1 | Three people at once: one of them, or nobody |

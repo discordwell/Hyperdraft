@@ -6,7 +6,7 @@ import type { CardUid, CardView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { encounterModel } from "../../src/encounter/model.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { IN_AIR, answerKey, arrangerOf, discard, fresh, placeAt, put, restore, scryGeometry, slotRect, trayRect, trayStack } from "../../src/encounter/scry.ts";
+import { Arranger, IN_AIR, answerKey, arrangerOf, discard, fresh, placeAt, put, restore, scryGeometry, slotRect, trayRect, trayStack } from "../../src/encounter/scry.ts";
 import { ScryPanel } from "../../src/encounter/ScryPanel.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { trackInput } from "../../src/shared/app/input.ts";
@@ -50,6 +50,14 @@ describe("the row and the tray", () => {
     }
   });
 
+  // Regression (2026-12-28, a new player on a phone): a card shown again by the next scry stood where it had in the last, over another.
+  it("stand each at a place of its own in the scry after one that sent a card away", () => {
+    const arranger = new Arranger(), [one, next] = [pending([], [1, 2, 3, 4]), pending([], [5, 3, 6, 1])];
+    arranger.set(discard(arranger.of(one), 2 as CardUid), arranger.of(one));
+    const a = arranger.of(next);
+    expect(a.kept.map((uid) => arranger.placeOf(a, uid))).toEqual([0, 1, 2, 3]);
+  });
+
   // Regressions: on a phone the tray's cards were taller than the tray, and the top one lay over DONE, so that no finger could
   // finish the scry (unit hermark-phone); and six cards were 68 by 94 with their names cut, "THE LON" (2026-12-24).
   it("have room for as many cards as there are on every size of phone, each large enough to read and to press, clear of DONE and of the hand", () => {
@@ -58,8 +66,8 @@ describe("the row and the tray", () => {
       expect([g.rows, g.card.w >= wide, g.card.h >= tall], at).toEqual([1, true, true]);
       expect([g.panel.y >= 0, g.panel.y + g.panel.h <= l.bottom.y, slotRect(g, n - 1).x + g.card.w <= tray.x], at).toEqual([true, true, true]);
       for (let sent = 1; sent <= n; sent++) {
-        const s = trayStack(g, sent, true), top = tray.y + s.first, foot = top + (sent - 1) * s.step + s.card.h;
-        expect([top >= tray.y + 30, foot <= g.panel.h, sent === 1 || s.step + s.dx > 0 || s.card.w >= tray.w - 16], `${sent} of ${at} sent`).toEqual([true, true, true]);
+        const s = trayStack(g, sent, true);
+        expect([s.first >= 30, s.first + s.card.h < tray.h - 6, (sent - 1) * s.dx + s.card.w < tray.w - 6, sent === 1 || s.dx > 0 || s.card.w >= tray.w - 17], `${sent} of ${at} sent`).toEqual([true, true, true, true]);
       }
     }
   });

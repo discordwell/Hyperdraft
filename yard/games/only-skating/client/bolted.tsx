@@ -40,7 +40,7 @@ export function Bolted(props: { readonly parts: readonly Part[]; readonly keep: 
               </span>
             </span>
             <Slip name={p.name} w={wide} f={z.name} words={z.words} middle style={{ marginTop: u(z.gap) }}>
-              <span data-words="rules">
+              <span data-words="rules" data-tip-clear="">
                 <RulesText text={p.text} size={z.words * k} tips />
               </span>
               <FitStrip fit={props.fit(p.relic)} phone={phone} />

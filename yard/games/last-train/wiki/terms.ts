@@ -97,6 +97,13 @@ const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.heat, T.cinder, T.cows, T.loose, T.alight, T.highball, T.flagged, T.rattled, T.block, T.money],
+  kinds: [
+    // Whatever makes a carriage work once more than the train's one pass makes it repeat, and says "activate".
+    { forms: ["[Rr]epeat(?:s|ed)?"], says: "(?<!\\b(?:[Ww]hen|[Ii]f|[Tt]ime) (?:your train|a carriage|it) )(?<!n't |still )\\b[Aa]ctivates?\\b(?! every other time)|\\b[Hh]ighballs?\\b(?! costs)" },
+    { forms: ["extra cards?"], says: "\\b[Dd]raws? (?:you )?(?:a card|\\d|that many|until)" },
+  ],
   terms: [
     // ---- the train --------------------------------------------------------------------------------------------------
     row({
@@ -397,7 +404,7 @@ export const terms: GameTerms = {
       name: "cows aboard",
       kind: "keyword",
       forms: ["[Cc]ows?(?: (?:(?:climbs? )?aboard|in the cab))?", "(?<=(?:in|to) the )cab"],
-      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn.",
+      short: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple line. A cow waiting in the cab adds nothing yet: as your turn ends, it climbs aboard the front card you coupled this turn. Daisy drives. She isn't one of them.",
       page: [
         `It adds 1 each time the number is dealt. ${card("buckshot")} coupled deals ${SHOT.n} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}. With 2 cows aboard it deals ${SHOT.n + 2} damage ${SHOT.times === 3 ? "three times" : `${SHOT.times} times`}.`,
         `${cardsWith("cows")} put cows aboard. A cow you get with no carriage to stand on waits in the cab. As your turn ends, it climbs aboard the front card you coupled this turn.`,
@@ -787,7 +794,7 @@ export const terms: GameTerms = {
       id: T.rattled,
       name: "Rattled",
       kind: "status",
-      forms: ["Rattled?"],
+      forms: ["Rattle[ds]?"],
       short: "The foe's hits deal a quarter less, for as many turns as it says. This turn is the first.",
       page: [
         `Its hit of 8 does ${rattled(8)}. Anything over a whole number is lost: its hit of 10 does ${rattled(10)}.`,

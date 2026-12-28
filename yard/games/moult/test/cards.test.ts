@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { struckIn } from "../mechanics/tally.ts";
 import { blowSaid, perCrack, wordsOver } from "../mechanics/words.ts";
 import { N, blowOf, hitOf } from "../wiki/reads.ts";
 import { FLICK, Play, able, can, cardOf, costs, enc, end, fight, foe, game, go, hand, her, holding, inHand, might, moult, opens, page, seen, shell, shows, told, until, view, wears } from "./helpers/fight.ts";
@@ -158,19 +159,19 @@ it("held over one of two foes a card says what that one loses", () => {
   }
 });
 
-// 23: Cut read 10 against one foe and 6 against two, and "Deal 0 damage" beside a Corpse-carrier; "(NaN hits)" across from the Taster. 23: Brace
+// 23: Cut read 10 against one foe and 6 against two, and "Deal 0 damage" beside a Corpse-carrier; "(NaN hits)" across from the Taster. 28: with Gin Trap on, "twice" was gone beside the Taster. 23: Brace
 // read 29 where the blow was halved to 14, and with the next hits sure to miss.
 it("a hand reads the same whoever stands there; what counts the blow that is coming reads that", () => {
   const all = of("attack", "skill", "habit").filter((c) => !["brace", "chin+", "comeon+"].includes(c));
   const reads = (room: string, exposed = 0): readonly string[] => {
-    const s = fight(room, all.join(" "), { hard: true, relics: ["sinkers"], shell: 24, might: 3 });
+    const s = fight(room, all.join(" "), { hard: true, relics: ["sinkers", "trap"], shell: 24, might: 3 });
     enc(s).player.statuses.shaken = 1;
     for (const e of enc(s).enemies) e.statuses.exposed = exposed;
     return page(s).hand.map((c) => c.text);
   };
   const one = reads("a1_stag");
-  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a1_sextons", 2)]) expect(beside).toEqual(one);
-  expect([...one, ...reads("a3_table")].filter((text) => text.includes("NaN"))).toEqual([]);
+  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a1_sextons", 2), reads("a3_table")]) expect(beside).toEqual(one);
+  expect(one.filter((text) => text.includes("NaN"))).toEqual([]);
   for (const room of ["a1_trapjaw", "a1_keds", "a1_sextons"]) for (const on of [{}, { wedge: 1 }, { slip: 1 }]) {
     const s = fight(room, "brace", { hard: true });
     Object.assign(her(s), on);
@@ -270,6 +271,23 @@ describe("words that said more or less than they did", () => {
     const why = (relic: string, first = "") => inHand(go(fight("a1_watchman", "plate", { relics: [relic], shell: 5 }), first), "plate").why ?? "";
     expect([why("rasp"), why("bed", "moult")].map((x) => x.replace(/^The /, "").split(":")[0])).toEqual(["Wallfish's Tongue", "Camp Bed"]);
   });
+  it("28: a card that moults her with nothing on tells the Might the Shoehorn lends it, and the health it takes", () => {
+    for (const relics of [["shoehorn"], ["shoehorn", "bed"]]) {
+      const s = go(fight("a1_watchman", "split+", { relics, shell: 5 }), "moult"), after = go(s, "split"), says = inHand(s, "split").text.replaceAll("\u00a0", " ");
+      expect([/\((\d+)\)/.exec(says)?.[1], /Costs (\d+) health\./.exec(says)?.[1]].map(Number)).toEqual([might(after) - might(s), s.run.hp - after.run.hp]);
+      expect(might(after)).toBeGreaterThan(might(s));
+    }
+  });
+  it("28: a card that gives Shell after the next moult says none beside Don't Let It Set, as the moult gives none", () => {
+    for (const id of ["eyes", "eyes+"]) {
+      const s = go(fight("a1_watchman", `set ${id}`, { shell: 20 }), "set"), says = inHand(s, "eyes").text.replaceAll("\u00a0", " ");
+      expect([says.includes("gain 0 Shell"), shell(moult(go(s, "eyes")))]).toEqual([true, 0]);
+    }
+  });
+  it("28: a card that would only give Shell can be fed to the Taster by whoever gains none, or has no room for any", () => {
+    const fed = (relics: string[], shell: number, first = "") => { const s = go(fight("a3_table", "plate plate", { relics, shell }), first), after = go(s, "plate"); return [able(s, "plate"), able(after, "plate")]; };
+    expect([fed(["rasp"], 5), fed(["bed"], 5, "moult"), fed([], 30)]).toEqual([[true, false], [true, false], [true, false]]);
+  });
 });
 
 describe("relics and jars", () => {
@@ -290,6 +308,19 @@ describe("relics and jars", () => {
   it("23: the view says that the Bit of Fence halves a blow while she is Soft, and no longer once she is not", () => {
     const s = fight("a1_trapjaw", "plate", { relics: ["wedge"] });
     expect([view(s).halved, view(go(s, "plate")).halved]).toEqual([true, false]);
+  });
+  // The page said "Foes do half damage this turn, as long as you stay Soft", and the Thumb-splitter's arm, brought down by a card, did 44 to her for 22.
+  it("27: the Bit of Fence halves a blow she brings down in her own turn while she is Soft, and in Shell it does not", () => {
+    const sum = (all: Readonly<Record<number, number>>): number => Object.values(all).reduce((n, x) => n + x, 0), struck: number[] = [], lost = (relics: readonly string[], shell: number, script: string): number => {
+      const s = holding(wears(until(fight("a2_thumb", "", { relics }), "thumb_splitter", "blow", 25), shell), "cut"), then = go(s, script);
+      struck.push(sum(struckIn(enc(then))) - sum(struckIn(enc(s))));
+      return s.run.hp - then.run.hp;
+    };
+    const whole = lost([], 0, "cut");
+    expect([whole, lost(["wedge"], 0, "end"), lost(["wedge"], 0, "cut")]).toEqual([whole, whole / 2, whole / 2]);
+    // The page says it beforehand, by what the blow then comes to.
+    expect(struck).toEqual([whole, whole / 2, whole / 2]);
+    expect(lost(["wedge"], 5, "cut")).toBe(lost([], 5, "cut"));
   });
   // The Dowager struck for up to 396 and hit nothing for 90 turns: a miss kept over a foe's quiet turn, and the Lid held in every turn that called for it.
   it("23: the Dowager lands a hit on her who has Oiled Silk, the Pot of Axle Grease or Number Nine's Lid", () => {

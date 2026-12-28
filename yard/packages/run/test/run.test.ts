@@ -123,3 +123,16 @@ test("a Book hears of every stop come to, once and in order, the last of an act 
   expect(heard).toEqual(walked);
   expect(walked.length).toBeGreaterThan(8);
 });
+
+// A player by hand, 2026-12-28: the page of a won run said "in one evening they did 1,338 hours", and the last evening had done 3,753.
+test("the Book hears of every fight won, of the last one too, before the run ends", () => {
+  const heard: string[] = [], tells = runOf({ ...least.book, won: (_, { group }) => void heard.push(group), last: (w, { group }) => void heard.push(`${group}, the last, in a ${w.s.place.at}`) });
+  const won = seeds(24).map((seed) => {
+    heard.length = 0;
+    const said: string[] = [], end = wander(tells, seed, (_s, _was, events) => events.forEach((e) => e.e === "fightWon" && said.push(e.group)));
+    const over = tells.ended(end) === "won";
+    expect(heard).toEqual(over ? [...said.slice(0, -1), `${said.at(-1)}, the last, in a fight`] : said);
+    return over;
+  });
+  expect(won).toContain(true);
+});

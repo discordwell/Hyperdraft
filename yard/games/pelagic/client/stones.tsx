@@ -15,7 +15,9 @@ import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts"
 import { untilTakenAway } from "../../../packages/shell/src/ui/taken-away.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { KIT } from "../content/keys.ts";
 import { TERM } from "../content/term-ids.ts";
+import { idOf } from "../mechanics/fall/data.ts";
 import { actText } from "../mechanics/how.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
@@ -23,8 +25,9 @@ import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
+import { restOf } from "./board/stand.ts";
 import { HOVER } from "./hover.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidRoom, saidTall, swim } from "./offered.tsx";
 import { jumps } from "./jumps.ts";
 import { paceOf } from "./pace.ts";
 import type { FallView, Model } from "./shape.tsx";
@@ -62,6 +65,17 @@ const inRect = (p: Point, r: Rect, by: number): boolean => p.x > r.x - by && p.x
 const about = (p: Point, size: number): Rect => ({ x: p.x - size / 2, y: p.y - size / 2, w: size, h: size });
 /** Where a stone lies in the sand under its place. */
 const sandUnder = (r: Rect): Rect => ({ x: r.x + r.w * 0.36, y: r.y + r.h * 1.02, w: r.w * 0.28, h: r.h * 0.28 });
+
+const KIT_KINDS: ReadonlySet<string> = new Set(KIT.map(idOf));
+/**
+ * Over those who come to the last fight by themselves, before its first turn: the middle of these words and their top. Null where nobody came.
+ * Regression (three players, 2026-12-28): small ones stood on her floor against Carmine, and nobody knew who they were nor why.
+ */
+function cameAt(stage: Rect, b: Board, u: Measure): Point | null {
+  const at = restOf(b, u, live.spots).figures;
+  const tops = b.fish.flatMap((f) => { const p = KIT_KINDS.has(f.view.kind) ? at.get(f.fig) : undefined; return p === undefined ? [] : [p.y - p.h / 2]; });
+  return tops.length === 0 ? null : { x: stage.x + u.wait.x * u.k, y: u.phone ? stage.y + 3 : Math.max(stage.y + 4, stage.y + Math.min(...tops) * u.k - saidTall(false)) };
+}
 
 /** The choice of her stones' colours, and the stones as they go to `holes`, their places among her sources. `pool`: where her sources and her mana stand. `asked`: another question is open (Fishing Float's cards as a fight opens), and hers waits for its answer: the two lay over each other, and a stone taken before a card was lost and never asked for again (a player's whole run, 2026-12-23). */
 export function Stones(props: { readonly m: Model; readonly fall: FallView; readonly stage: Rect; readonly board: Board; readonly u: Measure; readonly holes: readonly Rect[]; readonly pool: Rect; readonly asked: boolean; readonly onDone: (key: ActionKey) => void }) {
@@ -176,16 +190,21 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
 
   const offered = waits && set.length < n;
   const flown = (i: number): boolean => flights.some((f) => f.hole === i);
-  const title = n === 1 ? "Your mana stone" : "Your mana stones";
-  const room = saidRoom(phone);
+  // That one must be taken, and for how long (a player, 2026-12-27: "YOUR MANA STONE" over three of them said neither).
+  // A phone has no room for how long beside the kin's numbers: its box says that.
+  const title = `${n === 1 ? "Pick a mana stone" : `Pick ${n} mana stones`}${phone ? "" : " for this fight"}`;
+  // On a phone a stone that rises under the finger may touch them: there is no room for it above her life and the kin's numbers.
+  const top = row.length === 0 ? 0 : row[0]!.y - (phone ? 0 : lift) - saidTall(phone);
+  const came = offered ? cameAt(stage, board, u) : null;
   return (
     <div ref={root} data-region="stones" style={{ display: "contents" }}>
       <style>{`${CSS}${flights.filter((f) => f.into === "hole").map((f) => `[data-stone-at="${f.hole}"]{opacity:0}`).join("")}`}</style>
       {offered && (
-        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={row[0]!.y - lift - room} end={saidEnd(stage, board, u, row[0]!.y - lift - room)} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
+        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={top} room={saidRoom(stage, board, u, top)} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
           {title}
         </Said>
       )}
+      {came !== null && <Said x={came.x} y={came.y} room={{ from: stage.x + (phone ? 64 : 92), end: Infinity }} phone={phone} pace={pace}>They came to help you</Said>}
       {offered && COLOURS.map((c, i) => <Offered key={c} colour={c} at={homeOf(c)} nth={i} again={set.filter((x) => x === c).length} away={carried?.colour === c || flights.some((f) => f.into === "row" && f.colour === c)} pace={pace} onNear={(on) => setNear(on ? c : null)} onPress={(from) => take(c, from)} onDown={down(c)} />)}
       {/* Her places in the pool: the next one shows the colour under the pointer. */}
       {holes.map((r, i) => (waits || flown(i)) && (

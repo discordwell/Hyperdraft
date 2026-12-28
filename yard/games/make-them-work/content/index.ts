@@ -29,17 +29,25 @@ export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yel
  * What the run keeps for itself. `far`: how far he is (far.ts), for his picture and for nothing a page says. `bag`: the
  * pieces he has and does not wear. `signed`: everybody who has signed, in order, by who they are (fight/people.ts).
  * `crossed`: the cards he got rid of, which stay on his list crossed out (letter 699). `along`: who sits on his chairs, in
- * their order (fight/along.ts).
+ * their order (fight/along.ts). `biggest`: the most hours that were handed over in one turn of it.
+ * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). A run begun before that, 28 December
+ * 2026, has none of it, and goes on as it began.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[] };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk; readonly act: GearAct | ChairsAct; readonly hands: GearHands };
+
+/** What a won fight adds to all there is to tell of the run. */
+function told(own: Own, { signed, biggest }: Signed): void {
+  own.biggest = Math.max(own.biggest, biggest);
+  own.signed.push(...signed);
+}
 
 /** What stands on the list on his fridge, line by line. */
 export { STARTER };
 
 /** How much patience he has, on Hard; on Regular he has more, and nothing else differs. */
-export const PATIENCE = 45, MORE_ON_REGULAR = 70;
+export const PATIENCE = 45, MORE_ON_REGULAR = 100;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door, map,
@@ -61,7 +69,7 @@ export const book: Book<Mine> = {
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
   events: EVENTS, unknown: { event: 1 },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [] }),
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true }),
   begin: (w) => void (w.s.difficulty === "regular" && w.hands.healthMax(MORE_ON_REGULAR)),
   came(w) {
     further(w);
@@ -69,9 +77,10 @@ export const book: Book<Mine> = {
     if (at !== undefined && moreOf(at)?.bus === true) w.s.begins.push("bus");
   },
   parted: (w, card) => void w.s.own.crossed.push(card),
+  last: (w, { result }) => told(w.s.own, result.own as Signed),
   won(w, { rank, result }) {
-    const { signed } = result.own as Signed, from = mayCome(signed);
-    w.s.own.signed.push(...signed);
+    const from = mayCome((result.own as Signed).signed);
+    told(w.s.own, result.own as Signed);
     if (from.length > 0) w.ask({ ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },

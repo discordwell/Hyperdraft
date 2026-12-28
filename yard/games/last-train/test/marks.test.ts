@@ -61,6 +61,8 @@ function didBy(f: Fight, key: string): Marks {
       if (e.ev === "again") again.push({ foe: e.about!.foe!, turns: e.n! });
       if (e.ev === "hire") hires.push({ foe: e.about!.foe!, blow: e.n!, flatcar: flatcar > 0 ? flatcar : null });
       const uid = e.about?.card;
+      // Second Wind stands on the train itself, played.
+      if (e.ev === "couple" && uid === card && key.startsWith("play:")) places!.push(flatcar);
       if (uid === undefined || uid === card) continue;
       if (e.ev === "loose" || e.ev === "uncouple") lost = true;
       // The cows of a carriage destroyed climb on by themselves.

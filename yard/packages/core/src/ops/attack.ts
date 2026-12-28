@@ -10,7 +10,7 @@
 import type { EncSim, OpModule, TextCtx } from "../rules.ts";
 import type { AttackOp } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
-import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, factorsOf, isAttack } from "../engine/damage.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 import { actorOf, evalAmount, pushInOrder, selectEnemies } from "../engine/interpreter.ts";
@@ -72,5 +72,5 @@ export function shownAttack(tc: TextCtx, amount: number, landed?: true): number 
   const { es, ctx } = combat;
   const attacker = actorOf(ctx);
   const attackerStatuses = attacker !== null && selectEnemies(es, { sel: "self" }, ctx).length > 0 ? statusesOf(es, attacker) : null;
-  return computeHit(foeDeals(es, ctx.source, amount), attackerStatuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return computeHit(foeDeals(es, ctx.source, amount), attackerStatuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), factorsOf(es, attacker), statusTableOf(es.game));
 }

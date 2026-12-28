@@ -25,6 +25,7 @@ import { KING_COMES } from "../../content/act3/ways.ts";
 import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
+import { NOISE } from "../../mechanics/types.ts";
 import { terms } from "../../wiki/terms.ts";
 import { engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
@@ -36,6 +37,7 @@ import type { DelveObs, DelveState, NightWork, Shape } from "../shape.tsx";
 import { DRAWER, FRAME, KEY, VALUE, foeFigure } from "../shape.tsx";
 import { WHY, stallOf } from "../stall.tsx";
 import { courseOf, encounterOf } from "../table.tsx";
+import { runParts } from "../views.tsx";
 import { controlAt } from "./control-of.ts";
 import type { El, Form } from "./drawn.tsx";
 import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
@@ -185,6 +187,19 @@ describe("a control that refuses", () => {
   });
 
   // A player, 2026-12-22: with only Rubble in the hand all was grey at the stall, and it went back without a word.
+  // Regression (a player on a phone, 2026-12-28): of the blue corner with a diamond on a card offered no word stood anywhere.
+  it("says of a card offered with the corner of a rare one how rare it is", () => {
+    const base = frame("reward"), seen = { reward: 0, stall: 0 }, marks: readonly string[] = ["uncommon", "rare"], rares = Object.values(game.content.cards).filter((c) => marks.includes(c.rarity));
+    const offers = [0, 40].map((k) => ({ ...base, inner: { ...base.inner, screen: { screen: "reward", queue: [{ choice: "card", options: rares.slice(k, k + 3).map((c) => ({ card: c.id, upgraded: false, tier: 0 })) }], later: [], followUps: [], bossClosed: false } } }) as unknown as DelveState);
+    for (const form of FORMS) for (const [at, s] of [["stall", frame(FRAME.trader)], ...offers.map((o) => ["reward", o])] as ["stall" | "reward", DelveState][]) for (const e of readOf(draw(s, form)).els) {
+      const mark = e.attrs["data-rarity-mark"], button = around(e).find((x) => x.tag === "button" && "data-tip-line" in x.attrs);
+      if (mark === undefined || !marks.includes(mark) || button === undefined) continue;
+      seen[at]++;
+      expect(button.attrs["data-tip-line"]!.toLowerCase(), `${at}, ${form}`).toMatch(new RegExp(`\\b${mark}\\b`));
+    }
+    expect([seen.reward > 3, seen.stall > 1]).toEqual([true, true]);
+  });
+
   it("says at the stall why a card trades for none of hers, and why none of the pack's pays for one of hers", () => {
     const base = frame(FRAME.trader), rubble = Object.values(game.content.cards).find((c) => c.type === "junk")!.id, said = new Set<string>();
     for (const [gold, deck] of [[0, Object.values(base.inner.run.deck)], [500, Object.values(base.inner.run.deck).slice(0, 2)]] as const) {
@@ -209,6 +224,25 @@ describe("a control that refuses", () => {
     expect(said.size, [...said].join(" ")).toBeGreaterThan(3);
   });
 
+  // Regression (a player by hand, 2026-12-27): the wolf beside "Dig on" was a part of its button, and pressed to learn who he was he dug.
+  it("holds no figure with words of its own: whoever the digs feed stands beside their button, and says who he is", () => {
+    const fed = all.flatMap((d) => d.els.filter((e) => "data-waits-for" in e.attrs).map((e) => ({ d, e })));
+    expect(new Set(fed.map((x) => x.d.form)).size).toBe(2);
+    for (const { d, e } of fed) {
+      expect(around(e.parent).some((x) => x.tag === "button"), `${d.id}, ${d.form}: he stands in a button`).toBe(false);
+      expect([e.attrs["data-tip"] ?? "", e.attrs["aria-label"] ?? ""].every((x) => x !== ""), `${d.id}, ${d.form}: he says nothing`).toBe(true);
+    }
+  });
+
+  // Regression (a reader, 2026-12-28): both lay beaten, and the choice after them still had the boss, the second beast and its health beside it.
+  it("shows who waits with the act's boss on the pages before him, and no longer once he is beaten", () => {
+    const waits = (id: string, form: Form): boolean => {
+      const s = frame(id), { run } = s.inner, [kind] = Object.keys(game.content.enemies);
+      return draw({ ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, [NOISE]: { act: run.act, count: 0, waits: { kind: kind!, level: 1 } } } } } }, form).search(/ data-waits-(?:ahead|for)="/) >= 0;
+    };
+    for (const form of FORMS) expect([FRAME.rewardWaits, FRAME.rewardActEnd].map((id) => waits(id, form)), form).toEqual([true, false]);
+  });
+
   // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why.
   it("has every card of the deck on the night's list, each that cannot be raised with why and no control", () => {
     const base = frame(FRAME.rest), [high, highest, junk] = Object.keys(base.inner.run.deck) as [string, string, string];
@@ -223,6 +257,19 @@ describe("a control that refuses", () => {
         expect(controlAt(page, `pick-out:${uid}` as never), form).toBe(-1);
       }
     }
+  });
+
+  // Regression (a player by hand, 2026-12-27): the night's list opened with its first card framed and the raise of it beside, and
+  // a press on that raise did nothing.
+  it("has whatever is framed on the night's list picked: the raise beside the list is that card's own button, from the first look on", () => {
+    const store = storeAt(frame(FRAME.rest));
+    store.send({ kind: "local", msg: openNight("sit") });
+    const { nights } = runParts(store.getSnapshot().model!), last = nights!.cards.sit.at(-1)!;
+    const read = () => ((page, pane) => ({ of: pane.split('"')[0], raises: nights!.cards.sit.filter((p) => controlAt(pane, p.key) >= 0).map((p) => `${p.card.uid}`), framed: [...page.matchAll(/data-list-card="" style="[^"]*outline:4px[^"]*"[\s\S]*?data-night-card="(\d+)"/g)].map((m) => m[1]) }))(pageOf(store), pageOf(store).split('data-night-pane="')[1]!);
+    const first = `${nights!.cards.sit[0]!.card.uid}`;
+    expect(read()).toEqual({ of: first, raises: [first], framed: [first] });
+    store.send({ kind: "local", msg: { t: "night", open: "sit", pick: last.card.uid as unknown as number } });
+    expect(read()).toEqual({ of: `${last.card.uid}`, raises: [`${last.card.uid}`], framed: [`${last.card.uid}`] });
   });
 
   // A first player, 2026-12-22: from afar the Lampstone's words were only that she must dig to it.
@@ -393,13 +440,17 @@ describe("the way on", () => {
   it("a raise made on the map ends on the map, its one way on waiting for the press", () => {
     const from = frame(FRAME.runElite), { run } = from.inner, map = run.map!;
     const at = map.stops.find((x) => x.to.length === 1 && x.row > 0 && game.content.map!.kinds[x.kind]?.does.does === "fight" && map.stops.find((y) => y.id === x.to[0])!.kind !== LAST_STOP)!;
-    const s: DelveState = { ...from, inner: { ...from.inner, run: { ...run, map: { ...map, at: at.id }, day: at.row + 2, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } };
+    const on = (m: object, day: number): DelveState => ({ ...from, inner: { ...from.inner, run: { ...run, map: { ...map, ...m }, day, mech: { ...run.mech, course: { ore: {}, free: 1 } } } } });
     const acts = (q: DelveState) => engine.observe(q).legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, t: l.action.action.t }] : []));
-    expect(acts(s).filter((l) => l.t === "travel")).toHaveLength(1);
-    const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
-    if (!r.ok) throw new Error(r.reason);
-    expect(acts(r.state).map((l) => l.t)).toEqual(["travel"]);
-    expect(draw(r.state)).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    // And before the act's first stop, which opens by itself only where there is nothing to do first (a player by hand, 2026-12-28).
+    const first = map.stops.find((x) => x.row === 0 && game.content.map!.kinds[x.kind]?.does.does === "fight")!;
+    for (const [where, s] of [["between two stops", on({ at: at.id }, at.row + 2)], ["as the act opens", on({ at: null, stops: map.stops.filter((x) => x.row > 0 || x === first) }, 1)]] as const) {
+      expect(acts(s).filter((l) => l.t === "travel"), where).toHaveLength(1);
+      const r = engine.step(s, acts(s).find((l) => l.t === "mech")!.key);
+      if (!r.ok) throw new Error(r.reason);
+      expect(acts(r.state).map((l) => l.t), where).toEqual(["travel"]);
+      expect(draw(r.state), where).toContain(`data-action-key="${html(acts(r.state)[0]!.key)}"`);
+    }
   });
 });
 
@@ -414,6 +465,8 @@ describe("on every fight's page", () => {
       expect(/data-status-of="hero" data-status="lamp"[\s\S]{0,600}?aria-label="Lights lit (\d+)\./.exec(page)?.[1] ?? /aria-label="Lights lit (\d+)\.[^>]*data-status-of="hero" data-status="lamp"/.exec(page)?.[1], `${id}, ${form}`).toBe(`${lights}`);
       expect(names, id).toEqual([...names].sort((a, b) => a.localeCompare(b)));
       expect(names, id).toHaveLength(enc.unseenCount);
+      // Regression (a player on a phone, 2026-12-28): "Lights lit 0 0 lights are lit".
+      expect(/aria-label="[^".]* (\d+)\. \1 [^"]*/.exec(page)?.[0], `${id}, ${form}: a number said twice on end`).toBeUndefined();
       counts.add(lights);
     }
     expect([...counts].sort()).toEqual(expect.arrayContaining([0, 1]));

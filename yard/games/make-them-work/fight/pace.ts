@@ -6,9 +6,13 @@ import type { Ev } from "./rules.ts";
 const LIMIT = 8000;
 /** Up to here a long turn runs as it is laid, and from here on ever faster towards the limit. */
 const EASY = 4200;
-/** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
 /** How long the clock of a night that has won stands, with all its hours, before the lights come on. */
 export const CLOCK_STANDS = 1500;
+/** What of a night is a great job: such a share of all its hours, and at the least so many. Each is looked at for so long, in ms: the greatest night of a run went by "between two blinks" (a player by hand, 2026-12-28). */
+const GREAT = { share: 0.08, least: 60, looks: 220 } as const;
+/** Each round of a night begins slower again than the last one ended, by such a share of the jobs before it: 1,304 hours in three rounds were over in a second and a half (two players by hand, 2026-12-28). */
+const BREATH = 0.5;
+/** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
 const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LOST = 1200;
 
 /** When each event begins, in ms, and when all of it is over. */
@@ -22,13 +26,16 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
   let t = 0, i = 0, night = false, hold = 0;
   // What theirs hand him is seen one after the other, however long his own night was.
   const hits = ev.reduce((n, e) => n + (e.t === "strike" && e.side === 1 ? 1 : 0), 0), hit = Math.min(230, 1700 / Math.max(1, hits));
+  const great = Math.max(GREAT.least, GREAT.share * ev.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n : 0), 0));
   const beat = (): number => (night ? Math.max(9, 210 * 0.93 ** i) : Math.max(45, Math.min(230, 2300 / Math.max(6, works))));
   for (const e of ev) {
+    // The clock stands with its sum before theirs begin, as long after the longest night as after the shortest.
+    if (e.t === "theirs" && night) hold += AFTER_NIGHT;
     at.push(squeezed(t) + hold);
     const b = beat();
     switch (e.t) {
       case "work": i++; t += b * 0.45; break;
-      case "strike": if (e.side === 1) hold += hit; t += b * 0.4; break;
+      case "strike": hold += e.side === 1 ? hit : night && e.n >= great ? GREAT.looks : 0; t += b * 0.4; break;
       case "make": t += b * 0.35; break;
       case "step": t += b * 0.5; break;
       case "card": t += 60; break;
@@ -45,8 +52,8 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "home": hold += 500; break;
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
-      case "round": t += Math.max(60, 200 - 14 * e.r); break;
-      case "theirs": t += night ? 880 : 380; night = false; i = Math.min(i, 3); break;
+      case "round": i = Math.floor(i * BREATH); t += Math.max(60, 200 - 14 * e.r); break;
+      case "theirs": t += 380; night = false; i = Math.min(i, 3); break;
       case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
   }

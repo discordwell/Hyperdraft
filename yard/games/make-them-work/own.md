@@ -47,7 +47,11 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
-- Regular and Hard differ in his patience, 115 and 45, and in nothing else.
+- Whoever upstairs is pressed goes first, and after them the others from left to right. No press before that counts.
+- The night is the game's great moment and is played so that each round can be followed: each begins slower than the last one ended (`fight/pace.ts`).
+- Regular and Hard differ in his patience, 145 and 45, and in nothing else.
+- Whoever comes along costs him patience once as each fight begins, 2, and 4 for whoever is higher up, and each is hard to bear in a way of their own; a
+  chair may stay empty. Three chairs that cost nothing decided the run: the best three won 90 of 100 on Hard whatever cards there were.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4, so that one meets what he does before he is full.
 - Nothing waits for a later act: every rare, a card with its plus, all five executives and every piece of clothing can be met in the first. What a strong
   find costs is how rare it is, that there is one of it, and what it asks (a place in the row, a chair of three, energy, patience, a deck round it).
@@ -102,6 +106,9 @@ the fight's page tells it of each event as it is shown (`follows`), and `client/
 
 **After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
 made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
+
+**After a win** the title is another picture, and no word anywhere says so (main, 28 December): won on Hard it is Saturday, 11:40, he asleep and
+the strivers mowing; won on Regular the first street with one lawn mown. There is no third step of difficulty.
 
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
 the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,

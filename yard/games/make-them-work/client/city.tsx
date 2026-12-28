@@ -9,11 +9,12 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PARTNER } from "../content/who.ts";
 import { BUS, WAY } from "../content/words.ts";
 import type { GroundFacts, Looks } from "./figure/index.tsx";
 import { Ground, Him } from "./figure/index.tsx";
-import type { Plan } from "./plans.ts";
-import { PLANS, onPlan } from "./plans.ts";
+import type { Plan, Room } from "./plans.ts";
+import { PLANS, onPlan, roomy } from "./plans.ts";
 
 type Pt = readonly [x: number, y: number];
 const CELL = 10;
@@ -25,19 +26,42 @@ type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonl
 /** A picture as low as a phone's has no room for a ring gone round: its road runs over the top of the city there. */
 const LOW = 400, OVER_THE_TOP = [0.72, 0.5, 0.4, 0.4, 0.5, 0.72];
 
-function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown: readonly string[]): Laid {
+let pen: CanvasRenderingContext2D | null = null;
+/** How wide a stop's words are in the page's own letters, the hour bold: reckoned by eye they broke elsewhere than on the page, and a name lay on the next sign (a player by hand, 2026-12-28). */
+function long(words: string, px: number): number {
+  pen ??= document.createElement("canvas").getContext("2d")!;
+  const face = getComputedStyle(document.body).fontFamily, [, hour = "", rest = ""] = /^(\d+:\d\d)?(.*)$/.exec(words)!;
+  const of = (weight: string, part: string): number => ((pen!.font = `${weight} ${px}px ${face}`), pen!.measureText(part).width);
+  return of("700", hour) + of("400", rest);
+}
+/** The lines they stand in: the page breaks them here and nowhere else. Each has 6 px of its ground on either side. */
+function linesOf(words: string, wide: number, px: number): readonly string[] {
+  const lines: string[] = [];
+  for (const word of words.split(" ")) {
+    const on = lines.length === 0 ? word : `${lines.at(-1)!} ${word}`;
+    if (lines.length > 0 && long(on, px) + 12 <= wide) lines[lines.length - 1] = on; else lines.push(word);
+  }
+  return lines;
+}
+/** The room they take. */
+const roomOf = (lines: readonly string[], px: number): readonly [w: number, h: number] => [Math.max(...lines.map((x) => long(x, px))) + 14, lines.length * px * 1.15 + 3];
+
+function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown: readonly string[], room: (s: MapFacts["stops"][number], lowest: boolean) => Room["box"]): Laid {
   const plan = from.way === "ring" && h < LOW ? { ...from, way: OVER_THE_TOP } : from;
   const last = Math.max(...map.stops.map((s) => s.row ?? 0));
   const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
   const place = new Map(map.stops.map((s) => [s.id, [(s.row ?? 0) / last, (s.col ?? 0) - (inRow(s.row ?? 0) - 1) / 2] as Pt]));
-  // The lowest stop has its words under it: where they would leave the plan, all of it is drawn up a little.
-  const lowest = Math.max(...[...place.values()].map(([u, v]) => onPlan(plan, u, v)[1])) * h, up = Math.min(1, (h - (h < LOW ? 46 : 84)) / lowest);
-  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h * up] as const)(onPlan(plan, u, v));
+  const raw = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h] as const)(onPlan(plan, u, v));
+  const stood = map.stops.map((s) => raw(place.get(s.id)!)), lowest = map.stops.map((s, i) => !map.stops.some((o, j) => o.row === s.row && stood[j]![1] > stood[i]![1]));
+  const moved = roomy(map.stops.map((s, i) => ({ at: stood[i]!, box: room(s, lowest[i]!) })), w, h, h < LOW ? 4 : 8);
+  const spot = new Map(map.stops.map((s, i) => [s.id, moved[i]!])), aside = new Map(map.stops.map((s, i) => [s.id, [moved[i]![0] - stood[i]![0], moved[i]![1] - stood[i]![1]] as Pt]));
   const ways = map.paths.map(([from, to]) => {
-    const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!];
+    const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!], [[ax, ay], [bx, by]] = [aside.get(from)!, aside.get(to)!];
     const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
       const t = i / STEPS, over = Math.max(0, Math.min(1, (t - TURNS[0]) / (TURNS[1] - TURNS[0])));
-      return px([u0 + (u1 - u0) * t, v0 + (v1 - v0) * over]);
+      // Where a stop has moved aside, its streets come along.
+      const [x, y] = raw([u0 + (u1 - u0) * t, v0 + (v1 - v0) * over]);
+      return [x + ax + (bx - ax) * over, y + ay + (by - ay) * over];
     });
     return { from, to, line };
   });
@@ -49,9 +73,9 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
       for (let cx = Math.max(0, Math.floor((x - r) / CELL)); cx <= Math.min(wide - 1, Math.floor((x + r) / CELL)); cx++) kept[cy * wide + cx] = 1;
   };
   for (const { line } of ways) for (const p of line) keep(p, 20);
-  for (const s of map.stops) keep(px(place.get(s.id)!), 40);
+  for (const s of map.stops) keep(spot.get(s.id)!, 40);
   const wet = (cx: number, cy: number): boolean => plan.wet(((cx + 0.5) * CELL) / w, ((cy + 0.5) * CELL) / h);
-  const at = (id: string): Pt => px(place.get(id) ?? [0, 0]);
+  const at = (id: string): Pt => spot.get(id) ?? [0, 0];
   return {
     at, ways,
     ground: { wide, high, block: plan.block, act, lawn: h < LOW ? [4, 3.5] : [8, 7], wet, kept: (cx, cy) => kept[cy * wide + cx] === 1, mown: mown.map((id) => (([x, y]) => [x / CELL, y / CELL] as const)(at(id))) },
@@ -80,7 +104,12 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   // The key to the signs stands under the plan where there is no room for a word at every stop.
   const h = props.h - (phone ? 30 : 0);
   const shape = `${map.stops.map((s) => `${s.id}:${s.kind}`).join()} ${map.paths.join()}`;
-  const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h, props.act, props.mown), [props.city, shape, w, h, props.act, props.mown.join()]);
+  const size = phone ? 38 : 66, him = phone ? 56 : 84, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98);
+  const px = phone ? 13 : 16, told = (id: string): string => ((sign) => `${sign.hour}${phone ? "" : ` ${sign.what}${sign.bus ? `, with ${PARTNER}` : ""}`}`)(props.signs(id));
+  const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h, props.act, props.mown, (s, lowest) => {
+    const half = (size / 2) * (GROUNDS[s.kind]?.scale ?? 1) + 3, [ww, wh] = phone && !lowest ? [0, 0] : roomOf(linesOf(told(s.id), wide, px), px);
+    return [Math.max(half, ww / 2), half, Math.max(half, ww / 2, props.signs(s.id).bus ? size / 2 + (phone ? 28 : 40) : 0), wh === 0 ? half : size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7 + wh];
+  }), [props.city, shape, w, h, props.act, props.mown.join()]);
   const [pointed, points] = usePointedStop(), by = pointed === null ? null : waysBy(map, pointed);
   const been = new Map(map.stops.map((s) => [s.id, s.been])), next = new Set(map.next ?? []);
   const look = (from: string, to: string): { readonly ink: string; readonly w: number; readonly dim: number; readonly dash?: string } => {
@@ -94,7 +123,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   };
   // A stop with somebody in it goes by the name of the house; the kit then says what kind of stop it is, and who is there.
   const who = Object.fromEntries(map.stops.filter((s) => s.kind === "fight" || s.kind === "hard" || s.kind === "boss").map((s) => [s.id, { name: props.signs(s.id).what, head: () => null }]));
-  const size = phone ? 38 : 66, him = phone ? 56 : 84, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
+  const here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
       <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
@@ -115,8 +144,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
         }}
       />
       {map.stops.filter((s) => !phone || !map.stops.some((o) => o.row === s.row && laid.at(o.id)[1] > laid.at(s.id)[1])).map((s) => (([x, y], sign) => (
-        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: Math.max(2, Math.min(w - wide - 2, x - wide / 2)), width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
-          <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, display: "grid", justifyItems: "center", textAlign: "center", whiteSpace: "nowrap", fontSize: px, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
+          {linesOf(told(s.id), wide, px).map((line, i) => <span key={i} style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "0 6px" }}>{i === 0 ? <><b>{sign.hour}</b>{line.slice(sign.hour.length)}</> : line}</span>)}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
       {/* The ways out of here are chosen between, so the note of one stands clear of the others. */}

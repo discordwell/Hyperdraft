@@ -49,6 +49,9 @@ ${D} .m-lies:hover:not(:disabled) > .m-lies-on { translate: 0 ${u(-7)}; }
 .m-lies-says > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(24)}; line-height: 1; }
 .m-lies-says > .m-lies-gone { color: ${INK.umber}; font-weight: 600; }
 .m-stall .m-price { font-size: ${read(27)}; }
+/* What goes with an offer, the kit's black tab with the relics' inked pictures on it: a slip of the page's own vellum, on which they can be told. It hangs under a card on the cord, clear of the pegs and of the price. */
+[data-works-with] { background: ${INK.vellum} !important; color: ${INK.iron} !important; border: 1px solid ${INK.iron} !important; border-radius: 2px !important; }
+.m-hung > [data-works-with] { top: calc(100% - 4px) !important; right: ${u(8)} !important; }
 /* What is missing stands past the label, on the wood of the shelf, where red is not to be read. */
 .m-lies-says .m-price > em { z-index: 2; margin-left: ${u(14)}; padding: ${u(4)} ${u(9)}; background: ${INK.vellum}; }
 

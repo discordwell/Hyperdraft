@@ -73,7 +73,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const [pointed, setPointed] = useState<number | null>(null);
   // The line pointed at, shown or about to be, and where the last press was: the list is another once one has gone, and
   // the line that comes to lie under a pointer that has not moved is not pointed at.
-  const aimed = useRef<number | null>(null), pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  const aimed = useRef<number | null>(null), asked = useRef(0), pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const rows = (): readonly HTMLElement[] => [...(el.current?.querySelectorAll<HTMLElement>("[data-way]") ?? [])];
   useLayoutEffect(() => {
     const here = el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
@@ -103,11 +103,11 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const { lines, ends } = open.list;
   const shows = (line: Line | null, ms: number): void => {
     clearTimeout(wait.current);
-    const to = (aimed.current = line?.at ?? null);
+    const to = (aimed.current = line?.at ?? null), mine = ++asked.current;
     // Where the last page took long to come, the pointer has gone on since, and that is only told before the next picture:
     // the lines it ran over are not shown one after the other.
     const rests = (): void => {
-      if (aimed.current !== to || el.current === null) return;
+      if (asked.current !== mine || el.current === null) return;
       setPointed(to);
       store.peek(to);
     };
@@ -119,8 +119,13 @@ export function WayBack(props: { readonly box: DesignBox }) {
     pressed.current = null;
     if (aimed.current !== line.at) shows(line, REST_MS);
   };
-  const goes = (e: MouseEvent, line: Line): void => {
+  /** A press goes there: the page does not turn under it to show what is about to come. Regression (2026-12-27, in a browser): it did, between the press and its release, and the press was nobody's. */
+  const holds = (): void => {
     clearTimeout(wait.current);
+    asked.current++;
+  };
+  const goes = (e: MouseEvent, line: Line): void => {
+    holds();
     pressed.current = { x: e.clientX, y: e.clientY };
     aimed.current = null;
     setPointed(null);
@@ -164,6 +169,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
             {...(l.where === "here" ? { "aria-current": "step" as const } : {})}
             onPointerEnter={(e) => points(e, l)}
             onPointerMove={(e) => points(e, l)}
+            onPointerDown={holds}
             onClick={(e) => goes(e, l)}
             style={{ ...ROW, minHeight: sized.tall, padding: phone ? "4px 8px" : "3px 8px", cursor: "pointer", ...(l.where === "ahead" ? { opacity: 0.62 } : {}), ...(pointed === l.at ? { background: "color-mix(in srgb, currentColor 18%, transparent)", opacity: 1 } : {}), ...(l.where === "here" ? { fontWeight: 700, boxShadow: "inset 3px 0 0 currentColor" } : {}) }}
           >

@@ -166,7 +166,10 @@ export class Work {
     }
     s.tally.won[rank]++;
     this.tell({ e: "fightWon", group, rank, turns: result.turns });
-    if (this.last(rank)) return this.end(true);
+    if (this.last(rank)) {
+      book.last?.(this, { group, result });
+      return this.end(true);
+    }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const rules = rulesOf(book, s);

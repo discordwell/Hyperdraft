@@ -9,13 +9,14 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import { dealRule } from "./content.ts";
+import { dealRule, mayGain } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import { keepOpen } from "./state.ts";
 import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
@@ -338,13 +339,13 @@ export type HealthLeft = { readonly hp: number; readonly orLess?: true };
  * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
  * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
  * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
- * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * foe acts, after it has, or it leaves by itself, or is spared and stands as the fight is won. `comes`: the name of one that is not on the board yet, and is by then.
  * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
  * the module's words.
  */
 export type TurnLeaves = {
   readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
-  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves" | "spared"; readonly comes?: string })[];
   readonly won: boolean;
   readonly also?: readonly string[];
   readonly opens?: string;
@@ -700,6 +701,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
+    /** So much of the hero's Block has fallen off as a new turn started (engine/turn.ts `openPlayerTurn`). */
+    readonly blockFell?: (es: EncSim, s: S, n: number) => void;
     /**
      * As the player's energy changes during the turn, by a cost or an effect (engine/energy.ts). The energy a turn starts
      * with, and what is lost as it ends, are no such change.
@@ -779,7 +782,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly earned?: (sim: Sim, r: R | null, n: number) => R;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
-  /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
+  /** Whether a relic suits what the run holds now: a hard fight's, a boss's and a shop's choice has one that does, as rare as any other it draws, while one of that rarity is left to offer. The defining module's only. Absent: none is looked for. */
   readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
   /**
    * How many times as likely this relic is in any draw of relics, and this card on a shop's shelf, read from the run as it
@@ -943,7 +946,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, none that is marked, or null to stop. Where a card goes on
    * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
    * not told, the module says.
    */
@@ -1181,6 +1184,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * fight the card is read in, so a card that counts something can say its number (rules.ts `CardNow`).
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow) => string | null;
+  /** What a card printed at `cost` costs whoever holds these relics, on every face of the run's but the hand's (`costs`), as `cardText` words it by them. Absent: what is printed. */
+  readonly cardCost?: (game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]) => number;
   /**
    * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
    * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
@@ -1451,13 +1456,15 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (!comparing) return body();
   if (m.role !== "risk") return ownWrite(game, run, enc, body);
-  const outer = held;
-  const mine = { enc, before: definingJson(game, run, enc) };
+  const outer = held, start = definingJson(game, run, enc);
+  const mine = { enc, before: start };
   held = mine;
   try {
     const out = body();
     const after = definingJson(game, run, enc);
     if (after !== mine.before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, mine.before, after));
+    // What the defining module wrote of its own in here is no write of the hook outside this one either: a blow that goes on through two falls (Mothlight, 2026-12-28).
+    if (outer !== null && outer.enc === enc && outer.before === start) outer.before = after;
     return out;
   } finally {
     held = outer;
@@ -1664,6 +1671,15 @@ export function runBlockGained(es: EncSim, n: number, by?: EffectSource): void {
   }
 }
 
+/** As the hero's Block falls off with a new turn (`hooks.blockFell`), in the same order. */
+export function runBlockFell(es: EncSim, n: number): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.blockFell;
+    if (hook !== undefined) ask(es, m, "blockFell", hook, n);
+  }
+}
+
 export function runEnergyChanged(es: EncSim, before: number, after: number): void {
   for (const m of modulesOf(es.game)) {
     if (es.enc.outcome !== null) return;
@@ -1864,11 +1880,12 @@ export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => 
 /** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
 export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => game.rules.mechanics.defining.likelier?.(game, run, thing) ?? 1;
 
-/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
+/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none; never the one of a kind the run holds. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[], laid: readonly CardId[] = []): readonly C[] {
   const offers = game.rules.mechanics.defining.offersCard;
-  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id, laid));
-  return may.length > 0 ? may : pool;
+  const free = pool.every((c) => mayGain(game, run, c.id)) ? pool : pool.filter((c) => mayGain(game, run, c.id));
+  const may = offers === undefined ? free : free.filter((c) => offers(game, run, c.id, laid));
+  return may.length > 0 ? may : free;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */
@@ -1958,13 +1975,13 @@ export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
   for (const m of modulesOf(es.game)) {
     const c = m.cleared;
-    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    if (c === undefined || es.enc.outcome !== null || keepOpen(es.enc) > 0) continue;
     const held = es.enc.held?.[m.id] ?? 0;
     if (held >= c.most) continue;
     ask(es, m, "cleared", c.say, heard);
-    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+    if (keepOpen(es.enc) > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.outcome !== null || es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || keepOpen(es.enc) > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
@@ -2607,6 +2624,12 @@ export function mechFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: Enc
 export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier, held, now) ?? risk?.cardText?.(game, card, tier, held, now) ?? null;
+}
+
+/** What a card printed at `cost` costs by the relics held (Mechanic.cardCost). */
+export function mechCardCost(game: Game, card: CardDef, tier: number, cost: number, held: readonly string[]): number {
+  const { defining, risk } = game.rules.mechanics;
+  return (defining.cardCost ?? risk?.cardCost)?.(game, card, tier, cost, held) ?? cost;
 }
 
 /** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */

@@ -189,6 +189,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   heckled: { svg: cut("M1.5 2.5h21v14.5H12L6 22.5V17H1.5Z") + crack("M8.5 7l7 5.5M15.5 7l-7 5.5", 1.8), title: "Heckled" },
   // It goes down: the same card again counts for less.
   stale: { svg: strip("M1.2 4.2L8 11L12.6 6.8L19 14", 3.8) + cut("M23.2 10.5V21.5H12.2Z"), title: "Stale" },
+  // A wheel from the side, worn flat where it was slid on: the tread, and the end of the axle in its bearing.
+  wheel: { svg: cut("M12 .6A11.400 11.400 0 1 0 19.500 20.600L22.900 15.300A11.400 11.400 0 0 0 12 .6ZM12 6.200A5.800 5.800 0 1 1 12 17.800 5.800 5.800 0 1 1 12 6.200Z") + dot(12, 12, 3), title: "Round" },
   // A card fewer in the hand she is about to be dealt.
   shorthanded: { svg: `<g transform="translate(-.4 -1.5) scale(.84)">${FAN}</g>` + FEWER, title: "Shorthanded" },
   framed: { svg: THINGS.frame!, title: "Framed" },

@@ -27,6 +27,7 @@ import { KINDS } from "./cards.ts";
 import type { Kind } from "./cards.ts";
 import { ruleCtx } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
+import { harderTimes, riledOn } from "./ops/marks.ts";
 import { cagePort, viewOf } from "./port.ts";
 import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
 import type { CageView } from "./words.ts";
@@ -36,8 +37,8 @@ import { cageObserve } from "./words.ts";
 const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
-/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, The Big Reveal, Crowd Barrier), and that none is held yet. */
-export const HYPE_UNREAD = "Some cards turn it into Fright, Block or cards, or hold the door with it. You have none yet, and it never falls by itself.";
+/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, The Big Reveal, Crowd Barrier), and that he has no such card yet. Regression (a player, 2026-12-28): "You have none yet" stood under "Hype: 2". */
+export const HYPE_UNREAD = "Some cards turn it into Fright, Block or cards, or hold the door with it. No card of yours does yet. Hype never falls by itself.";
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Jumpy (A3 r1, B7: it stacks, so its number is a count). */
 const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
@@ -111,7 +112,7 @@ function setPush(es: EncSim, s: CageState, n: number): void {
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
 function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
-  const to = whole(n);
+  const to = Math.max(0, whole(n) - riledOn(s, e.uid));
   if (to === 0) delete s.cornered[key(e.uid)];
   else s.cornered[key(e.uid)] = to;
   cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ruleCtx(es)));
@@ -216,7 +217,7 @@ export function cageCounts(): readonly CountDef[] {
       on: "foe",
       read: (es, s) => {
         const c = stateOf(s);
-        return onEach(es, (e) => c.cornered[key(e.uid)] ?? 0);
+        return onEach(es, (e) => harderTimes(c, e.uid));
       },
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
@@ -258,7 +259,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) c.spooked = [...c.spooked.filter((u) => u !== e.uid), ...Array.from({ length: whole(n) }, () => e.uid)];
       },
       // A3 r2 (TT-7): its makers named from the pack.
-      says: `${makersOf(["spook"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
+      says: `${makersOf(["spook"], { one: "puts", many: "put" })} it on. Every Loud lands on it one extra time for each, in the cage or out, until I cage it.`,
       // Raised by a card that spooks; it goes only with the thing, into a cell. Taken away, the Loud lands on it once.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

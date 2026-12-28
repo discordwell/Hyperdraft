@@ -56,17 +56,17 @@ export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
   // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
   const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, d = cardLineOf(es.game, def);
   if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), ...triedOf(triedNow(es, s, uid, 1 + waits, 0)) };
-  const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
+  const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid).n), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
   const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
   const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0, priced = isTrick ? spotOwes(es, s, put) : null;
-  const tried = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0)), { over, hushed, says } = tried;
+  const tried = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0)), { over, hushed, says, jam } = tried;
   const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), ...triedOf(tried), ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}), ...(priced === null ? {} : { priced }) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
   const { nose, cracked } = partsBring(es, s, uid), each = over.reduce((a, n) => a + n, 0) / Math.max(1, over.length);
   // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.
   const quiet = goes === 1 || hushed.length === 0 ? null : hushed.length === 1 ? `The ${NTH[hushed[0]! + 1]!} time scores nothing.` : "Only the first time scores.";
-  const from = [quiet, says, ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : [])].filter((x) => x !== null);
+  const from = [quiet, says, ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : []), ...(jam > 0 ? [`${jam} more from the Jammed Scoreboard, so it has as many as the first card.`] : [])].filter((x) => x !== null);
   return { adds: nose + cracked, times: over.length > 0 && Number.isInteger(2 * each) ? each : 1, from: from.length === 0 ? null : from.join(" "), ...again };
 }
 

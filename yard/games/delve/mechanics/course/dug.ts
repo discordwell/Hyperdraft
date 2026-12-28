@@ -4,8 +4,9 @@
 // how the run plays. `digOf` reads it back; what a run begun before it was kept does not hold is read off the cases it
 // has won and the map it stands on.
 
-import type { CaseId, EncSim, EncounterState, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncSim, EncounterState, EnemyState, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, bossCase, caseAt, caseDef, dealtAct, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
+import { CRACKS } from "../../content/statuses.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { ranOff } from "./foes/foe.ts";
@@ -35,9 +36,12 @@ export function foeFelled(es: EncSim, c: CourseState, { was }: FallenFoe): void 
   if (!ranOff(es)) c.felled = { ...c.felled, [was.uid]: was.enemy };
 }
 
-/** The Work is done: the health it took from the foes, by its hits and by the Cracks it split, if none took more. */
-export function countWork(c: CourseState, tally: readonly Tallied[], cracked: readonly { readonly n: number; readonly now?: true }[]): void {
-  const took = tally.reduce((n, h) => n + h.health, 0) + cracked.reduce((n, x) => n + (x.now === true ? x.n : 0), 0);
+/**
+ * The Work is done: the health it took from the foes, by its hits, by the Cracks it split, and by what their Cracks take before they move, if none took more.
+ * Regression (a player by hand, 2026-12-28): Works of Crack It Open that felled a Lamp-thief of 1347 and a Geode of 818 counted nothing, and the run's biggest was 53.
+ */
+export function countWork(c: CourseState, tally: readonly Tallied[], cracked: readonly { readonly n: number; readonly now?: true }[], foes: readonly EnemyState[]): void {
+  const took = tally.reduce((n, h) => n + h.health, 0) + cracked.reduce((n, x) => n + (x.now === true ? x.n : 0), 0) + foes.reduce((n, e) => n + Math.min(Math.max(0, e.hp), e.statuses[CRACKS] ?? 0), 0);
   if (took > (c.best ?? 0)) c.best = took;
 }
 

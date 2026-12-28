@@ -106,12 +106,12 @@ describe("hand card numbers", () => {
   });
 
   it("Fill on the optional step shows what it places while it is open, and says there is none before and after", () => {
-    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("No optional step to fill. Exhaust.");
+    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("Does nothing now: no optional step is open. Exhaust.");
     const s = start(noir, { case: "chalk_on_the_water_tower", deck: ["off_the_books", "off_the_books", "jab", "duck", "snoop"] });
     expect(textOf(s, 1)).toBe("Fill 1 on the optional step. Exhaust.");
     const played = playOut(s, 1, null);
     expect(played.events.filter((e) => e.e === "placed").map((e) => e.e === "placed" && [e.optional, e.n])).toEqual([[true, 1]]);
-    expect(textOf(played.state, 2)).toBe("No optional step to fill. Exhaust.");
+    expect(textOf(played.state, 2)).toBe("Does nothing now: no optional step is open. Exhaust.");
     expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
   });
 
@@ -167,9 +167,11 @@ describe("hand card numbers", () => {
           if (card === undefined) continue;
           for (const text of [card.text, ...(card.against ?? []).map((a) => a.text)]) if (/\([^)]*(for each|equal to)/.test(text)) bad.push(`${c.name}: ${text}`);
           const printed = cardText({ game: noir, combat: null }, c, upgraded);
-          if (card.rule !== undefined) {
+          // Why it does less now stands behind its rule, or alone.
+          const rule = card.less === undefined ? card.rule : card.rule?.replace(card.less, "").trim();
+          if (rule !== undefined && rule !== "") {
             ruled++;
-            if (!printed.includes(card.rule.split(". ")[0]!) || !/for each|equal to/.test(card.rule)) bad.push(`${c.name}: its rule is ${card.rule}`);
+            if (!printed.includes(rule.split(". ")[0]!) || !/for each|equal to/.test(rule)) bad.push(`${c.name}: its rule is ${rule}`);
           } else if (/^(?!At |Whenever |When |Spent)[^.]*(for each|equal to)/.test(printed) && !/for each|equal to/.test(card.text) && card.miss === null) bad.push(`${c.name}: "${card.text}" says nothing of "${printed}"`);
           const r = rand(1);
           for (const l of legalActions(noir, s)) if (l.action.t === "play" && l.action.card === card.uid) bad.push(...checkPlay(told, seen, card, l, s, r));

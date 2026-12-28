@@ -453,6 +453,51 @@ const DRAWN: Readonly<Record<string, Draw>> = {
     for (const [x, y] of [[6, 10], [10, 10], [6, 6], [10, 6]] as const) b(I.turf, x + (x > 8 ? 1 : 0), y + (y > 8 ? 1 : 0), -1, 3, 3, 1);
     b(I.turf, 9, 3, -1, 2, 7, 1);
   },
+  // Far too long for its hammer: three hafts lashed end to end, and a small head on top.
+  longhandle: (m, b) => lean(m, 0, 0, -40, () => {
+    for (const i of [0, 1, 2]) b(i % 2 ? I.crown : I.wood, 0, 16 * i, 0, 4, 16, 4, "grain");
+    for (const y of [14, 30]) b(I.scarf, -1, y, -1, 6, 4, 6, "weave");
+    b(I.iron, -6, 45, -2, 16, 8, 8, "steel", 1);
+    for (const x of [-7, 8]) b(I.slateDeep, x, 44, -2.5, 3, 10, 9, "steel");
+  }),
+  // Its two halves stand open, and the same hammer is hollow in both.
+  mould: (m, b) => {
+    for (const [x, way] of [[0, 1], [14, -1]] as const) m.joint(x, 0, 0, () => {
+      b(I.skin, 0, 0, 1, 12, 20, 6, "bed");
+      b(I.braid, 4.5, 3, 0, 3, 11, 1, "rock", -3);
+      b(I.braid, way > 0 ? 2 : 3, 12, 0, 7, 5, 1, "rock", -3);
+      for (const y of [1, 18]) b(I.beard, way > 0 ? 10 : 1, y, 0, 1, 1, 1);
+    });
+  },
+  tortoise: (_, b) => {
+    for (const x of [4, 15]) b(I.turfLit, x, 0, 1, 4, 4, 5, "hide", -1);
+    round(b, I.oak, 12, 3, 9, 10, 3, "bed");
+    round(b, I.wood, 12, 6, 9, 9, 3, "bed");
+    round(b, I.wood, 12, 9, 9, 7, 3, "bed");
+    round(b, I.wood, 12, 12, 9, 4, 1, "bed", 1);
+    for (const [x, y, z, w] of [[5, 6, 1, 4], [11, 6, -1, 4], [17, 6, 2, 3], [8, 9.4, 2, 3], [14, 9.4, 2, 3]] as const) b(I.ash, x, y, z, w, 2.6, 1);
+    b(I.turfLit, -4, 5, 5, 7, 4, 5, "hide");
+    b(I.turfLit, -7, 6, 4, 6, 6, 6, "hide", 1);
+    b(I.soot, -6, 9, 3, 2, 2, 1);
+  },
+  bale: (_, b) => {
+    b(I.ash, 0, 0, 0, 24, 13, 13, "grain");
+    for (const [x, y, w] of [[1, 3, 4], [10, 6, 3], [18, 2, 4], [2, 9, 3], [11, 10, 4], [19, 8, 4], [10, 1, 3]] as const) b(I.gold, x, y, -1, w, 1, 1);
+    for (const x of [6, 15]) { b(I.braid, x, 0, -1, 2, 14, 1, "weave"); b(I.braid, x, 13, -1, 2, 1, 14, "weave"); }
+    for (const [x, y, z, w, h] of [[-2, 4, 3, 2, 1], [-3, 9, 6, 3, 1], [24, 6, 2, 3, 1], [24, 10, 6, 2, 1], [3, 13, 5, 1, 3], [11, 13, 8, 1, 2], [20, 13, 4, 1, 3]] as const) b(I.gold, x, y, z, w, h, 1);
+  },
+  supper: (_, b) => {
+    round(b, I.azure, 11, 0, 11, 5, 2, "rock");
+    round(b, I.azure, 11, 2, 11, 8, 3, "rock");
+    round(b, I.azure, 11, 5, 11, 10, 3, "rock");
+    // Its lid of tin, a knob on top, and the steam that gets out under it.
+    round(b, I.slateDeep, 11, 8, 11, 11, 1, "steel");
+    round(b, I.iron, 11, 9, 11, 9, 4, "steel");
+    round(b, I.iron, 11, 13, 11, 7, 2, "steel");
+    round(b, I.iron, 11, 15, 11, 4, 1, "steel", 1);
+    round(b, I.scarf, 11, 16, 11, 2, 3, "rock");
+    for (const [x, y] of [[0, 15], [20, 18]] as const) for (const [i, dx] of [0, 1, 1, 0, -1, -1, 0].entries()) b(I.rime, x + dx, y + 2 * i, 6, 2, 2, 2);
+  },
 
   // What the King's folk leave Wren for his fight (content/kit.ts), held in the same row.
   dew: (_, b) => {

@@ -103,7 +103,7 @@ function linesOf(head: string, said: readonly Said[], all: boolean, seconds: num
     out.push(`- ${lineOf(first!)}${others.length === 0 ? "" : ` ${hub} also goes on in: ${several(others, LIKE)}.`}`);
   }
   return [
-    `${head}${found} found, ${looked}. A turn here holds ${said[0]!.limit} cards at most, which the search leaves out. One may stay where its pieces are met far apart.`,
+    `${head}${found} found, ${looked}. A turn here holds ${said[0]!.limit} cards at most, which the search leaves out. One may stay where its pieces are rare, or ask something.`,
     ...out,
     ...(left.length === 0 ? [] : [`- And others: ${several(left, LIKE)}.`]),
     ...idle,

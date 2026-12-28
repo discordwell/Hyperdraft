@@ -12,32 +12,33 @@
 // The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
-import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FallenFoe, HitAnswer, IncomingHit, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks, lineOf } from "../state.ts";
-import type { Decayed, LineState } from "../types.ts";
+import type { Decayed, LineState, Towed } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
 import { cardName } from "./card-name.ts";
-import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, lostBlock, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
-import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
+import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
+import { inside, whoCloses } from "./say.ts";
 import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
-export const ENOUGH_SAYS = ["They've had enough of you.", "From now on they close in even when you land.", "Your Block won't stop it."] as const;
+export const enoughSays = (alone: string | null): readonly [string, string, string] => [alone === null ? "They've had enough of you." : `${alone} has had enough of you.`, `From now on ${alone === null ? "they close" : `${inside(alone)} closes`} in even when you land.`, "Your Block won't stop it."];
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
@@ -239,20 +240,22 @@ export const hangs = (es: EncSim, s: LineState): number => standing(es, s, "hang
  * fresh player: seven rides past two last troopers, 248 hanging, nothing lost).
  */
 function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number, ev: typeof LINE_EV.rode | typeof LINE_EV.closedIn): void {
+  // Who is still up as they come.
+  const says = (n: number) => (): string => `${whoCloses(aloneOf(es))}${ev === LINE_EV.closedIn ? " anyway" : ""}${n > 0 ? ` for ${n}` : ""}.`;
   const each = hit > 0 ? hangs(es, s) : 0;
   if (each > 0 && hit < healthOf(es)) {
-    addPoints(s, null, hit * each);
+    addPoints(es, s, null, hit * each);
     stood(es, s, "hang");
-    emitMech(es, LINE, ev, 0);
+    emitMech(es, LINE, ev, 0, says(0));
     return;
   }
   if (trick === "deadHang") {
     s.held += hit;
-    emitMech(es, LINE, ev, 0);
+    emitMech(es, LINE, ev, 0, says(0));
     if (hit > 0) emitMech(es, LINE, LINE_EV.held, s.held);
     if (s.held > healthOf(es)) payHeld(es, s);
   } else {
-    emitMech(es, LINE, ev, hit);
+    emitMech(es, LINE, ev, hit, says(hit));
     if (hit <= 0 || es.enc.outcome !== null) return;
     // Block that doubles each turn keeps up with a hit that does (2026-12-23, a run's Last Park: 26 turns behind it, and
     // then one hit of 32768). So once they have had enough, no Block stops it. It is a hit for all that: her footing goes by it.
@@ -392,7 +395,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   }
   s.bailed = false;
   dropsOut(es, s);
-  if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => ENOUGH_SAYS.join(" "));
+  if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => enoughSays(aloneOf(es)).join(" "));
   habitsAtTurnStart(es, s);
   interestAtTurnStart(es, s);
   s.tookOnRide = false;
@@ -430,10 +433,13 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
 export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   const each = standing(es, s, "blockPoints");
   if (each === 0) return n;
-  addPoints(s, null, n * each);
+  addPoints(es, s, null, n * each);
   stood(es, s, "blockPoints");
   return 0;
 }
+
+/** The Block the Scab's Bailiff's hit rots away before it meets the rest (debt `debtBeforeBlock`, which has its step after the line's). */
+const rotsFrom = (es: EncSim, hit: IncomingHit): number => (hit.flags.includes(dueFlag("grind")) ? Math.round(es.enc.player.block * debtTuning(es.game).manners.rot) : 0);
 
 /**
  * Crumple Zone: nothing of a hit reaches her. What goes past her Block comes off the points of her line, half of it where the
@@ -442,8 +448,7 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
  */
 function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): number {
   if (s.crumples === undefined || onlyAsked()) return 0;
-  // The Scab's Bailiff's hit rots her Block before it meets it (debt `debtBeforeBlock`).
-  const { block } = es.enc.player, holds = block - (hit.flags.includes(dueFlag("grind")) ? Math.round(block * debtTuning(es.game).manners.rot) : 0);
+  const holds = es.enc.player.block - rotsFrom(es, hit);
   const past = Math.max(0, amount - holds), points = s.trickPoints + s.plainPoints, takes = Math.min(points, Math.ceil(past / s.crumples.part));
   if (takes > 0) setLinePoints(s, points - takes);
   if (past > 0) crumpled.set(es.enc, { off: takes, spared: past });
@@ -459,15 +464,35 @@ function dropsOut(es: EncSim, s: LineState): void {
   delete s.crumples;
   if (c === undefined) return;
   offLine(s, c);
+  jams(es, s);
   emitMech(es, LINE, LINE_EV.dropsOut, c.uid, () => `${cardName(es, c.uid)} drops out of the line.`, { card: c.uid as CardUid });
+}
+
+/** Who took the hit just met in her place (Tow Rope), by fight, kept as long as `hpBefore`. */
+const inHerPlace = new WeakMap<object, Towed>();
+
+/** Tow Rope: a foe she has felled, however he fell, hangs on it in the place of the one before him. None who walked away, and none who is up again. */
+export function tows(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (!holds(es, "tow_rope") || fallen.left || fallen.was.hp > 0 || (enemyByUid(es, uid)?.hp ?? 0) > 0) return;
+  s.towed = { enemy: fallen.was.enemy, name: fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name };
+}
+
+/** Whoever hangs on the rope takes this hit, whole and before her Block, and is gone. On the copy that asks what is coming at her (Duck!) it is coming all the same. */
+function towedTakes(es: EncSim, s: LineState, hit: IncomingHit): boolean {
+  if (s.towed === undefined || hit.amount <= 0 || s.bailed || onlyAsked()) return false;
+  inHerPlace.set(es.enc, s.towed);
+  delete s.towed;
+  return true;
 }
 
 /** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
+  if (towedTakes(es, s, hit)) return { pass: 0, block: true };
   hpBefore.set(es.enc, es.run.hp);
   const amount = s.bailed ? 0 : hit.amount, answer: HitAnswer = { pass: amount - crumple(es, s, hit, amount), block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
+  if (answer.pass > 0) lostBlock(es, s, rotsFrom(es, hit));
   return answer;
 }
 
@@ -478,7 +503,16 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
 }
 
 /** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
-export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
+export function lineAfterHit(es: EncSim, s: LineState, hit: LandedOnYou): void {
+  // One that somebody else took was no hit on her: nothing of hers answers it, and it costs her nothing.
+  const him = inHerPlace.get(es.enc);
+  if (him !== undefined) {
+    inHerPlace.delete(es.enc);
+    emitMech(es, LINE, LINE_EV.fired, hit.amount, () => `A hit for ${hit.amount} goes to ${him.name}, on your rope.`, { relic: part("tow_rope"), own: him });
+    return;
+  }
+  // What the hit takes of her Block is on the line before anything of hers answers it: a trick that lands it then lands that too.
+  lostBlock(es, s, hit.absorbed ?? 0);
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
   const line = crumpled.get(es.enc);

@@ -160,7 +160,7 @@ export type Leaves = {
   /** `unknown`: what a foe does is hidden, so it can't be told. `onTheWay`: what becomes of it before it stands so. */
   readonly you: Left & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
   /** Every foe that stands now, and with `comes` those that come in by then. `falls`: before it acts, after it has, or it leaves by itself. */
-  readonly foes: readonly (Left & { readonly id: number; readonly name: string; readonly falls?: "before" | "after" | "leaves"; readonly comes?: true })[];
+  readonly foes: readonly (Left & { readonly id: number; readonly name: string; readonly falls?: "before" | "after" | "leaves" | "spared"; readonly comes?: true })[];
   /** The fight is won by it: the healths are those it ends on, before what a win heals. */
   readonly won?: true;
   /** What else holds then, or comes on the way. */
@@ -209,6 +209,8 @@ export type Fight = {
     /** The different symbols spent this turn, and how many of them give a wild; how that goes is among the page's `words`. */
     readonly wild?: { readonly now: number; readonly of: number };
     readonly statuses?: readonly Status[];
+    /** What blows took of you and you do not feel yet. */
+    readonly late?: string;
   };
   /** What there is to do beside the foes, in its order; absent where a fight is a fight. */
   readonly steps?: readonly Beat[];

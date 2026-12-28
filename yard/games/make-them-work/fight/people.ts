@@ -94,6 +94,8 @@ export const worksOf = (id: string): string => (PEOPLE[id]?.name.startsWith("Twe
 export const inSentence = (id: string): string => ((name) => (OWN_NAMES.has(name) || name.startsWith("The ") ? name : `The ${name}`))(PEOPLE[id]?.name ?? "");
 /** The same in the middle of a sentence: "the Banker", "Vivian". */
 export const amid = (id: string): string => inSentence(id).replace(/^The /, "the ");
+/** What it costs him in patience to have somebody along, once as each fight begins: the higher up, the harder to bear (main, 2026-12-28). */
+export const bearing = (id: string): number => (PEOPLE[id]?.rung === "white" ? 2 : 4);
 export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 
 // ---------------------------------------------------------------------------

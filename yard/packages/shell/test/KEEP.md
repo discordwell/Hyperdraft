@@ -27,7 +27,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag
 - A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag, hand-carry
 - A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag
-- A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24): hand-carry, gfx/carry
+- A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24), and the line of what to do next hangs over it and not behind it (a player by hand, 2026-12-28): hand-carry, gfx/carry
 - A click on the page's own control while a card is up is the control's (RULES played the card, 2026-12-24): hand-carry, gfx/carry
 - A click on a foe with a card up strikes him and opens no wiki page (2026-12-22, 24): explain, hand-carry, gfx/carry
 - A card that needs a foe is aimed by an arrow from its place (owner, 2026-12-24): hand-aims
@@ -45,7 +45,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
 - The hand lies as the player laid it, over a play, a draw, UNDO and a reload, but where the rules read its order (owner, 2026-12-25), and a card keeps the width its name needs (Last Train's phone, 2026-12-26): hand-order
-- A card shown as a strip of itself in a full row is whole once it leaves the row, thrown or held (the owner's trailer, 2026-12-26): hand-whole
+- A card shown as a strip of itself in a full row is whole once it leaves the row, thrown or held (the owner's trailer, 2026-12-26), and says its name in the row, however little of it is in sight (a hand of thirteen on a phone, 2026-12-28): hand-whole
 - The card one keeps has a place beside the hand and is dragged there and back (owner, 2026-12-25): hand-side
 
 ## By finger (DESIGN 1.1)
@@ -56,11 +56,11 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
-- A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
+- With words open a tap on open ground only shuts them, on a button it presses, on a thing one takes it reads (five games, 2026-12-28): tip-touch, gfx/tip.touch
 - A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
 - ... a card that lies in a slot too, which its hold took back unread (2026-12-24): tip-touch
 - A tap on a word of a card in an opened deck picks the card (the Beast's shop, 2026-12-22): tip-touch
-- UNDO's hold opens its list though other words are open, and LAND's look ends with its words (2026-12-24): tip-touch
+- LAND's look ends with its words (2026-12-24): tip-touch
 - A tap on a busy page is still a tap (2026-12-20, 23): tip-touch, click-guard
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
 - END TURN pressed twice does not run the foes' turn past him unseen (2026-12-23): replay-tap
@@ -70,17 +70,20 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Words cover neither what they are about, the cards beside it, nor what else may be pressed (the Beast, delve, last-train, 2026-12-21 to 24): tip-clear
 - A right click holds an explanation, three deep, and one press outside closes it and does nothing else: explain, gfx/explain
 - A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
-- A card held on a phone is read once: its note stands beside it and does not say its words again (players by hand, 2026-12-27): gfx/explain.touch
+- A card held on a phone is read once: its note stands beside it and does not say its words again, and the better card in it says that it is what this one becomes (players by hand, 2026-12-27): gfx/explain.touch
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
+- In a held explanation a finger's tap opens the word on whose line it lands (2026-12-23), and one that rests between two lines opens none (a player by hand, 2026-12-28): explain
 - A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
+- A foe stands with its limbs wherever a page shows it at rest: the wiki, the last runs (readers of a game's pages, 2026-12-27): wiki
+- The speaker of a page without a corner lies on nothing else one presses there (players by hand, three games, 2026-12-27): gfx/speaker.touch
 - What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
 - The story marks no term (2026-12-22): story-words
 - Names on names every glyph (T7-shell-words, T7-unread-name): words
 - The text at Largest reaches every page and every card (2026-12-24): text, card-larger, largest
 
 ## Cards and plates
-- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit
+- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit, card-fit-ends
 - A card with no words keeps its picture where the words come first (Only Skating's wiki, 2026-12-25): card-fit
 - A card's name stands whole; no word broken where it fits (shell-mend 2026-12-20, Mothlight 2026-12-25): name-phone
 - A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
@@ -113,10 +116,15 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
+- The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
+- A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
+- What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
+- What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
+- However long the lesson's sentence is, SKIP lies clear of the corner's signs and leaves it (somebody new on a phone, 2026-12-27): gfx/lesson-skip.touch
 - A lesson never waits behind a page for good (2026-12-24): lesson
 - An introduction of pictures goes on by mouse, key and finger, and by itself once only (5.24): intro, intro-phone, gfx/intro
 - No key and no press reaches the game under a layer (T7-intro-keys: 70 to 54 health; G2-drawer-inert): keys, escape, inert, intro
@@ -128,6 +136,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - ... and stands on the page with all of its cards, from nine on too (2026-12-24): sort-tap
 - What waits for a phone or a larger window is drawn over the page, which stays (2026-12-19), and never tells a phone on its side to turn (2026-12-20): ask-over
 - A list ends on a whole row, and its arrow never sends the page round (blank pages, 2026-12-21, 23): scroll-more, gfx/rows
+- The arrow under a list leads back to its beginning from its end, a finger that begins there takes the list along, and a list too little over its room for an arrow hides nothing (players by hand, 2026-12-28): scroll-more, gfx/rows
 - A page whose drawing threw says so and goes on in the run (a stranger, 2026-12-24): stopped, gfx/stopped
 - The game stands still under a menu laid over it: held
 - The page of a step that is left stays until the cut (2026-12-03), and every replay ends on the engine's view: replay-screens, replay.soak
@@ -160,7 +169,10 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- Nobody the wiki may not name yet leaves a fight's badge there on its own (a player by hand, 2026-12-28): wiki-pages
+- On the lit page a press opens the page of what is seen there, never its neighbour's, and a foe only crossed answers nothing (a player by hand, 2026-12-28): gfx/wiki-lit
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
+- Each view of the plan opens at its first line (a player by hand, 2026-12-28): gfx/plan-page
 - The checks that read a page name a fault that is planted, words over words, a sign over what one reads or presses and what runs off the page among them (TESTS.md, 2026-12-25): gfx/readings, gfx/card-manners, gfx/explain-walker
 
 ## Before the script, and how a page turns
@@ -201,3 +213,4 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn
+- A card or a thing on offer has the number of your cards its words speak of and says which they are, one your things make better names them, and one whose words name nothing you have shows none (the owner, 2026-12-28, BRIEF 5.237): `works-with.test.tsx`

@@ -96,7 +96,7 @@ export const plain = (id) => CARDS[id]?.of ?? id
 
 /** What can be bolted on for a run: two rules at most. Each is good by itself in most decks, and what it takes is said where it takes something; what it does with one certain card comes on top (the owner, 23 December). */
 export const PARTS = {
-  deck2: { out: 2, from: 2 }, // out: so many more ships can be out (five without). (until 23 December every ship had 1 more hull as well)
+  deck2: { out: 2 }, // out: so many more ships can be out (five without). (until 23 December every ship had 1 more hull as well)
   bunkers: { go: 2 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   // bay: this part works on one bay, the one it hangs at; at a captain's it is this one, wherever his part is drawn (ships.mjs, worksOn)
   catapult: { bay: 0 }, // what is laid on that bay leaves at once, and no gun lies there
@@ -112,7 +112,8 @@ export const PARTS = {
   patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out beside that bay when a fight begins. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
   escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
+  arm: {}, // the second arm of a ship that has set out with one (starters.mjs): only that ship can have it
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
-/** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
-for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2, loose: 2, side: 2, hitrun: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }
+/** from: the act a thing can first be met in, 1 where nothing is said. Only the Throttle waits, for it does nothing in a small deck, and three cards that no pool has any more. What was held back only because it is strong is met from the first stop on, and how rare it is, is its price: "if you find a combo enabler early you can build your run around it. ... it's totally fine to allow a skilled player to just get lucky!" (the owner, 27 December 2026). */
+for (const [id, from] of Object.entries({ rerun: 2, long: 2, over: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }

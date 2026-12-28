@@ -3,8 +3,9 @@ import type { ActNo, FenceView, GameState, MapStop, Profile } from "../../../pac
 import { LAST_STOP, NEW_PROFILE, caseId, createLog, makeMap, mapFaults, newRun, observe, profileAfterRun, relicId, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
+import type { Choice } from "../content/road.ts";
 import { choices } from "../content/road.ts";
-import { choiceAt, roadOf } from "../mechanics/road.ts";
+import { choiceAt, companyOf, roadOf } from "../mechanics/road.ts";
 import { begin, enc, flame, legal, page, play, wick } from "./table.ts";
 
 const ACTS = [1, 2, 3] as const;
@@ -15,15 +16,19 @@ const wayTo = (stops: readonly MapStop[], stop: MapStop): string[] => {
 };
 
 type Find = (stop: MapStop, state: GameState) => boolean;
-type Has = { readonly lit?: number; readonly relics?: readonly string[] };
+type Done = ReturnType<typeof roadOf>["done"];
+type Has = { readonly lit?: number; readonly relics?: readonly string[]; readonly done?: Done };
+/** What a run did in the act before for a choice to wait in this one. */
+const earned = (c: Choice): Done => Object.entries(c.after ?? {}).slice(0, 1).map(([choice, answers]) => ({ act: c.act - 1, stop: "0", choice, answer: answers[0]! }));
+const asked = (s: GameState, stop: MapStop): string | undefined => choiceAt(s.run, s.run.mech?.["wick"] ?? null, stop)?.id;
 /** A run standing on the first stop of a chart that `find` takes: hurt, with buttons and cards worth burning, its lantern lit so many fights in a row. */
-function standing(n: number, act: ActNo, find: Find, { lit = 3, relics = ["jar"] }: Has = {}): { state: GameState; stop: MapStop } | null {
+function standing(n: number, act: ActNo, find: Find, { lit = 3, relics = ["jar"], done = [] }: Has = {}): { state: GameState; stop: MapStop } | null {
   const rare = Object.values(game.content.cards).filter((c) => c.rarity === "rare").slice(0, 2).map((c) => c.id);
   const deck = [...["beam", "beam", "beam", "fold", "fold", "fold", "soot"].map(cardKey), ...rare].map((card) => ({ card, upgraded: false }));
   const state = play(newRun(game, { seed: seed(n), difficulty: "hard", deck, relics: relics.map((r) => relicId(`moth_${r}`)) }), "leaveRelic");
   const map = makeMap(game, state.run, act);
   Object.assign(state.run, { act, map, hp: 30, gold: 200 });
-  wick(state, { lit, last: lit > 0 ? "lit" : "out" });
+  wick(state, { lit, last: lit > 0 ? "lit" : "out", road: { ...roadOf(state.run), done } });
   const stop = map.stops.find((s) => find(s, state));
   if (stop === undefined) return null;
   state.run.map = { ...map, at: stop.id, taken: wayTo(map.stops, stop) };
@@ -103,7 +108,8 @@ const READ: readonly (readonly [RegExp, (want: Came, m: RegExpMatchArray, on: Ga
   [/^Start your next fight with (\d+) Flame, not (\d+)$/, (w, m) => { for (const i of fights("1")) w.ahead[i]!.flame += Number(m[1]) - Number(m[2]); }],
   [/^In your next (?:(\d+) )?fights?(, bosses aside)?, each foe there from the start has (\d+) (more Flame|Bleeding)$/, (w, m) => { for (const i of fights(m[1], m[2] !== undefined)) w.ahead[i]![m[4] === "Bleeding" ? "foesBleeding" : "foesFlame"] += Number(m[3]); }],
   [/^In your next (?:(\d+) )?fights?, you start with (\d+) more (energy|Flame)$/, (w, m) => { for (const i of fights(m[1])) w.ahead[i]![m[3] === "energy" ? "energy" : "flame"] += Number(m[2]); }],
-  [/^In your next (?:(\d+) )?fights?, you draw (\d+) fewer cards? on turn 1$/, (w, m) => { for (const i of fights(m[1])) w.ahead[i]!.hand -= Number(m[2]); }],
+  [/^In your next (?:(\d+) )?fights?, you draw (\d+) (fewer|more) cards? on turn 1$/, (w, m) => { for (const i of fights(m[1])) w.ahead[i]!.hand += Number(m[2]) * (m[3] === "more" ? 1 : -1); }],
+  [/^Her answer waits in Act 3$/, () => {}],
   [/^Against .+, you start with (\d+) more Flame$/, (w, m) => { w.ahead[3]!.flame += Number(m[1]); }],
   [/^The .+ starts with (\d+) (more Flame|Bleeding)$/, (w, m) => { w.ahead[3]![m[2] === "Bleeding" ? "foesBleeding" : "foesFlame"] += Number(m[1]); }],
 ];
@@ -112,7 +118,7 @@ const NOTHING = { flame: 0, energy: 0, hand: 0, foesFlame: 0, foesBleeding: 0 };
 // KEEP 3, 38, 39 (2026-12-25): every line of every answer, with the relics that change one too, and nothing it does not say.
 it.each(choices.map((c) => [c.name, c] as const))("%s: an answer does what its lines say, and sailing on does nothing", (_, choice) => {
   const sails = choice.answers.some((a) => a.does.some((d) => d.do === "sail"));
-  const { state, stop } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id && (!sails || s.to.length < nextRow(st, s)));
+  const { state, stop } = first(choice.act, (s, st) => asked(st, s) === choice.id && (!sails || s.to.length < nextRow(st, s)), { done: earned(choice) });
   const on = play(structuredClone(state), "mech:wick:on");
   for (const of of ["hp", "maxHp", "gold", "deck", "relics"] as const) expect(on.run[of], "sailing on").toEqual(state.run[of]);
   for (const relics of [[], ["fee", "reading"]]) for (const { id, says } of choice.answers) {
@@ -139,7 +145,7 @@ it.each(choices.map((c) => [c.name, c] as const))("%s: an answer does what its l
 // KEEP 38 (2026-12-22): the cards an answer had named for upgrading were others on arrival.
 it("what a stop has named stays named when a relic joins the run on the way", () => {
   for (const choice of choices) {
-    const { state, stop } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id), { says } = seen(state, stop);
+    const { state, stop } = first(choice.act, (s, st) => asked(st, s) === choice.id, { done: earned(choice) }), { says } = seen(state, stop);
     for (const relic of ["honey", "gaff", "kite"].map((r) => relicId(`moth_${r}`)).filter((r) => !says.includes(game.content.relics[r]!.name))) {
       const later = structuredClone(state);
       later.run.relics.push(relic);
@@ -282,6 +288,37 @@ it("a chart deals no hard fight made of the act's ordinary foes alone", () => {
   }
 });
 
+/** The act's stops of dark water, a row at a time. */
+const darkRows = (s: GameState): MapStop[][] => { const dark = s.run.map!.stops.filter((x) => x.kind === "dark"); return [...new Set(dark.map((x) => x.row))].sort((a, b) => a - b).map((row) => dark.filter((x) => x.row === row)); };
+
+// KEEP 73 (2026-12-27).
+it.each(choices.filter((c) => c.after !== undefined).map((c) => [c.name, c] as const))("%s waits for whoever earned it, in the first dark water they sail to, once", (_, choice) => {
+  for (let n = 1; n <= 6; n++) {
+    const at = (done: Done) => standing(n, choice.act, (s) => s.kind === "dark", { done })!.state, never = at([]), run = at(earned(choice));
+    expect(darkRows(never).flat().map((s) => asked(never, s)), `run ${n}, not earned`).not.toContain(choice.id);
+    const [first, second = []] = darkRows(run);
+    for (const s of [...first!, ...second]) expect(asked(run, s), `run ${n}, ${s.id}`).toBe(choice.id);
+    const met = standing(n, choice.act, (s) => s.kind === "dark", { done: [...earned(choice), { act: choice.act, stop: first![0]!.id, choice: choice.id, answer: "on" }] })!.state;
+    expect(darkRows(met).flat().filter((s) => asked(met, s) === choice.id).map((s) => s.id), `run ${n}, met`).toEqual([first![0]!.id]);
+  }
+});
+
+// KEEP 73 (2026-12-28): "Her answer waits in Act 3", and with two others to come back it was on no way at all of 145 charts in 400.
+it("who was promised in words waits before any other who comes back", () => {
+  const done = [["net", "cut"], ["bottle", "write"], ["jar", "open"]].map(([choice, answer], i) => ({ act: 1 as const, stop: `${i}`, choice: choice!, answer: answer! }));
+  for (let n = 1; n <= 40; n++) { const { state } = standing(n, 3, (s) => s.kind === "dark", { done })!; expect(new Set(darkRows(state)[0]!.map((s) => asked(state, s))), `run ${n}`).toEqual(new Set(["reply"])); }
+});
+
+// KEEP 74 (2026-12-28).
+it("whoever Pip helped is at every cove from then on, the last met first and three at most, and nobody else", () => {
+  const kind: Readonly<Record<string, readonly string[]>> = { cat: ["follow", "play"], net: ["cut"], jar: ["open"], bottle: ["read", "write"], hermit: ["give"], moths: ["give"] };
+  const company = (...met: readonly (readonly [choice: string, answer: string])[]) => companyOf(first(3, (s) => s.kind === "cove", { done: met.map(([choice, answer], i) => ({ act: choices.find((c) => c.id === choice)!.act, stop: `${i}`, choice, answer })) }).state.run.mech!["wick"]!);
+  for (const c of choices.filter((x) => x.after === undefined)) for (const answer of [...c.answers.map((a) => a.id), "on"]) expect(company([c.id, answer]).length, `${c.id}, ${answer}`).toBe(kind[c.id]?.includes(answer) === true ? 1 : 0);
+  expect(company(["cat", "play"], ["net", "cut"], ["jar", "open"], ["moths", "give"])).toEqual(["moths", "moth", "jelly"]);
+  // Met again, the cat is the last met.
+  expect(company(["cat", "play"], ["net", "cut"], ["jar", "open"], ["stowaway", "sleep"])).toEqual(["cat", "moth", "jelly"]);
+});
+
 // KEEP 17 (2026-12-25): one player's runs, each lost where it began.
 it("the next run meets another keeper, other first fights and other choices in the dark water than the last", () => {
   for (let n = 1; n <= 12; n++) {
@@ -295,8 +332,10 @@ it("the next run meets another keeper, other first fights and other choices in t
     // Four of an act's choices met: a chart asks the others first, and those four only once they are used up.
     const met = game.content.map!.asks![1]!.filter((_, i) => i % 3 !== n % 3).slice(0, 4), known = structuredClone(last);
     known.run.asked = met;
-    const { run } = start(n + 100, profileAfterRun(NEW_PROFILE, known, game)), dark = run.map!.stops.filter((s) => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
-    const fresh = game.content.map!.asks![1]!.length - met.length;
-    for (const [i, s] of dark.entries()) expect(met.includes(choiceAt(run, s)!.id), `run ${n}, dark stop ${i}`).toBe(i % (fresh + met.length) >= fresh);
+    const again = start(n + 100, profileAfterRun(NEW_PROFILE, known, game)), rows = darkRows(again), fresh = game.content.map!.asks![1]!.length - met.length;
+    // A new one in every row while there are any, and on no way the same twice.
+    for (const [i, row] of rows.entries()) if (i < fresh) expect(row.some((s) => !met.includes(asked(again, s)!)), `run ${n}, row ${i}`).toBe(true);
+    const all = rows.map((row) => [...new Set(row.map((s) => asked(again, s)))]).flat();
+    expect(new Set(all).size, `run ${n}`).toBe(all.length);
   }
 });

@@ -300,7 +300,7 @@ export type Prisoner = Named | { readonly unknown: true } | { readonly container
 export type Choice = {
   /** "reward": what a fight or a stop gives. "shop": a dock. "work": one of your own parts. "stop": any other. */
   readonly place: "reward" | "shop" | "work" | "stop";
-  readonly page: "wrecks" | "aboard" | "arm" | "parts" | "dock" | "cut loose" | "better" | "leave" | "send out" | "use up" | "drift" | "wreck field" | "signal" | "between acts";
+  readonly page: "wrecks" | "aboard" | "arm" | "parts" | "dock" | "cut loose" | "better" | "leave" | "send out" | "use up" | "drift" | "wreck field" | "signal" | "between acts" | "outside the city";
   /** What is asked, and the rules of it. */
   readonly choose: string;
   readonly rule?: string;

@@ -76,6 +76,7 @@ import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { KEPT_WHY } from "../mechanics/cage/kept-words.ts";
+import { PILE_TIPS, pileTip } from "../mechanics/cage/pile-words.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, lastActOf, lastCaseOf, moreAhead } from "./behind.ts";
 import { bossOf } from "../mechanics/cage/last-fight.ts";
@@ -94,6 +95,7 @@ import { LOUD_FS } from "./letters.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
+import { VideoPick, videoHeading, videosAsked } from "./video-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner, SoundAlone } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
@@ -126,12 +128,12 @@ import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { offeredFace } from "./in-deck.ts";
-import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards, presentedHand } from "./table.tsx";
 import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PhoneVideos, SaidTab, usedCards, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -232,6 +234,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} works={worksOf(props.model.told, null)} />}
+      listed={props.model.removing === true}
       counts={
         <>
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
@@ -567,6 +570,21 @@ function RestPage(props: Dressed) {
   return (
     <Page {...props} region="rest">
       {(room, o) => <RestRoom {...restOf(props.model, o)} now={props.model.obs} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
+    </Page>
+  );
+}
+
+/** The page before an act of a run with videos (video-page.tsx), until one is picked. */
+function VideosPage(props: Dressed) {
+  return (
+    <Page {...props} region="run" style={{ isolation: "isolate", gap: 28 }}>
+      {(room, o) => (
+        <>
+          <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
+          <Heading glyph="videos" words={videoHeading(o.run.act)} />
+          <VideoPick offers={videosAsked(props.model)} o={o} w={room.w} h={room.h} />
+        </>
+      )}
     </Page>
   );
 }
@@ -960,12 +978,15 @@ function Reward(props: Dressed) {
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
               {cellH > 0 && (
-                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                // What he healed stands under the sum, and the two are higher than the cells: they go up from the cells' foot. Regression (a player,
+                // 2026-12-28): the row grew by it, the page came down by it, and SKIP lay on the bonus he had taken.
+                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, height: cellH, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
                   <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o!, parts.cards.length)} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
               )}
-              <div onPointerOver={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
+              {/* Regression (a player, 2026-12-28): with the pointer in the gap between two cards the deck's number went up, and no card rose. */}
+              <div onPointerOver={(e) => setOver((e.target as Element).closest("button") !== null)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
                 <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
               </div>
             </div>
@@ -1270,11 +1291,26 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
+/** How far over its card's edge the mark begins: its lower side ends over the letters of the name. Regression (a player, 2026-12-28): at -10 it lay on them. */
+export const MADE_TOP = -16;
+
 /** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
 export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: MADE_TOP, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
       <StripEnd h={props.h ?? 24} />
+    </span>
+  );
+}
+
+/**
+ * On equal cards of which she has made some better on this visit: how many, and on a desk how many are left. Regression (2026-12-27): they had the
+ * mark of one that is done (`MadeMark`), so the second of two was taken for the one just made better, and that one for lost.
+ */
+export function SomeMade(props: { readonly done: number; readonly left?: number; readonly style?: CSSProperties }) {
+  return (
+    <span data-some-made={props.done} className="display" style={{ position: "absolute", right: 4, top: -12, zIndex: 2, pointerEvents: "none", height: 20, display: "inline-flex", alignItems: "center", padding: "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: 14, lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
+      {props.done} DONE{props.left === undefined ? "" : `, ${props.left} LEFT`}
     </span>
   );
 }
@@ -1702,6 +1738,8 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {/* Where no stage draws the room he fell in, a lost run's picture is his cell, and no act's name belongs over that. */}
+      {!won && tape === null && <style>{"[data-chapter] { visibility: hidden; }"}</style>}
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
@@ -1898,19 +1936,29 @@ function Deck(props: Props) {
   );
 }
 
+/** What stands on a card in the discard pile's drawer that does not lie in that pile, and what is said of it. */
+const LIES = { played: { tag: "PLAYED", line: `${PILE_TIPS.played.title}. ${PILE_TIPS.played.line}` }, used: { tag: "USED UP" } } as const;
+
 /** What a pile's drawer says with no card in it. */
 export const PILE_EMPTY = { draw: "No cards are left to draw.", discard: "No cards are in the discard pile." } as const;
 
 /**
  * A pile of the fight, opened from its count (fight.tsx `Pile`): its cards as the deck drawer draws them, each once with
  * its copies, sorted by name, so the draw pile's order is never read from it (table.tsx `pileCards`). Regression (G2 r1
- * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw.
+ * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw. After the discard
+ * pile's own come the cards played this turn and those used up, each with a word on it: they lay in no pile he could open (a player, 2026-12-28).
  */
 function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
   // On a phone, as tabs, the cards played this turn and used up under the discard pile's (phone/views.tsx).
   if (props.box.form === "phone") return <PhonePileDrawer model={props.model} pile={props.pile} size={props.box.size} />;
-  const o = props.model.obs;
-  const groups = deckGroups(pileCards(props.model, props.pile), (c) => forThisFight(o, c.uid)?.line);
+  const m = props.model, o = m.obs, also = props.pile === "discard";
+  const out = also ? (presentedHand(m)?.out ?? []) : [], used = also ? usedCards(m) : [];
+  const groups = [pileCards(m, props.pile), out, used].flatMap((cards) => deckGroups<CardFaceView & { readonly uid: number }>(cards, (c) => forThisFight(o, c.uid)?.line));
+  const lies = new Map<number, { readonly tag: string; readonly line: string }>([...out.map((c) => [c.uid, LIES.played] as const), ...used.map((c) => [c.uid, { ...LIES.used, line: pileTip("exhausted", gameAt(o!)).line }] as const)]);
+  const says = (uid: number): ReturnType<typeof forThisFight> => {
+    const here = forThisFight(o, uid), there = lies.get(uid);
+    return there === undefined ? here : { tag: there.tag, line: here === null ? there.line : `${there.line} ${here.line}` };
+  };
   if (groups.length === 0)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1919,7 +1967,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   return (
     <div data-pile-drawer={props.pile}>
-      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} />
+      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} says={says} />
     </div>
   );
 }
@@ -2048,6 +2096,9 @@ export function route(m: Model): Route {
   }
 }
 
+/** How far his battery reaches out of a phone's bar while he has Block. */
+const OUT_OF_BAR = 4;
+
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
 const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest") } as const;
 
@@ -2063,19 +2114,20 @@ function RestedOver(props: Dressed) {
   // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
   const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
   const o = pageObs(model);
-  const rect = storyOf(props.box);
+  // To the page's own edges under the words at the top. Regression (2026-12-28): a strip of the act he came to stood round it.
+  // And on a phone clear of his battery, which with Block beside his health reaches a little out of the bar and was cut off there.
+  const top = storyOf(props.box).y + (props.box.form === "phone" ? OUT_OF_BAR : 0), rect: Rect = { x: 0, y: top, w: props.box.size.w, h: props.box.size.h - top };
   // The focus is on it as it is drawn, as on a scene's CONTINUE before it: Enter goes on.
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
-  const radius = props.dress?.frame.radius ?? 0;
   return (
     <>
-      <RestBehind model={model} at={rect} radius={radius} />
+      <RestBehind model={model} at={rect} radius={0} />
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. It is only read, so any press takes it away as soon
       as it is drawn (ui/settle.ts). Regression (2026-12-24, on a phone): the first presses on it went nowhere. */}
-      <TipButton buttonRef={go} focusOpens={false} words={{ title: RESTED_WORDS.title, line: words.line(heal) }} data-control="go-on" data-move-on="rest-seen" data-only-read="" {...MAIN_KEY} aria-label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
+      <TipButton buttonRef={go} focusOpens={false} words={{ title: RESTED_WORDS.title, line: words.line(heal) }} data-control="go-on" data-move-on="rest-seen" data-only-read="" {...MAIN_KEY} aria-label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: 0, zIndex: "var(--z-dialog)", ...HOLDS }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>
@@ -2155,12 +2207,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
-  const OnThePlan = byForm(Run, PhoneRun);
+  const OnThePlan = byForm(Run, PhoneRun), BeforeTheAct = byForm(VideosPage, PhoneVideos);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
     // Between the Doorman's fight and SCP-3125's there is only the scene over the page (after.tsx), and nothing of a plan under it.
-    run: (p) => (pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
+    run: (p) => (videosAsked(p.model).length > 0 ? <BeforeTheAct {...p} /> : pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {
@@ -2188,7 +2240,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
     corner: CornerSigns,
-    sound: SoundAlone,
+    sound: (p) => <SoundAlone box={p.box} signs={overOf(p.model) === "rested"} />,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

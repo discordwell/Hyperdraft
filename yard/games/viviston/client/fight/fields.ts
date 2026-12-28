@@ -11,7 +11,7 @@ import { actIn, type Move } from "./seam.ts";
 /** A ship of theirs. `off`: how far a point is from what is seen of it, not above nought on it. */
 export type Ship = { readonly id: string; readonly at: Spot; off(at: Spot): number; /** Where it begins and ends from left to right: half way between two of them the sky of the one ends, in a straight line. */ readonly from: number; readonly to: number; /** The bay it stands before. */ readonly bay: number | null; /** How far behind the others it is where they lie on one another: 0 a ship, more a great one, a wall, a rope that ends in the middle of its ship. */ readonly depth: number; /** Only where it is seen it is had, and no sky is its own: a rope, a shutter in a wall. */ readonly bare: boolean };
 /** An arm of hers, from her to its fingers. `on`: what it holds; null: it hangs under her. */
-export type Arm = { readonly id: string; readonly on: string | null; readonly line: readonly Spot[] };
+export type Arm = { readonly id: string; readonly on: string | null; readonly line: readonly Spot[]; /** The middle of its hand, as it is drawn. */ readonly palm: Spot };
 /** A container, a wreck or a missile. `bay`: the one it stands before. `aboard`: it stands in a cubicle. */
 export type Lying = { readonly id: string; readonly at: Spot; readonly wide: number; readonly high: number; /** Where its number is read. */ readonly told: readonly (Spot & { readonly r: number })[]; readonly bay: number | null; readonly aboard: boolean };
 /** What is only a sign: a blow that can be taken, a face, a pile, a place. `bay`: where a blow lands. */
@@ -113,7 +113,9 @@ const ship: Rule = (q) => {
 /** Where a thing or a ship was that is itself up: there it is only put back. */
 const back: Rule = ({ g, up, at }) => { const s = g.ships.find((x) => x.id === up.id), x = s === undefined ? g.things.find((q) => q.id === up.id && !q.aboard) : undefined; return (s !== undefined && s.off(at) <= 0) || (x !== undefined && offBox(x, at) <= 0) ? { key: "back", on: null, move: null } : null; };
 /** What is seen of a ship where it hangs down into the strip. A container brought right on to one is meant for it: on a phone it went to the bay under it (2026-12-26). */
-const hangsLow: Rule = (q) => (q.at.y < q.g.frames && q.g.ships.some((s) => s.id !== q.up.id && s.bay === null && s.depth === 0 && doable(q, s.id).length > 0 && s.off(q.at) <= /* and the number of a hand on it, just under it: let go of there nothing came of it (2026-12-24) */ 0.16 * q.g.least) ? ship(q) : null);
+const hangsLow: Rule = (q) => (q.g.ships.some((s) => s.id !== q.up.id && s.bay === null && doable(q, s.id).length > 0 && (s.bare ? /* the place before a bay lies on a shutter on a phone, and all of it but its upper edge meant the bay: none could be thrown at. Its upper half is the shutter, and the other of the two comes out beside it (a player, 2026-12-28) */ q.at.y < Math.max(q.g.frames, s.at.y + 0.08 * q.g.least) && s.off(q.at) <= 0 : s.depth === 0 && q.at.y < q.g.frames && s.off(q.at) <= /* and the number of a hand on it, just under it: let go of there nothing came of it (2026-12-24) */ 0.16 * q.g.least)) ? ship(q) : null);
+/** To stand it before the bay under this point: beside a ship that hangs down there it comes out as a circle of its own. */
+export const coversHere = (g: Ground, up: Up, at: Spot): Move | undefined => (zoneAt(g, at) === "cover" ? up.moves.find((m) => m.verb === "put" && m.to === `r${bayOf(g, at.x)}`) : undefined);
 /** What this hand has hold of is large, or hangs low: on all of it, it stays there. */
 const stays: Rule = ({ g, up, at }) => (up.own !== null && (g.ships.find((s) => s.id === up.own)?.off(at) ?? 1) <= 0 ? { key: `${up.own}/0`, on: up.own, move: null } : null);
 /** The ship that stands before this bay: what is brought there is brought to it. A container brought on to it changed places with it, and nothing was thrown (2026-12-26). */
@@ -162,16 +164,29 @@ const nearby: Rule = (q) => {
   const all = [...q.g.bays.flatMap((b, i) => { const id = `w${i}`, m = relief(q, id) ?? to(q, id, TAKES); return m === undefined ? [] : [{ id, m, off: Math.abs(q.at.x - b) - q.g.pitch / 2 }]; }), ...q.g.things.flatMap((x) => { const m = x.aboard ? to(q, x.id, TAKES) : undefined; return m === undefined ? [] : [{ id: x.id, m, off: offBox(x, q.at) }]; })];
   const it = least(all, (x) => x.off, 0.6 * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: it.m };
 };
+/** What lies right under a point and can be had, and where its own middle is. `off`: how far that is. `move`: what a hand does with it. */
+export type Under = { readonly id: string; readonly at: Spot; readonly off: number; readonly move: Move | null };
 /**
- * What can be taken and is seen here is itself, all of its body and its number and a little round it, before any strip, field or sky is asked; of two that lie on one another the one whose middle is nearer.
- * Seven of eight newcomers wanted to catch a missile over a bay, and none did at the first try: the hand lay right on it, and the sky behind it was meant. And the strip of the front bay ran on over a wreck that drifted beside her nose (reported 2026-12-27).
+ * What a hand is let go of on decides: of all that is seen right there, a ship, a thing, a wound, a container in its cubicle, a blow or another hand, the one whose own middle is nearest.
+ * Three players in one afternoon had a hand go to something beside what they let go of it on: whatever could be taken came before the ship behind it, and the wound before the container over it (2026-12-27).
+ * Before that seven of eight newcomers wanted to catch a missile over a bay, and none did at the first try, for the sky behind it was meant.
  */
-const seen: Rule = (q) => {
+export function rightOn(g: Ground, up: Up, at: Spot): Under | null {
+  const q: Q = { g, up, at, bay: bayOf(g, at.x) }, d = (p: Spot): number => Math.hypot(p.x - at.x, p.y - at.y); let best: Under | null = null;
+  const has = (id: string, mid: Spot, move: Move | null | undefined): void => { const off = d(mid); if (move !== undefined && (best === null || off < best.off)) best = { id, at: mid, off, move }; };
   // Where another ship is seen beside it that has a use for this, it has less round it: on a phone a container hid the shutter behind it whole (found 2026-12-27).
-  const skin = q.g.ships.some((s) => s.id !== q.up.id && s.id !== q.up.own && s.depth === 0 && s.off(q.at) <= 0 && doable(q, s.id).length > 0) ? 0.25 * q.g.skin : q.g.skin;
-  const things = q.g.things.flatMap((x) => { if (x.aboard || x.id === q.up.id || x.id === q.up.own) return []; const off = Math.min(offBox(x, q.at), ...x.told.map((n) => Math.hypot(n.x - q.at.x, n.y - q.at.y) - n.r)); if (off > skin) return []; const m = doable(q, x.id)[0] ?? overFrom(q, x.id); return m === undefined ? [] : [{ id: x.id, off, mid: x.at, m }]; });
-  const blows = q.g.signs.flatMap((s) => { const off = Math.hypot(s.at.x - q.at.x, s.at.y - q.at.y) - 0.26 * q.g.least, m = s.to[0] !== "x" || off > q.g.skin ? undefined : to(q, s.to, TAKES); return m === undefined ? [] : [{ id: s.to, off, mid: s.at, m }]; });
-  const all = [...things, ...blows], on = all.filter((x) => x.off <= 0), it = least(on.length > 0 ? on : all, (x) => (on.length > 0 ? Math.hypot(x.mid.x - q.at.x, x.mid.y - q.at.y) : x.off)); return it === null ? null : { key: it.id, on: it.id, move: it.m };
+  const skin = g.ships.some((s) => s.id !== up.id && s.id !== up.own && s.depth === 0 && s.off(at) <= 0 && doable(q, s.id).length > 0) ? 0.25 * g.skin : g.skin;
+  for (const x of g.things) if (x.id !== up.id && x.id !== up.own && (offBox(x, at) <= (x.aboard ? 0 : skin) || x.told.some((n) => d(n) <= n.r + skin))) has(x.id, x.at, x.aboard ? (at.y > g.belly || up.full ? undefined : to(q, x.id, TAKES)) : (doable(q, x.id)[0] ?? overFrom(q, x.id)));
+  g.wounds?.forEach((p, i) => { if (up.own !== `w${i}` && d(p) <= 0.36 * g.least) has(`w${i}`, p, relief(q, `w${i}`) ?? to(q, `w${i}`, [...TAKES, "use"])); });
+  for (const s of g.signs) if (s.to[0] === "x" && d(s.at) <= 0.26 * g.least + g.skin) has(s.to, s.at, to(q, s.to, TAKES));
+  for (const s of g.ships) if (s.id !== up.id && s.off(at) <= 0) has(s.id, s.at, s.id === up.own ? null : doable(q, s.id)[0]);
+  for (const a of g.arms) if (a.id !== up.id) { const { palm } = a; if (d(palm) <= (a.on === null ? 0.42 : 0.29) * g.least) has(a.id, palm, to(q, a.id, a.on === null && up.own !== null ? TAKES : [...TAKES, "pass"])); }
+  return best;
+}
+const seen: Rule = (q) => {
+  const it = rightOn(q.g, q.up, q.at); if (it === null) return null; const s = q.g.ships.find((x) => x.id === it.id); if (s !== undefined) { const f = ship(q); return f !== null && (f.on === s.id || f.key === "home" || f.key === "drop") ? f : it.move === null ? null : { key: `${s.id}/0`, on: s.id, move: it.move }; }
+  // What another hand offers comes out beside it (`popout.ts`); the field there is that of what it holds.
+  return it.id[0] === "a" && q.up.what === "hand" && q.g.arms.find((a) => a.id === it.id)?.on !== null ? null : { key: it.id, on: it.id, move: it.move };
 };
 /** The same, wherever over the bay it comes to. */
 const blow: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.bay === q.bay && to(q, s.to, TAKES) !== undefined), (s) => Math.abs(s.at.x - q.at.x)); return it === null ? null : { key: it.to, on: it.to, move: to(q, it.to, TAKES)! }; };
@@ -205,7 +220,7 @@ const TABLE: Readonly<Record<What, Readonly<Record<Zone, readonly Rule[]>>>> = {
   load: { them: [back, ship], cover: [guards, hangsLow, cover], us: [wound(THROWN), sign, onlyOnHer(stow), home] },
   aboard: { them: [ship], cover: [guards, hangsLow, cover], us: [hanging, home] },
   loose: { them: [back, ship], cover: [guards, hangsLow, cover], us: [hanging, onlyOnHer(stow), home] },
-  hand: { them: [ordered, seen, thing(false), about, ship], cover: [ordered, seen, stays, guards, thing(true), blow, thing(false), along, itself, nearby, ship], us: [ordered, seen, stays, thing(false), hanging, sign, inWounded, wound([...TAKES, "use"]), onlyOnHer(stowed), noRoom, container, itself, nearby, home] },
+  hand: { them: [seen, ordered, thing(false), about, ship], cover: [seen, ordered, stays, guards, thing(true), blow, thing(false), along, itself, nearby, ship], us: [seen, ordered, stays, thing(false), hanging, sign, inWounded, wound([...TAKES, "use"]), onlyOnHer(stowed), noRoom, container, itself, nearby, home] },
   gift: { them: [seen, anyHand, thing(false), about, ship], cover: [seen, anyHand, guards, thing(true), blow, thing(false), ship], us: [seen, anyHand, thing(false), sign, inWounded, wound([...TAKES, "use"]), noRoom, container, itself, nearby, home] },
   swarm: { them: [ship], cover: [guards, ship], us: [wound(["swarm"]), herself] },
 };

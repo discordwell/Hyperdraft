@@ -13,7 +13,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { standing } from "../../../../packages/shell/src/app/turn.ts";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
-import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { CORNER_SIGNS, CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -63,6 +63,8 @@ describe("the corner of a run's page", () => {
         expect(signsIn(markup).filter((c, i) => i > 0 || c !== "undo"), `${kind} (${id}) on a ${form}`).toEqual(SIGNS);
         for (const control of SIGNS) expect(markup.split(`data-control="${control}"`), `${control}, ${kind} on a ${form}`).toHaveLength(2);
       }
+    // A phone's words end before UNDO by this count (phone/fight.tsx `BAR_PARTS`). 27 December: the sound was the fifth, and the opening line lay over UNDO.
+    expect(CORNER_SIGNS).toBe(SIGNS.length);
   });
 });
 

@@ -576,7 +576,7 @@
     "file": "shield-shot",
     "size": [
      389,
-     478
+     479
     ],
     "foot": [
      194,
@@ -591,7 +591,7 @@
      548
     ],
     "foot": [
-     317,
+     318,
      545
     ],
     "tall": 640
@@ -599,12 +599,12 @@
    "frightened": {
     "file": "shield-3",
     "size": [
-     415,
-     514
+     422,
+     516
     ],
     "foot": [
-     203,
-     511
+     207,
+     513
     ],
     "tall": 640
    }
@@ -616,12 +616,12 @@
    "stands": {
     "file": "shield-signed",
     "size": [
-     332,
-     568
+     336,
+     570
     ],
     "foot": [
-     166,
-     565
+     168,
+     567
     ],
     "tall": 640
    },
@@ -632,7 +632,7 @@
      548
     ],
     "foot": [
-     317,
+     318,
      545
     ],
     "tall": 640
@@ -640,12 +640,381 @@
    "frightened": {
     "file": "shield-3",
     "size": [
-     415,
-     514
+     422,
+     516
     ],
     "foot": [
-     203,
-     511
+     207,
+     513
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_nets": {
+  "a2_security": {
+   "high": 1.0,
+   "stands": {
+    "file": "red-gull",
+    "size": [
+     482,
+     643
+    ],
+    "foot": [
+     254,
+     640
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "red-2",
+    "size": [
+     602,
+     589
+    ],
+    "foot": [
+     452,
+     585
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "red-3",
+    "size": [
+     632,
+     451
+    ],
+    "foot": [
+     318,
+     447
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_filing": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-lamp",
+    "size": [
+     507,
+     644
+    ],
+    "foot": [
+     78,
+     641
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_meeting": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-report",
+    "size": [
+     389,
+     629
+    ],
+    "foot": [
+     91,
+     625
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_overtime": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-holds",
+    "size": [
+     642,
+     573
+    ],
+    "foot": [
+     166,
+     570
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_department": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-610",
+    "size": [
+     304,
+     646
+    ],
+    "foot": [
+     222,
+     642
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_cash": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-coins",
+    "size": [
+     326,
+     632
+    ],
+    "foot": [
+     87,
+     629
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_out_106": {
+  "a2_security": {
+   "high": 1.0,
+   "stands": {
+    "file": "red-rot",
+    "size": [
+     324,
+     643
+    ],
+    "foot": [
+     128,
+     640
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "red-2",
+    "size": [
+     602,
+     589
+    ],
+    "foot": [
+     452,
+     585
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "red-3",
+    "size": [
+     632,
+     451
+    ],
+    "foot": [
+     318,
+     447
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_late": {
+  "a2_security": {
+   "high": 1.0,
+   "stands": {
+    "file": "red-salutes",
+    "size": [
+     341,
+     635
+    ],
+    "foot": [
+     289,
+     631
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "red-2",
+    "size": [
+     602,
+     589
+    ],
+    "foot": [
+     452,
+     585
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "red-3",
+    "size": [
+     632,
+     451
+    ],
+    "foot": [
+     318,
+     447
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "a2_out_096": {
+  "chair": {
+   "high": 1.0,
+   "stands": {
+    "file": "researcher-bag",
+    "size": [
+     422,
+     639
+    ],
+    "foot": [
+     183,
+     636
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "researcher-2",
+    "size": [
+     501,
+     620
+    ],
+    "foot": [
+     426,
+     617
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "researcher-3",
+    "size": [
+     313,
+     639
+    ],
+    "foot": [
+     137,
+     636
     ],
     "tall": 640
    }

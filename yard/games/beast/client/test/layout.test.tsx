@@ -19,7 +19,8 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { thingId, trophyId } from "../../content/keys.ts";
-import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_FROM } from "../../content/relics.ts";
+import { NAME_DARK, ROOM_LINES } from "../../content/room-lines.ts";
 import { DEALS } from "../../deals/index.ts";
 import { KIND_KEYS, kindId, STARTER } from "../../mechanics/cage/cards.ts";
 import { NOBODY_LOOSE } from "../../mechanics/cage/ops/build.ts";
@@ -27,13 +28,14 @@ import { stepOf } from "../../mechanics/cage/steps.ts";
 import { type FoeFight, foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { Ends } from "../cage.tsx";
-import { corners, countsEnd, headOf, ROW, wordsWide } from "../corners.ts";
+import { corners, countsEnd, HEAD, headOf, ROW, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { captionBoxes, deadLine, Fight, fightKeys, figureBox } from "../fight.tsx";
+import { captionBoxes, deadLine, Fight, fightKeys, figureBox, scriptRoom } from "../fight.tsx";
 import { inLocker, type Tagged } from "../in-locker.ts";
 import client from "../index.tsx";
 import { widthOf } from "../letters.ts";
+import { nameBox } from "../name-sign.tsx";
 import { shutInOf } from "../offer.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import { LINE, MARK_W, type PhoneFightLayout, phoneFightLayout, phoneHandSlots, TAB_NAME_LEAST } from "../phone/fight.tsx";
@@ -44,13 +46,14 @@ import { nameW, setW, wordsSize } from "../reads.ts";
 import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE, ZONE } from "../shape.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { READ } from "../skin.tsx";
-import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
+import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_H, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, signNow, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
 import { miniName } from "../trays.tsx";
 import { turnOf } from "../turn.tsx";
 import { rewardParts } from "../views.tsx";
 import { cardFace } from "../wiki.tsx";
+import { TalkAt } from "../room-says.tsx";
 import { boxAt, type Form, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
-import { inRoom, onPlan, wonIn } from "./rooms.ts";
+import { inRoom, onPlan, room, wonIn } from "./rooms.ts";
 
 const at = (s: Size): string => `${s.w}x${s.h}`;
 const desk = (w: number, h: number) => boxAt("desk", { w, h });
@@ -62,6 +65,33 @@ const boxOf = (tag: string): Rect => {
   const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
+
+// As asked (2026-12-28): the letters are the measure of a boss's fight. UNDO stood on the last of them on a phone.
+it.each(["desk", "phone"] as const)("nothing that is said in a boss's room lies on his name over the door, nor does UNDO, on a %s", (form) => {
+  const wrong: string[] = [];
+  let seen = 0;
+  for (const [key, says] of Object.entries(ROOM_LINES)) {
+    const store = storeAt(inRoom(key)), m = modelOf(store), kase = room(key) as string, name = signNow(m, kase);
+    if (name === null) continue;
+    const l = fightLayout(DRESS, m, boxAt(form))!, things = encounterOf(pageObs(m))!.enemies, sign = nameBox(name, { l, kase, filmed: false });
+    if (over(sign, l.undo)) wrong.push(`${key}: UNDO`);
+    // Its count and its plaques lay on the first letters (2026-12-28).
+    if (form === "phone" && nameBox(name, { l, kase, filmed: true }).y < BAR_H) wrong.push(`${key}: the act's video`);
+    const at = { ...scriptRoom({ m, l, things, enemyOf: (uid) => things.find((e) => Number(e.uid) === uid)?.enemy as string, g: game, dares: null }), m };
+    for (const lines of [says.in ?? [], says.changed ?? [], NAME_DARK]) {
+      const page = inPage(store, boxAt(form), createElement(TalkAt, { lines: lines.map((line) => ({ line, since: 9000 })), room: at, onPress: () => {} }));
+      for (const [tag] of page.matchAll(/<div[^>]* style="position:absolute;left:[^>]*>/g)) {
+        // Each is one line of letters high at the least.
+        const spot = { ...boxOf(tag), h: 20 };
+        if (!Number.isFinite(spot.x + spot.y + spot.w)) continue;
+        seen++;
+        if (over(spot, sign)) wrong.push(`${key}: ${words(page)}`);
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(seen).toBeGreaterThan(9);
+});
 
 describe("a fight on a desk", () => {
   /** Between the open cage's bars: its gate stands open in the rest of its box (skin/cage.ts `openCage`). */
@@ -101,6 +131,19 @@ describe("a fight on a desk", () => {
         expect(within({ ...t.box, y: t.box.y + t.box.h * (1 - low), h: t.box.h * low }, barsOf(l.cage)), `${enemies.join(" ")} at ${w}x${h}: ${t.figure} between the bars`).toBe(true);
       }
     }
+  });
+
+  // Regression (a player, 2026-12-28): The Hider, woken in the lift, is drawn higher than its height says, and its next move lay on the trophies.
+  it("stands every thing's next move under the picture's top corners, however far it reaches over its height", () => {
+    // The gap in the wall has its sign over its eye, in the middle between the two corners.
+    const kinds = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.map((x) => x.enemy as string)).filter((x) => sizeOf(x, game).place !== "back"));
+    let higher = 0;
+    for (const enemy of kinds) for (const [w, h] of [[1728, 934], [1500, 811], [1280, 720]] as const) {
+      const box = desk(w, h), l = laid(box, [{ enemy, stand: "loose" }]);
+      if ((sizeOf(enemy, game).air ?? 0) > 0) higher++;
+      expect(l.stands.get(l.things[0]!.figure)!.intent.y - INTENT_H, `${enemy} at ${w}x${h}`).toBeGreaterThanOrEqual(l.window.y + HEAD - 1);
+    }
+    expect(higher).toBeGreaterThan(3);
   });
 
   // As asked, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
@@ -449,7 +492,7 @@ describe("a phone", () => {
     // Regressions (2026-12-23, 12-24): a bonus read "this room's 1 prize m", with no name; with TAKE beside it, "Confetti Cannon" broke in two.
     it("lays the reward: its cards at a read face's width, a bonus with its name and its price, and each trophy's name and words whole on its locker's tag", () => {
       // A fight's fullest cell gives two to five cards; one of the Lockers, a Hard fight's two, a boss's three, the opening's three.
-      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_TEN.map((k) => game.content.relics[trophyId(k)]!))]] as const;
+      const OFFERS = [[1, tagsOf(relics)], [2, tagsOf(relics)], [3, tagsOf(relics.filter((r) => r.rarity === "boss"))], [LOCKER_DRAWS, tagsOf(LOCKER_FROM.map((k) => game.content.relics[trophyId(k)]!))]] as const;
       for (const s of SIZES) {
         for (const cards of [1, 2, 3, 4, 5]) for (const bonus of [0, 1]) {
           const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, ...(bonus === 0 ? {} : { bonus }) });
@@ -457,7 +500,8 @@ describe("a phone", () => {
           expect([page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)], `${at(s)}: ${cards} cards in sight`).toEqual(bonus === 0 ? [false, true] : [page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)]);
           if (bonus === 0) continue;
           const { r } = page.parts.find((x) => x.name === "bonus 1")!, room = r.w - BONUS_REST;
-          expect(r.h).toBe(TAP);
+          // Regression (a player, 2026-12-28): two lines of its name and one of its price stood in 44 px, from edge to edge.
+          expect(r.h, at(s)).toBeGreaterThanOrEqual(2 * 1.1 * BONUS_PX + 1.15 * 11 + 2 * 6);
           for (const name of BONUSES) expect([name, wrap(name, BONUS_PX, room).fits, wrap(name, BONUS_PX, room).lines <= 2], at(s)).toEqual([name, true, true]);
           expect(wrap("For 16 prize money", 11, room - 16).lines, at(s)).toBe(1);
         }
@@ -482,6 +526,8 @@ describe("a phone", () => {
           const said = miniName(name, shop.thing.w);
           expect([name, setW(said) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h, said.px >= (s.w >= 844 ? 11 : 8)], at(s)).toEqual([name, true, true, true]);
         }
+        // Regression (a player, 2026-12-28): the page had room to spare under a tray, and the card with the most words had no picture for want of it.
+        expect(room.y + room.h - (a.y + a.h), at(s)).toBeLessThan(12);
         expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y, a.w >= 136], at(s)).toEqual(Array(6).fill(true));
         for (const n of [0, 5, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
         const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });

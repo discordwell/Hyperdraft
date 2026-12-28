@@ -10,12 +10,14 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { CardWorksWith, WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
-import { withArt } from "../pack.tsx";
+import { underRelics, withArt } from "../pack.tsx";
+import { saidOf } from "../without.ts";
 import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace, usePays } from "./goes.tsx";
 import { Lively } from "./lively.tsx";
@@ -27,15 +29,15 @@ import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
 import { takesPearls } from "./paying.ts";
 
-export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
+export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; /** Of a card, her relics: they change what it says. */ readonly relics?: readonly string[]; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
 
 const PASK = new URL("./pictures/stall/pask.webp", import.meta.url).href, BOARD = new URL("./pictures/stall/board.webp", import.meta.url).href;
 /** How wide he is for his height. */
 const PASK_SHAPE = 632 / 473;
 const { initial } = MANNER.book;
 
-/** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head. */
-const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 712, thick: 39, lies: 142, most: 484, peg: 1, pask: { x: 1132, h: 318 }, last: { x: 1262, w: 196 } };
+/** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head; `pask`: his fist ends with the frame, or it lies over the tabs (three players, 2026-12-27). */
+const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 712, thick: 39, lies: 142, most: 484, peg: 1, pask: { x: 1122, h: 298 }, last: { x: 1262, w: 196 } };
 const PHONE = { ...DESK, x: 5, y: 3, w: 720, h: 417, k: 0.5, cord: 21, sag: 6, hangs: 6, first: 18, wide: 135, gap: 5, board: 384, thick: 24, lies: 79, most: 280, peg: 0.62, pask: null, last: null };
 /** The leaf these are drawn for, and how much higher the picture gets on a higher one: the cards may hang longer there. */
 const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 424;
@@ -143,7 +145,9 @@ type Placed = { readonly ware: Ware; readonly className: string; readonly style?
 const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
 function Buys(props: Placed): ReactNode {
   const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? [w.says, w.why].filter(Boolean).join(" ") : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
+  // Half of its words were gone, and nothing said that a relic of hers takes them (a player, 2026-12-27).
+  const { by, printed } = w.face === undefined ? { by: [], printed: "" } : underRelics(w.face, w.relics ?? []), lacks = by.length === 0 ? "" : saidOf({ by, says: printed });
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? [w.says, w.why].filter(Boolean).join(" ") : [lacks, better ? upgradeHint(useForm()) : ""].filter(Boolean).join(" "), held: "" }, w.says);
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
 }
 function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {
@@ -154,7 +158,7 @@ function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactN
 /** A thing as it lies on the board: in ink, and the paint over it if she can have it. */
 export const Lies = (props: { readonly ware: Ware }): ReactNode => {
   const art = <Art artKey={props.ware.art} w={200} h={200} fit="contain" />;
-  return <span className="m-lies-on" data-goes={props.ware.id} data-paint={paintOf(props.ware)}><span className="h-ink" aria-hidden="true">{art}</span><span className="h-paint">{art}</span></span>;
+  return <span className="m-lies-on" data-goes={props.ware.id} data-paint={paintOf(props.ware)}><span className="h-ink" aria-hidden="true">{art}</span><span className="h-paint">{art}</span><WorksWith thing={{ name: props.ware.name, text: props.ware.says }} style={{ inset: "0 0 auto auto" }} /></span>;
 };
 
 /** A card on the cord. `u`: how large its penwork is drawn, or nothing on a phone, where it has none; `initial`: how large its initial is, px. */
@@ -179,6 +183,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
       {props.low?.bare !== true && <Mini face={face} style={{}} />}
       <span ref={says} className="m-hung-says" data-words="rules" style={props.low?.lines == null ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: props.low.lines, overflow: "hidden" }}><Marked text={face.text} /></span>
       {w.price}
+      <CardWorksWith face={face} zone="shop" />
     </span>
   );
 }

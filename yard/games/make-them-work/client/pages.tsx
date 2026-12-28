@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IntroDrawn, MapFacts } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -36,7 +36,8 @@ import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
+import { dotOf, useSharp } from "./figure/canvas.tsx";
+import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Opens, Room, RoomWon, Shift, Striver, Tag, hasOpening } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
@@ -53,14 +54,23 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // Before a run, and the map.
 
 /** Of the first picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. */
-const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 } } as const;
-/** The first page: his room, a Saturday at seven in the morning, and one mower outside. */
+const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 }, /** From his shoulder to the first who mow: they are the news in it. */ asleep: { x0: 66, x1: 268 } } as const;
+/** All of it, up to the other curtain and the sign, where it stands beside the title at the same size of dot. */
+const WHOLE = 434;
+const besideTitle = (room: number, sharp: number): { readonly x1: number } => ((dot) => ({ x1: dot(WHOLE) === dot(BESIDE_TITLE.desk.x1) ? WHOLE : BESIDE_TITLE.desk.x1 }))((x1: number) => dotOf(sharp, room / x1 + 0.001, Math.floor));
+/**
+ * The first page: his room, a Saturday at seven in the morning, and one mower outside. The owner's agent, 2026-12-28, of
+ * whoever has won on Hard: "from then on the title shows Saturday, 11:40, he asleep and the strivers mowing, and not the
+ * street of the first morning. Whoever won on Regular sees the street with one lawn mown. No word about it anywhere."
+ */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
-  const phone = useForm() === "phone", room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
+  const phone = useForm() === "phone", sharp = useSharp(), room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
+  const { hard, regular } = useStore().past.streaks, won = hard.wins > 0 ? "hard" : regular.wins > 0 ? "regular" : null;
+  const box = { w: room, h, part: phone ? BESIDE_TITLE[won === "hard" ? "asleep" : "phone"] : besideTitle(room, sharp) };
   return (
     <>
-      <div style={{ position: "absolute", left: 0, top: 0 }}><Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} part={BESIDE_TITLE[phone ? "phone" : "desk"]} /></div>
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{won === null ? <Room at="7:00" {...box} him={FIRST_DAY} mows={[]} /> : <RoomWon on={won} {...box} />}</div>
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
   );
@@ -102,7 +112,7 @@ export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -127,23 +137,23 @@ const BESIDE = { desk: 176, phone: 92, boss: 100 } as const;
 
 /** The calendars that have been opened since the page was: each act begins once. */
 const begun = new Set<string>();
-/** An act begins: he stands before what he has to take on, and then its calendar opens (pictures.md, 2 to 5). */
+/** An act begins: he stands before what he has to take on, over the whole page, and then its calendar opens (pictures.md, 2 to 5). */
 export function ActBegins(props: Props & { readonly him: Looks; readonly on: () => void }) {
-  const { model: { obs }, box: { size: { w, h } }, him, on } = props, phone = useForm() === "phone";
+  const { model: { obs }, box: { size: { w, h } }, him, on } = props, phone = useForm() === "phone", top = barOf(phone);
   if (obs === null) return null;
   const city = cityOf(obs.chart);
   return (
-    <div data-region="begins">
-      <Told w={w} h={h} top={barOf(phone)} right={<UiButton control="home" onClick={on} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <Opens act={obs.act} city={city} him={him} w={w} h={h} part={OPENS_PART} />}>
-        <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{DAYS[obs.act - 1]}, {HOURS[obs.act - 1]?.[0]}</h1>
-        <p style={{ margin: 0 }}>{cityName(city)}</p>
-      </Told>
+    <div data-region="begins" style={{ position: "absolute", inset: 0, background: "var(--ink)" }}>
+      <div style={{ position: "absolute", left: 0, top }}><Opens act={obs.act} city={city} him={him} w={w} h={h - top} /></div>
+      <div style={{ position: "absolute", left: phone ? 12 : 28, bottom: phone ? 10 : 24, padding: phone ? "6px 12px" : "10px 20px", background: "var(--ink)", color: "var(--paper)", borderRadius: 4 }}>
+        <h1 className="display" style={{ margin: 0, fontSize: phone ? 18 : 30, lineHeight: 1.1 }}>{DAYS[obs.act - 1]}, {HOURS[obs.act - 1]?.[0]}</h1>
+        <p style={{ margin: 0, fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{cityName(city)}</p>
+      </div>
+      <UiButton control="home" onClick={on} style={{ position: "absolute", right: phone ? 12 : 28, bottom: phone ? 10 : 24, minWidth: phone ? 104 : 160, minHeight: phone ? 44 : 52 }}>GO ON</UiButton>
       <Bar {...props} />
     </div>
   );
 }
-/** What of such a picture is always in sight. */
-const OPENS_PART = { x0: 80, x1: 560, y0: 90, y1: 270 } as const;
 
 export function MapPage(props: Props) {
   const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", side = BESIDE[phone ? "phone" : "desk"];
@@ -246,7 +256,7 @@ export function OfferPage(props: Props) {
   const beside = phone ? (w < 780 ? 0 : z.window) : Math.min(z.window, w - CARDS_TAKE - z.list - GAPS), foot = phone || cards === null ? 0 : Math.min(ON_LAWN.high, h - barOf(false) - ON_LAWN.cards);
   const none = <GoOn at="pass" word="NONE OF THEM" />;
   // What his clothes have paid is in the sum, and they hang beside it.
-  // What the clothes give comes after the fight's own, and what is too much is lost: with all of it back nobody knows how much that was.
+  // What the clothes give comes after the fight's own, and what is too much is lost: with all of it back it was that much at the most.
   const pays = wearing(obs.artifacts, "gold"), heals = wearing(obs.artifacts, "heal"), brim = heals.length > 0 && obs.health >= obs.healthMax;
   if (cards === null)
     return (
@@ -261,7 +271,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{!brim && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${brim ? "up to " : ""}${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
@@ -414,7 +424,7 @@ const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of
       {SUMS[u.v] !== undefined && <span className="display" aria-label={words.words([u])} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.small ? 24 : 40, lineHeight: 1.1, ...(SUMS[u.v]!.sign === "−" ? { color: "var(--focus)" } : {}) }}><Glyph name={SUMS[u.v]!.glyph} size={props.small ? 20 : 32} />{SUMS[u.v]!.sign}{SUMS[u.v]!.glyph === "gold" ? "$" : ""}{String(u["n"])}</span>}
       {(u.v === "upgrade" || u.v === "remove") && <Listed by={u.v} h={props.small ? 52 : 84} />}
       {SUMS[u.v] === undefined && !(props.small && u.v === "card") && <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>}
-      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 112 : 122} h={props.small ? 144 : 170} zone="event" tips kindWord={false} />}
+      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 112 : 150} h={props.small ? 144 : 210} zone="event" tips kindWord={false} />}
       {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 64 : 96} h={props.small ? 64 : 96} style={{ width: props.small ? 64 : 96, height: props.small ? 64 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
     </span>
   );
@@ -478,8 +488,7 @@ export function EndPage(props: Props) {
   const page = placeOf(m, "end"), him = looksOf(m);
   if (page === null || m.obs === null || him === null) return null;
   const end = ENDINGS[page.won ? "won" : "lost"];
-  // The run's rules tell of every fight won but the last, so whoever was in the last building is told here.
-  const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
+  const mows = page.won ? m.obs.own.signed.toReversed() : [];
   // Whoever one remembers is told first: the last one at the top, the first one, and those who came along to the end.
   const top = GROUPS[m.obs.chart.boss]?.foes[0], first = m.obs.own.signed.find((who) => PEOPLE[who]?.rung === "owner");
   const named = [...new Set([...[top, first].filter((x) => x !== undefined), ...m.obs.own.along, ...mows])].filter((x) => mows.includes(x)).slice(0, NAMED[form]), more = mows.length - named.length;
@@ -501,7 +510,7 @@ export function EndPage(props: Props) {
       <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
       {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", textWrap: "balance", fontSize: phone ? 15 : 20, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard") : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard", m.obs.own.biggest) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
         <EndingParts title={end.title} />
       </div>
       {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}

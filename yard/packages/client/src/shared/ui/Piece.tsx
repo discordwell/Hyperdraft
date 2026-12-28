@@ -59,6 +59,17 @@ function landedKinds(events: readonly unknown[]): ReadonlySet<PieceKind> {
   return out;
 }
 
+/** A place in the kit with nothing in it. Regression (a stranger, 2026-12-28): the four dashed boxes that the last act brings said nothing to a finger. */
+function EmptySlot(props: { readonly size: number }) {
+  const tip = useTip({ title: "Your kit", line: `Room for a piece that helps you in this act's last case. Some leads pay one, and you can carry ${KIT_SLOTS}.`, page: "t:kit" }, { focusable: false });
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className="kit-slot" data-kit-slot="empty" role="img" aria-label="An empty place in your kit" style={{ width: props.size, height: props.size, ...pad.style }}>
+      {pad.node}
+    </span>
+  );
+}
+
 /**
  * The kit on the run bar (rule 189; K4): four slots from the last act's day 1, the book's first, then the others in the
  * order they went in; an empty slot a hairline frame. A piece that went in with the last step lands in its slot (the
@@ -75,7 +86,7 @@ export function KitSlots(props: { readonly kit: readonly KitPieceView[]; readonl
     <span data-region="kit" className="kit-slots" role="group" aria-label={props.kit.map((p) => p.name).join(", ")}>
       {slots.map((p, i) =>
         p === null ? (
-          <span key={i} className="kit-slot" data-kit-slot="empty" style={{ width: size, height: size }} aria-hidden="true" />
+          <EmptySlot key={i} size={size} />
         ) : (
           <span key={i} className="kit-slot" data-kit-slot="full" data-landed={landed.has(p.kind) ? "true" : undefined} style={{ width: size, height: size, ...({ "--land-i": i } as CSSProperties) }}>
             <PieceMark piece={p} size={size} act={props.act} data={{ "kit-piece": p.kind, "kit-from": String(p.from) }} />

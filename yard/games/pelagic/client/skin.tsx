@@ -92,7 +92,7 @@ const digitsOf = (b: { readonly power: number; readonly toughness: number }): nu
 export function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
   const tone = (is: typeof powerIs): CSSProperties => ({ color: is === "more" ? p.leaf : is === "less" ? p.pink : p.paper });
-  return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
+  return <span data-body={`${power}/${toughness}`} {...(digitsOf(body) > 3 ? { "data-long": "" } : {})} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
     <span data-against={powerIs} style={tone(powerIs)}>{power}</span>/<span data-against={toughnessIs} style={tone(toughnessIs)}>{toughness}</span>
   </span>;
 }
@@ -201,7 +201,7 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
+  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game", works: { top: -23, right: 0 } },
   sheet: SHEET + RULES_SHEET,
 };
 

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Deal, DealTable, GameClient } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
+import { beginOn } from "../src/app/starts.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton } from "../src/ui/Again.tsx";
 import { RunDeal } from "../src/ui/Deals.tsx";
@@ -70,6 +71,15 @@ describe("the new-run page of a game with deals", () => {
     expect(laid(markup)).toEqual(["loud-bell", "long-road", "last-light"]);
     expect(tagsWith(markup, { "data-control": "start", "data-deal": "" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-deal-mark": "lead-boots", "data-won": "1" })).toHaveLength(1);
+  });
+});
+
+describe("the ways to begin of a game with deals", () => {
+  // Regression (Moult, 2026-12-28): Regular pressed before the script was there began a run at once, past the page that its deals lie on there too.
+  it("goes by their page on Hard, and on whatever else the game says, for whoever is laid out any", () => {
+    const both: GameClient<TinyShape> = { ...dealt, engine: { ...dealt.engine, deals: { ...table, on: ["regular", "hard"] } } }, won: Book = { open: true, won: {} };
+    const goes = (book: Book, game: GameClient<TinyShape>) => (["regular", "hard"] as const).filter((on) => { const store = after(book, game); store.toTitle(); beginOn(store as never, on); return store.sessionMode() === null; });
+    expect([goes(won, dealt), goes(won, both), goes(LOST, both)]).toEqual([["hard"], ["regular", "hard"], []]);
   });
 });
 

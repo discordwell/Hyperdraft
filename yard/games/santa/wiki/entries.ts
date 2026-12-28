@@ -61,8 +61,13 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. You see which on the map.";
+const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. Point at him on the map, or at the last house, and it says which.";
+/** Regression (a player with the wiki, 27 December 2026): the table said 26, the fight announced 62, and nothing on the page that this hit grows. */
+const growsWith = (way: "list" | "basket" | "chain", what: string): string => { const { effect, hardEffect = effect } = game.content.enemies[`krampus_${way}` as never]!.pattern.actions[2]!, of = (e: typeof effect) => (e.find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }).amount, a = of(effect), b = of(hardEffect); return `On the dry turn he hits for ${a.base}, and for ${a.per} more for each ${what}. On Hard it is ${b.base}, and ${b.per} more for each. The number in the table is only one example. After each clock reset all his hits are harder.`; };
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
+/** What `n` votes hit for on the three turns, as the pack has it. */
+const votes = (n: number, hard = false): string => { const [a, b, c] = game.content.enemies["consensus" as never]!.pattern.actions.slice(0, 3).map((m) => { const op = ((hard ? m.hardEffect : undefined) ?? m.effect).find((o) => o.op === "attack") as unknown as { readonly amount: { readonly base: number; readonly per: number } }; return op.amount.base + n * op.amount.per; }); return `${a}, ${b} and ${c}`; };
+
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
   cron: { rule: "Its hardest hit always comes on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
@@ -80,7 +85,7 @@ const FOES: Readonly<Record<string, Told>> = {
   heisenbug: { sign: "look", looks: "spider large picture" },
   watchdog: { sign: "fed", looks: "dog chain" },
   daemon: { sign: "cold", looks: "small sooty boiler stoker" },
-  firewall: { rule: "Each turn one of its three doors is open. Only cards of the cost that stands on it can damage it.", looks: "fireplace iron door fire oven" },
+  firewall: { rule: "Each turn one of its doors is open. Only cards of the cost that stands on it can damage it.", looks: "fireplace iron door fire oven" },
   captcha: { sign: "squares", looks: "window nine panes squares pictures chimneys" },
   legacy: { sign: "cords", looks: "cupboard drawers cords wardrobe" },
 
@@ -121,11 +126,11 @@ const FOES: Readonly<Record<string, Told>> = {
   debt: { sign: "flap", looks: "cash machine bank flap" },
   bottleneck: { sign: "lane", looks: "toll gate barrier motorway" },
   car: { sign: "line", looks: "car lane queue brake lights" },
-  consensus: { sign: "vote", rule: "When 3 of the 5 are dead, you have won.", looks: "radio mast red lamp" },
+  consensus: { sign: "vote", rule: `When 3 of the 5 are dead, you have won. Each turn one of them hits you for all that have a vote: ${votes(4)} with 4 votes, ${votes(3)} with 3, on the full, the middle and the dry turn. On Hard it is ${votes(4, true)}, or ${votes(3, true)}. With fewer than 3 votes nobody hits you.`, looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", rule: BRINGS, looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", rule: BRINGS, looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: `${growsWith("list", "card on his list")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${growsWith("basket", "thing in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: `${growsWith("chain", "link in it")} ${BRINGS}`, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
@@ -161,7 +166,7 @@ const only = <T>(xs: Readonly<Record<string, T>>, has: (id: string) => boolean):
 
 const QUESTIONS: OwnEntries["questions"] = [
   { id: "promotion", on: "t:token", q: "What is the Special Holiday Promotion?", a: `The reason why Santa Claude still works after Christmas. It is ${PROMOTION[1]}, and the time that is left is counted on the title and over the map. No rule of the game depends on it, and your run goes on after it. ${NO_OFFER}`, also: ["promotion", "countdown", "January 3rd", "4pm PT", "what happens when the time runs out"] },
-  { id: "krampus-still", on: "e:krampus_list", q: "Why is he still here after Christmas?", a: "He has a guest pass. It is good for 31 days, and if he cancels, they start again.", also: ["why is Krampus still here", "guest pass", "31 days"] },
+  { id: "krampus-still", on: "e:krampus_list", q: "Why is he still here after Christmas?", a: "Somebody gave him a guest pass, and nobody can cancel it. No rule of the game depends on it.", also: ["why is Krampus still here", "guest pass", "31 days"] },
   { id: "terms-present", on: "e:terms", q: "Does a present count for its hit?", a: "Opening one adds nothing. The tokens you spend after it count like all the others.", also: ["the catch", "fine print and presents"] },
   { id: "meter-one", on: "r:meter", q: "What about a card that costs 1?", a: "It still costs 1. The half is rounded up." },
   { id: "tonight-which", on: "r:tonight", q: "Which present do I open first?", a: "This one. The ones in your sack are only used after it.", also: ["does it use up my own presents"] },

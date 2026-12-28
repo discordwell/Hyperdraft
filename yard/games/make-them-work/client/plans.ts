@@ -74,3 +74,33 @@ export function onPlan(plan: Plan, u: number, v: number): Pt {
   const k = Math.max(0, Math.min(100, u * 100)), i = Math.min(99, Math.floor(k)), a = RING[i]! + (RING[i + 1]! - RING[i]!) * (k - i);
   return [0.5 + Math.cos(a) * (0.34 - v * 0.1), 0.49 + Math.sin(a) * (0.31 - v * RING_LANE)];
 }
+
+/** What stands at a stop with its words, measured from the stop's middle: so far to the left, upward, to the right and down. */
+export type Room = { readonly at: Pt; readonly box: readonly [left: number, top: number, right: number, bottom: number] };
+
+/** Every stop moves aside until no sign and no word lies on another one, and all of them lie on the picture. */
+export function roomy(stops: readonly Room[], w: number, h: number, gap: number): readonly Pt[] {
+  const at = stops.map(({ at: [x, y] }) => [x, y] as [number, number]);
+  const inside = (): void => at.forEach((p, i) => {
+    const [l, t, r, b] = stops[i]!.box;
+    p[0] = Math.max(l + 6, Math.min(w - r - 6, p[0]));
+    p[1] = Math.max(t + 8, Math.min(h - b - 6, p[1]));
+  });
+  inside();
+  for (let round = 0, moved = true; moved && round < 2400; round++) {
+    moved = false;
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const [a, b] = [stops[i]!.box, stops[j]!.box], [p, q] = [at[i]!, at[j]!];
+        const right = p[0] + a[2] + gap - (q[0] - b[0]), left = q[0] + b[2] + gap - (p[0] - a[0]), down = p[1] + a[3] + gap - (q[1] - b[1]), up = q[1] + b[3] + gap - (p[1] - a[1]);
+        if (Math.min(right, left, down, up) <= 0.5) continue;
+        moved = true;
+        // The shorter way out, half of it each; where others stand in that way, now and then the longer one.
+        const [dx, dy] = (Math.min(right, left) <= Math.min(down, up)) !== (round > 60 && round % 400 < 200 && round % 5 === 0) ? [right <= left ? right : -left, 0] : [0, down <= up ? down : -up];
+        p[0] -= dx / 2; q[0] += dx / 2;
+        p[1] -= dy / 2; q[1] += dy / 2;
+      }
+    inside();
+  }
+  return at;
+}

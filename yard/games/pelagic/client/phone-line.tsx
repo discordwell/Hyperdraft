@@ -21,6 +21,7 @@ import { Deeds } from "./deeds.tsx";
 import { KEEPSAKE_DRAWER } from "./drawers.ts";
 import { LIFE_BAR, PHONE_LINE_W as W } from "./frame.ts";
 import { Depth, Keepsake, LINE_CSS, Pressed, Sways, Variant, picture } from "./line.tsx";
+import { Healed } from "./plate.tsx";
 import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, VALUE, mechOf } from "./shape.tsx";
@@ -65,7 +66,7 @@ function Net(props: { readonly n: number }) {
 }
 
 /** Her health between two hunts: the number, and how much of the whole it is. */
-function Hers(props: { readonly hp: number; readonly max: number; readonly top: number }) {
+function Hers(props: { readonly hp: number; readonly max: number; readonly healed: number | undefined; readonly top: number }) {
   const { hp, max } = props;
   const say = SAY.health(hp, max);
   const tip = useTip(say.tip);
@@ -81,15 +82,16 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
           <span style={{ display: "block", height: "100%", width: `calc(100% * var(--shown, ${hp}) / ${Math.max(1, max)})`, background: "var(--game-hers)", transition: "width 160ms ease-out" }} />
         </span>
       </span>
+      <Healed n={props.healed} at={{ left: W + 2, top: Math.round(EACH / 2) - 13 }} />
     </span>
   );
 }
 
-/** Where the three of a bunch hang in its bubble, in px, and how large. */
-const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
+/** Where the three of a bunch hang in its bubble, in px, and how large; and how large one is that comes out of it as it does something (board/live.ts `keptAt`), in a row of so many. */
+const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21, out: 42, row: 4 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `piles`: what stands at its foot in a hunt. */
-export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined; }) {
+export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly healed?: number | undefined; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles: ReactNode; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined; }) {
   const { o, now, hp, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -126,7 +128,7 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
       <Net n={now.run.gold} />
       {/* Beside the net they join: under it they would take a finger's height from what hangs there. */}
       {deeds.length > 0 && <span style={{ position: "absolute", left: W + 3, top: 0, pointerEvents: "auto" }}><Deeds deeds={deeds} then={props.then?.deeds ?? null} phone level={frozen ? "off" : level} /></span>}
-      {!hunt && <Hers hp={hp} max={now.run.maxHp} top={box.size.h - PHONE_FOOT + 8} />}
+      {!hunt && <Hers hp={hp} max={now.run.maxHp} healed={o.screen.view === "board" ? props.healed : undefined} top={box.size.h - PHONE_FOOT + 8} />}
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.slice(0, at.keepsakes).map((r, i) => (
@@ -141,6 +143,11 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
             <Sways i={5} far={4} style={{ position: "relative", width: W, height: EACH }}>
               {bunch.slice(0, BUNCH.at.length).map((r, i) => <span key={r.relic} style={{ position: "absolute", left: BUNCH.at[i]![0], top: BUNCH.at[i]![1] }}><Art artKey={ART.relic(r.relic)} w={BUNCH.size} h={BUNCH.size} fit="contain" /></span>)}
             </Sways>
+          ))}
+          {bunch.map((r, i) => (
+            <span key={r.relic} data-out={r.relic} aria-hidden="true" style={{ position: "absolute", left: W + 4 + (i % BUNCH.row) * (BUNCH.out + 2), top: 1, width: BUNCH.out, height: BUNCH.out, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", border: "2px solid var(--line)", opacity: 0, pointerEvents: "none" }}>
+              <Art artKey={ART.relic(r.relic)} w={BUNCH.out - 12} h={BUNCH.out - 12} fit="contain" />
+            </span>
           ))}
         </Pressed>
       )}

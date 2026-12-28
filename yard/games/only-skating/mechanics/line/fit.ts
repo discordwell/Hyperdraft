@@ -1,23 +1,28 @@
-// What a board part would do for the deck she holds, before she takes it: the cards its words name, lit among the rest, and
-// for a part that goes by her coin, her gods or how few cards she has, what it would do as she stands. The offer draws it
-// (client/fit.tsx), a choice of parts always has one that suits her (`lineSuits`, core `Mechanic.relicSuits`), and all of it
-// is the part's own row (`parts.ts` `works`, `suits`, `now`), beside its words and its worth.
+// What is told of a piece on offer beside its words: the cards of her deck of the kind those words name (names.ts), and for a
+// part that goes by her coin, her gods or how few cards she has, what it would do as she stands. The page draws it
+// (client/fit.tsx). A piece whose words name no kind of card has nothing here: what else it is good for is for her to find
+// (the owner, 2026-12-28, BRIEF 5.237). That one of a choice of parts always suits her (`lineSuits`, core
+// `Mechanic.relicSuits`) goes by the part's own row too (`parts.ts` `suits`, `now`), and no page says which.
 
 import type { EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
+import { blessingDef } from "../debt/blessings.ts";
 import { debtRunOf, lineRunOf } from "../state.ts";
-import type { Kind, LineState, LineTuning } from "../types.ts";
+import type { BlessingId, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { holds } from "./bar.ts";
 import { POOL } from "./cards.ts";
-import { isOf } from "./kinds-of.ts";
+import { filedAs } from "./kinds-of.ts";
+import type { Name } from "./names.ts";
+import { NAMES, namedBy } from "./names.ts";
 import type { Held, HeldCard, PartNow } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { fightStarts } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
-/** `each`: every card of the deck, those its words name first; none for a part that names no card. `now`: what it would do as her run stands: the picture of what it gives, "+8", and the sentence that explains them. */
-export type Fit = { readonly each: readonly { readonly kind: Kind | null; readonly lit: boolean }[]; readonly lit: number; readonly now: { readonly mark: PartNow["mark"]; readonly shown: string; readonly says: string } | null };
+/** `named`: what the piece's words name, "Grinds in your deck"; null for one that names no kind of card. `each`: every card of the deck, those first; none without a name. `now`: what it would do as her run stands: the picture of what it gives, "+8", and the sentence that explains them. */
+export type Fit = { readonly named: string | null; readonly each: readonly { readonly name: string; readonly kind: Kind | null; readonly lit: boolean }[]; readonly lit: number; readonly now: { readonly mark: PartNow["mark"]; readonly shown: string; readonly says: string } | null };
 
 type InDeck = { readonly card: string; readonly upgraded: boolean; readonly free?: boolean };
 
@@ -27,23 +32,40 @@ export function heldOf(deck: readonly InDeck[], more: Partial<Omit<Held, "cards"
     const card = (POOL as Readonly<Record<string, (typeof POOL)[CardKey] | undefined>>)[c.card];
     return card === undefined ? [] : [{ key: c.card as CardKey, card, tier: c.upgraded ? 1 : 0, ...(c.free === true ? { free: true as const } : {}) }];
   });
-  const many = (k: Kind): number => cards.filter((c) => isOf(k)(c.card)).length;
+  // As the offers count them, whose word the No Skating Sign has.
+  const many = (k: Kind): number => cards.filter(filedAs(k)).length;
   return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, ...more };
 }
 
 /** A strip's order: the kinds in theirs, the plain cards last. */
 const rank = (k: Kind | null): number => (k === null ? KINDS.length : KINDS.indexOf(k));
 
-/** What a part offered says of her run under its words, or null for a part whose words name no card and go by no number of hers. */
+/** Her cards of the kind a piece's words name. */
+function counted(name: Name, held: Held): Fit {
+  const { called, is } = NAMES[name];
+  // A Pebble is none of the pool's, and is in her deck all the same.
+  const others = Array.from({ length: held.size - held.cards.length }, () => ({ name: "", kind: null, lit: false }));
+  const each = [...held.cards.map((c) => ({ name: `${c.card.name}${c.tier > 0 ? "+" : ""}`, kind: c.card.kind, lit: is(c, held) })), ...others].sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
+  return { named: `${capitalize(called(held))} in your deck`, each, lit: each.filter((c) => c.lit).length, now: null };
+}
+
+/** What a part offered says of her run under its words, or null for one whose words name no kind of card and go by no number of hers. */
 export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
   const key = partKey(relic);
   const row = key === null ? null : PART_ROWS[key];
-  if (row === null || (row.works === undefined && row.now === undefined)) return null;
-  const { works } = row;
-  // A Pebble is none of the pool's, and is in her deck all the same.
-  const others = Array.from({ length: held.size - held.cards.length }, () => ({ kind: null, lit: false }));
-  const each = works === undefined ? [] : [...held.cards.map((c) => ({ kind: c.card.kind, lit: works(c, held) })), ...others].sort((a, b) => Number(b.lit) - Number(a.lit) || rank(a.kind) - rank(b.kind));
-  return { each, lit: each.filter((c) => c.lit).length, now: row.now === undefined ? null : nowOf(row.now, held, t.parts) };
+  if (row === null || (row.names === undefined && row.now === undefined)) return null;
+  return { ...(row.names === undefined ? { named: null, each: [], lit: 0 } : counted(row.names, held)), now: row.now === undefined ? null : nowOf(row.now, held, t.parts) };
+}
+
+/** The same of a card offered at its tier, and of a gift of the gods'. */
+export function cardFit(card: string, tier: number, held: Held): Fit | null {
+  const it = (POOL as Readonly<Record<string, (typeof POOL)[CardKey] | undefined>>)[card];
+  const name = it === undefined ? null : namedBy(it, tier > 0 ? 1 : 0);
+  return name === null ? null : counted(name, held);
+}
+export function giftFit(id: BlessingId, held: Held): Fit | null {
+  const { names } = blessingDef(id);
+  return names === undefined ? null : counted(names, held);
 }
 
 function nowOf(now: PartNow, held: Held, p: LineTuning["parts"]): Fit["now"] {
@@ -54,9 +76,9 @@ function nowOf(now: PartNow, held: Held, p: LineTuning["parts"]): Fit["now"] {
   return { mark: now.mark, shown, says: now.says(shown.replace("+", "")) };
 }
 
-/** How many cards of a deck make a part one for it: those its words name, or those it goes well with. */
+/** How many cards of a deck make a part one for it. */
 export function cardsFor(key: PartKey, held: Held): number {
-  const is = PART_ROWS[key].works ?? PART_ROWS[key].suits;
+  const is = PART_ROWS[key].suits;
   return is === undefined ? 0 : held.cards.filter((c) => is(c, held)).length;
 }
 

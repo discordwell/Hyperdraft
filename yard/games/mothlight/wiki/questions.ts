@@ -225,7 +225,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "block-own", q: `Does ${card("jetty")} count the Block it gives?`, a: `Yes. The Block comes first, so with none before it you have ${n("jetty")}, and it deals ${n("jetty")}.`, also: ["does a card count the Block it gives itself"] },
   ],
   "t:hit": [
-    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: "No. The rest is lost. Whoever comes next has full health, and so has a boss's second form.", also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
+    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: `Yes, if it was the last one standing and somebody comes after it: the next foes of a fight, or the next form of a boss. The rest hits each of them as they come, less their Block. While other foes still stand the rest is lost, unless you hit with ${card("bow")}. ${theFoe("1_boss")} gets up with all the health his sign names.`, also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
   ],
   "c:moth_raft": [
     { id: "raft-all-block", q: `Does ${card("raft")} keep Block I gain after it?`, a: "Yes. All the Block the foes leave you stays for your next turn, whether you gained it before or after.", also: [`do I play ${card("fold")} before or after ${card("raft")}`, `which Block does ${card("raft")} keep`] },
@@ -280,6 +280,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "r:moth_coal": [
     { id: "coal-next-turn", q: `I burned a card, why did ${relic("coal")} give me no energy?`, a: `It starts with your next turn. From then on you have 1 more energy and draw 1 more card every turn of that fight. Any burned card sets it off, even a ${card("dust")} you play.`, also: [`when does ${relic("coal")} start`, `do I get the ${relic("coal")} energy in the turn I burn a card`, `does ${card("dust")} set off ${relic("coal")}`] },
+  ],
+  "r:moth_snuffer": [
+    { id: "snuffer-when", q: `Does the Flame from the ${relic("snuffer")} count for the rest of the card that felled the foe?`, a: "No. It is yours once the card has done all it says, so every hit of that card does the damage you saw on it.", also: [`when do I get the Flame from the ${relic("snuffer")}`, "do I get the Flame of a foe in the middle of a card"] },
+  ],
+  "r:moth_cork": [
+    { id: "cork-power", q: `Does the ${relic("cork")} bring back a Power or a card that burned?`, a: "No. A Power stays in play and a burned card stays burned. If that was the last card you played, nothing goes on top of your draw pile that turn.", also: [`what if my last card is a Power with the ${relic("cork")}`, `does the ${relic("cork")} bring back a burned card`] },
+  ],
+  "r:moth_bag": [
+    { id: "bag-more", q: `Does the ${relic("bag")} give me more cards on turn 1?`, a: "No. You draw as many cards as ever, and these are the first of them. If there are more of them than you draw, the rest lie on top of your draw pile.", also: [`are the cards of the ${relic("bag")} on top of my first hand`, `what happens to the ${relic("bag")} cards that do not fit in my hand`] },
+  ],
+  "r:moth_harbour": [
+    { id: "harbour-first", q: `Which foe is the first one for the ${relic("harbour")}?`, a: "The one nearest to you that can be hurt. Your Flame adds nothing to it, and that foe's own Block stops it like any hit.", also: [`does Flame add to the ${relic("harbour")}`, `who does the ${relic("harbour")} hit`] },
   ],
   "r:moth_grate": [
     { id: "grate-firefly", q: `Do Fireflies left in my hand give Flame with the ${relic("grate")}?`, a: `Yes. They burn with the rest of the hand you don't keep, and each card gives you 1 Flame.`, also: [`does the ${relic("grate")} burn Fireflies`, `do Fireflies count for the ${relic("grate")}`] },

@@ -30,7 +30,7 @@ const GEAR_VERBS = {
   cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "one more can" : `${n} more cans`}`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   empty: bends("empty", (n) => `Whenever your hand is empty, you draw ${n === 1 ? "a card" : `${n} cards`}`, 24),
-  opens: bends("opens", (n) => `The first of yours to work each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
+  opens: bends("opens", (n) => `Whoever in your row works first each day works ${n === 1 ? "twice" : `${n + 1} times`}`, 24),
   keeps: verb<{ readonly what: keyof typeof KEEPS }>({ rule: (r, p) => void (r[`keeps-${p.what}`] = 1), words: (p) => KEEPS[p.what], worth: () => 24 }),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
@@ -43,16 +43,16 @@ export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VE
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
   lawn: "The Lawn", gutters: "The Gutters", garage: "The Garage", drawer: "The Drawer Nobody Opens", duck: "Shrug", you: "Mine Too", promotion: "Promotion",
-  agency: "Unpaid Internship", offer: "Job Offer", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
+  agency: "Unpaid Internship", offer: "Job Offer", hotdesk: "Hot Desk", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
   nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
   fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
-  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Five in the Morning",
-  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Conference Call", archive: "4,000 Unread", readout: "Per My Last Email",
+  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Up at Five",
+  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Quick Call", archive: "4,000 Unread", readout: "Per My Last Email",
   hedge: "The Hedge", recycling: "The Recycling", sowhat: "So What", sleepin: "Sleep In", referral: "Referral Bonus",
   headcount: "Headcount", wedding: "Somebody's Wedding", friends: "Bring a Friend", letgo: "Let Him Go", party: "Block Party",
   treadmill: "The Treadmill", sleepwalk: "Sleepwalking", snooze: "Snooze", dayoff: "A Day Off", openbar: "Open Bar",
   attic: "The Attic", bookcase: "The Bookcase", passwords: "The Passwords", overqualified: "Overqualified", cake: "Birthday Cake", options: "Stock Options",
-  groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "The Trophy Shelf",
+  groupchat: "The Group Chat", parking: "The Parking Space", olympics: "Team Olympics", seating: "The Seating Plan", trophy: "Trophy Shelf",
   urgent: "URGENT", voicemail: "Forty Voicemails", unsubscribe: "Unsubscribe", thread: "The Long Thread", inboxzero: "Inbox Zero", receipts: "Read Receipts",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
@@ -113,6 +113,30 @@ const STAYS: Readonly<Record<string, string>> = {
 /** Two of them are met in two acts, and have something else to say then. */
 const STAYS_AGAIN: Readonly<Record<string, string>> = { passive: "You again. That's twice this week. People will think I work.", philanthropist: "Go without me. They're naming tonight's dinner after me." };
 export const ownerStays = (who: string, signed: readonly string[]): string => (signed.filter((x) => x === who).length > 1 ? STAYS_AGAIN[who] : undefined) ?? STAYS[who] ?? "Go without me. I own the building.";
+/** What makes it hard to have them along all day, after "Costs you 2 patience a fight: ". */
+const HARD_TO_BEAR: Readonly<Record<string, string>> = {
+  intern: "says \"no worries\" about everything",
+  banker: "answers emails out loud",
+  consultant: "shakes your hand every morning, with a card in it",
+  lawyer: "corrects your sentences",
+  hustles: "has a course on whatever you are doing",
+  morning: "is cheerful at five",
+  recovery: "takes your pulse without asking",
+  growth: "claps when you get off the bus",
+  partner: "asks every evening what you did today",
+  runclub: "runs beside the bus and waves",
+  poster: "films you eating",
+  triathlon: "does push‑ups at red lights",
+  covers: "sits in your seat",
+  hand: "reads your own words back to you",
+  vest: "wants everybody to say their name first, every morning",
+  night: "bills you for the ride",
+  chief: "has put your lunch in a calendar",
+  efficiency: "times how long you tie your shoes",
+  brand: "says that you could be a lifestyle",
+  rival: `is ${RIVAL}`,
+};
+export const hardToBear = (who: string): string => HARD_TO_BEAR[who] ?? "";
 /** What the first of them says who would come along. */
 const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",
@@ -137,8 +161,8 @@ export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.`, father: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming his father mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
-/** What a won run came to: how many signed. The days of the fights stay in the fights, for the story takes one week. */
-export const wonBy = (signed: number, hard: boolean): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.`;
+/** What a won run came to: how many signed, and its biggest evening. The days of the fights stay in the fights, for the story takes one week. */
+export const wonBy = (signed: number, hard: boolean, biggest: number): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.${biggest > 0 ? ` In one evening they did ${biggest.toLocaleString("en-US")} hours of your work.` : ""}`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
@@ -150,8 +174,8 @@ export const QUIET = { title: "Another list" } as const;
 const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
 export const listSays = ({ act, nth, run }: Turn): string => {
   const it = act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!;
-  // The board holds a long one or both, with the money and the patience behind them.
-  return it.length > 44 ? it : `${it} ${ONE_LINE}`;
+  // The board holds a long one, or a short one and what to do, with the money and the patience behind them.
+  return it.length > 30 ? it : `${it} ${ONE_LINE}`;
 };
 /** The same beside what his clothes have paid: the first says what to do, and then there is room for one short line. Four in an act said the same (a player by hand, 2026-12-27). */
 const SHORT = LISTS.slice(1).filter((x) => x.length < 32);

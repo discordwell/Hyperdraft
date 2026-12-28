@@ -99,6 +99,8 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
       return `${PEOPLE[a.who]?.name ?? a.who} comes along, on chair ${a.at + 1}`;
     case "move":
       return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} to chair ${a.to + 1}`;
+    case "home":
+      return `${PEOPLE[o.own.along[a.from] ?? ""]?.name ?? ""} goes home`;
     case "done":
     case "leave":
     case "on":
@@ -135,7 +137,9 @@ export const engine: Engine<Shape> = {
   variants: [],
   starts: { [GREAT]: greatTurn },
   variantOf: () => null,
-  newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
+  newRun({ seed, difficulty }) {
+    return run.newRun({ seed, difficulty });
+  },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
   step(s, key) {

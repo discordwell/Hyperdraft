@@ -344,6 +344,12 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
+  // Finds which leave their use unsaid (as asked, 28 December 2026): what each does, and never what it goes with.
+  longhandle: NONE,
+  mould: { reads: [T.tier, T.forge] },
+  tortoise: { reads: [T.guard] },
+  bale: { makes: [T.guard], reads: [T.block] },
+  supper: NONE,
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
   masongloves: { reads: [T.cairn] },
   oldapron: { reads: [T.forge, T.metal] },
@@ -460,6 +466,7 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 const ofKind = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.name] : []));
 const SPIKES = ofKind("spike");
 const TOOLS = ofKind("edge");
+const idsOf = (kind: CourseCardData["kind"]): string[] => Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === kind ? [def.id] : []));
 
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
@@ -567,6 +574,15 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.cairn, T.light, T.guard, T.ore, T.loose, T.noise, T.rise, T.cracks, T.undermined, T.blinded],
+  kinds: [
+    { forms: ["[Tt]ools?"], cards: idsOf("edge") },
+    // "Wall 5" is what a wall says of itself, and names no other.
+    { forms: ["(?:walls?)", "Walls"], says: "\\bWall \\d" },
+    { forms: ["(?<=\\b[Cc]ards that )hit", "(?<=\\b[Yy]our )hits"], says: "\\bHit \\d" },
+    { forms: ["[Dd]igs", "(?<=\\b(?:you|first) )dig", "dug"], says: "\\b[Dd]ig (?:\\d|all)" },
+  ],
   asks: ASKS,
   pages: RUN_PAGES,
   ruleTitles: RULE_TITLES,
@@ -691,6 +707,7 @@ export const terms: GameTerms = {
       page: [
         "A card that stands is built when the Work comes to it.",
         "When no block is free, a card may be laid over it: it goes to the discard pile as the Work starts, and the card takes its block.",
+        "A Lampstone and a few others leave their block after the Work they are laid in and stand beside the blocks. There they stop nothing that comes down a block.",
       ],
       rules: ["course.stands", "course.full"],
     }),
@@ -923,7 +940,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Guard"],
       canonical: "block",
-      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, but for the half a Standing Stone keeps.",
+      short: "It takes a hit before your walls and your health do. Yours is gone as your next turn starts, unless a Standing Stone keeps half of it or a Tortoise all.",
       page: [
         "After Get Behind the Wall your walls meet each hit before it, until your next turn.",
         "On Hard it meets what comes from behind you first, then the rest of the blow.",

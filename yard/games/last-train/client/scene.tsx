@@ -345,7 +345,7 @@ function lyingRoom(m: Model, box: DesignBox, least: number): number {
 /**
  * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
  * larger than that holds. Those felled before are miles behind her, and so is a boss: he goes down on the line at full
- * speed, and the land takes his wreck (rail/falls.ts).
+ * speed, and the land takes his wreck (rail/falls.ts). A herd she spared stands there on its feet.
  */
 function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const at = m.land?.obs.inner.screen;
@@ -359,6 +359,10 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
   const { hub, k } = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
+  if (m.won?.cows !== undefined) {
+    const by = aspectOf(foe.art), tall = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / by);
+    return { id: FIG.foe(foe.uid), art: foe.art, faces: facesOf(foe, hero), feet: { x: box.size.w - LIES_AT.side - (by * tall) / 2, y: hub.y - LEVER.press * k - lies.over * s }, height: tall, weight: weightOf(kind), kind: "bystander", dark: false };
+  }
   const height = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / ((to - from) * tall));
   const wide = (to - from) * tall * height;
   const faces = facesOf(foe, hero);

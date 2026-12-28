@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, CardDef, Effect, Game, GameState, TextCtx } from "../src/index.ts";
-import { actionId, actionText, cardText, createLog, effectText, encSim } from "../src/index.ts";
+import { actionId, actionText, cardText, createLog, effectText, encSim, observe } from "../src/index.ts";
 import { noir } from "../../content-noir/src/index.ts";
-import { changed, first, start } from "./play.ts";
+import { changed, first, press, start } from "./play.ts";
 
 const game = noir as unknown as Game;
 type Enc = Extract<GameState["screen"], { screen: "encounter" }>["enc"];
@@ -25,6 +25,20 @@ describe("a number that is counted", () => {
     expect(none).not.toMatch(/\b0\b/);
     expect(said(fight(some))).toMatch(/^(Deal 6 damage|Deal 5 damage twice|Deal 5 damage 2 times|Gain 2 energy)\.$/);
   });
+});
+
+// 2026-12-27, two newcomers to a game on the engine: with two foes there a card said 8, dealt 8 to the one and 12 to the other.
+it("a card that hits one foe harder than another says both, from the least to the most, and aimed at one what that one takes", () => {
+  const s = changed(first(game, (x) => x.screen.screen === "encounter" && x.screen.enc.enemies.length > 1 && x.screen.enc.piles.hand.some((h) => x.run.deck[h.uid]!.card === "jab")), (x) => {
+    if (x.screen.screen !== "encounter") return;
+    for (const e of x.screen.enc.enemies) Object.assign(e, { hp: 500, maxHp: 500, block: 0 });
+    x.screen.enc.enemies[0]!.statuses.exposed = 2;
+  });
+  const foes = (x: GameState) => (x.screen.screen === "encounter" ? x.screen.enc.enemies : []), seen = observe(game, s).screen, card = seen.view === "encounter" ? seen.hand.find((h) => h.card === "jab")! : null!;
+  const takes = foes(s).map((e, i) => ({ target: e.uid, n: e.hp - foes(press(game, s, `play:${card.uid}:e${e.uid}`).s)[i]!.hp })), least = Math.min(...takes.map((t) => t.n)), most = Math.max(...takes.map((t) => t.n));
+  expect(least).toBeLessThan(most);
+  expect(card.text).toBe(`Deal ${least} to ${most} damage.`);
+  expect(card.against).toEqual(takes.map(({ target, n }) => ({ target, text: `Deal ${n} damage.` })));
 });
 
 // 2026-12-18: "gains 35 Guard, 4 Rise and mends 12, unless you have the bucket", as if the bucket stopped all of it.

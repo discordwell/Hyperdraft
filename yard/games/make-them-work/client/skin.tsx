@@ -42,7 +42,7 @@ const grey: Skin = {
     tip: { fill: INK.paper, text: INK.dark },
     chip: { fill: INK.dark, text: INK.paper, frame: INK.line },
     plate: { fill: INK.dark, text: INK.paper, frame: INK.kerb, trough: INK.kerb, back: INK.dark, health: { hero: INK.moss, enemy: INK.red } },
-    card: { fill: INK.paper, text: INK.dark, frame: INK.dark, back: { fill: INK.kerb, text: INK.paper }, rarity: { starter: INK.dark, common: INK.kerb, uncommon: INK.slate, rare: INK.red, special: INK.kerb } },
+    card: { fill: INK.paper, text: INK.dark, frame: INK.dark, better: INK.biro, back: { fill: INK.kerb, text: INK.paper }, rarity: { starter: INK.dark, common: INK.kerb, uncommon: INK.slate, rare: INK.red, special: INK.kerb } },
     stage: { keyline: INK.dark, flash: INK.paper, pool: INK.line, dark: INK.dark, rim: INK.line, shade: INK.dark },
   },
   fonts: {
@@ -53,7 +53,7 @@ const grey: Skin = {
     },
   },
   // Where a card is let go, its words say.
-  card: { kind: "none", rarity: (face) => <Rung face={face} />, rarityRoom: () => 24 },
+  card: { kind: "none", rarity: (face) => <Rung face={face} />, rarityRoom: (face) => (SIGNS[face.rarity] === undefined ? 0 : 24) },
   // The game's own, each read as `--game-<name>`: the plan's ground, houses, water and kerbs, the wall of his room, the mirror.
   game: { land: INK.land, list: INK.list, house: INK.house, water: INK.water, kerb: INK.kerb, wall: INK.wall, glass: INK.glass, week: INK.lawn, slate: INK.slate, moss: INK.moss, plum: INK.plum, amber: INK.amber, red: INK.red, dusk: INK.dusk, door: INK.door },
 };

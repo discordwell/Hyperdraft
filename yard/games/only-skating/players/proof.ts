@@ -82,8 +82,8 @@ type Row = {
 };
 
 const TURNS = 40;
-/** The most cards the game lets her play in a turn: a line that gets here would go on for ever. */
-const LIMIT = game.content.economy.playsPerTurn.limit;
+/** The most cards this player plays in a turn. The game has no such limit, and a deck that goes round (No Brakes) stops here. */
+const LIMIT = 30;
 /** How often `--loop` asks what its line would deal, in cards. */
 const STEP = 10;
 /** What is fought where no fight is named: the last acts' hard fights and bosses, three ordinary ones of Act 3 and Act 2's boss. */

@@ -31,7 +31,7 @@ export function BerthMark(props: { readonly flatcar: number; readonly name: stri
 }
 
 /** What his bill of sale on a card says. */
-export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." } as const;
+export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes this card and a carriage for good as Act 3 starts." } as const;
 export const BILL_IS_ON = `${BILL_WORDS.title} is on this card`;
 /**
  * One of his bills of sale nailed on a card, over the corner of its picture, clear of its name and words. `h`: the card's

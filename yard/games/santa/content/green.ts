@@ -1,7 +1,7 @@
 // The second act: the suburbs, snowed in, low houses with a garage and a drive. Each foe is its moves (FOES) and, by the same id, what it does beside them
 // (WAYS); all of it is shown beforehand. A deck of this act does about 8 damage or 7 Block for 1 token.
 
-import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
+import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, FoePut, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, dealHit, dearestFirst, defeatEnemies, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
 import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, idle, inAct, keep, keptOf, move, ruled, still, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
@@ -26,7 +26,7 @@ export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT:
 const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. When you play it, it deals 24 damage and you lose 6 health.")], move("lie", "Nips", "bite", strikes(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
+  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. It deals damage when you play it, and you lose 6 health.")], move("lie", "Nips", "bite", strikes(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
   foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When you kill it, every Shoot dies with it. There are never more than 6 Shoots.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
   byTheClock("garbage", "Garbage Collector", "regular", 145, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
@@ -107,12 +107,18 @@ const forksLeft = (es: EncSim): number => NEW - (now(es).forks ?? 0), forksNow =
 const antsLeft = (es: EncSim): number => NEST - (now(es).ants ?? 0);
 const road = (es: EncSim): number => here(es, "ant").reduce((n, e) => n + Math.ceil(e.hp / ANT), 0);
 
+/** What each Garbage Collector takes as the turn ends, as the hand is now. The page marks those cards in the hand. */
+export function binned(es: EncSim): readonly { readonly card: CardUid; readonly by: EnemyUid }[] {
+  const all = dearestFirst(es).filter((c) => es.run.deck[c]?.card !== LETTER);
+  return here(es, "garbage").filter((e) => e.intent?.hesitate === false).flatMap((e, i) => (all[i] === undefined ? [] : [{ card: all[i], by: e.uid }]));
+}
+
 export const WAYS: Readonly<Record<string, Way>> = {
   phish: { dealt: (es) => { if (now(es).fresh) for (const _ of here(es, "phish")) lendToHand(es, PARCEL); } },
   shoot: { follows: true },
   garbage: {
     // Out of the hand before the rest of it is thrown away.
-    ends: (es) => { for (const e of here(es, "garbage")) { const card = dearestFirst(es).find((c) => es.run.deck[c]?.card !== LETTER); if (card !== undefined && e.intent?.hesitate === false) takeCard(es, card, e.uid); } },
+    ends: (es) => { for (const { card, by } of binned(es)) takeCard(es, card, by); },
     traits: (es, foe) => { const in_ = heldBy(es, foe.uid); return [{ id: "bin", name: "In the bin", says: `${in_.length === 0 ? "" : `It has ${in_.map((uid) => es.game.content.cards[es.run.deck[uid]!.card]!.name).join(", ")}. `}At the end of your turn, it takes the most expensive card left in your hand. Kill it to get them all back.`, n: in_.length }]; },
   },
   deadlock: {
@@ -121,7 +127,7 @@ export const WAYS: Readonly<Record<string, Way>> = {
     // The other one stands there for the rest of the turn and does not know what to do.
     beaten: (es) => { set(es, { apart: true }); for (const e of here(es, "deadlock")) hesitate(es, e.uid); },
     traits: (es) => [locked(es)
-      ? { id: "locked", name: "Each waits for the other", says: "Until you hit one of them, you lose 2 health a turn to each. After that they take turns hitting you." }
+      ? { id: "locked", name: "Each waits for the other", says: `Until you hit one of them, you lose 2 health a turn to each. After that they take turns hitting you for ${hitOf(es, "deadlock", "pinch").base}.` }
       : { id: "byturns", name: "By turns", says: "One of them hits you this turn, the other one next turn." }],
   },
   recursion: toad, recursion_mid: toad, recursion_small: toad,

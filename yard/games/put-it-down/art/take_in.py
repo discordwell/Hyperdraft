@@ -14,12 +14,14 @@ stands, the others as they were painted beside him. `--hands`: where each holds 
 `--without`: what was painted there and nobody asked for (a lost shoe, a wire), as boxes x,y,x,y
 or shapes of more corners, in shares of the sheet; it goes first.
 `--no-green`: nothing painted is green, so the green left between thin bars is the ground's, and is taken out of them.
+`--soft`: for a sheet on pure green, or on pure magenta where the figure is green: how much of the ground is in each pixel is reckoned from its colour and taken out of it, so that
+single hairs keep their edge.
 """
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[2] / "tools/art/codex_image.py"
@@ -34,6 +36,27 @@ SHEETS = {
     "below": "man.below:hangs,goes,leans --fine 4", "notice": "note.house --fine 5", "forty": "girl.forty:plays,looks,cheers", "lift-open": "lift.open --fine 4", "room": "bg.room --whole", "find": "bg.find --whole",
     "lid-a": "relic:skate,bowl,cake --fine 6", "lid-b": "relic:sewing,ladder,thermos --fine 6",
 }
+
+
+def soft(im):
+    """The sheet without its ground, pure green or pure magenta (whichever its corner is), by how much of that colour is in each pixel."""
+    px = np.asarray(im).astype(float)
+    r, g, b = px[..., 0], px[..., 1], px[..., 2]
+    green = px[3, 3, 1] > px[3, 3, 0]
+    over = g - np.maximum(r, b) if green else np.minimum(r, b) - g
+    # The ground wavers a little, and a pink or a leaf has a little of it in its own colour: both ends are cut off.
+    a = np.clip((1 - np.clip(over / np.median(over[:20]), 0, 1) - 0.08) / 0.84, 0, 1)
+    ground = np.median(px[:20].reshape(-1, 3), 0)
+    out = np.clip((px - (1 - a[..., None]) * ground) / np.maximum(a[..., None], 0.05), 0, 255)
+    # What the ground threw on to the figure lies in the last pixels before its edge.
+    edge = np.asarray(Image.fromarray((a * 255).astype("uint8")).filter(ImageFilter.MinFilter(5))) < 230
+    most, mean = np.maximum(out[..., 0], out[..., 2]), (out[..., 0] + out[..., 2]) / 2
+    if green:
+        out[..., 1] = np.minimum(out[..., 1], np.where(edge, (most + 2 * mean) / 3, most))
+    else:
+        for c in (0, 2):
+            out[..., c] = np.where(a < 0.9, np.minimum(out[..., c], np.maximum(out[..., 1] * 1.15, 40)), np.where(edge & (out[..., 2] > out[..., 1]), np.minimum(out[..., c], out[..., 1] * 1.3), out[..., c]))
+    return Image.fromarray(np.dstack([out, a * 255]).round().astype("uint8"), "RGBA")
 
 
 def figures(alpha, n):
@@ -76,6 +99,7 @@ def main():
     p.add_argument("--hands")
     p.add_argument("--without")
     p.add_argument("--no-green", action="store_true")
+    p.add_argument("--soft", action="store_true")
     p.add_argument("--whole", action="store_true")
     p.add_argument("--wide", type=int, default=1920)
     a = p.parse_args()
@@ -96,8 +120,11 @@ def main():
             at = [(x * im.width, y * im.height) for x, y in zip(n[::2], n[1::2])]
             (ImageDraw.Draw(im).rectangle if len(at) == 2 else ImageDraw.Draw(im).polygon)(at, fill=im.getpixel((3, 3)))
         im.save(sheet)
-        subprocess.run([sys.executable, str(TOOL), "matte", str(sheet), str(cut), "--key", "auto"], check=True, stdout=subprocess.DEVNULL)
-        im = Image.open(cut).convert("RGBA")
+        if a.soft:
+            im = soft(im)
+        else:
+            subprocess.run([sys.executable, str(TOOL), "matte", str(sheet), str(cut), "--key", "auto"], check=True, stdout=subprocess.DEVNULL)
+            im = Image.open(cut).convert("RGBA")
     if a.no_green:
         px = np.asarray(im).copy()
         most = np.maximum(px[..., 0], px[..., 2])

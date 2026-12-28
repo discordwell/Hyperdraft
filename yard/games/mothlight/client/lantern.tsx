@@ -7,7 +7,7 @@ import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
-import { WICK_TUNING, beaconRule, carryRule, darkBrief, darkRule, darkShort, flameOf, neverRule, stakeRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, darkBrief, darkRule, darkShort, flameOf, neverRule, oneRule, stakeRule } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -27,13 +27,13 @@ const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : 
 /** What Pip's lantern on the string says of itself (string.tsx), and the Flame the next fight starts with. */
 export function useLanternSaid({ lantern, road }: MothObs): { readonly title: string; readonly line: string; readonly flame: number } {
   const flame = flameOf(lantern.lit);
-  return { title: flame === 0 ? "Your lantern is out" : lights(lantern.lit), line: useCarryRule(road.never), flame };
+  return { title: flame === 0 ? "Your lantern is out" : lights(lantern.lit), line: useCarryRule(road), flame };
 }
 
 /** How the lantern stays lit in this run, which a deal may change, and what the dark costs. */
-const useCarryRule = (never: boolean): string => {
+const useCarryRule = ({ never, one }: MothObs["road"]): string => {
   const deal = useStore().deal()?.name;
-  return never ? neverRule : `${deal === KEEP_IT_LIT.name ? KEEP_IT_LIT.face : carryRule} ${darkRule}`;
+  return never ? neverRule : `${deal === KEEP_IT_LIT.name ? KEEP_IT_LIT.face : one ? `Win a fight with exactly 1 energy left. ${oneRule}` : carryRule} ${darkRule}`;
 };
 
 /** "1", "1 or 2", "0, 1 or 2". */
@@ -47,7 +47,7 @@ type Won = NonNullable<WickView["won"]>;
 export function onOneTip(wick: WickView | null, act: number): { readonly title: string; readonly line: string } {
   const won = wick?.won ?? null, beacon = (wick?.beacon ?? 0) > 0, flame = wick?.spark ?? WICK_TUNING.spark;
   const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
-  const wins = won === null ? "" : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}`;
+  const wins = won === null ? "" : ` Win with it: ${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : wick?.one === true ? oneRule : stakeRule}${act > 1 ? ` ${darkBrief}` : ""}`}${pays}`;
   return { title: "Exactly 1 energy left", line: `End your turn with it: gain ${flame} Flame, and every hit does ${flame} more for the rest of the fight.${wins}` };
 }
 
@@ -100,11 +100,13 @@ export function signOf(wick: WickView | null, would: Won | null, energy: number)
 /** The sign itself: the energy it is about, and what the turn's end and a win give with it; of a win held in the hand, only what that does. */
 export function OnOne({ wick, would, energy, act, small = false }: { readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
   const { kept, turns, lines } = signOf(wick, would, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
+  // Double Wick counts 2 as 1 as a turn ends, and not on a win: "1–2" stood before both (a new player, 2026-12-28).
+  const ones = wick?.ones ?? [1], apart = would === null && ones.length > 1 && lines.length > 1;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
-      <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
+      <b className="display" data-more={would === null && !apart && ones.length > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{!apart && numbersShort(ones)}</>}</b>
       <span className="on-one-gives">
-        {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}><Sums of={sums} size={size} /></span>)}
+        {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}>{apart && <i className="display">{numbersShort(on === "end" ? ones : [1])}</i>}<Sums of={sums} size={size} /></span>)}
       </span>
     </span>
   );
@@ -174,11 +176,11 @@ function Moths({ lit }: { readonly lit: number }) {
 }
 
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
-function after(lantern: Lantern, act: number, short: boolean): Said | null {
+function after(lantern: Lantern, act: number, { short, one }: MothObs["road"]): Said | null {
   const { lit, last, gave = 0, healed = 0 } = lantern;
   if (last === null) return null;
   if (last === "given") return { sums: [["lantern"], ["most", `+${gave}`]], title: "The beacon took your lights", line: `+${gave} max health. One stays lit.` };
-  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${flameOf(lit)}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `It gives you ${flameOf(lit)} Flame as the next fight starts.` };
+  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${flameOf(lit)}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `It gives you ${flameOf(lit)} Flame as the next fight starts.${one ? " The North Star keeps it at 1 light." : ""}` };
   return { sums: [["dark"], ...(healed > 0 ? [["health", `+${healed}`] as const] : []), ...(act > 1 ? costs(short) : [])], title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: `${healed > 0 ? `Its light healed you ${healed}. ` : ""}${act > 1 ? `${darkShort(short)}. ` : ""}Win with exactly 1 energy left to light it.` };
 }
 
@@ -190,8 +192,8 @@ export function LanternStand({ o, told = false, inHand = false }: { readonly o: 
   const { lantern } = o;
   const own = o.run.relics.find((r) => lanterns.some((l) => l.id === r.relic))?.relic ?? null;
   const lit = lantern.lit > 0;
-  const said: Said | null = o.road.never ? null : told ? after(lantern, o.run.act, o.road.short) : lit ? { sums: [["lantern"], ["flame", `+${flameOf(lantern.lit)}`]], title: lights(lantern.lit), line: `Your lantern gives you ${flameOf(lantern.lit)} Flame as the next fight starts.` } : o.run.act > 1 ? { sums: [["dark"], ...costs(o.road.short)], title: "Your lantern is dark", line: `${darkShort(o.road.short)}. Win with exactly 1 energy left to light it.` } : null;
-  const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule(o.road.never) });
+  const said: Said | null = o.road.never ? null : told ? after(lantern, o.run.act, o.road) : lit ? { sums: [["lantern"], ["flame", `+${flameOf(lantern.lit)}`]], title: lights(lantern.lit), line: `Your lantern gives you ${flameOf(lantern.lit)} Flame as the next fight starts.` } : o.run.act > 1 ? { sums: [["dark"], ...costs(o.road.short)], title: "Your lantern is dark", line: `${darkShort(o.road.short)}. Win with exactly 1 energy left to light it.` } : null;
+  const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule(o.road) });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>
       {!inHand && <div className="stand-thing" {...tip}>

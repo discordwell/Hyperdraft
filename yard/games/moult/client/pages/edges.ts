@@ -13,6 +13,7 @@ const on = (tab: Tab, tail = ""): string => `[data-region="run-bar"] > [data-con
 const all = (tail = ""): string => TABS.map((t) => on(t, tail)).join(", ");
 /** The page it opens is the one she is on. */
 const open = (tab: Tab): string => [on(tab, '[aria-pressed="true"]'), `body[data-page-over="drawer:${tab}"] [data-region="run-bar"] > [data-control="${tab}"]`, ...(tab === "rules" ? [`[data-region="app"]:has([data-region="wiki"]) [data-region="run-bar"] > [data-control="rules"]`] : [])].join(", ");
+const LONE = `body:has(.m-out):has([inert] ${on("sound")}) [data-region="sound"]`;
 const RULE = "#b59a6c";
 /** How far a tab's end is from the window's edge, and an open one's is not. */
 const IN = 12, IN_PHONE = 4, SEWN_PHONE = 10;
@@ -67,6 +68,10 @@ ${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !impo
 ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
 /* While the deck lies over the shop, that button stands over it once more. */
 [inert] [data-region="run-bar"] > [data-control="undo"] { visibility: hidden; }
+/* Over the page that asks which card goes the binding's own tabs stay in sight and take no press: the shell's lone speaker lies unseen on the one that says Sound, and not on the deck's. */
+${LONE} { top: var(--f-top-sound) !important; right: 0 !important; width: calc(var(--f-w-sound) + ${k(SEWN)}); height: var(--f-h-sound); }
+${LONE} > div { height: 100% !important; padding: 0 !important; }
+${LONE} [data-control="sound"] { width: 100% !important; height: 100% !important; background: none !important; border: none !important; box-shadow: none !important; } ${LONE} svg { opacity: 0; }
 .m-tabs-over { display: contents; --at: calc(-1 * var(--f-right)); } .m-tabs-over .m-tab[data-control="rules"] span, .m-tabs-over .m-tab[data-control="settings"] span { display: none; }
 
 /* In the lesson there is nothing to go to but the lesson: it is not the shell's, whose rule goes by another name. */
@@ -99,7 +104,11 @@ ${P} .m-badges { display: flex; flex-direction: column; gap: 1px; } ${P} .m-badg
 /* On a phone the fight has a column for all that is hers: her heart before her health, and her purse and her relics under it. */
 ${P} .m-margin[data-in="fight"] { left: 6px; top: calc(4px + var(--f-from)); bottom: auto; width: 146px; padding: 0; flex-flow: row wrap; justify-content: flex-start; gap: 2px 0; z-index: 1; }
 ${P} .m-margin[data-in="fight"] .m-heart { flex: 0 0 100%; justify-items: start; height: 50px; padding: 5px 0 0 1px; box-sizing: border-box; align-content: start; } ${P} .m-margin[data-in="fight"] .m-heart > b { display: none; }
-${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 56px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; } ${P} .m-margin[data-in="fight"] .m-badges > .m-thing { width: 42px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-next { margin-right: -46px; }
+${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 56px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; max-width: 86px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-thing { width: 42px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-next { margin-right: -46px; }
+
+${P} .m-badges > .m-thing > .m-more { position: static; margin: auto; padding: 0 2px; background: none; color: ${INK.iron}; font-size: 20px; border-bottom: 2px solid ${MANNER.book.fillet.gold}; }
+/* A page over it lies on the leaf alone, and what of hers stands beside the leaf was cut through its words (a player, 2026-12-27). */
+${P}:has([data-region^="drawer-"]) [data-region="fight"] :is(.m-margin, [data-region="moult"], [data-region="band"], .m-feet[data-vellum]) { visibility: hidden !important; }
 
 /* End turn keeps its corner under the thumb, on a piece of vellum over the cover's edge. */
 ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk}; }

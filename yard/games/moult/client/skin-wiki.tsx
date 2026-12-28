@@ -95,6 +95,8 @@ const CSS = `
 .wk .wk-act h2 { text-shadow: none; }
 .wk .wk-act .wk-ground::after { background: linear-gradient(${INK.flake}, ${INK.flake}30 90px, ${INK.flake}30 80%, ${INK.flake}); }
 .wk .wk-foe::before { display: none; }
+/* A fight of whose foes none may be told yet (Loy's shells) stands there as nothing: three "Boss" lay on one another (a player, 2026-12-27). */
+.wk .wk-gang:not(:has(.wk-foe)) { display: none; }
 .wk .wk-dark .wk-pic { filter: brightness(0) opacity(.6); }
 .wk .wk-hp { color: ${GREEN}; }
 .wk .wk-rule .wk-door { padding-left: 20px; border-left: 4px solid ${RED}; }

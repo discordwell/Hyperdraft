@@ -27,3 +27,14 @@ export function offDutyWhyNot(board: BoardView): string {
   if (board.offDutyUsable === 0) return "No days off are left in this act.";
   return "Not today.";
 }
+
+/**
+ * Why a lead followed today loses him a day off, and what does not. Regression (a stranger, 2026-12-24): "Take
+ * one today, or you lose one: the days run out" was read twice and not believed, with four days still to come; that no two
+ * are taken running, he learned from the next day's padlock.
+ */
+export function losesOne(board: BoardView): string {
+  const keep = board.leads.filter((l) => !board.offDutyLosers.includes(l.lead)).map((l) => `“${l.title}”`);
+  const ways = [...(board.offDutyNot === null ? [board.offDutyUsable === 1 ? "take it today" : "take one today"] : []), ...(keep.length === 0 ? [] : [`follow ${keep.join(" or ")}`])];
+  return `You can't take a day off two days running. Unless you ${ways.join(" or ")}, there won't be days enough for ${board.offDutyUsable === 1 ? "it" : `all ${board.offDutyUsable}`}.`;
+}

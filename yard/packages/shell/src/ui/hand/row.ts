@@ -128,6 +128,15 @@ export function standAside(row: readonly Strip[], at: number, large: Strip, room
 }
 
 /**
+ * Whether each card but the large one at `at` still shows as much of itself once all have gone aside by `by`.
+ * Regression (a newcomer on a phone, 2026-12-27): of eight cards the seven beside the large one were pressed into strips of 16 px, and no finger got them.
+ */
+export function showsAll(row: readonly Strip[], by: readonly number[], at: number): boolean {
+  const shown = (i: number, went: (i: number) => number): number => (i === row.length - 1 ? row[i]!.w : Math.min(row[i]!.w, row[i + 1]!.x + went(i + 1) - row[i]!.x - went(i)));
+  return row.every((_, i) => i === at || i + 1 === at || shown(i, (k) => by[k]!) >= shown(i, () => 0) - 1);
+}
+
+/**
  * The cards of a hand by who they are, and their places; places more than there are cards are kept for cards on their way.
  * `off`: how far the row had to move from under a pointer that rests in it. Whose place that pointer is on is
  * `placeAt(spots, x + off)`, until it leaves the row.

@@ -1,11 +1,12 @@
 // A boss's fall as a page of the story, before the pages of what he leaves: his picture as large as every picture of the
-// story, and that he is beaten. The step that won his fight brings it (slice.tsx), and over.tsx draws it as it does a seam.
+// story. The step that won his fight brings it (slice.tsx), and over.tsx draws it as it does a seam.
 // Regression (played by somebody new on a phone, 2026-12-24): the end of the first act was a picture of 60 by 35 points
-// beside "The Town Clock is down", its lower edge under the first card.
+// beside "The Gatehouse Clock is down", its lower edge under the first card.
 
 import type { ReactNode } from "react";
 import type { ArtTable } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import type { Beaten, SeamPicture } from "./shape.tsx";
@@ -28,7 +29,7 @@ export function fallPicture(art: Pictures, enemy: string): FallPicture | null {
 
 const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)}`;
 /**
- * That a boss is beaten, as the page says it: "The Town Clock is beaten". None of them is "down". Regressions (readers new to
+ * That a boss is beaten, as the page says it: "The Gatehouse Clock is beaten". None of them is "down". Regressions (readers new to
  * it, 2026-12-25 and 2026-12-27): the page said so of the Giant, who stood there with his eyes lit, of the Pay Wagon with
  * its officer shouting on top, of the Two Brothers with one of them up in the air, and of Lord Alabaster on his own hook.
  */
@@ -36,8 +37,8 @@ export const isBeaten = (boss: Pick<Beaten, "name" | "both">): string => `${name
 
 /** The act after which she alone is left. */
 export const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
-/** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. Whom the last fight is with is not said: Velvet asks her in first. */
-export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${isBeaten(boss)}.${act === BEFORE_VELVET ? " One fight is left." : ""}` }] });
+/** The page of his fall: his picture and no words. The page after it says over what he leaves that he is beaten, and said it a second time (somebody new, 2026-12-27). */
+export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [] });
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 
@@ -54,7 +55,7 @@ function LiesThere(props: { readonly who: string; readonly url: string }): React
   return (
     <span aria-hidden="true" data-felled={props.who} style={{ position: "absolute", left: "14%", right: "14%", top: "26%", bottom: "5%", pointerEvents: "none" }}>
       <span style={{ position: "absolute", left: "10%", right: "10%", bottom: "-3%", height: "13%", background: "radial-gradient(closest-side, rgba(0,0,0,.72), transparent)" }} />
-      <img src={props.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
+      <Img src={props.url} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
     </span>
   );
 }

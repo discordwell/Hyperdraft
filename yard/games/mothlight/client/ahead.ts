@@ -13,7 +13,7 @@ export function placesAhead(obs: object | null): readonly string[] {
   const state = obs === null ? undefined : stateOf(obs);
   if (state?.run.map === undefined) return [];
   const at = stopAt(state.run.map);
-  return [...new Set([...(at === null ? [] : [at]), ...openStops(played(state), state.run)].flatMap((stop) => { const choice = choiceAt(state.run, stop); return stop.kind === "cove" || stop.kind === "shop" ? [`${stop.kind}-${state.run.act}`] : choice === null ? [] : [`dark:${choice.id}`]; }))];
+  return [...new Set([...(at === null ? [] : [at]), ...openStops(played(state), state.run)].flatMap((stop) => { const choice = choiceAt(state.run, state.run.mech?.["wick"] ?? null, stop); return stop.kind === "cove" || stop.kind === "shop" ? [`${stop.kind}-${state.run.act}`] : choice === null ? [] : [`dark:${choice.id}`]; }))];
 }
 
 const known = new WeakMap<object, readonly EnemyId[]>();

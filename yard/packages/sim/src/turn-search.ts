@@ -219,7 +219,7 @@ export function handChoice(es: EncSim): Action {
       const step = mechStepPick(es, pending.choice.by);
       return step === null ? { t: "doneChoosing" } : { t: "chooseStep", step };
     }
-    const card = mechChoicePick(es, pending.choice.by);
+    const { marked, remaining } = pending.choice, card = (marked?.length ?? 0) >= remaining ? null : mechChoicePick(es, pending.choice.by);
     return card === null ? { t: "doneChoosing" } : { t: "chooseCard", card };
   }
   const options = handChoiceOptions(es);

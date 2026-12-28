@@ -18,11 +18,11 @@ const ida = (says: string): Line => ({ who: { by: "person", person: IDA }, says 
 // Rule 186's cutscenes between the acts (story v3 7.2 and 7.3; story-v3 BUILD 5, R1 and C11): each line 12 words or
 // fewer, a cutscene's lines with its act card 48 or fewer, speaker labels not counted.
 
-/** Opening Act 2: Number Nine (35 words, 39 with the card). */
+/** Opening Act 2: Number Nine. */
 const act2Opening: readonly EndingSlot[] = [
   // BUILD-WORDS W2 (2026-12-09): Ida's words as Augie holds the paper out to her (BUILD-WORDS C11), never Augie's.
   panel("a2.home", ida("Keep it, Mr. Sloane. I won't have it in the house.")),
-  panel("a2.office", dot("Half the miners at Number Nine signed one of these, mister. They're still paying on them.")),
+  panel("a2.office", dot("The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister.")),
   panel("a2.pithead"),
 ];
 

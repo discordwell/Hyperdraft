@@ -3,8 +3,8 @@
 //
 // Held sideways, from the left: all that is hers in one column under the left thumb (health, Shell, Moult, energy and the
 // piles), herself, the foes; the hand along the foot, UNDO and END TURN under the right thumb. A card picked up stands
-// whole over her own figure, so no foe is ever under it. A press on a card spends nothing: the next one, on the card, the
-// table or a foe, plays it. What a pointer learns by pointing, a finger learns by holding.
+// whole over her own figure, so no foe is ever under it. A press on a card spends nothing: the next one, on the card or a
+// foe, plays it, and one beside them puts it away. What a pointer learns by pointing, a finger learns by holding.
 //
 // Held upright, from the top: the foes, her Shell and Moult beside herself, the hand in two rows, and energy, UNDO and
 // END TURN along the foot. Ready and switched off: it waits for the shell to give an upright window a page (its
@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
-import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
@@ -25,10 +25,9 @@ import type { Layout, Placed } from "../table.tsx";
 import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
-import { Entry, EntrySlip } from "../hand/Entry.tsx";
+import { Entry, EntrySlip, wordedOf } from "../hand/Entry.tsx";
 import type { EntrySpot, Measure } from "../hand/lay.ts";
 import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
-import { nameOf } from "../pages/entry.tsx";
 import { useMeanings } from "../pages/meaning.tsx";
 import { Lacks } from "../pages/said.tsx";
 import type { Without } from "../without.ts";
@@ -45,6 +44,8 @@ type Size = DesignBox["size"];
 const EDGE = 6;
 /** What of the leaf is left beside the picture's frame. */
 const RIM = 8;
+/** How far one that stands at the frame's edge moves toward it as it stirs. */
+const STIRS = 5;
 const TAP = PHONE.tap;
 /** What the edge of the book and its tabs take at the right. */
 const EDGE_W = PHONE_EDGE;
@@ -163,9 +164,12 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     });
     x += slot + gap;
   });
-  // Nothing of them goes past the frame's outer edge.
-  const back = p.upright ? 0 : backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), W - RIM);
-  if (back > 0) for (const [uid, q] of placed) placed.set(uid, { ...q, feet: { ...q.feet, x: q.feet.x - back }, plate: { ...q.plate, x: q.plate.x - back }, intent: { ...q.intent, x: q.intent.x - back } });
+  // Nothing of them goes past the frame's outer edge; and whoever stands at it has room there to stir: its tail was cut off (a player, 2026-12-27).
+  const standing = sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), back = backBy(standing, W - RIM);
+  if (!p.upright) for (const [i, e] of sized.entries()) {
+    const q = placed.get(e.uid)!, at = standing[i]!, by = back + backBy([{ ...at, x: at.x - back }], W - RIM - STIRS);
+    if (by > 0) placed.set(e.uid, { ...q, feet: { ...q.feet, x: q.feet.x - by }, plate: { ...q.plate, x: q.plate.x - by }, intent: { ...q.intent, x: q.intent.x - by } });
+  }
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
@@ -196,6 +200,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   };
 }
 
+/** How many of her relics there is room for beside her purse and under it, two by two, before her Shell begins (pages/edges.ts). */
+export const relicsIn = (size: DesignBox["size"]): number => (({ health, shell }) => 2 * Math.max(1, Math.floor((shell.y - health.y - health.h) / (TAP + 1))))(partsOf(size));
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
 /** Under this width a phone held sideways has the orders that hang (`PhoneSheet`) nearer to her, off the sign over the one that gives them; and a note over her head, held by a finger, may lie on them. */
@@ -205,19 +211,22 @@ export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
-/** The most entries in one row: with more a name has no room. Two rows reach a little into the margins over and under the hand's own height, so that each holds an initial and a name of two lines. */
-const ONE_ROW = 6, REACH = { up: 5, down: 2, between: 4 } as const;
+/** The most entries in one row, and the room each has to have there: with less a name has none. Two rows reach a little into the margins over and under the hand's own height, so that each holds an initial and a name of two lines. */
+const ONE_ROW = 6, ONE_W = 80, REACH = { up: 5, down: 2, between: 4 } as const;
 /** How wide each of the hand's places has to be, in a row so high: with its sum's sign, or without. */
 export type Needs = (h: number) => readonly number[];
-/** The hand's places: side by side, and never smaller than a thumb; with more than one row holds, in two, few cards in the lower one. Alike, but for a card whose name or sum needs more: it takes that from those that have it to spare. */
+/**
+ * The hand's places: side by side, and never smaller than a thumb; with more than one row holds, in two, few cards in the lower one. Alike, but for a card whose name or sum needs more: it takes that from those that have it to spare.
+ * How many rows they stand in goes by their number alone: "2×6" became "20" as she moulted, two rows became one, and her finger came down on another card (a player, 2026-12-27).
+ */
 export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () => []): readonly HandSpot[] {
   const tall = h > 2 * 80, high = tall ? (h - 6) / 2 : (h + REACH.up + REACH.down - REACH.between) / 2;
   /** The hand with so many in its upper row, each column as wide as the cards in it need. */
   const inRows = (above: number, high: number, gap: number, most: number) => {
     const free = room - gap * (above - 1), of = needs(high), wide = Array.from({ length: above }, (_, i) => Math.max(TAP, of[i] ?? 0, of[i + above] ?? 0));
-    return { above, high, gap, free, fits: wide.reduce((x, w) => x + w, 0) <= free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
+    return { above, high, gap, free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
   };
-  const one = inRows(n, tall ? high : h, 10, 110), { above, w, gap, free, high: deep } = n <= (tall ? 5 : ONE_ROW) && (one.fits || n < 4) ? one : inRows(Math.ceil(n / 2), high, 7, 150), two = above < n;
+  const two = n > 3 && (n > ONE_ROW || n * (ONE_W + 10) - 10 > room), { above, w, gap, free, high: deep } = two ? inRows(Math.ceil(n / 2), high, 7, 150) : inRows(n, tall ? high : h, 10, 110);
   const x0 = two ? 0 : (free - w.reduce((x, y) => x + y, 0)) / 2, at = w.map((_, i) => Math.round(x0 + w.slice(0, i).reduce((x, y) => x + y + gap, 0))), from = tall ? (two ? 0 : deep + 6) : two ? -REACH.up : 0;
   return Array.from({ length: n }, (_, i): HandSpot => ({ x: at[i % above]!, y: i < above ? from : tall ? deep + 6 : from + deep + REACH.between, w: w[i % above]!, h: deep, narrow: true, inSight: w[i % above]! }));
 }
@@ -252,9 +261,10 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         <b className="display" style={{ display: "block", fontSize: 17 }}>{card.tip.title}</b>
         {card.tip.line}
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
+        {state.up && card.answer != null && <Again at={card.answer} />}
       </span>
     );
-  const face = { title: nameOf(card.face), text: card.face.text }, laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
+  const face = wordedOf(card.face), laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
   // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
   const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
   return (<>
@@ -267,10 +277,11 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
     <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at({ x: r.x - 4, y: r.y, w: laid.w, h: laid.h }) }}>
       <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot ?? undefined} press={state.up && card.answer != null} />
       {/* It says to press again, so a press on it is one. */}
-      {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
+      {state.up && card.answer != null && <Again at={card.answer} />}
     </span>
   </>);
 }
+const Again = (props: { readonly at: ActionKey }): ReactNode => <ActionButton actionKey={props.at} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>;
 /** How wide what a card's words mean stands beside it. */
 const MEANS_W = 300;
 /** The sizes of a slip's words, the largest first. */
@@ -295,6 +306,7 @@ ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [
 ${F} [data-control="moult"] { padding: ${lowOn(p.shell) ? "0 8px" : "2px 8px"} !important; }
 ${F} [data-control="moult"] .display { font-size: ${lowOn(p.shell) ? 18 : 21}px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: ${lowOn(p.shell) ? 22 : 26}px !important; }
+${F} [data-control="moult"] .display[class] + [data-full][aria-label] .display { font-size: 18px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }

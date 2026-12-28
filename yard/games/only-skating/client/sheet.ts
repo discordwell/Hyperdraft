@@ -87,6 +87,8 @@ ${WAIT} > span { flex: none; width: 100px; height: 100px; margin: -2px -31px 0; 
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 /* PLAN A RUN and THE STORY stand in the title's row. */
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
+/* The words a fix takes away, on the card as it is (views.tsx, asItGoes). */
+[data-region="closer-cards"] [data-idle] { text-decoration: line-through; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; }
 [data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/1.385 var(--font-body) !important; }
@@ -186,7 +188,7 @@ const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-reg
 const drawers = `
 /* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
 [data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
-[data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
+:is([data-control="scroll-more"], [data-control="scroll-back"]) { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 ${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
 ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
 [data-form="phone"] ${SHEET_OF} > .row:first-child { margin: -8px -12px 0; padding-block: 8px 0; }
@@ -350,9 +352,9 @@ body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opac
 [data-region="lesson"] [data-is="skip"] { position: fixed; top: 10px; right: 12px; background: var(--paper); color: var(--on-paper); box-shadow: 2px 3px 6px var(--shadow); }
 [data-region="lesson"][data-form="phone"] [data-is="skip"] { top: 2px; right: 6px; }
 [data-region="lesson"][data-form="phone"][data-low][data-waits] { transform: none; left: 0; right: 64px; margin-inline: auto; }
-/* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
-[data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
-[data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
+/* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). It goes out, and
+   what the new turn has on the bar is there with the rest of its numbers: fading in, it was not there yet in somebody's look (2026-12-27). */
+[data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; transition: opacity 120ms linear; }
 /* Red paint on the stone, worn (the owner's sheet, 2026-12-24: these reds), in a trough that is dark where it has run out. */
 [data-region="fight"] ${FOES} [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: #0a0d13 !important; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(150,178,210,.28); }
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }

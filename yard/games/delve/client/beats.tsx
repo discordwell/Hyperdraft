@@ -58,7 +58,7 @@ import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { COSTS, choseAt, dugBeats, dugBy, paysOut } from "./place-times.ts";
-import { raiseBeats } from "./raise.tsx";
+import { raiseBeats, upAsCopy } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBack, oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
@@ -1197,7 +1197,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
       return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.obs, at.level ?? "light") : handedBeats(e, at);
     case "cardUpgraded":
-      return raiseBeats(e, at.before, at.level ?? "light");
+      // A copy that goes up with it is of the same blow.
+      return upAsCopy(e, before(cue), at.before) ? [] : raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
       return handedBeats(e, at);
     case "gold":
@@ -1388,7 +1389,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
-    if (night !== null) return night;
+    if (night !== null) return cue.t === "event" ? [...night, ...partBeats(cue.event, at, withinOf(cue, at))] : night;
     const swing = swingBeats(cue, at, "level" in at ? at.level : undefined);
     if (swing !== null) return swing;
     if (cue.t === "event" && isMech(cue.event, COURSE, "rang") && heardByNone(at.before ?? null, at.view)) return [];
@@ -1415,7 +1416,8 @@ function withinOf(cue: EventCue, at: At): Within {
   const uid = theirs ? actorOf(cue.within[k]!, cue.within.slice(0, k), at) : (told.flatMap((e) => (e.e === "mech" ? (signIn(e) ?? []) : []))[0]?.foe ?? null);
   const past = (said !== undefined && BESIDE.has(said)) || (uid === null ? undefined : asShown(uid, at)?.intent)?.parts.some((p) => p.part === "hit" && p.flags?.includes("reach") === true) === true;
   const blow = said === "snaps" ? null : { past: past && at.before != null && !reachHeld(at.before) };
-  return theirs ? { theirs, blow } : { theirs, blow, again: told.filter((e) => isMech(e, COURSE, "fired") && e.e === "mech" && e.about?.block === 0).length === 1 };
+  const copy = upAsCopy(cue.event, told, at.before);
+  return theirs ? { theirs, blow, copy } : { theirs, blow, copy, again: told.filter((e) => isMech(e, COURSE, "fired") && e.e === "mech" && e.about?.block === 0).length === 1 };
 }
 
 /** What is seen of a cue. */

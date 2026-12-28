@@ -89,10 +89,18 @@ export const coached: Coached<Shape> = {
       missed: elsewhere,
     },
     {
+      // She is seen to do it before the room is another one (a player by hand, 2026-12-28).
+      id: "works",
+      says: () => "Now the Lawyer does 8 hours a day. End your turn.",
+      at: '[data-control="end-turn"]',
+      done: (s, from) => (fight(s.obs)?.day ?? 0) > (fight(from)?.day ?? 0),
+      missed: () => false,
+    },
+    {
       id: "win",
       begins: () => room([{ who: "partner", week: 70, free: 30 }], [{ who: "intern", cans: 3 }, { who: "banker", cans: 3 }, { who: "lawyer", cans: 3 }], [], true),
       serves: () => false,
-      says: () => "The boss! Fill that week and you have won.",
+      says: () => "Days later, the boss! Fill that week and you have won.",
       at: '[data-control="overtime"]',
       done: (s) => fight(s.obs) === null || fight(s.obs)?.over === "won",
       missed: (s, from) => (fight(s.obs)?.day ?? 0) > (fight(from)?.day ?? 0),

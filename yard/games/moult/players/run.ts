@@ -108,11 +108,11 @@ const rand = (n: number): ((below: number) => number) => {
   };
 };
 
-export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!, to = 3, enters: (state: GameState) => void = () => {}): Ran {
+export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!, to = 3, enters: (state: GameState) => void = () => {}, difficulty: "hard" | "regular" = "hard"): Ran {
   const pilot = make();
   const roll = rand(n * 7919);
   const began = performance.now();
-  let state = newRun(g, { seed: seed(n), difficulty: "hard" });
+  let state = newRun(g, { seed: seed(n), difficulty });
   const fights: Fought[] = [], offers: Offer[] = [];
   let at: { id: string; from: number; moults: Moulted[]; turn: number; soft: number; full: number; high: number; row: number; act: number } | null = null;
   let stuck: string | null = null, kinds = "";

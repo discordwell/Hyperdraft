@@ -103,6 +103,8 @@ const HOLD = {
   power: 300,
   /** What a thing does by its own rule lands (skin/foe-acts.ts). */
   foe: FOE_LEAD,
+  /** Somebody stays in the cage as its door shuts (LAST TO LEAVE THE CAGE). */
+  stays: 700,
   /** From the mark on one that has popped to its scream landing on the others: they start at it while it is still going. */
   pops: 120,
   /** A dare is taken, won, lost or owed. */
@@ -142,6 +144,9 @@ const quietBeats = (q: Quiet, door: boolean): readonly Beat[] => [
  * at off, where the overlay draws no stamp and a beat with no number holds nothing, none.
  */
 const stampOn = (who: FigureId, glyph: GlyphName, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "status", who, glyph, delta: 1 }]);
+
+/** How long the sign of a boss whose name has gone dark takes to go, in ms (name-sign.tsx). */
+const NAME_GOES = 640;
 
 /** A status's stamp, by its key: the Counting Man's count is the classic Grit key under the game's own glyph (content/keys.ts). */
 const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [COUNTED]: "counted", [BAG]: "deck", [CORNERED]: "cornered" };
@@ -1139,6 +1144,11 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
+  // A boss's name has gone dark over the door (2026-12-28; mechanics/cage/off-air.ts): nothing else for one beat, while the sign goes (name-sign.tsx).
+  offAir: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return [{ beat: "sound", sound: "crowd.wild", ...(at.level === "off" ? {} : { after: NAME_GOES - 200 }) }, hold(NAME_GOES, at), ...(foe === null ? [] : stampOn(thingFigure(foe), "lost", at))];
+  },
   ruthComes: () => [],
   // She goes to the computer and sits down, and it wakes under her hands (skin/room-acts.ts `RUTH`); a press has her there.
   terminalWakes: (_e, _cue, at) => (at.level === "off" ? [{ beat: "sound", sound: "screen.wakes" }, hold(HOLD.power, at)] : [
@@ -1160,6 +1170,15 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   back: () => [],
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
   woken: numberHold(HOLD.cage),
+  // It stays there as the door has shut, and its video says so with it (video-corner.tsx).
+  sitsDown: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return [...(foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.sits, at)), hold(HOLD.stays, at)];
+  },
+  sitsOut: (_e, _cue, at) => [hold(HOLD.power, at)],
+  worksTwice: () => [],
+  passedOver: () => [],
+  awaits: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.
@@ -1314,20 +1333,20 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   }
   // One he played that comes back to him is laid back in its place, and not drawn (Got Your Nose!, 2026-12-24). Those of
   // this turn lie face up beside the piles, and come from there (Just a Rehearsal).
-  const lay = e.from === "discard" && e.to === "hand" && at.before?.turn?.played.includes(e.card as unknown as number) === true;
+  const lay = e.from === "discard" && e.to === "hand" && at.before?.out?.includes(e.card as unknown as number) === true;
   if (lay || (e.from === "resolving" && e.to === "hand")) return [{ beat: "card", uid: e.card, from: lay ? ZONE.played : from, to }, { beat: "sound", sound: "card.back", gain: 4, instead: true }];
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it. So does one that burns, and the fire is heard.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall || to === ZONE.furnace ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
 
-/** As the turn ends, each card played (`CageTurn.played`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
+/** As the turn ends, each card played (`BeastObs.out`, the step's first observation) flies from `played` to the discard pile, where it went; the last turn of a run ends on its ending, which no card crosses. */
 function turnEndBeats(at: At): readonly Beat[] {
   if (at.obs?.screen.view === "over") return [];
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
   // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
   const inside = new Set((before?.turn?.signs ?? []).flatMap((s) => (isMade(s.kind) && "card" in s.on ? [s.on.card] : [])));
-  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
+  return (before?.out ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
 /**

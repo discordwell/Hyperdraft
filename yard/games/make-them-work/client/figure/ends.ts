@@ -52,6 +52,12 @@ function parked(p: Pen, x: number, y: number): void {
   p.box(x, y - 16, 11, 5, "#8d8f98", LINE);
   for (const at of [x - 3, x + 15]) (p.disc(at, y - 3, 4, LINE), p.disc(at, y - 3, 2, "#8f8a86"));
 }
+/** Somebody in a window behind his. A phone's page ends in the last one, so whoever has it sits at its front end, where all of their face is seen (a player by hand, 2026-12-28). */
+function seated(p: Pen, i: number, who: HTMLCanvasElement): void {
+  const x = BUS.rows[i]!;
+  within(p, x, BUS.y, BUS.wide, BUS.h, () => p.to.drawImage(who, x + (i === BUS.rows.length - 1 ? 24 : 0) + p.x, BUS.y + p.y));
+  glass(p, x, BUS.wide);
+}
 /** The bus is at its stop, he and whoever comes along are in it, and whoever sends him on stands beside it with the mower and is glad for him; or has left the mower there and comes along, wide awake. */
 export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: number, him: Pick<Today, "far" | "gear">, along: readonly string[], speaks: string): void {
   if (!drawScene(canvas, "bus", { day: him.far, gear: him.gear, t, w, h })) return;
@@ -67,7 +73,7 @@ export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   still.rect(BUS.nose, BUS.road, 400, 2, "#45434e");
   still.rect(BUS.nose, BUS.road - 6, 400, 6, "#55535e");
   // Whoever is awake sits beside him: the last window back is cut on a phone.
-  [...along.filter((who) => who === speaks), ...along.filter((who) => who !== speaks)].slice(0, BUS.rows.length).forEach((who, i) => (p.to.drawImage(bust(who, who === speaks ? { mood: "glad", yaw: 34 } : { mood: "asleep", yaw: 28 }), BUS.rows[i]! + p.x, BUS.y + p.y), glass(p, BUS.rows[i]!, BUS.wide)));
+  [...along.filter((who) => who === speaks), ...along.filter((who) => who !== speaks)].slice(0, BUS.rows.length).forEach((who, i) => seated(p, i, bust(who, who === speaks ? { mood: "glad", yaw: 34 } : { mood: "asleep", yaw: 28 })));
   // The stop.
   still.rect(BUS.nose + 9, 48, 3, BUS.road - 50, "#8f8a86");
   still.box(BUS.nose + 2, 42, 17, 11, "#efe8d8", LINE);
@@ -80,7 +86,7 @@ export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: nu
 export function paintHome(canvas: HTMLCanvasElement, t: number, w: number, h: number, him: Pick<Today, "far" | "gear">, drives: string, others: readonly string[]): void {
   if (!drawScene(canvas, "bus", { day: him.far, gear: him.gear, t, w, h })) return;
   const p = aboard(canvas, t, w, h), breath = Math.round(Math.sin(t * 0.8) * 0.8), { his, driver, y } = BUS;
-  others.slice(0, BUS.rows.length).forEach((who, i) => (p.to.drawImage(bust(who, { mood: "glad", yaw: 34 }), BUS.rows[i]! + p.x, y + p.y), glass(p, BUS.rows[i]!, BUS.wide)));
+  others.slice(0, BUS.rows.length).forEach((who, i) => seated(p, i, bust(who, { mood: "glad", yaw: 34 })));
   pane(p, his, BUS.his_w);
   p.to.imageSmoothingEnabled = false;
   within(p, his, y, BUS.his_w, BUS.h, () => {

@@ -33,7 +33,7 @@ export type Address = `${Kind}:${string}`;
 /** Words with links in them: `Gain 2 [[t:heat|Heat]].` */
 export type Marked = string;
 
-/** A picture the page draws: an entry's address, `glyph:<name>` for a sign, or a key of the game's own table of pictures. */
+/** A picture the page draws: an entry's address, `glyph:<name>` for a sign of the game's, `frame:<name>` for one the wiki's frame brings itself (the shell's wiki/signs.tsx), or a key of the game's own table of pictures. */
 export type Pic = string;
 
 const LINK = /\[\[([a-z]:[^|\]]+)\|([^\]]+)\]\]/g;
@@ -148,7 +148,7 @@ export type TurnSign = {
   /** The sign's name in the game's table of signs. */
   readonly sign: string;
   readonly n?: string;
-  /** How often: 3 for "5×3". */
+  /** How often: 3 for "3×5". */
   readonly times?: number;
   /** Whom it is for, where it is not the player: "each carriage". */
   readonly at?: string;
@@ -339,6 +339,7 @@ export type How = {
 export const UNDOES: Step = {
   head: "UNDO",
   text: "UNDO takes back your last step. On Regular you can go back to the start of the fight, or to when you came to a shop or an event. On Hard it stops where something new was shown to you, such as a card you drew or a foe's turn. Hold it to see how far back it goes.",
+  shows: ["frame:undo"],
 };
 
 /** What a run can be about. */

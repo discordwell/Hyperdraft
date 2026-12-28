@@ -10,6 +10,7 @@ import { pastRunWords } from "../../../packages/shell/src/session/past.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { MoreKept, useLastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { HEADS } from "./heads.ts";
 import { FoeSign, HER } from "./stop-figure.tsx";
@@ -67,7 +68,7 @@ function Her(props: { readonly size: number }) {
   const url = useStore().game.art.picture(HER), { size } = props, { x, y, side } = HEADS.player, k = size / side;
   return url === null ? null : (
     <span style={{ position: "relative", flex: "none", width: size, height: size, overflow: "hidden", borderRadius: Math.round(size / 6), background: "radial-gradient(circle at 50% 40%, #b9a77d, #5d5340)" }}>
-      <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -x * k, top: -y * k, width: 480 * k, maxWidth: "none" }} />
+      <Img src={url} style={{ position: "absolute", left: -x * k, top: -y * k, width: 480 * k, maxWidth: "none" }} />
     </span>
   );
 }

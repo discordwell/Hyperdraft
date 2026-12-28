@@ -20,13 +20,13 @@ import { PULLEY, allMine, biggest, byId, bySize, cardsOwn, causeOf, floorStatic,
 import type { Aim, Body, CardLine, CardRef, PlaceRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, castColours, costFree, costNow, pay, payProblem } from "./mana.ts";
-import { floorNow, ownHears } from "./own.ts";
+import { PLACELESS, floorNow, ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
 import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
-import { LOOKED, askLooks, costOf, dearest, handOf, homeOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
+import { LOOKED, costOf, dearest, handOf, homeOf, kindOf, lies, looked, moveCard, moved, spentOf } from "./verbs/card.ts";
 import { lay } from "./verbs/ground.ts";
 import { FREE, INKED, NEXT_FREE, PLAYED, SAILS, armSpared } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, leastFirst, rise } from "./verbs/join.ts";
@@ -524,7 +524,7 @@ export const fallCardOp: NonNullable<Mechanic<FallState>["cardOp"]> = {
     if (ev === LOOKED) return looked(es, s);
     if (ev !== PLAY) throw new Error(`the fall does no card's ${ev}`);
     play(es, s, card, target, how ?? "");
-    askLooks(es, s);
+    moved(es, s);
   },
   text: () => "",
 };
@@ -553,9 +553,20 @@ type InkAct = Extract<FallAct, { act: "ink" }>;
 
 /**
  * Only ever set on a copy of the fight that is asked (client/turn.tsx `ahead`, `idleInk`): the ink is still being told, may be
- * short of cards and of places, and does what those it has do; a ghost with no place stays away. At 2 its last card does nothing.
+ * short of cards and of places, and does what those it has do; a ghost with no place comes and sinks nobody (`placeless`). At 2 its last card does nothing.
  */
 export const SO_FAR = "ink.sofar";
+/**
+ * Takes those of an ink so far that still want a place off the floor of the copy, and says what they are: the last to join.
+ * One that the ink sets off (Shape in the Ink, Squid Pen) has the place of its last ghost, so it is that one who waits.
+ */
+export function placeless(es: EncSim, s: FallState): readonly string[] {
+  if (s.flags[PLACELESS] === undefined) return [];
+  delete s.flags[PLACELESS];
+  const wait = [...s.followers].sort((a, b) => a.joined - b.joined).slice(floorNow(es, s));
+  for (const f of wait) s.followers.splice(s.followers.indexOf(f), 1);
+  return wait.map((f) => f.key);
+}
 type ActAct = Extract<FallAct, { act: "act" }>;
 
 /** Whether a card counts in the ink as every card still missing, all of one colour (1) or each of its own (2); 0 for any other. */
@@ -660,7 +671,7 @@ function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause, places: n
   // Each ghost of an ink joins, is answered and makes room before the next, as with a card that brings several.
   else if (colour === "drift") {
     const place = isFull(es, s) ? places.shift() : undefined;
-    if (place === undefined && s.flags[SO_FAR] !== undefined && isFull(es, s)) return;
+    if (place === undefined && s.flags[SO_FAR] !== undefined && isFull(es, s)) s.flags[PLACELESS] = (s.flags[PLACELESS] ?? 0) + 1;
     oneThing(es, s, () => void join(es, s, { key: "ghost", power: 0, toughness: t.ghost }, { cause, ...(place === undefined ? {} : { place }) }));
   }
   else {
@@ -805,6 +816,6 @@ export const fallActs: Acts<FallState> = {
       tell(es, s, FALL_EV.act, f.id, { who: { f: f.id }, cause: causeOf(f) });
       for (const line of wordsNow(es, f).on.act ?? []) runLine(es, s, line, f, named, causeOf(f));
     }
-    askLooks(es, s);
+    moved(es, s);
   },
 };

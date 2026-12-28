@@ -53,7 +53,7 @@ function priceAt(b: Board, m: Measure): Box {
 
 /**
  * Where the numbers of hers stand off their places, in screen pixels: clear of the edges (`stepAside`) and of the price of the
- * ink; and of two side by side that have no room beside each other, those of the left one step down under the other's.
+ * ink; and of two side by side that have no room beside each other, those of the left one step under the other's, or over them.
  * Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
  */
 export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, { readonly aside: number; readonly under: number }> {
@@ -75,12 +75,16 @@ export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): R
     // What its guests give it hangs under its numbers (lent.tsx).
     return [{ f, half, x: x - back, y, aside: x - back - p.x * m.k, foot: high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1) }];
   });
-  type One = (typeof all)[number];
-  const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
-  return new Map(all.map((a) => {
-    const beside = all.filter((c) => c.x > a.x && over(a, c));
-    const by = Math.max(...beside.map((c) => c.y - a.y + c.foot));
-    return [a.f.id, { aside: a.aside, under: beside.length > 0 && !all.some((c) => over(a, c, by)) ? by : 0 }];
+  // From the right, each clear of those that have their place: where it is, else under them, else over them, for under the
+  // water's foot nobody reads it (seen, 2026-12-28: "5/8 → 9/12" of the middle one of five at the food).
+  const foot = m.H * m.k - px * 0.73;
+  const put: { readonly x: number; readonly y: number; readonly half: number; readonly foot: number }[] = [];
+  return new Map([...all].sort((a, c) => c.x - a.x).map((a) => {
+    const beside = put.filter((c) => Math.abs(a.x - c.x) < a.half + c.half);
+    const clear = (y: number): boolean => beside.every((c) => Math.abs(y - c.y) >= high);
+    const y = [a.y, Math.max(...beside.map((c) => c.y + c.foot)), Math.min(...beside.map((c) => c.y)) - a.foot].find((y, i) => (i !== 1 || y <= foot) && clear(y)) ?? a.y;
+    put.push({ ...a, y });
+    return [a.f.id, { aside: a.aside, under: y - a.y }];
   }));
 }
 

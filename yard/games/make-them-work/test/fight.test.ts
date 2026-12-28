@@ -31,6 +31,23 @@ test("whoever makes room for somebody who signs takes nobody's turn away", () =>
   expect([home.length, f.crew.filter((m) => !worked.has(m.id) && !home.includes(m.id)).map((m) => m.who)]).toEqual([1, []]);
 });
 
+/** 2026-12-28, a player by hand, twice: with Open Plan out the second of two Lawyers who signed in one night outdid nobody, for two with the same job do not. */
+test("with Open Plan out whoever signs outdoes somebody, also right after somebody with the same job", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: ["hustles", "banker"] });
+  f.stands.openplan = 1;
+  f.room = ["lawyer", "lawyer", "morning"].map((who, i) => ({ ...f.room[0]!, id: 50 + i, who, week: 4, free: 1, rivals: [] }));
+  const { state } = step({ ...f, aim: [50, 51, 52] }, "end"), banker = state.crew.find((m) => m.who === "banker")!;
+  expect(state.crew.filter((m) => m.id >= 50).map((m) => state.crew.find((q) => q.rivals.includes(m.id))?.id)).toEqual([banker.id, banker.id, 51]);
+});
+
+/** 2026-12-28, two players by hand, six times: whom one had pressed in between stood second, which nothing showed, and the same picture gave two very different nights. */
+test("who goes first is all there is to press: whom he pressed before makes no difference", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: [] });
+  f.room = ["lawyer", "banker", "morning"].map((who, i) => ({ ...f.room[0]!, id: 50 + i, who }));
+  f.aim = [50, 51, 52];
+  expect(["aim:52", "aim:51"].reduce((g, key) => step(g, key).state, f).aim).toEqual(step(f, "aim:51").state.aim);
+});
+
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
 test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();

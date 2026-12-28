@@ -7,7 +7,7 @@ import { MOULT } from "../../mechanics/kinds.ts";
 import { N, opsOf } from "../../wiki/reads.ts";
 import type { Proofs } from "../wiki.test.ts";
 import type { Setup } from "../helpers/fight.ts";
-import { BLOW, FLICK, LEAK, Play, able, fight, game } from "../helpers/fight.ts";
+import { BLOW, FLICK, LEAK, Play, able, fight, game, holding } from "../helpers/fight.ts";
 
 /** Turn 1 with this hand, energy for anything and the Shell she walks in with, before one that stands still or whoever is named. */
 const at = (hand: string, { room = "still", ...setup }: Setup & { readonly room?: string } = {}): Play => new Play(fight(`t_${room}`, hand, { shell: wears, hp: 70, draws: "cut cut cut plate cut cut plate cut cut cut", ...setup }));
@@ -209,6 +209,10 @@ export const PROOFS: Proofs = {
     expect(at("cant eyes").go("cant eyes moult").shell).toBe(bare);
     expect(at("cant plate").go("cant plate")).toMatchObject({ shell: 0 });
     expect(t.go("plate").view.moultsNow).toBe(2);
+  }],
+  "set-second": ["fact", () => {
+    const most = (t: Play): number | undefined => t.view.most?.n, t = at("set").go("set"), first = most(t), late = most(t.go("end end"));
+    expect([first, late, most(new Play(holding(t.state, "set")).go("set"))]).toEqual([N.most, N.most + 2, N.most]);
   }],
   "tomorrow-deadly": ["yes", () => {
     const given = { room: "early", shell: 0, hp: 5 }, put = (): Play => at("tomorrow half", given).go("tomorrow end");

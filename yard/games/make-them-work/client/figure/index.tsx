@@ -20,6 +20,7 @@ import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
+import { drawWon } from "./won.js";
 import { OPENS_SIZE, paintOpens } from "./opens.ts";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
@@ -161,13 +162,17 @@ const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
 /**
  * The picture of a card. It has no size and no shape of its own, so that the shell, which crops what it shows to the box a
  * card leaves for it, crops nothing: the ground fills any box, and in it stands the thing, each dot of it the same whole
- * number of points. `w`: how wide the box is. A box higher than a hand's shows more above it than under it.
+ * number of points. `w`: how wide the box is to be. A box higher than a hand's shows more above it than under it.
+ * Where the box is narrower than was asked for, the thing is as much smaller. Regression (two players on a phone,
+ * 2026-12-28): a hand of seven asks for 220 px and shows 66 of them, a few dots of a corner of the thing.
  */
 export function cardPicture(id: string, w: number, ground: string): string | null {
   const ink = onCard(id);
   if (ink === null) return null;
   const sharp = Math.max(1, Math.round(globalThis.devicePixelRatio ?? 1)), k = Math.max(1, Math.floor((w / 44) * sharp) / sharp);
-  return `<svg ${crisp}><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g transform="translate(0 -7) scale(${k}) translate(${-CARD.x} ${8 - lowest(id) - CARD.y})">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
+  const at = (by: number): string => `.k{transform:translate(0px,-7px) scale(${by}) translate(${-CARD.x}px,${8 - lowest(id) - CARD.y}px)}`;
+  const less = Array.from({ length: Math.ceil((k - 1) * 2) }, (_, i) => k - i / 2).map((by) => `@media (max-width:${44 * by - 1}px){${at(Math.max(1, by - 0.5))}}`).join("");
+  return `<svg ${crisp}><style>${at(k)}${less}</style><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g class="k">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
 }
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
@@ -205,9 +210,9 @@ const EDGE = 4;
  * building; a place in the town by its name, or by its city's and its own, `dayton/street`. How they are made: pictures.md.
  */
 type Paint = { readonly src: string; readonly w: number; readonly h: number };
-const WIDER: Readonly<Record<string, number>> = { bed: 720, bus: 844, bushome: 844 };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { bed: [720, 360], bus: [844, 360], bushome: [844, 360] };
 const PAINTED: Readonly<Record<string, Paint | undefined>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("./painted/**/*.png", { eager: true, query: "?url", import: "default" })).map(([path, src]) => ((name) => [name, { src, w: WIDER[name.split("/").at(-1)!] ?? 640, h: 360 }])(path.slice("./painted/".length, -".png".length))),
+  Object.entries(import.meta.glob<string>("./painted/**/*.png", { eager: true, query: "?url", import: "default" })).map(([path, src]) => ((name) => [name, (([w, h]) => ({ src, w, h }))(name.startsWith("opens/") ? [OPENS_SIZE.w, OPENS_SIZE.h] : (SIZES[name.split("/").at(-1)!] ?? [640, 360]))])(path.slice("./painted/".length, -".png".length))),
 );
 
 /** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
@@ -306,15 +311,21 @@ const ROOMS = {
 export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOMS; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
   <Scene {...box} name={ROOMS[at][0]} says={ROOMS[at][1]} asks={{ ...worn(him), strivers: mows }} />
 );
+/** His room beside the title, once he has won on `on` (letter 727). */
+export const RoomWon = ({ on, ...box }: { readonly on: "regular" | "hard"; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="won" size={SCENE_SIZE} says={on === "hard" ? `${NAME} sleeps, and outside they mow` : `${NAME} lies awake, and outside his grass is short`} paint={(canvas, t, wide, high) => drawWon(canvas, on, { w: wide, h: high, t })} />
+);
 /**
  * An act begins: he stands before what he has to take on, a street, a city of three floors, a larger one before dawn, and in
  * the last one he is very small. The city is painted, `opens/1` to `opens/3` and `opens/newyork` or `opens/sanfrancisco`; he
  * is drawn, in what he wears that day, and on the first morning so is Bryce with his mower.
  */
+/** What of it has to be in sight where not all of it can be: a little more of the sky or of the street goes. */
+const OPENS_PART: Readonly<Record<number, Partial<Part>>> = { 1: { y0: 4, y1: 226 }, 2: { y0: 48, y1: 280 }, 3: { y0: 28, y1: 258 }, 4: { y0: 56, y1: 288 } };
 const opening = (act: number, city: string): Paint | undefined => PAINTED[`opens/${city}`] ?? PAINTED[`opens/${act}`];
 export const hasOpening = (act: number, city: string): boolean => opening(act, city) !== undefined;
 export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number; readonly city: string }) => (
-  <Frame {...box} name="opens" size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
+  <Frame {...box} part={OPENS_PART[act] ?? {}} name="opens" size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;

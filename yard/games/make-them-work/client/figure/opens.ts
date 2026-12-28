@@ -6,14 +6,15 @@ import { G } from "./cities.ts";
 import { sheet } from "./pen.ts";
 import type { Today } from "./places.ts";
 
-export const OPENS_SIZE = { w: 640, h: 360 } as const;
+export const OPENS_SIZE = { w: 512, h: 288 } as const;
+const LINE = "#241f2a";
 type Stand = { /** Where his feet are. */ readonly x: number; readonly y: number; readonly zoom: number; /** Seen from behind: 180. */ readonly yaw: number; /** So small that his sign would hide him: he has put it down. */ readonly small?: true };
 const HE: Readonly<Record<string, Stand>> = {
-  1: { x: 152, y: 234, zoom: 1, yaw: 0 }, 2: { x: 214, y: 244, zoom: 0.72, yaw: 158 }, 3: { x: 236, y: 246, zoom: 0.42, yaw: 165, small: true },
-  newyork: { x: 318, y: 258, zoom: 0.27, yaw: 172, small: true }, sanfrancisco: { x: 318, y: 258, zoom: 0.27, yaw: 172, small: true },
+  1: { x: 111, y: 181, zoom: 0.64, yaw: 0 }, 2: { x: 128, y: 264, zoom: 0.52, yaw: 158 }, 3: { x: 184, y: 217, zoom: 0.34, yaw: 168, small: true },
+  newyork: { x: 250, y: 262, zoom: 0.28, yaw: 174, small: true }, sanfrancisco: { x: 238, y: 274, zoom: 0.24, yaw: 174, small: true },
 };
 /** Bryce's lawn: from where to where he mows, and how long he takes for it, there and back. */
-const MOWS = { from: 380, to: 560, y: 240, zoom: 0.96, seconds: 14 } as const;
+const MOWS = { from: 292, to: 452, y: 198, zoom: 0.7, seconds: 16 } as const;
 
 /** `alone`: there is no painting under them, only a grey ground. */
 export function paintOpens(canvas: HTMLCanvasElement, t: number, w: number, h: number, act: number, city: string, him: Today, alone: boolean): void {
@@ -25,4 +26,6 @@ export function paintOpens(canvas: HTMLCanvasElement, t: number, w: number, h: n
     p.put(person("rival", { pose: "mow", seed: 0, t, zoom: MOWS.zoom, yaw: back ? -75 : 0 }), x, MOWS.y);
   }
   p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "idle", t, zoom: at.zoom, yaw: at.yaw, ...(at.small === true ? { sign: false } : {}) }), at.x, at.y);
+  // The list from his fridge is in his other hand.
+  if (act === 1) (p.box(at.x - 14, at.y - 26, 7, 9, "#ead798", LINE), [2, 4, 6].forEach((y, i) => p.rect(at.x - 13, at.y - 26 + y, 5 - i, 1, "#8a7a4c")));
 }
