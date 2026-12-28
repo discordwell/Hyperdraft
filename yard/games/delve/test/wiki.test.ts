@@ -21,7 +21,7 @@ const file = shellAskFile(game, "delve", "Delve!", terms);
 // does), and that nothing digs a covered block (Strip the Seam does).
 describe("a page that states a limit", () => {
   it.each([
-    [T.guard, /Keep half your Guard/],
+    [T.guard, /Keep half your Guard|Guard you have left stays/],
     [T.metal, /of any ore|[Aa]ll the ore that is left|past the level your ore stops at/],
     [T.seam, /of any ore|[Aa]ll the ore that is left/],
     [T.face, /of any ore|digs where it lies|[Aa]ll the ore that is left/],
