@@ -5,6 +5,7 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - D = nine-desk: knows card games, at a desk, Regular and then Hard
 - W = nine-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = nine-phone: on a phone held sideways, Regular and then Hard
+- R = nine-road: knows deckbuilders, at a desk, one match on Regular and then the road
 
 ## WRONG
 
@@ -67,12 +68,6 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 
 (added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
 **looked up:** h-yugioh mends it for all (the big button does it and says what)
-
-### P23 CANNOT TELL: what is "hidden" when I hold a card over the fire with Sky Dancer on the table
-where: match 2, turn 3, picture 138
-did: held Silver Lancer over the fire
-expected: a word that the 3 damage falls at random, as the card says ("split at random among all enemies")
-saw: "Something hidden could change this", and ? on the enemy hero and its minion; I know of no hidden card, and take it that chance is meant
 
 
 ## UNFINISHED
@@ -176,6 +171,21 @@ saw: only the first two stones stand free; the plate covers the other five, with
 Added to 13 (picture 193): the covered stones can still be pointed at through the plate (the arrow goes to it, their mana shows 8 to 7), but one has to know from before which lies where.
 **looked up:** mended in 89d588664a: the plate lies over your own stones when one of theirs is to be chosen
 
+### ~~D14 CANNOT TELL: whether the minions in the iron frame (Taunt) can be chosen~~
+where: match 2, turn 8, picture 205 (the same in turn 5, picture 155)
+did: played Echo, chose Red Sky Dragon's Ember; the page says "Red Sky Dragon: choose a target"
+expected: the thin red line round everything I may choose, as it stands round the heroes and all other minions
+saw: none round the two Fox Spirits and the Stone Spirit, so they look forbidden. In turn 5 the spirit without the line could be chosen after all.
+**looked up:** mended: the red line goes round the iron of Taunt, and is stronger round every minion one may choose
+
+### ~~D15 CANNOT TELL: where the other side's Temple Guardian came from~~  (also D16)
+where: match 2, turn 9, picture 212
+did: opened "What happened" after their turn
+expected: the card taken back to be the card played next, by its own name
+saw: "Shaman takes Mirror Maiden back", then "Shaman plays Temple Guardian on Temple Guardian". Mirror Maiden is not named as played anywhere. From what I read on that card in turn 5 I guess it is she, turned into a copy of mine.
+**looked up:** mended: things are named as what they were ("plays Mirror Maiden on Temple Guardian"), and her turning into the copy is a step of its own, on the table and in the list
+**looked up:** D16: the same: "plays Frog Song on The Moon Queen"
+
 ### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
 where: before match 1, wiki, Words, picture 005
 did: pressed "Words" in the wiki
@@ -232,7 +242,7 @@ where: match 2, the end, picture 101
 did: rested the pointer on the first of the two small signs
 expected: only the word for that sign
 saw: "Lost on Hard." and besides it the whole text of Roof Runner, a minion behind the end page, lying over the first half of "You won"
-**looked up:** mended: on the last page nothing of the board behind it is told of any more, and a mark of your matches says one thing, under a mouse and under a finger (all twelve games)
+**looked up:** mended: on the last page nothing of the board behind it is told of any more, and a mark of your matches says one thing, under a mouse and under a finger (all twelve games) in b8602da2d6
 
 ### ~~P1 WRONG: on the opening hand the card texts run off the bottom of the page and cannot be read to the end~~
 where: match 1, opening hand, picture 003
@@ -322,6 +332,34 @@ expected: a whole figure in the round window
 saw: a blue robe with arms and legs; where the head should be there is the diamond with the 2, and nothing of a head beside it
 **looked up:** mended in 2a2121adf6: the diamond stands beside the figure's head, on the board too
 
+### ~~P23 CANNOT TELL: what is "hidden" when I hold a card over the fire with Sky Dancer on the table~~
+where: match 2, turn 3, picture 138
+did: held Silver Lancer over the fire
+expected: a word that the 3 damage falls at random, as the card says ("split at random among all enemies")
+saw: "Something hidden could change this", and ? on the enemy hero and its minion; I know of no hidden card, and take it that chance is meant
+
+(added to 12: in match 2, turn 4, picture 143, the heading "Echo: choose a target" can be read whole; the board still lies on the enemy's row of stones, four of the diamonds are under it)
+
+(added to 12: with a longer text, Scroll Keeper in match 2, turn 5, picture 150, the board covers the whole row of enemy stones and the top of the enemy's minion; the heading itself is whole)
+
+(added to 18: still so after the page was brought up to date, match 2, pictures 127 and 155: the red label is wider than my discard pile and the number lies on it, "6" over the flame)
+**looked up:** mended: nothing was hidden, chance was meant; the sentence is gone (it lay over the enemy stones as well), the ? on each one that may be hit says it
+
+### ~~R1 CANNOT TELL: the dark diamond at the end of each row of slots says 1 for me and 2 for the other side, and I do not know what it counts~~
+where: match 1, opening hand, picture 005
+did: pressed "Regular" and looked at the first page of the match
+expected: at the start both sides have nothing yet, so the same number
+saw: a dark diamond "1" left of my empty row, a dark diamond "2" right of the other side's empty row; nothing beside them in words
+cleared up: resting the pointer on them says "Your mana next turn: 1..." and "Their mana next turn: 2. ... 1 more in the first turn for going second" (pictures 007, 008)
+**looked up:** meant so: pointing at it tells what it counts, as the player found
+
+### ~~R2 CANNOT TELL: how the other side's stone "Out of the Dark" comes to "(Now: 2)"~~
+where: match 1, turn 3, pictures 033 and 035
+did: rested the pointer on the second stone in the Rogue's row after his turn 2
+expected: "a 1/1 Shade with Charge for each card they have taken back from their hearth this match"; the list "What happened" shows one card taken back, so 1
+saw: "Ember: They summon one. (Now: 2)"; it may count this card itself being taken back, but the text does not say so
+**looked up:** mended: the number was right (taking this card back counts too), "Now" was the wrong word for a stone; it says "If taken back: 2"
+
 
 ## After each fight
 
@@ -338,6 +376,17 @@ saw: a blue robe with arms and legs; where the head should be there is the diamo
 - My best turn: turn 8. Ashborn Falconer taken back out of the hearth for 0, Last One Standing with the Falconer chosen, Ember Blade for 6 on the hero. All five enemy minions gone, my own left. It needed: the Falconer grown cheap in the hearth down to 0, eight stones, Last One Standing in hand, and the stones melted earlier in the match, which had brought Ember Blade to 6 Attack.
   Turn 10 ended it: Smelt on an 8-cost stone (8 Armor), Shield Rush taken back for 0 with 10 Armor, the dragon for 7, Ember Blade for 7: 24 against 18 life.
 - Their best turn: turn 8. Red Sky Dragon taken back and played, which cleared my small ones and theirs; Smoke Drinker; Quick Hands; Twin Knives taken back and used to finish Hearth Keeper; Ashborn Falconer; Out of the Fire. From one Shade to five minions with 17 Attack. It needed: the dragon lying some turns in their hearth, and cheap cards for the rest.
+
+# Match 2
+
+- Strength and decks: Hard. I played Mage, the other side Shaman. Won in turn 10, my turn.
+- What it asked of me: which cards to burn for what they do on burning (Embers) and which for what they do while lying in the hearth (Glow); the order in a turn, Mirror Twin before The Moon Queen, Cloud Reader before Cold Moon; clearing a table that was full again each turn; keeping my hand under ten cards, which I failed at twice; reckoning with an empty deck from turn 8 on.
+- How I stood: at the start 30 life. Lowest: 14 life without Armor in turn 6, with 13 and 4 more from their fire threatened, which was more than I had; Silver Lancer (3/1) and Coal Thrower (2/1) on my side against 6/6, 4/3 and 3/5. At the end 14 life and 12 Armor, six on my side, the other side at 0 with one Stone Breaker (4/1) left.
+- From when I knew how it would end: from turn 8, when their six minions had become one frozen Smoke Drinker and I had six with 21 Attack against 18 life. It came one turn later than I counted, as they put 9 Health of Taunt before their hero.
+- Card I did not want by then: Mirror Maiden and Scroll Keeper (5 mana each). From turn 6 on something cheaper always did more, and they lay in my full hand to the end while drawn cards were lost.
+- Turns with nothing to decide: turn 10 (one minion into the Taunt, the Queen at the hero). None before that.
+- My best turn: turn 8. Mirror Twin; The Moon Queen taken back out of the hearth for 2, with every Ember twice: 6 Armor, Eye of the Storm gone, Smoke Drinker frozen, Temple Guardian and Echo back in my hand for 0; two Echoes on Red Sky Dragon's Ember, one Fox Spirit each; Moon Spark on Wind Singer; Cloud Reader into the spirit; the first Queen at the hero for 6; Temple Guardian and Lantern Goblin for nothing. It needed: 8 mana, Mirror Twin in hand, a Queen that had died before and lay in the hearth, Red Sky Dragon burned in turn 5, and an empty deck, whose draws gave me the old stones back cheap.
+- Their best turn: turn 8, just before it. Fox Spirits, Thunderbolt taken back and played on Stone Breaker, Wind Singer, a spirit from their power, Smoke Drinker: from one frozen minion with 2 Health to six with 14 Attack, three of them with Taunt. It needed: Thunderbolt grown cheap in their hearth, and cheap cards in hand.
 
 ### W
 
@@ -371,4 +420,8 @@ saw: a blue robe with arms and legs; where the head should be there is the diamo
 - My best turn: turn 6. Took The Wounded General back from the hearth for 3 mana, played Ring of the Hammer for 1 (1 damage to all minions), which hurt the General so that he had 10 Attack in place of 4; he has Charge and struck at once, with the Brute (10 Attack) that had stayed from the turn before. 20 damage, 30 to 10, and Forge Maiden for the last 2 mana. It needed: the General burned in turn 1, a Brute that lived through the enemy's turn, the Ring in hand.
 - Also turn 7: Last One Standing taken back for 1, played on a new Brute, destroyed three enemy minions.
 - The other side's best turn: its turn 6. Brute, General and Maiden stood on my side; after it none did, and it had three minions, with Silent Visitor played on the General. It needed: minions left over to trade in, and a Visitor to take back from its hearth cheaply.
+
+### R
+
+
 
