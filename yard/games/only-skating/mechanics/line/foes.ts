@@ -35,8 +35,10 @@ import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { jams, loseHealth } from "./effects.ts";
 import { collect } from "./park.ts";
+import type { Closer } from "./in-place.ts";
 import { KIND_WORD, oneOf } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
+import { lineTuning } from "./tuning.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
@@ -618,10 +620,11 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   return KINDS.some((k) => print[k] > 0);
 }
 
-/** The name of the only foe who stands, or null where more do or none. `out`: who will be gone by then. */
-export function aloneOf(es: EncSim, out: (uid: EnemyUid) => boolean = () => false): string | null {
-  const up = es.enc.enemies.filter((e) => e.hp > 0 && !out(e.uid));
-  return up.length === 1 ? foeName(es, up[0]!.uid) : null;
+/** The only foe who stands, or null where more do or none. `out`: who will be gone by then. */
+export function aloneOf(es: EncSim, out: (uid: EnemyUid) => boolean = () => false): Closer | null {
+  const up = es.enc.enemies.filter((e) => e.hp > 0 && !out(e.uid)), one = up[0];
+  if (one === undefined || up.length > 1) return null;
+  return { name: foeName(es, one.uid), enemy: one.enemy, held: foeLineOf(es.game, one.enemy)?.role === "velvet" && one.hp <= lineTuning(es.game).velvetFloor };
 }
 
 /**

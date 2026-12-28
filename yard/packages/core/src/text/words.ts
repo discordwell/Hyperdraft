@@ -416,7 +416,7 @@ export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "hero
 
 /** What closing a case and a Rest heal from this day on (`BoardView.heals`), a sentence each, as the act's first page and the text game say it. */
 export const healsFromHere = (heals: HealsView, w: Words): readonly [string, string] => [
-  `From here on a ${w.passed} ${w.fight} heals ${heals.afterCase === 0 ? "nothing" : heals.afterCase}.`,
+  `From here on a ${w.passed} ${w.fight} heals ${heals.afterCase === 0 ? "nothing by itself" : heals.afterCase}.`,
   `A ${w.dayOffName.rest} heals ${mulBps(100, heals.rest)}% of your ${heroHealthWord(w)}.`,
 ];
 

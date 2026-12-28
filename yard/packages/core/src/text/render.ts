@@ -760,8 +760,9 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
     case "offDutyPerAct": {
       // Regression (Harrow, six fights on Hard, 2026-12-25): Late Hours is offered before the page that says a closed case heals
       // nothing from Act 2 on, so nobody knew what a day off is worth there.
+      // Offered once a closed case heals nothing already, that read as one more price of it (a newcomer, 2026-12-28).
       const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
-      const worth = none === undefined ? "" : ` From Act ${none} on you heal no HP when you ${w.winFight}, only when you ${w.dayOffName.rest}.`;
+      const worth = run === undefined || none === undefined || run.act >= none ? "" : ` From Act ${none} on you heal no HP when you ${w.winFight}, only when you ${w.dayOffName.rest}.`;
       if (mod.set !== undefined) return `You may take ${plural(mod.set, w.dayOff, w.daysOff)} in each act.${worth}`;
       return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.${worth}`;
     }

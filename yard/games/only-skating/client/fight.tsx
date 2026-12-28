@@ -766,7 +766,8 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
  * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner. `signs`: how far each
  * one's reach, his own among them. Where he is so tall that not all of it has room over him, it stands from the page's top down beside his signs.
- * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top.
+ * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top;
+ * and where he stands far to the right, the signs at the page's corner lay over them: they begin under those.
  * `sign`: how far the place's own sign goes in that row; with no room between it and his signs it stands on their other side.
  * Regression (played by mouse, 2026-12-28): what Velvet says lay over the tags of the Last Park for as long as it stood.
  */
@@ -776,7 +777,8 @@ export function overSpeaker(lines: readonly Line_[], at: { readonly x: number; r
   const corner = at.alone === true ? cornerSizes(box.size.w, false).x - 2 * gap * u : nextFrom(box), to = foot - two * u >= TOP_ROW * u ? box.size.w - gap * u : corner, w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
   if (w >= least * u && saidHigh(lines, w / u) * u <= foot) return { position: "absolute", left, width: w, bottom: box.size.h - foot };
   const end = Math.min(...at.signs.filter((s) => s.x === at.x).map((s) => s.x - s.wide / 2)) - gap * u, clear = Math.max(at.from, at.sign ?? 0, ...at.signs.filter((s) => s.x < at.x).map((s) => s.x + s.wide / 2 + gap * u)), beside = Math.min(wide * u, end - clear);
-  if (beside >= least * u && Number.isFinite(end)) return { position: "absolute", left: end - beside, width: beside, top: gap * u };
+  const above = cornerSizes(box.size.w, false), top = end + gap * u > above.x ? above.foot + gap * u : gap * u;
+  if (beside >= least * u && Number.isFinite(end)) return { position: "absolute", left: end - beside, width: beside, top };
   const begins = Math.max(...at.signs.filter((s) => s.x === at.x).map((s) => s.x + s.wide / 2)) + gap * u, beyond = Math.min(wide * u, Math.min(corner, ...at.signs.filter((s) => s.x > at.x).map((s) => s.x - s.wide / 2 - gap * u)) - begins);
   return beyond < least * u || !Number.isFinite(begins) ? null : { position: "absolute", left: begins, width: beyond, top: gap * u };
 }
