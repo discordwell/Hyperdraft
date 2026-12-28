@@ -72,7 +72,7 @@ def decks(game: str, good: list[Match]) -> Iterator[str]:
     if far:
         yield "- Further from that than luck explains, in the first-timer's hands against Hard: " + "; ".join(f"{d} {of100(got)}" for d, got in far) + "."
     listed = sorted(((mean(got), a, b, got) for (a, b), got in pair.items() if mean(got) > 0.5), reverse=True, key=lambda x: x[0])
-    sure = [x for x in listed if x[0] - margin(x[3]) > 0.6]
+    sure = [x for x in listed if len(x[3]) >= 8 and x[0] - margin(x[3]) > 0.6]  # among so many pairings two wins of two are luck
     yield (f"- Pairings surely beyond 60 to 40 (all four seats together): {len(sure)} of {len(pair) // 2}. " if pair else "") + "; ".join(
         f"{a} over {b} {of100(got)}" for _, a, b, got in sure[:8])
     if len(sure) < 3:
