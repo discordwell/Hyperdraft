@@ -153,6 +153,7 @@ function doesNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCa
  */
 function sitsOutNow(game: Game, ctx: TrainCtx | null, uid: number, card: ObservedCard, place: Place, sits: Sits, stops: Sits = sits): string {
   const { key, tier, whose } = wordsAt(ctx, uid, card);
+  if (key === "") return doesNow(game, ctx, uid, card, place);
   return `Sits out: ${SITS[sits]}.${stillWords(game, key, tier, place, stops, whose)}${aflame(place.alight, 0, place.goesOut)}`;
 }
 

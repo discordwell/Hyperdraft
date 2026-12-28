@@ -948,12 +948,20 @@ function trainOf(g: Game, run: RunState): RunTrain {
 /** Whether the Hangman has her back carriage. */
 const hauled = (run: RunState): boolean => trainRunOf(run)?.backCar === "taken";
 
+/** What was owed at the Company Store as the men it sends for that were beaten, which ends it (mechanics/road/fights.ts); 0 for any other step. */
+function tornUp(before: RunState, after: RunState): number {
+  const [was, now] = [roadOf(trainRunOf(before)), roadOf(trainRunOf(after))];
+  const at = before.map?.at;
+  return at != null && was.laid?.[at]?.why === "tab" && now.tab === undefined ? (was.tab ?? 0) : 0;
+}
+
 /** What a step did on the road that the pages after it show; null for nothing. */
 function didOnRoad(g: Game, before: RunState, after: RunState, entries: readonly LogEntry[]): RoadDid | null {
   const collected = after.act === 3 && before.act === 2 && (roadOf(trainRunOf(before)).bills ?? []).length > 0;
   const lost = hauled(after) && !hauled(before);
   const healed = healedAt(entries);
-  return collected || lost || healed > 0 ? { ...(collected ? { collected: trainOf(g, before) } : {}), ...(lost ? { lost } : {}), ...(healed > 0 ? { healed } : {}) } : null;
+  const torn = tornUp(before, after);
+  return collected || lost || healed > 0 || torn > 0 ? { ...(collected ? { collected: trainOf(g, before) } : {}), ...(lost ? { lost } : {}), ...(healed > 0 ? { healed } : {}), ...(torn > 0 ? { torn } : {}) } : null;
 }
 
 /** The stops she has taken on an act's chart, in order: each by what the chart draws of it. */

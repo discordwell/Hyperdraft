@@ -1110,6 +1110,17 @@ export function sightOn(aim: number | null, shown: readonly { readonly uid: numb
   }), null, up.flatMap((f) => (f.held === true ? [f.uid] : [])));
 }
 
+/**
+ * Why the carriages can't be aimed at this foe: whoever stands in the way; null for one they can. Regression (a player's
+ * run, 2026-12-27): only the sign on the model said so, and a press on the Company Town behind it opened its page.
+ */
+export function behindLine(uid: number, up: readonly { readonly uid: number; readonly name: string; readonly kind: EnemyId }[]): string | null {
+  const way = up.filter((f) => foeDataOf(game, f.kind)?.inWay === true);
+  if (way.length === 0 || way.some((f) => f.uid === uid)) return null;
+  const names = [...new Set(way.map((f) => f.name))];
+  return `Your carriages can't aim at it while ${names.join(" and ")} ${names.length > 1 || way.length > 1 ? "stand" : "stands"} in the way.`;
+}
+
 /** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */
 let gone: { readonly x: number; readonly y: number; readonly when: number } | null = null;
 /** One page draws the foe it left and the foe it went to: what is older than this is another fight's. */
