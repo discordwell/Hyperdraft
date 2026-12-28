@@ -1745,7 +1745,7 @@ Trays, red light, one good chair. *"I can print anything twice. Even you."*
 
 #### The Company Doctor's Tonic
 A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign here, and here."*
-- **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last boss asks 1 more for it.
+- **Drink it, and sign:** heal fully, 8 max health, and a Signed Statement in your deck: it does nothing there, and the last case asks for 1 more symbol.
 - **Show the bottle to another doctor:** an exhibit. It counts on Ashworth.
 - **Pour it out in front of him:** remove a card. Your next hard case has a Torpedo more.
 - **The doubt:** you feel wonderful. **Wrong:** signing twice, once here and once for Royce.
@@ -1763,7 +1763,7 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 
 #### Old Tuesday on Crown Hill (day 1)
 *"There's somebody in every mirror up here, Sloane."* Old Tuesday.
-- **Cover the mirrors:** in every case, the first people to join the fight come a turn late.
+- **Cover the mirrors:** in every case, you get one more turn before anybody else comes in.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
 - **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
 - **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
@@ -1802,7 +1802,7 @@ He is standing very straight, and he is frightened. *"There's a man in my window
 #### The Lit Window
 Somebody is sitting in it with your hat on. *"Don't get up. I only want to see how you do it."*
 - **Watch him back:** take two cards out of your deck. 8 max health.
-- **Put your light out:** in your next case nobody joins the fight but the one you came for, and you can't see what anybody means to do.
+- **Put your light out:** in your next case nobody else comes in but the one you came for, and you can't see what anybody means to do.
 - **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
 - **Pull down the blind:** heal 8.
 - **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.
