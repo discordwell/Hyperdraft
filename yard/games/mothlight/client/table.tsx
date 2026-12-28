@@ -10,6 +10,7 @@ import { hatched, seated } from "./hatch.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
+import type { WickView } from "../mechanics/wick.ts";
 import { wickOf } from "../mechanics/wick.ts";
 import { marksOf as givesOf } from "./phone/marks.ts";
 
@@ -299,12 +300,12 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-/** `misses`: how many of its next hits do (mechanics/wick.ts `missing`). */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], misses = 0): PlateModel {
+/** `rule`: how many of its next hits miss, and whether its Flame is yours when it falls. */
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], rule: Pick<WickView, "missing" | "snuffs"> | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks, misses), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses).map((c) => (c.glyph === "grit" && rule?.snuffs === true ? { ...c, tip: `${c.tip} When it falls, they are yours.` } : c))], intent: intentOf(e.intent, hidden, page, marks, rule?.missing[e.uid]), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */

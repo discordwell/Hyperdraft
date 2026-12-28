@@ -42,8 +42,9 @@ import { broughtBy, growsBy } from "./brought.ts";
 import { PieceMark, TimesPlate, groundWide, pieceBox, piecePx, pieceSays, timesPx, wideOf } from "./piece.tsx";
 import { cardMiddle } from "./middles.ts";
 import type { FightLayout, GlyphName, Kind, LineTurn, LineView } from "./shape.tsx";
-import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
+import { ART, CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
+import { ROUND } from "./slip.tsx";
 import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
 import { game } from "../content/index.ts";
@@ -338,13 +339,13 @@ function Loose(props: { readonly put: Symbols; readonly room: number }) {
 
 // ---- where they lie ----------------------------------------------------------------------------------------------------------
 
-/** Each ground it lies on: how large a card is there and the least of it that is seen, in its own px, for its number to be read; how large the total, what of its length that keeps, the wax's height and how far its top is under the cards' feet, whether the sum stands over the total, and how large the multiplier is there of its size on the stone; `air`: while it is dragged. */
+/** Each ground it lies on: how large a card is there and the least of it that is seen, in its own px, for its number to be read; how large the total, what of its length that keeps, the wax's height and how far its top is under the cards' feet, how large the figures of the sum over the total are, and how large the multiplier is there of its size on the stone; `air`: while it is dragged. */
 const GROUND = {
-  stone: { k: 1.6, least: 17, total: 60, keeps: 124, wax: { h: 13, down: 6, before: 10, after: 14 }, sum: true, gold: 1 },
-  lip: { k: 1.12, least: 20, total: 46, keeps: 94, wax: { h: 13, down: -7, before: 10, after: 14 }, sum: false, gold: 0.72 },
-  phone: { k: 0.95, least: 23, total: 38, keeps: 62, wax: { h: 8, down: 2, before: 6, after: 8 }, sum: false, gold: 0.62 },
-  air: { k: 1, least: 20, total: 44, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: false, gold: 0 },
-  airPhone: { k: 0.68, least: 24, total: 29, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: false, gold: 0 },
+  stone: { k: 1.6, least: 17, total: 60, keeps: 124, wax: { h: 13, down: 6, before: 10, after: 14 }, sum: 29, gold: 1 },
+  lip: { k: 1.12, least: 20, total: 46, keeps: 94, wax: { h: 13, down: -7, before: 10, after: 14 }, sum: 21, gold: 0.72 },
+  phone: { k: 0.95, least: 23, total: 38, keeps: 62, wax: { h: 8, down: 2, before: 6, after: 8 }, sum: 18, gold: 0.62 },
+  air: { k: 1, least: 20, total: 44, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: 0, gold: 0 },
+  airPhone: { k: 0.68, least: 24, total: 29, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: 0, gold: 0 },
 } as const;
 type Ground = keyof typeof GROUND;
 /** Between two cards. */
@@ -418,17 +419,20 @@ const STAR = { of: 0.46, gap: 7 } as const;
 
 /** How large the multiplier is written on this ground, in px of the page as drawn. */
 const platePx = (times: N, ground: Ground): number => timesPx(times === UNSURE ? 1 : times) * GROUND[ground].gold;
-/** How wide what stands over the total is, in px of the page as drawn: the sum where the ground has one, else the multiplier alone. Its letters stand a little closer than a card's. */
+/**
+ * How wide what stands over the total is, in px of the page as drawn: the sum. Its letters stand a little closer than a card's.
+ * By thumb, 2026-12-27: a phone's line had ×1.25 alone over 12, and nobody could tell which of its cards that had multiplied.
+ */
 function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
   const g = GROUND[ground];
   if (g.gold === 0 || oneNumber(s) || (empty && s.times === 1)) return 0;
-  const one = (x: string): number => 0.9 * wideOf(x) * as(SUM.px), times = s.times === 1 ? [] : [0.92 * groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
+  const one = (x: string): number => 0.9 * wideOf(x) * as(g.sum), times = s.times === 1 ? [] : [0.92 * groundWide(said(s.times, "×")) * as(platePx(s.times, ground))];
   const more = s.more === UNSURE ? [] : s.more.flatMap((x) => (x === UNSURE ? [] : [one(`${x.sign}${figure(x.n)}`)]));
-  const parts = !g.sum ? times : [...(empty ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
-  return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM.gap);
+  const parts = [...(empty ? [] : [one(said(s.points))]), ...times, ...(s.plain === 0 ? [] : [one(said(s.plain, "+"))]), ...more];
+  return parts.reduce((w, x) => w + x, Math.max(0, parts.length - 1) * SUM_GAP * as(g.sum));
 }
-/** The sum's figures, and what is between two parts of it. */
-const SUM = { px: 29, gap: 7 } as const;
+/** What is between two parts of the sum, of its figures' size. */
+const SUM_GAP = 0.24;
 
 /** The line's sum in words: what the tricks come to, times what, and what comes after. */
 export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string {
@@ -466,6 +470,13 @@ function useGoesIn(v: Pick<LineView, "times" | "stars">, plate: RefObject<HTMLSp
 const PIECE_FRAMES = `@keyframes skate-piece-comes { from { transform: translateY(-0.5em) scale(1.3); opacity: 0.2 } }
 @keyframes skate-piece-goes { to { transform: translateY(100%) scale(0.6); opacity: 0.35 } }`;
 
+/** On a multiplier that is as high as it goes: a lid, and on it the part of hers that holds it down. */
+const Lid = (props: { readonly by: string | undefined; readonly px: number | string }) => (
+  <span aria-hidden="true" data-stops="" style={{ position: "absolute", left: 0, right: 0, top: 0, fontSize: typeof props.px === "number" ? u(props.px) : props.px, height: "0.13em", borderRadius: "0.12em 0.12em 0 0", background: WORSE_INK }}>
+    {props.by !== undefined && <span style={{ position: "absolute", left: "-0.56em", bottom: "-0.2em", width: "0.95em", height: "0.95em" }}><Art artKey={ART.part(props.by)} w={40} h={40} fit="contain" style={{ ...ROUND, width: "100%", height: "100%" }} /></span>}
+  </span>
+);
+
 /** What it comes to, at its end: the sum over it with the multiplier in its gold, and before it the star of an Ultimate. A card looked at has its piece at the multiplier's edge. */
 function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly then: Numbers["line"] | null; readonly ground: Ground; readonly empty: boolean; readonly stars: readonly Kind[]; readonly plate: RefObject<HTMLSpanElement | null> }) {
   const { line: v, tally, then, ground, empty, stars, plate } = props, g = GROUND[ground], phone = ground === "phone", would = then !== null, as = useTextPx();
@@ -473,24 +484,25 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   // A number that is hers now runs up to the next one, and one she only looks at is there and gone again.
   const key = would ? "would" : "now", at = (n: N, field: string): Readonly<Record<string, string>> => (!would && n !== UNSURE && wholeFigure(n) ? { "data-value-of": field } : {});
   const goes = useGoesIn(v, plate), brings: GoesIn | null = would && s.times !== UNSURE && is.times !== UNSURE ? { adds: growsBy(is.times, s.times), four: stars.filter((k) => !v.stars.includes(k)) } : goes.piece;
-  const had = would ? hadOf(is.total, s.total) : null;
+  const had = would ? hadOf(is.total, s.total) : null, stop = then === null ? stopOf(v.times.parts) : then.parts === UNSURE ? undefined : stopOf(then.parts);
   const { total, px } = totalOf(s.total, stars, ground, as), alone = oneNumber(s), more = s.more === UNSURE ? [] : s.more.filter((x): x is Extra => x !== UNSURE);
   return (
-    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(g.sum ? 7 : 4), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
+    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(ground === "stone" ? 7 : 4), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
       {g.gold > 0 && !alone && !(empty && s.times === 1) && (
-        <span data-line-sum="" data-tip-clear="others" style={{ display: "flex", alignItems: "center", gap: u(SUM.gap), fontSize: u(as(SUM.px)), lineHeight: 0.86 }}>
-          {g.sum && !empty && <span style={{ color: "var(--game-spin)" }}><Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} /></span>}
+        <span data-line-sum="" data-tip-clear="others" style={{ display: "flex", alignItems: "center", gap: `${SUM_GAP}em`, fontSize: u(as(g.sum)), lineHeight: 0.86 }}>
+          {!empty && <span style={{ color: "var(--game-spin)" }}><Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} /></span>}
           {s.times !== 1 && (
-            <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}. Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ position: "relative", display: "inline-flex" }}>
+            <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}.${stopWords(v)} Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ position: "relative", display: "inline-flex" }}>
               <TimesPlate plate={plate} px={as(platePx(s.times, ground))} says={<Taking key={`times:${key}`} now={said(s.times, "×")} takes={TIMES} attrs={{ "data-line-times": said(s.times) }} />} />
+              {stop !== undefined && <Lid by={stop.from?.[0]?.key} px={as(platePx(s.times, ground))} />}
               {brings !== null && brings.adds !== 0 && (
                 <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% + 0.08em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
               )}
             </Told>
           )}
           <style>{PIECE_FRAMES}</style>
-          {g.sum && s.plain !== 0 && <Taking key={`plain:${key}`} now={said(s.plain, "+")} takes={RUNS_UP} attrs={at(s.plain, VALUE.linePlain)} />}
-          {g.sum && more.map((x, i) => <span key={i} data-line-more={x.words} style={x.sign === "×" ? { color: "var(--game-spin)" } : {}}>{x.sign}{figure(x.n)}</span>)}
+          {s.plain !== 0 && <Taking key={`plain:${key}`} now={said(s.plain, "+")} takes={RUNS_UP} attrs={at(s.plain, VALUE.linePlain)} />}
+          {more.map((x, i) => <span key={i} data-line-more={x.words} style={x.sign === "×" ? { color: "var(--game-spin)" } : {}}>{x.sign}{figure(x.n)}</span>)}
         </span>
       )}
       {!empty && (
@@ -545,15 +557,19 @@ const together = (cards: readonly LineChip[]): Piece | undefined => {
 
 /** Why a line that looks like her longest isn't; nothing where it is, or doesn't look it. */
 const stayedWords = (n: number): string => (n === 0 ? "" : ` It isn't your longest line: the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} that stayed from your last landing ${n === 1 ? "doesn't" : "don't"} count.`);
+/** What stops the multiplier, once it does. */
+const stopOf = (parts: LineView["times"]["parts"]) => parts.find((p) => p.what === "most");
+/** That it goes no higher, by which part of hers, and what lifts that. Regression (played by thumb, 2026-12-28): it stood at ×6 through three more tricks, and only the last words behind MORE said that there is a most. */
+const stopWords = (v: Pick<LineView, "times">): string => ((p) => (p === undefined ? "" : ` The multiplier goes no higher than ×${figure(p.n)}${p.from?.[0] === undefined ? "" : ` with ${p.from[0].name}: each ride on this line lifts that by ${lineTuning(game).parts.timesRide}`}.`))(stopOf(v.times.parts));
 /** What the line comes to, in two sentences: what is said of its total. */
-export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stayedWords(v.stayed)}${ultimateWords(v.stars)}` });
+export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${stayedWords(v.stayed)}${ultimateWords(v.stars)}` });
 /** The line in words, for whoever hears the page, and for a finger that has read the total's and asks for more: what it comes to, what is in it and what can be done with it. `coin`: what landing it gives her for being her longest. */
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean, coin = 0): TipWords {
   if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
   const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
-  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${stayedWords(v.stayed)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}`} ${how}` };
+  return { title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${coin === 0 ? "" : ` It is your longest line yet: landing it gives you ${coin} coin.`}${stayedWords(v.stayed)}${each && v.times.n !== 1 ? ` The ×${figure(v.times.n)} is ${partsSaid(v.times.parts)}.` : ""}${named}${!each || loses === undefined ? "" : ` ${loses}`}${!each || v.counter === null ? "" : ` ${v.counter}.`} ${how}` };
 }
 
 /** Dark under what lies on the stone. */

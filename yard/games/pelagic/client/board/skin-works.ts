@@ -37,7 +37,7 @@ const FIST = 210;
  * still rolled up at the end of that, so that the roll runs out along it and its end is thrown at what it reaches for.
  * `fist`: so much of it never unrolls.
  */
-function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: number; readonly fist?: number } = {}): Pt[] {
+export function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: number; readonly fist?: number } = {}): Pt[] {
   const { slack = 0, fist = 0 } = o;
   // It is as long as it must be: short and thick rolled up, and drawn out as it goes.
   const out = way.len * lerp(0.13, 1, v);
@@ -67,7 +67,7 @@ function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: numb
 }
 
 /** The first point of an arm that is clear of her body; -1 where none is. */
-const outOf = (M: Pick<Actor, "x" | "y" | "w" | "h">, pts: readonly Pt[]): number => pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
+export const outOf = (M: Pick<Actor, "x" | "y" | "w" | "h">, pts: readonly Pt[]): number => pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
 
 /** How it goes to a place, in an arc as high as there is water over that. */
 function wayTo(root: Pt, to: Pt): Way {

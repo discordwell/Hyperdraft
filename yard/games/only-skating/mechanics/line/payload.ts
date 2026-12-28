@@ -31,6 +31,7 @@ import { answerFirst, risen } from "./tolls.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
+import { oneOf } from "./say.ts";
 import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
@@ -128,8 +129,8 @@ export function heldTo(es: EncSim, s: LineState): NonNullable<LineView["marks"][
 }
 /** Why it can be made on nobody and nothing else. */
 function heldBy(es: EncSim, s: LineState, g: EnemyUid): string {
-  const { him, thing } = heldTo(es, s), on = [...(him ? [foeLabel(es, g)] : []), ...(thing === undefined ? [] : [thing])];
-  return `${foeLabel(es, g)} has you Grabbed: you can land only on ${on.join(" or ")}.`;
+  const { him, thing } = heldTo(es, s), on = [...(him ? ["him"] : []), ...(thing === undefined ? [] : [thing])];
+  return `${oneOf(foeLabel(es, g))} has you Grabbed: you can land only on ${on.join(" or ")}.`;
 }
 
 /** Why no landing can be named on this one of them, whatever line it is, in the words that refuse it; null where one can. */

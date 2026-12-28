@@ -1,4 +1,4 @@
-# HOLD FAST: the chain's parts come up less often and the Finger Ladder is plainer, db40e2db77 (live since 01:08 UTC on 28 December 2026; it plays as 7957bc9570), read by 19:33 UTC
+# HOLD FAST: the chain's parts come up less often and the Finger Ladder is plainer (counted on 7957bc9570; live 9b930e882d since 02:10 UTC on 28 December 2026 mends what a Heavy Lid, a Station Keeper and a Great Shoulder did against their own words, and changes no number), read by 19:33 UTC on 27 December 2026
 
 - **Hard:** the strongest won 242 of 384 runs, one who plays by habit 29 of 96, a first run 13 of 200. **Regular:** a first run won 96 of 200. On 000c4ab9e9, live until 17:36 UTC that day, it was 277, 35, 15 and 97 on the same starts. So the strongest wins less often than there, and for a first run nothing has changed.
 - **The parts for a chain stay away from whoever doesn't look for them:** 173 of the 200 first runs on Hard ended with none of them, 119 on 000c4ab9e9. 270 of the strongest's 384 ended with none.

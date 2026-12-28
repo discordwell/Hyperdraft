@@ -653,16 +653,21 @@ const blow = (es: EncSim, ctx: EffectCtx, foe: EnemyUid, n: number): void => voi
 const cardOf = (ctx: EffectCtx): CardUid | null => (ctx.source.src === "card" ? ctx.source.card : null);
 
 /**
- * A foe makes the move it shows in the middle of her turn, and none as that turn ends. The hurdle halves it as it would then, and is not used up by
- * it: the page says that foes do half damage this turn, and an arm she brought down herself did 44 for 22 (a player, 2026-12-27).
+ * What a foe does to her in the middle of her turn. The hurdle halves it as it would at the end, and is not used up by it: the page says that foes do
+ * half damage this turn, and an arm she brought down herself did 44 for 22, the Master Gunner's last shot 80 for 40 (players, 2026-12-27 and 28).
  */
+export function inHerTurn(es: EncSim, strikes: () => void): void {
+  const s = fightOf(es)!, halves = hurdled(es, s);
+  if (halves) s.wedge = 1;
+  strikes();
+  if (halves) s.wedge = 0;
+}
+/** A foe makes the move it shows in the middle of her turn, and none as that turn ends. */
 export function movesNow(es: EncSim, uid: EnemyUid): void {
   const e = enemyByUid(es, uid);
   if (es.enc.outcome !== null || e === null || e.justIn || e.intent === null || e.intent.hesitate) return;
-  const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty), s = fightOf(es)!, halves = hurdled(es, s);
-  if (halves) s.wedge = 1;
-  if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-  if (halves) s.wedge = 0;
+  const { effect } = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
+  inHerTurn(es, () => { if (!runFoeActs(es, uid)) runEffect(es, effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null); });
   if (es.enc.outcome !== null || enemyByUid(es, uid) === null) return;
   runFoeActed(es, uid);
   hesitate(es, uid);

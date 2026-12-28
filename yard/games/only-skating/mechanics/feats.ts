@@ -315,22 +315,22 @@ export const wayWords = (w: Way, god: Kind): string => {
 export const paysOnce = (god: Kind, act: number): boolean => featsOf(act).some((feat) => FORMS[feat].some((f) => takes(f, god) && seenOf(f) !== null));
 
 /**
- * What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds. Each way pays only once in this
+ * What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds. Each way pays only one debt in this
  * act." The ways that still pay, and no word of one that has paid. Regression (somebody new, 2026-12-25): that each pays once was said only of one that had.
  */
 export function askWords(god: Kind, act: number, seen: readonly Seen[] = []): string {
   const [first, ...rest] = waysToPay(god, act, seen).map((w) => wayWords(w, god));
   // No run comes to it: an act's two debts have two ways each, and share one.
   if (first === undefined) return `Nothing you land in Act ${act} pays it.`;
-  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.${paysOnce(god, act) ? " Each way pays only once in this act." : ""}`;
+  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.${paysOnce(god, act) ? " Each way pays only one debt in this act." : ""}`;
 }
 
 // ---- what each debt asks, as pictures ---------------------------------------------------------------------------------
 
 /** One trick a feat asks for: its kind (null: any kind that is not in it yet), and whether the line has it. */
 export type AskTrick = { readonly kind: Kind | null; readonly has: boolean };
-/** A feat a debt asks for, trick by trick, his own kind first. `pays`: a landing now pays him with it. `spent`: it has paid another, so it pays him nothing and has none of its tricks. */
-export type AskWay = { readonly feat: Feat; readonly tricks: readonly AskTrick[]; readonly pays: boolean; readonly spent: boolean };
+/** A feat a debt asks for, trick by trick, his own kind first. `pays`: a landing now pays him with it. `spent`: it has paid another, so it pays him nothing and has none of its tricks. `shuts`: a landing now pays another with it, and him no more after. */
+export type AskWay = { readonly feat: Feat; readonly tricks: readonly AskTrick[]; readonly pays: boolean; readonly spent: boolean; readonly shuts: boolean };
 /** What one debt asks, over the line as it lies. `shut`: why a way of his own pays him nothing (`shutWords`); null while each may. */
 export type Asked = { readonly debt: number; readonly god: Kind; readonly ways: readonly AskWay[]; readonly shut: string | null };
 
@@ -354,20 +354,22 @@ function shutWords(w: Way, god: Kind): string {
  * whatever lies there, since none of them counts for it; it stays there struck, and `shut` says why.
  * Regression (2026-12-24, somebody's whole evening): it was gone from the next fight on, so a debt taken for "4 grinds, or a
  * grind and two other kinds" asked for 4 grinds alone, and that looked broken.
- */
+ * Regression (played by thumb, 2026-12-28): two debts shared a way, the landing that paid one struck it on the other, and
+ * nothing had said so before it was made. */
 export function asked(i: SettleIn): readonly Asked[] {
-  const paid = new Map(settle(i).letGo.map((x) => [x.debt, x.feat]));
+  const now = settle(i), paid = new Map(now.letGo.map((x) => [x.debt, x.feat]));
   const left = [...paid.values()].reduce<BarRead>((bar, f) => less(bar, f.uses), i.bar);
   return i.debts.map(({ id, god }) => {
     const by = paid.get(id);
-    const open = waysToPay(god, i.act, i.seenRule ? i.seen : []).map((w) => w.feat), gone = (w: Way): boolean => !open.includes(w.feat);
+    const openWith = (seen: readonly Seen[]) => waysToPay(god, i.act, i.seenRule ? seen : []).map((w) => w.feat);
+    const open = openWith(i.seen), after = openWith([...i.seen, ...now.seen]), gone = (w: Way): boolean => !open.includes(w.feat);
     const shut = by === undefined ? waysToPay(god, i.act).find(gone) : undefined;
     return {
       debt: id,
       god,
       ways: waysToPay(god, i.act).map((w): AskWay => {
         const pays = by?.feat === w.feat, isSpent = !pays && gone(w);
-        return { feat: w.feat, tricks: tricksOf(w, god, pays ? by.uses : isSpent ? emptyBar() : left), pays, spent: isSpent };
+        return { feat: w.feat, tricks: tricksOf(w, god, pays ? by.uses : isSpent ? emptyBar() : left), pays, spent: isSpent, shuts: by === undefined && !isSpent && !after.includes(w.feat) };
       }),
       shut: shut === undefined ? null : shutWords(shut, god),
     };

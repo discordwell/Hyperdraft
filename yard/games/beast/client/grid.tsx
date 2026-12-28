@@ -669,7 +669,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? [leaves, props.planned ? "It's on your course." : ""].filter((x) => x !== "").join(" ") : props.state === "shut" && s.been === undefined ? OUT_OF_REACH : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;
-  const line = roomLine(s, plot, props.choosing === true, who !== null && who === s.name) + (was && phone ? ` ${WAS_UNKNOWN.title}.` : "");
+  // A fight with a name has it in the title. Regression (a player, 2026-12-28): "Held." at the head of the line read as a state the fight was in.
+  const titled = who ?? props.boss ?? s.name ?? "";
+  const line = roomLine(s, plot, props.choosing === true, titled === s.name) + (was && phone ? ` ${WAS_UNKNOWN.title}.` : "");
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
@@ -678,7 +680,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // (`page`, its boss's), where the wiki holds one. A finger's hold on the stop opens its words, whose WIKI opens that page
   // (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const own = useStopPage(who === null ? s : { ...s, name: who }, word), thing = props.page ?? own;
-  const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
+  const about = [titled, paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   // An open room is gone into by a click, so a right click plots the course through it (the owner, 2026-12-25).
   const marks = marking(props.planned, props.actionKey === undefined ? null : () => props.plot(s.id), { mark: "Right-click to plot your course through it.", off: "Right-click to take it off your course.", marks: "Plot your course through it", takes: "Take it off your course" });
   const tip = marks.on(useSaid({ ...(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line }), ...marks.words }));

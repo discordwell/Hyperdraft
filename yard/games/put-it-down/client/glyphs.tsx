@@ -54,6 +54,9 @@ export const glyphs: GlyphSet = {
   follows: { svg: fill("M7 5a2.6 2.6 0 1 0 .01 0ZM3 20v-4.5a4 4 0 0 1 8 0V20Z") + line("M13.5 9.5H21M17.5 6l3.6 3.5-3.6 3.5M14.5 16.5H21"), title: "Goes with whoever goes home" },
   // What one of them means to do, over his number (../fight/board.tsx), and what the landing says without a word.
   sleeps: { svg: line("M3 7h6l-6 8h6M12 4h5l-5 6h5M14.5 14h6l-6 7h6"), title: "Sleeps" },
+  wakes: { svg: line("M1.5 13Q12 3.5 22.5 13Q12 21.5 1.5 13ZM4 6.5L2.4 4M12 4.2V1.4M20 6.5L21.6 4") + fill("M12 9.6a3.2 3.2 0 1 0 .01 0Z"), title: "Wakes up, and is cross" },
+  corner: { svg: line("M4 21V13a7 7 0 0 1 7-7h9M15 1.5L20 6l-5 4.5", 2.8), title: "Comes round a bit" },
+  wet: { svg: fill("M12 2Q19.5 11.5 19.5 15.5A7.5 7.5 0 0 1 4.5 15.5Q4.5 11.5 12 2Z"), title: "The stairs are wet" },
   geton: { svg: line("M4 21V10a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5M11.5 8.5l3.5 3.5 3.5-3.5M8 17h14"), title: "Gets on" },
   hangs: { svg: line("M2 4h20M8 4v7l4 3 4-3V4M12 14v7") + fill("M12 6.5a2.6 2.6 0 1 0 .01 0Z"), title: "Hangs from it" },
   uphill: { svg: line("M2 21L22 13M4 13L18 6M11.5 4.5L18 6l-2.6 6.2"), title: "Goes up it" },
@@ -86,7 +89,8 @@ export const glyphs: GlyphSet = {
   worn: { svg: line("M3 6h18M3 18h18M8 9l3 6M13 9l3 6"), title: "Scratched" },
   startle: { svg: line("M12 3v11M12 19v.5M4 7l3 2M20 7l-3 2"), title: "Lets go" },
   shut: { svg: line("M19 4v16M5 12h10M11 8l4 4-4 4"), title: "Nothing falls off" },
-  crate: { svg: line("M4 7h16v13H4zM4 13h16M12 7v13"), title: "Crate" },
+  // Two rails and a slat across: with four panes three new players took it for a window (12-28).
+  crate: { svg: line("M3 4.500h18v15.500H3zM3 9.200h18M3 15.400h18M6.500 15.400L17.500 9.200", 2), title: "Crate" },
   word: { svg: line("M4 5h16v11h-9l-4 4v-4H4z"), title: "Wants it less" },
   note: { svg: line("M9 18V5l10-2v12M9 18a2.5 2.5 0 1 1-.1-.1M19 15a2.5 2.5 0 1 1-.1-.1"), title: "Music" },
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
