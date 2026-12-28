@@ -210,8 +210,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       await pastPanels(page);
       return pressed;
     };
-    /** Makes `key` in the page; null when it was taken, else why not. */
-    const make = async (key: ActionKey): Promise<{ readonly why: "no control" | "refused"; readonly said: string } | null> => {
+    /**
+     * Makes `key` in the page; null when it was taken, else why not. A press that did nothing is made once more, as a
+     * person does: on a crowded machine Last Train lost one in two runs of three, and none in the third (2026-12-23).
+     */
+    const make = async (key: ActionKey, again = false): Promise<{ readonly why: "no control" | "refused"; readonly said: string } | null> => {
       const before = await revisionOf(page);
       try {
         await perform(page, key);
@@ -220,7 +223,11 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       }
       await still(page, WAIT_MS);
       await pastPanels(page);
-      return (await revisionOf(page)) === before ? { why: "refused", said: "its gesture was made and the run did not move" } : null;
+      if ((await revisionOf(page)) !== before) return null;
+      if (again) return { why: "refused", said: "its gesture was made twice and the run did not move" };
+      const second = await make(key, true);
+      if (second === null) logged.push(`${key} was pressed and nothing happened; pressed again, it was taken (after action ${n})`);
+      return second?.why === "no control" ? { why: "refused", said: `its gesture was made and the run did not move, and then: ${second.said}` } : second;
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
@@ -245,6 +252,12 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       return (await settled()) ? null : { why: "refused", said: "the page took it and the run did not move" };
     };
     const act = own ? makeOwn : make;
+    /** `act`, past the panels the page draws over what it offers: each way on pressed, and the action tried again. */
+    const past = async (key: ActionKey): ReturnType<typeof make> => {
+      let no = await act(key);
+      for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await act(key);
+      return no;
+    };
     /**
      * Where the page's run and the rules' own part: the first thing they say differently, or null. The page is built
      * minutes before the rules are read here, and in a folder many work in they may have changed between: a page built from
@@ -281,6 +294,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     const lacks = new Set<string>();
     const pickHere = lastPick(seed);
+    const begun = (): Promise<boolean> => page.evaluate(() => (window as unknown as Win).__yard.observation() !== null);
+    for (let i = 0; i < PANELS && !(await begun()) && (await goOn()); i++);
+    if (!(await begun())) return await found("stuck", "the page did not start a run: START was pressed and none began");
     const first = await parts();
     if (first !== null) part(first, "from the start");
     while (n < CAP) {
@@ -289,7 +305,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         if ((await kindOf(page)) === "ending") return { n, hooked, undone, result: "over", logged, notes, finding: null };
         const key = pickHere(e.legal((await page.evaluate(() => (window as unknown as Win).__yard.observation())) as Parameters<E["legal"]>[0]));
         if (key === null) return await found("stuck", "no action is offered and the run is not over");
-        const no = await act(key);
+        const no = await past(key);
         if (no !== null) return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
         n++;
         last = key;
@@ -305,8 +321,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       for (const chosen of turn.length > 0 ? turn : legalOf(e, s).slice(0, 1)) {
         let key = chosen;
         const open = undone < UNDOS && !(await canUndo());
-        let no = await act(key);
-        for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await act(key);
+        let no = await past(key);
         if (no?.why === "refused") return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
         if (no !== null) {
           // No control for this one: a person goes on by another, if the page has one for any.
