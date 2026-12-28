@@ -7,6 +7,12 @@ const n = (many, ...ids) => ids.flatMap((id) => Array(many).fill(id))
  *  says: what it is, for the page on which one chooses; `has`: what the captain has and she has not yet. */
 export const STARTERS = {
   // The captain has an arm on each side, and with one broken off he turns only to the side where it was. She sets out with one, to starboard, and turns to either side: how she lies is how one aims the arm. (At first she turned to port only. In the first fight I played on the page with a captain, his ships went by two spaces beyond the arm, and nothing could be done about it: 28 December 2026.)
+  // He wakes a bay a turn and lies still until all of him is awake; she goes, and wakes them when it suits her (asleep.mjs). The bow bay on each side is awake: with those and her tube she begins. Counted on 28 December, thirty runs each: the strongest player wins 11 and 14 on Hard and 20 on Regular, with hers 18 and 22; the plain one 5 and 13, with hers 6 and 18.
+  coldstart: {
+    great: 'coldstart', deck: [...n(4, 'gun'), ...n(3, 'torpedo'), ...n(2, 'corvette'), ...n(1, 'fighters', 'tug', 'boat')], // her guns lie in the bays that sleep, and what she draws are the others
+    bound: { asleep: [0, 1, 1, 0, 1, 1] },
+    own: { slept: (bound) => ({ ...bound, rested: 1 }) }, // Long Sleep: what waits is worth more
+  },
   rake: {
     great: 'rake', deck: [...n(2, 'torpedo', 'corvette', 'grapple', 'tug'), ...n(1, 'hauler', 'fighters', 'ahead', 'boat')], // what holds, pushes and brings: the arm wants everything together at its side before it goes round
     bound: { arms: [0, 1], hits: ARM.hits },

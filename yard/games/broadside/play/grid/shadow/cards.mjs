@@ -117,6 +117,7 @@ export const PARTS = {
   watch: {}, // what is left of her orders when a turn ends she has on top of those of the next, and in that one only (core.mjs, spared)
   spotter: { from: 3, more: 1 }, // from the third hit of hers on one and the same foe in a turn on, each brings so much more
   arm: {}, // the second arm of a ship that has set out with one (starters.mjs): only that ship can have it
+  slept: {}, // a gun that wakes brings one more for each turn it has slept (core.mjs, gunsOf): only a ship that begins with bays asleep can have it
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Only the Throttle waits, for it does nothing in a small deck, and three cards that no pool has any more. What was held back only because it is strong is met from the first stop on, and how rare it is, is its price: "if you find a combo enabler early you can build your run around it. ... it's totally fine to allow a skilled player to just get lucky!" (the owner, 27 December 2026). */

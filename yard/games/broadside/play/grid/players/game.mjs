@@ -2,6 +2,7 @@
 // in place and not by `step` of rules.mjs, which copies the fight and tells every event. What a key does is core's own.
 import * as C from '../shadow/core.mjs'
 import { canSweep, swingsOut } from '../shadow/arms.mjs'
+import { canWake, wakes } from '../shadow/asleep.mjs'
 import { haulings } from './hauls.mjs'
 import { send, recalled, things, tracks, ways, fits, inTube, partOf, sid } from '../shadow/ships.mjs'
 
@@ -20,6 +21,7 @@ function act(s, key) {
     case 'card': { const i = s.hand.findIndex((c) => c.uid === a); return i >= 0 && (/^\d$/.test(b) ? C.lay(s, i, +b, undefined, +(how ?? 1)) : C.lay(s, i, -1, b)) }
     case 'fire': return C.fire(s)
     case 'arm': return swingsOut(s)
+    case 'wake': return wakes(s, +a)
     case 'load': return C.reload(s, a[0] === 's' ? a : +a)
     case 'twice': return C.twice(s, a)
     case 'wheel': return C.wheel(s, +a)
@@ -47,8 +49,8 @@ function lays(s, c) {
 }
 /** Every order to the wheel and the engines there is now. '' none. */
 const helms = (s) => ['', ...[-1, 1].filter((by) => C.canWheel(s, by)).map((by) => `wheel:${by}`), ...[-1, 1].filter((by) => C.canPull(s, by)).map((by) => `tugs:${by}`), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
-/** The empty guns that can be loaded now, each a list of keys like lays(). */
-const loads = (s) => [0, 1, 2, 3, 4, 5, ...s.ships.flatMap((p) => (p.gun ? [sid(p)] : []))].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])
+/** The empty guns that can be loaded now, and the bays that can be woken, each a list of keys like lays(). */
+const loads = (s) => [...[0, 1, 2, 3, 4, 5].filter((b) => canWake(s, b)).map((b) => [`wake:${b}`]), ...[0, 1, 2, 3, 4, 5, ...s.ships.flatMap((p) => (p.gun ? [sid(p)] : []))].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])]
 /** The ships that can be told to work twice now, those that hit hardest first, each a list of keys. */
 const arms = (s) => (canSweep(s) ? [['arm']] : []), twices = (s) => (s.orders < C.RULES.twice || s.again ? arms(s) : [...s.ships.filter((p) => C.canTwice(s, p)).sort((a, b) => force(b) - force(a)).slice(0, 3).map((p) => [`twice:${sid(p)}`]), ...arms(s)]), force = (p) => { const K = shipOf(p.card); return K.takes ? 2.5 : K.works || K.once || K.shoves * 0.5 }
 export const G = { ...C, loads, twices, WHERE: [], /* nobody lies on the other side: chairs.mjs says where, for a match */ act, real, lays, helms, shipOf, ways, recalled, things, tracks, partOf, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }

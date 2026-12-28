@@ -10,6 +10,7 @@ import { KEY, namespaceOf, storageKey } from "../../../../packages/shell/src/gam
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Shelf, keptDrawer } from "../../../../packages/shell/src/kept/shelf.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
+import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Leaves } from "../at-work.tsx";
@@ -52,7 +53,7 @@ const game = {
 /** The title as this browser opens it. `kept`: what it keeps. */
 function opened(kept = memoryStore()) {
   held.pressed = null;
-  const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
+  const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer, runlog: new RunLogBox({ ns: game.ns, storage: kept, url: null, transport: null, commit: null, now: () => 0, randomId: () => "0000-title-0001", enabled: true }) }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no desk");
   store.setSettings({ speed: "instant" });
   let drawn = "";
@@ -65,6 +66,8 @@ function opened(kept = memoryStore()) {
     store, kept, ways,
     steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
     lost: () => { ways(); return drawn.includes('data-control="lost"'); },
+    won: () => { ways(); return drawn.includes('data-control="won"'); },
+    ended: () => { ways(); return drawn.includes('data-control="ended"'); },
     marks: () => { ways(); return drawn.match(/data-past-run/g)?.length ?? 0; },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
@@ -89,12 +92,31 @@ beforeEach(async () => { vi.stubEnv("SSR", false); held.pressed = null; when = a
 
 
 // 2026-12-24: of a save that a newer build cannot go back in, the line led to the page the run had ended on, with nothing to undo there.
+// Whoever won, and closed the page after the comic and before keeping the run, found nothing of it on the title: it lay in the save, and nobody said so (2026-12-28).
+describe("a run that was won", () => {
+  /** One that ended, with its save saying that it was won. */
+  const won = () => { const { store, kept } = opened(); store.newRun("regular"); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); } const at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); save.won = true; save.state.place = { ...save.state.place, at: "end", won: true }; kept.setItem(at, JSON.stringify(save)); return kept; };
+  it("stands on the title until a new one is begun, and its line leads to its last page, where it can be kept", async () => {
+    const kept = won(), t = opened(kept); expect([t.won(), t.lost(), t.ways().some((w) => w.control === "continue")]).toEqual([true, false, false]);
+    t.press("won"); await vi.waitFor(() => expect(t.run()?.page).toMatchObject({ at: "end", won: true }), { timeout: 60_000 });
+    // Closed there once more it is still to be had, and a new run takes its place.
+    expect(opened(kept).won()).toBe(true); const next = opened(kept); next.store.newRun("hard"); expect([opened(kept).won(), opened(kept).ways().some((w) => w.control === "continue")]).toEqual([false, true]);
+  }, 300_000);
+});
+
 describe("a run that was lost", () => {
   const lost = (difficulty: "regular" | "hard") => { const { store, kept } = opened(); store.newRun(difficulty); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); store.settleNow(); } expect(store.lastStep()?.ended).toBe("lost"); return kept; };
   it("can be gone back into on Regular, and not on Hard", async () => {
     const t = opened(lost("regular")); expect([t.lost(), opened(lost("hard")).lost()]).toEqual([true, false]);
     t.press("lost"); await vi.waitFor(() => expect(t.run()?.page, "in the fight, and not on its last page").toMatchObject({ at: "fight" }), { timeout: 120_000 });
   });
+
+  // On Hard nothing on the title led back to it, and on Regular only the way into it again: whoever closed the page before keeping it could not keep it any more (2026-12-28).
+  it.each(["regular", "hard"] as const)("on %s stands on the title until a new one is begun, and leads to its last page, where it can be kept", async (difficulty) => {
+    const kept = lost(difficulty), t = opened(kept); expect(t.ended()).toBe(true);
+    t.press("ended"); await vi.waitFor(() => expect(t.run()?.page).toMatchObject({ at: "end", won: false }), { timeout: 60_000 });
+    const next = opened(kept); next.store.newRun("hard"); expect(opened(kept).ended()).toBe(false);
+  }, 300_000);
 
   it("is not offered where its way back leads elsewhere in this build", () => {
     const kept = lost("regular"), at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); delete save.undo.near; save.undo.keys = save.undo.keys.slice(1); kept.setItem(at, JSON.stringify(save));

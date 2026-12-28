@@ -18,6 +18,7 @@ import { memoryStore } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { assets, render } from "../encounter/helpers.ts";
 
 function open(storage: KeyValueStore, record = true, game = noir): Store {
   let t = Date.parse("2026-12-20T10:00:00Z");
@@ -142,6 +143,17 @@ it("is kept as it was played through every release on the way, what he went back
   expect(builds).toBeGreaterThan(1);
   expect(story).toEqual(one.story);
   expect(story.whole).toBe(true);
+});
+
+// Asked of every game after HOLD FAST's title led to none of its lost runs (28 December 2026); the shell's are asked in packages/shell/test/kept-release.test.tsx.
+it("stands on the title until the next is begun, though its page was closed before he kept it", async () => {
+  await assets();
+  const storage = memoryStore(), store = open(storage);
+  played(store, 3, "hard");
+  const again = open(storage);
+  expect(render(again)).toMatch(/<button[^>]*data-control="continue"/);
+  expect(again.continueRun()).toBe(true);
+  expect(again.endedRun()?.run).toEqual(store.endedRun()!.run);
 });
 
 /** The story against the run as it stands: every day a stop, on the map, with the case it had; and what he had at the end. */
