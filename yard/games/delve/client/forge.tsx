@@ -192,7 +192,7 @@ function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   const key = (style: CSSProperties) => (
     <ActionButton pays actionKey={offer.key} control="raise" tip={null} style={{ position: "absolute", zIndex: 2, visibility: "visible", pointerEvents: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: small ? PHONE.tap : 30, padding: "0 10px", whiteSpace: "nowrap", fontSize: small ? 14 : "var(--fs-md)", ...style }}>
       <span className="display" style={props.narrow ? { fontSize: 13, lineHeight: 1 } : {}}>Raise</span>
-      {offer.ore === null ? offer.hub.price : <OreCount metal={offer.ore.metal} n={offer.ore.n} size={small ? 16 : 18} />}
+      {offer.ore === null && offer.hub.price !== FREE ? offer.hub.price : <OreCount metal={offer.ore?.metal ?? offer.to} n={offer.ore?.n ?? 0} size={small ? 16 : 18} />}
     </ActionButton>
   );
   // In a phone's column over the picture, its word over its price as every key there has it: the name and the words stay to be read.
@@ -206,7 +206,10 @@ function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   );
 }
 
-/** One offer: a press takes it up, and one that costs nothing it raises at once (views.tsx `FREE`). Its raised face is its peek. */
+/**
+ * One offer: a press takes it up. Its raised face is its peek. Regression (a player, 2026-12-28): one owed for nothing (views.tsx `FREE`) was raised by
+ * that press, meant as a look at it, and the raise was gone.
+ */
 function ForgeButton(props: Placed & { readonly offer: ForgeOffer }) {
   const { offer, o } = props;
   const c = offer.card, words = offerWords(offer), tip = useListed(words);
@@ -218,7 +221,7 @@ function ForgeButton(props: Placed & { readonly offer: ForgeOffer }) {
     );
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD} note={words}>
-      <ActionButton goods={offer.hub.price !== FREE} actionKey={offer.key} tip={tip} label={`${words.title}. ${words.line}${words.reads}`} style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+      <ActionButton goods actionKey={offer.key} tip={tip} label={`${words.title}. ${words.line}${words.reads}`} style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
         <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} by={props.by} style={inMetal(c, offer.to)} aside={takesOf(offer, c, props)} />
       </ActionButton>
     </Peekable>
@@ -367,7 +370,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
         <div ref={list} {...shelves?.attrs} onKeyDown={listArrows} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...shelves?.style, ...grid }}>
           {stands.map((t, i) => {
             const key = "made" in t ? `raised:${t.made.uid}:${t.from}` : "open" in t ? t.open.key : `short:${t.short.card.uid}`, at = places[i]!;
-            const costs = "open" in t && t.open.card !== null && t.open.hub.price !== FREE, up = i === upAt;
+            const costs = "open" in t && t.open.card !== null, up = i === upAt;
             return (
               <div key={key} data-list-card="" onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} {...(costs ? taken.on(t.open.key) : {})} style={{ position: "relative", minWidth: 0, ...(up ? UP : {}) }}>
                 {"made" in t ? (
