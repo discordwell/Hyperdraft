@@ -394,9 +394,10 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
     </div>
   );
   // At the foot of what is shown, however far the words over it run: on a phone a card's five words ran it out of sight.
-  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it.
+  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it. The paper under it goes
+  // down to the panel's edge. Regression (a new player, 2026-12-28): the tips of the next line's letters stood out under it.
   const wiki = page !== null && (
-    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper)" }}>
+    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper), 0 10px 0 5px var(--paper)" }}>
       WIKI
     </button>
   );

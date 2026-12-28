@@ -202,13 +202,14 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   forecastTurn(es, { payload, listen: (e) => void (lost += e.e === "hp" && e.unit.unit === "player" ? -e.delta : 0) });
   const signs = signsAhead(es, payload);
   // The forecast's heads are the press's; a door he holds is judged by its own signs, as the page's offer reads it.
-  const heads = payload === "press" ? door.heads : (door.then?.inside ?? cageIn(f.s, f.game).inCage).length - signs.filter((x) => (OUT_KINDS as readonly string[]).includes(x.kind)).length;
-  return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
+  const held = (door.then?.inside ?? cageIn(f.s, f.game).inCage).filter((uid) => uid !== door.stays?.uid);
+  const heads = payload === "press" ? door.heads : held.length - signs.filter((x) => (OUT_KINDS as readonly string[]).includes(x.kind)).length;
+  return { signs, does: payload === "press" ? door.press : held.length === 0 ? "holds" : "shut", heads, lost };
 }
 
-/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, is no part of this turn's end. */
+/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, or given as the next fight of a room starts, is no part of this turn's end. */
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
-  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" || b.block === "encounterStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
 /** The turn's end as the step plays it, and the fight after. Its signs are as they could be told before it: which card he draws on the way is in `said` alone. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {

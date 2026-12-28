@@ -11,7 +11,7 @@ export const PREMISE = { on: "Christmas is over. The promotion isn't.", over: "C
 export const RAN_OUT = "It is over. Nobody has told Santa Claude.";
 export const NO_OFFER = "This is a fan game and not an offer by anybody.";
 /** Under the naughty list. */
-export const GUEST = "Krampus is still here on a guest pass: 31 days. If he cancels, they start again.";
+export const GUEST = "Krampus should be gone by now, but somebody gave him a guest pass, and nobody can cancel it.";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const two = (n: number): string => `${n}`.padStart(2, "0");

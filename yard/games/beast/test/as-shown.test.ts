@@ -74,7 +74,9 @@ function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: read
   const asSeen = <T,>(k: string, x: T): unknown => (k === "signs" ? (x as unknown as readonly FoeSign[]).map((sign) => ("cards" in sign.on ? { ...sign, on: { cards: sign.on.cards.map((c) => (held.has(c) ? c : "drawn")) } } : sign)) : x);
   const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(asSeen(k, before[k])) === JSON.stringify(asSeen(k, then[k])) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));
   // 2026-12-25: SCP-035, met later in a room that holds nobody for it, said it calls one more in, and nobody came.
-  const called = actors.filter((a) => a.acts && calls(a.intent)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
+  // What a burst lets out and stuns (Stampede) makes no move, as the page says, so it calls nobody.
+  const stunned = flat(events).some((e) => e.e === "mech" && (e.ev === "crowd:tramples" || e.ev === "stunned")) ? cageIn(s, game).inCage : [];
+  const called = actors.filter((a) => a.acts && calls(a.intent) && !stunned.includes(a.uid!)).length, came = flat(events).filter((e) => e.e === "mech" && e.ev === "arrived").length;
   if (inFight(after) !== null && came < called) apart.push(`${called} call one more in, and ${came} came`);
   if (!addsUp(s, events, after)) apart.push("its events do not add up to the state after it");
   apart.push(...misread(events));

@@ -37,7 +37,7 @@ const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: 
 const OPENS = "destroyer";
 const CARDS: readonly Thing[] = Object.entries(MET).sort(([a], [b]) => Number(b === OPENS) - Number(a === OPENS)).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
 const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${HOLD.brings === 1 ? "one" : `${HOLD.brings} of them`} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
-const PARTS: readonly Thing[] = Object.entries(run.PARTS).map(([id, size]) => ({ id: partId(id), kind: "part", name: WORDS.parts[id]!.name, rarity: size, forms: [{ text: WORDS.parts[id]!.text }] }));
+const PARTS: readonly Thing[] = Object.entries(run.COMMON).map(([id, size]) => ({ id: partId(id), kind: "part", name: WORDS.parts[id]!.name, rarity: size, forms: [{ text: WORDS.parts[id]!.text }] }));
 
 const kindPool = (kind: number): string => `cards-${kind}`;
 const ofKind = (kind: number): readonly string[] => Object.keys(ROAD.cards).filter((id) => ROAD.cards[id]![0] === kind);
@@ -90,7 +90,7 @@ function laidPool(act: number): Pool {
   const captains = run.act(act).captains.map((id) => run.captain(id).parts);
   const ahead = maps[act]!.flatMap((m) => m.rows.flatMap((row, r) => row.filter((q) => q.kind === "yard" || q.kind === "wreck").map(() => m.rows.slice(r).flat().filter((q) => q.kind === "captain").length)));
   const free = (part: string): number => { const has = captains.filter((of) => of.includes(part)).length / captains.length; return ahead.reduce((sum, k) => sum + (1 - has) ** k, 0) / ahead.length; };
-  return { holds: Object.keys(run.PARTS).filter((id) => comes(id, act)).map((id) => ({ id: partId(id), weight: Math.max(1e-6, free(id)) })), leaves: "owned" };
+  return { holds: Object.keys(run.COMMON).filter((id) => comes(id, act)).map((id) => ({ id: partId(id), weight: Math.max(1e-6, free(id)) })), leaves: "owned" };
 }
 const cardOffer = (kind: number, act: number): Offer => ({ how: "choose", draws: [{ pool: kindPool(kind), odds: odds([kind], FIGHT.offer.first, act), luck: "rare" }, { pool: kindPool(kind), odds: odds([kind], FIGHT.offer.odds, act), luck: "rare", times: FIGHT.offer.cards - 1 }], improved: FIGHT.offer.refitted, acts: [act + 1] });
 
@@ -253,9 +253,9 @@ export const plan: RunPlan = {
     ...Object.fromEntries(every.map((k) => [kindPool(k), inTime(ofKind(k), cardId)])),
     ...Object.fromEntries(Object.values(SIGNALS).flatMap((s) => { const c = giftOf(s); return c === undefined ? [] : [[`gift-${s.name}`, inTime(gifts(c), cardId)]]; })),
     cards: inTime(Object.keys(ROAD.cards), cardId),
-    parts: inTime(Object.keys(run.PARTS), partId, { leaves: "owned" }),
+    parts: inTime(Object.keys(run.COMMON), partId, { leaves: "owned" }),
     ...Object.fromEntries(ACTS.map((_, act) => [laid(act), laidPool(act)])),
-    ...Object.fromEntries(ACTS.map((_, act) => [`ends-${act}`, pool(Object.keys(run.PARTS).filter((id) => comes(id, Math.min(act + 1, ACTS.length - 1))).map(partId), { leaves: "owned" })])), // what an end holds out is drawn as the next act begins
+    ...Object.fromEntries(ACTS.map((_, act) => [`ends-${act}`, pool(Object.keys(run.COMMON).filter((id) => comes(id, Math.min(act + 1, ACTS.length - 1))).map(partId), { leaves: "owned" })])), // what an end holds out is drawn as the next act begins
     ...Object.fromEntries(ACTS.flatMap((_, a) => [...run.act(a).captains, ...run.act(a).end]).flatMap((id) => [...deckPools(id), [`ship-${id}`, { holds: run.captain(id).parts.map((p, i) => ({ id: partId(p), weight: 1000 ** -i })), leaves: "owned" as const }] /* always the first of his that she has not (road.mjs `partOf`): each weighs next to nothing beside the one before it */])),
   },
   luck: { rare: { raises: RARE.old, from: RARE.plain, start: LUCK.start, adds: { [RARE.plain]: LUCK.adds, [RARE.seldom]: LUCK.adds } } },

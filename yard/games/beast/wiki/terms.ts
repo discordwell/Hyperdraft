@@ -441,6 +441,12 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   clearance: scare(T.used),
   feedback_loop: { makes: [T.loud], reads: [T.loud] },
   must_go: { reads: [T.used] },
+  // 2026-12-28: what these five go with is his to find, so their pages name nothing.
+  sticky_fingers: NONE,
+  top_hat: NONE,
+  newton: NONE,
+  baby_monitor: NONE,
+  oven_mitts: NONE,
 };
 
 /** A trophy's key from its id (content/keys.ts `trophyId`: the pack's prefix and the key). */
