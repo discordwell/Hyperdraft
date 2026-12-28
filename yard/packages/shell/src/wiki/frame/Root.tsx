@@ -89,8 +89,8 @@ export type WikiRootProps = {
 
 /** How long the pointer rests on a word before its answer opens, and how long an answer waits for the pointer to come to it, ms. */
 const WORD_MS = 90, LEAVES_MS = 170;
-/** From one lit thing to the next with an answer open: the pointer may only be on its way to that answer. */
-const NEXT_MS = 60;
+/** How long the pointer rests on a lit thing before its answer opens, ms: it may only cross that one on its way to another, or to the answer that is open. */
+const LIT_MS = 60;
 /** How long the pointer stays on a row that was found before its answer stands beside the list: on its way to that answer it crosses others. */
 const ROW_MS = 70;
 
@@ -305,7 +305,8 @@ export function WikiRoot(props: WikiRootProps) {
     const thing = at.closest<HTMLElement>("[data-wk-lit]");
     if (thing !== null) {
       const i = Number(thing.dataset["wkLit"]);
-      return i === on ? later(0, () => {}) : later(peeks.length > 0 ? NEXT_MS : 0, () => point(i));
+      // Regression (a player by hand, 2026-12-28): the first answer came at once, of the foe crossed on the way to the one meant, and lay over that one.
+      return i === on ? later(0, () => {}) : later(LIT_MS, () => point(i));
     }
     const word = at.closest<HTMLElement>(WORDS), to = word === null ? null : leadOf(word);
     if (word !== null && to !== null && to !== page && w.at.has(to)) {

@@ -163,7 +163,9 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- On the lit page a press opens the page of what is seen there, never its neighbour's, and a foe only crossed answers nothing (a player by hand, 2026-12-28): gfx/wiki-lit
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
+- Each view of the plan opens at its first line (a player by hand, 2026-12-28): gfx/plan-page
 - The checks that read a page name a fault that is planted, words over words, a sign over what one reads or presses and what runs off the page among them (TESTS.md, 2026-12-25): gfx/readings, gfx/card-manners, gfx/explain-walker
 
 ## Before the script, and how a page turns
