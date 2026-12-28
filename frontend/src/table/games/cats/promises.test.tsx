@@ -80,6 +80,21 @@ it('what is carried has the number of each place in it where they differ, and on
   expect(await tags(4, 4, 4)).toEqual({ '': '4' });
 });
 
+// 28, E2: The Shadow Loaf was woken by the last round, and sat with the 1 that is printed on her among three that had the couch counted.
+it('a cat that comes to the hand after the last round shows what she is worth there, and the others keep what they were worth in it', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const all = (n: number) => ({ couch: n, sunbeam: n, bowl: n }), stands = (hand: string[], more: object) => { board = boardOf({ turn: 10, phase: 'over', cards: cardsOf('bun', 'loaf'), ...more }, { hand, hand_size: hand.length }); };
+  const Hand = () => <>{useSpots(room, null, false).map((spot, i) => <Stander key={spot.id} spot={spot} at={room} bout={null} order={i} waits={false} stands veiled={false} />)}</>;
+  stands(['bun'], { phase: 'answer', marks: { bun: all(8) } });
+  const { container, rerender } = render(<Hand />);
+  for (const marks of [{}, { bun: all(5), loaf: all(6) }]) {
+    stands(['bun', 'loaf'], { marks });
+    rerender(<Hand />);
+    await act(async () => vi.advanceTimersByTime(3000));
+  }
+  expect([...container.querySelectorAll('.cats-upright > .cats-tag svg')].map((svg) => svg.getAttribute('aria-label'))).toEqual(['8', '6']);
+});
+
 // 24, critic-14c: Princess Mayhem was led in the last round over a "+2" and brought 24 points. On your side stands what you can count on and the best it may
 // bring, on theirs their worst and their likely best.
 it('a ticket over a cat you lead goes from what is sure to the best that may come', () => {

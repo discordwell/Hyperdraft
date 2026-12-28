@@ -30,7 +30,7 @@ They light the sea and lose nothing to distance. Recon Drone finds a dark boat a
 
 ## Against Wolfpack
 
-They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win three in five. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
+They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win three in five. While a Wolf Admiral lies in the water count its loaded boats twice: fired, it loads them all again. It lies there for a turn of yours first, with 4 hull, and a shape for 4 Torpedoes is it, The Ace or Hammerhead: look at it and sink it then.
 
 ## Against Deep Strike
 

@@ -326,7 +326,7 @@ def test_a_shot_that_nobody_would_answer_runs_on(target, guard, extra, loaded, a
 
 def test_what_cannot_be_done_says_why():
     """A player whose Sonar was spent saw only the way up, and thought that there was no way down; Wolf Admiral, launched with no enemy in
-    sight, said "It fires and moves from your next turn on", and she is Quick (24); a card that would do nothing gave no reason (22)."""
+    sight, said "It fires and moves from your next turn on", and was Quick then (24); a card that would do nothing gave no reason (22)."""
     def why(s: C.Sea, id: str, kind: str = "") -> str:
         return " ".join({a.disabled_reason or "it can" for a in listed(s) if a.source == id and kind in a.kind})
 
@@ -340,9 +340,9 @@ def test_what_cannot_be_done_says_why():
     s = sea({"Coastal Raider": SURFACE}, sonar=0)
     s.boats["Coastal Raider"].loaded = False
     assert "next turn" in why(s, "Coastal Raider") and "costs 1 Sonar" in why(s, "Coastal Raider"), "one reason, with both"
-    s = sea({"Wolf Admiral": MID, "Wolf Cub": MID}, {"Triton": DEEP})
-    s.boats["Wolf Admiral"].fresh = s.boats["Wolf Cub"].fresh = True
-    assert "see" in why(s, "Wolf Admiral", "fire") and "next turn" not in why(s, "Wolf Admiral", "fire") and "next turn" in why(s, "Wolf Cub", "fire")
+    s = sea({"Pack Runner": MID, "Wolf Cub": MID}, {"Triton": DEEP})
+    s.boats["Pack Runner"].fresh = s.boats["Wolf Cub"].fresh = True
+    assert "see" in why(s, "Pack Runner", "fire") and "next turn" not in why(s, "Pack Runner", "fire") and "next turn" in why(s, "Wolf Cub", "fire")
     s = sea({"Wolf Cub": SURFACE}, {"Triton": DEEP, "Deep Lurker": MID})
     s.find(s.boats["Triton"])
     at = {a.targets[0]: a.disabled_reason for a in listed(s) if a.source == "Wolf Cub" and a.targets}
