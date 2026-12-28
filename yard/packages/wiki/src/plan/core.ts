@@ -574,15 +574,14 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
-      const weight = d.rarity === "fence" ? 1 : game.content.economy.relicWeight?.[d.rarity] ?? 1;
-      return { id: relicId(d.id), ...(weight === 1 ? {} : { weight }), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }), ...unique(d.id) };
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }), ...(d.apart === undefined ? {} : { apart: d.apart }), ...unique(d.id) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
   // A game that offers them `fresh` rests those it has shown for the act, while an offer has enough others (core `unseen`).
   // Read by its name, for the core on this branch may not have it yet.
   const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
-  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => (rarities.includes(d.rarity) || (d.early === true && rarities.includes("rare"))) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
+  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
   // Where every relic of a boss is one boss's own, an act's pool of them is its bosses' together: the page says how many a boss
   // leaves, and a boss is not named for what it leaves while the act holds him back.
   const ofBosses = relics.filter((d) => d.rarity === "boss");
