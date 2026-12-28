@@ -277,11 +277,11 @@ export function road(toy) {
   // ------------------------------------------------ the five that everybody uses
   /** Of a ship that was lost what these rules know: an older build may have sent it. */
   const known = ({ deck = [], parts = [] }) => ({ deck: deck.filter((id) => isCard(id) && id !== JAMMED), parts: parts.filter((id) => PARTS[id]) })
-  /** lost: { deck, parts } of the run that was lost last, or nothing. The run keeps it to its end. ships: those one can set out in besides her own, by their ids in `ROAD.starters`: they are offered at the first stop (`ship:<id>`, `ship:hers`), and until she sails any other can be taken. */
-  function start(seed, hard = 'hard', lost = null, ships = []) {
-    ships = ships.filter((id) => T.starters?.[id])
+  /** lost: { deck, parts } of the run that was lost last, or nothing. The run keeps it to its end. ships: those one can set out in besides her own, by their ids in `ROAD.starters`: they are offered at the first stop (`ship:<id>`, `ship:hers`), and until she sails any other can be taken. An empty list: nobody is beaten yet, and an empty berth lies beside hers there; null: there is no choice of ships. */
+  function start(seed, hard = 'hard', lost = null, ships = null) {
+    ships &&= ships.filter((id) => T.starters?.[id])
 
-    const s = { v: VERSION, seed, hard, act: 0, place: 'stop', at: 0, way: [], ordered: null, chart: null, here: null, want: {}, deck: [...FIRST], parts: [], sits: Array(PLACES).fill(null), hull: HULL[hard], of: HULL[hard], steel: START.steel, wrecked: [], struck: 0, luck: LUCK.start, refused: [], left: [], taken: [], next: [], fight: null, match: null, fighting: null, log: [], end: null, ...(lost && { lost: known(lost) }), ...(ships.length && { ships }) }
+    const s = { v: VERSION, seed, hard, act: 0, place: 'stop', at: 0, way: [], ordered: null, chart: null, here: null, want: {}, deck: [...FIRST], parts: [], sits: Array(PLACES).fill(null), hull: HULL[hard], of: HULL[hard], steel: START.steel, wrecked: [], struck: 0, luck: LUCK.start, refused: [], left: [], taken: [], next: [], fight: null, match: null, fighting: null, log: [], end: null, ...(lost && { lost: known(lost) }), ...(ships && { ships }) }
     lays(s); s.here = { offer: each(s, dice(seed, 'start'), START.offer) }; return s
   }
   const over = (s) => s.end
