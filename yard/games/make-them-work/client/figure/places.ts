@@ -327,24 +327,29 @@ function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: 
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
-  if (holds === "mirror") {
-    // In every wall he sees himself, from the side he does not know.
-    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
-    p.rect(-29, 132, 433, 50, G.steel);
-  }
+  if (holds === "mirror") (inMirrors(p, t, him), p.rect(-29, 132, 433, 50, G.steel));
   if (holds === "mirror") for (let x = -30; x < 405; x += 62) p.poly([[x + 10, 132], [x + 34, 14], [x + 44, 14], [x + 20, 132]], G.snow);
   p.box(-30, 134, 435, 5, G.white, G.line);
   p.rect(-30, 182, 435, 2, G.line);
   p.poly([[-30, 182], [405, 182], [440, 260], [-65, 260]], G.floor2);
   for (const x of [60, 246]) p.box(x, -3, 44, 4, G.lit, G.line);
-  // Between two floors.
-  ((says) => (p.box(173 - Math.ceil(wide(says, 2) / 2), 0, wide(says, 2) + 10, 15, G.dark, G.line), p.text(says, 178 - Math.ceil(wide(says, 2) / 2), 3, G.lit, 2)))(floors(him.far));
-  const then = `${holds} ${chosen}`, he = HE_THEN[then];
-  (AFTER[then] ?? INSIDE[holds])?.(p, t);
+  between(p, him);
+  (AFTER[`${holds} ${chosen}`] ?? INSIDE[holds])?.(p, t);
+  inElevator(p, t, holds, chosen, him);
+  if (HE_THEN[`${holds} ${chosen}`] === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
+}
+/** Between which two floors it hangs. */
+const between = (p: Pen, him: Today): void => ((says) => (p.box(173 - Math.ceil(wide(says, 2) / 2), 0, wide(says, 2) + 10, 15, G.dark, G.line), p.text(says, 178 - Math.ceil(wide(says, 2) / 2), 3, G.lit, 2)))(floors(him.far));
+/** In every wall he sees himself, from the side he does not know. */
+function inMirrors(p: Pen, t: number, him: Today): void {
+  for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
+}
+/** He himself in it. */
+function inElevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
+  const he = HE_THEN[`${holds} ${chosen}`];
   p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
   // Some of the forty stand by the door now, and he has one of them in his arms.
   if (he === "carries") (p.box(152, 121, 28, 23, G.stone, G.line), p.rect(152, 131, 28, 2, G.stone2), p.box(108, 178, 28, 25, G.stone2, G.line));
-  if (he === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
 function closet(p: Pen, at: Scenery): void {
@@ -389,8 +394,6 @@ function signDown(p: Pen, x: number, y: number, far: number): void {
 type GivesIn = { readonly beaten: string };
 /** Something to lie on, in each city's own way, with the town outside. */
 function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?: GivesIn): void {
-  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
-  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   const up = (x: number): void => {
     p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, zoom: 1.35, pose: "phone", t: 1 + (t % 3), sign: false, slippers: him.slippers }), x, 222);
     p.box(x + 11, 163, 9, 13, "#8fb552", G.line);
@@ -405,11 +408,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?:
     p.rect(ALL.x0, 158, W, 300, G.grass);
     for (let x: number = ALL.x0; x < ALL.x1; x += 2) p.rect(x, 158 - lot(x, 1) * 6, 1, 8, G.long);
     for (const x of [92, 292]) (p.box(x, 74, 9, 100, G.wood2, G.line), p.rect(x + 1, 75, 3, 98, G.wood), crown(p, x + 4, 72));
-    lies(194, 160);
-    const from = 101, to = 292;
-    for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
-    hers(p, 128, 137);
-    return stands();
+    return inBed(p, at, t, him, lying);
   }
   const good = at.act === 4;
   p.rect(ALL.x0, -300, W, 480, at.act === 2 ? G.wall : G.stone);
@@ -430,7 +429,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?:
   const [a, b] = good ? [20, 355] : [150, 290];
   for (const [x, s] of [[a - 16, 1], [b - 2, -1]] as const) for (let i = 0; i < 18; i++) p.rect(x + i, good ? 0 : 14, 1, good ? 128 : 96, [G.white2, G.white2, G.white, G.stone2][(i * s + 40) % 4]!);
   // The bed: narrow in a motel, and in the last city so wide that two would never meet in it.
-  const [x, w] = good ? [58, 270] : at.act === 3 ? [84, 220] : [96, 190], high = 132;
+  const [x, w] = bedOf(at.act), high = HIGH;
   p.box(x - 7, high - (good ? 52 : 34), 9, 88 - (good ? 0 : 8), G.wood, G.line);
   p.box(x, high + 10, w, 26, G.white, G.line);
   p.box(x, high, w, 14, G.snow, G.line);
@@ -441,8 +440,6 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?:
   p.rect(x + w - 9, high + 37, 5, 10, G.line);
   p.poly([[x + 6, high], [x + 9, high - 11], [x + 50, high - 11], [x + 54, high]], G.line);
   p.poly([[x + 8, high], [x + 11, high - 9], [x + 48, high - 9], [x + 51, high]], G.white);
-  lies(x + 92, high + 7);
-  if (gives === undefined) hers(p, x + 16, high - 10);
   p.box(x + w + 8, high + 4, 26, 40, G.wood, G.line);
   p.box(x + w + 11, high - 8, 20, 11, G.dark, G.line);
   if (gives !== undefined) {
@@ -450,10 +447,22 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?:
     signDown(p, 100, 212, him.far);
     return up(good ? 222 : 240);
   }
-  ((hour) => p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), high - 5, G.lit))(at.hour ?? "");
   // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
   if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
-  stands();
+  inBed(p, at, t, him, lying);
+}
+/** How far from the left a bed begins, how wide it is, and how high one lies in it. */
+const bedOf = (act: number): readonly [x: number, w: number] => (act === 4 ? [58, 270] : act === 3 ? [84, 220] : [96, 190]), HIGH = 132;
+/** He in it or before it, her cap on the pillow, and the hour on the clock. The hammock goes up at both sides of whoever lies in it. */
+function inBed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
+  const he = { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, sign: false, slippers: him.slippers } as const, [x, w] = bedOf(at.act), hour = at.hour ?? "";
+  if (lying) p.put(person("doug", { ...he, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5) }), at.act === 1 ? 194 : x + 92, at.act === 1 ? 160 : HIGH + 7);
+  if (at.act === 1) {
+    const from = 101, to = 292;
+    for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
+    hers(p, 128, 137);
+  } else (hers(p, x + 16, HIGH - 10), p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), HIGH - 5, G.lit));
+  if (!lying) p.put(person("doug", { ...he, pose: "stand", t: 1 + (t % 6) }), 222, 205);
 }
 
 const PLACES: Readonly<Record<PlaceName, (p: Pen, at: Scenery) => void>> = {
@@ -489,4 +498,21 @@ export function paintGivesIn(canvas: HTMLCanvasElement, t: number, w: number, h:
 }
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
+}
+/** Over a painting of the same bed or elevator: only what is of today, and he. */
+export function paintInBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
+  if (!stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) return;
+  const p = sheet(canvas, w, h, PLACE);
+  p.to.clearRect(0, 0, w, h);
+  inBed(p, at, t, him, lies);
+}
+export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
+  if (!stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) return;
+  const p = sheet(canvas, w, h, PLACE), climbs = HE_THEN[`${holds} ${chosen}`] === "climbs";
+  p.to.clearRect(0, 0, w, h);
+  if (holds === "mirror") (inMirrors(p, t, him), p.to.clearRect(0, 132 + p.y, w, h));
+  between(p, him);
+  inElevator(p, t, holds, chosen, him);
+  // Whatever of him is over the ceiling is not seen.
+  if (climbs) p.to.clearRect(0, 0, w, p.y - 8);
 }

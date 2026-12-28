@@ -14,7 +14,7 @@ import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
 import type { GroundFacts } from "./plan.ts";
 import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
-import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintPlace } from "./places.ts";
+import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintPlace } from "./places.ts";
 import { drawBroom, paintHome, paintStop } from "./ends.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
@@ -242,7 +242,7 @@ export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly t
 const today = ({ far, gear, slippers = false, signed = [] }: Looks): Today => ({ far, gear, slippers, lanyards: signed });
 /** What each city has for him to lie on, and he on it: a hammock, a motel's bed, and better ones. She has gone to her bus, and her cap is on the pillow. */
 export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /** Or he stands before it still. */ readonly lies: boolean; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED["bed"]} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left her cap and a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
+  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED["bed"]} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left her cap and a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} people={(canvas, t, wide, high) => paintInBed(canvas, t, wide, high, town, today(him), lies)} />
 );
 /** The one night she is there as he gets up: she comes off her shift, and lies down where he lay. */
 export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** What the clock on the wall says: "4:00". */ readonly hour: string; readonly part?: Partial<Part> | undefined }) => (
@@ -259,7 +259,7 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
 export const Elevator = ({ holds, chosen, him, ...box }: { readonly holds: string; readonly chosen: string | null; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him))} />
+  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}-${chosen ?? ""}`] ?? PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him))} people={(canvas, t, wide, high) => paintInElevator(canvas, t, wide, high, holds, chosen, today(him))} />
 );
 /** The ground under the map, `w` by `h`: one cell of it is `cell` of the page's points wide. */
 export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; readonly cell: number; readonly w: number; readonly h: number }) {
