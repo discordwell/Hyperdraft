@@ -1,14 +1,14 @@
 {
- "commit": "04ae2d7bf604973c5491e2ab76d596cff9ffbdf4",
+ "commit": "d99a013e45cf6b8bc20ae45553e6cce6f74bcb5e",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T23:00:06Z",
+ "moved": "2026-12-28T23:44:48Z",
  "news": {
-  "said": "The Doorman's second form reaches you when it strikes, and a boss's name is never covered.",
-  "at": "2026-12-28T23:00:06Z"
+  "said": "The Deep Cells and the Offices are getting rooms of their own: twenty-five new ones below, ten above, and one sees what each was built for.",
+  "at": "2026-12-28T23:44:48Z"
  }
 }
