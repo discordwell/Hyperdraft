@@ -8,7 +8,7 @@ const n = (many, ...ids) => ids.flatMap((id) => Array(many).fill(id))
 export const STARTERS = {
   // The captain has an arm on each side, and with one broken off he turns only to the side where it was. She sets out with one, to starboard: so she turns to port only, until she has the other.
   rake: {
-    great: 'rake', deck: [...n(3, 'torpedo'), ...n(2, 'corvette', 'grapple', 'tug'), ...n(1, 'fighters', 'ahead', 'boat')],
+    great: 'rake', deck: [...n(2, 'torpedo', 'corvette', 'grapple', 'tug'), ...n(1, 'hauler', 'fighters', 'ahead', 'boat')], // what holds, pushes and brings: the arm wants everything together at its side before it goes round
     bound: { arms: [0, 1], by: [-1], hits: ARM.hits },
     own: { arm: ({ by, ...bound }) => ({ ...bound, arms: [1, 1] }) },
   },
