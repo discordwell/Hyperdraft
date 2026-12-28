@@ -496,7 +496,7 @@ async function go(blocks) {
 function sees(ev) {
   // A keg by a room and a stone on it are worth a whole fight, and that is said as soon as they are seen, with a rim round the room.
   const fight = (cells, says) => { const r = s.rooms.find((x) => !x.open && (x.kind === "fight" || x.kind === "hard") && x.cells.some((j) => cells.includes(j))); if (r === undefined) return ""; v.rim = { cells: new Set(r.cells), till: performance.now() + 2600 }; return says; };
-  const more = { keg: (i) => fight(Q.round(i, Q.NEAR), ". It would end that fight"), loose: (i) => fight([i + W], " on that room. It ends the fight") };
+  const own = s.ahead > 0 ? "the room's own fight" : "the fight", more = { keg: (i) => fight(Q.round(i, Q.NEAR), `. It would end ${own}`), loose: (i) => fight([i + W], ` on that room. It ends ${own}`) };
   const news = ev.filter((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD).map((e) => [e.at, named(s, e.at)]).filter(([, what]) => NAMES[what] !== undefined).map(([at, what]) => [at, NAMES[what] + (more[what]?.(at) ?? "")]);
   if (news.length === 0) return;
   v.say(v.her.x + 0.5, v.her.y - 0.1, "!", A.I.lamp, 2);
@@ -602,7 +602,7 @@ function look(asked = false) {
   // Where no way goes there may still be something to say.
   // Whom one points at in open ground, and what lies under a shelf she is not through yet.
   const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, room = s.rooms.find((r) => !r.open && r.cells.includes(i));
-  const says = slate(i) ? "No way through" : man ? saysOf(i) : room ? `${roomSays(room)}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
+  const what = room ? roomSays(room) : i >= Q.HALL_Y * W ? THE_HALL : "", says = slate(i) ? "No way through" : man ? saysOf(i) : what ? `${what}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
   if (says === null) return;
   v.hear = man && !s.kept.includes("boots") ? [i] : [];
   speak(`<small>${says}</small>`, boxOf(room ? room.cells : [i]));
@@ -641,10 +641,12 @@ function hint(w) {
   v.way = { blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, stirs, rooms, hall: hallTakes(w.after, w.events), live: false };
   ends();
   const sum = (what) => w.events.reduce((n, e) => n + (e.e === "takes" ? e[what] : 0), 0), some = (what) => w.events.some((e) => e.e === what), ore = sum("ore"), gold = sum("gold"), hall = w.known.rock[w.to] === R.HALL;
+  // Whom she has woken waits in her next fight all the same, and costs what the sign says.
+  const early = rooms.find((o) => o.by), left = early?.cost > 0 ? ". Only who waits for her there still fights" : "";
   const says = [
-    room !== undefined ? roomSays(room) : hall ? "The hall, and the end of this hill" : saysOf(w.at),
-    beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : "It opens the room too, and its fight is over before she comes in",
-    room !== undefined && rooms.some((o) => o.by) ? "The stone falls in first, and the fight is over before she comes in" : "",
+    room !== undefined ? roomSays(room) : hall ? THE_HALL : saysOf(w.at),
+    beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : `It opens the room too, and its fight is over before she comes in${left}`,
+    room !== undefined && early ? `The stone falls in first, and the fight is over before she comes in${left}` : "",
   ].filter(Boolean).join(". ");
   speak([
     `<span class="${heard === 0 ? "hush" : ""}">${EAR(heard)}<b class="n">${heard}</b></span>`,
@@ -680,7 +682,7 @@ const TELLS = {
   gold: `Coins. ${Q.NUM.price} buy a level at a stall`, heap: "",
   rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };
-const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
+const THE_HALL = "The hall, and the end of this hill", ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
 const roomSays = (r) => (r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? stallSays() : ROOMSAYS[r.kind]);
 /** What the coins she has now do for her at a stall. */
 function stallSays() {
@@ -696,13 +698,13 @@ const rectOf = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.t
 const solids = (but) => [...document.querySelectorAll("#has > .row, #kept .pic, #cart, #corner button, #undo, #den, #ends, #menu, #teach, #goal, #great, #watch, #end, #tip, .tag")].filter((e) => e !== but && e.offsetWidth > 0).map(rectOf);
 /**
  * The one rule for where a word stands, whatever it speaks of (2026-12-28, as asked): in the free place nearest to it, inside
- * the page, on no plate, button, card or other word, away from the finger; and where there is a choice, not over her, the
- * blocks in `soft`, or a sign.
+ * the page, on no plate, button, card or other word, away from the finger; and where there is a choice, not over her, what
+ * her lamp has found, the blocks in `soft`, or a sign.
  */
 function place(e, at, soft = []) {
   const w = e.offsetWidth, h = e.offsetHeight, [l, t, r, b] = at, mx = (l + r - w) / 2, my = (t + b - h) / 2, gap = 8, grid = 10;
   const hand = pointer?.touch ? [[pointer.x - 34, pointer.y - 34, pointer.x + 34, innerHeight]] : [], hard = [...solids(e), at.map((n, i) => n + (i < 2 ? -gap : gap) * 0.9), ...hand];
-  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60]), [boxOf([Q.HALL_Y * W + 6, Q.HALL_Y * W + 8]), 60], ...s.has.flatMap((h, i) => ((h === HAS.SLEEPER || h === HAS.MINER) && s.seen[i] === 2 ? [[boxOf([i]), 70]] : []))];
+  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60]), [boxOf([Q.HALL_Y * W + 6, Q.HALL_Y * W + 8]), 60], ...s.has.flatMap((h, i) => (h > 0 && s.seen[i] === 2 ? [[boxOf([i]), h === HAS.SLEEPER || h === HAS.MINER ? 70 : 40]] : []))];
   const over = ([p, q, x, y], a, d) => a < x && a + w > p && d < y && d + h > q;
   // Lines that go through where it would stand best: over it, beside it, under it.
   const line = (mid, ends, size, all) => { const out = ends.filter((n) => n >= 6 && n <= all - size - 6); for (let n = mid - Math.floor((mid - 6) / grid) * grid; n <= all - size - 6; n += grid) if (n >= 6) out.push(n); return out.length > 0 ? out : [6]; };
@@ -759,8 +761,8 @@ hill.addEventListener("pointerdown", (e) => {
   if (opening !== null) { opening(); return; }
   if (watching !== null || finger !== null) return;
   hill.setPointerCapture(e.pointerId);
-  if (e.pointerType !== "touch") { seen(e); held = v.wholeGoal === 0; if (!digging) look(true); does(e.clientX, e.clientY, performance.now()); return; }
-  finger = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: v.cam, as: "tap", began: performance.now(), speed: 0, t: e.timeStamp, last: e.clientY };
+  if (e.pointerType !== "touch") { seen(e); held = v.wholeGoal === 0; if (!digging) look(true); does(e.clientX, e.clientY, e.timeStamp); return; }
+  finger = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: v.cam, as: "tap", began: e.timeStamp, speed: 0, t: e.timeStamp, last: e.clientY };
   finger.reads = setTimeout(() => { finger.as = "read"; seen(e); look(true); }, READS);
 });
 hill.addEventListener("pointermove", (e) => {
@@ -855,7 +857,7 @@ function corner() {
   const [a, b, c] = el("corner").children;
   a.onclick = () => whole(v.wholeGoal === 0);
   b.onclick = () => { wake(); muteIt(); };
-  c.onclick = () => { const m = el("menu"); m.style.display = m.style.display === "grid" ? "none" : "grid"; menu(); };
+  c.onclick = () => { const m = el("menu"); m.style.display = m.style.display === "grid" ? "none" : "grid"; hush(told); menu(); };
 }
 /** Regular and Hard only set what the next hill is, and the one under way stays as it is (2026-12-28, as asked). The words say what is harder. */
 function menu() {

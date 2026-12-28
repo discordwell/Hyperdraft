@@ -7,6 +7,7 @@ import { PLAYERS, play } from "./players.mjs";
 const FIRST = 1631068193;
 let broken = 0;
 const holds = (what, bad) => { console.log(`${bad.length === 0 ? "ok    " : "BROKEN"} ${what}${bad.length > 0 ? `: ${bad.length}, first ${JSON.stringify(bad[0])}` : ""}`); if (bad.length > 0) broken++; };
+const same = (a, b) => a.length === b.length && a.every((x, n) => x === b[n]);
 const hills = Array.from({ length: 150 }, (_, n) => ({ seed: n * 37 + 1, hard: n % 2 === 0, met: n % 3 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * n) % 5])) : {} }));
 /** A hill dug at random, with what `each` makes of every swing. */
 function wander(how, each) {
@@ -71,12 +72,13 @@ function wander(how, each) {
 }
 {
   const bad = []; let rides = 0;
-  const heard = (r) => r.events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0), same = (a, b) => a.length === b.length && a.every((x, n) => x === b[n]);
+  const heard = (r) => r.events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
   for (const how of hills) {
     let s = start(how); const d = dice(how.seed + 5);
     for (let n = 0; n < 60 && !s.end; n++) {
       const k = known(s), map = reach(k), goals = map.cost.map((c, i) => (c > 0 && c < 20 ? i : -1)).filter((i) => i >= 0);
-      if (k.rails.some((r) => k.rock[r.from] === R.CART)) for (const to of goals) {
+      const spares = (to) => k.rooms.some((r) => r.cells.includes(to) && r.cells.some((i) => k.rock[i - W] === R.LOOSE));
+      if (k.rails.some((r) => k.rock[r.from] === R.CART)) for (const to of goals) if (!spares(to)) {
         const r = route(k, [to]), by = dig(k, r.blocks, false), blocks = way(k, to, map), straight = dig(k, blocks, false), byCart = !same(r.blocks, blocks);
         if (byCart) rides++;
         if (heard(by) !== r.heard || (straight.state.rock[to] === R.OPEN && by.state.rock[to] !== R.OPEN) || (byCart && heard(by) >= heard(straight))) bad.push([how.seed, n, to, r.heard, heard(straight)]);
@@ -85,6 +87,25 @@ function wander(how, each) {
     }
   }
   holds(`a way by the cart gets there and is no louder (${rides})`, rides > 20 ? bad : ["too few carts to say so"]);
+}
+{
+  // 2026-12-28: a stone lay on a room, its sign said 5, and the way the page took there dug the stone out and cost 13.
+  const bad = []; let kept = 0, other = 0;
+  for (const how of hills) wander(how, (s) => {
+    const k = known(s);
+    for (const r of k.rooms) {
+      const said = sign(k, r), to = said.by === "loose" ? route(k, r.cells) : null;
+      if (to === null) continue;
+      if (!same(to.blocks, way(k, to.to, reach(k)))) other++;
+      const ev = dig(k, to.blocks, false).events, fight = ev.find((e) => e.e === "fight");
+      if (fight === undefined || ev.some((e) => e.e === "wakes" || e.e === "flees")) continue;
+      kept++;
+      // Ore on the way may make the fight cheaper, never dearer. Where the stone is the only way in, it has to go.
+      const free = r.cells.some((i) => reach(k, r.cells.map((c) => c - W).filter((c) => k.rock[c] === R.LOOSE)).cost[i] < Infinity);
+      if (free && fight.cost > said.cost) bad.push([how.seed, r.x, r.band, fight.cost, said.cost]);
+    }
+  });
+  holds(`a way to a room keeps the stone that its sign counts on (${kept}, ${other} of them another way than the quietest)`, other > 5 ? bad : ["too few of them to say so"]);
 }
 {
   const bad = [];

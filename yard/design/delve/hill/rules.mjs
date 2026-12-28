@@ -352,15 +352,15 @@ export function known(s) {
 
 /**
  * For each cell the least noise a way to it costs from open ground (the block itself with it), and the cell before it. It goes
- * through plain rock only: a keg, a cart or a room is where a way can end, never what it passes.
+ * through plain rock only: a keg, a cart or a room is where a way can end, never what it passes, and nor is what is in `spare`.
  */
-export function reach(s) {
+export function reach(s, spare = []) {
   const n = s.rock.length, cost = new Array(n).fill(Infinity), from = new Array(n).fill(-1), rows = [[]], done = new Uint8Array(n);
   const price = (i) => {
     const k = s.rock[i];
     // A hollow that has been seen is walked through.
     if (k === R.HOLLOW) return 0;
-    if (!digs(k)) return Infinity;
+    if (!digs(k) || spare.includes(i)) return Infinity;
     const swings = k === R.EARTH || k === R.STONE ? (k === R.STONE && s.kept.includes("steel") ? 1 : s.left[i]) : 1;
     // A swing nobody hears is still a swing: a tenth keeps the shorter of two silent ways.
     return byWater(s, i) ? swings * 0.1 : s.has[i] === HAS.GEODE ? NUM.bell : k === R.KEG ? NUM.blast : swings;
@@ -394,18 +394,25 @@ export function way(s, to, map = reach(s)) {
 }
 /**
  * The way that makes the least noise to one of these cells, as `{ to, blocks, heard }`, or null. A cart is ridden where that is
- * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1).
+ * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1). The loose stone that a room's
+ * sign counts on is left where it is as long as another way goes there (2026-12-28: the quietest way dug it out, and a room
+ * whose sign said 5 took 13).
  */
 export function route(s, cells) {
-  const nearest = (map) => cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), map = reach(s), to = nearest(map), straight = way(s, to, map);
+  const r = s.rooms.find((x) => x.cells.includes(cells[0]) && !x.gone && (x.kind === "fight" || x.kind === "hard")), on = r === undefined ? [] : r.cells.map((i) => i - W).filter((i) => s.rock[i] === R.LOOSE);
+  for (const spare of on.length === 0 ? [[]] : [on, ...on.map((i) => [i]), []]) { const found = quietest(s, cells, spare); if (found !== null) return found; }
+  return null;
+}
+function quietest(s, cells, spare) {
+  const nearest = (map) => cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), map = reach(s, spare), to = nearest(map), straight = way(s, to, map);
   // Water that a way lets out on its way hushes the rest of it, so what is heard is counted by digging it.
   const heard = (blocks) => dig(s, blocks, false).events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
   let best = straight === null ? null : { to, blocks: straight, heard: heard(straight) };
   for (const { from } of s.rails) {
     if (s.rock[from] !== R.CART || map.cost[from] === Infinity || cells.includes(from)) continue;
     const first = way(s, from, map), after = dig(s, first, false).state;
-    if (after.end) continue;
-    const then = reach(after), by = nearest(then), on = way(after, by, then);
+    if (after.end || spare.some((i) => after.rock[i] !== R.LOOSE)) continue;
+    const then = reach(after, spare), by = nearest(then), on = way(after, by, then);
     if (on === null) continue;
     const blocks = [...first, ...on], n = heard(blocks);
     if (n < (best?.heard ?? Infinity)) best = { to: by, blocks, heard: n };
