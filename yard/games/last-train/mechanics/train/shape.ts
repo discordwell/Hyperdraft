@@ -263,6 +263,14 @@ export function inDeckProblem(rules: unknown): string | null {
   return act === undefined ? null : `a ${act.do} that hears no fight start and none won: a card in the deck is nowhere in between`;
 }
 
+/** Why the rules of a rider's carriage (content/riders.ts `Carriage`) are not said in the language, or null: those of a Couple side that hears and holds, and does nothing by itself as its card activates. */
+export function placeProblem(rules: unknown): string | null {
+  const problem = actsProblem(rules, { face: "coupled", under: null, top: true, taken: false });
+  if (problem !== null) return problem;
+  const act = (rules as readonly Act[]).find((a) => a.do !== "on" && a.do !== "while");
+  return act === undefined ? null : `a ${act.do} standing alone: a rider's carriage only hears and holds, for it is the card on it that activates`;
+}
+
 /** Why the rules of a fitting are not said in the language, or null. */
 export function rulesProblem(rules: unknown): string | null {
   const problem = actsProblem(rules, { face: "bolted", under: null, top: true, taken: false });

@@ -34,6 +34,7 @@ export function takeAway(s: TrainState, places: readonly number[]): void {
   s.cars = renumbered(s.cars, to);
   s.holds = renumbered(s.holds, to);
   s.boarders = renumbered(s.boarders, to);
+  if (s.whose !== undefined) s.whose = renumbered(s.whose, to);
   s.laid = moved(s.laid);
   s.next.back = moved(s.next.back);
   s.flatcars -= taken.size;

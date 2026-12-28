@@ -1,0 +1,167 @@
+// With the riders' own carriages (variants/riders-carriages.ts), what the sentence of each says is what happens to the card
+// on it, beside the same turn on a plain train; and the rule stays with its place, whatever becomes of the train. Every turn
+// here is held to what the page said of it (helpers/scene.ts).
+
+import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { legalAction, observe } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { STARTER } from "../content/keys.ts";
+import { drag, onCar, word } from "../content/foes/rows.ts";
+import type { RiderKey } from "../content/riders.ts";
+import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
+import { carriageWords } from "../mechanics/road/terms.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
+import type { Act, ActKind, TrainRun } from "../mechanics/types.ts";
+import { gameOfFoes } from "./helpers/own-foes.ts";
+import type { Scene, Setting } from "./helpers/scene.ts";
+import { foe, hits, scene } from "./helpers/scene.ts";
+import { act, fightOf, fixture, read, trainIn, withRiders } from "./helpers/train-fixture.ts";
+
+// ---- the same turn on her train and on a plain one --------------------------------------------------------------------
+
+/** Hers is the third carriage of five: two plain ones, hers, the Milkers', whose rule is none in a turn, and Buck's. */
+const HERS = 3;
+const aboard = (who: RiderKey, o: Setting): Scene => scene({ ...o, riders: [who, "old_milkers"], flatcars: 5 });
+const plain = (o: Setting): Scene => scene({ ...o, riders: [], flatcars: 5 });
+/** What a turn comes to with her aboard, and on the plain train. */
+const beside = <T,>(who: RiderKey, o: Setting, does: (s: Scene) => T): [hers: T, plain: T] => [does(aboard(who, o)), does(plain(o))];
+
+const HP = 200;
+const dealt = (s: Scene): number => HP - s.foes[0]!;
+/** What a Headbutt's carriage deals each time it activates. */
+const ONE = dealt(plain({ cars: ["headbutt"] }).end());
+
+const says = (who: RiderKey): string => carriageWords(fixture, who)!;
+/** The number of an act of hers. */
+function numberOf(who: RiderKey, kind: ActKind): number {
+  const acts = RIDERS[who].carriage!.rules.flatMap((r): readonly Act[] => (r.do === "on" ? r.then : [r]));
+  return (acts.find((a) => a.do === kind) as { readonly n: number }).n;
+}
+
+describe("the card on a rider's carriage", () => {
+  it(says("night_shift"), () => {
+    const cars = ["brace", "brace", "headbutt"] as const;
+    expect(beside("night_shift", { cars, energy: 1 }, (s) => dealt(s.end()))).toEqual([2 * ONE, ONE]);
+    expect(beside("night_shift", { cars, energy: 0 }, (s) => dealt(s.end()))).toEqual([ONE, ONE]);
+    expect(beside("night_shift", { cars: ["headbutt", "brace", "brace"], energy: 1 }, (s) => dealt(s.end()))).toEqual([ONE, ONE]);
+  });
+
+  it(says("nell"), () => {
+    const o: Setting = { cars: ["brace", "brace", "headbutt"], hand: ["brace", "brace"] };
+    expect(beside("nell", o, (s) => dealt(s.lay("brace", 4).lay("brace", 5).end()))).toEqual([3 * ONE, ONE]);
+    // The one coupled there is no other card.
+    expect(beside("nell", { cars: ["brace", "brace"], hand: ["headbutt"] }, (s) => dealt(s.end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE, 2 * ONE]);
+  });
+
+  it(says("lamplighter"), () => {
+    const o: Setting = { cars: ["headbutt"], hand: ["headbutt"] };
+    const lit = (s: Scene): readonly boolean[] => s.shown.flatcars.map((f) => f.alight !== null);
+    const [hers, other] = beside("lamplighter", o, (s) => s.end({ lay: { [HERS]: "headbutt" } }));
+    expect([lit(hers), lit(other)]).toEqual([[false, false, true, false, false], [false, false, false, false, false]]);
+    expect([dealt(hers), dealt(other)]).toEqual([4 * ONE, 3 * ONE]);
+    expect([hers.end(), other.end()].map((s) => [s.train, s.hand.includes("headbutt")])).toEqual([[["headbutt"], true], [["headbutt", null, "headbutt"], false]]);
+  });
+
+  it(says("top_pen"), () => {
+    const cows = numberOf("top_pen", "cows");
+    const o: Setting = { hand: ["headbutt", "brace"] };
+    const [hers, other] = beside("top_pen", o, (s) => s.end({ lay: { 1: "brace", [HERS]: "headbutt" } }));
+    expect([hers.cows, other.cows]).toEqual([[0, 0, cows], [0, 0, 0]]);
+    expect(dealt(hers) - dealt(other)).toBe(2 * cows);
+  });
+});
+
+// ---- when it does nothing ----------------------------------------------------------------------------------------------
+
+const RULED = RIDER_KEYS.filter((k) => (RIDERS[k].carriage?.rules.length ?? 0) > 0);
+
+/** Two turns in which each of the rules has something to do: `first` stands on her place, others couple, a Highball is made, a hit gets past her Block, and what stands there is moved where it can be. */
+function twoTurns(s: Scene, first: "live" | "dead"): unknown {
+  const stood = first === "dead" ? s.play("blowdown") : s.lay("headbutt", HERS);
+  const on = stood.lay("brace", 4).lay("headbutt", 5).end({ lever: "highball" });
+  const move = `mech:train:move:${trainIn(on.s, on.game).cars[HERS]}@1`;
+  const moved = legalAction(on.game, on.s, move) === null ? on.s : act(on.s, move, on.game).state;
+  const then = act(moved, "endTurn:", on.game).state;
+  const { enc, run } = read(then, on.game);
+  return [on.foes, on.health, on.train, on.cows, on.energy, moved === on.s, enc.enemies.map((e) => e.hp), run.hp, enc.player.block];
+}
+
+describe("a dead carriage", () => {
+  const o: Setting = { cars: ["brace", "brace"], hand: ["blowdown", "headbutt", "headbutt", "brace"], foes: [hits(9)] };
+  it.each(RULED.map((k) => [RIDERS[k].name, k] as const))("keeps the rule of the place silent, and any other card on it does not: %s", (_, who) => {
+    const [silent, never] = beside(who, o, (s) => twoTurns(s, "dead"));
+    expect(silent).toEqual(never);
+    const [hers, other] = beside(who, o, (s) => twoTurns(s, "live"));
+    expect(hers).not.toEqual(other);
+  });
+});
+
+// ---- the place and the train -------------------------------------------------------------------------------------------
+
+const trainSeen = (game: Game, s: GameState): TrainView => (observe(game, s).screen as unknown as { readonly mech: { readonly train: TrainView } }).mech.train;
+/** Whose carriages the page shows, by their places. */
+const whose = (v: TrainView): readonly string[] => v.flatcars.flatMap((f) => (f.whose === undefined ? [] : [`${f.flatcar} ${f.whose.name}`]));
+const run = (riders: readonly RiderKey[], flatcars: number) => (r: TrainRun): TrainRun => ({ ...r, riders, flatcars });
+
+describe("whose a place is", () => {
+  it("is counted from the back in the order they came aboard, before Buck's, and what a full train or a fitting lacks is a plain one", () => {
+    const seen = (r: Partial<TrainRun>, fittings: Setting["fittings"] = []) => whose(trainSeen(withRiders(), fightOf("second", STARTER, { game: withRiders(), fittings, run: (x) => ({ ...x, ...r }) })));
+    const both: Partial<TrainRun> = { riders: ["nell", "top_pen"], flatcars: 6 };
+    expect(seen(both)).toEqual(["4 Nell's", "5 The top pen's"]);
+    expect(seen({ ...both, flatcars: 8 })).toEqual(["6 Nell's", "7 The top pen's"]);
+    expect(seen(both, ["flying_switch"])).toEqual(["3 Nell's", "4 The top pen's"]);
+    expect(seen(both, ["long_siding"])).toEqual(["4 Nell's", "5 The top pen's"]);
+    // The Hangman has Buck's, at the back.
+    expect(seen({ ...both, backCar: "taken" })).toEqual(["4 Nell's", "5 The top pen's"]);
+    expect(seen({ ...both, bucks: "night_shift" })).toEqual(["4 Nell's", "5 The top pen's", "6 Buck's"]);
+    expect(seen({ ...both, bucks: "night_shift", backCar: "taken" })).toEqual(["4 Nell's", "5 The top pen's"]);
+    // No plain one is left to go, so the first who came has none.
+    expect(seen({ ...both, flatcars: 2 })).toEqual(["1 The top pen's"]);
+  });
+
+  it("goes with it as a foe turns the train round and as places leave it", () => {
+    const game = gameOfFoes({ turner: foe([[word("turn")], [onCar(30, "car:front")], [drag(0)]]) }, undefined, withRiders());
+    const s0 = fightOf("second", STARTER, { game, fittings: ["long_siding"], run: run(["nell"], 6) });
+    const s1 = act(s0, "endTurn:", game).state;
+    const s2 = act(s1, "endTurn:", game).state;
+    // Six places and two boxcars behind them; turned; and the boxcar in front destroyed.
+    expect([s0, s1, s2].map((s) => whose(trainSeen(game, s)))).toEqual([["5 Nell's"], ["4 Nell's"], ["3 Nell's"]]);
+  });
+
+  it("is where its rule holds after the train was turned round, and no more where it was", () => {
+    const turned = (riders: readonly RiderKey[], at: number): number => {
+      const s = scene({ riders, flatcars: 5, foes: [foe([[word("turn")], [drag(0)]])], hand: ["headbutt"], energy: 9 }).end();
+      const loaded = s.end({ lay: { [at]: s.hand.includes("headbutt") ? "headbutt" : "brace" } });
+      return loaded.cows.reduce((a, b) => a + b, 0);
+    };
+    // Hers was the fourth of five, and is the second.
+    expect([turned(["top_pen"], 2), turned(["top_pen"], 4), turned([], 2)]).toEqual([numberOf("top_pen", "cows"), 0, 0]);
+  });
+
+  it("is said of an empty carriage and a loaded one, on the page and in the text game", () => {
+    const s = aboard("nell", { cars: ["brace", "brace"], hand: ["headbutt"] });
+    const laid = s.lay("headbutt", HERS);
+    const lines = (x: Scene): string => renderObservation(observe(x.game, x.s)).split("\n").find((l) => l.includes(`Carriage ${HERS}:`))!;
+    for (const x of [s, laid, laid.end()]) {
+      expect(x.shown.flatcars.map((f) => f.whose)).toEqual([undefined, undefined, { rider: "nell", name: "Nell's", says: says("nell") }, undefined, undefined]);
+      expect(lines(x)).toContain("Nell's: whenever you couple another card, the card here activates again.");
+    }
+  });
+});
+
+// ---- a saved run ---------------------------------------------------------------------------------------------------------
+
+it("a fight begun before the riders had carriages ends under the rules it began with, and the run's next one has them", () => {
+  const before = fightOf("second", STARTER, { run: run(["nell"], 5) });
+  const game = withRiders();
+  const [first] = read(before, game).enc.piles.hand;
+  const laid = act(before, `mech:train:lay:${first!.uid}@4`, game).state;
+  // Nell's first two cost nothing, as she said when the fight began.
+  expect([whose(trainSeen(game, before)), read(laid, game).enc.player.energy]).toEqual([[], read(before, game).enc.player.energy]);
+  const next = fightOf("second", STARTER, { game, run: () => before.run.mech!["train"] as unknown as TrainRun });
+  const paid = act(next, `mech:train:lay:${read(next, game).enc.piles.hand[0]!.uid}@4`, game).state;
+  expect([whose(trainSeen(game, next)), read(paid, game).enc.player.energy]).toEqual([["4 Nell's"], read(next, game).enc.player.energy - 1]);
+  // As decided she brings a plain one.
+  expect(whose(trainSeen(fixture, before))).toEqual([]);
+});

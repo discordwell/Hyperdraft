@@ -19,8 +19,8 @@ function freeze(ctx: TrainCtx, said: Said): void {
 }
 
 /**
- * The train is turned end for end, its empty places too: each carriage with its boarder and its Hold, and the place a card
- * promised back is to couple on. The order they coupled in is no place, and stays.
+ * The train is turned end for end, its empty places too: each carriage with its boarder, its Hold and its rider's rule, and the
+ * place a card promised back is to couple on. The order they coupled in is no place, and stays.
  */
 function turnRound(ctx: TrainCtx): void {
   const { s, port } = ctx;
@@ -29,6 +29,7 @@ function turnRound(ctx: TrainCtx): void {
   s.cars = turned(s.cars);
   s.boarders = turned(s.boarders);
   s.holds = turned(s.holds);
+  if (s.whose !== undefined) s.whose = turned(s.whose);
   if (s.shut !== undefined) s.shut = s.shut.map((f) => last + 1 - f);
   s.next.back = s.next.back.map((b) => ({ ...b, flatcar: last + 1 - b.flatcar }));
   port.emit("turned", coupledFlatcars(ctx).length, { flatcar: last });

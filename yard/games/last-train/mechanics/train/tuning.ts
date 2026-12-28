@@ -49,6 +49,7 @@ export const TRAIN_TUNING: TrainTuning = {
   handedCars: 0,
   handedMore: [],
   gives: true,
+  ridersCarriages: false,
 };
 
 const read = new WeakMap<Partial<TrainTuning>, TrainTuning>();

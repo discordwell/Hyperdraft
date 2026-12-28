@@ -40,7 +40,7 @@ import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
 import { addCarriages } from "../road/state.ts";
-import { carriedWords } from "../road/terms.ts";
+import { riderWords } from "../road/terms.ts";
 import { AS_IT_IS, joins, weighed } from "../road/worth.ts";
 import { cardWords } from "./words.ts";
 import { berthWorth } from "./worth.ts";
@@ -103,7 +103,7 @@ export function trainCarried(game: Game, r: TrainRun | null, run: RunState): str
 }
 
 /** Who rides along, with what each does. */
-export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => (r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: carriedWords(game, RIDERS[k]) }));
+export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => (r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: riderWords(game, k) }));
 
 /** The Berth's card as the screens name it, at its tier. */
 function berthLabel(game: Game, run: RunState, uid: CardUid): string {

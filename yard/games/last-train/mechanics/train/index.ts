@@ -69,7 +69,7 @@ import { fightCloses, fightStarts, roadHub, roadNumber, seesUnknown, settleRoad,
 import { standsUp } from "./family/road.ts";
 import { carsAimed, ctxOf, inItsPlace, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
-import { fightFlatcars } from "./carriages.ts";
+import { fightFlatcars, whoseCarriages } from "./carriages.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { deadMirror } from "./side.ts";
 import { soFar } from "./so-far.ts";
@@ -209,6 +209,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
     const r = run ?? trainRunInit(es.game, es.run);
     const bolted = boltedOf(es.game, es.run, es.enc.tier);
     const s = freshTrain(fightFlatcars(t, r, bolted), r.cows);
+    const whose = whoseCarriages(t, r, bolted);
+    if (whose !== undefined) s.whose = whose;
     boxcarsRide(es, s, boltedHolds(bolted, "boxcars", 0));
     onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
     fightStarts(es, s, r);

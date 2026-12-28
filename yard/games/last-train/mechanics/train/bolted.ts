@@ -4,12 +4,13 @@
 // them here.
 
 import type { CaseTier, EnemyId, Game, RelicDef, RunState } from "../../../../packages/core/src/index.ts";
-import { OWED, RIDERS, isOwed, isRider } from "../../content/riders.ts";
+import { OWED, helpOf, isOwed, isRider } from "../../content/riders.ts";
 import type { Bolted, FoeData, Rule, StandingName, Term, TrainRun } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import { cardData, foeDataOf } from "./data.ts";
 import { stacked } from "./holds.ts";
 import { holdRow } from "./table.ts";
+import { trainTuning } from "./tuning.ts";
 
 /** What a fitting's relic carries as its `mech`: its rules, and a sentence of its own where theirs do not read well (own.ts). */
 export type FittingData = { readonly rules: readonly Rule[]; readonly says?: string };
@@ -21,8 +22,8 @@ export const relicSays = (relic: RelicDef): string | undefined => (relic.mech as
 /** Whether what is owed holds now: `tier`, the fight's, or null between fights, where what is owed to a fight does not. */
 export const inForce = (term: Term, act: number, tier: CaseTier | null): boolean => ("run" in term || (tier !== null && ("left" in term || term.act === act))) && (!("hard" in term) || tier === "elite");
 
-/** The rules a run carries, by what carries them, in a fight of this tier or, with none, between fights. */
-export function boltedOf(game: Game, run: RunState, tier: CaseTier | null = null): readonly Bolted[] {
+/** The rules a run carries, by what carries them, in a fight of this tier or, with none, between fights. `own`: the riders have carriages of their own, and do no more than what stays beside them. */
+export function boltedOf(game: Game, run: RunState, tier: CaseTier | null = null, own = trainTuning(game).ridersCarriages): readonly Bolted[] {
   const out: Bolted[] = [];
   const add = (key: string, rules: readonly Rule[]): void => void (rules.length > 0 && out.push({ key, rules }));
   for (const id of run.relics) {
@@ -30,7 +31,7 @@ export function boltedOf(game: Game, run: RunState, tier: CaseTier | null = null
     if (relic !== undefined) add(id, relicRules(relic));
   }
   const mine = run.mech?.[TRAIN] as unknown as TrainRun | undefined;
-  for (const key of mine?.riders ?? []) if (isRider(key)) add(key, RIDERS[key].rules);
+  for (const key of mine?.riders ?? []) if (isRider(key)) add(key, helpOf(key, own).rules);
   for (const [key, term] of Object.entries(mine?.owed ?? {})) if (isOwed(key) && inForce(term, run.act, tier)) add(key, OWED[key].rules);
   // Her own cards, wherever a fight has them; one made or lent for the fight goes with it.
   for (const c of Object.values(run.deck)) {

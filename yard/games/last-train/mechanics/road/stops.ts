@@ -27,6 +27,7 @@ import type { At } from "./steps.ts";
 import { asksWords, billOf, canTake, givesWords, shortWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
+import { trainTuning } from "../train/tuning.ts";
 import { asSheComes } from "../train/runstate.ts";
 import { AS_IT_IS, weighed } from "./worth.ts";
 
@@ -160,9 +161,9 @@ export function takeAtStop(sim: Sim, was: TrainRun, payload: string, scenes: Rea
   const r = keepStanding(run, was, stop);
   const what = payload.slice(ROAD_ACT.length);
   const { ask } = roadOf(r);
-  // Ezra knows the works, and what stands at an Unknown stop is good for something on top. It comes last, so what was asked
-  // for all her money is what was said.
-  const ezra = (x: TrainRun): TrainRun => (now.kind !== "pickup" && now.kind !== "wreck" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0 ? earn(sim, x, EZRA_PAYS) : x);
+  // Ezra knows the works, and what stands at an Unknown stop is good for something on top; with a carriage of his own it is
+  // not. It comes last, so what was asked for all her money is what was said.
+  const ezra = (x: TrainRun): TrainRun => (!trainTuning(game).ridersCarriages && now.kind !== "pickup" && now.kind !== "wreck" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0 ? earn(sim, x, EZRA_PAYS) : x);
   const over = (x: TrainRun, how: string): TrainRun =>
     ezra(answered(run, now.kind === "deal" ? onRoad(x, { deals: (roadOf(x).deals ?? 0) + 1 }) : x, stop, now.key === null ? null : `${now.key}/${how}`));
   if (ask !== undefined) {

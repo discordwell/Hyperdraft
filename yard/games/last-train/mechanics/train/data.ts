@@ -18,6 +18,7 @@
 
 import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
+import type { Help, Rider } from "../../content/riders.ts";
 import { OWED, RIDERS } from "../../content/riders.ts";
 import type { CardData, CaseData, FoeData, FoeDataOfBoth, FoeRole, OwnWords, TrainTuning } from "../types.ts";
 import { PAINTS, ROUTES, THROUGH, TRAIN, TROUBLES, flatActs } from "../types.ts";
@@ -25,7 +26,7 @@ import { aimsAtTarget, doneAsPlayed, needsTarget } from "./cards.ts";
 import { isFoeCar } from "./foe-words/cars.ts";
 import { foeWordOf } from "./foe-words/table.ts";
 import { ownProblem } from "./own.ts";
-import { inDeckProblem, isObj, rulesProblem, sideProblem, whole } from "./shape.ts";
+import { inDeckProblem, isObj, placeProblem, rulesProblem, sideProblem, whole } from "./shape.ts";
 
 const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, house: true, devil: true, herd: true };
 
@@ -259,6 +260,15 @@ function relicFaults(def: RelicDef): MechFault[] {
   return problem === null ? [] : [fault("fitting-rules", path, `${def.name}: ${problem}`)];
 }
 
+/** The faults of a rider's own carriage, and of what stays of her help beside it: its rules, and its sentence beside them. */
+export function ownCarriageFaults(key: string, { carriage, keeps }: Pick<Rider, "carriage" | "keeps">): MechFault[] {
+  const of = (what: "carriage" | "keeps", help: Help | undefined, wrong: (rules: unknown) => string | null): MechFault[] => {
+    const problem = help === undefined ? null : (wrong(help.rules) ?? ownProblem(help.says, help.rules));
+    return problem === null ? [] : [fault("rider", `riders.${key}.${what}`, `${key}'s ${what}: ${problem}`)];
+  };
+  return [...of("carriage", carriage, placeProblem), ...of("keeps", keeps, rulesProblem)];
+}
+
 /** Every operation of an effect, those an `if` holds included. */
 function flatOps(effect: Effect): Op[] {
   return effect.flatMap((op): Op[] => (op.op === "if" ? [op, ...flatOps(op.then), ...flatOps(op.else)] : [op]));
@@ -309,6 +319,7 @@ export function trainCheck(game: Game): readonly MechFault[] {
     const problem = rulesProblem(rules);
     if (problem !== null) out.push(fault("rider", `riders.${key}`, `${key}: ${problem}`));
   }
+  for (const [key, rider] of Object.entries(RIDERS)) out.push(...ownCarriageFaults(key, rider));
   for (const def of Object.values(c.enemies)) out.push(...enemyFaults(game, def));
   for (const def of Object.values(c.cases)) {
     if (caseData(def) === null) out.push(fault("case-data", `cases.${def.id}.mech.${TRAIN}`, `${def.name} has no trouble mark (mech.train.trouble: ${TROUBLES.join(", ")})`));

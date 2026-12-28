@@ -1,12 +1,14 @@
 // What a card's two sides do now: its Couple side at the tier its carriage works at, and, for one that does what the one
-// ahead of it does, that one's side as well. Every reader of a carriage's acts, of what it hears and of what it holds
-// comes here, so a tuned carriage, a Copycow and a Cinder among Dead Ringers are one thing to all of them.
+// ahead of it does, that one's side as well; and after them the rules of the rider's carriage it stands on (whose.ts). Every
+// reader of a carriage's acts, of what it hears and of what it holds comes here, so a tuned carriage, a Copycow, a Cinder
+// among Dead Ringers and a card on Nell's are one thing to all of them.
 
 import type { Act, CardData, Hears, HoldOf, StandingName, TrainCtx } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
 import { carAt, carriages, coupledFlatcars, coupledInOrder, flatcarOf } from "./who.ts";
 import type { Sits } from "./view.ts";
+import { withPlace } from "./whose.ts";
 
 /** A card's tier as its data indexes it. */
 export const tierOf = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
@@ -109,11 +111,20 @@ export function tunedAsTheyStand(ctx: TrainCtx): readonly number[] {
 /** The tier a coupled card's carriage works at now; a dead one's own is no tier's, and nothing reads it. */
 export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, card, dataOfCard(ctx, card)?.tier ?? 0);
 
+/** What a coupled card itself has its carriage do, whatever place it stands on; else as `sideOf`. */
+export const cardSideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
+
 /**
- * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage that nothing has work. A card coupled
- * off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
+ * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage that nothing has work, on
+ * a rider's place too. A card coupled off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
  */
-export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
+export function sideOf(ctx: TrainCtx, card: number): readonly Act[] | null {
+  const side = cardSideOf(ctx, card);
+  const { whose, blind } = ctx.s;
+  if (side === null || whose === undefined || blind?.includes(card) === true) return side;
+  const flatcar = flatcarOf(ctx, card);
+  return flatcar === null ? side : withPlace(side, whose[at(flatcar)]);
+}
 
 /** What is heard only in the pass a turn starts with, which is the one Drag holds. */
 export const IN_THE_PASS: ReadonlySet<Hears> = new Set(["turnStart", "pass"]);

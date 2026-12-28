@@ -5,10 +5,15 @@
 // money instead. A fitting that adds or takes a carriage (`moreCars`) lies on top of that count and moves the limit with it,
 // so it never changes what a rider brings: a price paid in carriages is paid for the whole run. Long Siding's boxcars
 // (`boxcars`) hold no card, and are counted apart.
+//
+// Where the riders have carriages of their own, which place is whose is counted here too (`whoseCarriages`), from who is
+// aboard: the run keeps no list of places.
 
 import type { Game, RelicDef, RunState } from "../../../../packages/core/src/index.ts";
 import { moneyWord, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { Bolted, Rule, TrainRun, TrainTuning } from "../types.ts";
+import { isRider } from "../../content/riders.ts";
+import type { Bolted, Rule, TrainRun, TrainTuning, Whose } from "../types.ts";
+import { at } from "../types.ts";
 import { boltedHolds, boltedOf, relicRules } from "./bolted.ts";
 import { numberWord, sentence } from "./say.ts";
 import { trainTuning } from "./tuning.ts";
@@ -30,6 +35,20 @@ const carriages = (t: TrainTuning, r: Pick<TrainRun, "flatcars" | "backCar">, bo
 
 /** The places a fight's train has: its carriages, then the boxcars. */
 export const fightFlatcars = (t: TrainTuning, r: Pick<TrainRun, "flatcars" | "backCar">, bolted: readonly Bolted[]): number => carriages(t, r, bolted) + boltedHolds(bolted, "boxcars", 0);
+
+/**
+ * Whose rule each place of a fight's train has (types.ts `TrainState.whose`), or undefined where riders bring plain ones. From the front the
+ * plain ones, then the riders' in the order they came aboard, then Buck's, then the boxcars. So a full train, or a fitting
+ * that takes one, has fewer plain ones, and with none left the carriage of the rider who came first is not there. The one
+ * the Hangman holds is Buck's.
+ */
+export function whoseCarriages(t: TrainTuning, r: Pick<TrainRun, "flatcars" | "backCar" | "riders" | "bucks">, bolted: readonly Bolted[]): Readonly<Record<string, Whose>> | undefined {
+  if (!t.ridersCarriages) return undefined;
+  const n = carriages(t, r, bolted);
+  const bucks: Whose | null = r.bucks === undefined ? null : { rider: r.bucks, bucks: true };
+  const back = [...(r.riders ?? []).filter(isRider).map((rider): Whose => ({ rider })), ...(held(t, r) ? [] : [bucks])].slice(-n);
+  return Object.fromEntries(back.flatMap((w, i) => (w === null ? [] : [[at(n - back.length + i + 1), w] as const])));
+}
 
 /** The count of a run's train. */
 export function trainCount(game: Game, run: RunState, r: TrainRun): TrainCount {
