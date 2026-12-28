@@ -152,6 +152,12 @@ def test_who_gets_what_comes_off():
         at = At(mine, theirs=(theirs, "Foundryman"))
         at.attack(at.mine[0], by=at.theirs[0])
         assert (at.s.seats[1].bonus, (at.held().count(SAW), at.held(1).count(SAW))) == (melted, seats) and SAW not in names(at.s.yard)
+    # It came off, lay nowhere, and no word told it (a new player, 2026-12-28).
+    gone = [name for name in sorted({n for d in C.decks().values() for n in d.cards}) if C.card(name).keeps == "gone"]
+    assert gone == ["Containment Lattice"] and all(C.card(name).text.endswith("When it comes off it is gone.") for name in gone)
+    at = At("Bastion Frame: Containment Lattice", hand="Scrap Salvo")
+    at.play("Scrap Salvo", at.mine[0])
+    assert not at.mine[0].parts and not at.s.yard and gone[0] not in at.held() + at.held(1)
     at = At("Foundryman: Buzzsaw Arm", theirs=("Bastion Frame",))
     assert names(at.attack(at.mine[0], by=at.theirs[0]).s.yard) == [SAW] and not at.s.seats[0].bonus, "in its own turn Foundryman melts nothing"
     for how, burst in (("fight", 5), ("shot", 5), ("Scrap Salvo", 0)):  # Reactive Shielding hits the robot that knocks it off

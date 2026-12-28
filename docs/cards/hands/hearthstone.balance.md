@@ -16,7 +16,7 @@ Nothing was changed for it. Nine matches are few: a reason to count, not a findi
 
 - **The Rogue takes back cheaply and early** (wiki 1 against the player, wiki 2 for him): The Lone Shadow came out of the hearth for 0 or 1 mana in turn 1 or 2, as a 6/6 and an 8/8.
   Night Smuggler makes what is taken back 2 cheaper, and Quick Hands gives another burn.
-- **Out of the Dark late in a match** (wiki 1, road 1): four or five Shades with Charge out of one card. In wiki 1 the table showed 2 damage before the turn that dealt 10.
+- **Out of the Dark** (wiki 1, their turn 5; road 1, their turn 6): four or five Shades with Charge out of one card. In wiki 1 the table showed 2 damage before the turn that dealt 10.
 - **The Old River for nothing** (phone 2, their turn 8): burned in turn 4, it cost 0 in turn 8; Mirror Maiden became a second one, and one minion was four with 29 Attack.
 - **The largest turns** each took back a card that had become cheap in the hearth: 24 damage (desk 1, turn 10), 20 (phone 1, turn 6, The Wounded General for 3),
   a whole table for 8 mana (desk 2, turn 8, The Moon Queen for 2).
