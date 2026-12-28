@@ -26,6 +26,18 @@ later (picture 040): after the page was loaded anew both cards have their pictur
 **looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
 **looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
 
+### P35 WRONG: the forecast of my life lies over the word "You"
+where: match 1 (Cleo), turn 5, picture 242
+did: pressed "All attack"
+expected: name and forecast side by side, as with "24" on the turns before
+saw: "22-31" over the Y, only "ou" left to read, and the lamp is gone
+
+### P37 WRONG: the green tag "4" lies over both fighters
+where: match 1 (Cleo), turn 5, picture 243
+did: attacked; Cleo blocked with everything
+expected: the tag in a free place
+saw: it covers the lower half of Murmuring Mystic's "1/5", the end of the name Adanto and half of the counter "4" on the Vanguard
+
 
 ## CANNOT TELL
 
@@ -82,6 +94,12 @@ saw: a red arrow from the card to her and a crack over her picture; the only big
 
 (to 15: a second tap on the target sent it off, picture 121)
 **looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
+
+### P36 CANNOT TELL: why my life might stay at 22 after this attack
+where: match 1 (Cleo), turn 5, picture 242
+did: attacked with Adanto Vanguard (Armadillo Cloak, 9 when attacking) and the Ooze
+expected: 31 for certain, since the Cloak gives me life for whatever damage is dealt, to a blocker too; two turns ago it said plainly 24 while Cleo's own number was a range
+saw: "22-31"
 
 
 ## UNFINISHED
@@ -300,6 +318,8 @@ where: second draft, deck page after match 1, picture 262
 did: came back to the deck page after losing to Ada
 expected: four results apart from one another, as "Ada 1–0" and "Bruno 0–1" stand
 saw: "1–0 0–1" as one string with hardly a gap; "You" stands lower than the other three names and has no picture
+
+   added to 30: when I attack, the stop is there: "Before the blows", with Lotleth Troll outlined in green and the button "Damage" (match against Bruno, turn 4, picture 274). When I blocked with it (match against Ada, turn 4) no such stop came.
 **looked up:** mended in 0ca3bde594: the four results stand apart, and "You" stands as high as the others
 
 ### ~~W1 WRONG: On the wiki's Hints page the cards lie on one another, so the cost, name and text of all but the last are cut off~~
@@ -368,6 +388,13 @@ to 8, later (match against Cleo, turn 4, picture 134): the small card at the bot
 to 9, later (match against Cleo, turn 6, picture 144): the tick now stands beside the counters, which read "2 4" (now and then)
 **looked up:** mended in bb1e3ff769: the rule stays (a hand holds seven at the end of your turn), but "End turn" now carries a red card with how many you discard, before you press; the card won for a match is told so too (P22). What the eighth card does to the first turn stands in draft.balance.md
 **looked up:** P25: the same: "End turn" shows it before you press (bb1e3ff769)
+
+### ~~W13 WRONG: The minus buttons lie on the creatures' names while counters are given out~~
+where: third match of the first draft, against Bruno, turn 8, picture 186
+did: gave one of Verdurous Gearhulk's four counters to each of my four creatures
+expected: the names to stay readable, as they are before the first press (picture 185)
+saw: a round white "–" on the beginning of each name: "opter", "nclave Mentor", "durous Gearhulk"
+**looked up:** mended in 5a8fc9ff94: the minus stands above the line of the name (on a phone, where the name is at the top, it was clear of it)
 
 ### ~~P1 WRONG: the white Wiki button lies over the top edges of two of the small landscape pictures~~
 where: before match 1, first page, picture 002
@@ -595,6 +622,29 @@ saw: Cloudgoat Ranger reads "3" and one sun, the rest is under the "1" of Adanto
 
 (to 18: "End turn" is now a small button in the line beside my name, clear of the creatures, picture 221)
 **looked up:** mended in 0ca3bde594: the signs of a cost keep to what is free of the card, a little smaller and closer together where there are three or more; Magic has it too
+
+### ~~P32 WRONG: names and numbers of the stacked Goblins shine through one another~~
+where: match 1 (Cleo), turn 5, picture 236
+did: cast Verdurous Gearhulk, whose question makes Cleo's side pale
+expected: three cards, the front one readable, as before (picture 234)
+saw: "GobliGobliGoblin" and three "1/1" mixed over each other
+**looked up:** mended in 98186a4020: a bunch of like creatures pales as one thing, and the front one is readable
+
+### ~~P33 WRONG: on a new creature the number plate covers half of a badge~~
+where: match 1 (Cleo), turn 5, picture 236; also Inspiring Overseer against Bruno, picture 178
+did: nothing, looked
+expected: both badges whole
+saw: beside the snail only the left half of the second round badge, the rest under "4/4"
+**looked up:** mended in 98186a4020: two or three signs on so small a creature are a little smaller and end where its numbers begin
+
+### ~~P34 WRONG: three more taps on Adanto Vanguard took its first counter away instead of making four~~
+where: match 1 (Cleo), turn 5, pictures 237 and 238
+did: one tap on the Vanguard (4/4, one red dot, "3 more"), then three quick taps on the same creature, above the minus
+expected: 7/7 and four red dots
+saw: 3/3, no dot, "4 more"
+
+(to 34: the round minus at the lower left catches taps well outside its circle: at 640,390, on the name of the creature, a tap takes one away; at 700,385, by its right edge, a tap adds one, pictures 239 and 240)
+**looked up:** mended in 98186a4020: on a phone the minus took nearly half of the creature; now it takes touches only where its circle is, and four quick taps on the Vanguard make 7/7
 
 
 ## After each fight
