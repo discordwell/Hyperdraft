@@ -10,9 +10,9 @@ const BIG = 0.3; // of the window: a box as large as that is only what holds the
 const EDGE = { finger: 6, mouse: 2 }; // px around it that still are the sign
 const NAMED = 'button, [role=button], [role=switch], [role=img], .t-stat'; // told under a pointer by their name alone
 const SMALL = 9000; // square px: so is what is no larger than a number and its icon; an empty place of the board that has only a name tells it to a finger
-const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form';
+const NO_SIGN = '[data-hand], [role=dialog], [role=radiogroup], h1, h2, h3, .t-board, .t-read *, .t-note *, .t-choice-row, form, .t-record *, .t-record-guest'; // (the marks of your matches tell of themselves: `YourRecord.tsx`)
 const HUSHED = 'data-titled'; // a title for as long as the mouse is on it (`hushed`)
-const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade';
+const PANEL = '.t-sheet, .t-choice, .t-read, .t-shade, .t-ending'; // what lies over the board: nothing behind it is told of
 
 /** What it means, in the game's words. */
 export const saidOf = (el: Element): string => (el as HTMLElement).dataset?.say ?? el.getAttribute('title') ?? el.getAttribute(HUSHED) ?? (el.matches('svg') ? el.querySelector(':scope > title')?.textContent : null) ?? '';
@@ -130,9 +130,12 @@ const fuller = (sign: HTMLElement): HTMLElement => {
 /** The sign about a point, where none is drawn right there: of several, the smallest. */
 function signAbout(root: Element, top: Element, x: number, y: number, touch: boolean, isCard: IsCard): HTMLElement | null {
   const panel = top.closest(PANEL), button = top.closest('button, a'), itself = !!button && speaks(button);
+  // Whoever stands uppermost there with a sentence of its own is meant, however large: not the smaller ground behind it.
+  const stands = top.closest<HTMLElement>('[data-thing]'), figure = stands && saidOf(stands) && !vast(stands) && !cardOf(stands, isCard) ? stands : null;
   let best: { el: HTMLElement; area: number } | null = null;
   for (const el of root.querySelectorAll<HTMLElement>(`[data-say], [title], [${HUSHED}], [aria-label], svg`)) {
     const said = saidOf(el);
+    if (figure && !figure.contains(el)) continue;
     if (button && !button.contains(el) && !(itself ? el === button.parentElement : el.contains(button))) continue;
     if (itself && !said) continue; // its word is on it: only what somebody says about it, on it, in it or right round it
     if (!tells(el, touch) || el.closest(PANEL) !== panel || el.closest('.t-read, .t-note') || cardOf(el, isCard)) continue;
@@ -163,6 +166,18 @@ export function toldAt(root: Element, x: number, y: number, touch: boolean, isCa
   return sign && { sign: fuller(sign) };
 }
 
+/** The sign nearest to a finger on a card that is held open, where the finger lies on one or right beside it. */
+export function signNear(face: Element, x: number, y: number): Element | null {
+  const all = [...face.querySelectorAll('[data-say]')].flatMap((el) => { const box = boxOf(el); return box && shows(el) && within(box, x, y, EDGE.finger) ? [{ el, area: box.width * box.height }] : []; });
+  return all.sort((a, b) => a.area - b.area)[0]?.el ?? null;
+}
+
+/** What a finger's tap asks for where it does nothing else: the card or the sign right under it. */
+export function tappedAt(root: Element, x: number, y: number, isCard: IsCard): Asked | null {
+  const it = toldAt(root, x, y, true, isCard), box = it && boxOf('sign' in it ? it.sign : it.on);
+  return box && within(box, x, y) ? it : null;
+}
+
 /** The sign on a card that was pointed at, if it says what it means. */
 export function signOn({ at, on }: Card & { on: Element }): Element | null {
   for (let el: Element | null = on; el && el !== at; el = el.parentElement) if (saidOf(el)) return el;
@@ -170,9 +185,10 @@ export function signOn({ at, on }: Card & { on: Element }): Element | null {
 }
 
 /** What the signs a card wears say that `told` of it does not say yet: a sentence each; and the words among them that the game explains. A word alone
- * that it does not explain ("wood", on the picture of its price) says nothing there. */
+ * that it does not explain ("wood", on the picture of its price) says nothing there. A number that every card of the game has is marked `data-if-asked`:
+ * it is told to whoever points at it and not each time the card is read. */
 export function wornBy(card: Element, told: readonly (string | null | undefined)[], explains: Record<string, string>): { lines: string[]; terms: string[] } {
-  const all = told.filter(Boolean).join('\n'), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch]')).map((e) => counted(saidOf(e)));
+  const all = told.filter(Boolean).join('\n'), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch], [data-if-asked]')).map((e) => counted(saidOf(e)));
   const more = [...new Set(own)].filter((s) => s && !saidIn(s, all)), terms = Object.keys(explains).filter((t) => more.some((s) => s.toLowerCase() === t.toLowerCase()));
   const lines = more.filter((s) => /\S\s+\S/.test(s) && !terms.some((t) => t.toLowerCase() === s.toLowerCase())), names = lines.filter((s) => s.split(/\s+/).length < 4);
   return { lines: [...lines.filter((s) => !names.includes(s)), names.join(', ')].filter(Boolean), terms };

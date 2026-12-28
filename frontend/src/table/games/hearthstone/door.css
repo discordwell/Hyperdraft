@@ -45,7 +45,6 @@
   .t-table[data-game=hearthstone] .t-door-head h1 { text-align: center; pointer-events: none; }
   .t-table[data-game=hearthstone] .t-door-v { display: none; }
   .t-table[data-game=hearthstone] .t-seat-decks { grid-template-columns: repeat(3, 1fr); }
-  .t-table[data-game=hearthstone] .t-door-record .t-record-told { left: auto; right: 0; }
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 560px) {
   .t-table[data-game=hearthstone] .t-door {

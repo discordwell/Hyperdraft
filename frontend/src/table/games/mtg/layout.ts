@@ -31,10 +31,10 @@ export interface Layout {
     /** What changes when two ranks stand behind it: the banners are shorter. */
     deep?: { foot: number; foe: number; you: number; tall: number } };
   /** Where there is room beside the banners nobody is smaller in a fight than out of it: from the flag to the piles; how far an attacker steps forward,
-   *  and the foot of its banner while the attack is laid out; how tall one may be whom nobody blocks, and the largest scale of both. */
-  wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
+   *  and the head and the foot of its banner while the attack is laid out: the names of theirs stand over it; how tall one may be whom nobody blocks, and the largest scale of both. */
+  wide?: { x0: number; x1: number; steps: number; top: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
-  hand: Foot & { card: number; low: number };
+  hand: Foot & { card: number; low: number; wide: number };
   /** Before the first turn: how wide a card is and the whole hand may be, how far its foot (on a phone the lower row's) stands from the table's lower edge,
    *  the middle of the sentence over it, and the head of the answers. `aside`: on a low phone the lower row begins right of your flag, which stays whole. */
   first: { card: number; wide: number; foot: number; says: number; answers: number; aside: boolean };
@@ -54,6 +54,10 @@ export interface Row {
   back?: number;
 }
 
+const LOW = 460; // px, and the strip over it: `max-height: 500px` in the style
+/** A phone on its side: a unit is so small that what is read and pressed has its own measure. */
+export const onSide = (l: Layout): boolean => !l.phone && l.H * l.u <= LOW + 0.5;
+
 function desk(w: number, h: number): Layout {
   const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2, says = 300 + (H - 754) * 0.42 + 17;
   return {
@@ -67,9 +71,9 @@ function desk(w: number, h: number): Layout {
     row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348, back: 158 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
-    wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
+    wide: { x0: 262, x1: W - 184, steps: 66, top: 326, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
-    hand: { x: mid, y: H - 4, card: 152, low: 128 },
+    hand: { x: mid, y: H - 10, low: 128, ...(h <= LOW ? { card: 196, wide: 1400 } : { card: 152, wide: 1010 }) },
     first: { card: 206, wide: 1250, foot: H - says - 321, says, answers: says + 351, aside: false },
   };
 }
@@ -88,7 +92,7 @@ function phone(w: number, h: number): Layout {
     aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k, back: 80 * f } },
     lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
-    hand: { x: 195, y: H - 54, card: 90, low: 0 },
+    hand: { x: 195, y: H - 54, card: 90, low: 0, wide: 390 },
     first: { card: 90, wide: 390, foot: H - at(246) - 307, says: at(246) + 34, answers: H - 122, aside: at(246) + 307 > H - 236 },
   };
 }

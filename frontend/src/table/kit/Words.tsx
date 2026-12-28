@@ -27,8 +27,8 @@ export function termsIn(text: string, terms: Readonly<Record<string, string>>): 
 export function Words({ text, terms, onTerm, draw }: {
   text: string;
   terms: Readonly<Record<string, string>>;
-  /** Hovered, focused or tapped. Without it the words are only marked. */
-  onTerm?: (term: string) => void;
+  /** Hovered or focused, or `pressed`. Without it the words are only marked. */
+  onTerm?: (term: string, pressed: boolean) => void;
   /** How what stands between the terms is drawn: `GameModule.signs`. */
   draw?: (text: string) => ReactNode;
 }): ReactNode {
@@ -38,7 +38,7 @@ export function Words({ text, terms, onTerm, draw }: {
     if (p.term === null) return <Fragment key={i}>{draw ? draw(p.text.slice(stop.length)) : p.text.slice(stop.length)}</Fragment>;
     const ends = /^[.,:;!?)]+/.exec(parts[i + 1]?.text ?? '')?.[0] ?? '';
     const word = onTerm ? (
-      <button type="button" className="t-term" onPointerEnter={() => onTerm(p.term!)} onFocus={() => onTerm(p.term!)} onClick={() => onTerm(p.term!)}>{p.text}</button>
+      <button type="button" className="t-term" onPointerEnter={() => onTerm(p.term!, false)} onFocus={() => onTerm(p.term!, false)} onClick={() => onTerm(p.term!, true)}>{p.text}</button>
     ) : <b className="t-term">{p.text}</b>;
     return ends ? <span key={i} className="t-whole">{word}{ends}</span> : <Fragment key={i}>{word}</Fragment>;
   });

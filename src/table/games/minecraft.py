@@ -18,12 +18,18 @@ from src.table.games._ladder import deal_from
 from src.table.sides import across
 
 
+# Each to whoever plays it, and to whoever plays against it.
 NAMES = {
-    "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn."),
-    "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn."),
-    "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light."),
-    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, even with a Bed. Destroy their mobs meanwhile."),
-    "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials."),
+    "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn.",
+                "They put up walls and torches, and strong golems behind them. Their buildings bring them cards, iron and health every turn."),
+    "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn.",
+              "They dig down to the diamonds and fight themselves: with a Diamond Sword they strike for 6 every turn."),
+    "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light.",
+               "They send monsters down all three lanes every turn. At night some also appear inside your base, where it has no light."),
+    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, however much health they have. Destroy their mobs meanwhile.",
+                   "They put oil on you: at 8 oil you have lost, however much health you have. Meanwhile they destroy your mobs."),
+    "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials.",
+                "They put out your torches. Many of their monsters are better in the dark, and some steal your cards and materials."),
 }
 
 
@@ -57,7 +63,7 @@ class Minecraft(TableGame):
     passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
+        return [Deck(key, name, line, across=across) for key in DECKS for name, line, across in [NAMES[key]]]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "compleated"  # 26 of 40 won on Regular, against the Miner 18 (2026-12-24)
@@ -101,6 +107,8 @@ class Minecraft(TableGame):
                          "lane": C.LANES[p.lane] if p.lane is not None else None}
             if p.sq is not None:
                 told |= {"square": p.sq, "row": ROW[p.sq // 3], "column": C.LANES[p.sq % 3]}
+            if p.inside:
+                told["beside"] = C.beside(w, p)  # what it can strike from there, whether it still can this turn or not
             cards[p.id] = told
             return p.id
 
@@ -131,7 +139,9 @@ class Minecraft(TableGame):
         def ground(i: int, lane: int) -> dict[str, Any]:
             s = w.seats[i]
             depth, (now, then) = s.depth[lane], C.digs(w, i, lane)
-            return {"depth": depth, "gives": _named(now), "gives_deeper": _named(then) if depth < C.DEEPEST else None,
+            by = [m for m in C.mobs(w, i, lane) if not m.fresh and not m.tired and C.can_work(w, m)]
+            return {"idle": w.me == i and s.acted and not s.mined[lane] and not by,  # on this side's own turn: nobody is left who can mine it now
+                    "depth": depth, "gives": _named(now), "gives_deeper": _named(then) if depth < C.DEEPEST else None,
                     "mined": s.mined[lane], "mobs": [piece(m) for m in C.mobs(w, i, lane)]}
 
         dark, first = C.night(w), w.turn

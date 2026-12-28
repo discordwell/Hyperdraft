@@ -59,3 +59,19 @@ The other cards and the older decks of the CLAN set are in the code and are not 
 - The yard between the two sides, with the same numbers.
 - Compute now and next turn, both workshops, what the other side holds as a number, and any card of it you have seen.
 - The attack as lanes: each attacker, who stands in its way, what comes off on both sides, what goes through, and what is left of the workshop after it.
+
+## For whoever builds on
+
+- **What is left of a hit goes on into the workshop, blocked or not, and there is no limit to robots. The two belong together.** Without the first the matches stalled and one tall robot won 0 to 4 of 100 against a swarm, with it 71; a limit of five robots brought the stalls back.
+- **A chassis has little power for its price, about a half for each compute, and a drone built alone costs 1 more** (`DRONE_ALONE`). That is what makes welding worth it: without the extra 1 a Mirth that never welds won 53 to 62 of 100. A new chassis with good power for its price undoes this.
+- **The hand is filled to six every turn** (`HAND`). So a card that draws a card is worth next to nothing, and a cheap card has to be a worse rate than a dear one, since cheap ones never run out.
+- **Two pairs of cards belong together.** Foundryman at 3 compute and Containment Baffle at 2: change one, and count Forge against Ethos and against Bulwark. Workshop Sprinkler's four attacks (`WATER`) and the 1 damage of Repair Subroutine: the Sprinkler alone used to decide the match against Mirth (86 of 100 or 13), now it is 71 or 50.
+- **The bot's opening numbers for Foundryman, Containment Baffle and Sparkbot are older than what these cards cost or hit for now** (`keep.*` in `src/ai/clankers/judge.json`). Run `scripts/table/clankers_learn.py hand` before judging a deck by how its bot opens.
+
+**Tried, and did not work**
+
+- A judge learned from 4,000 matches: it foretells the winner better and won 41 to 49 of 100. More tries, longer play-outs and a better quick player: no more than today's 60 tries over 4 turns. A Hard that sees everything wins 48 (120).
+- A robot that may block one more attacker for each part on it, to hold Mirth: 4.4 blocks a match after 4.2, and Mirth won as much.
+- Tungsten Carapace for 2: Forge 45 of 100 against Ethos, but 70 against Bulwark. What saves the tall robot from the one saves it from the other.
+- A faster Hard for counting pairings: Ethos against Forge 55 and 56, with the real Hard 64 (250).
+- Lifting Mirth by one more body on a card: 42 to 43 of 100 after 42 (1,200 matches each). Only the second power of Sparkbot moved it. A single swap in Forge's list is worth 1 to 2 points at most.

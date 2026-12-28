@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { LOSES, NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
+import { doesOf, endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
 import { useSeen, wayOf } from './foreseen';
 import { Skull, Question, Back, Tick } from './icons';
@@ -276,6 +276,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const end = waits ? last.current : offered;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
   if (!waits && !queued) count.current = gathered.size;
+  const most = game.gathers?.most?.(board) ?? 0;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
   const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
@@ -311,14 +312,15 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       </button>}
       {children}
       {yes && yesWord && <MoveButton move={yes} className="t-yes">{yesWord}</MoveButton>}
-      {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+      {fires ? <MoveButton move={fires} className="t-end">{(game.fires?.(fires, board) ? undefined : doesOf(fires)) ?? (game.pickWord ?? labelOf)(fires, board)}</MoveButton>
         : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
         : rings ? <button type="button" className="t-button t-end" onClick={() => make(rings)}>{(game.pickWord ?? labelOf)(rings, board)}</button>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
-          : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>
+          : most > 1 && count.current ? <button type="button" className="t-button t-end" aria-disabled={count.current < most || undefined} onClick={() => !waits && !queued && (count.current < most ? note(`Choose ${most - count.current} more`, 'controls') : makeAll())}>{game.gathers!.word(count.current, most)}</button>
+          : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current, count.current)}</button>
           : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>

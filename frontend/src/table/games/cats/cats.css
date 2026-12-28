@@ -109,6 +109,9 @@
 .cats-ticket[data-way=good] { background: var(--t-good); }
 .cats-ticket[data-way=bad] { background: var(--t-bad); rotate: -4deg; }
 .cats-ticket[data-kind=better] { --c: 99px; }
+.cats-ticket > .cats-of { display: inline-block; justify-self: center; background: linear-gradient(112deg, rgb(255 255 255 / .3) 0 40%, transparent 41%), #2f58b8; width: .92em; height: .7em; border-radius: .12em; box-shadow: 0 0 0 .07em #f6f5ee; }
+.cats-ticket[data-kind=better] > .cats-of { width: .74em; height: .74em; border-radius: 50%; background: radial-gradient(circle at 32% 26%, #fff2b8, #f0c758 46%, #e0ad3c); box-shadow: 0 0 0 .08em #8a5f1c; }
+.cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
@@ -123,11 +126,18 @@
 .cats[data-phone] .cats-sign[data-who=you][data-place-sign=sunbeam] .cats-tickets { left: auto; right: calc(var(--h) * -.7); top: calc(var(--h) * .58); } /* the plate stands at the edge, under the couch */
 .cats-sign[data-dim] .cats-tickets { opacity: 0; }
 .cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
+.cats-sign[data-over][data-aside] .cats-tickets { left: var(--aside); flex-direction: column; align-items: center; }
 .cats[data-phone] .cats-sign[data-who=you][data-place-sign][data-aside] .cats-tickets { left: var(--aside); right: auto; translate: -50% 0; } /* clear of the cat that hangs from the finger */
 .cats[data-phone] .cats-sign[data-who=you][data-place-sign=bowl][data-aside] .cats-tickets { top: calc(var(--h) * -3.3); } /* and by her ear: beside her body there is less room there than "0 … +8" is wide */
+.cats[data-phone] .cats-sign[data-place-sign=couch][data-aside] .cats-tickets { flex-direction: column; align-items: center; } /* two side by side are wider than what is free beside her */
 .cats-tickets { transition: opacity .14s; }
 .cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
 .cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .58); }
+@media (min-width: 701px) and (max-height: 500px) { /* a phone held sideways has no room over the number for a sign and what it is worth: one beside the other; two ends of theirs stand on the free wall on the other side of her */
+  .cats-score .cats-ticket:has(> .cats-mark) { grid-auto-flow: column; column-gap: .14em; }
+  .cats-score .cats-ticket > .cats-mark { margin: 0; }
+  .cats-score.cats-score[data-who=foe] > .cats-torn:has(> :nth-child(2)) { left: auto; right: calc(var(--h) * 2.8); }
+}
 .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { right: auto; left: calc(var(--h) * .74); bottom: calc(var(--h) * -.06); }
 .t-table[data-game=cats] .t-float { animation-name: cats-gains; animation-duration: .65s; } /* it is gone before the next thing begins, and rises so little that it stays below the house number */
 @keyframes cats-gains { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.35em); } }
@@ -139,8 +149,10 @@
 .cats-mouths { position: absolute; top: calc(var(--h) * .62); display: flex; gap: calc(var(--h) * .09); padding: calc(var(--h) * .09) calc(var(--h) * .14); border-radius: 99px; background: rgb(28 18 52 / .72); }
 .cats-mouths i { width: calc(var(--h) * .25); height: calc(var(--h) * .25); border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--h) * .035) #dcd3e4; }
 .cats-mouths i[data-on] { background: #ffd978; box-shadow: none; }
-.cats-mouths i[data-soon] { background: #e04b72; box-shadow: none; }
-.cats-mouths i[data-over] { background: #9cc044; box-shadow: none; }
+.cats-mouths i[data-soon] { background: rgb(255 217 120 / .5); box-shadow: inset 0 0 0 calc(var(--h) * .035) #ffd978; } /* red said that it would be too much (a player, 2026-12-28) */
+.cats-each { position: absolute; right: calc(var(--h) * .68); display: flex; pointer-events: auto; }
+.cats-mouths i[data-over] { background: #e04b72; box-shadow: none; } /* too many */
+.cats-tickets > .cats-mouths { position: static; align-self: center; scale: .8; } /* clear of the cat that is carried over the bowl */
 
 /* ---- the places */
 .cats-place { position: absolute; border-radius: 38%; }
@@ -239,12 +251,17 @@
 .cats-tools { position: absolute; }
 .cats-tools .t-controls { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
 .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 1fr 1fr; } /* it stays where it is, whether something stands beside it or not */
-.cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 calc(19px * var(--k))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
+.cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 max(12px, calc(19px * var(--k)))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
-/* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), over the foot of the clock. */
-.cats-tools :is(.t-yes, [data-picks] .t-end) { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
+/* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), where the clock was, which goes as long: half under it, it looked like a mistake (a player, 2026-12-27). */
+.cats-tools:is([data-picks], :has(.t-yes)) .cats-clock-at { opacity: 0; }
+.cats-clock-at { transition: opacity .16s; }
+.cats-tools :is(.t-yes, [data-picks] .t-end) { align-self: center; height: auto; min-height: calc(92px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
 .cats-tools :is(.t-yes, [data-picks] .t-end):hover { background: #d54d71; }
+/* While a cat is pointed out, nobody can be chosen as before: that stays under it (a player missed it, 2026-12-27). */
+.cats-tools .cats-keep { position: absolute; left: calc(50% - 12px); right: -12px; bottom: 0; height: auto; min-height: max(22px, calc(34px * var(--k))); padding: 0; align-items: center; white-space: nowrap; }
+.cats-tools[data-picks]:has(.cats-keep) .t-end { align-self: start; min-height: calc(84px * var(--k)); padding-block: 4px; }
 @keyframes cats-sewn { from { scale: .6; opacity: 0; } }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
@@ -255,6 +272,8 @@
 .cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
+.cats[data-phone] .cats-tools .t-controls:has(> .cats-keep) { grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1fr); }
+.cats[data-phone] .cats-tools .cats-keep { position: static; height: 100%; line-height: 1.04; white-space: normal; }
 .cats[data-phone] .cats-tools :is(.t-yes, [data-picks] .t-end) { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
 .cats-flat { opacity: 0; } /* only while a large one sits on it (`flat` of the bout) */

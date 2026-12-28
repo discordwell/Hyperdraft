@@ -9,7 +9,7 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Monsters** come in attack, or face-down in defence. Level 5 and 6 cost a tribute, level 7 and up cost 2. A monster changes how it stands once a turn, not on the turn it came.
 - **An attack** compares ATK with ATK, or with DEF when the target stands in defence. The lower one falls. Between two in attack its side loses the difference; against defence only an attacker that is too weak costs its side. With no monster in the way the whole ATK hits the player.
 - **A face-down spell or trap works from the turn after it was set.** When a monster attacks, when one is summoned, when a card is played, when a turn ends, or when the card itself is about to be hit, its owner is asked: answer with this, with that, or let it happen. The question comes only when a card there can answer, and it holds the numbers. An answer can be answered; the last one works first.
-- **Guess.** What a face-down card has let pass is written on it for both sides to read. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500, it stays hidden, and both sides know what it is not.
+- **Guess.** What a face-down card has let pass is known to both sides: on theirs it is written, on your own it is told when you point at it. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500, it stays hidden, and both sides know what it is not.
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
@@ -31,22 +31,40 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 | Burn | Few may attack while everything they own costs them life points, and two Solar Flare Dragons that guard each other |
 | Dragons | Blue-Eyes fetched by a stone, thrown away for cards, and back again: out of the hand, out of the graveyard, or in the way of an attack on a Decoy |
 
-The first match is Warriors against Goat Control.
+The first match is Warriors against Dragons.
 
 ## What the board must show
 
 - **The question**, at the moment it is asked: what is happening, both numbers, what falls and who loses how much if you let it, and your cards that can answer. Nothing else moves until it is settled. A card that is raised shows what comes of it when nothing more follows, also while a second could still go on top; the second, once it is raised, shows both together. (`moment`, `moment.clash`, `chain`; `foresee`)
 - **Every face-down card**: whose, whether it works yet, what it has let pass, what a wrong guess has ruled out, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `ruled_out`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
 - **Every attack before it is made**: which falls and what it costs, or a question mark when the target is face-down. (`clashes`)
-- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. Before a card is put down: that it ends the battle for those who could still attack, and that a monster comes too late to attack. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`, `ends_battle`, `no_attack`)
+- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. Before a card is put down: that it ends the battle for those who could still attack, or for one it would set free, and why a monster could not attack this turn. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`, `ends_battle`, `no_attack`)
 - **What stands to be lost in battle**: the most each side's monsters can take from the other's life as the table stands, beside that life, and before a move is made what it would become. Red with a skull when it is all of it. (`can_lose`; `src/engine/yugioh_strike.py`)
 - Where the next card from the hand will lie: face-up always left of face-down. (`next`)
 - What holds what: an equip or trap and its monster, a swallowed monster and its eater. (`held_by`, `holds`)
 - Their cards nobody has seen yet, with the signs of what they answer: what a face-down card may still be. (`unseen`)
 - Both graveyards, open at a touch: half the cards reach into them.
+- A card speaks to whoever plays it. One of theirs is told to the reader: "You gain 1000 at the start of each of your turns." (`told_across`)
 
 ## Where it lives
 
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/table/test_yugioh_cards.py` plays every card the decks hold and checks what it did.
 
 The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks, `Rises.tsx` what lifts or sinks a whole row (`lift.ts`: which, in what order, when). `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.
+
+## For whoever builds on
+
+- **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
+- **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
+- **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.
+- **Hard sometimes leaves its field empty although it holds a monster, and that is right.** Stealth Bird held back won 73 of 100 and laid 60, Goblin Attack Force 18 and 6 (240 matches a move). So no rule "lay one on an empty field".
+- **Judge the decks only with the table's Hard, 300 tries.** The more the computer thinks, the less Burn wins: 70 of 100 with the quick player, 64 with 60 tries, 51 with 300.
+- **There are two sets of rules files with cards of the same names.** The table runs on `yugioh_core.py` and `yugioh_strike.py` in `src/engine/`, with `core_cards.py` and `core_decks.py`. `yugioh_turn.py`, `yugioh_combat.py` and `ygo_optimized.py` serve only the old sessions: a card mended there changes nothing at the table.
+
+**Tried, and did not work**
+
+- More tries for Hard: 1,200 against 150, 49 of 100. A tree over its own next moves 44, looking six turns ahead and not three 51 (240 matches).
+- A judge that knows which two decks play: it foretold the winner better and won 49 (320 matches).
+- Raigeki Break in Burn, to help Goat Control: on Regular Goat went from 31 to 36 against it, on Hard Warriors then won 66 of 163 against Burn.
+- A third Nobleman of Crossout in Goat Control: 38 to 41 against Burn, and Warriors against it from 54 to 61.
+- Swapping single cards and counting a small trial: one card is worth 1 to 3 points, so a hundred matches show nothing. Dragons against Monarchs stayed near 33 in eight versions of the list.

@@ -67,6 +67,21 @@ it('lights the place that gives what the card one looks at still lacks', async (
   await waitFor(() => expect(lit()).toEqual([['ground2', 'redstone']]));
 });
 
+// 27: the ground one mines, with its materials over it, was pressed and nothing came of it, in all three lanes; a player's first turn stood still for ten pictures.
+it('a pile that is pressed takes you up and shows what mining there brings, and pressed again mines; or it says why not', async () => {
+  const board = stand({}), mine = move('mine0', { kind: 'mine', source: board.you.id, placement: 'ground0', label: 'Mine the forest yourself: 2 wood' }), pile = (n: number) => document.querySelector(`[data-place=pile${n}]`)!;
+  const sent = show({ ...page, steps: dealt(board), moves: [...page.moves.filter((m) => m.source !== board.you.id), mine, move('no:mine:1', { kind: 'mine', source: board.you.id, placement: 'ground1', why_not: 'It was mined this turn' })] }, board);
+  await waitFor(() => expect(pile(0)).toBeTruthy());
+  await waitFor(() => expect(thing('torch')?.dataset.can).toBe('use'));
+  click(pile(1));
+  await screen.findByText('It was mined this turn');
+  click(pile(0));
+  await waitFor(() => expect([thing(board.you.id).dataset.held, document.querySelector('[data-place=ground0]')!.hasAttribute('data-aimed'), sent]).toEqual(['click', true, []]));
+  await new Promise((done) => { setTimeout(done, 400); }); // the second of two quick ones does nothing
+  click(pile(0));
+  await waitFor(() => expect(sent).toEqual(['mine0']));
+});
+
 // 23: whoever had struck last was gone from the last page, or stood there twice.
 it('who struck last comes out of where it stood to the last page, once', async () => {
   const board = { ...stand({ hills: ['g', 'w'] }), foe: { ...world.foe, health: 0, bed: null } }, [first] = dealt(board);
@@ -167,6 +182,20 @@ it.each([['a', '1'], ['p1', '20']])('whoever is held over somebody who strikes b
   point('pointermove', window, 50, 20);
   await waitFor(() => expect(thing('z').querySelector('.t-then')).not.toBeNull());
   expect(thing(id).querySelector('.mc-plate .mc-health .t-then')?.textContent).toBe(left);
+});
+
+// 27: the body of one's own Enderman, inside their base, lay over the red square behind him, and four strikes in a row were lost on him, the last of a match among them.
+it('one of yours inside their base lets a strike past him to the square behind, and is himself taken up when nothing is held', async () => {
+  const start = stand({ hills: ['a'] }, {}, { e: { name: 'Enderman', side: 'you', inside: true, square: 1 } as Partial<McCard> });
+  const board = { ...start, foe: { ...start.foe, base: start.foe.base.map((s, q) => (q === 1 ? { ...s, piece: 'e' } : s)) } };
+  await open(board, move('strike', { kind: 'strike', source: 'a', placement: 'base1' }), move('no:e', { kind: 'strike', source: 'e', placement: 'base0', why_not: 'It strikes what is beside it' }));
+  const lets = () => all('.mc-body[data-lets]').map((e) => e.dataset.thing);
+  expect(lets()).toEqual([]);
+  click(thing('torch'));
+  expect(lets()).toEqual([]);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  click(thing('a'));
+  await waitFor(() => expect(lets()).toEqual(['e']));
 });
 
 // 24, the first ten minutes of a new player: red corners lay under a player out of reach, and a click there moved the mob to another lane.

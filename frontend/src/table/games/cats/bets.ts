@@ -59,6 +59,14 @@ export function outcomes(bet: Bet, who: Who, what: keyof Change, say: (by: Span)
 /** What a place brings a house when that house takes the trick; where it cannot, what is left to it. */
 export const takes = (bet: Bet, who: Who): Change => (who === 'you' ? bet.won ?? bet.lost : bet.lost ?? bet.won)![who];
 
+/** What an answer may make of a house's couch where somebody still chooses, or nobody knows for which place it is: from its least to its most, whoever wins. Null: it stays as it is, or that is certain. */
+export function mayBecome(bet: Bet | null, who: Who): Pick<Outcome, 'by' | 'asks'> | null {
+  if (!bet || isLead(bet)) return null;
+  const [won, lost] = [bet.won, bet.lost].map((end) => end?.[who].better), ends = [won, lost].filter((end): end is Span => !!end);
+  const by: Span = [Math.min(...ends.map((e) => e[0])), (won ?? lost)![1], Math.max(...ends.map((e) => e[2]))];
+  return by[0] === by[2] ? null : { by, asks: ends.length > 1 ? null : bet.asks[0] ?? null };
+}
+
 /** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing and may go both ways. */
 export function wayOf([least, usual, most]: Span, who: Who): 'good' | 'bad' | undefined {
   const way = usual || (least < 0 && most > 0 ? 0 : least + most);
@@ -71,11 +79,11 @@ export const usually = ([least, usual, most]: Span): string => `${least === most
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
-/** The kinds of cat that may lie under the blanket, before you hold an answer over it. */
+/** The kinds of cat that may lie under the blanket, before you hold an answer over it, with the number each has whatever answers it. */
 export function covered(board: CatsBoard): Rival[] | null {
   if (!board.trick?.covered) return null;
-  const any = Object.values(board.bets).find(isBet);
-  return any ? [...any.rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, null, null]) : null;
+  const all = Object.values(board.bets).filter(isBet), same = (key: string) => { const met = new Set(all.map((bet) => bet.rivals.find(([k]) => k === key)?.[1] ?? null)); return met.size === 1 ? [...met][0] : null; };
+  return all.length ? [...all[0].rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, same(key), null]) : null;
 }
 
 /** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */
@@ -91,37 +99,37 @@ export function beatsOf(rivals: readonly Rival[]): { told: string; none: boolean
 }
 
 export interface Ticket { by: Span; who: Who; kind?: keyof Change; /** Of one place alone; of the whole house without it. */ place?: PlaceName; /** Only when that one wins the trick. */ if?: Who | null; asks?: Who | null; /** It shows the usual of the three. */ mostly?: boolean }
-/** What a ticket says, in words: "If you win this trick, your house gets 0 to 9 points, mostly 6. It hangs on the cat that meets yours." */
+/** What a ticket says, in words: "If you win this round, your house gets 0 to 9 points, mostly 6. It hangs on the cat that meets yours." */
 export function ticketSays({ by: [least, usual, most], who, kind = 'points', place, if: won = null, asks = null, mostly = false }: Ticket): string {
   const house = who === 'you' ? 'your' : 'their', sure = least === most, mixed = least < 0 && most > 0, falls = !mixed && least < 0, points = kind === 'points';
   const [low, high] = falls ? [-most, -least] : [least, most], sign = (n: number) => (mixed ? signed(n).replace('-', '−') : `${Math.abs(n)}`);
   const much = `${sure ? '' : `${sign(low)} to `}${sign(high)}${points ? ` point${sure && high === 1 ? '' : 's'}` : mixed ? '' : falls ? ' worse' : ' better'}${mostly && !sure ? `, mostly ${sign(usual)}` : ''}`;
   const says = `${points ? `${house} ${place ?? 'house'} ${mixed ? 'gets or loses:' : falls ? 'loses' : 'gets'}` : `${house} cats ${mixed ? 'get better or worse:' : 'are'}`} ${much}`;
-  const whole = won ? `If ${won === 'you' ? 'you' : 'they'} win this trick, ${says}.` : `With this move ${says}.`;
+  const whole = won ? `If ${won === 'you' ? 'you' : 'they'} win this round, ${says}.` : `With this move ${says}.`;
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
 }
 
 /** What a cat you lead may bring a house: from what you can count on up to your best end; and for their house up to what their likely best
- * answer brings them, from their worst end. In points, or for the couch where that is more and no point is sure. Null: nothing changes. */
-export function leadBrings(bet: Bet & { answered: Answered }, who: Who): { by: Span; kind: keyof Change } | null {
+ * answer brings them, from their worst end. `only`: in points, or for the couch; else in points, or for the couch where that is more and no point is sure. Null: nothing changes. */
+export function leadBrings(bet: Bet & { answered: Answered }, who: Who, only?: keyof Change): { by: Span; kind: keyof Change } | null {
   const ends = [bet.won, bet.lost].flatMap((end) => (end ? [end[who]] : []));
   const by = (kind: keyof Change): Span => {
     const sure = bet.answered[who][kind], [least, most] = who === 'you' ? [sure, Math.max(sure, ...ends.map((e) => e[kind][2]))] : [Math.min(sure, ...ends.map((e) => e[kind][0])), sure];
     return [least, least < 0 && most > 0 ? 0 : sure, most];
   };
   const far = ([least, , most]: Span) => Math.max(-least, most), points = by('points'), better = by('better');
-  const kind = bet.answered[who].points || far(points) > far(better) ? 'points' : 'better';
+  const kind = only ?? (bet.answered[who].points || far(points) > far(better) ? 'points' : 'better');
   return far({ points, better }[kind]) ? { by: { points, better }[kind], kind } : null;
 }
 
 /** The same in words: "You can count on 3 points, at best you get 7. The best answer they are likely to have brings them 5 points, at worst they lose 2." */
-export function answeredSays(bet: Bet & { answered: Answered }): string {
-  const { you, foe } = bet.answered, points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
+export function answeredSays(bet: Bet & { answered: Answered }, only?: keyof Change): string {
+  const [you, foe] = (['you', 'foe'] as const).map((who) => (only ? { points: 0, better: 0, [only]: bet.answered[who][only] } : bet.answered[who])), points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
   const mine = you.points > 0 ? `You can count on ${points(you.points)}` : you.points < 0 ? `It may well cost you ${points(you.points)}` : you.better ? `You can count on your cats getting ${step(you.better)}` : 'You cannot count on anything';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
   /** The other end of it, where that is another number. */
   const other = (who: Who, when: string, whose: string): string => {
-    const all = leadBrings(bet, who), n = all?.by[who === 'you' ? 2 : 0], sure = all && bet.answered[who][all.kind];
+    const all = leadBrings(bet, who, only), n = all?.by[who === 'you' ? 2 : 0], sure = all && bet.answered[who][all.kind];
     if (!all || n === undefined || n === sure) return '';
     if (all.kind === 'better') return `, ${when} ${n ? step(n) : 'nothing'}`;
     return n ? `, ${when} ${whose} ${n > 0 ? 'get' : 'lose'} ${sure ? Math.abs(n) : points(n)}` : `, ${when} nothing`;

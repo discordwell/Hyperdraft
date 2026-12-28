@@ -229,7 +229,7 @@
 .t-door-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; align-content: start; column-gap: 32px; }
 .t-door-head > * { grid-column: 1; }
 .t-door-head > .t-door-record { grid-area: 1 / 2 / span 3; display: grid; justify-items: end; gap: 10px; font-size: 17px; }
-.t-door-record:empty { display: none; }
+.t-table .t-door-head > .t-door-record:empty { display: none; }
 /* A low window: Play stays in sight while the decks scroll under it. */
 @media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } .t-credit { margin: 0; padding-bottom: 14px; } }
 .t-continue { margin-right: auto; min-height: 52px; }
@@ -283,6 +283,10 @@
   .t-continue { flex: 1 0 100%; }
 }
 @media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } .t-door-head p { text-wrap: balance; } } /* three wide words on the narrowest phone */
+@media (min-width: 701px) and (max-width: 1000px) { /* a phone on its side: what the other side does is told whole, and who plays with what stands in the menu, as on an upright one (four games' new players, 2026-12-27) */
+  .t-strip-decks { display: none; }
+  .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; line-height: 1.2; }
+}
 @media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and over it the decks lie whole in one row that slides */
   .t-shade > .t-intro { width: min(812px, 100%); } /* the introduction: its picture beside its words, and the way on in sight */
   .t-intro > .t-sheet-body { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px 20px; }
