@@ -51,6 +51,7 @@ export function acts(events, bodies) {
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
     else if (e.t === 'sweep') now = push({ do: 'sweep', id: e.id, by: e.by, cells: e.cells })
+    else if (e.t === 'arm') now = push({ do: 'arm', id: e.id }) // an arm is swung out over what lies at its side; whom it hits is in `does`
     else if (e.t === 'haul') { const own = !e.back && out.findLast((a) => a.do === 'move' && a.id === e.id), what = { do: 'haul', thing: e.piece?.id ?? null, from: e.from, at: e.at }; if (own) Object.assign(own, what); else push({ ...what, id: e.back ? null : e.id, to: at.get(e.id) }); if (e.piece) at.set(e.piece.id, e.at); now = null }
     else if (e.t === 'roll') { push({ do: 'roll', id: e.id }); now = null }
     else if (e.t === 'scrap') now = push({ do: 'scrap', id: e.id, i: e.i, from: e.from, at: e.at, face: e.face, ...(e.stopped && { stopped: true }) })

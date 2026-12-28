@@ -4,8 +4,9 @@ import { B, D, W, breaks, cell, cellsOf, fid, her, loses, reach, say, swings } f
 import { hurt } from './ships.mjs'
 import { them } from './duel.mjs'
 
-/** hits: to every small thing of theirs that the arm comes over, once a turn; takes: hull of the other great ship, past any armor, once a turn. breaks: so much at that side in one turn, armor counted in, and the arm is gone for the fight; a bow that goes into that side does it too. */
-export const ARM = { hits: 3, takes: 1, breaks: 8 }
+/** hits: to every small thing of theirs that the arm comes over, once a turn; takes: hull of the other great ship, past any armor, once a turn. breaks: so much at that side in one turn, armor counted in, and the arm is gone for the fight; a bow that goes into that side does it too.
+ *  far, brings: for an order the arm is swung out once, as she lies when she has gone: so much to every small thing of theirs within so many spaces of its shoulder on that side, and `takes` off the other great ship. (Without it the arm struck in one turn of eight, 257 turns of act 1, and asked nobody anything: 28 December 2026.) */
+export const ARM = { hits: 3, takes: 1, breaks: 8, far: 5, brings: 2 }
 const ALONG = [-1, 0, 1, 2, 3], OUT = [2, 3, 4], SIDES = ['port', 'starboard']
 /** The cells under the arms that this ship still has: arms is [port, starboard]. */
 export const under = (h, arms = h.bound.arms) => arms.flatMap((on, i) => (on ? ALONG.flatMap((t) => OUT.map((o) => cell(h, t, i ? o : -o))) : []))
@@ -29,6 +30,18 @@ export function reaps(s, by) {
     const c = !had.includes('him') && B.cells(her(s)).find(is); if (c) { met.push('him'); say({ t: 'hit', by: 'reap', to: 'me', bay: -1, dmg: loses(s, ARM.takes), n: ARM.takes, stopped: 0, cell: c, his: 1 }) }
   })
   s.took = { ...s.took, reaped: [...had, ...met] }; breaks(s, (n) => on.has(n))
+}
+/** The spaces round the arms of this ship that an order lets them sweep. */
+export function around(h, arms = h.bound.arms) { const out = []; arms.forEach((on, i) => { if (on) for (let t = 1 - ARM.far; t <= 1 + ARM.far; t++) for (let o = 2; o <= ARM.far; o++) if (Math.hypot(t - 1, o) <= ARM.far + 0.4) out.push(cell(h, t, i ? o : -o)) }); return out }
+export const canSweep = (s) => !!s.bound?.hits && s.bound.arms.some(Boolean) && s.bound.out !== s.turn && !s.over && s.orders > 0
+/** The arm is told to sweep this turn. */
+export function swingsOut(s) { if (!canSweep(s)) return false; s.bound = { ...s.bound, out: s.turn }; s.orders--; say({ t: 'order', is: 'given', what: 'arm', in: 1 }); return true }
+/** She has gone where she goes, and it sweeps. */
+export function sweepsOut(s) {
+  if (s.bound?.out !== s.turn || !s.bound.arms.some(Boolean)) return
+  const on = new Set(around(s).map(([x, y]) => y * W + x)), is = ([x, y]) => on.has(y * W + x); say({ t: 'arm', id: 'me' })
+  for (const f of s.foes.slice()) { const c = cellsOf(f).find(is); if (c) reach(s, f, ARM.brings, 'reap', c) }
+  them(s, () => { for (const p of s.ships.slice()) if (p.card !== 'claw' && is([p.x, p.y])) hurt(s, p, ARM.brings, 'reap'); const c = B.cells(her(s)).find(is); if (c) say({ t: 'hit', by: 'reap', to: 'me', bay: -1, dmg: loses(s, ARM.takes), n: ARM.takes, stopped: 0, cell: c, his: 1 }) })
 }
 /** So much has reached that side of the ship in this chair this turn. */
 export function snaps(s, side, n) {
