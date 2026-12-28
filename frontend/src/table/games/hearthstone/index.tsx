@@ -20,7 +20,9 @@ import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
   // A hero is told of as the strip names him: "attacks Warrior", and nobody asks who Tetsu the Smith is.
-  const card = (id: string | null | undefined) => { const c = id ? step.board.cards[id] ?? before.cards[id] : undefined; return (c?.kind === 'hero' ? c.class : c?.name) ?? 'a card'; };
+  // And everything as what it was: Mirror Maiden is a copy by the end of the move that played her, and whom Frog Song is sung to is a Frog.
+  const came = (id: string) => step.beats.map((b) => b.set?.[`cards.${id}`] as Hearthstone['cards'][string] | undefined).find((c) => c?.name);
+  const card = (id: string | null | undefined) => { const c = id ? before.cards[id] ?? came(id) ?? step.board.cards[id] : undefined; return (c?.kind === 'hero' ? c.class : c?.name) ?? 'a card'; };
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
@@ -62,7 +64,7 @@ export default defineGame<Hearthstone>({
   signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
-    text: wordsOf(card),
+    text: wordsOf(card, !!board && [...board.you.hearth, ...board.foe.hearth].includes(id)),
     now: signsOf(card, id, board),
     announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
@@ -84,10 +86,11 @@ export default defineGame<Hearthstone>({
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
-  // Each way of a card is held up as it will stand there: nothing is left to look at first. So it is with your own stones, one of which you take back.
+  // Each way of a card is held up as it will stand there: nothing is left to look at first. And whatever answers a question, a mouse has seen what it does while it pointed at it:
+  // Molten Steel's stone took two presses, and Anvil Brute's, pointed at with the card still held, one (2026-12-28).
   // A way that draws cannot be taken back, so a finger points it out before it takes it.
   // And a power that asks for nothing: the mouse has seen what it does before it presses (`useForeseen` in Power.tsx).
-  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && ((move.kind === 'pick' && move.placement === 'hand') || (move.kind === 'power' && !move.targets.length))),
+  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && (move.kind === 'pick' || (move.kind === 'power' && !move.targets.length))),
   modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },
   again: (id, board, touch) => touch && id === board.you.power,
   refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire

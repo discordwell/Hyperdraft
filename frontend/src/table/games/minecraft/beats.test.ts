@@ -14,7 +14,7 @@ import type { McBoard } from './board';
 
 type Told = Record<string, unknown>;
 /** What the world alone says of a moment (beats.ts, for World.tsx). */
-type Moment = Beat & { bed?: object | null; breaks?: boolean; last?: boolean; card?: string; block?: string; lands?: string };
+type Moment = Beat & { bed?: object | null; breaks?: boolean; falls?: boolean; last?: boolean; card?: string; block?: string; lands?: string };
 const HILLS = 1;
 const step = (board: McBoard, by: 'you' | 'foe', beats: Told[], more: object = {}) => ({ ...page.steps[0], n: 1, by, kind: 'strike', board, beats, ...more }) as unknown as Step<McBoard>;
 /** The moments of the step that leads from `before` to `after`: what each is, what is heard in it, and the board as it stands then. */
@@ -53,6 +53,14 @@ it('who does something as it comes stands there before it does it', () => {
   const [come, does] = told(before, [comes, hurt('z', 1)], { kind: 'play', source: 'd', after });
   expect([come.mobs[0], come.board.you.hand, come.left('z'), does.left('z')]).toEqual([['d'], ['e'], 3, 1]);
   expect(told(before, [comes], { kind: 'play', source: 'd', after })).toEqual([]); // and who only comes is there at once
+});
+
+// 28: a Creeper struck a player to 0, their Sangromancer healed them by 1 as it burst, and the figure lay on the ground while the match went on.
+it('a player at 0 falls only where they wake in the Bed, not where something heals them in the same step', () => {
+  const before = stand({ hills: ['g'] }, { hills: ['c'] }), after = (health: number) => ({ ...before, you: { ...before.you, health } }), blow = [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 0 }];
+  const falls = (last: Told, health: number) => told(before, [...blow, last], { by: 'foe', after: after(health) }).map((m) => !!m.falls);
+  expect(falls({ is: 'heal', side: 'you', n: 1, by: 'g' }, 1)).not.toContain(true);
+  expect(falls({ is: 'wake', side: 'you' }, 20)).toContain(true);
 });
 
 // 23: a Bed broke in the middle of a blow, and nobody had seen it. 24: so it was with the end of a match. The world stands still for either.

@@ -13,6 +13,13 @@ export function lifeSays(board: MagicBoard, who: Who, then: { least: number; mos
   return `${life} life. After this ${fight ? 'attack ' : ''}${left}${when}${least !== most ? ': it depends on what is still to be chosen' : ''}. ${most <= 0 ? (mine ? 'Then you lose.' : 'Then they lose.') : ends}`;
 }
 
+/** Whether what a fight leaves of a `life` still hangs on nobody blocking. Not where a block would take nothing from it: it falls to what the attack does by itself, or to those they have nobody left to stand against. */
+export function hangsOnBlocks({ lanes, could }: Combat, life: number): boolean {
+  const met = lanes.filter((l) => could.some((c) => c.attacker === l.attacker)).map((l) => l.through ?? 0).sort((a, b) => b - a).slice(0, new Set(could.map((c) => c.blocker)).size);
+  const stopped = met.reduce((sum, n) => sum + n, 0), all = lanes.reduce((sum, l) => sum + (l.through ?? 0), 0);
+  return stopped > 0 && all - stopped < life;
+}
+
 /** What of one attacker gets through, and to whom. */
 export function throughSays(board: MagicBoard, lane: Lane, by: Who, open = lane.open): string {
   const much = lane.most ? `${lane.through} to ${lane.most}` : `${lane.through}`, at = lane.at !== board.you.id && lane.at !== board.foe.id ? board.cards[lane.at]?.name : undefined;

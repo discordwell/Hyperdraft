@@ -119,9 +119,8 @@ spell(W, "iron_wall", "Iron Wall", 2, "Gain 3 Armor for each enemy minion. Draw 
 
 
 def _keep(g, me, m, seat, info):
-    if seat == me:
-        s = g.sides[me]
-        card = info["card"]
+    card = info["card"]
+    for s in g.sides if seat == me else ():
         if card in s.grave:
             s.grave.remove(card)
             g.give(me, card, seen=True)
