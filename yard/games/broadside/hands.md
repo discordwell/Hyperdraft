@@ -34,7 +34,7 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~P61 On the page after a lost run the first sentence ran under her deck.~~ ~~P62 In "Look back" the row of turns slid back with every tap.~~ ~~D20 A small red 18 between the head of the page and a card at Cover.~~ ~~D15, P48 "needs 4" twice over one ship.~~ ~~D24 "misses him now" over a torpedo that hits.~~ 28 Dec.
 - ~~P58 The bow bay could be hit only in a narrow strip between two side bays.~~ 28 Dec: 24 to 30 dots of the phone there, and 60 at her nose.
 - ~~D11 Go lay over the foot of a refitted card.~~ 28 Dec: where the rule is long the picture is lower. ~~H14, P47 A name lay on "Freighters, frozen in".~~ 28 Dec: it keeps clear of the next two stops and of the end. ~~P36 Names and figures on the map lay on one another.~~ 28 Dec, with P18. ~~P63 The list of his orders was cut through its fifth line.~~ 28 Dec.
-- D21 One picture on the map has a grey ground. P44 Signs from stern to bow over her.
+- D21 One picture on the map has a grey ground.
 - P10, P67, P68 The cards, or the bar at the top, lie over the place where the next foe comes in, or over a foe. Better since P14, not gone: whoever is out of the picture has a plate at the rim, with his picture and an arrow.
 - P12 Near the upper edge the name of a foe covers it.
 
@@ -62,7 +62,8 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~H8 A Corvette of his does 4, and its words say 2.~~ 28 Dec: "Twice this turn". ~~P39 Three more armor for a turn, and no word why.~~ 28 Dec: "Seal the Bays: +3 armor" stands on him. ~~P51 "in 3 turns −8" was gone once the card was let go.~~ 28 Dec: it says "if he turns". ~~D19 "Undo the turn" on the page of finds.~~ 28 Dec: "the last turn of the fight".
 - ~~P46 Prices of the Foundry with signs and no words.~~ 28 Dec.
 - ~~P55 Which end of him is his bow.~~ 28 Dec: the pale hull where he will lie has an arrow on its bow.
-- D18 A torpedo of hers turned red after Fire. D22 A green line to a rock. D23 Five crosses on one another. P40 Two square signs on his deck. P64, P65: those are the shell's.
+- ~~D22 A green line to a rock, with a white bar.~~ 28 Dec: "hits rubble" stands there. ~~D23 Five crosses on one another.~~ 28 Dec: where three and more end beside each other each cross is as small as the ship under it. ~~P40 Two square signs on his deck.~~ 28 Dec: under the clamp stands "held". ~~P44 Signs from stern to bow over her.~~ 28 Dec: on a phone the figure for her bow stands over her edge, and no longer on both bow bays.
+- D18 A torpedo of hers turned red after Fire.  P64, P65: those are the shell's.
 - ~~P22 A flight at a side whose armor stops all of it shows no figure.~~ 28 Dec: a shield and "needs 2". ~~P24 What "1 short" says.~~ 28 Dec: "needs 1".
 
 ## Unfinished
