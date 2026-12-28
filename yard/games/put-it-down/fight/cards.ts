@@ -101,7 +101,7 @@ export const FIGHT_VERBS = {
   rewind: verb<object, Piano>({ run: (c) => c.rewind(), words: () => "Whoever was on it when this turn began is there again, and stands where he stood", worth: () => 8, reads: ["tip"] }),
   crate: verb<W & N, Piano>({ run: (c, p) => c.crate(p.e, p.n), words: (p) => `Put ${crates(p.n)} on ${of(p.e, (e) => `at ${his(e)} end`, "there")}`, worth: (p) => p.n * 4, makes: ["crate"] }),
   prop: verb<W & N, Piano>({ run: (c, p) => c.prop(p.e, p.n), words: (p) => `A crate goes under ${of(p.e, (e) => `${his(e)} end`, "it")}. From now on it carries ${p.n} there, every turn`, worth: (p) => p.n * 5 }),
-  smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `This turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8, reads: ["crate"] }),
+  smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `For the rest of this turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8, reads: ["crate"] }),
   chorus: verb<N & ({ readonly per: "one" | "sits" } | { readonly per: Count; readonly each: number }), Piano>({ run: (c, p) => c.chorus(p.n, p.per, "each" in p ? p.each : 0), words: (p) => `${PLAYED.includes(p.per) ? "Music: everybody" : "Everybody"} on it wants it ${"each" in p ? less(p.n, p.each, p.per) : p.per === "one" ? `${p.n} less` : `${p.n} less for each one who sits on it`}`, worth: (p) => p.n * (p.per === "one" ? 0.7 : 1.4) }),
   quiet: verb<object, Piano>({ run: (c) => c.just("quiet", 1), words: () => "Whoever is on it does nothing when this turn ends", worth: () => 6 }),
   soft: verb<object, Piano>({ run: (c) => c.just("soft", 1), words: () => "What nobody carries breaks half as many rungs this turn", worth: () => 6 }),

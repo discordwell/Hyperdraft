@@ -334,7 +334,11 @@ class Live {
   private keptAt(key: string, does = false): Pt | null {
     const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-kept="${key}"]`), document.querySelector('[data-region="water"]')];
     if (el === null || water === null || this.scene === null) return null;
-    if (does) el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+    if (does) {
+      el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+      // One of a phone's bunch comes out of it a moment: which it is (phone-line.tsx).
+      document.querySelector(`[data-out="${key}"]`)?.animate([{ opacity: 0, transform: "translateX(-30px) scale(.4)" }, { opacity: 1, transform: "none", offset: 0.16 }, { opacity: 1, transform: "none", offset: 0.8 }, { opacity: 0, transform: "none" }], { duration: 1100, easing: "ease-out" });
+    }
     const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
     return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h / 2 - w.y) / k };
   }

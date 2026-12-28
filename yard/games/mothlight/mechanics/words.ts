@@ -245,6 +245,8 @@ function dealt(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
   if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, told!, alone)}${whom}${whys(apiece[0]!)}`;
   if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!)}`;
+  // What it counts is said where that is nothing yet, and not where nothing hurts the foe: Afterglow said 39 on one that rises (a new player, 2026-12-28).
+  if (n === 0 && typeof a !== "number" && (read(a, now) ?? 0) > 0) return `0 damage${whom}`;
   if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }

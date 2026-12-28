@@ -114,6 +114,14 @@ describe("what the search of the wiki finds", () => {
   });
 });
 
+// Regression (a player by hand, 2026-12-28): of three bosses not to be named yet nothing stood there but their three badges, on one another.
+it("has no fight on the page of the foes with nobody to show in it, nor its badge", () => {
+  const boss = (id: string, more: Partial<FoeEntry> = {}): FoeEntry => squid(1, { id, name: cap(id), role: "boss", fights: [id], ...more }), foes = [boss("king"), boss("queen", { waits: { met: ["king"], unsaid: true } })];
+  const e = { foes, fights: foes.map((f) => ({ id: f.id, name: f.name, act: 1, kind: "boss", rows: [{ foe: f.id, regular: { turns: [] } }] })) };
+  const badges = (reached: Reached): number => tagsWith(drawn(e, <FoesPage />, reached), { class: "wk-gang" }).length;
+  expect([badges({ act: 1, met: new Set() }), badges(ALL_SEEN)]).toEqual([1, 2]);
+});
+
 describe("a place of the wiki", () => {
   // Regression (2026-12-24): a game's map led from an Unknown stop to the word, and nothing led to the events that can stand there.
   it("is found by its address, and is the stop where a word names one", () => {
