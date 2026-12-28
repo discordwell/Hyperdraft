@@ -1,14 +1,14 @@
 {
- "commit": "b49af7332264137a6e4f6e38c7e3d82f3c511c48",
+ "commit": "849b235889885121dc277e5af9d5236c832603ca",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T16:42:32Z",
+ "moved": "2026-12-28T23:37:06Z",
  "news": {
-  "said": "Cold Start's bays now protect her all around while they sleep. Wake the last one, and all her guns fire.",
-  "at": "2026-12-28T16:35:52Z"
+  "said": "A finished run shows what each thing in a shop cost, and on a phone a swipe beside a list rolls it too.",
+  "at": "2026-12-28T23:37:06Z"
  }
 }
