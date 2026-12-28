@@ -54,6 +54,9 @@ const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
+/** No top for a turn's plays. Core reads it as a number; a safe integer is never reached. */
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
 const economy: Economy = {
@@ -63,10 +66,10 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
-  // turn never pass the hand by more than that: a cap on them that no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so a turn ends
+  // by itself, and nothing counts its plays but a deal that sets how many (deals/enormous-trousers.ts).
   handCap: HAND_CAP,
-  playsPerTurn: { limit: 60, shownFrom: 50 },
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
   // seam heal (story section 8, `seams`: full on Regular, nine tenths on Hard; B5.14-seams "the player heals fully or
   // nearly"); A6 sets the share. It heals what is missing after an act's boss, before the next act's opening.

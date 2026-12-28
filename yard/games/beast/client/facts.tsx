@@ -1208,13 +1208,13 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-look", t);
   });
 
-  // What two cards that draw take (as asked, 2026-12-27): the draw pile says the next turn deals one fewer, and whoever is
+  // What two cards that draw take (as asked, 2026-12-27): the draw pile says the next turn deals fewer, and whoever is
   // loose wears the sign of a harder hit.
   moment("what a card drawn costs", () => {
     const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "sneak_peek", "musical_chairs"] }, ["Sneak Peek", "Nowhere to Hide"]);
     let t = play(play(s, "Nowhere to Hide"), "Sneak Peek");
     if (fightOf(packObs(t))?.pending?.choice === "scryPlace") t = press(t, asKey(packObs(t).legal[0]!.key));
-    if (cageIn(t)?.fewer !== 1 || cageIn(t)?.things.every((x) => x.riled === undefined) !== false) throw new Missed("neither card took anything");
+    if (cageIn(t)?.fewer === undefined || cageIn(t)?.things.every((x) => x.riled === undefined) !== false) throw new Missed("neither card took anything");
     push("fight-owes", t);
   });
 

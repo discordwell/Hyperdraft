@@ -47,9 +47,9 @@ export const PLAIN_KINDS = {
   cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, usedUp: true, rarity: "common", base: face(0, c("leftAlone")), upgraded: face(0, c("leftAlone"), c("bars", 5)) },
   // 2026-12-22 (the owner: "one multi-hit guy"): each hit is a card aimed at its thing.
   over_shoulder: { name: "Over Your Shoulder", group: "plain", aimed: true, rarity: "common", base: face(1, ...hits(2, c("scare", 4))), upgraded: face(1, ...hits(3, c("scare", 4))) },
-  // Draft-2 154 (Behind the Scenes, draft-1 104): a look at the top of the draw pile, then a card. As asked, 2026-12-27: his next turn is
-  // dealt one fewer for it.
-  sneak_peek: { name: "Sneak Peek", group: "plain", aimed: false, rarity: "uncommon", base: face(0, scry(3), c("draw", 1), c("drawFewer", 1)), upgraded: face(0, scry(up(3)), c("draw", 1), c("drawFewer", 1)) },
+  // Draft-2 154 (Behind the Scenes, draft-1 104): a look at the top of the draw pile, then cards. As asked, 2026-12-27: they are
+  // lent, and his next turn deals as many fewer. Whoever ends the fight this turn never pays, and the better one asks for half back.
+  sneak_peek: { name: "Sneak Peek", group: "plain", aimed: false, rarity: "uncommon", base: face(0, scry(3), c("draw", 2), c("drawFewer", 2)), upgraded: face(0, scry(3), c("draw", 2), c("drawFewer", 1)) },
   // Draft-1 99: a calm, and the next card this turn lands quiet, so a loud card can follow a run-in without panic.
   // A3 r2 (content.fire-census: no player took it; the fit's lookahead found a skip better, -10.0 health an act, LN88):
   // it draws the card it took the place of, so the hush has a card to land on in the same hand.

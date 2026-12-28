@@ -27,7 +27,7 @@ const AS_WAS = {
   nowhere: word("musical_chairs", 1, OFF),
   headcount: { ...word("head_count", 0, { op: "mech", n: 1 }), ...word("head_count", 2, { n: 0 }), "cards.beast_head_count.mech.cage.loud.base": 0, "cards.beast_head_count.mech.cage.loud.upgraded": 0 },
   give: { ...word("give_away", 1, { ev: "draw", n: 2 }), ...word("give_away", 2, { op: "topdeck", n: 1 }) },
-  peek: word("sneak_peek", 2, OFF),
+  peek: { "cards.beast_sneak_peek.upgraded.effect.0.n": 5, ...word("sneak_peek", 1, { n: 1 }), ...word("sneak_peek", 2, OFF) },
   plan: {
     "cards.beast_read_rules.base.effect.0.n": 2,
     "cards.beast_read_rules.base.effect.1.n": 1,

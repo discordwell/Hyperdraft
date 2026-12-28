@@ -945,9 +945,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   [c("sneak_peek")]: [
     {
       id: "peek-fewer",
-      q: "Why did I draw only four cards this turn?",
-      a: `You played ${cardName("sneak_peek")} last turn. It draws you a card at once, and your next turn deals one fewer for it. Play two, and it deals two fewer. The turn after that deals ${numberWord(game.content.tuning.draw)} again.`,
-      also: ["Why is my hand smaller this turn?", `Do two ${cardName("sneak_peek")} cost me two cards?`, "What does next turn, draw one fewer mean?"],
+      q: "Why did I draw only three cards this turn?",
+      a: `You played ${cardName("sneak_peek")} last turn. The two cards it draws you are a loan: your next turn deals two fewer, or one fewer for ${cardName("sneak_peek")}+. Play two, and it deals four fewer. End the fight first, and you pay nothing back. The turn after that deals ${numberWord(game.content.tuning.draw)} again.`,
+      also: ["Why is my hand smaller this turn?", `Do two ${cardName("sneak_peek")} cost me two cards?`, "What does next turn, draw 2 fewer mean?"],
     },
   ],
   [c("just_a_rehearsal")]: [

@@ -544,7 +544,7 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
   },
   "how many cards fewer his next turn deals after Sneak Peek": () => {
     const f = foeFight(["monitor"], ["sneak_peek", "sneak_peek", "duck"]), played = playIn(f, 0), g = { ...played, s: act(played.s, legalActions(game, played.s)[0]!.key, game).state };
-    return [[f, null, { "data-next-fewer": [] }], [f, 2, { "data-next-fewer": [] }], [f, 0, { "data-next-fewer": [will(1)] }], [g, null, { "data-next-fewer": [1] }], [g, 1, { "data-next-fewer": [will(2)] }]];
+    return [[f, null, { "data-next-fewer": [] }], [f, 2, { "data-next-fewer": [] }], [f, 0, { "data-next-fewer": [will(2)] }], [g, null, { "data-next-fewer": [2] }], [g, 1, { "data-next-fewer": [will(4)] }]];
   },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */

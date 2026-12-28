@@ -466,10 +466,11 @@ export const PROOFS: Proofs = {
   },
   "peek-fewer": {
     says: "fact",
-    shows: "After one Sneak Peek the next turn deals four cards, after two it deals three, and the turn after that five.",
+    shows: "After one Sneak Peek the next turn deals three cards, after a better one four, after two it deals one, and the turn after that five.",
     plays: [
-      { setup: EYES([card("Peek1", "sneak_peek"), ...rest(19)]), script: [...plays("Peek1"), looked, end(), now(hand("Rest5", "Rest6", "Rest7", "Rest9")), end(), now(hand("Rest10", "Rest11", "Rest12", "Rest13", "Rest14"))] },
-      { setup: EYES([card("Peek1", "sneak_peek"), card("Peek2", "sneak_peek"), ...rest(18)]), script: [...plays("Peek1"), lookedAgain, ...plays("Peek2"), lookedAgain, end(), now(hand("Rest4", "Rest5", "Rest6")), end(), now(hand("Rest12", "Rest13", "Rest14", "Rest15", "Rest16"))] },
+      { setup: EYES([card("Peek1", "sneak_peek"), ...rest(19)]), script: [...plays("Peek1"), looked, end(), now(hand("Rest5", "Rest6", "Rest7")), end(), now(hand("Rest10", "Rest11", "Rest12", "Rest13", "Rest14"))] },
+      { setup: EYES([{ ...card("Peek1", "sneak_peek"), upgraded: true }, ...rest(19)]), script: [...plays("Peek1"), looked, end(), now(hand("Rest5", "Rest6", "Rest7", "Rest10"))] },
+      { setup: EYES([card("Peek1", "sneak_peek"), card("Peek2", "sneak_peek"), ...rest(18)]), script: [...plays("Peek1"), lookedAgain, ...plays("Peek2"), lookedAgain, end(), now(hand("Rest4")), end(), now(hand("Rest5", "Rest6", "Rest14", "Rest15", "Rest16"))] },
     ],
   },
   "rehearsal-one": {

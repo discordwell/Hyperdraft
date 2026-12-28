@@ -27,8 +27,8 @@
 //   fight closes (Just a Rehearsal; 2026-12-24). It is used up, and what is used up lies in no discard pile, so two copies
 //   give three rounds of a hand and then no more.
 
-import type { CardUid, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
-import { defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
+import type { CardUid, CaseTier, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
+import { caseDef, defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { putInBox } from "../box.ts";
@@ -345,7 +345,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "barsByTraded":
       return `put up ${q(barsNoun)} for each`;
     case "drawFewer":
-      return `next turn, draw ${k === 1 ? "one" : num} fewer`;
+      return `next turn, draw ${num} fewer`;
     case "leftAlone":
       return "this turn, what you do not frighten does not hit you";
     case "hypeByLeft":
@@ -442,6 +442,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
  * share of fights with a next turn, and with one after that.
  */
 const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4, back: 3 } as const;
+/**
+ * What a card of the next turn is worth beside one of this: the share of turns that have a next one in their fight, 1,731 fights counted
+ * (2026-12-28), by the kind of room and over all of them.
+ */
+const TOMORROW: Readonly<Record<CaseTier, number>> = { normal: 0.52, elite: 0.75, boss: 0.81 };
+const TOMORROW_ANYWHERE = 0.62;
 /** A card drawn, and a point of Hype, as value.ts prices them: the starter's Surprise!, and what a deck's best reader makes of it in the share of decks and hands that hold one. */
 const CARD = 5 * 0.6;
 const HYPE = 0.45;
@@ -485,7 +491,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "barsByTraded":
       return bars(n * MET.traded);
     case "drawFewer":
-      return -n * CARD * MET.next;
+      return -n * CARD * TOMORROW_ANYWHERE;
     case "leftAlone":
       return BLOCK * HITS * NOT_SCARED;
     case "hypeByLeft":
@@ -509,8 +515,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 function value(es: EncSim, s: CageState): number {
   const t = peek(s);
   if (es.enc.enemies.every((e) => s.inCage.includes(e.uid))) return 0;
-  const kept = blockKept(es, s);
-  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0) - CARD * fewerNext(s);
+  const kept = blockKept(es, s), owed = Math.min(fewerNext(s), es.game.content.tuning.draw);
+  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0) - CARD * TOMORROW[caseDef(es.game.content, es.enc.caseId).tier] * owed;
 }
 
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
