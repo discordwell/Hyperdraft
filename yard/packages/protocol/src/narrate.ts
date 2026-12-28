@@ -640,6 +640,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           took = true;
           lines.push(`${n.card(e.card)} ${e.to === "hand" ? "comes to your hand" : `goes ${pileName(e.to)!}`}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        // A fight that starts with a card in the hand (core `newestInHand`).
+        else if (e.to === "hand" && e.from === "deck" && join === undefined) lines.push(`${n.card(e.card)} is in your hand.`);
         else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
         else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
