@@ -1,0 +1,10 @@
+# Story: somebody who knows nothing reads your game's story
+
+A reader sees the story pages in the order a player meets them, first with every letter taken off, then with the words, and writes down what does not fit. It finds what whoever wrote the story can no longer see: a face that belongs to nobody, a step missing between two pages, two names for one thing.
+
+1. **Take the pictures:** `yard/tools/story/story.sh only-skating ~/story hard`. It plays whole runs by program until one is won and one is lost, stands the live page one move before each act's end, and presses on as a player does. Nothing is sent. It ends with `~/story/only-skating.list`, one line a picture.
+2. **Choose about thirty.** Strike the lines that show the same page twice, and write behind each name in plain words when it is seen ("the next page", "the moment it is won"), and nothing of what it means. A line `- | another run, which is lost:` opens a new part. Look at the pictures before you lay them: a page half drawn is your machine's.
+3. **Lay them:** `python3 yard/tools/story/lay.py ~/story/only-skating ~/story/only-skating.list ~/story/only-skating-1`.
+4. **Start one reader with the Agent tool** (`general-purpose`, `opus`, effort `high`), never as a workflow: a workflow shows each agent your last letter. The whole message: "Read `<tree>/yard/tools/story/PAPER.md` and do what it says. Your folder is `~/story/only-skating-1`. Use only the Read tool, and Write for your own file `reader.md` in that folder. No shell commands, no other files, no search. Your last message is one line: that it is written."
+5. **Look each point up** in the picture and in the story's own file before anything is changed. What a reader does not know is no fault by itself: a reason that is there and never said may be meant. Mend what contradicts itself, what has two names or two faces, and what a player needs in order to play and cannot tell from the page.
+6. **After the mend, a new reader.** One who has read it once knows too much.
