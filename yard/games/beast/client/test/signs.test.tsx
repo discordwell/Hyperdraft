@@ -9,6 +9,7 @@ import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, e
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import { story } from "../../bible/story.ts";
@@ -43,12 +44,12 @@ import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
-import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, lostBy, thingFigure, VALUE } from "../shape.tsx";
+import { type BeastState, type CageThing, type CardPick, type Model, type PlayPreview, type ThingAfter, DROP, HERO, lostBy, thingFigure, VALUE } from "../shape.tsx";
 import { unstanced } from "../skin/foe-acts.ts";
 import { comingOf, encounterOf, type FightLayout, hoverSays, intentOf, layoutOf, sceneWith, traitsLine } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { asWho } from "../who.ts";
-import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, storeAt, tagged, words } from "./page.tsx";
+import { around, boxAt, type Form, FORMS, inPage, local, pageOf, plain, plainly, readOf, storeAt, tagged, words } from "./page.tsx";
 
 const BOX = { desk: boxAt("desk", { w: 1728, h: 934 }), phone: boxAt("phone") };
 /** A store at a fight, with a card of the hand held (its place in it as it was given) or none. */
@@ -239,6 +240,19 @@ describe("the plate under a thing", () => {
       }
     }
     expect(hits).toBeGreaterThan(30);
+  });
+
+  // Regression (a player, 2026-12-27): a fist went from 4 to 6 as its thing was driven into the cage, and nothing in sight said why.
+  it("has the sign of what makes it harder beside the hit of a thing that is in a cage that will not hold it, and of no other", () => {
+    const f = foeFight([{ key: "moth", in: true }, "moth"], ["duck"], { bars: 0 }), ends = enemiesOf(f).map((e) => intentOf(e)!.chips.filter((c) => c.glyph === "hit").map((c) => c.ends));
+    expect(ends).toEqual([["cornered"], [undefined]]);
+  });
+
+  // Regression (a player, 2026-12-27): the dark that keeps his white numbers clear of the picture lay round the dark number on the white shield too.
+  it.each(FORMS)("has his Block's number clear on its shield, with no shadow round it, on a %s", (form) => {
+    const f = foeFight(["moth"], ["duck"]), page = whole({ ...f, s: edit(f.s, (es) => void (es.enc.player.block = 11), game) }, form);
+    const on = (field: string) => readOf(page).els.filter((e) => e.attrs["data-value-of"] === field).map((e) => around(e).some((x) => /text-shadow/.test(x.attrs.style ?? "")));
+    expect([on(valueField.block(HERO)), on(valueField.hp(HERO))]).toEqual([[false], [true]]);
   });
 });
 
@@ -546,6 +560,17 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["monitor"], ["sneak_peek", "sneak_peek", "duck"]), played = playIn(f, 0), g = { ...played, s: act(played.s, legalActions(game, played.s)[0]!.key, game).state };
     return [[f, null, { "data-next-fewer": [] }], [f, 2, { "data-next-fewer": [] }], [f, 0, { "data-next-fewer": [will(2)] }], [g, null, { "data-next-fewer": [2] }], [g, 1, { "data-next-fewer": [will(4)] }]];
   },
+  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
+  "the card SCP-738 handed back, though a play of it would drive it in": () => {
+    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
+    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
+  },
+  // Regression (2026-12-27): a Surprise!+ aimed at a thing 6 short of its nerve said 7 where it says 9, and nothing said that it had 2 to spare.
+  "the Fright a card has to spare for its thing, whether another takes it or it is lost": () => {
+    const short = (key: string, by: number) => ({ key, fright: enemyDef(game.content, thingId(key)).hp - by });
+    const two = foeFight([short("eyes", 6), "monitor"], [["surprise", 1], "duck"], { bars: 40 }), one = foeFight([short("eyes", 6), { key: "monitor", in: true }], [["surprise", 1], "duck"], { bars: 40 });
+    return [[two, null, { "data-spare": [] }], [two, [0, 0], { "data-spare": [2] }], [two, [0, 1], { "data-spare": [] }], [one, null, { "data-spare": [2] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {
@@ -564,11 +589,6 @@ const ON_A_DESK: typeof RULES = {
   "how much harder SCP-738 hits for the card he plays again": () => {
     const g = playIn(foeFight(["gold", "monitor"], ["surprise", "duck"], { bars: 14, hard: true }), 1), hits = (f: FoeFight) => turnOf(f.game, f.s)!.ends[0]!.hits.total;
     return [[g, null, { "data-harder-n": [] }], [g, 1, { "data-harder-on": [will(g.things[0]!)], "data-harder-n": [will(hits(playIn(g, 1)) - hits(g))] }]];
-  },
-  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
-  "the card SCP-738 handed back, though a play of it would drive it in": () => {
-    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
-    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
   },
   "SCP-079's memory, full for the card held": () => {
     const f = foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"], { bars: 14 }), full = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), f);

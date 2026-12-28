@@ -364,6 +364,7 @@ export function portOf(es: EncSim): TrainPort {
       if (delta > 0) mechEarned(es, delta);
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
+    playing: (uid) => es.enc.piles.resolving === (uid as CardUid),
     toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),
     toDiscard: (uid) => void (isBoxcar(uid) || toDiscard(es, uid as CardUid)),
     burn: (uid) => burnUp(es, uid as CardUid),

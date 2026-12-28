@@ -5,7 +5,7 @@
 import type { Act, CardData, Hears, HoldOf, StandingName, TrainCtx } from "../types.ts";
 import { at, hearsOf } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
-import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
+import { carAt, carriages, coupledFlatcars, coupledInOrder, flatcarOf } from "./who.ts";
 import type { Sits } from "./view.ts";
 
 /** A card's tier as its data indexes it. */
@@ -14,10 +14,10 @@ export const tierOf = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 /** Whether a card is an empty boxcar (content/keys.ts `BOXCAR`). */
 export const isBoxcar = (ctx: TrainCtx, card: number): boolean => ctx.port.card(card).key === BOXCAR;
 
-/** A card's train data and its printed tier, or null for a Cinder or a card that carries none. */
+/** A card's train data and its printed tier, or null for a Cinder, a card that carries none and one that stands as a dead carriage (language.ts `stand`). */
 export function dataOfCard(ctx: TrainCtx, card: number): { readonly data: CardData; readonly tier: 0 | 1 } | null {
   const c = ctx.port.card(card);
-  if (c.cinder) return null;
+  if (c.cinder || ctx.s.dead?.includes(card) === true) return null;
   const data = ctx.data(c.key);
   return data === null ? null : { data, tier: tierOf(c.tier) };
 }
@@ -91,6 +91,19 @@ function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
   const all = [...coupled, ...ctx.port.bolted().map((b) => ({ flatcar: null, card: null, acts: b.rules }))];
   const sharedHerd = ctx.port.uses("sharedHerd") && (all.some((x) => says(x.acts, "sharedHerd")) || ctx.s.lasting.some((l) => says([l.rule], "sharedHerd")));
   return all.some(({ acts, flatcar, card }) => acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card, sharedHerd }).includes(mine))) ? 1 : 0;
+}
+
+/**
+ * The cards laid this turn that what the run carries upgrades as they come to stand (Clinker's Cap: the first two of a fight),
+ * so that the page says it of them before they couple. Regression (a player, 27 December 2026): the hammer laid under the Cap was
+ * named and read as it was printed until the next turn.
+ */
+export function tunedAsTheyStand(ctx: TrainCtx): readonly number[] {
+  const { s } = ctx;
+  if (s.laid.length === 0 || !ctx.port.uses("stands")) return [];
+  const stood = s.fight.count["stands"] ?? 0;
+  const first = Math.max(0, ...ctx.port.bolted().flatMap((b) => b.rules.map((a) => (a.do === "on" && hearsOf(a).includes("stands") && a.inFight === true && a.then.some((x) => x.do === "tune" && x.who === "heard") ? (a.first ?? 0) : 0))));
+  return coupledInOrder(ctx).filter((card) => s.laid.some((l) => l.card === card)).slice(0, Math.max(0, first - stood)).filter((card) => dataOfCard(ctx, card)?.tier === 0);
 }
 
 /** The tier a coupled card's carriage works at now; a dead one's own is no tier's, and nothing reads it. */

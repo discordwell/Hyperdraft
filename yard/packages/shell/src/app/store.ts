@@ -1175,6 +1175,12 @@ export class Store<G extends GameShape> {
     return obs === null || before === null ? null : { to: this.stoodIn(obs), before };
   }
 
+  /** The turn one more press of UNDO goes back into, where it is not the one the run stands in; null else. */
+  turnBefore(): number | null {
+    const to = this.undoLeads()?.to ?? null, obs = this.session?.obs() ?? null, here = obs === null ? null : this.stoodIn(obs);
+    return to !== null && here !== null && "turn" in to && "turn" in here && to.turn !== here.turn ? to.turn : null;
+  }
+
   /** Where a moment stood, its stops by the names the game's map has for them now. */
   private stoodIn(obs: ObsOf<G>): Stood | null {
     const { model } = this.getSnapshot();
@@ -1251,7 +1257,7 @@ export class Store<G extends GameShape> {
     const { moments, keys, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
-    const lines = regular ? linesOf(moments.map((o) => this.stoodIn(o)), at) : stepLines(s.stepsDone(), at);
+    const lines = regular ? linesOf(moments.map((o) => this.stoodIn(o)), at, this.game.words.turn) : stepLines(s.stepsDone(), at);
     return { list: { lines, at, ends: endsWith(s.begins(), s.difficulty) }, on: (i) => ({ obs: moments[i]!, step: keys[i] ?? null }) };
   }
 

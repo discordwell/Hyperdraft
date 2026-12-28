@@ -69,9 +69,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       {tutorial !== null && <StartButton way={tutorial} />}
     </div>
   );
-  const rest = (
-    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
-      {ending !== null && <StartButton way={ending} style={SMALL} />}
+  const signs = (
+    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center" }}>
       <SoundButton row style={SMALL} />
       <TipButton words={SETTINGS_TIP} data-control="settings" style={SMALL} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
@@ -87,6 +86,13 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         </TipButton>
       )}
       {props.more}
+    </div>
+  );
+  // Where the ending does not fit beside them, the signs come under it all together: on a phone RULES stood alone in a line of its own (a player by hand, 2026-12-27).
+  const rest = (
+    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
+      {ending !== null && <StartButton way={ending} style={SMALL} />}
+      {signs}
     </div>
   );
   // Read before the first run begins, for a browser that has recorded none (as one game had it first).

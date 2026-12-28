@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CardDef, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CardDef, CaseTier, Content, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, CaseId, RelicId, Seed } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -267,6 +267,32 @@ export function relicPool(game: Game, run: RunState, rarities: readonly RelicRar
   return run.shown?.act === run.act ? unseen(game, pool, run.shown.relics) : pool;
 }
 
+/**
+ * How likely a relic of this rarity is beside another, by the content alone (`Economy.relicOdds`, `Economy.finds`): 1 where it says
+ * nothing. A boss's all count alike, so among themselves they are drawn evenly.
+ */
+export function relicOdds({ economy: { relicOdds: by, finds } }: Content, rarity: RelicRarity): number {
+  if (rarity === "boss") return finds?.odds ?? 1;
+  return by === undefined ? 1 : rarity === "fence" ? (by.fence ?? by.common) : by[rarity];
+}
+
+/** The same with what the defining module makes likelier for this run: what every draw of a relic weighs it by. */
+export const relicWeight = (game: Game, run: RunState, relic: RelicId): number => relicOdds(game.content, relicDef(game.content, relic).rarity) * mechLikelier(game, run, relic);
+
+/** The act's find while it can still be met (content `Economy.finds`), or undefined: it is the same one all act, so a run that holds it or was shown it meets no other. */
+function findOf(game: Game, run: RunState): RelicId | undefined {
+  if (game.content.economy.finds === undefined || dealRule(game, "favorsForRelics") !== undefined) return undefined;
+  const all = Object.values(game.content.relics).filter((r) => r.found === true && isOffered(game, r.id) && (r.acts === undefined || r.acts.includes(run.act)));
+  const find = drawFrom(run.seed, rngKeys.find(run.act), 0, all, (r) => r.id);
+  return find !== undefined && offerable(game, run, find) && !(run.shown?.act === run.act && run.shown.relics.includes(find.id)) ? find.id : undefined;
+}
+
+/** What may lie on the road, at a hard fight's table, in a stash or in a shop: the relics of these rarities, and the act's find. */
+export function roadRelics(game: Game, run: RunState, rarities: readonly RelicRarity[] = ORDINARY): RelicId[] {
+  const find = findOf(game, run);
+  return [...relicPool(game, run, rarities), ...(find === undefined ? [] : [find])];
+}
+
 /** `pool` without the relics seen already, or all of it where that leaves too few for an offer. */
 function unseen(game: Game, pool: RelicId[], seen: readonly RelicId[]): RelicId[] {
   const left = pool.filter((r) => !seen.includes(r));
@@ -364,7 +390,7 @@ export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId
   for (let i = 0; i < count; i++) {
     // Two with the same catch are one choice fewer (RelicDef.apart).
     const catches = out.map((r) => relicDef(game.content, r).apart), others = pool.filter((r) => ((a) => a === undefined || !catches.includes(a))(relicDef(game.content, r).apart));
-    const relic = drawWeighted(run.seed, key, start + i, others.length > 0 ? others : pool, (r) => r, (r) => mechLikelier(game, run, r));
+    const relic = drawWeighted(run.seed, key, start + i, others.length > 0 ? others : pool, (r) => r, (r) => relicWeight(game, run, r));
     if (relic === undefined) break;
     pool.splice(pool.indexOf(relic), 1);
     out.push(relic);
@@ -559,7 +585,7 @@ export function closeCase(es: EncSim): void {
       return;
     }
     if (grant.grant === "relic" && grant.tier !== "boss") {
-      for (const relic of rollRelics(game, run, key, relicPool(game, run, grant.tier === "common" ? ["common"] : ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
+      for (const relic of rollRelics(game, run, key, grant.tier === "common" ? relicPool(game, run, ["common"]) : roadRelics(game, run), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -760,7 +786,8 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "nextLead") return { choice: "thing", options: leadsToCome(game, run, roll.key, roll.from).map((lead) => ({ gives: "lead", lead })) };
   if (roll.choice === "roadRelic") return { choice: "prizeRelic", options: [roll.relic] };
   if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
-  const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
+  // A table laid after an ordinary fight (`DealRules` noCards) names no fight, and the act's find never lies there.
+  const dealt = roll.choice === "bossRelic" ? relicPool(game, run, ["boss"]) : roll.choice === "eliteRelic" && roll.of === undefined ? relicPool(game, run, ORDINARY) : roadRelics(game, run);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic" && roll.of !== undefined) return { choice: "prizeRelic", options: roll.of.filter((r) => !run.relics.includes(r)) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(game, run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };

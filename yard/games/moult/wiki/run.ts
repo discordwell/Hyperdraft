@@ -61,7 +61,7 @@ const STOP = RUN.map!.stops[0]! as MapStop;
 export function said(x: Cost | Gain, cost: boolean): string {
   if (!cost && "health" in x) return `Heal ${x.health}`;
   if ("draft" in x) return `Get ${x.draft === "uncommon" ? "an" : "a"} ${x.draft} card`;
-  if ("find" in x) return "Get a relic you do not have";
+  if ("find" in x) return x.find === "boss" ? "Get a boss relic you do not have, named on the button" : "Get a relic you do not have";
   if ("better" in x) return `Upgrade ${x.better === 1 ? "a card" : `${x.better} cards`} of your deck; the button names ${x.better === 1 ? "it" : "them"}`;
   return tell(game, RUN, STOP, x, cost).text;
 }

@@ -24,7 +24,7 @@ import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { HOVER } from "./hover.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidRoom, saidTall, swim } from "./offered.tsx";
 import { jumps } from "./jumps.ts";
 import { paceOf } from "./pace.ts";
 import type { FallView, Model } from "./shape.tsx";
@@ -176,13 +176,16 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
 
   const offered = waits && set.length < n;
   const flown = (i: number): boolean => flights.some((f) => f.hole === i);
-  const title = n === 1 ? "Your mana stone" : "Your mana stones";
-  const room = saidRoom(phone);
+  // That one must be taken, and for how long (a player, 2026-12-27: "YOUR MANA STONE" over three of them said neither).
+  // A phone has no room for how long beside the kin's numbers: its box says that.
+  const title = `${n === 1 ? "Pick a mana stone" : `Pick ${n} mana stones`}${phone ? "" : " for this fight"}`;
+  // On a phone a stone that rises under the finger may touch them: there is no room for it above her life and the kin's numbers.
+  const top = row.length === 0 ? 0 : row[0]!.y - (phone ? 0 : lift) - saidTall(phone);
   return (
     <div ref={root} data-region="stones" style={{ display: "contents" }}>
       <style>{`${CSS}${flights.filter((f) => f.into === "hole").map((f) => `[data-stone-at="${f.hole}"]{opacity:0}`).join("")}`}</style>
       {offered && (
-        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={row[0]!.y - lift - room} end={saidEnd(stage, board, u, row[0]!.y - lift - room)} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
+        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={top} room={saidRoom(stage, board, u, top)} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
           {title}
         </Said>
       )}

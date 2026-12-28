@@ -52,7 +52,7 @@ export const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringi
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
 const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts", staffed: "heaves", shaded: "stomps" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks, but not what a step of the Mason's would have struck for. */
-export const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "cracked" && x.kind === "erupts" && x.foe === s.foe) || (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe) || (s.kind === "shaded" && x.kind === "kicks" && x.foe === s.foe);
+export const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "faces" && (x.kind === "opens" || x.kind === "crumbles") && x.foe === s.foe) || (s.kind === "cracked" && x.kind === "erupts" && x.foe === s.foe) || (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe) || (s.kind === "shaded" && x.kind === "kicks" && x.foe === s.foe);
 /** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
 export const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
@@ -154,16 +154,16 @@ const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number, off: nu
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** Whether its words leave out what it is on, for the page's note stands there ("A card laid here ..."). */
 export const saysHere = (s: Sign): boolean => isNow(s.kind) || (s.kind in COUNT_WORDS && "card" in s.on);
-const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", erupts: " It does so in your Work, right after this block activates, and only the Guard you have by then meets it.", stomps: " Only what stands here and your Guard meet it. If a wall here holds it, the house falls over.", heaves: ` What stands here holds off ${KING.held} of it. A wall with more health than that holds off as much as it has.` };
+const ANSWER: { readonly [K in SignKind]?: string } = { rolls: " Only what still stands here after your Work stops it.", bursts: " It does so after your Work, so a card you lay here activates first.", erupts: " It does so in your Work, right after this block activates, and only the Guard you have by then meets it.", stomps: " Only what stands here and your Guard meet it. If a wall here holds it, the house falls over.", heaves: ` What stands here holds off ${KING.held} of it. A wall with more health than that holds off as much as it has.` };
 
 /** What she can do about it, after the log's line. */
-export const answerTo = (kind: SignKind): string => ANSWER[kind] ?? "";
+export const answerTo = (s: Sign): string => (s.turned === true || (s.kind === "rolls" && !("block" in s.on)) ? "" : (ANSWER[s.kind] ?? ""));
 
 /** A sign in words: what it is doing now, or the line the log will say of what it does. */
 export const signLine = (s: Sign, names: Names): string =>
   (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe), s.n) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe));
 /** The same, and what she can do about it. */
-export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + (s.turned === true ? "" : answerTo(s.kind));
+export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + answerTo(s);
 
 /** When a wave comes in and with what health. `within`: the turns until it comes with the room not cleared. */
 export const WAVE_COMES = {

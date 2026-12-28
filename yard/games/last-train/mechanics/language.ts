@@ -99,6 +99,7 @@
  *
  * This very face:
  * - `took`: what its last `spend`, `burn`, `discard` or `destroy` took: Heat, Block, Cinders, cards, carriages.
+ *   `tookCost`: the energy the cards of the carriages its last `destroy` took off cost.
  * - `heard`: how much the thing it heard came to (the Heat that was spent).
  */
 export type Tally =
@@ -109,7 +110,7 @@ export type Tally =
   | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "blow" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"
-  | "took" | "heard";
+  | "took" | "tookCost" | "heard";
 
 /**
  * How many: `n`; or `n` for each of `per`, or for `every` so many of it, a part of so many counting for nothing; and `plus`
@@ -164,7 +165,8 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  *   did, or each thing it heard and hit for. `hits`: a carriage's hit has landed, once for each hit on each foe.
  * - `spent`: Heat was spent, by a carriage or a card. `drawn`: a card was drawn, the first hand's among them. `drawnPast`:
  *   one past that hand. `cinderDrawn`: a Cinder was.
- * - `played`: a card was played from the hand, once its effect is done. `coupled`: a card has coupled. `shuffled`: the
+ * - `played`: a card was played from the hand, once its effect is done. `stands`: a card has come to stand coupled, before it does
+ *   anything; `coupled`: it has coupled, and activated if it does so then. `shuffled`: the
  *   discard pile was shuffled into the draw pile.
  * - `lost`: a carriage was destroyed, whichever way it went. `burned`: a Cinder burned, whatever burned it. `cowAboard`: a
  *   cow climbed aboard a carriage, once for each cow.
@@ -174,7 +176,7 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  */
 export type Hears =
   | "fight" | "won" | "turnStart" | "pass" | "turnEnd"
-  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "coupled" | "shuffled"
+  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "stands" | "coupled" | "shuffled"
   | "lost" | "burned" | "cowAboard" | "foeHits" | "struck" | "stopped" | "boarded" | "felled";
 
 /** What an answer may activate carriages under, each time as the root of a chain of its own. */
@@ -341,6 +343,11 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   carriage (the last that is no boxcar), and each does once, there, what that carriage did as the act began: also in a pass.
  *   From `self` it is this very card, as a fight starts, with the top n cards of the draw pile on the empty places ahead of it
  *   (family/hand.ts `startsCoupled`).
+ * - `stand`: the card being played stands on the train once its play is done, on the first empty carriage, a dead one there:
+ *   it does, hears and holds nothing until it leaves, and then it is the card it was. It is no card you couple: nothing hears
+ *   it, and no cow climbs aboard. With no carriage empty it can't be played. Where a carriage does its Play line it is dead
+ *   where it stands or is laid; off the train that does nothing.
+ * - `away`: the card being played is gone for the fight once its play is done. A carriage that does the line loses nothing.
  * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
  *   or onto its own place on the train next turn. One the Hangman's hook took stays there. `free`: the turn it is back it
  *   costs nothing to couple, or to play once as well (`both`).
@@ -406,6 +413,8 @@ export type Act =
   | { readonly do: "couple"; readonly from: "draw" | "discard" | "lost" | "hand"; readonly n: number | "all"; readonly times?: number }
   | { readonly do: "couple"; readonly from: "cinder"; readonly n: number }
   | { readonly do: "couple"; readonly from: "self"; readonly n: number }
+  | { readonly do: "stand" }
+  | { readonly do: "away" }
   | { readonly do: "change"; readonly less?: number }
   | { readonly do: "return"; readonly who: "self" | "heard"; readonly to: "hand" | "train"; readonly free?: "couple" | "both" }
   | ({ readonly do: "next"; readonly what: "draw" | "energy" | "block" | "passes" } & Count)
