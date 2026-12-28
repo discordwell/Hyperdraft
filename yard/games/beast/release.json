@@ -1,14 +1,14 @@
 {
- "commit": "8ea256b34439af91d67235886a058635e79cbaeb",
+ "commit": "79e8230aec0aba798bc87ba02df0a01a26b55561",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T22:10:30Z",
+ "moved": "2026-12-28T22:23:40Z",
  "news": {
-  "said": "Every room of act 3 now shows what was kept in it, and what happened there.",
-  "at": "2026-12-28T22:10:30Z"
+  "said": "Act 3 is now called THE WAY OUT, its fights are named after the places they happen in, and the wiki shows the game's own photographs.",
+  "at": "2026-12-28T22:23:40Z"
  }
 }
