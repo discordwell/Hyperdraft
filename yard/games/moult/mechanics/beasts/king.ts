@@ -499,7 +499,8 @@ export const KING: Table<KingRule> = {
       says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
       more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
     },
-    rests: ({ e }) => 2 * e.hp > e.maxHp,
+    // In Act 3 one card can take a foe from whole to nothing: there the sign stands from the start (a player with 834 twice, 2026-12-28).
+    rests: ({ e, es }) => es.run.act < 3 && 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
     over: hasShown,
     marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.till !== undefined ? "" : r.but === undefined ? " A turn in which you keep Loy from moving does not count." : " The last shell coming down on you does not count, nor does a turn in which you keep Loy from moving."}`)] : []),
