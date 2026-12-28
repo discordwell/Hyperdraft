@@ -65,6 +65,12 @@ function Deck({ size }: { readonly size: number }) {
   );
 }
 
+const OfHis = ({ relic, side }: { readonly relic: string; readonly side: number }) => (
+  <span aria-hidden="true" style={{ display: "inline-block", width: side, height: side, flex: "none" }}>
+    <Art artKey={`relic/${relic}`} w={side} h={side} fit="contain" />
+  </span>
+);
+
 /** So many of his things are drawn beside the number; the explanation names them all. */
 const THINGS = 3;
 
@@ -83,11 +89,7 @@ function Sign({ works, style }: { readonly works: Works; readonly style?: CSSPro
           {n}
         </>
       )}
-      {things.slice(0, THINGS).map((t) => (
-        <span key={t.relic} aria-hidden="true" style={{ width: 18, height: 18, flex: "none" }}>
-          <Art artKey={`relic/${t.relic}`} w={18} h={18} fit="contain" />
-        </span>
-      ))}
+      {things.slice(0, THINGS).map((t) => <OfHis key={t.relic} relic={t.relic} side={18} />)}
     </span>
   );
 }
@@ -116,9 +118,7 @@ export function WorksSaid(props: { readonly thing: { readonly name: string; read
 /** The line under an explanation's words: the same sign, and what it stands for. */
 export const WorksLine = ({ works }: { readonly works: Works }) => (
   <div data-tip-works="" style={{ marginTop: 6, paddingTop: 5, borderTop: "var(--stroke-hair) dashed currentColor", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>
-      <Deck size={14} />
-    </span>
+    <span style={{ marginRight: 5, verticalAlign: "-2px" }}>{works.n === 0 && works.things.length > 0 ? <OfHis relic={works.things[0]!.relic} side={16} /> : <Deck size={14} />}</span>
     {worksLine(works)}
   </div>
 );

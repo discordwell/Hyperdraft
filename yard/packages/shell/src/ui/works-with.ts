@@ -37,7 +37,7 @@ const listed = (all: readonly string[]): string => (all.length < 2 ? all.join(""
  * every piece: an attack also ends what holds "until you play another attack", and one does not work with that.
  */
 export function worksLine({ cards, n, of, things }: Works): string {
-  const own = things.map((t) => t.name), names = cards.slice(0, MOST).map((c) => (c.n > 1 ? `${c.name} ×${c.n}` : c.name)), verb = (many: boolean): string => (many ? "interact" : "interacts");
+  const own = things.map((t) => t.name), names = cards.slice(0, MOST).map((c) => (c.n > 1 ? `${c.name}\u00a0×${c.n}` : c.name)), verb = (many: boolean): string => (many ? "interact" : "interacts");
   if (n === 0) return own.length === 0 ? `None of your ${of} cards interacts with it yet.` : `${listed(own)} ${verb(own.length > 1)} with it.`;
   return `${n} of your ${of} cards ${verb(n > 1)} with it: ${listed(cards.length > MOST ? [...names, `${cards.length - MOST} more`] : names)}.${own.length === 0 ? "" : ` So ${own.length > 1 ? "do" : "does"} ${listed(own)}.`}`;
 }

@@ -33,7 +33,7 @@ const numbers = (html: string): string[] => [...html.matchAll(/<span[^>]*data-wo
 
 describe("what is on offer", () => {
   it("has the number of his cards its words speak of, and says which they are", () => {
-    expect(numbers(page(offer("Attacks deal 4 more damage.")))).toEqual(["3: 3 of your 4 cards interact with it: Hit ×2 and Hit+."]);
+    expect(numbers(page(offer("Attacks deal 4 more damage.")))).toEqual(["3: 3 of your 4 cards interact with it: Hit\u00a0×2 and Hit+."]);
     expect(numbers(page(offer("Whenever you gain Block, draw a card.")))).toEqual(["1: 1 of your 4 cards interacts with it: Guard."]);
     expect(numbers(page(offer("Attacks deal 4 more damage."), { deck: [GUARD, GUARD] }))).toEqual(["0: None of your 2 cards interacts with it yet."]);
   });
