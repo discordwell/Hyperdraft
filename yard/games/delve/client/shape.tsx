@@ -430,6 +430,8 @@ export type CourseTurn = {
   readonly strewn: readonly { readonly at: number; readonly n: number }[];
   /** The health each laid card gives that is still waiting as the Work wins the fight, by its uid (Early Supper). */
   readonly heals: Readonly<Record<number, number>>;
+  /** The ore a keepsake shakes loose beside a dig in the Work as laid, with the card that digs and its block (Pick Strap). */
+  readonly shaken: readonly { readonly uid: number; readonly at: number; readonly n: number; readonly by: string }[];
   /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
   readonly lifts: readonly Lift[];
   /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */

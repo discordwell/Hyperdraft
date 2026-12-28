@@ -503,6 +503,21 @@ it("ore that is dug from another block than its own is told over whoever digs it
   }
 });
 
+// Regression (a player on a phone, 2026-12-28): "+7" stood over the Digging Cairn, and 9 ore came, 2 of them by her Pick Strap.
+it("ore a keepsake shakes loose beside a dig is counted over the block that digs, laid or standing", () => {
+  const relic = keepsakeId("strap");
+  for (const held of [[relic], []]) for (const cairn of ["claimcairn" as const, { stands: "claimcairn" as const }]) {
+    const f = foeFight([{ key: "tor" }], [cairn, "brace", null], { lit: true, len: 5, before: (s, c) => void (Object.assign(c.seam, { ore: 9 }), Object.assign(s.run, { relics: held })) });
+    const laid = typeof cairn === "string", x = told(`${held.length} held, ${laid ? "laid" : "standing"}`, f.s, observe(game, f.s), f.payload), loose = x.work.reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "loosed" ? e.n : 0), 0);
+    expect(loose, x.where).toBe(held.length * 2);
+    // The dig takes 2: with what is shaken loose its sign says 4. On a desk a card laid says "Dig 2" itself, and the sign has the other 2.
+    for (const form of FORMS) {
+      const over = words(draw({ inner: f.s, row: x.row }, form).split('data-marks-at="0"')[1]?.split("data-marks-at=")[0] ?? "").match(/\+ ?(\d+)/)?.[1];
+      expect(over, `${x.where}, ${form}`).toBe(laid && form === "desk" ? (loose === 0 ? undefined : "2") : `${2 + loose}`);
+    }
+  }
+});
+
 // 2026-12-12, 12-22, 12-24: a second wave walked in and "nothing had said the fight has one".
 it("whoever comes in later stands on the page the turn before, by his kind and his health, and nobody is told who does not come", () => {
   const wrong: string[] = [], reach = { wave: 0, second: 0, noise: 0 }, deck = STARTER.map((k) => ({ k, tier: 1 }));

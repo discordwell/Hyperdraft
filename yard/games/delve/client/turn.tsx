@@ -207,6 +207,12 @@ function healsOf(p: Preview | null): Record<number, number> {
   return out;
 }
 
+/** The ore a keepsake shakes loose in the Work as laid, with the card whose dig did it: none of it is in that card's own number. */
+const shakenOf = (game: Game, p: Preview | null): CourseTurn["shaken"] =>
+  (p === null ? [] : flat(p.events)).flatMap((e) =>
+    e.e === "mech" && e.by === COURSE && e.ev === "loosed" && e.about?.relic !== undefined && e.about.card !== undefined && e.about.block !== undefined ? [{ uid: e.about.card as unknown as number, at: e.about.block as unknown as number, n: e.n, by: game.content.relics[e.about.relic]!.name }] : [],
+  );
+
 /**
  * The seam's ore each fire of a card digs in the Work as laid, by the card's uid, a number for each of its fires (0 where
  * a fire digs none), off the preview's own turn end (A4 r2 fixer, 2026-12-19; LN446: the face's chip sized the dig by a
@@ -811,6 +817,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     carried: dealtOf(said, "carried"),
     strewn: said?.strewn ?? [],
     heals: healsOf(said),
+    shaken: shakenOf(game, said),
     // Rubble has no level, so nothing raises it.
     lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to) && game.content.cards[inner.run.deck[l.to as keyof GameState["run"]["deck"]]!.card]?.type !== "junk") ?? [],
     pairs: said?.pairs ?? [],

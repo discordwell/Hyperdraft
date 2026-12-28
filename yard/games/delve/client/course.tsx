@@ -943,7 +943,7 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | 
     const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
   }
-  return <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} style={oreInks(props.course.seam.metal)} />;
+  return <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={comes(props.dig)} dashed u={0.75} tip={digSaid(props.course, props.dig)} style={oreInks(props.course.seam.metal)} />;
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
@@ -953,11 +953,14 @@ export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: s
     const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, floor, soft, diggers);
     return [{ glyph: "ore", pic, n: course.seam.ore, title: seam.title, line: seam.line }];
   }
-  return [{ glyph: "ore", pic, n: dig.took, ...digSaid(course, dig) }];
+  return [{ glyph: "ore", pic, n: comes(dig), ...digSaid(course, dig) }];
 }
 
+/** The ore a dig's sign counts: what it takes, and what a keepsake shakes loose beside it. */
+const comes = (dig: FaceDig): number => dig.took + (dig.more?.n ?? 0);
+
 /** The dig's chip on the face: what the card there takes. */
-export const digSaid = (course: Pick<CourseView, "seam">, dig: FaceDig): TipWords => ({ title: `Digs ${dig.took} ore`, line: digWords(course, dig) });
+export const digSaid = (course: Pick<CourseView, "seam">, dig: FaceDig): TipWords => ({ title: dig.more === undefined ? `Digs ${dig.took} ore` : "Ore this Work", line: digWords(course, dig) });
 
 /**
  * What the card on the face digs this Work, and whether it hits too: a fire that finds the seam dry, or too soft for it,
@@ -969,7 +972,7 @@ export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string
   // Work, so a dig may take more than the seam holds now: then it names no share of it ("digs 4 of its 2").
   const of = dig.took <= seam.ore ? ` of ${whose} ${seam.ore}` : "";
   const digs = `It digs ${dig.took}${of} ${tierName(seam.metal)} ore this Work`;
-  const up = dig.blast === undefined ? "" : ` ${blastWords(dig.blast)}`;
+  const up = `${dig.more === undefined ? "" : ` ${dig.more.by} shakes ${dig.more.n} more loose.`}${dig.blast === undefined ? "" : ` ${blastWords(dig.blast)}`}`;
   if (dig.hits === null) return `${digs}.${up}`;
   if (dig.hits === 0) return `${digs}, instead of hitting.${up}`;
   return `${digs}. ${dig.hits === 1 ? "The other time it hits" : `The other ${dig.hits} times it hits`}, as its words say.${up}`;
@@ -1068,7 +1071,7 @@ const heapNote = (s: NonNullable<CourseView["blocks"][number]["stands"]>): MarkN
   s.cairns === undefined ? null : { glyph: "cairn", n: s.cairns, title: `Counts as ${s.cairns} Cairns`, line: "Each card laid on it is gone for the fight and made it count as one more." };
 
 /** What the Work as laid and the foes' turn after it make of a card or thing, over its block: what a wall hits for, and whom a Swinging Gate sends to the end of the line (2026-12-24). */
-function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after" | "laidOn" | "carried" | "strewn" | "heals">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
+function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after" | "laidOn" | "carried" | "strewn" | "heals">, names: Names, shaken: CourseTurn["shaken"]): ReadonlyMap<number, readonly MarkNote[]> {
   const row = o.row;
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
@@ -1085,6 +1088,8 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after"
     if (notes.length > 0) out.set(at, notes);
   }
   for (const { at, n } of turn.strewn) out.set(at, [...(out.get(at) ?? []), { glyph: "guard", n, title: KEEPSAKE_POOL.bale.name, line: `This block is empty, so it gives ${n} Guard as the Work passes it.` }]);
+  const blast = blastName(o);
+  for (const { at, n, by } of shaken) out.set(at, [...(out.get(at) ?? []), { glyph: "ore", lead: "+", n, title: by, line: `This dig also shakes ${n} ore loose. ${blast === null ? "It's yours when you win the fight." : blastWords(blast)}` }]);
   for (const { at, stands } of course.blocks) {
     if (stands === null) continue;
     const on = turn.laidOn.find((l) => l.at === at), note = on === undefined ? heapNote(stands) : laidOnNote(on, stands, names.thing(on.uid));
@@ -1418,7 +1423,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // its block (asks T4-road-ops, T5-fold-chip).
   // What a Temper gives it says itself, and counts nothing beside it (lifts.tsx).
   const scaled = new Map([...(fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : NO_SCALES)].filter(([, x]) => x.scale.op !== "edgeTier" || !lifting.by.has(x.uid)));
-  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o, shownTurn, namesOn(m)) : new Map<number, readonly MarkNote[]>();
+  // What a keepsake shakes loose beside a dig is in the dig's own sign (`FaceDig.more`); a card laid on a desk says its dig itself, so there it has a sign.
+  const shakenBy = isPhone(l) ? [] : (shownTurn?.shaken ?? []).filter((x) => o.row.some((r) => r.uid === x.uid));
+  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o, shownTurn, namesOn(m), shakenBy) : new Map<number, readonly MarkNote[]>();
   // The thing beside the course firing now, as the Work starts.
   const now = fired > 0 ? shownTurn?.fires[fired - 1] : undefined;
   const besideFiring = now !== undefined && now.at < 0 ? now.uid : null;
@@ -1507,7 +1514,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid)), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : digsBy.has(at) ? { dig: digsBy.get(at)!.took, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0) + (lyingOver(at) ? lyingWidth(onBlock.get(at)!, phone, bareAt(at)) + MARKS_GAP : 0) + (oreLeftAt(at) ? SEAM_TAKEN_W + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid)), face?.at === at ? { dig: dig === null ? null : comes(dig), ore: course.seam.ore, taken: digs } : digsBy.has(at) ? { dig: comes(digsBy.get(at)!), ore: course.seam.ore } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0) + (lyingOver(at) ? lyingWidth(onBlock.get(at)!, phone, bareAt(at)) + MARKS_GAP : 0) + (oreLeftAt(at) ? SEAM_TAKEN_W + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   // The blocks a Great Digger comes up through this turn, and those of them a card is held over now: laid there as the page
@@ -1589,7 +1596,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {mark !== undefined && <FireMarkView phone={phone} at={at} mark={mark} />}
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (
-              <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true" {...(x.signed === true ? { style: { order: -1 } } : {})}>{x.lead}</span> })} />
+              <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.glyph === "ore" ? { style: oreInks(course.seam.metal) } : {})} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true" {...(x.signed === true ? { style: { order: -1 } } : {})}>{x.lead}</span> })} />
             ))}
             {/* After the wall's hit, which a card held on a phone's next block would lie over (2026-12-23). */}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}

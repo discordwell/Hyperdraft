@@ -2996,12 +2996,12 @@ export function digFires(o: DelveObs, uid?: number): FaceDig | null {
 
 /** The ore the card or thing `uid` takes in the Work as laid, from wherever it lies or stands, or null for none. */
 function digOf(o: DelveObs, uid: number): FaceDig | null {
-  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0);
+  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0), more = o.turn?.shaken.find((x) => x.uid === uid);
   if (took === 0) return null;
   const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card, blast = blastName(o);
   // Only a dig that takes the place of the card's hit leaves a hit where it digs nothing (a Pick, not a Digging Cairn).
   const instead = card !== undefined && keptData(heldOf(o), cardData(playedGame(o.inner), card)!, card).digs !== undefined;
-  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }) };
+  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }), ...(more === undefined ? {} : { more }) };
 }
 
 /**
@@ -3020,7 +3020,7 @@ export function digsAfar(o: DelveObs, phone: boolean): ReadonlyMap<number, FaceD
 }
 
 /** What `digFires` says of a dig: the ore it takes, and how often the card hits in its place, or null for one that never does; `blast`: whose blast that ore goes up in. */
-export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string };
+export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string; /** What a keepsake shakes loose beside it (2026-12-28: "+7" stood there and 9 came). */ readonly more?: { readonly n: number; readonly by: string } };
 
 /**
  * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so
