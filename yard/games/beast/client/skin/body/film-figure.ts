@@ -10,6 +10,7 @@ import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
 import type { Stance } from "../foe-acts.ts";
+import { unsqueezed } from "../unsqueezed.ts";
 import type { Worn } from "./foes.ts";
 
 /** One photograph: its file, and where on it he stands, in its px: his soles' middle and row, and how high he is as he stands upright, by which all of his are one size. */
@@ -105,6 +106,8 @@ export type Seen = {
   readonly grown?: Partial<Record<Stance, number>>;
   /** From how high up it bends, in its own heights, for one that is not all flesh; 1 for what is of iron or of stone. */
   readonly bendsFrom?: number;
+  /** Its feet stay where they are, and it does not lean, whatever the stage does with it for a blow. */
+  readonly upright?: true;
   /** It is round, and turns over as far as it goes. */
   readonly rolls?: true;
   /** Nobody sees it go: it stands in one place, and then in the other (`jumping`). */
@@ -141,13 +144,13 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   director: { lever: { tooth: 0.019, at: [{ pin: 0.275, knob: 0.592, top: 0.666, wrist: -0.1, shoulder: 0.067 }, { pin: 0.277, knob: 0.55, top: 0.625, wrist: -0.175, shoulder: 0.044 }, { pin: 0.273, knob: 0.56, top: 0.634, wrist: -0.108, shoulder: 0.067 }] } },
   a2_scp_3199: { as: { egg: 3, peers: 2 } },
   scp_096: { as: { seen: 2 } },
-  scp_173: { bendsFrom: 1 },
+  scp_173: { bendsFrom: 1, upright: true },
   king: { bendsFrom: 1, rolls: true },
   pin: { bendsFrom: 1 },
   // The corridor in the Doorman's coat, a door of it open for each card at work (mechanics/cage/ring.ts), the nearest first, left and right by turns.
   a3_gate_one: { doors: [[-0.1, 0.205], [0.795, 1.1], [0.205, 0.31], [0.69, 0.795], [0.31, 0.375], [0.632, 0.69], [0.375, 0.42]] },
   a2_brass: { bendsFrom: 1 },
-  a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1 },
+  a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
   a2_scp_049: { as: { writes: 2 } },
   a2_hider: { gone: { order: 0.6 } },
   a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
@@ -205,13 +208,29 @@ export type Pose = 0 | 1 | 2 | 3;
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > LEANS && mood.goes < HOME ? 1 : 0);
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null): Worn {
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 } };
   const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
   // Those behind him go over into the next picture as he does, and nobody measures him by them.
   const behind = copies.map(([across, much], n) => ({ much, of: each.map((shot, k) => { const one = made(shot, k); one.position.set(across, 0, -0.01 * (n + 1)); one.geometry.boundingBox = new THREE.Box3(); return one; }) }));
   group.position.y = -0.5;
+  let grew = 1;
+  // What is of iron or of stone is not squashed by the stage (big/forge.ts `upright`).
+  if (bendsFrom >= 1) {
+    const update = THREE.Object3D.prototype.updateMatrixWorld;
+    group.updateMatrixWorld = function (force) {
+      const stage = root.parent?.parent?.parent ?? null, { x, y, z } = stage?.scale ?? { x: 1, y: 1, z: 1 };
+      if (x > 0 && y > 0) {
+        const { wide, tall, up } = unsqueezed(x / z, y / z);
+        group.scale.set(wide * grew, tall * grew, 1);
+        group.position.y = up - 0.5;
+      }
+      if (upright === true) group.rotation.z = -(stage?.rotation.z ?? 0);
+      update.call(group, force);
+      group.matrixWorldNeedsUpdate = false;
+    };
+  }
   // As large as he stands, for whoever measures him: a man as the drawn one is, who is there unseen; a thing, whose drawn one is gone, as its first
   // photograph. Regression (2026-12-27): it had no size at all, and its small picture on a lost run's card, on the block and in the wiki was empty.
   all.forEach((one, k) => (him === null && k === 0 ? one.geometry.computeBoundingBox() : (one.geometry.boundingBox = new THREE.Box3())));
@@ -277,6 +296,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
     },
     shows(gone, grown) {
       there = 1 - gone;
+      grew = grown;
       group.scale.setScalar(grown);
     },
     pales(to) {
