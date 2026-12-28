@@ -25,6 +25,8 @@ LAST.otherLost = LAST.shuts = LAST.other // the same ship
 LAST.onecable = '<path class="open" d="M58 32a8 8 0 1 0 16 0a8 8 0 1 0-16 0zM74 30H104V34H74z"/>' // the drum, and the cable that runs off it
 LAST.coldstart = '<path class="open" d="M36 24h10v4H36zM36 36h10v4H36zM60 24h10v4H60zM60 36h10v4H60zM84 24h10v4H84zM84 36h10v4H84z"/>' // six bays, all of them shut
 DRAW.end = ({ id }) => great(116, LAST[id])
+/** A berth nobody lies in: a hull with nothing in it, dashed. */
+export const berth = () => svg(116, 64, '<path class="yet" d="M4 32L16 18H82L114 32V46H16L4 40Z"/>')
 /** The ships one can set out in, in her colors and going her way: what this one has, and dashed what the captain has and it has not yet. */
 const STARTS = { rake: { has: 'M28 60H80V64H28ZM28 55H80V57H28ZM76 47H80V64H76ZM48 48H56V60H48Z', yet: 'M28 0H80V9H28ZM48 9H56V17H48Z' } }
 export const starter = (id) => (STARTS[id] ? svg(116, 64, `<g transform="translate(116 0) scale(-1 1)"><path class="dim" d="M2 32H112V46H100L96 51H40L34 46Z"/><path class="lit" d="M2 32L34 18H100L112 24V32Z"/><path class="open" d="M44 47h9v4h-9zM60 47h9v4h-9zM76 47h9v4h-9z"/></g><path class="lit" d="${STARTS[id].has}"/><path class="yet" d="${STARTS[id].yet}"/>`) : DRAW.she())
