@@ -2,6 +2,7 @@
 // or blood, and the map showed nothing of it (found 2026-12-28); and since it says no more who waits where, news is the one way to see ahead.
 
 import type { ReactNode } from "react";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { book, tongue } from "../content/game.ts";
 import type { Told } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
@@ -10,7 +11,7 @@ import { Icon } from "../look/icon.tsx";
 import { partIn } from "../look/parts.ts";
 import { Grip, Organ } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import { faceOf } from "./face.ts";
+import { faceOf, linesOf } from "./face.ts";
 import { hangsDown } from "./hold-hand.ts";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
@@ -31,6 +32,9 @@ const Part = ({ card, w, h }: { readonly card: CardOffer; readonly w: number; re
   return <>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w, ...hangsDown(held.hand, h, h / HANDFUL) }} /> : <Organ card={card} w={w} h={h} />}<Grip face={faceOf(card)} size={Math.min(20, h * 0.44)} /></>;
 };
 
+/** Whoever it is, with what they do and what that costs, for whoever points at them. */
+function Who({ id, size }: { readonly id: string; readonly size: number }) { const { gives, asks } = linesOf(id); return <span className="pl-who-is" {...useTip({ title: nameOf(id), line: `${gives}${asks === null ? "" : ` ${asks}`}` })}><Face id={id} size={size} /></span>; }
+
 type Item = { readonly key: string; readonly card: CardOffer | null; readonly shows: (w: number, h: number) => ReactNode; readonly name: string; /** Its words need more room than a picture. */ readonly wide?: true; /** What it wants. */ readonly wants: ReactNode };
 const partItem = (key: string, card: CardOffer, wants: ReactNode): Item => { const face = faceOf(card); return { key, card, shows: (w, h) => <Part card={card} w={w} h={h} />, name: `${face.name}${card.level === 1 ? "+" : ""}`, wants }; };
 function itemsOf(told: Told, icon: number): readonly Item[] {
@@ -38,14 +42,14 @@ function itemsOf(told: Told, icon: number): readonly Item[] {
     case "port": return told.deals.map(({ goods, price }, i): Item => {
       const wants = <>{price}<Icon id="box" size={icon} /></>;
       if (goods.kind === "part") return partItem(`${i}`, goods.card, wants);
-      if (goods.kind === "person") return { key: `${i}`, card: null, shows: (_, h) => <Face id={goods.id} size={h * 0.86} />, name: nameOf(goods.id), wants };
+      if (goods.kind === "person") return { key: `${i}`, card: null, shows: (_, h) => <Who id={goods.id} size={h * 0.86} />, name: nameOf(goods.id), wants };
       return { key: `${i}`, card: null, shows: (_, h) => (goods.kind === "blood" ? <Mark name="blood" size={h * 0.6} /> : <b className="pl-plus">+</b>), name: goods.kind === "blood" ? NEWS.blood(goods.n) : NEWS.better, wants };
     });
     case "graveyard": return told.things.map(({ card, salvage, hands }, i): Item => {
       const wants = <>{hands}<Mark name="hand" size={icon} /></>;
       return card !== null ? partItem(`${i}`, card, wants) : { key: `${i}`, card: null, shows: () => <small>{tongue.words(book.salvage[salvage]?.does ?? [])}</small>, name: nameOf(salvage), wide: true, wants };
     });
-    case "lifeboat": return told.people.map((id): Item => ({ key: id, card: null, shows: (_, h) => <Face id={id} size={h * 0.86} />, name: nameOf(id), wants: null }));
+    case "lifeboat": return told.people.map((id): Item => ({ key: id, card: null, shows: (_, h) => <Who id={id} size={h * 0.86} />, name: nameOf(id), wants: null }));
     case "boss": return [];
   }
 }
