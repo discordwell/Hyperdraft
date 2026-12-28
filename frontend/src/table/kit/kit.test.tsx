@@ -4,8 +4,9 @@ import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
-import { Choice } from './Choice';
+import { AskedChoice, Choice } from './Choice';
 import { covered, upFrom, type Box } from './clear';
+import { Painting } from './face';
 import { flies } from './flies';
 import { useArrival } from './foreseen';
 import { Hand } from './Hand';
@@ -15,6 +16,7 @@ import { Pile } from './Pile';
 import { Sheet } from './Sheet';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
+import { termsIn } from './Words';
 
 const said: string[] = [];
 vi.mock('../audio', async (real) => ({ ...(await real<object>()), say: (voice: string) => void said.push(voice) }));
@@ -153,6 +155,36 @@ describe('a choice held out', () => {
     expect(top()).toBe(first);
   });
 
+  // 28, the draft on a phone held sideways: a card of the graveyard, low at the side, asked whether it goes without a target, over the creature it was for.
+  it('of a card that lies low stands beside it, where over it stands what that can be aimed at', () => {
+    const card = document.createElement('i'), one = document.body.appendChild(document.createElement('div')), size = { offsetWidth: 440, offsetHeight: 80 };
+    const spies = Object.entries(size).map(([side, n]) => vi.spyOn(HTMLElement.prototype, side as 'offsetWidth', 'get').mockReturnValue(n));
+    Object.assign(one, { className: 't-thing', getBoundingClientRect: () => new DOMRect(300, innerHeight - 220, 100, 70) });
+    card.getBoundingClientRect = () => new DOMRect(18, innerHeight - 130, 84, 116);
+    const left = (can: string) => {
+      one.dataset.can = can;
+      const { unmount } = render(at(seat({ el: () => card }), <Choice moves={[...take]} at="thing:tip" />)), { style } = screen.getByRole('dialog'), of = [parseFloat(style.left), parseFloat(style.top)];
+      unmount();
+      return of;
+    };
+    expect(left('move')).toEqual([8, innerHeight - 220]);
+    expect(left('spot')).toEqual([112, innerHeight - 130]);
+    one.remove();
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
+  // 28, Yu-Gi-Oh!: Tribe-Infecting Virus was taken up, a face-down monster was clicked, and the strip with what the Virus can do itself had come up under the
+  // pointer there: "Aqua" was chosen, and nothing attacked.
+  it('of what is held can do stays with that, whatever the pointer comes to', () => {
+    const stood: Record<string, DOMRect> = { 'thing:tip': new DOMRect(400, 300, 100, 100), 'thing:pig': new DOMRect(700, 60, 100, 100) };
+    const el = (key: string) => Object.assign(document.createElement('i'), { getBoundingClientRect: () => stood[key] });
+    const drawn = (aim: string | null) => at(seat({ el, aim, hold: { source: 'tip', picked: [] }, beside: [take[1]], table: { steps: [], step: null, moves: [], yours: true } }), <AskedChoice />);
+    const { rerender } = render(drawn(null)), strip = screen.getByRole('dialog'), place = strip.style.cssText;
+    rerender(drawn('thing:pig'));
+    expect(screen.getByRole('dialog')).toBe(strip);
+    expect(strip.style.cssText).toBe(place);
+  });
+
   // 24, Magic: thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
   it('how much of one and the same is a strip of numbers under one word', () => {
     const xs = [0, 1, 2].map((x) => ({ id: `x${x}`, kind: 'cast', label: `Rhythm, X = ${x}`, source: 'tip', targets: [], modes: [], placement: null, x, why_not: null }) as unknown as Move);
@@ -199,6 +231,28 @@ describe('a number', () => {
     const number = told(screen.getByText('2'));
     expect(number && 'sign' in number && tellOf(number.sign).text).toBe('Your graveyard: 2. Your used spells lie here.');
     expect(told(screen.getByRole('button').firstElementChild!)).toMatchObject({ id: 'b' });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  // 27, Minecraft: a player pointed at their own figure, framed in gold, and was told of the square of ground it stands before.
+  it('of a figure larger than a number tells before the smaller place it stands on', () => {
+    render(at(seat(), <><i data-testid="ground" data-say="Lit: no monster can come here." /><Thing id="me" data-say="You strike for 1."><i data-testid="body" /></Thing></>));
+    const [ground, body] = ['ground', 'body'].map((id) => screen.getByTestId(id)), me = body.parentElement!;
+    const box = (el: Element, width: number, height: number) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) as DOMRect; };
+    box(ground, 120, 130); box(body, 120, 170); box(me, 120, 170);
+    document.elementsFromPoint = () => [body, me, ground];
+    expect(toldAt(document.body, 60, 60, false, () => false)).toEqual({ sign: me });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  // 28, Nine Fires: on the last page a player rested the mouse on the sign of a match, and the words of a card behind the page covered "You won".
+  it('tells nothing of a card that lies behind the last page', () => {
+    render(at(seat(), <><Thing id="imp"><i data-testid="body" /></Thing><div className="t-ending"><i data-testid="mark" /></div></>));
+    const drawn = [screen.getByTestId('mark'), screen.getByTestId('body')], told = () => toldAt(document.body, 1, 1, false, (id) => id === 'imp');
+    document.elementsFromPoint = () => drawn;
+    expect(told()).toBeNull();
+    drawn.shift();
+    expect(told()).toMatchObject({ id: 'imp' });
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 });
@@ -275,4 +329,28 @@ it.each<[string, () => void]>([
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(screen.getByText('Pile'));
   expect(screen.getByRole('dialog', { name: 'Your graveyard' })).toBeInTheDocument();
+});
+
+// A player, 2026-12-28: the plate of Conclave Mentor said what Mentor does, which the card does not have.
+it('a word of the game in the name of a card is no word of the game', () => {
+  const terms = { Mentor: 'When it attacks', Flying: 'Only fliers can block it' };
+  expect(termsIn('When Conclave Mentor dies, a creature gains flying.', terms, 'Conclave Mentor')).toEqual(['Flying']);
+  expect(termsIn('Conclave Mentor gains mentor.', terms, 'Conclave Mentor')).toEqual(['Mentor']);
+});
+
+// 27 December, the draft and every game: the server was started anew while a page was open. What was asked for in that second stayed a grey tile until the page was loaded anew.
+it('a picture the server refused is asked for again, and is there once the server gives it', async () => {
+  let refuses = true;
+  Object.defineProperty(Image.prototype, 'decode', { configurable: true, value: () => (refuses ? Promise.reject(new Error('refused')) : Promise.resolve()) });
+  try {
+    render(<Painting art="card/draft/refused.png" width={190} alt="Mulldrifter" />);
+    fireEvent.error(screen.getByAltText('Mulldrifter'));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByAltText('Mulldrifter')).toBeNull();
+    refuses = false;
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(screen.queryByAltText('Mulldrifter')).not.toBeNull();
+  } finally {
+    delete (Image.prototype as Partial<HTMLImageElement>).decode;
+  }
 });

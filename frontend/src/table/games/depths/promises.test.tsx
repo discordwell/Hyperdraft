@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { toldAt } from '../../kit/signs';
+import { teller } from '../../Log';
 import { follow } from '../../lesson-steps';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
@@ -45,7 +46,7 @@ function under(x: number, y: number): Element {
 }
 
 /** Opens a match on a phone that stands like this, and gives the moves the page sends. */
-function open(board: DepthsBoard, moves: Move[]): string[] {
+function open(board: DepthsBoard, moves: Move[], foreseen = board): string[] {
   vi.stubGlobal('innerWidth', 390);
   vi.stubGlobal('innerHeight', 844);
   markIntro('depths');
@@ -55,7 +56,7 @@ function open(board: DepthsBoard, moves: Move[]): string[] {
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
-    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen } : page));
   });
   document.elementFromPoint = under;
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
@@ -101,7 +102,7 @@ it.each([60, 330])('a boat let go at a depth it can go to goes there, wherever a
 
 // A player whose Sonar was spent saw only the way up, and thought that there was no way down (24).
 it('shows the way down with its price where the Sonar for it is missing, and says so to who goes there', async () => {
-  const why = 'Diving costs 1 Sonar. You have 0', sent = open(withCards({ f0: { dive: 1 } }), [rise, { ...dive, why_not: why }]);
+  const why = 'Diving costs 1 Sonar. You have 0', dry = withCards({ f0: { dive: 1 } }), sent = open({ ...dry, you: { ...dry.you, sonar: 0 } }, [rise, { ...dive, why_not: why }]);
   await tap(await ready(), 100, height(2));
   expect([1, 3].map((depth) => $(`[data-place=depth_${depth}] .dp-step [data-is=sonar]`)?.textContent)).toEqual([undefined, '1']);
   await tap($('.dp')!, 200, height(3));
@@ -126,6 +127,20 @@ it('a hull that cannot be fired at gives way to a depth the held boat can go to'
   document.elementFromPoint = (x, y) => on('f1').querySelector('.dp-shape') ?? (on('f1').dataset.gives === undefined ? on('f1').querySelector('.dp-tags') : under(x, y)); // depths.css lets the pointer through all of it then
   await pull(mine, { x: 100, y: y - 110 }, { x: 300, y });
   await waitFor(() => expect(sent).toEqual(['dive:f0']));
+});
+
+// A boat pulled straight up to rise passed the last 8 px of a stern there, and fired: nothing had been asked, and the torpedo was gone (28).
+it.each([['the end', 206, 'rise:f0'], ['the middle', 250, 'fire:f0']])('where a boat can be fired at or gone beside, %s of its hull means what it shows', async (_, x, does) => {
+  const sea = withCards({ f1: { ...seen25, depth: 1 } });
+  Object.assign(sea.cards, { f0: { ...sea.cards.f0, aims: { f1: shot } } });
+  const sent = open(sea, [rise, move('fire', 'f0', { targets: ['f1'] })]), mine = await ready(), y = height(1);
+  box(on('f1'), 200, y - 20, 100, 40);
+  document.elementFromPoint = (at, down) => {
+    const core = on('f1').querySelector<HTMLElement>('.dp-core'), ends = core ? parseFloat(core.style.left) : 0; // depths.css lets the pointer through the rest of it
+    return Math.abs(down - y) < 20 && at >= 200 + ends && at <= 300 - ends ? core ?? on('f1') : under(at, down);
+  };
+  await pull(mine, { x, y: y + 110 }, { x, y });
+  await waitFor(() => expect(sent).toEqual([does]));
 });
 
 // A touch in the middle of a Flagship lit the shadow 34 px from it instead, and the dive that was to follow went into open water (24).
@@ -397,6 +412,32 @@ it('counts up what falls together, writes a blow that falls by itself alone, and
 const oneStep = (more: object, board: DepthsBoard = dealt) => ({ n: 1, by: 'you', label: '', source: null, targets: [], placement: null, undoes: null, beats: [], board, ...more }) as unknown as Step<DepthsBoard>;
 const toldTo = (all: Step<DepthsBoard>[], n: number) => tellingOf(all as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
 
+// Emergency Blow held over a Triton that had fired showed nothing on her, and a shield on the Flagship instead (28).
+it('shows on the boat an order is held over that it would be loaded, and a shield on no other', async () => {
+  const s1 = boat('Triton', { power: 6, loaded: false }), before = { ...dealt, you: { ...dealt.you, hand: ['h1'], boats: [ME, 's1'] }, cards: { ...dealt.cards, [ME]: { ...dealt.cards[ME], steps_in: true }, h1: { name: 'Emergency Blow', kind: 'order', price: [1, 0] }, s1 } } as unknown as DepthsBoard;
+  open(before, [move('play', 'h1', { targets: ['s1'] }), end], { ...before, cards: { ...before.cards, s1: { ...s1, loaded: true, steps_in: true, aims: { [FOE]: shot } } } } as unknown as DepthsBoard);
+  const shields = () => ['s1', ME].map((id) => on(id).querySelectorAll('.dp-guard').length);
+  await tap(await ready('h1'), 200, 800);
+  expect(shields()).toEqual([0, 1]); // which of them can guard is seen while one chooses
+  document.elementFromPoint = () => on('s1');
+  await tap(on('s1'), 200, 120);
+  await waitFor(() => expect(on('s1').querySelector('.dp-power')?.getAttribute('aria-label')).toBe('Power 6, would be loaded'));
+  expect(shields()).toEqual([1, 0]);
+});
+
+// "You Your Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)", and nothing said why nobody had been asked; and
+// "You fire Echo Repeater 4", which was read as its hull, for no boat bears that number (28).
+it('says in a sentence what your boat did without asking you, and calls a boat as it is called on the water', () => {
+  const before = { ...dealt, shot: { from: 'x', to: ME }, cards: { ...dealt.cards, x: boat('Snorkel Boat', {}) } } as unknown as DepthsBoard, page = { watch: false, guest: null, decks: { you: { name: 'Wolfpack' }, foe: { name: 'Silent Hunter' } } };
+  const line = (more: object) => { const { container } = render(<>{teller(game, page as never)(oneStep(more) as never, before as never)}</>), said = container.textContent; cleanup(); return said; };
+  const guards = 'Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)';
+  expect(line({ kind: 'alone', label: `Your ${guards}` })).toBe('Nothing saves your Ace: it fires back for 4, which sinks Snorkel Boat');
+  expect(line({ kind: 'alone', by: 'foe', label: `Their ${guards}` })).toBe(line({ kind: 'guard', by: 'foe', label: `Their ${guards}` })); // whether they could choose is theirs to know
+  expect(line({ kind: 'fire', label: 'Your Echo Repeater 4 fires at contact 3: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at a dark boat');
+  expect(line({ kind: 'fire', label: 'Your Echo Repeater fires at their Triton 12: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at their Triton');
+  expect(line({ kind: 'launch', label: 'Launch Wolf Cub (copy 2) at Deep' })).toBe('You launch Wolf Cub at Deep');
+});
+
 // A mine that went off struck twice, "-5" and once more "-5", and hung on her chain unhurt meanwhile (23).
 it('lets a mine strike once, and go to the boat she takes', () => {
   const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'm1'] }, cards: { ...dealt.cards, m1: dark(1, { depth: 1 }) } } as DepthsBoard;
@@ -437,6 +478,15 @@ it('shows a shape for what it is as it fires, and every one as the Flagship goes
 });
 
 // The torpedo hung in the water while they decided, and drew back once more before it ran (23). And what it does meanwhile tells nobody whether anyone can answer.
+// A shape broke up under the glass, took 2 Sonar more, and was gone before anybody saw what it had been (27).
+it('holds up the card of a boat that does something as it is found, though it is gone when the step is over', () => {
+  const before = { ...dealt, foe: { ...dealt.foe, boats: [FOE, 'x'] }, cards: { ...dealt.cards, x: dark(1) } } as DepthsBoard;
+  const after = { ...before, foe: { ...before.foe, boats: [FOE], wreck: ['x'] }, cards: { ...before.cards, x: { name: 'Rubber Decoy', kind: 'boat', hull: 1, power: 0, price: [1, 0], waits: true } } } as unknown as DepthsBoard;
+  const told = toldTo([{ ...steps[0], board: before }, oneStep({ kind: 'look', targets: ['x'], beats: [{ kind: 'found', target: 'x', does: true }, { kind: 'sunk', target: 'x', card: 'Rubber Decoy' }] }, after)], 1);
+  expect(told.turned[0]?.id).toBe('x');
+  expect((told.inside[0].board as unknown as DepthsBoard).cards.x).toMatchObject({ name: 'Rubber Decoy', depth: 3, seen: true, left: 1 });
+});
+
 it('a torpedo never stands or goes back, however long they think, and goes the same way until they have answered', () => {
   const goes = (answer: number, dur: number, long = 600) => Array.from({ length: Math.round((answer + dur) * 100) + 1 }, (_, i) => (i / 100 <= answer ? glide(i / 100, calm(long, false)).at : run(glide(answer, calm(long, false)), dur, (i / 100 - answer) / dur)));
   for (const [answer, dur, long] of [[0.3, 0.34], [0.7, 0.55, 220], [20, 0.55]]) {
@@ -487,6 +537,36 @@ it('no boat ends past an edge of the page, and the row leaves water between them
   }
   const three = [...new Berths().lay({ ...dealt, you: { ...dealt.you, boats: mine }, foe: { ...dealt.foe, boats: [] }, cards: Object.fromEntries(mine.map((id) => [id, boat('Escort Frigate', { art: '' })])) } as unknown as DepthsBoard, m).values()].sort((a, b) => a.x - b.x);
   three.slice(1).forEach((b, i) => expect(b.x - three[i].x).toBeGreaterThan(0.8 * (b.long + three[i].long) / 2));
+});
+
+// A boat let go in empty water a little past the middle was squeezed in between two others of hers, across both (27).
+it('a boat let go in free water lies there, also past the middle, and never on one of theirs', () => {
+  const m = measure(1500, 811), two: Record<string, Card> = { r1: boat('Echo Repeater', { depth: 2, art: '' }), new: boat('Wolf Cub', { depth: 2, art: '' }) };
+  const sea = (mine: string[], theirs: Record<string, Card>) => ({ round: 1, active: 'you', light: 0, you: { boats: mine }, foe: { boats: Object.keys(theirs) }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, ...two, ...theirs } }) as unknown as DepthsBoard;
+  const lies = (x: number, theirs: Record<string, Card> = {}) => {
+    const berths = new Berths();
+    berths.lay(sea(['f0', 'r1'], theirs), m);
+    for (const at of [760, x]) { // the first of them is taken back
+      berths.put('new', at, m);
+      berths.lay(sea(['f0', 'r1', 'new'], theirs), m);
+    }
+    return berths.lay(sea(['f0', 'r1', 'new'], theirs), m);
+  };
+  expect(Math.abs(lies(960).get('new')!.x - 960)).toBeLessThan(20);
+  const beside = lies(1200, { t0: dark(1, { depth: 2 }) }), [mine, theirs] = [beside.get('new')!, beside.get('t0')!];
+  expect(mine.x + mine.long / 2).toBeLessThan(theirs.x - theirs.long / 2);
+});
+
+// Three Drones came at once, and the third lay across the bow of a Frigate, with free water at the other end of their row (28).
+it('of boats that nobody put anywhere, one lies in the water that is still free, at the far end of the row as well', () => {
+  const m = measure(1500, 811), berths = new Berths(), art = (name: string) => `card/depths/submarine_fleet/${name}.png`, cruiser = { art: art('heavy_cruiser_escort') };
+  const row: Record<string, Card> = { f1: { ...dealt.cards.f1, seen: true, known: true, art: art('wolf_at_the_door'), depth: 1 }, b4: boat('Hunter-Killer', cruiser), b6: boat('Hunter-Killer', cruiser), b3: boat('Escort Frigate', { art: art('escort_frigate') }) };
+  const three = Object.fromEntries(['t1', 't2', 't3'].map((id) => [id, boat('Drone', { art: art('saber_strike_drone') })]));
+  const sea = (theirs: Record<string, Card>) => ({ round: 5, active: 'foe', light: 1, you: { boats: ['f0'] }, foe: { boats: Object.keys(theirs) }, cards: { f0: { ...dealt.cards.f0, depth: 2 }, ...theirs } }) as unknown as DepthsBoard;
+  for (const [id, x] of [['f1', 1230], ['b4', 822], ['b6', 1035], ['b3', 1384]] as const) berths.put(id, x, m);
+  berths.lay(sea(row), m);
+  const all = berths.lay(sea({ ...row, ...three }), m), last = all.get('b4')!;
+  expect(Math.min(...Object.keys(three).map((id) => all.get(id)!.x))).toBeLessThan(last.x - last.long / 2);
 });
 
 // A new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched (24).

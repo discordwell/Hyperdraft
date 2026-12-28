@@ -10,7 +10,7 @@
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
 .dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
 /* The boat that struck, as crews paint them on a tower. */
-.dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--paint); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
+.dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--of) center / contain no-repeat, var(--paint); background-blend-mode: luminosity; filter: brightness(1.45); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
 .dp-end-mark[data-theirs] { scale: -1 1; }
 .dp-end-card { --t-card-w: calc(100px * var(--k)); flex: none; width: calc(100px * var(--k)); }
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
@@ -22,8 +22,8 @@
   box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 5px 9px rgb(2 12 18 / .6); }
 .dp-end-ways > .t-end-again:hover { filter: brightness(1.1); }
 .dp-end-ways > .t-end-again:active { translate: 0 2px; }
-.dp-end-ways > :is(.t-end-decks, .t-end-back) { font-size: calc(25px * var(--k)); border-bottom: 2px solid rgb(239 233 211 / .35); border-radius: 0; padding: 0 4px; }
-.dp-end-ways > :is(.t-end-decks, .t-end-back):hover { border-color: var(--paint); color: #fff; }
+.dp-end-ways > :is(.t-end-decks, .t-end-back) { font-size: calc(25px * var(--k)); border-radius: 0; padding: 0 4px; text-decoration: underline 2px rgb(239 233 211 / .45); text-underline-offset: .3em; } /* under the words: a border stood at the foot of what a finger touches, a line's height below them (2026-12-27) */
+.dp-end-ways > :is(.t-end-decks, .t-end-back):hover { text-decoration-color: var(--paint); color: #fff; }
 .dp-end .t-record { font-size: calc(20px * var(--k)); }
 
 /* A winner that lies deep itself is left in the open: she rides above it. */

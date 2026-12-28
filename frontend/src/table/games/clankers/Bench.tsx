@@ -12,7 +12,7 @@ import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
-export function Item({ id, card, i, box }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number } }) {
+export function Item({ id, card, i, box, named = true }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number }; /** The letters of a name come out large enough to be read. */ named?: boolean }) {
   const { table, preview, board } = usePlay<Clankers>(), stands = useStands(id);
   if (!card) return null;
   const cut = cutOf(card), can = !table.yours || stands !== 'no';
@@ -28,7 +28,7 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} shade turn={isPart(card) ? LEAN[i % 6] : 0} className="clk-under" />
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
-      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} does /></span>}
+      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} does small={!named} /></span>}
       <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
       {cut && <span className="clk-duo"><Duo card={card} /></span>}
     </span>
@@ -69,7 +69,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const free = n > 1 ? Math.min(card * 0.93, (378 - card) / (n - 1)) : card;
   return (
     <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px`, ...(phone && { '--tag': `${Math.min(11, free / 4.8) * s}px` }) } as CSSProperties}>
-      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
+      <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} named={(phone ? 9 : 13) * s >= 8} />}</Hand>
       <Gauge board={board} hall={hall} />
       <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>

@@ -1,6 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
+import { covered } from './bets';
 import { Board } from './Board';
 import { CatPicture, HousePicture, TrickPicture, doorAhead } from './Door';
 import { DoorPicture } from './door/Home';
@@ -13,17 +14,26 @@ import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { endsMs } from './last-count';
 import { Story } from './Story';
-import type { CatCard, CatsBoard, Part } from './types';
+import { PLACES, type CatCard, type CatsBoard, type Part } from './types';
 import { isLast } from './wait';
 import './cats.css';
 import './read.css';
 import './lesson.css';
 
-const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
+const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last round' };
 
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, board: CatsBoard): string | null {
   const { trick, marks } = board;
+  if (id.startsWith('~')) { // a face beside the blanket
+    const number = covered(board)?.find(([key]) => key === id.slice(1))?.[1];
+    return number == null ? null : `Now ${number}.`;
+  }
+  const known = board.known?.[id];
+  if (known && !isLast(board)) { // a cat of their hand that you see
+    const by = PLACES.map((p) => known[p]!);
+    return new Set(by).size === 1 ? `Now ${by[0]}.` : `Now ${PLACES.map((p, i) => `${by[i]} for the ${p}`).join(', ')}.`;
+  }
   if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
@@ -47,9 +57,12 @@ function tell({ kind, label }: Step<CatsBoard>) {
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
+/** A cat of the hand is played. */
+const PLAYS = /^(lead|answer)$/;
 /** On the big button, short: which place or which cat is meant is ringed. "Take Biscuit from their bowl": "Take this one". */
 function pickWord({ kind, label, source }: Move, { cards }: CatsBoard): string {
   if (kind === 'place') return 'Lie down here';
+  if (PLAYS.test(kind)) return 'Play';
   return source ? label.replace(cards[source]?.name ?? '', 'this one').replace(/(,| from ).*$/, '') : label;
 }
 
@@ -74,10 +87,10 @@ export default defineGame<CatsBoard>({
   wiki: true,
   heads: (zone, { trick }) => (zone === 'gone' ? 'Ran off' : !trick || !/^trick\.(lead|answer)$/.test(zone) ? undefined : (trick.by === 'you') === (zone === 'trick.lead') ? 'Yours' : 'Theirs'),
   terms: rules.words,
-  plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
+  plain: Object.keys(rules.words).filter((word) => word !== 'Next place'), // they are in most sentences: one that is held open says them, one after another. That one only Loud Kevin has, and says it at once
   calmDeck: true,
   intro: [
-    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house.', picture: <TrickPicture /> },
+    { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house. In the next round the other one plays first.', picture: <TrickPicture /> },
     { title: 'What each place is good for', text: `Cats on your couch make your other cats better. A cat in the sunbeam gives you ${rules.sunbeam} points, a cat at the bowl ${rules.bowl}. But the bowl feeds only ${rules.holds}: with one more, all of them are sick and cost you points.`, picture: <HousePicture /> },
   ],
   lesson,
@@ -90,6 +103,7 @@ export default defineGame<CatsBoard>({
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
   pickWord,
+  fires: ({ kind }) => PLAYS.test(kind),
   yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,

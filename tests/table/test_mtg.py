@@ -19,6 +19,7 @@ from src.table.game import Setup, table_game
 from src.table.games._as_cast import as_cast
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from src.table.match import Match
 from tests.table.mtg_table import Hitter, Passer, after, card, do, foe_moves, labels, may, names, side, table
 
 SENTINEL = "Sentinel of the Nameless City"
@@ -41,6 +42,15 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert match.board()["active"] == "you" and "cast" in [s.kind for s in match.steps], "their whole turn went by with nothing to ask"
     match = after({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Forest"]}, "Go on", active="foe")
     assert (match.board()["active"], match.board()["step"]) == ("foe", "end"), "and once more before their turn is over"
+
+
+# 2026-12-28, three players at once: while they were asked for their first hand the other side stood there with no card and 60 in its library.
+def test_both_sides_hold_their_seven_before_either_is_asked_to_keep_them():
+    decks = ("mono_red_netdeck", "azorius_simulacrum_netdeck")
+    for first in range(4):  # whoever begins
+        match = Match("first", Setup("mtg", decks, 0, "regular", first), table_game("mtg"))
+        assert match.board()["ask"]["kind"] == "mulligan"
+        assert [(s["hand_size"], s["library"]) for s in (side(match), side(match, "foe"))] == [(7, 53)] * 2
 
 
 # 2026-12-22: with the last mana spent, or nothing left to play, the other side's turn began at once and nothing could be taken back.
@@ -105,6 +115,22 @@ def test_a_choice_is_told_once_and_in_its_turn():
     turns = [s.board["turn"] for s in match.steps]
     there = [any(s.board["cards"][i]["name"] == "Badgermole Cub" for i in s.board["foe"]["creatures"]) for s in match.steps]
     assert turns == sorted(turns) and turns[-1] > turns[0] and "exiled" in match.steps[there.index(False)].label
+
+
+# A player, 2026-12-28: Formidable Speaker says "reveal it", and the record said twice "chooses a card". What was shown is known, and lies face up in their hand.
+def test_a_card_that_is_shown_is_named():
+    match = table({}, {"board": ["Forest"] * 3, "hand": ["Formidable Speaker", "Shock"], "library": ["Mountain", "Bear Cub"] * 5}, active="foe",
+                  bot=lambda: Passer(["Cast Formidable Speaker", "Choose a card", "Choose a card"]))
+    said = " / ".join(s.label for s in match.steps)
+    assert "Shock discarded" in said and "Bear Cub from the library into the hand" in said, said
+    board = match.board()
+    assert ["Bear Cub"] == [board["cards"][i]["name"] for i in board["foe"]["hand"]]
+
+
+# A player, 2026-12-28: "Look at the top four cards", and three lay there.
+def test_what_is_looked_at_and_not_to_be_had_is_shown_too():
+    board = after({"board": [("Vivien Reid", {"counters": {"loyalty": 5}})], "library": ["Shock", "Forest", "Bear Cub", "Shock"] * 3}, {}, "Vivien Reid: +1").board()
+    assert [board["cards"][i]["name"] for i in board["ask"]["seen"]] == ["Shock", "Shock"] and len(board["ask"]["options"]) == 2
 
 
 # Reported 2026-12-24: the box asked where Promising Vein goes, and showed the Greenshell.

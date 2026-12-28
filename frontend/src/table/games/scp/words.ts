@@ -20,6 +20,13 @@ export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = fa
   return { burns, money: sure || lies?.some((l) => l.money > 0) ? money : [0, 0] };
 }
 
+/** What a break-in here stakes, and the cards it takes that from. `then`: the board as the card held out to the cell would leave it. That card is no longer in
+ *  the hand, and it may change what a lie takes (2026-12-27: five cards stood over The Broken Curfew, and one of the five was itself). */
+export function stakeOf(cell: Cell, board: Scp, sure: boolean, then?: Scp): Takes & { hand: number } {
+  const run = then?.run?.place === cell.place && Array.isArray(then.run.takes?.burns) ? then.run : null;
+  return { ...takesOf(run ?? cell, sure), hand: (run ? then! : board).you.hand_size };
+}
+
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
 /** What stands by the cards a card holds out to you: how many of them are yours, and after the first of `all`, how many more. */
 export const asksFor = (left: number, all: number): string => `Choose ${NUMBER[left] ?? left}${left < all ? ' more' : ''}`;
@@ -46,7 +53,8 @@ const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (p
 
 /** What the numbers and signs on the wall are, for whoever points at one: the number first, and what it is to a move. */
 export const SAYS = {
-  money: (whose: string, n: number) => `${whose} money: ${n}. It pays for cards and for doors.`,
+  /** `takes`: how much of it one action brings now, by a press on it (2026-12-27: nobody could tell). */
+  money: (whose: string, n: number, takes = 0) => `${whose} money: ${n}. It pays for cards and for doors.${takes ? ` One action takes ${takes} more.` : ''}`,
   actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
   actionsNext: (whose: string, n: number) => `${whose} actions next turn: ${n}.`,
   thievesCards: (n: number) => `The thieves' cards: ${n}. When one must burn and there is none, the guards win.`,
@@ -60,6 +68,7 @@ export const SAYS = {
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
+  stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
   nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
   noNight: 'You can lock it up with enough heat, but not in the turn it was laid.',
@@ -72,6 +81,7 @@ export const SAYS = {
   /** `purse`: what the thieves have for it. */
   closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
   risk: (cards: string, money: string, by?: LieBy[], ends = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  night: (n: number, by: string[], hand: number) => `In their own turn the guards can burn up to ${some(n, 'card')}: ${by.join(', ')}. You have ${hand}. If one must burn and there is none, they win.`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
   unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,

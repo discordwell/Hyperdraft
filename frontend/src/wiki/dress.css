@@ -13,6 +13,14 @@
 /* What lies on the game's own ground and not on a leaf. */
 .wk-rail, .wk-tray, .wk-sg, .wk-many > b { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
 
+/* No "+ Hold" under a card: it held a card beside another, lay under the count in a deck, and none of eight readers knew what for (2026-12-27).
+   Our cards stand beside each other in every list, and a phone never had it. */
+.wk-root .wk-hold { display: none !important; }
+
+/* Decks: the frame draws a deck's picture 180 px wide on a phone, and its tile is wider there (2026-12-27). */
+.wk-root:not([data-form=desk]) .wk-evt > .wk-pic { display: block; width: 100% !important; height: auto !important; aspect-ratio: 2.1; }
+.wk-evt > .wk-pic img { object-position: 50% 32%; } /* faces are above the middle, and boats below it */
+
 .gw-pic, .gw-img { display: block; }
 .gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
@@ -37,3 +45,19 @@
 .wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
 .wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
 .wk-root[data-form=tall] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 146px !important; }
+/* Several cards in a row stand clear of the step's number, which lay on the first one's name; the row is fitted to the room that is left. */
+.wk-root .wk-ph:has(> .wk-ph-row > :nth-child(2)) { padding-left: 60px; } .wk-root:not([data-form=desk]) .wk-ph:has(> .wk-ph-row > :nth-child(2)) { padding-left: 42px; }
+/* How many of a card a deck has hangs under its edge and not on its last word. */
+.wk-root[data-form=desk] .wk-many > b { bottom: -19px; }
+/* A sign whose words say no more than what stands beside it has no note: it lay over the next one. */
+.wk-say:empty { display: none; }
+/* Hints: the cards a way begins with stand beside each other and each is seen whole, the words right beside them; on so small a one its name is read and not its sentence. */
+.wk-root .wk-begin { gap: 11px; width: max-content !important; height: auto !important; } .wk-root .wk-begin > * + * { margin-left: 0; }
+.wk-root .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 120px !important; height: 190px !important; }
+.wk-root:not([data-form=desk]) .wk-begin { gap: 8px; } .wk-root:not([data-form=desk]) .wk-begin :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { width: 108px !important; height: 162px !important; }
+.wk-root .wk-hints .wk-from { display: none; } /* "Begins with", and the cards that lie beside it: whether the match begins with them in hand, nobody could tell (Clankers, 2026-12-28) */
+.wk-root .wk-begin .gw-plate :is(p, .gw-uses) { display: none; } .wk-root .wk-begin .gw-plate h5 { font-size: 13.5px; }
+/* Words: one that has no sign begins where the signs begin. */
+.wk-first:has(> .wk-gl:empty) { grid-template-columns: minmax(0, 1fr); } .wk-first > .wk-gl:empty { display: none; }
+/* A list of further pages stands in rows: in columns each began at its own height (Clankers on a phone, 2026-12-28). */
+.wk-root .wk-allw:has(> a) { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); align-items: baseline; }

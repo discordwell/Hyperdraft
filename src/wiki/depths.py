@@ -31,7 +31,7 @@ def constants() -> dict[str, object]:
         "HULL": hull, "DECK": deck, "STARTS": DEPTH_NAMES[C.FLAG_STARTS], "ONE": 1, "SURFACE": DEPTH_NAMES[C.SURFACE], "PERISCOPE": DEPTH_NAMES[C.PERISCOPE], "MID": DEPTH_NAMES[C.MID], "DEEP": DEPTH_NAMES[C.DEEP],
         "PERISCOPE_AT": C.PERISCOPE, "MID_AT": C.MID, "DEEP_AT": C.DEEP, "CRUSH_AT": C.CRUSH,
         "PERISCOPE_LIT": C.PERISCOPE * C.LIGHT_EVERY + 1, "MID_LIT": C.MID * C.LIGHT_EVERY + 1, "DEEP_LIT": C.DEEP * C.LIGHT_EVERY + 1,
-        "REACH_BOTTOM": ", ".join(sorted({c.name for f in FLEETS.values() for c in (f.flagship, *(card for card, _ in f.list)) if c.kind == C.BOAT and c.floor == C.CRUSH})),
+        "REACH_BOTTOM": ", ".join(sorted({f"[{c.name}]" for f in FLEETS.values() for c in (f.flagship, *(card for card, _ in f.list)) if c.kind == C.BOAT and c.floor == C.CRUSH})),
     }
 
 
@@ -51,7 +51,7 @@ MANUAL = (
         ("Can I look on their turn?", "Only at a boat that has just fired at you from the dark."),
         ("Are some boats never a secret?", "Yes. A boat that changes others around it, as Pack Leader does, is known from the start. It is still dark, "
          "and cannot be fired at, until it is seen."),
-        ("How do I find their boats?", "Press the green circle on a dark shape. It costs as much Sonar as the number says, and then you see the boat, and can fire at it.",
+        ("How do I find their boats?", "Press the green circle on a dark shape, and then once more. It costs as much Sonar as the number says, and then you see the boat, and can fire at it.",
          "how do i see their boats", "how do i find their boats", "how do i use sonar", "how do i look", "spend sonar", "search for a boat",
          "how do i find his flagship", "find their flagship", "where is their flagship",
          "how do i see what is dark"),
@@ -73,10 +73,10 @@ MANUAL = (
         "Both sides see everything that lies in the light. The deeper the light comes, the less it costs to look below it.",
     ), (
         ("What is a round?", "One turn of each side."),
-        ("When does the light reach each depth?", "{PERISCOPE} in round {PERISCOPE_LIT}, {MID} in round {MID_LIT}, {DEEP} in round {DEEP_LIT}, {BOTTOM} in round {ALL_LIT}. From then on nothing can hide. Dawn Sortie brings it one depth further at once, and Nightfall takes it "
+        ("When does the light reach each depth?", "{PERISCOPE} in round {PERISCOPE_LIT}, {MID} in round {MID_LIT}, {DEEP} in round {DEEP_LIT}, {BOTTOM} in round {ALL_LIT}. From then on nothing can hide. Dawn Sortie brings it one depth further at once, and [Nightfall] takes it "
          "back by one.",
          "when does the light reach the bottom", "does the light reach the bottom", "how fast does the light sink", "how many rounds until the light is at deep", "when will they see my flagship"),
-        ("Can the light come back up?", "By one card: Nightfall."),
+        ("Can the light come back up?", "By one card: [Nightfall]."),
         ("How many boats fit at one depth?", "{ROOM_FIRST} of yours, and {ROOM} of theirs.",
          "how many boats can i have", "how many boats can i launch"),
         ("What does the sun with the number mean?", "Down to there the light reaches, and both sides see everything in it. In so many rounds as the number says it goes one depth deeper.",
@@ -145,7 +145,7 @@ MANUAL = (
     ("firing", "Firing", (
         "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
         "between the two.",
-        "A boat that fires is seen.",
+        "A boat that fires is seen. A Silent one may stay dark, for {ONE} Sonar: then you must find it before anybody can guard.",
     ), (
         ("When does it load again?", "At the start of your next turn.",
          "do my boats reload", "how do i reload a boat",
@@ -220,7 +220,7 @@ MANUAL = (
         ("What if both Flagships would sink in one exchange of fire?", "The side that fired first wins. Its shot lands first, and nothing is fired back."),
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
         ("Why did my Flagship lose hull without a shot?", "A card did it. Black Sea Doctrine takes {ONE} for each of their dark boats when their turn ends, and Crush-Depth Doctrine {ONE} for each of their "
-         "dives. Black Demon hits it as it dives, a Magnetic Mine when their turn begins, and an order such as Implosion or Charge Pattern in the middle of it.",
+         "dives. Black Demon hits it as it dives, a Magnetic Mine when their turn begins, and an order such as [Implosion] or Charge Pattern in the middle of it.",
          "my flagship lost life and nobody shot", "why did my boat take damage at the end of the turn", "why do i lose life each turn",
          "it says sunk by a doctrine but no boat hit me", "a doctrine hit me"),
         ("What is my life?", "The hull of your Flagship, the white number on your largest boat. It starts at {HULL}. When the Flagship sinks, you have lost.",
@@ -249,7 +249,7 @@ GLOSSARY = (
     ("Load", "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.", _FIRING),
     ("Power", "How hard its torpedo hits at its own depth.", _FIRING),
     ("Hull", "How much damage it can take before it sinks.", _FIRING),
-    ("Guard", "Take a torpedo in place of another boat, and fire back.", _GUARDING),
+    ("Guard", "A loaded boat that a shot passes can take the hit in place of the target, and fires back.", _GUARDING),
     ("Flagship", "The boat you must not lose.", _WINNING),
     ("Standing order", "Stays for the rest of the match.", _LAUNCH),
 )

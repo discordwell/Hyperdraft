@@ -326,7 +326,7 @@ def test_a_shot_that_nobody_would_answer_runs_on(target, guard, extra, loaded, a
 
 def test_what_cannot_be_done_says_why():
     """A player whose Sonar was spent saw only the way up, and thought that there was no way down; Wolf Admiral, launched with no enemy in
-    sight, said "It fires and moves from your next turn on", and she is Quick (24); a card that would do nothing gave no reason (22)."""
+    sight, said "It fires and moves from your next turn on", and was Quick then (24); a card that would do nothing gave no reason (22)."""
     def why(s: C.Sea, id: str, kind: str = "") -> str:
         return " ".join({a.disabled_reason or "it can" for a in listed(s) if a.source == id and kind in a.kind})
 
@@ -334,12 +334,18 @@ def test_what_cannot_be_done_says_why():
     assert "costs 1 Sonar" in why(s, "Wolf Cub", "dive") and next(a for a in listed(s) if a.kind == "dive").placement == "depth_3"
     assert not why(s, "Hammerhead", "dive"), "it can go no deeper, whatever is paid"
     assert why(sea({"Wolf Cub": MID}, sonar=1), "Wolf Cub", "dive") == "it can"
+    s = sea({"Wolf Cub": MID}, sonar=3)
+    C.do(s, Move("dive", "Wolf Cub", depth=DEEP))
+    assert "has moved" in why(s, "Wolf Cub", "rise"), "pulled up again, it was told about its torpedo (28)"
     s = sea({"Coastal Raider": SURFACE}, sonar=0)
     s.boats["Coastal Raider"].loaded = False
     assert "next turn" in why(s, "Coastal Raider") and "costs 1 Sonar" in why(s, "Coastal Raider"), "one reason, with both"
-    s = sea({"Wolf Admiral": MID, "Wolf Cub": MID}, {"Triton": DEEP})
-    s.boats["Wolf Admiral"].fresh = s.boats["Wolf Cub"].fresh = True
-    assert "see" in why(s, "Wolf Admiral", "fire") and "next turn" not in why(s, "Wolf Admiral", "fire") and "next turn" in why(s, "Wolf Cub", "fire")
+    s = sea({"Pack Runner": MID, "Wolf Cub": MID}, {"Triton": DEEP})
+    s.boats["Pack Runner"].fresh = s.boats["Wolf Cub"].fresh = True
+    assert "see" in why(s, "Pack Runner", "fire") and "next turn" not in why(s, "Pack Runner", "fire") and "next turn" in why(s, "Wolf Cub", "fire")
+    s = sea({"The Ace": MID}, hand=("Quick Reload",))
+    s.boats["The Ace"].fresh = True
+    assert "launched this turn" in why(s, s.sides[0].hand[0].id), "its shell is grey, and it was told that all are loaded (28)"
     s = sea({"Wolf Cub": SURFACE}, {"Triton": DEEP, "Deep Lurker": MID})
     s.find(s.boats["Triton"])
     at = {a.targets[0]: a.disabled_reason for a in listed(s) if a.source == "Wolf Cub" and a.targets}
@@ -418,6 +424,12 @@ def test_every_blow_is_told_with_the_boat_it_comes_out_of():
     assert [e["kind"] for e in blows(s.copy(), "play:Charge Pattern:3")] == ["strike", "hurt", "hurt"], "once for all it hits"
     said = blows(s, "fire:Triton:Bathyscaphe")
     assert [e["kind"] for e in said] == ["fire", "strike", "hurt", "run", "hurt"] and said[1]["sources"] == ["Triton"]
+
+
+def test_a_look_that_sets_something_off_says_so():
+    """Looking for 1 Sonar took all 3, and the boat sank by itself: nothing on the page said that it had been a Rubber Decoy (27)."""
+    found = lambda name: next(e for e in beats(sea({}, {name: MID}), f"look:{name}") if e["kind"] == "found")
+    assert found("Rubber Decoy").get("does") and not found("Triton").get("does")
 
 
 def test_an_order_to_dive_is_told_as_one():

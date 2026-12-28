@@ -38,6 +38,8 @@ MANUAL = (
         "There are {LIGHTS} lights: {NAMED}. Every card gives one, and a crystal gives {CRYSTAL}.",
     ), (
         ("Which cards can I burn?", "All of them. A card you burn does nothing else."),
+        ("Which light does a card give?", "The one on the round sign at its lower left corner. A crystal has {CRYSTAL} of them.",
+         "what light does a card give when i feed it", "the light of a card", "where do i see the light of a card", "which light is in a card", "what do the round signs on the cards mean"),
         ("Can I feed a creature on the bench?", "Yes, and one you have only just laid."),
         ("How many lights can one creature hold?", "As many as you give it.",
          "too many lights", "how many cups"),
@@ -51,7 +53,7 @@ MANUAL = (
          "can i use any color", "does the color matter", "which color", "wrong colour"),
         ("Where do I get a light of one colour?", "From a card or a ghost that shows it. A shadow whose lights are not in your deck is one you will not reach.",
          "where do i get the blue drop", "i need a rain light", "get a sun light", "get a leaf", "find the missing color", "get the moon"),
-        ("How do I feed a creature?", "Drag a card of your hand onto the cups under it and let go. The card is gone, and its light stays in the creature.",
+        ("How do I feed a creature?", "Drag a card of your hand onto it and let go. If the card would do something to that creature, let go over its cups. The card is gone, and its light stays in the creature.",
          "how do i feed", "how do i burn a card", "how do i give it a light"),
     ), "test_feeding_as_the_wiki_tells_it"),
     ("growing", "Growing", (
@@ -284,13 +286,13 @@ def _card(card: C.Card) -> schema.WikiCard:
         crystal = len(card.lights) == _CRYSTAL
         return render.card(
             _MODULE, card.name, rules_text="" if crystal else words.text(card), cost=None, type_line="Crystal" if crystal else card.kind.capitalize(),
-            stats={"Fed, it gives": words.lights(card.lights)}, art=card.art,
+            stats={"Fed, it gives": words.lights(card.lights)}, face_stats={"Gives": words.lights(card.lights)}, art=card.art,
             group="Crystals" if crystal else "Charms" if card.kind == C.CHARM else "Places")
     haunt = BOOK.haunts[card.haunt]
     said = [words.text(card), words.becomes(card, BOOK.grows.get(card.id, ())), f"Haunt: {haunt.name}."]
     return render.card(
         _MODULE, card.name, apart=bool(card.needs), rules_text=" ".join(filter(None, said)), cost=words.lights(card.needs) or None,
-        type_line=words.size(card).capitalize(), face_stats={"Health": card.health},
+        type_line=words.size(card).capitalize(), face_stats={"Health": card.health, **({} if card.needs else {"Gives": words.lights(card.lights)})},
         stats={} if card.needs else {"Fed, it gives": words.lights(card.lights)}, art=card.art, group=card.family)
 
 

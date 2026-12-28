@@ -1,6 +1,6 @@
 ## The plan
 
-Your bowl holds 7, theirs 4. Lead for the bowl with your best cats: every trick there is 6 points, and you can take three before anybody is sick. They can neither keep pace at the bowl nor feed you to death: you are sick in one match of sixty.
+Your bowl holds 7, theirs 4. Lead for the bowl with your best cats: every round there is 6 points, and you can take three before anybody is sick. They can neither keep pace at the bowl nor feed you to death: you are sick in one match of sixty.
 
 The bowl is the first half of the plan. In the matches you win, half of the later leads go to the couch and the sunbeam.
 
@@ -22,7 +22,7 @@ Two Dinners, wherever he eats, counts at both bowls: at yours he pays, at theirs
 
 ## Traps
 
-One cat too many costs you 25 points and more. Count before each trick for the bowl; Toby counts twice. Hairball at your bowl takes 2 from what it holds, Sergeant Snuggles gives 2.
+One cat too many costs you 25 points and more. Count before each round for the bowl; Toby counts twice. Hairball at your bowl takes 2 from what it holds, Sergeant Snuggles gives 2.
 
 Maximum Carnage runs everybody else off the couch he lands on: send him to theirs, not yours.
 

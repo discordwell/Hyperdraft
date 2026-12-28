@@ -140,7 +140,7 @@ MANUAL = (
     # Drawn by `frontend/src/table/games/mtg/manual.tsx`, which has every sign of the table by its name.
     ("signs", "The signs", (
         "Each sign of the table and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
-        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/G}}\u00a0is either of the two, and {{T}}\u00a0"
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green, {{C}}\u00a0no colour. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/G}}\u00a0is either of the two, and {{T}}\u00a0"
         "means that the card is tapped for it.",
         "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped. {{fetches}}With an arrow it gives none: you give it up for another land.",
         "On a card in your hand: {{cheaper:{ONE}}}what it costs with warp, {{either:{TWO}}}what its other half costs.",
@@ -191,6 +191,7 @@ WORDS = (
     ("Affinity", "Costs {ONE} less for each of these you have."),
     ("Level", "Pay for the next one in your main phase. What the ones before it do goes on."),
     ("Lesson", "Does nothing by itself. Other cards count them."),
+    ("Planeswalker", "Once in each of your turns you use one of its lines, and its loyalty, the number in its corner, goes up or down by as much. Creatures can attack it, and at no loyalty it is gone."),
     ("Basic land", "Plains, Island, Swamp, Mountain or Forest."),
     ("Map", "A token. Pay {ONE}, tap it and give it up: a creature of yours explores."),
     ("Food", "A token. Pay {TWO}, tap it and give it up to gain {THREE} life."),

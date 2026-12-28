@@ -13,13 +13,24 @@ export function lifeSays(board: MagicBoard, who: Who, then: { least: number; mos
   return `${life} life. After this ${fight ? 'attack ' : ''}${left}${when}${least !== most ? ': it depends on what is still to be chosen' : ''}. ${most <= 0 ? (mine ? 'Then you lose.' : 'Then they lose.') : ends}`;
 }
 
+/** Whether what a fight leaves of a `life` still hangs on nobody blocking. Not where a block would take nothing from it: it falls to what the attack does by itself, or to those they have nobody left to stand against. */
+export function hangsOnBlocks({ lanes, could }: Combat, life: number): boolean {
+  const met = lanes.filter((l) => could.some((c) => c.attacker === l.attacker)).map((l) => l.through ?? 0).sort((a, b) => b - a).slice(0, new Set(could.map((c) => c.blocker)).size);
+  const stopped = met.reduce((sum, n) => sum + n, 0), all = lanes.reduce((sum, l) => sum + (l.through ?? 0), 0);
+  return stopped > 0 && all - stopped < life;
+}
+
+/** The word that takes an attacker past all that could block it, where it has one with a sign. */
+export const pastBy = (card: Card | undefined): string | undefined => ['flying', 'shadow', 'menace'].find((w) => card?.keywords?.includes(w));
+
 /** What of one attacker gets through, and to whom. */
 export function throughSays(board: MagicBoard, lane: Lane, by: Who, open = lane.open): string {
   const much = lane.most ? `${lane.through} to ${lane.most}` : `${lane.through}`, at = lane.at !== board.you.id && lane.at !== board.foe.id ? board.cards[lane.at]?.name : undefined;
   const to = at ?? (by === 'you' ? 'them' : 'you');
   if (lane.through === null) return `It attacks ${to}.`;
   if (!(lane.most ?? lane.through)) return `It attacks, and does no damage to ${to}.`;
-  return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.`;
+  const word = lane.past && pastBy(board.cards[lane.attacker]);
+  return `${much} damage gets through to ${to} here${lane.blockers.length ? ', past who blocks' : open ? ', if nobody blocks' : ''}.${lane.past ? ` None of yours can block it${word ? `: ${word}` : ''}.` : ''}`;
 }
 
 /** A card in exile, as it will lie there: for how long. The critic, 2026-12-24: "It is gone for as long as the Priest is here." */
@@ -48,7 +59,8 @@ export function countersSay({ power, toughness, counters }: Card): string {
 }
 
 /** The number on a shield: how far a class has come, or what lies on it. */
-export function marksSay({ level, counters }: Card): string {
+export function marksSay({ level, counters, room }: Card): string {
+  if (level && room) return 'Both doors are open.';
   if (level) return `Level ${level}. What stands there up to level ${level} works.`;
   return Object.entries(counters ?? {}).map(([kind, n]) => `${n} ${kind} counter${n === 1 ? '' : 's'} on it.`).join(' ');
 }
@@ -84,3 +96,17 @@ export const layingSays = {
   top: 'It is the next card you draw.', bottom: 'It goes under your library, and your next draw is another card.', grave: 'It goes to your graveyard, and your next draw is another card.',
   neither: 'Both go under your library, and your next draw is another card.', both: 'They are the next two cards you draw.', one: 'It is the next card you draw. The other goes under your library.', first: 'It is the next card you draw, and the other comes after it.',
 } as const;
+
+/** What lies on a creature and what it gets from that: of a card under it only the edge is seen, and nothing said where +2 and trample came from (2026-12-28). */
+export const wornSays = (id: string, board: MagicBoard | null): string => [...(board?.you.others ?? []), ...(board?.foe.others ?? [])].filter((o) => board!.cards[o]?.on === id).map((o) => {
+  const { cards } = board!;
+  const gives = cards[o].text.split('\n').find((line) => /^(Enchanted|Equipped) creature /.test(line))?.replace(/^\w+ creature/, 'it');
+  return `${cards[o].name} is on it${gives ? `: ${gives}` : '.'}`;
+}).join('\n');
+
+/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
+export function asking(prompt: string, text = ''): string {
+  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
+  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
+  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
+}

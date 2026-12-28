@@ -23,7 +23,7 @@ function Sign({ size, children }: { size: number; children: ReactNode }) {
     const it = own.current!;
     it.style.removeProperty('zoom');
     const { offsetWidth: w, offsetHeight: h } = it;
-    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (size >= BIG_SIGN || it.closest('.wk-tab') ? 1.2 : 3)) / w)));
+    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (it.closest('.wk-first') ? 0.92 /* its word stands close beside it */ : size >= BIG_SIGN || it.closest('.wk-tab') ? 1.2 : 3)) / w)));
   });
   return <span ref={own} className="gw-sign">{children}</span>;
 }
@@ -45,7 +45,7 @@ function Card({ c, w, game, kind, art }: { c: CardEntry; w: number; game: GameMo
         {reads && words.map((t, i) => (
           <p key={i}>{runs(t).map((r, j) => <span key={j} data-wk-to={r.to}>{signs(r.text)}</span>)}</p>
         ))}
-        {reads && !!c.stats?.length && <p className="gw-stats">{c.stats.map((s) => <span key={s.label}>{s.label} <b>{s.value}</b></span>)}</p>}
+        {reads && !!c.stats?.length && <p className="gw-stats">{c.stats.map((s) => <span key={s.label}>{s.label} <b>{typeof s.value === 'string' ? signs(s.value) : s.value}</b></span>)}</p>}
       </div>
     </div>
   );

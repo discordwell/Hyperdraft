@@ -34,7 +34,7 @@ MANUAL = (
     ("round", "A round", (
         "One of you leads: a cat, and the place it is played for. The other answers with a cat. The bigger number wins.",
         "The winner takes both cats home. They lie down at that place in the winner's house, and work for that house from now on.",
-        "Then the other one leads. After {ROUNDS} rounds the house with more points wins.",
+        "Then the other one leads, whoever won. After {ROUNDS} rounds the house with more points wins.",
     ), (
         ("What if both numbers are the same?", "The cat that led wins."),
         ("Can I refuse to answer?", "No. But you may answer with a cat that loses."),
@@ -83,12 +83,12 @@ MANUAL = (
          "i can not win this round what now"),
     ), "test_a_round_and_the_three_places"),
     ("places", "The three places", (
-        "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",
+        "The couch gives no points. Each cat on it makes your cats {COUCH} better in every round, when they lead and when they answer.",
         "The sunbeam gives {SUN} points for each cat in it.",
         "The bowl gives {BOWL} points for each cat, as long as it has room for them all: for {HOLDS}, if no cat changes that.",
     ), (
         ("Which cats does the couch make better?", "Every cat you play from then on."),
-        ("Do the two cats we fight with already count?", "No. They lie down after the trick."),
+        ("Do the two cats we fight with already count?", "No. They lie down after the round."),
         ("When are the points counted?", "All the time. The blue sign is what your house is worth now, and it can go down again."),
         ("How do I get points?", "From cats that lie in your house: {SUN} for each in the sunbeam, {BOWL} for each at the bowl while they are not too many. Some cats bring points "
          "by themselves. The numbers on the cats give none.",
@@ -106,7 +106,7 @@ MANUAL = (
     ), "test_a_round_and_the_three_places"),
     ("bowl", "Too many at the bowl", (
         "With {MANY} cats at the bowl everybody there is sick. Then each of them costs {SICK} point and gives nothing: {FULL} points become {ILL}.",
-        "So lose a trick for the bowl when theirs is full. They have to take both cats home.",
+        "So lose a round for the bowl when theirs is full. They have to take both cats home.",
     ), (
         ("How do they get well?", "At once, when few enough are left at the bowl. Some cats can move others away."),
         ("Does it get worse with more?", "Yes, by {SICK} point for each cat."),
@@ -147,7 +147,8 @@ MANUAL = (
     ), "test_the_four_breeds"),
     ("powers", "Powers", (
         "Every cat can do one thing no other cat can. A cat works for the house it lies in, whoever played it, so it can pay to lose a bad one to them.",
-        "First comes what a cat does when it wins or loses. Then the loser's cat lies down, then the winner's. Then comes what they do when they lie down.",
+        "First comes what a cat does when it wins or loses. Then the loser's cat lies down, then the winner's. Then comes what they do when they lie down. "
+        "What the winner may choose comes last, when both lie there. Only the place that Mister Whiskers picks comes before.",
     ), (
         ("Where does a stolen cat lie down?", "At the same place, in your house."),
         ("Where is a cat that has run off?", "Gone for this match. It counts for nobody. Maximum Carnage drives everyone off the couch he lands on, and the cat that beats Knives runs off. The "
@@ -204,19 +205,19 @@ MANUAL = (
         "When: {{rosette}}it wins, {{torn}}it loses, {{arrow}}it leads, {{nap}}it lies down, {{behind}}your house has fewer points than theirs.",
         "Where: {{sofa}}the couch, {{sun}}the sunbeam, {{dish}}the bowl, {{quilt}}the hand. Behind a hedge it is their house: {{sofa:theirs}}their couch, {{head:theirs}}a cat of theirs. "
         "With an arrow somebody goes there: {{quilt:to}}back to the hand. With a plus {{sofa:also}}it counts there as well, and with a cross {{sofa:theirs none}}it helps nobody.",
-        "How much: {{plate:+{SUN}}}on blue it is points, {{brass:+{SLEEK}}}on brass it is how much better in a trick, {{gift:+{SLEEK}}}with a bow it is for the next cat, "
+        "How much: {{plate:+{SUN}}}on blue it is points, {{brass:+{SLEEK}}}on brass it is how much better in a round, {{gift:+{SLEEK}}}with a bow it is for the next cat, "
         "{{room:{ROOM}}}on the bowl it is how many can eat there. {{plate:{SUN} each}}A small cat at the number means for each cat.",
         "Who: {{head}}one of your cats, {{friend}}one out of the basket, {{steal}}one of theirs comes over, {{off}}one runs off, {{on}}they run on to the next place, "
         "{{swap}}all at that place change houses, {{both}}it eats in both houses, {{home}}it stays with its owner.",
         "And: {{signpost}}you say where, {{peek}}you see their hand, {{peek:quilt}}they see yours, {{secret}}nobody is told the place, {{hushed}}the other cat's power does nothing.",
-        "In a trick: {{tag:{ROOM}}}how good a cat is now. The four breeds: {{swift}}Sleek, {{heavy}}Fluffy, {{alley}}Scrappy, {{masked}}Sneaky. {{high}}The bigger number wins, "
+        "In a round: {{tag:{ROOM}}}how good a cat is now. The four breeds: {{swift}}Sleek, {{heavy}}Fluffy, {{alley}}Scrappy, {{masked}}Sneaky. {{high}}The bigger number wins, "
         "or {{low}}the smaller, when a Scrappy cat leads. {{brass:=}}The numbers are the same: the cat that led wins. {{beats:{BOWL}/{FULL}}}Your cat beats {BOWL} of the {FULL} cats they may answer with.",
         "At a place: {{points:{BOWL}}}the points it gives now, {{helps:+{COUCH}}}how much better the couch makes the cats of its house, {{mouths}}how many eat at the bowl and how many it holds, "
-        "{{ring}}the place this trick is for.",
+        "{{ring}}the place this round is for.",
         "Beside a house: {{points:{FULL}}}all its points, {{deeds:+{SUN}}}those of them that come from what cats do. By your hand: {{basket:{ROOM}}}how many cats still come to it, {{clock}}how far the match is.",
         "While you hold a cat over a place: {{ticket:+{SUN}}}what it brings, green when that is good for you and {{ticket:{ILL}}}red when it is not. "
         "When you lead, it goes from what you can count on to the best it may bring you, and on their side up to what their best answer brings them: you do not know who comes. {{ticket:~+{BOWL}}}Against a cat under a blanket it is what it mostly brings. "
-        "{{rosette}}If you win the trick, {{torn}}if they do, {{head:?}}you choose something then, {{head:? theirs}}they choose.",
+        "{{rosette}}If you win the round, {{torn}}if they do, {{head:?}}you choose something then, {{head:? theirs}}they choose.",
     ), (
         ("Why do the signs beside a fight go pale?", "This time they do not come true: a cat that wants to win has lost, or lies at another place."),
         ("Why does a cat of theirs show other signs than mine?", "Its words are told to you. Your Landlord counts the cats on their couch, and theirs counts the cats on yours."),
@@ -228,16 +229,17 @@ MANUAL = (
 _ROUND, _PLACES, _BOWL, _BREEDS, _POWERS, _HAND, _HEADS, _SIGNS = (_RULES + section[4] for section in MANUAL)
 # term, sentence, the test that plays it
 GLOSSARY = (
-    ("Lead", "Play the first cat of a round, and say for which place.", _ROUND),
+    ("Lead", "Play the first cat of a round, and say for which place. You take turns at it, whoever won.", _ROUND),
     ("Answer", "Play the second cat of a round. The place is already known.", _ROUND),
-    ("Trick", "The two cats of a round. The winner takes both home.", _ROUND),
+    ("Round", "Each of you plays one cat. The winner takes both home.", _ROUND),
     ("Couch", "Each cat on it makes your cats {COUCH} better. No points.", _PLACES),
     ("Sunbeam", "{SUN} points for each cat in it.", _PLACES),
     ("Bowl", "{BOWL} points for each cat, up to {HOLDS} cats. With more, all are sick.", _BOWL),
     ("Sick", "Too many ate at the bowl. Each costs {SICK} point until there are few enough.", _BOWL),
-    ("Better", "Its number is that much bigger in a trick.", _PLACES),
+    ("Better", "Its number is that much bigger in a round.", _PLACES),
     *((breed.capitalize(), BREED_TEXT[breed], _BREEDS) for breed in E.BREEDS),
     ("Runs off", "Leaves the house, and is gone for this match.", _POWERS),
+    ("Next place", "After the couch comes the sunbeam, then the bowl, then the couch again.", _POWERS),
 )
 
 

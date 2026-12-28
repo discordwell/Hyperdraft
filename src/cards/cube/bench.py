@@ -8,7 +8,7 @@ from src.cards.cube.kit import ANYTIME, TRICK
 
 # black
 rule("Marauding Blight-Priest", gains(lambda c: c.lose(1)))
-rule("Gravedigger", etb(lambda c: c.to_hand(c.t()), grave(lambda card: card.creature, "A creature card in your graveyard",
+rule("Gravedigger", etb(lambda c: c.to_hand(c.t()), grave(lambda card: card.creature, "target creature card from your graveyard",
                                                           optional=True)))
 
 

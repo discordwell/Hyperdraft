@@ -25,9 +25,11 @@ export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
 
-/** The outline of a figure that is so `tall` as a path to clip by; below it, all goes on as its foot does. Of the shadow it casts: `cast`, `tall` as that is. */
-export function outline(form: string, mirror: boolean, tall: (share: number) => string, cast = false): string | undefined {
-  const m = measure(form), rows = m.edge, s = (cast && m.shadow) || { x: 0, y: 0, w: 1, h: 1 };
+/** The outline of a figure that is so `tall` as a path to clip by; below it, all goes on as its foot does. Of the shadow it casts: `cast`, `tall` as that is.
+ * `stands`: from so far down it is behind the table's edge, and before that it has only so much of its width, about its middle. */
+export function outline(form: string, mirror: boolean, tall: (share: number) => string, cast = false, stands?: { from: number; wide: number }): string | undefined {
+  const m = measure(form), s = (cast && m.shadow) || { x: 0, y: 0, w: 1, h: 1 }, hem = 50 - (stands?.wide ?? 1) * 50;
+  const rows = m.edge?.map((row, i, { length }) => (stands && (i + 1) / length > stands.from ? [Math.max(row[0], hem), Math.min(row[1], 100 - hem)] : row));
   if (!rows) return undefined;
   const from = rows.map((row) => row.map((x) => +(s.x * 100 + x * s.w).toFixed(1))).map(([l, r]) => (mirror ? [100 - r, 100 - l] : [l, r]));
   const down = (i: number) => (i < rows.length ? tall(s.y + (s.h * i) / rows.length) : '100%');

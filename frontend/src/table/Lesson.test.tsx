@@ -3,7 +3,7 @@
  * own tutorial can be done as it says is played on the real rules by `tests/table/test_lessons.py`.
  */
 import { board as plain, button, can, cleared, el, END, laid, later, made, move, open, page, plays, press, server, step as made_step } from '../test/table';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import DoorPage from './Door';
@@ -136,6 +136,22 @@ describe('the door', () => {
     fireEvent.click(button(word));
     await waitFor(() => expect(can('bolt')).toBe('use'));
     expect([opened(), lesson(), screen.queryByRole('dialog')]).toEqual([[expect.objectContaining({ game: 'small', deck: 'c', foe_deck: 'b', level })], null, null]);
+  });
+
+  // 27, SCP: a deck was chosen, its page read in the wiki, and the match began with the decks played last. It had to be given up, and counted as lost.
+  it('still has the decks that were chosen when one comes back to it, and forgets them once others are played', async () => {
+    const chosen = () => ['You play', 'Against'].map((seat) => within(screen.getByRole('radiogroup', { name: seat })).getByRole('radio', { checked: true }).getAttribute('aria-label'));
+    keepPicked('small', { you: 'a', foe: 'b', level: 'hard' });
+    await visit('Regular');
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'You play' })).getByRole('radio', { name: 'Deck c' }));
+    expect(chosen()).toEqual(['Deck c', 'Deck b']);
+    cleanup();
+    await visit('Regular');
+    expect([chosen(), lastPicked('small')!.you]).toEqual([['Deck c', 'Deck b'], 'a']);
+    cleanup();
+    keepPicked('small', { you: 'b', foe: 'a', level: 'hard' });
+    await visit('Regular');
+    expect(chosen()).toEqual(['Deck b', 'Deck a']);
   });
 
   it('gives the tutorial to whoever asks, and leaves the match they had and the decks they play', async () => {

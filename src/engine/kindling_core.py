@@ -807,14 +807,15 @@ def _leave_hand(side: Side, id: str) -> Card:
     raise KeyError(id)
 
 
-def _draw(st: State, side: int, n: int) -> None:
+def _draw(st: State, side: int, n: int, gave: Optional[str] = None, lost: Optional[str] = None) -> None:
+    """``gave``: whose power it is, ``lost``: whose fall, where it is not the turn's own draw or a card's."""
     s = st.sides[side]
     if any(not x.candles for x in st.sides):  # the match is over: nothing comes between the last candle and the end
         return
     for _ in range(min(n, len(s.deck))):
         held = s.deck.pop()
         s.hand.append(held)
-        st.tell("draw", side=side, id=held[0])
+        st.tell("draw", side=side, id=held[0], **({"gave": gave} if gave else {}), **({"lost": lost} if lost else {}))
 
 
 def _come_forward(st: State, side: int, b: Being) -> None:
@@ -997,9 +998,9 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
             continue
         n = amount(st, side, b, d.n) if d.n else 0
         if op == "draw":
-            _draw(st, side, n)
+            _draw(st, side, n, b.id if b is not None else None)
         elif op == "refill":
-            _draw(st, side, n - len(me.hand))
+            _draw(st, side, n - len(me.hand), b.id if b is not None else None)
         elif op == "feeds":
             me.feeds += n
         elif op == "relight":
@@ -1175,7 +1176,7 @@ def _falls(st: State) -> None:
             s.fell = st.turn
             _put_out(st, i, max(1, b.form.size - own(st, b, "dim")))
             st.cause = f"{b.form.name} fell"
-            _draw(st, i, 1)
+            _draw(st, i, 1, lost=b.id)
             _happen(st, i, b, "fall")
         for i in (0, 1):
             for x in st.sides[i].beings():

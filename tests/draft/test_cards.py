@@ -194,6 +194,25 @@ def test_what_is_an_instant_is_asked_for_at_the_end_of_their_turn():
 
 # ---------------------------------------------------------------- what pays
 
+# A player, 2026-12-27: Scavenging Ooze took both Forests, and the Plains that was left could not pay for its own meal.
+def test_what_is_left_untapped_can_still_pay_for_what_stands_on_the_table():
+    for hand, mine in ((["Scavenging Ooze"], []), (["Elvish Visionary"], ["Scavenging Ooze"])):
+        s = Scene(hand=hand, mine=mine, their_grave=["Vorstclaw"], colours="WGG", lands=3).cast(hand[0])
+        assert [m for m in D.moves(s.g) if m[0] == "act" and m[1] == s.id("Scavenging Ooze")], hand
+
+
+# A player, 2026-12-28: four of five Forests paid for two Equipments, and both Swamps stayed, which nothing asked for.
+def test_a_colour_that_nothing_asks_for_is_spent_first():
+    s = Scene(mine=["Imperious Perfect", "Vorstclaw", "Loxodon Warhammer"], colours="BGBGGGG", lands=7).use("Loxodon Warhammer", "Vorstclaw")
+    assert sorted(made for _, made, _ in D.sources(s.g, 0)) == ["G"] * 4
+
+
+# Skullclamp offered to go to the creature that wore it, for its price and to no end (a player, 2026-12-28).
+def test_an_equipment_moves_only_to_another_creature():
+    s = Scene(mine=["Imperious Perfect", "Vorstclaw", "Skullclamp"], colours="G").use("Skullclamp", "Vorstclaw")
+    assert [m[3] for m in D.moves(s.g) if m[0] == "act" and m[1] == s.id("Skullclamp")] == [(s.id("Imperious Perfect"),)]
+
+
 # Magic's awake land that paid, and Rishkar's {G} from a creature that taps itself for the ability (reported 2026-12-24 in Magic).
 def test_what_a_fight_misses_least_pays_first_and_what_taps_itself_pays_nothing():
     for grown, small in (("Llanowar Elves", "Alloy Myr"), ("Alloy Myr", "Llanowar Elves")):

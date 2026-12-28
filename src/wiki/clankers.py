@@ -25,7 +25,7 @@ def constants() -> dict[str, object]:
         "WORKSHOP": C.WORKSHOP, "HAND": _WORDS[C.HAND], "DECK": len(deck.cards), "COPIES": _WORDS[max(d.cards.count(n) for d in C.decks().values() for n in d.cards)],
         "FIRST": C.compute_on(1), "FIRST_SECOND": C.compute_on(2), "CAP": C.COMPUTE_CAP, "YARD": C.YARD_PRICE, "ALONE": C.DRONE_ALONE,
         **{f"N{n}": n for n in (0, 1, 2, 3, 5, 8, 20)},  # on the signs of the chapter about them
-        "OVERTIME": C.OVERTIME, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
+        "OVERTIME": (C.OVERTIME + 1) // 2, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
     }
 
 
@@ -56,7 +56,7 @@ MANUAL = (
          "what is the red number", "what is the blue number", "the two numbers on a robot", "what do the colors mean", "red number", "what does the red number mean", "number turned red", "why is the cost red", "the number on the card is red", "what does the color of the card mean", "why are cards different colors", "why is this card blue", "color of the frame", "what do the different borders mean", "how strong is my robot", "what are the numbers on my robot"),
     ), "test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once"),
     ("hits", "A hit", (
-        "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last.",
+        "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last. The body of the outermost part has a yellow rim.",
         "Damage stays. A part with no body left comes off, and its power goes with it. When the chassis has none left, the robot breaks.",
         "What is left of an attack goes on into the workshop, blocked or not.",
     ), (
@@ -177,8 +177,8 @@ MANUAL = (
         "On a robot: [blade {N3}] its power, grey [tired {N3}] while it is exhausted, and [nut {N8}] its body, all its layers together. "
         "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
         "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
-        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
-        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. Where a robot they build may attack at once, a question mark stands there.",
+        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Where the ring is broken, it may still come otherwise. Over a workshop a sign says when: [open] if nobody blocks, "
+        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block. [most {N5}] So much is left or less, for they can still build and run programs before that. [unsure] Nobody can tell, for a robot they build may attack at once.",
         "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
         "[hours {N3}] Turns until overtime.",
         "A dark plate says what a part, a chassis or a program does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
@@ -188,7 +188,7 @@ MANUAL = (
         "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
         "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
         "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
-        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
+        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block, [unlock] or can again, since another part lies over the one that held it. [guards] It blocks even when it is exhausted.",
         "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] a robot is hit for so much. [stops] What is left of a hit goes no further, [stops {N5}] or no more than so much gets through, "
         "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
         "Parts: [cuts] the outermost one of the other robot comes off, [sheds] so does its own, [takes] what it knocks off is yours, [returns] something goes back to the hand, "
@@ -199,14 +199,14 @@ MANUAL = (
         ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign.",
          "the sign of my chassis is gone", "sign on the robot disappeared", "robot had a sign in my hand and now not"),
         ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now.", "pictures on the wall", "photos behind the workshop", "what hangs on the wall"),
-        ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it only has a face.",
+        ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it is drawn up.",
          "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",
-        "From turn {OVERTIME} of the match on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
+        "From turn {OVERTIME} on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
     ), (
-        ("Whose turns are counted?", "Both. The first player has the odd ones.", "how are turns counted", "when is turn 25", "which turn is it", "does the turn number count both players"),
+        ("How are turns counted?", "Each side’s own. The number above the table is yours, and stays while they take theirs.", "whose turns are counted", "when is turn 13", "which turn is it", "does the turn number count both players"),
         ("Can a workshop be repaired?", "No.", "how do i repair my workshop", "heal my workshop", "get workshop back", "can i gain life", "get health back", "how do i heal", "can i heal", "i am low on workshop what can i do", "restore workshop", "get my workshop up again", "is there any healing", "how to recover workshop"),
         ("What is overtime?", "From turn {OVERTIME} on, whoever starts a turn loses workshop, and each time more. So every match comes to an end.",
          "what is overtime", "losing life at the start of every turn late in the game", "why do i lose life at the start of my turn", "my workshop loses points every turn"),
@@ -254,13 +254,17 @@ def _card(c: C.Card) -> schema.WikiCard:
 
 # What a store of a side says, to you of yours; of theirs it says the same of them.
 SIDES = {
-    "compute": "It pays for everything, and what you do not spend is gone.",
+    "compute": "It pays for everything, and what you do not spend is gone. Each turn brings one more, up to {CAP}. Whoever goes second has one extra in each of the first two turns.",
     "deck": "As your turn begins you draw until you hold {HAND}, and at least one card. When the deck is empty you draw no more.",
 }
 
 
 # What the board explains beside a card: the words nobody can guess.
 SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
+
+
+# Beside a part in the yard. A lance that had grown "for good" lay there small again, and nobody knew who may take it (players, 2026-12-27).
+LIES = "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute."
 
 
 # Who plays the two introduction pictures.
@@ -273,6 +277,7 @@ def said() -> dict[str, dict]:
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
         "ahead": AHEAD,
+        "lies": LIES,
         **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),

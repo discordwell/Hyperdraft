@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -38,6 +48,62 @@ describe('one target', () => {
     expect(made()).toEqual([]);
     press(el('orc'), 'touch', 203, 84);
     await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers: an old program was touched, and nobody was asked yet what it runs on; the red line to it looked as if one were aiming already.
+  it('on a phone the first touch does it where the game asks on only after it', async () => {
+    plays({ Board: () => <><Thing id="imp" data-asks="next" /><Thing id="orc" /><Hand /></> });
+    two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    press(el('orc'), 'touch', 300, 80);
+    await waitFor(() => expect(looked()).toContain('other'));
+    expect(made()).toEqual([]);
+    press(el('imp'), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers on a phone: an old program was pulled onto a robot like the same card out of the hand, and nothing happened.
+  describe('an answer that hangs there like a card is pulled like one', () => {
+    const asks = [move('on-orc', { targets: ['orc'] }), move('on-rock', { targets: ['bolt'] })];
+    const hung = async (how: string) => {
+      plays({ Board: () => <><Thing id="imp" data-asks={how} /><Thing id="orc" /><Hand /></> });
+      two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+      await sit();
+      press(el('bolt'), 'mouse', 30, 300);
+    };
+    it.each(BY)('and what the game asks after it is answered where it is let go: %s', async (by) => {
+      await hung('next');
+      server.moved = page([step(1, board({}, { units: ['imp', 'orc'] }))], asks);
+      pull(el('imp'), el('orc'), by);
+      await waitFor(() => expect(made()).toEqual(['hit']));
+      await waitFor(() => expect(can('orc')).toBeDefined());
+      letGo(by);
+      await waitFor(() => expect(made()).toEqual(['hit', 'on-orc']));
+    });
+    it('and one that asks nothing more is given where it is let go', async () => {
+      await hung('whole');
+      pull(el('imp'), table());
+      expect(made()).toEqual([]);
+      letGo();
+      await waitFor(() => expect(made()).toEqual(['hit']));
+    });
+  });
+
+  // 28, Clankers: the sixth card of the first hand had been read, and stood raised, as if chosen, while the fourth and fifth were marked.
+  it('a card that was read goes down when another one is pressed', async () => {
+    plays({ gathers: { kind: 'back', word: (n: number) => `Give back ${n}` } });
+    server.match = page([step(0)], [...['bolt', 'rock'].map((source) => move(`back-${source}`, { kind: 'back', source })), END]);
+    await sit();
+    under(el('rock'));
+    point('pointerover', el('rock'), 60, 300);
+    point('pointermove', el('rock'), 60, 300);
+    await waitFor(() => expect(el('rock').dataset.raised).toBe(''));
+    under(el('bolt'));
+    point('pointerover', el('bolt'), 30, 300);
+    press(el('bolt'), 'mouse', 30, 300);
+    await waitFor(() => expect(button('Give back 1')).toBeTruthy());
+    expect(el('rock').dataset.raised).toBeUndefined();
   });
 
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
@@ -124,6 +190,15 @@ describe('a place', () => {
     expect([note(), made()]).toEqual(['Not before tomorrow', []]);
   });
 
+  // 27, Minecraft: a Villager let go over the forest, where it cannot come, went into the cave, two lanes further down.
+  it('that says why it will not have a card is not taken for the only one there is', async () => {
+    server.match = page([step(0)], [move('go', { source: 'rock', placement: 'field' }), move('no', { source: 'rock', placement: 'fire', why_not: 'Too bright' })]);
+    await sit('rock');
+    drag(el('rock'), place('fire'));
+    await later(20);
+    expect([note(), made()]).toEqual(['Too bright', []]);
+  });
+
   // 24, SCP: "Break in past one door" let go on the cell behind the door went back without a word.
   it('that answers for another one takes the card as that does, gives its reason, or says where the card goes', async () => {
     two(HIT, move('no', { source: 'cub', targets: ['orc'], why_not: 'Not this one' }), move('kiln', { source: 'rock', placement: 'kiln' }));
@@ -139,6 +214,20 @@ describe('a place', () => {
     drag(el('bolt'), place('field'));
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
+
+  // 28, SCP: with The Broken Auction on the table, which takes a card of the hand, Archive Sprint let go on the open table said "Choose what it goes for, or
+  // put it back", and only a button played it.
+  it.each([['on the open board', 'rock'], ['on what would take it', 'sell']])('of its own keeps it, where something on the table would take the card for another: %s', async (where, done) => {
+    two(ROCK, move('sell', { source: 'cub', targets: ['rock'] }));
+    (server.match as { steps: { board: Board }[] }).steps[0].board.you.units = ['cub'];
+    plays({ moves: (all: Move[]) => all.flatMap((m) => (m.id === 'sell' ? [m, { ...m, source: 'rock', targets: ['cub'] }] : [m])) });
+    await sit('rock');
+    press(el('rock'));
+    await later(400);
+    if (where === 'on the open board') press(table(), 'mouse', 200, 80);
+    else press(el('cub'));
+    await waitFor(() => expect(made()).toEqual([done]));
+  });
 });
 
 describe('more than one thing to choose', () => {
@@ -153,6 +242,19 @@ describe('more than one thing to choose', () => {
     expect(made()).toEqual([]);
     press(button('Done'));
     await waitFor(() => expect(made()).toEqual(['imp']));
+  });
+
+  // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
+    two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
+    await sit();
+    drag(el('bolt'), el('imp'), by);
+    await later(20);
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
+    expect([note(), made()]).toEqual([undefined, []]);
+    wanders();
+    await waitFor(() => expect(made()).toEqual(['join']));
   });
 
   // 22: Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for.
@@ -204,6 +306,22 @@ describe('more than one thing to choose', () => {
     expect([el('rock').dataset.gathered, made()]).toEqual([undefined, []]);
     press(button('Give back 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['back bolt', 'back owl']));
+  });
+
+  // 27, SCP: a sign with a bin and "2" stood over the hand, and the second card that was pressed let go of the first.
+  it('where so many must go, so many are marked, the button waits for them, and the oldest makes way for one more', async () => {
+    const drop = (id: string) => move(`drop ${id}`, { kind: 'drop', source: id }), of = (ids: string[], n: number) => page([step(n, board({ you: { hand: ids } }))], ids.map(drop));
+    plays({ gathers: { kind: 'drop', word: (n: number, most: number) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: () => 2 } });
+    server.match = of(['bolt', 'rock', 'owl'], 0);
+    server.moved = (_, nth) => of([['rock', 'owl'], ['rock']][nth - 1] ?? ['rock'], nth);
+    await sit();
+    press(el('rock'));
+    expect(button('1 of 2')).toHaveAttribute('aria-disabled', 'true');
+    press(button('1 of 2'));
+    for (const id of ['bolt', 'owl']) press(el(id));
+    expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    press(button('Throw away 2'));
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
   });
 });
 
@@ -292,6 +410,48 @@ describe('a finger', () => {
     expect(['bolt', 'rock'].filter((id) => held(id) === 'drag')).toEqual(taken ? [taken] : []);
   });
 
+  // 27, Nine Fires on a phone held sideways: the fire stands beside the hand and not over it. A card pulled straight into it went back without a word.
+  it('that goes out at the side of the hand takes its card to the place that lies there', async () => {
+    server.match = page([step(0)], [HIT, move('burn', { source: 'rock', placement: 'fire' })]);
+    await sit();
+    lies(hand(), 100, 200, 290, 110);
+    document.elementFromPoint = (x) => (x < 90 ? place('fire') : el(x < 200 ? 'bolt' : 'rock'));
+    point('pointerdown', el('rock'), 250, 300, 'touch');
+    for (const x of [230, 180, 120, 60]) point('pointermove', window, x, 299, 'touch');
+    expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
+    letGo('touch', [60, 299]);
+    await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
+  // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
+  it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
+    server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
+    await sit('imp');
+    lies(el('imp'), 0, 100, 300, 230);
+    lies(place('fire'), 0, 0, 400, 260);
+    document.elementFromPoint = () => el('imp');
+    for (const [to, done] of [[160, []], [110, ['fight']]] as const) {
+      point('pointerdown', el('imp'), 150, 220, 'mouse');
+      for (const y of [200, 180, to]) point('pointermove', window, 150, y, 'mouse');
+      letGo('mouse', [150, to]);
+      await later(30);
+      expect(made()).toEqual(done);
+    }
+  });
+
+  // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
+  it('that goes flat out of a hand the game draws itself takes the card along', async () => {
+    plays({ Board: () => <><Thing id="imp" /><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div></> });
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 300, 390, 80);
+    document.elementFromPoint = (x, y) => el(y < 300 ? 'imp' : x < 110 ? 'bolt' : 'rock');
+    point('pointerdown', el('bolt'), 50, 340, 'touch');
+    for (const [x, y] of [[80, 330], [140, 310], [200, 290], [260, 270]]) point('pointermove', window, x, y, 'touch');
+    letGo('touch', [260, 270]);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   const read = () => document.querySelector('.t-read')?.getAttribute('aria-label') ?? null;
   // 23: reading a card and playing it were two holds. 24: whoever read one card and went on along the hand to the next aimed with the first, all the way across.
   it('that reads a card and goes on along the hand reads the next, and up out of it takes that one along', async () => {
@@ -307,6 +467,27 @@ describe('a finger', () => {
     point('pointermove', window, 12, 198, 'touch');
     point('pointermove', window, 14, 120, 'touch');
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
+  });
+
+  // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
+  it('that taps what it can do nothing with is told what one that rests there is told', async () => {
+    plays({ Board: () => <><Small /><p className="over" /><i className="tag" data-say="All out: attack with everything">All out</i></> });
+    server.match = page([step(0)], [move('burn', { source: 'bolt', placement: 'fire' })]);
+    await sit();
+    const [over, tag] = ['.over', '.tag'].map((c) => document.querySelector(c)!);
+    lies(el('imp'), 0, 0, 90, 60);
+    lies(tag, 0, 100, 60, 20);
+    document.elementsFromPoint = (_, y) => (y < 60 ? [over, el('imp')] : y < 120 ? [tag] : [table()]);
+    under(over);
+    press(over, 'touch', 40, 30);
+    expect(read()).toBe('Imp');
+    press(document.querySelector('.t-read-shade')!, 'touch', 300, 300);
+    expect(read()).toBeNull();
+    press(table(), 'touch', 300, 300);
+    expect(document.querySelector('.t-read')).toBeNull();
+    under(tag);
+    press(tag, 'touch', 30, 110);
+    expect(document.querySelector('.t-read')).toHaveTextContent('attack with everything');
   });
 
   // 24, Minecraft: rested on, the number of one's own figure was explained, and from then on it stayed where it was however far the finger went.
@@ -345,6 +526,22 @@ describe('a finger', () => {
     point('pointerdown', shade, 300, 60, 'touch'); // 23: this only closed the first
     await later(600);
     expect(read()).toBe('Imp');
+  });
+
+  // 27, Depths: the card that is read is not seen, and lay over the one beside it: held there, the finger read the first one again.
+  it('reads the card that is seen beside the one that is read', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, bolt = el('bolt');
+    lies(bolt, 0, 180, 90, 60);
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade, bolt] : []), el('rock')];
+    under(el('rock'));
+    point('pointerdown', shade, 80, 200, 'touch');
+    await later(600);
+    expect(read()).toBe('Rock');
   });
 
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.

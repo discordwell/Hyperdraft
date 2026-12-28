@@ -5,6 +5,11 @@
 /* The land has the page to itself: what was for playing goes. Of the fallen, too, the numbers, which lay on whoever came to the front, and the
    decks' names, on which the words lay (the critic, 2026-12-24). */
 .t-table:has(.mc-end) :is(.mc-foot, .mc-foe, .mc-clock, .mc[data-phone] .mc-life, .mc-plate, .mc-life strong) { opacity: 0; transition: opacity .25s; }
+/* and what somebody has lost by stands clear of the words: eight drops lay under the Y (27 December 2026) */
+.t-table:has(.mc-end) .mc-life .mc-life-more { position: absolute; top: calc(100% + 10px); left: 0; padding-top: 0; }
+.t-table:has(.mc-end) .mc-life[data-who=foe] .mc-life-more.mc-life-more { left: auto; right: 0; padding-top: 0; }
+.t-table:has(.mc-end) .mc-life strong { position: absolute; }
+.mc-end-oil { display: inline-flex; align-items: center; gap: 4px; margin-left: 14px; color: #123b30; }
 .mc-end-words { color: #fffaf0; font: 400 96px/1 Blockhand, monospace; text-shadow: 5px 5px 0 #231a33; filter: drop-shadow(0 7px 0 rgb(35 26 51 / .3)); }
 .mc-end-words > canvas { display: block; width: 100%; height: 100%; }
 .mc-end-torch { position: absolute; bottom: calc(100% - 5px); left: 6px; width: 10px; height: 26px; background: linear-gradient(#fff3b0 0 5px, #ffb63a 5px 10px, #6e4a28 10px); box-shadow: 0 0 0 3px #231a33; }
@@ -39,6 +44,19 @@
 @keyframes mc-end-set { 0% { transform: translateY(calc(var(--h) * 40)); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 62% { transform: translateY(-10px); animation-timing-function: ease-in; } 100% { transform: none; } }
 @keyframes mc-end-lit { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .t-ending .mc-end * { animation: none !important; } }
+
+/* a phone held sideways: the sign lay on the words (27 December 2026) */
+.mc-end[data-low] .mc-end-foot { bottom: 5px; gap: 18px; }
+.mc-end[data-low] .mc-end-spot { width: 190px; height: 170px; margin: 0 0 4px -208px; }
+.mc-end[data-low][data-mood=lost] .mc-end-spot { margin: 0 -208px 4px 0; }
+.mc-end[data-low] .mc-end-sign { width: 400px; gap: 6px; padding-bottom: 3px; }
+.mc-end[data-low] .mc-end-sign::before { inset: -10px 62px -8px; border-width: 0 14px; }
+.mc-end[data-low] .mc-end-board { min-width: 300px; padding: 3px 14px 6px; }
+.mc-end[data-low] .mc-end-board:first-child { font-size: 18px; padding: 5px 16px 8px; }
+.mc-end[data-low] .mc-end-board:nth-child(2) { font-size: 14px; }
+.mc-end[data-low] .mc-end-board .t-record { gap: 2px 10px; font-size: 13px; }
+.mc-end[data-low] .mc-end-sign > .t-end-again { min-width: 300px; min-height: 46px; padding: 2px 20px 6px; font-size: 21px; }
+.mc-end[data-low] .mc-end-ways > button { min-height: 40px; }
 
 .mc-end[data-phone] { font-size: 16px; }
 .mc-end[data-phone] .mc-end-words { font-size: 48px; }

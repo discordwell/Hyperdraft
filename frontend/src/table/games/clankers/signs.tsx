@@ -106,7 +106,7 @@ const VIEW = '-1.2 -1.2 2.4 2.4';
 const tall = (n: Number_, one: number, more: number) => (String(n).length > 2 ? more * 0.82 : String(n).length > 1 ? more : one);
 
 /** One sign, plain. A blade turns under its number; a nut that is `gone` is cracked in two. */
-function Plain({ kind, n, off = false, poor = false, gone = false, ink = poor ? '#b3240c' : off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; /** More than there is to pay with: red, and never grey, which is who must wait for the next turn (2026-12-24). */ poor?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
+function Plain({ kind, n, off = false, poor = false, first = false, gone = false, ink = poor ? '#b3240c' : off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; /** More than there is to pay with: red, and never grey, which is who must wait for the next turn (2026-12-24). */ poor?: boolean; first?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
   if (kind === 'blade') {
     return (
       <>
@@ -136,6 +136,7 @@ function Plain({ kind, n, off = false, poor = false, gone = false, ink = poor ? 
     }
     return (
       <svg viewBox={VIEW}>
+        {first && <path d={HEX} fill="none" stroke="#ffd35c" strokeWidth=".62" strokeLinejoin="round" />}
         <path d={HEX} fill={paint} stroke={rim} strokeWidth=".07" />
         <path d={HEX_IN} fill="none" stroke="rgba(214,236,250,.5)" strokeWidth=".05" strokeDasharray="2.7 9" strokeDashoffset="-2.7" />
         <Digits n={n} high={tall(n, 1.12, 0.98)} ink={CREAM} />
@@ -166,9 +167,15 @@ export interface SignProps {
   went?: boolean;
   /** That waits for the next turn, and is none of what the move at hand does: it is grey, as whoever must wait is, and its ring broken. */
   later?: boolean;
+  /** It may still come otherwise: its ring is broken, as that of what is `later`. */
+  maybe?: boolean;
   /** What it is about to be is the most there will be of it. */
   atMost?: boolean;
   off?: boolean;
+  /** Of a part's body: a hit goes there first. */
+  first?: boolean;
+  /** What it comes to stands in its place, in chalk: beside it there is no room. */
+  then?: number;
   /** A price that cannot be paid. */
   poor?: boolean;
   /** Turns: a robot that can go. */
@@ -187,20 +194,21 @@ export interface SignProps {
 const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, below, went = false, later = false, atMost = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+export function Sign({ kind, n, next, gone = false, below, went = false, later = false, maybe = false, atMost = false, off, first, then, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
   const changes = next !== undefined && (gone || isUnsure(next) || next !== n), most = atMost && !went;
   return (
     <span
       className={`clk-sign ${className}`} data-kind={kind} data-turns={turns ? '' : undefined} data-next={changes ? '' : undefined}
       style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes && !went ? `, would be ${gone ? 0 : written(next)}${most ? ' or less' : ''}` : ''}` : undefined}
     >
-      <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} poor={poor} gone={gone && !changes} /></span>
+      <span className="clk-front"><Plain kind={kind} n={written(then ?? n)} off={off} poor={poor} first={first} gone={gone && !changes} /></span>
+      {then !== undefined && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
       {changes && (
         <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
           <Plain kind={kind} n={most ? `≤${written(next)}` : written(next)} gone={gone} off={later} />
           {gone && below && <svg className="clk-below" viewBox={VIEW}><Digits n={written(next)} high={1.12} ink={CREAM} thick={1.8} edge={{ ink: '#1c1a22', wide: 1.1 }} /></svg>}
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
-            {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
+            {later || maybe ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
               : CHALK}
           </svg>
         </span>

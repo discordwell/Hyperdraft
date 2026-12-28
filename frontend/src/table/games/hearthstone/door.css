@@ -45,7 +45,6 @@
   .t-table[data-game=hearthstone] .t-door-head h1 { text-align: center; pointer-events: none; }
   .t-table[data-game=hearthstone] .t-door-v { display: none; }
   .t-table[data-game=hearthstone] .t-seat-decks { grid-template-columns: repeat(3, 1fr); }
-  .t-table[data-game=hearthstone] .t-door-record .t-record-told { left: auto; right: 0; }
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 560px) {
   .t-table[data-game=hearthstone] .t-door {
@@ -60,6 +59,7 @@
   .t-table[data-game=hearthstone] .t-door-head { position: static; display: block; }
   .t-table[data-game=hearthstone] .t-door-head h1 { position: absolute; left: 0; right: 0; top: calc(48 * var(--u)); font-size: calc(92 * var(--u)); }
   .t-table[data-game=hearthstone] .t-door-head > p { position: absolute; left: var(--side); bottom: calc(44 * var(--u)); width: calc(100vw - 2 * var(--side) - 830px); max-width: 560px; margin: 0; font-size: clamp(14px, calc(19 * var(--u)), 24px); line-height: 1.3; text-wrap: balance; }
+  .t-table[data-game=hearthstone] .t-door:has(.t-road):has(.t-continue) .t-door-head > p { max-width: calc(100vw - 2 * var(--side) - 1190px); }
   .t-table[data-game=hearthstone] .t-door-head > small { position: absolute; left: var(--side); bottom: calc(20 * var(--u)); margin: 0; }
   .t-table[data-game=hearthstone] .t-door-head > .t-door-record { position: absolute; right: var(--side); top: calc(22 * var(--u)); }
 
@@ -78,6 +78,7 @@
 
   .t-table[data-game=hearthstone] .t-door-foot { position: absolute; left: auto; right: 0; bottom: calc(20 * var(--u)); margin: 0; padding: 0 var(--side); background: none; }
 }
+@media (min-aspect-ratio: 1/1) and (max-width: 1660px) and (min-height: 560px) { .t-table[data-game=hearthstone] .t-door:has(.t-road):has(.t-continue) .t-door-head > p { display: none; } } /* no room beside what one goes on with */
 /* Upright: both windows side by side, their names and decks on the table under them. */
 @media (max-aspect-ratio: 1/1) {
   .t-table[data-game=hearthstone] .t-door { --tall: clamp(132px, calc(100dvh - 656px), 42vw * 283 / 190); --name: 19vw; display: flex; flex-direction: column; gap: 0; padding-top: 8px; }

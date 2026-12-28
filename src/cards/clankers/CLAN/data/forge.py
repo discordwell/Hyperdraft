@@ -167,7 +167,7 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("forge", "Forge", "FORGE-Δ", "Weld every part onto one big robot: from the third on they cost less. Then attack with it every turn.", "Heavy Assembly", (
+    C.DeckList("forge", "Forge", "FORGE-Δ", "Welds every part onto one big robot: from the third on they cost less. Then that one attacks every turn.", "Heavy Assembly", (
         *["Carbon-Steel Drudge"] * 3, *["Salvager-7"] * 3, *["Smelter Frame"] * 3, *["Ironclad Foreman"] * 2,
         *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Apex Hulk", *["Buzzsaw Arm"] * 2,
         *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2, *["Forge-Cannon"] * 2,

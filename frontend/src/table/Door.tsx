@@ -8,7 +8,7 @@ import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { dealLesson } from './lesson-steps';
-import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
+import { chosenAt, introSeen, keepChosen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
@@ -17,6 +17,8 @@ import { PRESS_MS } from './reading';
 import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
+import { roadOf, roads, roadsOf } from './road/api';
+import { RoadWay } from './road/RoadWay';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
 const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
@@ -47,12 +49,12 @@ export default function DoorPage() {
 /** `ahead`: put up where nobody sees it (rehearse.tsx). */
 export function Door({ game, served, ahead = false }: { game: GameModule; served: GameOnTable; ahead?: boolean }) {
   const [was] = useState(() => {
-    const last = lastPicked(game.id);
-    const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
+    const there = (decks?: { you: string; foe: string }) => (decks && [decks.you, decks.foe].every((deck) => served.decks.some((d) => d.id === deck)) ? decks : undefined);
+    return { ...served.first, level: levelFor(game.id), ...there(lastPicked(game.id)), ...there(chosenAt(game.id)) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
+  useEffect(() => { if (!ahead) keepChosen(game.id, { you, foe }); }, [ahead, game.id, you, foe]);
   const [asked] = useSearchParams(), hookUp = asked.get('guest') === 'foe'; // from the shelf's "Hook it up"
   const [watch, setWatch] = useState(false);
   const { busy, failed, come, open } = useOpening();
@@ -76,13 +78,16 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
   };
+  const [far] = useState(() => roadsOf(game.id)), road = served.road ? far.at : undefined;
+  const walk = () => open('road', async () => ({ to: roadOf(await roads.begin(game.id, you)) }));
   const { Picture, DoorTop } = game;
-  const [ready, setReady] = useState(!DoorTop || hookUp);
+  const [ready, setReady] = useState(!DoorTop || hookUp || asked.has('decks'));
   /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
   const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
-  const goOn = left && !(left.run && game.keepsRun?.(left.run)) && (
-    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
-  );
+  const match = left && !(left.run && (left.run === road?.id || game.keepsRun?.(left.run))) ? left : undefined;
+  const goOn = road && (road.when ?? 0) >= (match?.at ?? 0) // of a match and a road, the one that was left last
+    ? <Link className="t-button t-continue" to={roadOf({ game: game.id, id: road.id })}><b>Continue</b> <span>the road, {road.won} of {road.of}</span></Link>
+    : match && <Link className="t-button t-continue" to={playOf(match.id)}><b>Continue</b> <span>{match.you} v {match.foe}, {typeof match.turn === 'string' ? match.turn[0].toLowerCase() + match.turn.slice(1) : `turn ${match.turn}`}</span></Link>;
   return (
     <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
@@ -116,7 +121,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
           <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
           <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
+        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} road={served.road && <RoadWay game={game} decks={served.decks} you={you} busy={busy !== null} onRoad={walk} />} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
       {game.credit && <small className="t-credit">{game.credit}</small>}
@@ -153,6 +158,7 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   const row = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Deck | null>(null);
   const { pointed, of } = usePointed(game.tellsPointed), told = pointed ?? deck;
+  const lineOf = (d: Deck | undefined) => (!yours && d?.across) || d?.line || '', line = lineOf(told);
   /** What is in a deck is seen while a mouse is on it, and after a tap on the large one until the next tap. */
   const shows = (d: Deck | undefined) => (DeckStands && d ? {
     onPointerEnter: (e: PointerEvent) => e.pointerType === 'mouse' && setShown(d),
@@ -172,7 +178,10 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face" ref={face} {...shows(deck)}>{deck && (DeckStands ? <DeckStands deck={deck} shown={shown} yours={yours} /> : <DeckPicture deck={deck} game={game} width={420} />)}</div>
-        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}><small>{title}</small><strong>{told?.name}</strong>{told?.line && <p>{told.line}</p>}</div>
+        <div className="t-seat-words" data-pointed={told === deck ? undefined : ''}>
+          <div><small>{title}</small><strong>{told?.name}</strong>{line && <p>{line}</p>}</div>
+          {decks.map((d) => <div key={d.id} className="t-seat-room" aria-hidden><small data-says={title} /><strong data-says={d.name} /><p data-says={lineOf(d)} /></div>)}
+        </div>
       </div>
       <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (

@@ -81,7 +81,7 @@ def _pestermite(c):
 
 
 rule("Pestermite", etb(_pestermite, aim(lambda g, s, src, o: True, "Tap or untap a permanent", optional=True)), stops=ANYTIME)
-rule("Archaeomancer", etb(lambda c: c.to_hand(c.t()), grave(is_spellcard, "An instant or sorcery in your graveyard")))
+rule("Archaeomancer", etb(lambda c: c.to_hand(c.t()), grave(is_spellcard, "target instant or sorcery card from your graveyard")))
 rule("Murmuring Mystic", magecraft(tokens("Bird Illusion")))
 rule("Phantasmal Dragon", Trigger("targeted", lambda g, me, e: e["id"] == me.id, lambda c: sac_self(c) if c.src else None))
 

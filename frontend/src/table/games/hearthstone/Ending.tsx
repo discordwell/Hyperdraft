@@ -11,7 +11,7 @@ import { Held } from './Face';
 import { layout, type Layout } from './layout';
 import { Lit, Picture } from './Pane';
 import type { Mood } from './paint/words';
-import { scaleOf } from './stage';
+import { aside, scaleOf } from './stage';
 import { known, type Hearthstone } from './types';
 import { THEY, YOU, byName, whyOf } from './why';
 import './ending.css';
@@ -19,10 +19,12 @@ import './ending.css';
 /** In units: the words, the pane under them, and the one that is pressed. */
 const SIZES = { desk: { words: [880, 268], pane: [880, 168], bar: [330, 76] }, phone: { words: [374, 132], pane: [374, 262], bar: [342, 58] } } as const;
 const sizesOf = (l: Layout) => SIZES[l.phone ? 'phone' : 'desk'];
+/** On a phone held sideways a unit is a third of a pixel: there it hangs larger than the board behind it, so that it is read and pressed. */
+const grownOf = (l: Layout) => (aside(l) ? 1.42 : 1);
 const moodOf = (won: boolean | null): Mood => (won === null ? 'none' : won ? 'won' : 'lost');
-const wordsJob = (l: Layout, text: string, mood: Mood): Job => ({ what: 'words', text, mood, w: sizesOf(l).words[0], h: sizesOf(l).words[1], k: scaleOf(l) });
+const wordsJob = (l: Layout, text: string, mood: Mood): Job => ({ what: 'words', text, mood, w: sizesOf(l).words[0], h: sizesOf(l).words[1], k: scaleOf(l) * grownOf(l) });
 const plainJob = (l: Layout, of: 'pane' | 'bar', mood: Mood, did = true): Job =>
-  ({ what: 'plain', of, mood, w: sizesOf(l)[of][0], h: sizesOf(l)[of][1], k: scaleOf(l), at: of === 'bar' || l.phone ? [] : did ? [159, 515] : [515] });
+  ({ what: 'plain', of, mood, w: sizesOf(l)[of][0], h: sizesOf(l)[of][1], k: scaleOf(l) * grownOf(l), at: of === 'bar' || l.phone ? [] : did ? [159, 515] : [515] });
 
 /** While the hero falls, so that the words stand there when they are due. */
 export function cutAhead(steps: readonly Step<Hearthstone>[]): void {
@@ -45,7 +47,7 @@ function Hung({ l, won, words, cause, told, did, record, again, decks, back, tab
   const card = did && known(did.card) ? did.card : null;
   const box = ([w, h]: readonly [number, number]) => ({ '--w': w, '--h': h }) as CSSProperties;
   return (
-    <div className="hs-end" data-mood={mood} data-phone={l.phone ? '' : undefined} style={{ '--x': l.window.x + l.window.w / 2, '--y': l.window.y } as CSSProperties}>
+    <div className="hs-end" data-mood={mood} data-phone={l.phone ? '' : undefined} data-small={grownOf(l) > 1 ? '' : undefined} style={{ '--grown': grownOf(l), '--x': l.window.x + l.window.w / 2, '--y': l.window.y } as CSSProperties}>
       {mood === 'won' && <Picture of={light} className="hs-end-light" />}
       <h2 className="hs-end-words" style={box(size.words)} aria-label={words}><Lit job={job} /></h2>
       <div className="hs-end-pane" style={box(size.pane)}>

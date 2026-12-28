@@ -105,6 +105,20 @@ describe('a card', () => {
     fireEvent.contextMenu(el('bolt'));
     expect([...(await screen.findByRole('dialog')).querySelectorAll('dt')].map((t) => t.textContent)).toEqual(['Quick', 'Bed']);
   });
+
+  // 27, SCP on a phone: a word was touched, what it means opened under the edge of the strip, and the touch seemed to do nothing.
+  it('brings what a word means into sight when the word is pressed, and not while a mouse goes over it', async () => {
+    const came: (string | null)[] = [];
+    Element.prototype.scrollIntoView = function into() { came.push(this.textContent); };
+    await sit();
+    fireEvent.contextMenu(el('bolt'));
+    const word = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Bed' });
+    fireEvent.pointerEnter(word);
+    expect(came).toEqual([]);
+    fireEvent.click(word);
+    expect(came).toEqual(['BedYou wake in it.']);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
 });
 
 describe('a sign that is no card', () => {

@@ -1,6 +1,6 @@
 ## The plan
 
-After you lose a trick you lead the next, and that cat is 2 better. So a lost trick is worth something if it cost you nothing: lose with cats that like it, then lead for the place that matters. In the matches you win, the leads are spread over all three places; in those you lose, nearly half of the later ones go to the bowl.
+After you lose a round you lead the next, and that cat is 2 better. So a lost round is worth something if it cost you nothing: lose with cats that like it, then lead for the place that matters. In the matches you win, the leads are spread over all three places; in those you lose, nearly half of the later ones go to the bowl.
 
 You do not need the couch. Being 2 worse than they are at half time still wins nearly half of the matches. Being behind in points does not: 4 behind at half time wins one in four.
 

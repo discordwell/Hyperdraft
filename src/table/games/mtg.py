@@ -85,21 +85,21 @@ _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
 DECKS = {
     "mono_red_netdeck": (
-        "Mono-Red Aggro", "Attack every turn from the start with small quick creatures. Burn removes what blocks, then hits the player.", "Nova Hellkite"),
+        "Mono-Red Aggro", "Small quick creatures attack from the first turn on. Burn removes what blocks them, then hits the player.", "Nova Hellkite"),
     "golgari_midrange_netdeck": (
-        "Golgari Midrange", "Play one strong creature a turn and kill theirs with cheap spells. You draw extra cards, so a long match suits you.", "Sentinel of the Nameless City"),
+        "Golgari Midrange", "One strong creature a turn, and cheap spells that kill the other side's. It draws extra cards, so a long match suits it.", "Sentinel of the Nameless City"),
     "simic_ouroboroid_netdeck": (
-        "Simic Ouroboroid", "Start with small creatures that give mana, so that Ouroboroid comes early. It makes all your creatures grow every turn.", "Ouroboroid"),
+        "Simic Ouroboroid", "Small creatures give mana, so that Ouroboroid comes early. It makes every creature beside it grow each turn.", "Ouroboroid"),
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
-        "Mono-Green Landfall", "Put out creatures that grow whenever you play a land, then play a land every turn, some turns two.", "Mightform Harmonizer"),
+        "Mono-Green Landfall", "Its creatures grow whenever it plays a land, and it plays a land every turn, some turns two.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Kill their first creatures with cheap burn while small ones of yours hold on. Then a big flier wins the match.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Cheap burn kills the other side's first creatures while its own small ones hold on. Then a big flier wins the match.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
-        "Dimir Excruciator", "Kill what they play until you have six black mana. Then a 6/6 flier arrives and leaves both libraries with six cards.", "Doomsday Excruciator"),
+        "Dimir Excruciator", "It kills whatever is played until it has six black mana. Then a 6/6 flier arrives and leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
-        "Azorius Control", "Counter their spells and destroy all creatures at once when there are too many. Late, one big card of yours wins.", "Marang River Regent"),
+        "Azorius Control", "It counters spells, and destroys all creatures at once when there are too many. Late, one big card wins.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "Stop everything they do until you have seven mana for Jeskai Revelation. The hardest of the eight decks to win with.", "Jeskai Revelation"),
+        "Jeskai Control", "It stops everything until it has seven mana for Jeskai Revelation. The hardest of the eight decks to win with.", "Jeskai Revelation"),
 }
 
 
@@ -237,7 +237,7 @@ class MagicTable(TableGame):
     passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
+        return [Deck(key, name, line, art=view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
         return "mono_red_netdeck", "sc32_2026_02_03_4th_izzet_lessons_netdeck"  # Regular's red wins 35 of 40, against Golgari 17

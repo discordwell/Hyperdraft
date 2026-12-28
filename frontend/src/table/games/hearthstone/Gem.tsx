@@ -74,6 +74,8 @@ export interface GemProps {
   most?: number;
   className?: string;
   label?: string;
+  /** What pointing at it tells besides its label. */
+  says?: string;
   /** Which way is good for the one whose number it is. */
   good?: 'up' | 'down';
   floats?: boolean;
@@ -89,7 +91,7 @@ export interface GemProps {
   would?: number | null;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, whole, falls, would }: GemProps) {
+export function Gem({ kind, of, n, most, className = '', label, says, good = 'up', floats = true, quiet, printed, whole, falls, would }: GemProps) {
   const play = useMaybePlay(), late = useLate(of), live = useSeen(of, late || undefined); // no match in a picture outside one, where nothing is `of` a board
   const now = of ? live.now : n, told = (to: number): Change => ({ from: now, to, by: to - Number(now), unsure: false });
   const will = falls ? (kind === 'health' ? told(0) : null) : live.then ?? (would == null || would === now ? null : told(would)), change = will ?? live.went;
@@ -102,7 +104,7 @@ export function Gem({ kind, of, n, most, className = '', label, good = 'up', flo
     <span
       ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-late={late || undefined} data-good={good} data-change={wayOf(change, good)} data-came={live.came ? '' : undefined}
       data-than={than} data-worth={than && ((than === 'more') === (kind !== 'mana') ? 'good' : 'bad')}
-      aria-label={label ? `${label} ${text}${will ? `, would be ${then}` : ''}` : undefined}
+      data-say={says} aria-label={label ? `${label} ${text}${will ? `, would be ${then}` : ''}` : undefined}
     >
       <i className="hs-gem-body" style={low ? { '--low': `${Math.round(low * 100)}%` } as React.CSSProperties : undefined} data-low={low ? '' : undefined} />
       <Numeral text={text} />

@@ -13,7 +13,9 @@ from src.ai.scp.read import reading
 from src.cards.scp.site import CREWS, FRONT, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES, Site
+from src.table.game import Setup
 from src.table.games.scp import GAME, across
+from src.table.match import Match
 from tests.client import client_source
 from tests.table import scp_shown
 from tests.table.scp_site import FIVE, At, site
@@ -68,6 +70,18 @@ def test_a_door_in_the_hand_says_what_closing_it_will_take():
             assert told["cost_by"] == ([boss.name] if told["cost"] != told["printed"] else [])
 
 
+# 28: led by Warden Vela Cross, both doors before a cell said that they close for 0, and nobody could tell whether 2 money is enough for the two.
+def test_doors_one_after_the_other_say_what_closing_them_all_takes():
+    for boss in (d.boss for d in SITES):
+        at = At("zero 0 desk vault", posts=boss.key, crew="sato cross helix", money=40).run(1)
+        told = at.board("guards")["cards"]
+        for key in ("desk", "vault"):
+            before = at.s.money[GUARDS]
+            at.do("close")
+            assert before - at.s.money[GUARDS] == told[f"k{at.id(key)}"]["cost"], (boss.name, key)
+            at.do(next(m for m in at.s.moves() if m[0] == "break"))
+
+
 # 24: "Close it -1" stood before a door Marshal Rane Cross then broke for nothing, and he stood hidden behind two others.
 def test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what():
     for crew, door, by in (("sato cross", "desk", "cross"), ("sato helix", "zero", "sato"), ("sato", "desk", None)):
@@ -111,6 +125,22 @@ def test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there(
                 for told, took in stands:
                     for what in ("burns", "money"):
                         assert told[what][0] <= took[what] <= told[what][1] and (not known or told[what] == [took[what]] * 2), (card.name, heat, cards, told, took)
+
+
+# 27: two of three new players ended a turn with one card in hand, and lost by The Amnestic Broadcast and by The Helpful Knife as it was locked up. Nothing had
+# said that the guards can burn cards in their own turn.
+@pytest.mark.parametrize("cell, theirs, money, turn", [
+    ("zero 0", "broadcast", 2, [("play", "broadcast")]), ("zero 0", "broadcast", 0, [("gain",), ("play", "broadcast")]), ("knife 0", "", 0, [("heat", 1), ("heat", 1), ("lock", 1)]),
+    ("knife 1", "broadcast", 2, [("play", "broadcast"), ("heat", 1), ("lock", 1)])])
+def test_the_thieves_are_told_what_the_guards_own_turn_can_burn(cell, theirs, money, turn):
+    at = At(f"{cell} desk+", theirs=theirs, their_money=money, hand=FIVE).run(1, "back")
+    told = at.board()["night"]
+    assert "night" not in at.board("guards")
+    at.end()
+    at.s.log = []
+    burned = sum(e["n"] for e in at.do(*turn).s.log if e["what"] == "burn")
+    assert (told["burns"], len(told["by"])) == (burned, len({m[-1] for m in turn if m[0] in ("play", "lock")}))
+    assert At("zero 0", theirs="zero").board()["night"] is None
 
 
 # 24: Archive Sprint takes two of five, and the page said "Choose one", twice. The Press Conference asked with two cards out of nowhere, and the page had no
@@ -260,6 +290,42 @@ def test_nothing_that_is_said_or_offered_hangs_on_what_lies_hidden():
                 assert GAME.board(here, "thieves") == GAME.board(there, "thieves")
                 asked += 1
     assert asked > 100
+
+
+def differs(shown, is_, path="") -> list[str]:
+    """Where a preview says something else than what is, leaving out what it calls unsure."""
+    if shown == {"unsure": True}:
+        return []
+    if isinstance(shown, dict) and isinstance(is_, dict):
+        return [d for key in shown for d in (differs(shown[key], is_[key], f"{path}.{key}") if key in is_ else [f"{path}.{key} is gone"])]
+    if isinstance(shown, list) and any(isinstance(c, dict) for c in shown):  # cards: those that surely lie there, and up to so many more
+        least = sum(not (isinstance(c, dict) and c.get("maybe")) for c in shown)
+        return [f"{path}: {c} is not in {is_}" for c in shown if not isinstance(c, dict) and c not in is_] + ([] if least <= len(is_) <= len(shown) else [f"{path}: {shown} is {is_}"])
+    return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
+
+
+# 28: with The Broken Curfew over a closed curtain the page said "2 points", and before a break-in which card would burn: three deals of what is hidden had
+# agreed by chance, and a guess stood there as a fact.
+def test_what_a_preview_calls_sure_is_so():
+    wrong, met = [], 0
+    for seed in range(12):
+        match, rng = Match("0" * 16, Setup("scp", PAIRS[seed * 5 % 16], 1, "regular", seed)), random.Random(seed)
+        match.bots = {}
+        while match.ended is None:
+            if match.now.mover == "guards":
+                s = match.now.game.site
+                match.act(PORT.action(s, quick.pick(s, rng)).id, "guards")
+                continue
+            moves = [a for a in match.legal("thieves") if not a.disabled_reason]
+            for a in moves:
+                if a.chance and rng.random() < .3:
+                    shown = match.preview(a.id, "thieves")["board"]
+                    world = match.now.game.copied()
+                    assert HAND.apply(world, a).ok
+                    wrong += [(seed, a.label, d) for d in differs(shown["you"], GAME.board(world, "thieves")["you"])]
+                    met += 1
+            match.act(rng.choice(moves).id, "thieves")
+    assert met > 200 and wrong == [], (met, len(wrong))
 
 
 # 23: The Burning Elevator named the hidden door it wrecked, and Undo gave card, money and action back, so every "?" could be read for nothing. A move that

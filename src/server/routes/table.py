@@ -171,7 +171,7 @@ def _page(seated: Seated, since: int) -> dict[str, Any]:
         "game": match.setup.game,
         "level": match.setup.level,
         "decks": _decks_of(match),
-        "run": match.setup.options.get("run"),  # the draft this match belongs to
+        "run": match.setup.options.get("run"),  # the draft or the road this match belongs to
         "last": len(steps) - 1,
         "steps": [dataclasses.asdict(s) for s in steps[max(0, since + 1):]],
         "turn": None if over else ("you" if mine else "foe"),  # in a watched match nobody here is to move
@@ -237,7 +237,7 @@ async def games() -> dict[str, Any]:
         if rules is not None:
             you, foe = rules.first_match()
             listed.append({"id": rules.id, "name": rules.name, "decks": [dataclasses.asdict(d) for d in rules.decks()],
-                           "first": {"you": you, "foe": foe}, "levels": list(LEVELS)})
+                           "first": {"you": you, "foe": foe}, "levels": list(LEVELS), "road": rules.way is not None})
     return {"games": listed}
 
 
@@ -373,7 +373,7 @@ async def again(match_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=LATER)
     if was is None:
         raise HTTPException(status_code=404, detail="This match is over and gone.")
-    if run := was.options.get("run"):  # its decks belong to a draft, which deals its matches itself
+    if run := was.options.get("run"):  # its decks belong to a draft or a road, which deals its matches itself
         return {"game": was.game, "run": run}
     rules = await asyncio.to_thread(table_game, was.game)
     side = next((s for s in (was.you, was.guest) if s is not None), 0)

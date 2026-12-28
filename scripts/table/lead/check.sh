@@ -1,5 +1,5 @@
 #!/bin/bash
-# check.sh [GAME...]   What a build is asked before it is named. At the end one line a part, green or red; exit 1 if one is red. Half an hour on eight cores.
+# check.sh [GAME...]   What a build is asked before it is named. At the end one line a part, green or red; exit 1 if one is red. Nine minutes with two games, one part at a time.
 #   gone       names gone from src/cards against origin/main, and the three test files the deploy runs by name
 #   client     the type check and every page test
 #   server     every server test (the roguelikes' only if scripts/roguelike changed)
@@ -76,11 +76,12 @@ wait
 red=0
 for e in "$out"/*.exit; do
   name=$(basename "$e" .exit) told=$out/$(basename "$e" .exit).txt
-  last=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^ +Tests |passed|failed|names gone|"wrong"|cut' | tail -1 | cut -c1-300)
+  last=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^ +Tests |passed|failed|names gone|"wrong"|cut|^/.*/serve/' | tail -1 | cut -c1-300)
   if [ "$(cat "$e")" = 0 ]; then echo "green  $name  $last"; else
     red=1; echo "RED    $name  $last"
-    sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^(FAILED|ERROR|E  )|FAIL |error TS|is gone|: error:|not a function' | sort -u | head -8 | cut -c1-240 | sed 's/^/         /'
-    [ -n "$last" ] || tail -4 "$told" | cut -c1-240 | sed 's/^/         /'
+    why=$(sed 's/\x1b\[[0-9;]*m//g' "$told" | grep -E '^(FAILED|ERROR|E  )|FAIL |error TS|is gone|: error:|not a function' | sort -u | head -8)
+    [ -n "$why$last" ] || why=$(tail -4 "$told")
+    [ -z "$why" ] || cut -c1-240 <<< "$why" | sed 's/^/         /'
   fi
 done
 echo "all of it: $out"

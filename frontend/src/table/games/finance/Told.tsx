@@ -9,6 +9,7 @@ const pays = (who: 'you' | 'foe') => (n?: string) => <span className="fi-pays" d
 const SIGNS: Record<string, (n?: string) => ReactNode> = {
   // on a balloon
   pin: (n) => <Pin>{n}</Pin>,
+  lying: (n) => <Pin className="fi-lying">{n}</Pin>,
   patch: (n) => <Patch>{n}</Patch>,
   slip: (n) => <Slip>{n}</Slip>,
   locked: () => <Slip locked />,

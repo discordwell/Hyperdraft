@@ -17,7 +17,7 @@ import { Lit, Pane, Scale, useScale } from './Pane';
 import { UsePower } from './Power';
 import { useSetIn } from './setIn';
 import { Effects, Mark } from './signs';
-import { disc, field, scaleOf, standing } from './stage';
+import { aside, disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { doesOf, known, type Answer, type Hearthstone, type Side } from './types';
 
@@ -75,28 +75,30 @@ function Opening({ board }: { board: Hearthstone }) {
 }
 
 function Ask({ board }: { board: Hearthstone }) {
-  const { table, el, hold, sent, card } = usePlay<Hearthstone>();
+  const { table, el, hold, sent, card, asked } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards you do not want</div> : null;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards to swap</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
-  return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
+  return <div className="hs-ask" data-low={low}>{ask.what}{none && <MoveButton move={none} />}</div>;
 }
 
 /** Which traps could spring at the move being weighed, and what each would do to the card that makes it. */
-function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
+function Springs({ answers, l }: { answers: Answer[]; l: Layout }) {
+  const size = l.phone ? 40 : aside(l) ? Math.round(38 / l.u) : 58;
   return (
     <div className="hs-springs" aria-label="What is shown is how it goes if no trap springs">
       <b>If a trap<br />springs</b>
       {answers.map(({ name, art, text, does, hero }) => (
         <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
-          <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
+          <Pane art={art} shape="round" edge="cool" size={[size, size]} />
           {does === null && !hero && <em data-else=""><Effects text={text} most={1} /></em>}
           {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
           <small>{name}</small>
@@ -117,15 +119,10 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
 /** What the large diamond of a side means: what is left of this turn's mana, or what its next turn will bring. */
 export function manaSays(side: Side, who: 'you' | 'foe', now: boolean): string {
   const their = who === 'you' ? 'your' : 'their';
-  if (now) return 'It pays for cards and the hero power. What is left when the turn ends is lost.';
+  const from = `1 for each stone in ${their} hearth, ${side.late_fire ? '' : 'and '}1 for its own fire${side.late_fire ? `, and ${side.late_fire} more in the first turn for going second` : ''}.`;
+  if (now) return `It pays for cards and the hero power. What is left when the turn ends is lost.\n${from}${side.dim_now > 0 ? ' Dimmed stones give none.' : ''}`;
   const but = side.dim_next > 0 ? ' Dimmed stones give none.' : side.next_turn_draw_takes > 0 ? ` The draw takes ${side.next_turn_draw_takes === 1 ? 'one stone' : `${side.next_turn_draw_takes} stones`} back first.` : '';
-  return `1 for each stone in ${their} hearth, and 1 for its own fire.${but}`;
-}
-
-const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
-/** Whether something hidden decides more of what a move does than which cards you draw. */
-function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now: Hearthstone): boolean {
-  return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
+  return `${from}${but}`;
 }
 
 /** Your mana with the stone you hold taken back: told from the moment it is taken up, for once it is over the hand its price is what one looks at. */
@@ -170,7 +167,8 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
-  const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
+  const turns = (who: 'you' | 'foe') => board.active === who && !mulligan; // while the first hands are chosen it is nobody's turn yet
+  const mana = (who: 'you' | 'foe') => `${who}.${turns(who) ? 'mana' : 'mana_next_turn'}`;
   const row = (who: 'you' | 'foe') => `${board[who].minions.length} of ${board[who].minions_max} minions`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
@@ -188,8 +186,8 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       </Place>
       {(['foe', 'you'] as const).map((who) => <Stones key={who} who={who} side={board[who]} layout={l} />)}
       {(['foe', 'you'] as const).map((who) => (
-        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={board.active === who ? undefined : ''} data-say={manaSays(board[who], who, board.active === who)}
-          aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${board.active === who ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
+        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={turns(who) ? undefined : ''} data-say={manaSays(board[who], who, turns(who))}
+          aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${turns(who) ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
           <Gem kind="mana" of={mana(who)} floats={false} would={who === 'you' ? left : null} />
         </span>
       ))}
@@ -203,8 +201,7 @@ function Stage({ board, table, l, box }: BoardProps<Hearthstone> & { l: Layout; 
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls><UsePower /></Controls></div>
       <Ask board={board} />
       <Blows l={l} />
-      {then?.answers && !sent && !coming && <Springs answers={then.answers} phone={l.phone} />}
-      {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
+      {then?.answers && !sent && !coming && <Springs answers={then.answers} l={l} />}
     </Scale.Provider></Now.Provider>
   );
 }

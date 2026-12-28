@@ -125,7 +125,7 @@ export function standIn(places: Places, who: Who, lane: number, mobs: readonly B
   if (!mobs.length) return [];
   let of = known.get(places);
   if (!of) known.set(places, of = new Map());
-  const key = [who, lane, !!player, ...mobs.map((m) => [numberOf(m.fig), m.size, m.up].join(' '))].join();
+  const key = [who, lane, player?.join(' '), ...mobs.map((m) => [numberOf(m.fig), m.size, m.up].join(' '))].join();
   const was = of.get(key);
   if (was) return was;
   const { L, phone } = places, along = (x: number) => (who === 'you' ? x : L.lane - x) / L.lane;

@@ -21,6 +21,7 @@ from .routes import (
     admin_router,
 )
 from .routes.draft import router as draft_router
+from .routes.road import router as road_router
 from .routes.table import router as table_router
 from .routes.wiki import router as wiki_router
 from . import auto_repair, bot_room, pictures, spectator, strategy_doc
@@ -321,6 +322,7 @@ app.include_router(admin_router, prefix="/api")
 app.include_router(wiki_router, prefix="/api")
 app.include_router(table_router, prefix="/api")
 app.include_router(draft_router, prefix="/api")
+app.include_router(road_router, prefix="/api")
 app.include_router(pictures.router, prefix="/api")
 guests.add_guests(app)
 

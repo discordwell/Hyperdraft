@@ -29,6 +29,8 @@ export interface HouseAt {
   rule: Area;
   /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
   beamFrom: number;
+  /** And the last: over the ears of your hand. */
+  beamTo: number;
   /** Where each place's number stands (its middle), and how high it is. The sunbeam's never on a cat that lies there: yours on the window sill, on a phone beside the light, theirs where the wall ends. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
@@ -79,20 +81,23 @@ export interface Layout {
 }
 
 const scaled = (v: unknown, s: number, key = ''): unknown =>
-  typeof v === 'number' ? (['u', 'standU', 'k', 'paper', 'beamFrom'].includes(key) ? v : v * s)
+  typeof v === 'number' ? (['u', 'standU', 'k', 'paper', 'beamFrom', 'beamTo'].includes(key) ? v : v * s)
     : Array.isArray(v) ? v.map((x) => scaled(x, s, key))
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, s, k)]))
         : v;
 
 /** No sign of the rules is smaller than this, in pixels of the page. */
 export const LEAST = 24;
+/** So high the two faces beside a blanket need to be large enough for their numbers, and over them how many of them are beaten. */
+const FACES = 62;
 
 export function layoutOf(width: number, height: number): Layout {
   const phone = width < 700;
   const s = phone ? width / 390 : Math.min(width / 1728, height / 894);
   const plain = phone ? small(height / s) : large(width / s, height / s);
   const at = scaled(plain, s) as Omit<Layout, 's'>, { high, hand } = at.marks;
-  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, s }; // a phone on its side makes everything else small
+  const { covered } = at.rivals, tall = Math.max(phone ? 0 : FACES, covered.h);
+  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, rivals: { ...at.rivals, covered: { ...covered, y: covered.y + covered.h - tall - (tall > covered.h ? 5 : 0), h: tall } }, s }; // a phone on its side makes everything else small
 }
 
 function large(W: number, H: number): Omit<Layout, 's'> {
@@ -109,7 +114,8 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     you: {
       couch: { x: X(1196), y: 688 + more * 0.8, w: 506 },
       beam: [[X(478), floor], [X(860), floor], [X(1130), 700 + more * 0.8], [X(560), 700 + more * 0.8]],
-      beamFrom: 0.36,
+      beamFrom: 0.31,
+      beamTo: 0.81,
       bowl: { x: X(236), y: 640 + more * 0.7, w: 176 },
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
@@ -129,11 +135,12 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       couch: { x: X(210), y: 250, w: 306 },
       beam: [[X(556), 150], [X(716), 150], [X(800), 266], [X(552), 266]],
       beamFrom: 0.36,
+      beamTo: 0.97,
       bowl: { x: X(938), y: 232, w: 104 },
       head: { x: X(572), y: 104, u: 0.62 },
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
-      next: [X(664), 123],
+      next: [X(488), 84], // on the free side of the head: under the number it lay over it on a phone (a player, 2026-12-28)
       rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
@@ -146,7 +153,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     },
     lap: { y: lap, amp: 20, mid: X(864), len: 420, folds: [[X(290), 90, 0.3], [X(1390), 110, 0.3], [X(820), 60, 0.14]], stitch: [10.8, 8.4] },
     hand: { x: X(250), y: lap - 6, w: 1110, h: H - lap + 6, base: H - 66, u: 1.3, step: 208 },
-    ears: { x: X(633), y: 298, w: 700, u: 0.56 },
+    ears: { x: X(633), y: 318, w: 545, u: 0.56 }, // none of them before their bowl, or the number of their couch
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
@@ -175,6 +182,7 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
+      beamTo: 0.97,
       bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
       round: { x: 4, y: 446 + top + room * 0.3, w: 164, h: lap - 8 - (446 + top + room * 0.3) },
       head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
@@ -195,6 +203,7 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 28, y: 134, w: 126 },
       beam: [[166, 78], [222, 78], [262, 142], [164, 142]],
       beamFrom: 0.36,
+      beamTo: 0.97,
       bowl: { x: 316, y: 123, w: 56 },
       round: { x: 264, y: 55, w: 104, h: 82 },
       head: { x: 166, y: 54, u: 0.42 },
@@ -295,7 +304,7 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     const u = at.u * [1, 0.98, 0.9, 0.74, 0.6][rows] * (per > 3 ? 3 / per : 1);
     return ids.map((id, i) => {
       const r = Math.floor(i / per), row = Math.min(per, n - r * per), j = i - r * per;
-      const t = rows === 1 ? 0.76 : mixed(at.beamFrom, 0.97, r / (rows - 1));
+      const t = rows === 1 ? 0.76 : mixed(at.beamFrom, at.beamTo, r / (rows - 1));
       const left = mixed(a[0], d[0], t), right = mixed(b[0], c[0], t), y = mixed(a[1], c[1], t), w = right - left;
       const spread = Math.min(1, 0.34 * row);
       return { x: left + w / 2 + (j - (row - 1) / 2) * ((w * spread) / Math.max(1, row - 0.35)) + (r % 2 ? w * 0.05 : 0), y, u, flip: j % 2 === 1, pose: pose(id, i) };

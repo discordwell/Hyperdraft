@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import random
+import re
 import time
 from collections import Counter
+from functools import cache
 from math import comb
 from typing import Any, Optional, Sequence
 
@@ -44,6 +46,11 @@ def _likeliest(may: dict[str, float]) -> str:
 def _own_chain(d: Duel, me: int) -> bool:
     """Whether ``me`` is asked for one more card on a chain that holds one of its own."""
     return d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat == me and any(link[1] == me for link in d.chain)
+
+
+def _pays_first(d: Duel, me: int) -> bool:
+    """Whether ``me`` is asked which card it throws away for something that is done after that, whichever it is."""
+    return d.over is None and d.ask is not None and d.ask.seat == me and d.ask.kind == "choice" and d.ask.about[2] in ("virus_spreads", "armed_strikes", "pay_card")
 
 
 def _let_be(d: Duel, me: int, chain: bool = False) -> bool:
@@ -139,12 +146,35 @@ def picture(card: Card) -> str:
     return f"ygo/{card.art}.jpg"
 
 
-def _printed(d: Duel, cid: str, me: int) -> dict[str, Any]:
-    """A card as it lies open before ``me``, wherever it is."""
+# A card speaks to whoever plays it: "you" is its own side. One of theirs is told to who reads it, so that "you" is always the reader
+# (27 December 2026: "They gain 1000" on their Snatch Steal, and it was the reader who gained). What it orders ("Draw 3 cards") they do.
+_THEY_DO = re.compile(r"(^|[.:,] |\bOr |\bturn )(draw|take|summon|discard|gain|pay|give|tribute)\b", re.I)
+_OTHERS = {"you": "they", "your": "their", "yours": "theirs", "they": "you", "their": "your", "theirs": "yours", "them": "you", "hurt you": "hurt them"}
+_WHO = re.compile(r"Whoever [^.]*|\b(?:hurt you|yours?|you|theirs?|they|them(?! both))\b", re.I)
+
+
+@cache
+def told_across(text: str) -> str:
+    """The words of a card as the other side reads them."""
+    def turned(m: re.Match[str]) -> str:
+        new = _OTHERS.get(m[0].lower(), m[0])  # "Whoever controls it ... their turn" is the same from both chairs
+        return new[0].upper() + new[1:] if m[0][0].isupper() else new
+
+    def done(m: re.Match[str]) -> str:
+        return f"{m[1]}{'They' if m[2][0].isupper() else 'they'} {m[2].lower()}"
+
+    return "\n".join(_THEY_DO.sub(done, _WHO.sub(turned, line)) for line in text.split("\n"))
+
+
+def _printed(d: Duel, cid: str, me: int, side: Optional[int] = None) -> dict[str, Any]:
+    """A card as it lies open before ``me``, wherever it is. On the field it speaks for the ``side`` it is on, elsewhere for its owner's: where that is
+    the other one, ``told`` is what ``text`` says to ``me``."""
     c = CARDS[d.name[cid]]
     out = {"name": c.name, "kind": c.kind, "sub": c.sub, "text": c.text, "art": picture(c), "answers": sorted(c.answers), "yours": d.owner[cid] == me}
+    if me != (d.owner[cid] if side is None else side) and told_across(c.text) != c.text:
+        out["told"] = told_across(c.text)
     if c.kind == Y.MONSTER:
-        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": 0 if c.sub == "fusion" else Y.tributes(c), "flips": c.sub == "flip"}
     return out
 
 
@@ -156,7 +186,7 @@ class Yugioh(TableGame):
     passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
+        return [Deck(d.id, d.name, d.line, art=picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "dragon"  # 25 of 40 won on Regular; of Goat Control's 28 the critic saw only a 0 that swallows his monster (2026-12-24)
@@ -185,6 +215,14 @@ class Yugioh(TableGame):
             game.settled = d.copy()
             game.settled.shown = d.shown
             sure = _let_be(game.settled, me, chain=True) and sure
+        elif _pays_first(d, me):
+            game.settled, held = d.copy(), list(d.hand[me])
+            paid = Y.moves(game.settled)[0]
+            Y.take(game.settled, paid, me)
+            sure = _let_be(game.settled, me, chain=True) and sure
+            if paid[2][0] in game.settled.grave[me]:  # which one goes is still to be said: none is shown to
+                game.settled.grave[me].remove(paid[2][0])
+                game.settled.hand[me] = held + [c for c in game.settled.hand[me] if c not in held]
         return result, sure
 
     def forced(self, game: Any, decision: Decision, moves: list[Action]) -> Optional[Action]:
@@ -319,8 +357,8 @@ class Yugioh(TableGame):
             """It can do nothing on its side's turn: the table lists it with the reason (`why_not` in `port.py`)."""
             return side == me and busy is not None and cid not in busy
 
-        def face(cid: str, **now: Any) -> str:
-            cards[cid] = _printed(d, cid, me)
+        def face(cid: str, side: Optional[int] = None, **now: Any) -> str:
+            cards[cid] = _printed(d, cid, me, side)
             if ("risen", cid) in d.flags:
                 cards[cid]["used_up"] = True  # what it does once a match
             cards[cid] |= now
@@ -348,7 +386,7 @@ class Yugioh(TableGame):
             if side == d.active and m.pos != SET:
                 no = Y.why_no_attack(d, m)
                 now["ready"], now["why_not"], now["idle"] = no is None, no, idle(m.id, side)
-            return face(m.id, **now)
+            return face(m.id, side, **now)
 
         def back(b: Optional[Y.Back], side: int) -> Optional[str]:
             if b is None:
@@ -357,14 +395,15 @@ class Yugioh(TableGame):
             if b.up and (b.card.kind == Y.MONSTER or b.card.sub in Y.STAYS):  # it waits for nothing any more
                 now |= {"answers": [], "tributes": 0, "charge" if b.card.use is not None else "count": b.mark}  # to be given up, or turns that are left
                 if b.on:
-                    now["says"] = (SWALLOWED if b.card.kind == Y.MONSTER else b.card.held or b.card.text).replace("{it}", d.card(b.on).name)
+                    held = SWALLOWED if b.card.kind == Y.MONSTER else b.card.held or b.card.text
+                    now["says"] = (held if side == me else told_across(held)).replace("{it}", d.card(b.on).name)
             if not b.up:
                 now |= {"down": True, "live": b.born < d.turn, "idle": idle(b.id, side), "let_pass": [[kind, size] for kind, size in b.seen if kind != Y.NOT],
                         "ruled_out": [what for kind, what in b.seen if kind == Y.NOT]}
                 if side != me and b.id not in d.known:
                     cards[b.id] = {"name": "Face-down card", "hidden": True, "kind": "back", **now}
                     return b.id
-            return face(b.id, **now)
+            return face(b.id, side, **now)
 
         def side(s: int) -> dict[str, Any]:
             row = [back(b, s) for b in d.back[s]]
@@ -428,26 +467,45 @@ class Yugioh(TableGame):
 
     @staticmethod
     def _ends_battle(d: Duel, me: int) -> list[str]:
-        """The moves that close the battle while another monster could still attack."""
+        """The moves that close the battle while another monster could still attack, or one could that such a move sets free."""
         if d.phase != "battle" or d.active != me or d.over is not None or d.ask is None or d.ask.kind != "main":
             return []
-        left = {m.id for m in d.up(me) if m.pos == Y.ATK and Y.why_no_attack(d, m) is None}
-        return [move_id(m) for m in Y.moves(d, every=True) if left - {m[1]} and Y.ends_battle(d, m)]
+
+        def ready(d: Duel) -> set[str]:
+            return {m.id for m in d.up(me) if m.pos == Y.ATK and Y.why_no_attack(d, m) is None}
+
+        def frees(move: Y.Move) -> bool:
+            """Breaker broke the card that held a monster of theirs, and it came back too late (27 December 2026). A monster out of the hand says so itself (`no_attack`)."""
+            if move[0] in ("summon", "set", "call"):
+                return False
+            then = d.copy()
+            then.plain = True
+            Y.take(then, move, me)
+            _let_be(then, me)
+            if then.over is not None or then.shown:
+                return False
+            then.phase = "battle"
+            return bool(ready(then))
+
+        left = ready(d)
+        return [move_id(m) for m in Y.moves(d, every=True) if Y.ends_battle(d, m) and (left - {m[1]} or frees(m))]
 
     @staticmethod
-    def _no_attack(d: Duel, me: int) -> list[str]:
-        """The monsters of this hand that would not attack this turn, came they now."""
+    def _no_attack(d: Duel, me: int) -> dict[str, str]:
+        """The monsters of this hand that would not attack this turn, came they now, each with the reason."""
         if d.active != me or d.over is not None or d.ask is None or d.ask.kind != "main":
-            return []
-        out = []
+            return {}
+        out = {}
         for cid in d.hand[me]:
             if d.card(cid).kind == Y.MONSTER:
                 then = d.copy()
                 then.phase = "main" if d.phase == "main" else "after"
                 row = then.field[me]
                 row[row.index(None) if None in row else 0] = m = Mon(cid, d.card(cid), me, Y.ATK, d.turn)
-                if Y.why_no_attack(then, m) is not None or Y.held_down(then, m):
-                    out.append(cid)
+                if d.phase == "battle":
+                    out[cid] = "It comes too late to attack this turn"
+                elif (no := "It has to stand in defence" if Y.held_down(then, m) else Y.why_no_attack(then, m)) is not None:
+                    out[cid] = no
         return out
 
     def _moment(self, d: Duel, me: int) -> Optional[dict[str, Any]]:
@@ -490,7 +548,7 @@ class Yugioh(TableGame):
             n = Y.unseen(d, foe, name)
             if n > 0:
                 c = CARDS[name]
-                out.append({"name": name, "kind": c.kind, "sub": c.sub, "art": picture(c), "text": c.text,
+                out.append({"name": name, "kind": c.kind, "sub": c.sub, "art": picture(c), "text": told_across(c.text),
                             "answers": sorted(c.answers), "left": n, "of": d.lists[foe].count(name)})
         return out
 
@@ -680,7 +738,7 @@ def _told(b: dict[str, Any]) -> str:
     if ends:
         out.append("No more attacks this turn after any of these: " + ", ".join(
             f"{verb} {say(_known(cards.get(c), dict).get('name', '?'))}" for verb, c in ends))
-    if late := dict.fromkeys(say(_known(cards.get(c), dict).get("name", "?")) for c in _known(b.get("no_attack"), list) if isinstance(c, str)):
+    if late := dict.fromkeys(say(_known(cards.get(c), dict).get("name", "?")) for c in _known(b.get("no_attack"), dict)):
         out.append(f"Summoned now, no attack this turn: {', '.join(late)}")
     if b["active"] == "you" and (at := _known(_known(b.get("guess"), dict).get("at"), list)) and b["guess"].get("done") is not True:
         out.append(f"You may guess at {', '.join('[' + telling.short(c) + ']' for c in at if isinstance(c, str))}: wrong costs "

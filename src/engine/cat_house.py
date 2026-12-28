@@ -101,6 +101,10 @@ class Power:
     chose = None  # chose(h, trick, move)
     offers = ("", "")  # how a choice reads, with {cat}, {place} (where it lies), {to} and {both} (cats of the trick); and how PASS reads
 
+    def told(self, head: "Head", mine: bool) -> str:
+        """What it says while it works for a house with this head: to that house (``mine``) or to the one across."""
+        return self.says if mine else self.theirs or self.says
+
     def __init_subclass__(cls) -> None:
         cls.text = plain(cls.says)
 
@@ -407,7 +411,8 @@ def _answered(h: House, winner: Optional[int] = None) -> None:
         number(h, t.lead, h.leader, t.place, True, t.answer, why=t.parts[0])
         number(h, t.answer, 1 - h.leader, t.place, False, t.lead, why=t.parts[1])
         h.tell("fight", lead=t.lead, answer=t.answer, place=t.place, numbers=t.numbers, why=t.why, winner=t.winner,
-               low=low_wins(h, t.lead), unseen=unseen(h, t.lead))
+               low=low_wins(h, t.lead), unseen=unseen(h, t.lead),
+               hushed=next((c for c, by in ((t.answer, t.lead), (t.lead, t.answer)) if h.cats[by].power.quiets), None))
     if h.cats[t.best].power.picks and not h.cats[t.other].power.quiets:
         h.phase = PLACE
     else:
@@ -437,7 +442,7 @@ def _home(h: House) -> None:
         h.tell("returns", cat=other, side=loser)
     else:
         h.lay(other, *at)
-        h.tell("lies", cat=other, side=at[0], place=at[1])
+        h.tell("lies", cat=other, side=at[0], place=at[1], counts=op.adds.counts)
         if not o_quiet:
             lain.append((other, at))
     if op.leaves_with_winner and not o_quiet:
@@ -448,7 +453,7 @@ def _home(h: House) -> None:
         if bp.goes is not None and not b_quiet:
             at = bp.goes(h, t, winner, place, True)
         h.lay(best, *at)
-        h.tell("lies", cat=best, side=at[0], place=at[1])
+        h.tell("lies", cat=best, side=at[0], place=at[1], counts=bp.adds.counts)
         if not b_quiet:
             lain.append((best, at))
     if bp.brings is not None and not b_quiet:
@@ -493,6 +498,11 @@ def draw(h: House, side: int, n: int) -> None:
         h.tell("draws", side=side, cats=len(drawn))
 
 
+def next_leader(h: House, winner: int) -> int:
+    """Who leads the round after one that ``winner`` won, unless a cat has a word in it (``again``)."""
+    return 1 - winner if h.heads[1 - winner].hits_back else 1 - h.leader
+
+
 def _round_over(h: House) -> None:
     if h.round == HALF:
         draw(h, 0, MORE)
@@ -503,10 +513,8 @@ def _round_over(h: House) -> None:
     if h.again:
         h.again = False
         h.leader = winner
-    elif h.heads[1 - winner].hits_back:
-        h.leader = 1 - winner
     else:
-        h.leader = 1 - h.leader
+        h.leader = next_leader(h, winner)
     if h.round > ROUNDS:
         h.phase = OVER
         return

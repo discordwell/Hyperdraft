@@ -120,6 +120,25 @@ it('a finger that stays shows what a card or a sign is and presses nothing; the 
   expect(taken()).toBe('Hawk to mine');
 });
 
+// 2026-12-27: on a phone held sideways the deck goes on below the page, and a finger that pulled it up took a card along instead. Pulled quickly, the card was gone from the list.
+it('a finger that pulls a long list up pushes the list and takes no card along; one that stays on a card first, or pulls it aside, does', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const { container } = render(<Cards cards={cards}><div data-testid="list" style={{ overflowY: 'auto' }}><i data-card="Hawk" role="button" aria-label="Hawk" /></div></Cards>), lifted = () => container.querySelectorAll('[data-lifted]').length;
+  Object.defineProperty(screen.getByTestId('list'), 'scrollHeight', { value: 500 });
+  const pulls = (x: number, y: number) => { point(button('Hawk'), 'pointerdown'); point(window, 'pointermove', 'touch', x, y); point(window, 'pointermove', 'touch', x, 3 * y); };
+  pulls(5, -20);
+  expect(lifted()).toBe(0);
+  point(window, 'pointercancel');
+  pulls(60, 5);
+  expect(lifted()).toBe(1);
+  point(window, 'pointercancel');
+  expect(lifted()).toBe(0);
+  point(button('Hawk'), 'pointerdown');
+  act(() => { vi.advanceTimersByTime(500); });
+  point(window, 'pointermove', 'touch', 5, -40);
+  expect(lifted()).toBe(1);
+});
+
 // 2026-12-23: the card won from a neighbour is in the hand already; tapped, it went into the deck as a card more, and the server refused the whole deck. On a phone a tap on a sliver of a heap had put a red card into a green deck, and nothing had asked.
 it('on the page of the deck a finger sees a card before it moves it, Undo takes it back, and the card that was won stays out', () => {
   vi.stubGlobal('innerWidth', 390);
@@ -219,4 +238,19 @@ it('the tutorial leaves the draft that stands on the door, and takes only the pl
   expect(kept()).toEqual(['t3', 't2', 'mine']);
   keep(settled({ id: 'mine', phase: 'over', record: [2, 1] }));
   expect(kept()).toEqual(['t3', 't2']);
+});
+
+// A player, 2026-12-27: 10 Plains and 7 Islands, set by hand before the first match, were 11 and 6 once the card won in it had been swapped in.
+it('lands that were set by hand stay as they are, also when the page is opened again after a match', async () => {
+  const swap = { in: 'Hawk', out: 'Shock' }, lands = () => [...document.querySelectorAll('.dr-land[data-say]')].map((e) => /^(?:No|\d+)/.exec((e as HTMLElement).dataset.say!)![0]).join();
+  const pool = { pool: ['Shock', 'Hawk'], swap };
+  render(<MemoryRouter><Build run={settled(pool)} does={(ask) => ask as never} show={vi.fn()} /></MemoryRouter>);
+  act(() => button('One more Island').click());
+  const set = lands();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  cleanup();
+  render(<MemoryRouter><Build run={settled({ ...pool, deck: sent[0][1] as object })} does={(ask) => ask as never} show={vi.fn()} /></MemoryRouter>);
+  act(() => button('Swap them').click());
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  expect(lands()).toBe(set);
 });

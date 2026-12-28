@@ -62,7 +62,7 @@ minion(W, "ash_fiend", "Ash Fiend", 3, 2, 3, "After you burn a card, gain +1/+1.
 def _hell(g, me, src, t):
     for s in g.sides[1 - me].hearth[:]:
         if s.down:
-            g.melt(1 - me, s.card.id)
+            g.melt(1 - me, s.card.id, me)
     for seat in (1 - me, me):
         for m in g.sides[seat].board[:]:
             g.hit(m.id, 3, src.id, me, spell=True)

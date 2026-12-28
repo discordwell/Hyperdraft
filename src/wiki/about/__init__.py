@@ -51,7 +51,7 @@ def in_general(rows: list[Row]) -> list[Row]:
     same = Counter(ask.replace(card, "") for card, ask, *_ in rows)
     said, out = set(), []
     for card, ask, *rest in rows:
-        if not card.startswith("#") and card not in said and same[ask.replace(card, "")] < _MANY:
+        if not card.startswith(("#", "d:")) and card not in said and same[ask.replace(card, "")] < _MANY:
             said.add(card)
             rest += [f"how do i use {card}", f"when should i play {card}", f"what is {card} good for", f"is {card} good"]
         out.append((card, ask, *rest))

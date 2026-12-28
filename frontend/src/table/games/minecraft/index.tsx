@@ -3,7 +3,7 @@ import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, tell } from './beats';
-import { MOBS, bare, dies, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, bare, dies, say, type Kind, type McBoard, type McCard } from './board';
 import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
@@ -85,6 +85,8 @@ export default defineGame<McBoard>({
     text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
+      card.mines && Object.keys(card.mines).length ? `mines ${say(card.mines)} more than lies there` : null, // three stones came out of a rock with two over it (27 December 2026)
+      card.inside ? `strikes what is beside it, or ${card.side === 'you' ? 'them' : 'you'}` : null,
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
     terms: [...(card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []), ...card.keywords.filter((k) => k !== 'Bed')],
@@ -97,8 +99,24 @@ export default defineGame<McBoard>({
     { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
+  again: (id, _, touch) => touch && id === 'sword', // it goes nowhere; for a finger the big button says "Craft", where a wooden sign lay over materials and hand and did not look like a button (28 December 2026)
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.
+  comesFor: (place, moves, board) => {
+    const n = /^pile(\d)$/.exec(place)?.[1];
+    if (n === undefined) return null;
+    const own = moves.filter((m) => m.placement === `ground${n}`), can = own.filter((m) => m.why_not === null), me = board.you.id;
+    const who = can.find((m) => m.source === me) ?? can[0];
+    if (who) return { id: who.source!, to: `ground${n}` };
+    const why = (own.find((m) => m.source === me) ?? moves.find((m) => m.source === me && m.why_not !== null && !m.targets.length && !m.placement))?.why_not;
+    return why ? { why } : null;
+  },
+  elsewhere: (spots) => {
+    const lanes = ['forest', 'hills', 'cave'].filter((_, n) => spots.has(`place:lane${n}`)), squares = [...spots.keys()].some((s) => s.startsWith('place:foe')) ? ['a dark square of their base'] : [];
+    const all = [...lanes.map((name) => `the ${name}`), ...squares];
+    return lanes.length ? `It can come into ${all.length > 1 ? `${all.slice(0, -1).join(', ')} or ${all[all.length - 1]}` : `${all[0]} only`}` : null;
+  },
   yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,

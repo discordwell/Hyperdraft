@@ -822,7 +822,7 @@ def _mulligan_step(game: Any) -> bool:
 
 
 def _next_mulligan(mull: dict) -> None:
-    mull.update(i=mull["i"] + 1, taken=0, dealt=False, bottom=0)
+    mull.update(i=mull["i"] + 1, taken=0, dealt=True, bottom=0)
 
 
 # ---------------------------------------------------------------------------
@@ -1444,7 +1444,9 @@ class MTGPort:
         if run_sync(adapter.setup_starting_hands(game, order)):
             raise PortError("the Magic port starts a game whose opening hands are Magic's mulligan")
         cur = _new_cursor(game, "mulligan")
-        cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": False, "bottom": 0}
+        for seat in order:
+            game._mulligan_deal(seat)       # both hold their seven before either is asked
+        cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": True, "bottom": 0}
         _advance(game)
 
     def decision(self, game: Any) -> Optional[Decision]:
@@ -1500,6 +1502,8 @@ class MTGPort:
         for e in game.state.event_log[before:]:
             if e.type == EventType.LOOK_AT_HAND:
                 _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
+            elif e.type == EventType.LIBSEARCH_REVEAL:      # found in a library and shown before it goes to the hand
+                _note(game, _other(game, e.payload["player"]), [e.payload["object_id"]])
         follow()
         if cur["rush"] is None:
             _forget_moved(game)

@@ -31,8 +31,8 @@ def differs(shown, is_, path="") -> list[str]:
         return []
     if isinstance(shown, dict) and isinstance(is_, dict):
         return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
-    if isinstance(shown, list) and isinstance(is_, list) and {"unsure": True} in shown:  # who may come as well makes it longer: who is named in it is there
-        return [f"{path}: {one} is not in {is_}" for one in shown if one != {"unsure": True} and one not in is_]
+    if isinstance(shown, list) and isinstance(is_, list) and any(isinstance(one, dict) and one.get("unsure") for one in shown):  # who may come as well makes it longer: who is named in it is there
+        return [f"{path}: {one} is not in {is_}" for one in shown if not (isinstance(one, dict) and one.get("unsure")) and one not in is_]
     if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
         return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
     return [] if shown == is_ else [f"{path}: {shown} is {is_}"]
@@ -139,6 +139,33 @@ def test_a_lead_is_sure_of_what_is_seen():
     found = bet(t.h, 0, t.cat("brigadier", 0), E.BOWL)
     ends = [Table("brigadier sneaky:0", " ".join(answers), later=("", "biscuit")).lead("brigadier", "bowl").answer(key).scores for key in answers]
     assert tuple(found["answered"][who]["points"] for who in WHO) == min(ends, key=lambda end: (end[0] - end[1], *end)) and len(found["rivals"]) == 3
+
+
+# 28: over Princess Mayhem stood +3, sure, and 2 came: three of the four answers in sight were as good for them, and the sign was told by the first of them.
+def test_no_answer_as_good_for_them_brings_less_than_the_sign():
+    split = 0
+    for seed in range(40):
+        h, rng = any_match(seed), random.Random(seed)
+        while h.round < 4 + seed % 6 or h.phase != E.LEAD:
+            E.play(h, rng.choice(E.legal(h)))
+        me, was = h.leader, bets._worth(h, h.leader)
+        h.seen[me] |= sum(1 << c for c in h.hand[1 - me])
+        for lead in E.legal(h):
+            if any(h.cats[c].power.brings is not None for c in (lead >> 2, *h.hand[1 - me])):
+                continue  # what comes out of a deck is not in sight
+            E.play(led := h.copy(), lead)
+            comes = []
+            for answer in E.legal(led):
+                E.play(then := led.copy(), answer)
+                comes.append(tuple(x - y for x, y in zip(bets.ends(then, me)[0], was)))
+            best = min(map(bets.swing, comes))
+            mine, theirs = zip(*((end[0], end[2]) for end in comes if bets.swing(end) == best))
+            split += len(set(mine)) > 1
+            told = bet(h, me, lead >> 2, lead & 3)["answered"]
+            assert (told["you"]["points"], told["foe"]["points"]) == (min(mine), max(theirs))
+            # 28: "+2" stood on a couch as if it were sure, and Loud Kevin, in sight, would have emptied it: how good the cats get may be worse with any cat they are seen to hold.
+            assert (told["you"]["better"], told["foe"]["better"]) == (min(end[1] for end in comes), max(end[3] for end in comes))
+    assert split
 
 
 # ── A move and its name ──────────────────────────────────────────────────────
@@ -353,6 +380,44 @@ def test_a_cat_speaks_to_who_reads():
     said = [{c["key"]: c["says"] for c in GAME.board(t.h, seat)["cards"].values() if c["kind"] == "cat"} for seat in SEATS]
     for key in ("landlord", "delilah"):
         assert (said[0][key], said[1][key]) == (CATS[key].power.says, CATS[key].power.theirs)
+
+
+# 27: Ottoman said 3 on Karen's couch and gave 4, and Loafington II said that each cat is worth 3 in a sun of which the Zoomies had taken 1. What the two say
+# they give is what the house has more by them, whoever is at the head of either.
+@pytest.mark.parametrize("head", HEADS)
+def test_a_cat_gives_what_it_says_in_every_house(head):
+    says = lambda t, key: next(c["text"] for c in GAME.board(t.h, "p1")["cards"].values() if c.get("key") == key and c["kind"] == "cat")
+    t = Table(f"ottoman {CALM}", f"sneaky:1 {CALM}", heads=(head, "nobody"))
+    gives, another = map(int, re.search(r"(\d+) better, not (\d+)", says(t, "ottoman")).groups())
+    assert GAME.board(t.lead("ottoman", "couch").answer("sneaky:1").h, "p1")["you"]["couch_better"] == gives + another
+    three = [Table(f"{one} {CALM}", f"sneaky:0 {CALM}", lies=cats(3, "sunbeam"), heads=("nobody", head)) for one in ("sneaky:3", "loafington")]
+    more = int(re.search(r"worth (\d+) more", says(three[1], "loafington"))[1])
+    plain, his = (GAME.board(t.lead(one, "sunbeam").answer("sneaky:0").h, "p1")["you"]["sun_each"] for t, one in zip(three, ("sneaky:3", "loafington")))
+    assert his == plain + more
+
+
+# 27: nothing said who leads the next round. The sign between the two cats does now, and it is so, whoever wins. 28, E4: it said "Whoever loses leads" where
+# Greg's rule did it, and that was taken for the rule of the game: then it names him.
+def test_who_leads_next_is_who_was_named():
+    named = set()
+    for seed in range(40):
+        h, rng = any_match(seed, pool=seed % 2 == 0), random.Random(seed)
+        h.events, said = [], None
+        while h.phase != E.OVER:
+            if h.phase in (E.LEAD, E.ANSWER):
+                says, leader, lead, now = GAME.board(h, "p1")["cards"]["stake"]["text"], h.leader, h.trick.lead, h.round
+                said = re.search(r"(You|They|whoever loses|you|they) leads? the next round(?: unless (.+) wins| too if (?:you|they) lose)?\.", says)
+                assert bool(said) == (h.round < E.ROUNDS) and (not said or said[1][0].isupper() or "By the rule of Greg" in says), says
+            trick = h.trick
+            E.play(h, rng.choice(E.legal(h)))
+            if h.phase == E.LEAD and h.round > now and said:
+                again = h.cats[trick.best].power.again and not h.cats[trick.other].power.quiets
+                if said[2] is None and again:  # the cat that answered, or one that came from under the blanket: nobody knew of her
+                    continue
+                if said[2] is None or trick.winner != leader:
+                    assert h.leader == {"You": 0, "They": 1}.get(said[1], 1 - trick.winner), says
+                named.add(said[1])
+    assert named >= {"You", "They", "you", "they"}
 
 
 # 24: sixteen answers of the wikis were partly untrue. What it says beats a cat does: the smallest number, the smaller one against a Scrappy lead, The Shadow Loaf.

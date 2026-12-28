@@ -86,7 +86,7 @@ export interface Berth {
 }
 
 /** Between bows and sterns there is this much of their length: water while there is any, and past `TIGHT` they lie in files. */
-const LOOSE = 1.08, TIGHT = 0.88;
+const LOOSE = 1.08, TIGHT = 0.96;
 
 /** What a dark shape measures: the more was paid, the more there is of it. */
 export const darkLength = (card: Card): number => 0.68 + 0.055 * Math.min(8, (card.paid?.[0] ?? 0) + (card.paid?.[1] ?? 0));
@@ -101,6 +101,8 @@ const STEPS = 18, EASES = [0, -0.07, 0.07, -0.14, 0.14, -0.22, 0.22, -0.32, 0.32
 
 /** So far to the depth that a first tap points at a boat is drawn, and there her numbers lie. */
 export const ON_ITS_WAY = 0.4;
+/** A boat in the hand hangs so far over the place that she gets. */
+export const LIFTED = (m: Metrics): number => (m.phone ? 9 : 20);
 /** The torpedo looks this far out of her tube: it is seen as well, right across the water. */
 const tip = (m: Metrics): number => (m.phone ? 12 : 30);
 /** The height of an ordinary number. */
@@ -145,6 +147,7 @@ export class Berths {
   /** The person put it down here. */
   put(id: string, x: number, m: Metrics): void {
     this.wants.set(id, clamp(x / m.W, 0.04, 0.96));
+    for (const d of DEPTHS) this.stood.delete(`${id} ${d}`); // taken back and launched anew, she lies where she is let go now
   }
 
   forget(alive: (id: string) => boolean): void {
@@ -165,7 +168,11 @@ export class Berths {
         if (was) out.set(id, { ...b, x: clamp(was.x, b.long / 2, m.W - b.long / 2), y: m.band[d] + was.y }); // one that is found may be longer than its shape was
         else news.push(b);
       }
-      for (const b of news) out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, board, m, rows, out));
+      for (const b of news) {
+        // Where nobody has put her it is a guess, and she goes far for free water: a third Drone lay across a Frigate's bow, with room in her row (2026-12-28).
+        const holds = b.id === shown || this.wants.has(b.id) ? 0.22 : 0.03; // asked before `want`, which writes its guess down
+        out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, holds, board, m, rows, out));
+      }
       if (turn !== this.turn && shown === undefined) { // between two turns they lie down anew, where that is much better
         const all = this.all(board, m, rows);
         if (worth(out, m, board.light) > worth(all, m, board.light) * STAYS + AND * plate(m) ** 2) for (const [id, b] of all) out.set(id, b);
@@ -182,10 +189,12 @@ export class Berths {
     return grips(out, m);
   }
 
-  /** The gap that one more boat gets, near `x` and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
-  private gap(b: Berth, x: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
+  /** The gap that one more boat gets, near `x` (`holds`: how much that counts) and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
+  private gap(b: Berth, x: number, holds: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
     const { who, depth: d } = b, card = board.cards[b.id], others = [...laid.values()].filter((o) => o.id !== b.id), near = others.filter((o) => Math.abs(o.depth - d) < 2).map((o) => lain(o, m, board.light));
-    const [from, to] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    const [from, end] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    // Let go past the middle, one of mine lies there as far as the water is free: she was squeezed in between two of mine, with empty water beside them (2026-12-27).
+    const free = who === 'foe' ? end : Math.min(this.edge(m, d, who), ...others.filter((o) => o.depth === d && o.who === 'foe').map((o) => o.x - o.long / 2 - plate(m))), to = Math.max(end, Math.min(free, x + b.long / 2));
     let best = b, least = Infinity;
     for (const k of [...new Set([k0, k0 * 0.9, k0 * 0.8, 0.7])]) {
       if (k > k0 || (k < 0.6 && k < k0)) continue;
@@ -194,7 +203,7 @@ export class Berths {
       for (let i = -1; i <= STEPS; i++) {
         const at = i < 0 ? clamp(x, first, first + span) : first + (span * i) / STEPS;
         for (const up of d === 0 ? [0] : d === LOWEST ? [0, -0.16, -0.32] : [0, -0.16, 0.16, -0.27, 0.27]) {
-          const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * 0.22 + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
+          const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * holds + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
           if (cost < least) [best, least] = [{ ...it, x: at, y: it.y + off }, cost];
         }
       }
@@ -268,7 +277,12 @@ export class Berths {
   /** From where to where a side lies at a depth. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, d === LOWEST && m.W >= 700 ? Math.min(end, m.right - 150) : who === 'you' ? Math.min(end, m.right - tip(m)) : end]; // at Crush the big button stands there
+    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, Math.min(end, this.edge(m, d, who))];
+  }
+
+  /** So far to the right a boat can lie at a depth: at Crush the big button stands there. */
+  private edge(m: Metrics, d: number, who: Who): number {
+    return d === LOWEST && m.W >= 700 ? m.right - 150 : who === 'you' ? m.right - tip(m) : m.right;
   }
 
   /** Its own half, and of the other's what its row needs and that one leaves. */

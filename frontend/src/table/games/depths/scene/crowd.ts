@@ -40,7 +40,7 @@ export const lain = (b: Lies, m: Metrics, light: number): Lain => {
   return { body, hull: { x: b.x, y: (up + down) / 2, w: b.long, h: down - up }, numbers: numbersOf(b, m, light) };
 };
 
-const HULLS = 0.5, UNDER = 1, NUMBERS = 2.5;
+const HULLS = 1.6, UNDER = 1, NUMBERS = 2.5;
 const under = (body: readonly Box[], box: Box, dx = 0, dy = 0): number => body.reduce((sum, part) => sum + covers(part, box, dx, dy), 0);
 /** How much two lie on each other, in px², with the first moved by so much: hulls may cross a little, a number on another's hull costs more, and
  * one on another number most. */
@@ -48,10 +48,12 @@ export const crowds = (a: Lain, b: Lain, dx = 0, dy = 0): number => NUMBERS * co
   + (covers(a.hull, b.numbers, dx, dy) && UNDER * under(a.body, b.numbers, dx, dy)) + (covers(a.numbers, b.hull, dx, dy) && UNDER * under(b.body, a.numbers, -dx, -dy))
   + (covers(a.hull, b.hull, dx, dy) && HULLS * b.body.reduce((sum, part) => sum + (covers(a.hull, part, dx, dy) && under(a.body, part, dx, dy)), 0));
 
-/** How far above or below its flags the name of a depth stands, `x` from the edge: on no number, where there is a place beside them. */
-export function nameAt(y: number, x: number, m: Metrics, light: number, boats: Iterable<Lies>): number {
-  const w = m.phone ? 84 : 102, name: Box = { x: x + w / 2, y, w, h: 24 }, numbers = [...boats].map((b) => numbersOf(b, m, light)).map((o) => ({ ...o, x: Math.max(o.x, o.w / 2 + 4) }));
-  const lies = [0, 0.24, -0.24, 0.4, -0.4].map((by) => ({ by: by * m.pitch, on: numbers.reduce((n, o) => n + covers(name, o, 0, by * m.pitch), 0) }));
+/** Whether this lies on the boat as it is drawn. */
+export const onHull = (box: Box, b: Lies): boolean => under(bodyOf(b), box) > 0;
+
+/** How far above or below its flags the name of a depth stands: on no number and on no other name, where there is a place beside them. */
+export function nameAt(name: Box, m: Metrics, taken: readonly Box[]): number {
+  const lies = [0, 0.24, -0.24, 0.4, -0.4].map((by) => ({ by: by * m.pitch, on: taken.reduce((n, o) => n + covers(name, { ...o, x: Math.max(o.x, o.w / 2 + 4) }, 0, by * m.pitch), 0) }));
   return lies.reduce((best, it) => (it.on < best.on ? it : best)).by;
 }
 

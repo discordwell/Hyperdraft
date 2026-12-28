@@ -14,13 +14,13 @@ export class TableError extends Error {
 export const ANSWER_MS = 20_000;
 
 /** `wait`: how many seconds the request itself asks the server to hold it. */
-async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait = 0): Promise<T> {
+export async function request<T>(address: string, body?: unknown, signal?: AbortSignal, wait = 0): Promise<T> {
   const stop = new AbortController();
   const drop = () => stop.abort();
   signal?.addEventListener('abort', drop);
   if (signal?.aborted) drop();
   const late = setTimeout(drop, wait * 1000 + ANSWER_MS);
-  const answer = await fetch(`/api/table${path}`, body === undefined ? { signal: stop.signal } : {
+  const answer = await fetch(address, body === undefined ? { signal: stop.signal } : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal,
   }).finally(() => clearTimeout(late));
   if (!answer.ok) {
@@ -29,6 +29,8 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait =
   }
   return answer.json();
 }
+
+const ask = <T>(path: string, body?: unknown, signal?: AbortSignal, wait = 0): Promise<T> => request<T>(`/api/table${path}`, body, signal, wait);
 
 let list: Promise<GameOnTable[]> | null = null; // on its way: who asks meanwhile gets the same one
 

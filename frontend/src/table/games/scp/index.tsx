@@ -80,6 +80,7 @@ export default defineGame<Scp>({
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: (board) => (board.run || board.active === 'foe' ? null : 'Your turn'), // in the corridor the door asks, and the words lay over what stands in it (2026-12-24)
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
+  gathers: { kind: 'drop', word: (n, most) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: ({ you }) => you.hand_size - you.hand_limit }, // the sign says 2, and the second let go of the first (2026-12-27)
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words; and so is a monster fetched back into a cell, beside the order laid there as a lie
     const id = m.kind === 'pick' || (m.kind === 'play' && m.placement !== null) ? m.targets[0] : undefined;

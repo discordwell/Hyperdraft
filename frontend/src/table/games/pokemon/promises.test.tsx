@@ -95,6 +95,17 @@ it.each([['mouse', '.pk-power b'], ['touch', '.pk-power'], ['touch', '.pk-scan']
   await makes(`retreat|${benched}|c1`);
 });
 
+// Pulled from the Bench onto the Active nothing happened, and nothing said why (2026-12-28). Pressed there it is read, as before.
+it.each(['mouse', 'touch'])('who waits on the Bench goes in when it is pulled onto the Active, and has no light for it (%s)', async (by) => {
+  const { mine } = await sit('fight'), next = thing(benched, '.pk-bench');
+  expect(next.dataset.can).toBeUndefined();
+  press(next.querySelector('.pk-scan')!, by);
+  await only();
+  expect(mine.dataset.can).not.toBe('spot');
+  pull(next.querySelector('.pk-scan')!, mine, [130, 330], by);
+  await makes(`retreat|${benched}|c1`);
+});
+
 const TWO = { board: { cards: { ...cards, [me]: { ...cards[me], attacks: [...cards[me].attacks, { ...cards[me].attacks[0], name: 'Phantom Dive' }] } } }, moves: [...MOVES, { ...STRIKE, id: 'attack|1', label: 'Phantom Dive: 200' }] };
 
 // "Phantom Dive: 200" pressed again and again did nothing: the choice went with the first look at it (on a phone, 2026-12-24).
@@ -243,7 +254,7 @@ it.each(['mouse', 'touch'])('two cards that are asked for are marked and counted
 it.each(['mouse', 'touch'])('Energy goes from the tray on to a Pokémon, pulled or pressed, and the button makes it (%s)', async (by) => {
   const energy = { name: 'Lightning Energy', kind: 'Energy' };
   const { mine } = await sit('fight', {
-    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach up to 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
     moves: [pick(me, 'Attach it'), { ...END, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
   });
   expect(big().textContent).toBe('Attach none');
@@ -255,6 +266,22 @@ it.each(['mouse', 'touch'])('Energy goes from the tray on to a Pokémon, pulled 
   await only();
   fireEvent.click(big());
   await waitFor(() => expect(sent[0]).toBe(`pick|${me}`));
+});
+
+// On a phone an Energy taken up and pressed on to the lower half of a small Pokémon came straight back, and nothing said so: the minus comes up under the
+// finger, whose click arrives after it has gone. The frame keeps such a click off, but had forgotten what was touched once something had been held (2026-12-28).
+it('what a finger has laid on a Pokémon is not taken back by the click that comes after it', async () => {
+  const energy = { name: 'Lightning Energy', kind: 'Energy' };
+  const { mine } = await sit('fight', {
+    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach up to 2 Lightning Energy', where: 'play', options: [me, benched], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+    moves: [pick(me, 'Attach it'), pick(benched, 'Attach it'), { ...END, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
+  });
+  press(thing('e1', '.pk-spread'), 'touch');
+  await waitFor(() => expect(thing('e1', '.pk-spread').hasAttribute('data-held')).toBe(true));
+  press(mine, 'touch');
+  await waitFor(() => expect(big().textContent).toBe('Attach 1'));
+  fireEvent.click(document.querySelector('.pk-less')!, { detail: 1 });
+  expect(big().textContent).toBe('Attach 1');
 });
 
 // --- What nobody knows yet, and what has to be seen --------------------------------------------------------------------------------------
@@ -269,6 +296,15 @@ it('the page stands while a preview cannot say what the hand or a number will be
   render(<Here.Provider value={play}><PokemonHand /></Here.Provider>);
   expect(document.querySelectorAll('.t-hand-card')).toHaveLength(1);
   expect(force({ name: 'Photon Blaster', cost: [], text: '', printed: '220', now: unsure, now_most: unsure } as never)?.n).toBe('220');
+});
+
+// Buddy-Buddy Poffin put two of them there, and What happened named one (2026-12-28).
+it('What happened names each Pokémon that a card has put on the Bench', async () => {
+  const { tell } = (await loadGame('pokemon'))!, before = fight as unknown as PokemonBoard, dreepy = { name: 'Dreepy', kind: 'Pokémon', place: 'bench' };
+  const after = { ...before, foe: { ...before.foe, bench: [...before.foe.bench, 'n1', 'n2'] }, cards: { ...before.cards, n1: dreepy, n2: dreepy } };
+  const told = (kind: string, label: string) => tell!({ n: 1, by: 'foe', kind, label, source: null, targets: ['n2'], placement: null, board: after, beats: [], undoes: null } as never, before as never);
+  expect(told('pick', 'Put Dreepy on the Bench')).toBe('puts 2 Dreepy on the Bench');
+  expect(told('stop', 'No more')).toBe('puts 2 Dreepy on the Bench');
 });
 
 // With less motion an animation is over at once: the cards the other side took were never seen (2026-12-23).

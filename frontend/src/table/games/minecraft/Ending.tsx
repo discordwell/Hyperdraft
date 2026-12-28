@@ -8,9 +8,10 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { EndingProps } from '../../module';
 import { BUILT, builder, builtOf, type Mood } from './blocks';
+import { Sign } from './art';
 import { MOBS, type McBoard } from './board';
 import { toFront } from './front';
-import { isPhone } from './scene/places';
+import { LOW, isPhone } from './scene/places';
 import { FRONT } from './scene/stage';
 import './ending.css';
 
@@ -40,12 +41,12 @@ function headsOf(but: string | null): number {
 }
 
 /** The words in blocks, as large as there is room for: smaller where they would reach lower than `most`. `b`: pixels of a block. */
-function lettersOf(text: string, phone: boolean, room: number, most: number) {
+function lettersOf(text: string, phone: boolean, low: boolean, room: number, most: number) {
   const line = builtOf(text, false), built = phone && line && room / line.wide < 7.5 ? builtOf(text, true) : line, sharp = Math.min(3, window.devicePixelRatio || 1);
   const step = phone && sharp < 2 ? 4 : 8, sized = (large: number) => (built ? Math.max(step, Math.floor((Math.min(large, room / built.wide) * sharp) / step) * step) : 0); // whole squares: eight to a block
   const highOf = (b: number) => (built ? (built.high * b + (b * 5) / 8) / sharp : 0);
-  let b = sized(phone ? 13 : 32), top = phone ? 24 : 30;
-  if (!phone && top + highOf(b) > most) [b, top] = [sized(24), 14];
+  let b = sized(phone ? 13 : low ? 24 : 32), top = phone ? 24 : low ? 8 : 30;
+  if (!phone && !low && top + highOf(b) > most) [b, top] = [sized(24), 14];
   return { built, sharp, b, top, w: built ? (built.wide * b + b / 4) / sharp : 0, h: highOf(b) };
 }
 
@@ -78,14 +79,15 @@ function Words({ text, mood, night, seen, letters: { built, sharp, b, top, w, h 
 }
 
 function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number }) {
-  const { won, words, cause, told, record, again, decks, back, seen, board } = all, phone = isPhone(w), mood: Mood = won === null ? 'none' : won ? 'won' : 'lost';
+  const { won, words, cause, told, record, again, decks, back, seen, board } = all, phone = isPhone(w), low = !phone && h <= LOW, mood: Mood = won === null ? 'none' : won ? 'won' : 'lost';
+  const fell = won === null || !/oil/.test(all.table.over?.cause ?? '') ? null : board[won ? 'foe' : 'you'];
   const night = board.clock.now === 'night', winner = winnerOf(all), spot = useRef<HTMLElement>(null), sign = useRef<HTMLDivElement>(null), [tall, setTall] = useState(0);
   const [heads, setHeads] = useState(() => headsOf(winner)), most = h * (phone ? 0.05 : 0.11); // so far down the land may go
   useEffect(() => { // the board measures itself anew a moment after the page
     const timer = setTimeout(() => setHeads(headsOf(winner)), 80);
     return () => clearTimeout(timer);
   }, [winner, w, h]);
-  const letters = lettersOf(words, phone, phone ? w - 34 : Math.min(w * 0.74, 1300), heads + most), down = Math.round(Math.max(0, Math.min(most, letters.top + letters.h + 10 - heads)));
+  const letters = lettersOf(words, phone, low, phone ? w - 34 : low ? w - 250 : Math.min(w * 0.74, 1300), heads + most), down = Math.round(Math.max(0, Math.min(most, letters.top + letters.h + 10 - heads)));
   useEffect(() => { // the record comes later, and on a phone whoever stands on the sign goes up with it
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(() => setTall(sign.current?.offsetHeight ?? 0));
@@ -110,12 +112,12 @@ function Stands({ w, h, ...all }: EndingProps<McBoard> & { w: number; h: number 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="mc-end" data-mood={mood} data-time={night ? 'night' : 'day'} data-phone={phone ? '' : undefined} style={{ '--h': `${h / 100}px` } as CSSProperties}>
+    <div className="mc-end" data-mood={mood} data-time={night ? 'night' : 'day'} data-phone={phone ? '' : undefined} data-low={low ? '' : undefined} style={{ '--h': `${h / 100}px` } as CSSProperties}>
       <Words text={words} mood={mood} night={night} seen={seen} letters={letters} />
       <div className="mc-end-foot">
         {winner && <i ref={spot} className="mc-end-spot" aria-hidden />}
         <div ref={sign} className="mc-end-sign">
-          <p className="mc-end-board">{cause}</p>
+          <p className="mc-end-board">{cause}{fell && <span className="mc-end-oil"><Sign of="drop" />{fell.oil}</span>}</p>
           {told && <p className="mc-end-board">{short(told)}</p>}
           {record && <div className="mc-end-board">{record}</div>}
           {again}

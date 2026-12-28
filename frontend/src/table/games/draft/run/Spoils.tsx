@@ -4,13 +4,14 @@ import { say } from '../../../audio';
 import { MagicFace } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
-import { Slices, pays } from './piles';
+import { Slices, pays, unpaid } from './piles';
 import type { PartProps } from './RunPage';
 import { goesTo } from './feel';
 import { Theirs } from './Theirs';
 import { InHand } from './signs';
 import { Cards, asCard, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
+import { coloursOf } from './words';
 
 const BACK_MS = 420; // so long what is not taken is on its way home; the next page is drawn while the heap goes the last of it
 const DRAWN_MS = 90;
@@ -48,7 +49,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
     show(next);
   };
   return (
-    <Cards className="dr-spoils" cards={run.cards}
+    <Cards className="dr-spoils" cards={run.cards} why={(n) => { const none = cards.includes(n) ? unpaid(run.cards[n], lands).join('') : ''; return none ? `You can take it, but no land in your deck pays ${coloursOf(none, 'or')}.` : undefined; }}
       does={(n) => (watch || !cards.includes(n) ? null : n === held ? '−' : '+')} onTap={(n) => setHeld((was) => (was === n ? null : n))}
       onDrop={(n, place) => { if (!watch && cards.includes(n)) setHeld(place === 'mine' ? n : null); }}>
       <div ref={root} className="dr-car dr-spoils-in">

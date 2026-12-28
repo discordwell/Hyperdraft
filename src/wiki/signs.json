@@ -2,9 +2,9 @@
   "cats": {
     "under": {"Behind a hedge it is their house": "With a hedge: their house", "With an arrow somebody goes there": "With an arrow: somebody goes there"},
     "signs": {
-      "{plate:+2}": ["Blue: points"], "{brass:+2}": ["Brass: how much better a cat is in a trick"], "{gift:+2}": ["With a bow: for the next cat"], "{room:4}": ["How many can eat at the bowl"],
+      "{plate:+2}": ["Blue: points"], "{brass:+2}": ["Brass: how much better a cat is in a round"], "{gift:+2}": ["With a bow: for the next cat"], "{room:4}": ["How many can eat at the bowl"],
       "{plate:2 each}": ["So much for each cat"], "{peek:quilt}": ["They see your hand"], "{low}": ["The smaller number wins, because a Scrappy cat leads"], "{deeds:+2}": ["The points out of what cats do"],
-      "{ticket:+2}": ["What it brings; green is good for you"], "{ticket:-5}": ["Red is bad for you"], "{torn} While you hold a cat over a place": ["If they win the trick"], "{head:? theirs}": ["They choose something then"]
+      "{ticket:+2}": ["What it brings; green is good for you"], "{ticket:-5}": ["Red is bad for you"], "{torn} While you hold a cat over a place": ["If they win the round"], "{head:? theirs}": ["They choose something then"]
     },
     "words": {"lead": "{arrow}", "couch": "{sofa}", "sunbeam": "{sun}", "bowl": "{dish}", "better": "{brass:+2}", "runs-off": "{off}"}
   },
@@ -12,8 +12,8 @@
     "under": {"Between them its mounts": "The mounts of a robot", "Over a workshop a sign says when": "Over a workshop: when the number in the ring comes true", "What waits for their next turn is grey": "Over a workshop: when the number in the ring comes true"},
     "signs": {
       "[blade 3]": ["Its power"], "[tired 3]": ["Its power while it is exhausted"], "[slot free]": ["A free one"], "[slot weapon]": ["One with a weapon or a gadget"], "[slot armour]": ["One with armour"], "[slot lost]": ["One that is about to lose its part"],
-      "[ring 8 5]": ["The number in the ring is what will be left"], "[back]": ["In their next turn, if all of them attack and your ready robots block"], "[most 5]": ["So much is left, or less", "Over a workshop: when the number in the ring comes true"], "[crate 20]": ["Cards in a deck"], "[rotor]": ["It is a drone’s number"],
-      "[dash]": ["It can attack in the turn it is built"], "[shoots]": ["It attacks from home, and nothing hits back"], "[needle]": ["It hits the chassis, past every part"], "[rooted]": ["It never attacks"], "[lock]": ["It can neither attack nor block"],
+      "[ring 8 5]": ["The number in the ring is what will be left"], "[back]": ["In their next turn, if all of them attack and your ready robots block"], "[most 5]": ["So much is left, or less", "Over a workshop: when the number in the ring comes true"], "[unsure]": ["Nobody can tell: a robot they build may attack at once", "Over a workshop: when the number in the ring comes true"], "[crate 20]": ["Cards in a deck"], "[rotor]": ["It is a drone’s number"],
+      "[dash]": ["It can attack in the turn it is built"], "[shoots]": ["It attacks from home, and nothing hits back"], "[needle]": ["It hits the chassis, past every part"], "[rooted]": ["It never attacks"], "[lock]": ["It can neither attack nor block"], "[unlock]": ["It can attack and block again: another part lies over the one that held it"],
       "[hit -2]": ["Each hit on it is so much smaller"], "[hit 0]": ["One hit does nothing"], "[sheds]": ["One of its own parts comes off"], "[moves]": ["Parts go to another robot"], "[heap 0]": ["Parts out of the yard cost nothing"],
       "[mount 0]": ["It takes no mount"], "[price +1]": ["Something costs more"], "[again x2]": ["A program runs twice more"]
     },
@@ -42,11 +42,12 @@
       "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{star} On a banner": ["Nothing is left"], "{rain:1}": ["A Rate that a card has changed"],
       "{theirs:2}": ["What they pay that day"], "{crate}": ["The cards of a library"], "{scraps}": ["The cards of a discard"]
     },
-    "words": {"capital": "{gold:40}", "cash": "{coin:3}", "debt": "{slip}", "credit": "{room}", "rate": "{fair}", "attack": "{pin:3}", "health": "{patch:3}"}
+    "words": {"capital": "{gold:40}", "cash": "{coin:3}", "debt": "{slip}", "credit": "{room}",
+      "spent": "{lying:3}", "rate": "{fair}", "attack": "{pin:3}", "health": "{patch:3}"}
   },
   "hearthstone": {
     "signs": {
-      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn"],
+      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn, its hand not counted"],
       "{adds:-2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
     },
     "words": {"ember": "{flame}", "armor": "{plate:3}", "melt": "{molten}", "burn": "{kindle}", "freeze": "{snow}"}

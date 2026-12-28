@@ -29,15 +29,16 @@ function counts(card: Card): string {
   return [price && `Costs ${paid(price)}.`, (boat || card.kind === 'mine') && `${has}.`].filter(Boolean).join(' ');
 }
 
-/** How a boat in the water stands, in words: who sees it, and whether it can fire. */
+/** How a boat in the water stands, in words: who sees it, and whether it can fire. Not that it was "found": one that came to light by firing or
+ * guarding was not, and a Diesel Whisper, which draws when it is found, said both (2026-12-27). */
 function stands(card: Card, id: string, board: DepthsBoard): string {
   if (!isBoat(card) || card.kind !== 'boat') return '';
   const mine = sideOf(board, id) === 'you';
   const lit = board.depths[card.depth!].lit && card.seen;
   const seen = lit ? 'In the light: both sides see it.' : mine
-    ? card.seen ? 'They have found it, and see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
-    : card.seen ? 'You have found it, and see it until it dives.' : 'It has gone dark: look at it before you fire.';
-  const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot guard.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
+    ? card.seen ? 'They see it until it dives.' : `They see only a shadow here${card.they_know_it ? ', and know which boat it is' : ''}.`
+    : card.seen ? 'You see it until it dives.' : 'It has gone dark: look at it before you fire.';
+  const fires = !card.loaded ? `${card.keys?.includes('Aircraft') ? 'It has no torpedo.' : 'It has no torpedo, so it cannot step in for another boat.'} ${mine ? 'Your' : 'Their'} next turn loads one.` : card.waits ? (mine ? '' : 'Launched this turn: it can fire from their next turn on.')
     : canFire(card) ? 'It can fire now.' : mine && board.active === 'you' && !board.shot ? 'It is loaded, and sees nobody it can hit.' : 'It is loaded.';
   return [seen, fires].filter(Boolean).join('\n'); // of one of mine that was launched this turn the frame says why it does nothing
 }
@@ -63,7 +64,8 @@ export default defineGame<DepthsBoard>({
   ],
   lesson: lesson as Lesson, // a step of it ends with their turn: who does it is only a word to the file
   terms: { ...TERMS, ...WORDS },
-  plain: Object.keys(WORDS), // they are in most sentences: one that is held open says them, one after another
+  spoken: { ...TERMS, ...WORDS, Aircraft: 'A boat that flies: a Drone or a bomber. It cannot guard.' }, // "Aircraft: Cannot guard." under Jammer Boat, which speaks of them, was read as said of her (X7, 2026-12-28)
+  plain: Object.keys(WORDS).filter((word) => word !== 'Guard'), // they are in most sentences: one that is held open says them, one after another. What guarding is, nobody could tell from the board (2026-12-27)
   wiki: true,
   signs: (text) => {
     const price = /^(?:(\d+) Torpedo(?:es)?)?(?: and )?(?:(\d+) Sonar)?$/.exec(text); // a price that stands alone; in a sentence it is words
@@ -72,7 +74,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [toReader(card), counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: [...(card.keys ?? []), ...(card.keys?.some((key) => /\bguard/i.test((TERMS as Record<string, string>)[key] ?? '')) ? ['Guard'] : [])], wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

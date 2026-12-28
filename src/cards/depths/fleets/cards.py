@@ -111,15 +111,22 @@ LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When you fire it and it hits the Fl
                     on={"hit flagship": lambda sea, boat, n: sea.draw(boat.side, n)}, worth=1.5)
 
 
-def _load_all(sea, boat):
+def _load_all(sea, boat, target):  # once a turn: two Admirals would load each other without end
+    if boat.called:
+        return
+    boat.called = True
     for other in sea.of(boat.side):
         if other is not boat:
             sea.load(other)
 
 
-WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
-                     art="scuba_saboteur", keys="quick, pack", on={"launch": _load_all})
-RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
+# "Wolfpack that takes a whole hull in one turn, found by new players in their first match: that is one trick, not yet earned. It may stay as great as it is,
+# but it asks for more: boats that have to live a turn at one depth first, or a sign one turn before it strikes so that the other side can do something" (the
+# owner, 2026-12-28). So the Admiral, who came out of the hand and loaded a pack that had just fired, lies in the water for a turn of theirs first; and the
+# Flagship, which nobody has to bring there, is not fired three times in one turn.
+WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "The first time you fire it in a turn, load all your other boats.",
+                     art="scuba_saboteur", keys="pack", on={"fire": _load_all})
+RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats, not the Flagship.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
 
 
@@ -130,8 +137,15 @@ def _no_guards(sea, me):
 SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guard against your shots.", _no_guards,
                            art="torpedo_spread",
                            idle=lambda sea, me: "Nobody can guard this turn as it is" if sea.sides[me].unanswerable else "")
-WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
-                              "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
+
+
+def _from_next_turn(sea, me):
+    sea.sides[me].pending += 1
+
+
+# It counted at once, and the shots before it as well. Now it is the sign that the owner asked for (2026-12-28, above): it lies there for a turn of theirs first.
+WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "From your next turn on, all your boats have Pack. One that has it already gets 1 more for each shot.",
+                              keys="all pack", art="pack_mind_officer", worth=2.0, on={"play": _from_next_turn})
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
 def _listen(sea, post, boat):
@@ -358,8 +372,8 @@ def _pattern(sea, me, depth, n):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 1, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
-                        across="{n} damage to every boat of yours at one depth below the Surface, seen or not.", n=4, art="pressure_wave", aim="enemy depth below")
+CHARGE_PATTERN = _order("Charge Pattern", 1, 1, "Choose a depth below the Surface. {n} damage to every enemy boat there, seen or not.", _pattern,
+                        across="They choose a depth below the Surface. {n} damage to every boat of yours there, seen or not.", n=4, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):
@@ -381,7 +395,7 @@ def _blow(sea, me, target):
         sea.load(boat)
 
 
-EMERGENCY_BLOW = _order("Emergency Blow", 1, 0, "One of your boats rises to the Surface and loads.", _blow,
+EMERGENCY_BLOW = _order("Emergency Blow", 1, 0, "One of your boats, not the Flagship, rises to the Surface and loads.", _blow,
                         art="final_surge", aim="own boat below or empty")
 
 

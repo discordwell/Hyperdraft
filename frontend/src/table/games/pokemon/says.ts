@@ -56,6 +56,9 @@ export function abilitySays(by: Card, whyNot: string | null | undefined): string
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
 
+/** A Tool by its name, and whether it does anything where it lies. */
+export const toolSays = ({ name, text, idle }: NonNullable<Card['tool']>): string => `${name}: ${text}${idle ? `\n${idle}: it does nothing here.` : ''}`;
+
 /** What another card has laid on it until a turn is over: the words of the server's board, the name of its sign, and what it says. */
 export const MARKS: Readonly<Record<string, { name: string; says: string }>> = {
   "Can't attack": { name: "Can't attack", says: "It can't attack" },
@@ -72,7 +75,7 @@ export function onIt(card: Card, board: PokemonBoard): string {
   const energy = (card.energy ?? []).map((e) => e.type), kinds = [...new Set(energy)].map((t) => `${energy.filter((o) => o === t).length} ${t} Energy`);
   return [
     kinds.length && `On it: ${listed(kinds)}.`,
-    card.tool && `${card.tool.name}: ${card.tool.text}`,
+    card.tool && toolSays(card.tool),
     card.conditions?.length && `It is ${listed(card.conditions)}.`,
     ...(card.notes ?? []).map((n) => markSays(n, card, board)),
     card.ability_silenced ? `${card.silenced_by ?? 'Another Pokémon'} takes its Ability away.` : card.ability_used && 'Its Ability is used this turn.',
@@ -81,6 +84,10 @@ export function onIt(card: Card, board: PokemonBoard): string {
 
 export const conditionSays = (name: string): string => TERMS[name] ?? '';
 
+const BEADS: Record<Type, string> = { Colorless: 'any', Fire: 'fire', Water: 'water', Grass: 'grass', Lightning: 'bolt', Psychic: 'mind', Darkness: 'dark', Fighting: 'fist', Metal: 'metal', Dragon: 'dragon' };
+/** The Energy that an attack needs, in the signs of `manual.tsx`: that also tells it from an Ability, as on the card. */
+const price = (a: Strike): string => a.cost.map((type) => `{${BEADS[type]}}`).join('');
+
 /** What a card does, for who reads it: every attack with its damage, and a Pokémon in play with the Hit Points it has left. */
 export function cardSays(card: Card): { line: string; text: string } {
   const isMon = card.kind === 'Pokémon', prizes = card.prizes ?? 1;
@@ -88,8 +95,8 @@ export function cardSays(card: Card): { line: string; text: string } {
   return {
     line: [card.stage, isMon ? card.type : card.kind, isMon && life].filter(Boolean).join(' · '),
     text: [
-      card.ability && `${card.ability.name}: ${card.ability.text}`,
-      ...(card.attacks ?? []).map((a) => `${a.name}${a.printed ? ` ${a.printed}` : ''}${a.text ? `: ${a.text}` : '.'}`),
+      card.ability && `{power:${card.ability.name}} ${card.ability.text}`,
+      ...(card.attacks ?? []).map((a) => [a, a.printed ?? a.damage] as const).map(([a, n]) => `${price(a)} ${a.name}${n ? ` ${n}` : ''}${a.text ? `: ${a.text}` : '.'}`), // only one in play has both: `damage` is then what it does now
       !isMon && card.text,
       prizes > 1 && worthSays(prizes),
       [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, isMon && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),

@@ -14,8 +14,9 @@ export function modeName(move: Move, board: KinBoard): ReactNode {
   // A ghost let go on one that may eat it anyway.
   if (move.placement?.startsWith('mouth_')) return move.kind === 'power' ? 'By its own power' : 'As its food this turn';
   const into = formOf(move);
-  const form = into ? board.cards[into] : undefined;
-  if (into && form) return <span className="kin-way" data-look={into}><Slip id={into} card={form} size="hand" /><b>{form.name}</b></span>;
+  // As its shadow on the wall shows it: with the damage it would do from here and the health it would have left.
+  const b = board.cards[move.targets[0]]?.can_become?.find((f) => f.form === into), id = b?.look ?? into, form = id ? board.cards[id] : undefined;
+  if (id && form) return <span className="kin-way" data-look={id}><Slip id={id} card={{ ...form, health: b?.health ?? form.health, full_health: form.health }} size="hand" /><b>{form.name}</b></span>;
   if (into) return <span className="kin-way-light" role="img" aria-label={into}><Bead of={into as Light} /></span>;
   return move.label.includes(': ') ? move.label.slice(move.label.indexOf(': ') + 2) : undefined;
 }

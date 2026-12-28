@@ -106,7 +106,7 @@ CARDS = (
     # chassis
     chassis("Heuristic Sentry", 1, 1, 3, 1, "When you build it, draw a card.",
             on={"build": lambda s, i, r, p: C.draw(s, i, 1)}),
-    chassis("Bulwark Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
+    chassis("Maintenance Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
             on={"program": lambda s, i, r, p, card: C.repair(s, r) if s.seats[i].programs == 1 else None}),
     chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
@@ -114,8 +114,8 @@ CARDS = (
             on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe", fires=r.id)}),
     chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
         C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price, lacks=_no_old),)),
-    chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
-    chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run this match.",
+    chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn does its work twice, and counts as one.", on={"twice": True}),
+    chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run from your hand this match.",
             on={"price": lambda s, i: -len(s.seats[i].spent)}),
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
@@ -126,13 +126,14 @@ CARDS = (
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand, if this part stays on.", on={"takes_parts": True}),
     # armour and gadgets
     armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
-           "attack or block.", on={"shuts": True}, keeps="gone"),
+           "attack or block. It can still shoot.", on={"shuts": True}, keeps="gone"),
     armour("Soft-Cycle Ridge", 2, 0, 6, "When it comes off, draw a card.",
            on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
     gadget("Logic Buffer", 2, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),
     # programs
     program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop, number=_loops),
-    program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
+    program("Reroute Power", 1, "This turn a robot of yours is ready, has +2 power, and may attack even if you just built it. It gives "
+            "no second attack.", _may_attack,
             my_robots),
     program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
     program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
@@ -144,9 +145,9 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("ethos", "Ethos", "ETHOS-7", "Run several programs in one turn: each makes the next one cheaper and your robots stronger. Then attack.",
+    C.DeckList("ethos", "Ethos", "ETHOS-7", "Runs several programs in one turn: each makes the next one cheaper and its robots stronger. Then it attacks.",
                "Subroutine Core", (
-        *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
+        *["Heuristic Sentry"] * 2, *["Maintenance Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",
         *["Logic Lance"] * 2, *["Heuristic Lance"] * 3, *["Cipher Rotor"] * 2, "Containment Lattice",
         "Containment Lattice", *["Soft-Cycle Ridge"] * 1, "Logic Buffer",

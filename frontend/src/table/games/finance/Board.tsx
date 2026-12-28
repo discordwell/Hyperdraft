@@ -14,7 +14,7 @@ import { Grave, Hand, Opening } from './Hand';
 import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
-import { halfWay, layoutOf, seated, street, type Box, type Seats, type Spot } from './layout';
+import { halfWay, layoutOf, seated, street, type Box, type Led, type Seats, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
 import { Slip, TapAgain, minus } from './signs';
@@ -143,14 +143,24 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
   /** Whoever stands keeps his place as long as the turn lasts. */
+  const led = useRef<Led | null>(null), held = play.by === 'drag' && !play.sent ? play.hold?.source : null, [, moved] = useState(0);
+  if (held) led.current = { id: held, x: play.pointer.current.x - (own.current?.getBoundingClientRect().left ?? 0) };
+  useEffect(() => {
+    if (!held) return;
+    const goes = (e: PointerEvent) => moved(Math.round(e.clientX / (40 * lay.u)));
+    window.addEventListener('pointermove', goes);
+    return () => window.removeEventListener('pointermove', goes);
+  }, [held, lay.u]);
   const seat = useRef<{ lay: typeof lay; turn: Who; seats: Seats } | null>(null), floor = floors(rows), had = seat.current;
-  const seats = seated(lay, floor, had?.seats ?? null, table.lookingBack || had?.lay !== lay || had.turn !== board.active), { half } = seats;
+  const settled = (all: typeof floor) => ({ foe: all.foe.filter((c) => !c.ghost), you: all.you.filter((c) => !c.ghost) }), pale = [...floor.foe, ...floor.you].some((c) => c.ghost);
+  const stay = seated(lay, settled(floor), had?.seats ?? null, table.lookingBack || had?.lay !== lay || had.turn !== board.active, led.current); // nobody has moved for good because of one that is only held here
+  const seats = pale ? seated(lay, floor, stay, false, led.current) : stay, { half } = seats;
   /** While the blows fall, while a string of them goes off, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
   const kept = beat && (fights || beat.kind === 'join' || beat.kind === 'home' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floor, blocks, board.active, seats), ...kept ?? []]);
   useLayoutEffect(() => {
     if (!kept) stand.current = { lay, places };
-    if (!table.lookingBack) seat.current = { lay, turn: board.active, seats };
+    if (!table.lookingBack) seat.current = { lay, turn: board.active, seats: stay };
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();

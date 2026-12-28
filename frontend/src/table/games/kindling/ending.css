@@ -72,6 +72,21 @@
   .kin-end[data-mood=lost] .kin-theatre { top: calc(100% * 324 / 804 + 100px); }
 }
 
+/* A phone on its side: the stage and the way on stand beside each other, all of it on the dark half, in letters one can read (2026-12-27). */
+@media (min-width: 701px) and (max-height: 500px) {
+  .kin-end[data-wide][data-mood=won] { --x: 73.5%; }
+  .kin-end[data-wide][data-mood=lost] { --x: 26.5%; }
+  .kin-theatre { width: 420px; display: grid; grid-template-columns: 206px 1fr; }
+  .kin-theatre-stage { padding: 7px 0 0 9px; border-bottom: calc(5 * var(--u)) solid var(--foot); }
+  .kin-theatre-drape { inset: 7px 0 auto 9px; }
+  .kin-theatre-stage .kin-story, .kin-theatre-front { font-size: 14px; }
+  .kin-theatre-stage .kin-story > p { padding: 6px 0; text-wrap: balance; }
+  .kin-theatre-front { align-content: center; gap: 5px; padding: 4px 12px 0; }
+  .kin-theatre-front > .t-end-again { font-size: 18px; }
+  .kin-theatre-small { gap: 4px; margin: 0; }
+  .kin-theatre-front .t-record { font-size: 13px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .kin-end[data-mood=won] .kin-lantern { animation: kin-lantern-sways 4.6s calc(var(--i) * -.83s) ease-in-out infinite alternate; }
   .t-ending:not([data-again]) .kin-end .kin-garland { animation: kin-lantern-hung .5s cubic-bezier(.3, 1.5, .5, 1) backwards; }

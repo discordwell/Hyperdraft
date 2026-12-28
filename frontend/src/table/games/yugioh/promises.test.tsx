@@ -111,8 +111,21 @@ it('a card of theirs is held up to be read only when its printed words are new t
   const fresh = stands(duel({ x: storm }, {}, { grave: ['x'] })), mine = { y: { ...storm, yours: true } };
   expect(stands(duel({ x: storm, ...mine }, { hand: ['y'] }, { grave: ['x'] }), { before: duel(mine, { hand: ['y'] }) })).toBeLessThan(fresh / 2);
   expect(stands(duel({ x: { ...storm, name: 'A card', hidden: true, kind: 'back', text: '' } }, {}, { backs: ['x'] }), { kind: 'set' })).toBeLessThan(fresh / 2);
+  // 27: a card of theirs is told as you read it ("your" for "their"), and is the card you have read all the same.
+  const charge = { ...storm, text: 'Destroy their strongest monster and all their backs.', told: 'Destroy your strongest monster and all your backs.' };
+  expect(stands(duel({ x: charge }, {}, { grave: ['x'] }), { known: charge.text })).toBeLessThan(fresh / 2);
   const says = duel({ x: { ...storm, says: 'Holds Blue-Eyes White Dragon.' } }, {}, { backs: ['x'] });
   expect(stands(says, { known: storm.text })).toBeLessThan(stands(says) / 2);
+});
+
+// 27: a spell played between two attacks ended them, which was said only while it was pulled over the table: whoever pulled it in one go never saw that.
+it('a card in your hand that would end your attacks says so before it is taken up', () => {
+  const board = duel({ hit: { ...HERO, kind: 'spell', printed: undefined, text: 'Destroy it.' }, book: { ...HERO, kind: 'spell', printed: undefined, text: 'Turn it down.' } }, { hand: ['hit', 'book'] }, {});
+  const now = { ...board, phase: 'battle', ends_battle: ['play:hit:x', 'set:hit:', 'set:book:'] } as DuelBoard, moves = ['play:hit:x', 'set:hit:', 'play:book:x', 'set:book:'].map((id) => ({ ...pick('x'), id, kind: id.split(':')[0], source: id.split(':')[1] }));
+  const signed = (id: string) => !!on(courtOf(1728, 894), <HandCard id={id} />, { board: now, card: (of: string) => now.cards[of], table: { yours: true, moves } }).container.querySelector('.yg-ends');
+  const words = (id: string) => yugioh.about!(now.cards[id], id, now).text!;
+  expect([signed('hit'), signed('book')]).toEqual([true, false]); // a Quick one can be played in the battle
+  expect([words('hit'), words('book')].map((said) => said.includes('ends your attacks'))).toEqual([true, false]);
 });
 
 // 24: a guess was right, and while the card turned over "-1500" stood in red beside the life of who had guessed.
@@ -213,4 +226,11 @@ it('while they may answer every card that could stirs, and they are told apart o
   expect([seen(strikes('foe'), [own], board), seen(null)]).toEqual([['stirs', 'stirs', undefined], ['stirs', 'stirs', undefined]]);
   expect([seen({ by: 'foe', kind: 'pass', source: null }), seen({ by: 'foe', kind: 'answer', source: 'q' })]).toEqual([['lies', 'lies', undefined], ['lies', 'springs', undefined]]);
   expect(waitOf(strikes(null).board, { ...table, coming: null, beats: [] })).toBeNull();
+});
+
+// 28: "Goat Control plays a face-down card on Call of the Haunted", while Raigeki Break lay open in the middle.
+it('the line at the top names the card that was turned up to be played, and not one it goes for that stays unseen', () => {
+  const down = { name: '', kind: 'trap', hidden: true, down: true }, before = duel({ trap: down, mine: down });
+  const said = step(duel({ trap: { ...down, name: 'Raigeki Break', hidden: false }, mine: { ...down, name: 'Sakuretsu Armor', hidden: false } }), [], { by: 'foe', kind: 'play', source: 'trap', targets: ['mine'] });
+  expect(yugioh.tell!(said, before)).toBe('plays Raigeki Break on a face-down card');
 });

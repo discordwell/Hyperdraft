@@ -162,6 +162,9 @@ export interface GameModule<B extends Board = Board> {
   readies?: (page: Page<B>) => void;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** A deck on the road, for a game whose decks have no painting (`art`): it fills its box, a circle of 28 px and more (cut round), or, `large`,
+   * half the page, whose lower half lies in the dark behind the words. Default: the painting. */
+  RoadDeck?: ComponentType<{ deck: Deck; large?: boolean }>;
   /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
    * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
   DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
@@ -172,7 +175,7 @@ export interface GameModule<B extends Board = Board> {
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
   DoorTop?: ComponentType<DoorTopProps>;
-  /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
+  /** What there is between the matches of a run (`/draft/<id>/run/<run>`; default: the road, `road/`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
@@ -268,13 +271,17 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** A sign on it, under its word: what else it does. Default: none. */
+  endSign?: (move: Move, board: B) => ReactNode;
   /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
    * would do anyhow. Default: none does, and the button puts back what is held. */
   endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
-  /** Whether a move whose last answer a finger has pointed out is made by the big button (`pickWord` is its word), as an answer to them is. Default: by a second touch. */
-  fires?: (move: Move, board: B) => boolean;
+  /** Whether a move whose last answer a finger has pointed out is made by the big button too, with `pickWord` on it, and not only by a second touch: nothing else on the
+   * page says how it is made (five games' new players on a phone, 2026-12-27). `false`: the game says it where it is touched. Undefined, the default: the
+   * button makes it, with a word for its kind ("Attack"), where there is one (`doesOf` in kit/acting.ts). */
+  fires?: (move: Move, board: B) => boolean | undefined;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
    * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
    * thing up, and the button or the next one does it. */
@@ -295,8 +302,9 @@ export interface GameModule<B extends Board = Board> {
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
-   * button then says ("Put back 2"). */
-  gathers?: { kind: string; word: (n: number) => string };
+   * button then says ("Put back 2"). `most`: so many must go and no more, and there is no move of its own ("Throw away 2" at the end of a turn);
+   * until as many are marked the button says how many are (`word(1, 2)`). Where it is one, it is pointed out and given like anything else. */
+  gathers?: { kind: string; word: (n: number, most: number) => string; most?: (board: B) => number };
   /** A question that comes again and again for the same things ("put 6 damage counters on their Bench"), or null. It is laid out
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
@@ -306,10 +314,15 @@ export interface GameModule<B extends Board = Board> {
   brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
   /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
   between?: (board: B) => boolean;
+  /** The question that is open, over what the page holds out for it because it lies nowhere on the board. Default: "Choose one". */
+  question?: (board: B) => ReactNode;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. Null: it is left out where there is another way. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What this move of a held card, which wants a target, does whatever it is aimed at: the strip that lists its other uses names this one too, and
+   * makes way for the aiming when it is pressed. Default: nothing, only what is lit tells of it. */
+  aimName?: (move: Move, board: B) => string | undefined;
   /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
    * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */
   again?: (id: string, board: B, touch: boolean) => boolean;
@@ -319,6 +332,11 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Nothing is spent here, and all of it can be changed back (the cards of the road): what a finger holds goes to the first thing it touches. */
+  lightly?: true;
+  /** Who a press on a place takes up while nothing is held, and the place it is then aimed at: on a rock whoever digs there (Minecraft, 27 December
+   * 2026: "pressing a block does nothing and says nothing"). A second press there does it. Or why nobody can, which is said. Default: nothing. */
+  comesFor?: (place: string, moves: readonly Move[], board: B) => { id: string; to: string } | { why: string } | null;
   /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
    * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
    * What is held can go to the pressed thing itself: that comes first, and this is not asked. Whoever would go along with what is held keeps the

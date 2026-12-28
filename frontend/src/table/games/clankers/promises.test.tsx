@@ -31,23 +31,29 @@ const zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots;
 // --- The hall ----------------------------------------------------------------------------------------------------------------------------
 
 const WINDOWS = [[1728, 894], [390, 800], [360, 596]] as const, BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
-/** So many robots of either side, of whom `by` has sent so many and so many of those are blocked. */
-function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked = 0): Clankers {
+/** So many robots of either side, of whom `by` has sent so many and so many of those are blocked. `hits`: with what each hits, which is not its power of 1. */
+function hall(foe: number, you: number, by: 'you' | 'foe', sent: number, blocked = 0, hits?: number): Clankers {
   const ids = { foe: Array.from({ length: foe }, (_, i) => `foe${i}`), you: Array.from({ length: you }, (_, i) => `you${i}`) }, other = by === 'you' ? 'foe' : 'you';
   const cards = Object.fromEntries(Object.values(ids).flatMap((all) => all.map((id, i) => [id, robot({ art: `/x/${BODIES[(i * 3 + all.length) % 8]}.png`, mounts: i % 4 })])));
-  const lanes = ids[by].slice(0, sent).map((attacker, i) => ({ attacker, blocker: i < blocked ? ids[other][i] : null }) as Lane);
+  const lanes = ids[by].slice(0, sent).map((attacker, i) => ({ attacker, blocker: i < blocked ? ids[other][i] : null, ...(i < blocked && { attacker_hits_for: hits, blocker_hits_for: hits }) }) as Lane);
   return boardOf(cards, ids.you, ids.foe, { yard: ['p'], attack: lanes.length ? { by, lanes } : null });
 }
 
 // The power of a robot that attacked stood under another one's body just when a block was asked for (22); a robot farthest out had its elbow off the screen
 // (23), and two their numbers cut by a phone's edge (24); the uppermost of three stood before the number of its own workshop (23).
+// What the left one of a pair would have lost lay over the ring with what the right one hits with (28).
 it.each(WINDOWS)('the two numbers of every robot lie on nobody else’s, clear of its workshop’s and inside the hall: %i by %i', (w, h) => {
   const at = hallFor(w, h), wrong: string[] = [];
-  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) {
+  for (const [foe, you] of [[1, 2], [3, 3], [2, 5], [8, 3], [12, 12]]) for (const by of ['you', 'foe'] as const) for (const sent of [0, 1, 3, 12]) for (const blocked of [0, 1, 3]) for (const hits of blocked ? [undefined, 4] : [undefined]) {
     if (sent > (by === 'you' ? you : foe) || blocked > Math.min(sent, by === 'you' ? foe : you)) continue;
-    const board = hall(foe, you, by, sent, blocked), places = placesOf(at, board, zone(board)), what = `${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked:`;
+    const board = hall(foe, you, by, sent, blocked, hits), places = placesOf(at, board, zone(board)), what = `${foe} v ${you}, ${by} sends ${sent}, ${blocked} blocked${hits ? ', with rings' : ''}:`;
     const signs = [...places].flatMap(([id, s]) => [-1, 1].map((d) => ({ id, x: s.x + d * s.spread * s.r, y: s.y, r: s.r })));
     expect(places.size).toBe(foe + you);
+    for (const { attacker, blocker } of hits ? board.attack!.lanes : []) { // a ring stands 1.44 beside its number, and is 1.17 wide from its middle
+      if (!blocker) continue;
+      const [left, right] = [attacker, blocker].map((id) => places.get(id)!).sort((a, b) => a.x - b.x), ring = (s: typeof left, d: number) => s.x + d * (s.spread + 1.44) * s.r;
+      if (ring(right, -1) - ring(left, 1) < 1.1 * (left.r + right.r)) wrong.push(`${what} the rings of ${attacker} and ${blocker}`);
+    }
     for (const [id, s] of places) {
       const { w: wide, h: tall } = sizeOf(board.cards[id], s), number = coreAt(at, id.slice(0, 3) as 'you' | 'foe');
       if (s.x - wide / 2 < -0.01 || s.x + wide / 2 > at.w + 0.01) wrong.push(`${what} the figure of ${id} outside`);
@@ -151,7 +157,7 @@ it('what cannot be paid stays grey while a card is held, and its price is anothe
 function telling(was: Clankers, then: Clankers, beats: object[], more: object = {}) {
   const step = (n: number, board: Clankers, of: object) => ({ n, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board, ...of });
   const told = tellingOf([step(0, was, {}), step(1, then, { by: 'you', kind: 'fight', beats, ...more })] as unknown as Step<Clankers>[], 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
-  return { blows: told.inside.map((one) => one.beat as Beat & Blow), left: told.inside.map((one) => one.board.foe.workshop), seconds: told.beats.reduce((sum, b) => sum + b * 1.3, 0) };
+  return { blows: told.inside.map((one) => one.beat as Beat & Blow), boards: told.inside.map((one) => one.board), left: told.inside.map((one) => one.board.foe.workshop), seconds: told.beats.reduce((sum, b) => sum + b * 1.3, 0) };
 }
 const crowd = (n: number, more: object = {}) => { const ids = Array.from({ length: n }, (_, i) => `r${i}`); return { ids, cards: Object.fromEntries(ids.map((id) => [id, robot({ body: 5, ...more })])) }; };
 const off = (board: Clankers, amount: number, more: object = {}) => ({ ...board, ...more, foe: { ...board.foe, workshop: Math.max(0, board.foe.workshop - amount) } }) as Clankers;
@@ -181,6 +187,15 @@ it('a crowd is told in a few seconds, its numbers come to what the rules say, an
   expect(twice.seconds).toBeLessThan(4);
 });
 
+// A Drudge broke, a fresh Tinkerling stood there after the fight, and neither the hall nor "What happened" said where it came from (2026-12-27).
+it('whoever climbs out of a robot that breaks is told with it, and stands where it stood', () => {
+  const was = boardOf({ mine: robot({ power: 5, body: 5 }), drudge: robot({ side: 'foe', called: 'Quickforge Drudge' }) }, ['mine'], ['drudge']);
+  const then = { ...was, foe: { ...was.foe, robots: ['t'] }, cards: { ...was.cards, t: robot({ side: 'foe', name: 'Tinkerling' }) } } as unknown as Clankers;
+  const { blows: [blow], boards: [board] } = telling(was, then, [{ what: 'clash', attacker: 'mine', blocker: 'drudge', hit: 5, back: 1 }, { what: 'breaks', robot: 'drudge', side: 'foe' }, { what: 'build', robot: 't', side: 'foe', out_of: 'drudge' }]);
+  expect(blow.says).toMatch(/Quickforge Drudge breaks; a Tinkerling climbs out$/);
+  expect(board).toMatchObject({ foe: { robots: ['t'] }, cards: { t: { name: 'Tinkerling', out_of: 'drudge' } } }); // its card too: without it the page went blank
+});
+
 // A part unbolted and welded on another robot was heard and seen as a hit on whoever gave it away; a hit that takes a part off as two (23).
 it('a part that goes to another robot is no blow, and a hit that takes one off is told once, with what is left of the robot', () => {
   const gun = { name: 'Gun', power: 3, body: 1 }, bare = robot({ power: 2, body: 3 }), armed = robot({ power: 5, body: 4, parts: ['p'] }), was = boardOf({ p: gun, r: armed, q: bare }, ['r', 'q'], []);
@@ -208,11 +223,22 @@ it('a bonus that has run out and a part that goes elsewhere are no loss; what wa
 it('the last line says whose workshop came down and who did most, and its page waits until the workshop lies', () => {
   const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>, most = (did_most: object) => ({ board: { did_most } }) as unknown as Step;
   expect([true, false].map((won) => causeOf(clankers, over(won), {} as Step, page))).toEqual(['Foundryman brought their workshop down', 'Foundryman brought your workshop down']);
-  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did 38 damage to their workshop');
-  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did 14 damage to your workshop');
+  expect(causeOf(clankers, over(true), most({ name: 'Subroutine Core', shown: 'r', amount: 38 }), page)).toBe('Subroutine Core did the most damage to their workshop, 38 in all');
+  expect(causeOf(clankers, over(false), most({ name: 'Tinkerling', of: 3, shown: 'r', amount: 14 }), page)).toBe('3 Tinkerlings did the most damage to your workshop, 14 in all');
   expect(clankers.ends!([{ n: 0, board: boardOf({}, [], ['x'], { you: side([], { workshop: 0 }) }) }] as unknown as Step<Clankers>[])).toBeGreaterThan(500);
   const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2, cause }, boardOf({}, [], []), { board: boardOf({}, [], []) } as Step<Clankers>)?.says;
   expect([says('Riot Mortar'), says('overtime')]).toEqual([expect.stringMatching(/Riot Mortar.*their workshop/), expect.stringMatching(/Overtime/)]);
+});
+
+// 28: What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot.
+it('a hit that a card stops, or makes smaller, is told by what arrives', () => {
+  const board = boardOf({ a: robot({ called: 'Mortar Lieutenant', side: 'foe' }), b: robot({ called: 'Maintenance Frame' }) }, ['b'], ['a']);
+  const says = (told: Record<string, unknown>) => beat(told, board, { board, kind: 'act', beats: [told] } as unknown as Step<Clankers>)?.says;
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 0, stops: 'Logic Buffer', left: 0 })).toBe('Maintenance Frame takes nothing: its Logic Buffer stops the hit');
+  expect(says({ what: 'hit', robot: 'b', by: 'a', amount: 3, arrives: 1, left: 0 })).toBe('Maintenance Frame takes 1');
+  const clash = { what: 'clash', attacker: 'a', blocker: 'b', hit: 5, back: 2, off: [], through: 0, side: 'you' };
+  expect(says({ ...clash, arrives: 0, stops: 'Logic Buffer', arrives_back: 2 })).toMatch(/^Mortar Lieutenant hits Maintenance Frame, whose Logic Buffer stops it, and takes 2/);
+  expect(says({ ...clash, arrives: 5, arrives_back: 0, stops_back: 'Logic Buffer' })).toMatch(/for 5, and its own Logic Buffer stops what comes back/);
 });
 
 // --- The number at a workshop, and the signs ---------------------------------------------------------------------------------------------

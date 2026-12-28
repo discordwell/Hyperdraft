@@ -114,7 +114,7 @@ export function rowOf(s: Site, thieves: boolean): Row {
   }
   const hand = 708 * s.u;
   if (s.u < 0.55) {
-    const x = Math.min(1412 * s.u, right - 206), w = right - 4 - x;
+    const x = Math.min(1412 * s.u, right - 214), w = right - 4 - x;
     return {
       u: 1, x, y: s.house.size[1] * s.u - 96, tokens: [0, 0, 44, 44], purse: [48, 0, 100, 44], deck: [120, 0, 166, 44], gone: thieves ? [170, 0, w, 44] : null, controls: [0, 48, w, 92],
       hand: [hand, 664 * s.u, Math.min(694 * s.u, x - 6 - hand)],

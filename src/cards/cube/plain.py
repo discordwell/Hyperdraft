@@ -79,7 +79,7 @@ def _sphere(c):
 
 rule("Myr Battlesphere", etb(tokens("Myr", 4)), attacks(_sphere))
 rule("Meteor Golem", etb(lambda c: c.destroy(c.t()), aim(lambda g, s, src, o: o.ctl != s and not o.card.land,
-                                                         "Target nonland permanent of theirs")))
+                                                         "target nonland permanent an opponent controls")))
 
 # tokens
 rule("Clue", acts=(Act("{2}", draws(1), pay=sac_self, stops="end", label="Sacrifice: draw a card"),))

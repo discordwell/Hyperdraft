@@ -1,6 +1,6 @@
 /** What happens in a trick, as the table shows it: how long each part stays, and its line in the log. */
 import type { Beat, Step } from '../../types';
-import { countMs, lastsFor, type Gains } from './count';
+import { countMs, lastsFor, sharesOf, type Gains } from './count';
 import { lastsOf } from './fight';
 import { layoutOf, windowBox, type Layout } from './layout';
 import type { CatsBoard, PlaceName, Trick, Who } from './types';
@@ -10,7 +10,7 @@ const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 /** A cat that does something in the house it does not lie in, and at which place there. */
 export interface Work { cat: string; side: Who; place: PlaceName }
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; works?: readonly Work[] };
+export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; /** As how many cats it counts where it lies. */ counts?: number; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; /** Who gets the points that are counted out here, where it is one cat. */ paid?: string; /** Of the two that fight, the one whose power the other stops. */ hushed?: string | null; works?: readonly Work[] };
 
 /** The room in this window. */
 export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
@@ -47,6 +47,17 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
   return best ? board.cards[best]?.text ?? '' : '';
 }
 
+const pointsOf = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
+/** What is counted out, for the log: on the table the numbers say it, and the cats. */
+function counted({ kind, paid, points, gains }: CatBeat, name: (id: unknown) => string): string | null {
+  if (paid) return `${pointsOf(points!)} for ${name(paid)}`;
+  return (['you', 'foe'] as const).flatMap((who) => {
+    const shares = sharesOf(gains).filter((s) => s.who === who), sum = shares.reduce((n, s) => n + s.by, 0);
+    if (!sum) return [];
+    return kind === 'falls' ? `It costs ${HOUSE[who]} house ${pointsOf(-sum)}` : `${pointsOf(sum)} for ${HOUSE[who]} house: ${shares.map((s) => `${name(s.cat)} ${s.by}`).join(', ')}`;
+  }).join('. ') || null;
+}
+
 /** How a beat of the server is shown. */
 export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
@@ -72,15 +83,15 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
-      return { ...bare, kind: 'bout', home, down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
+      return { ...bare, kind: 'bout', home, down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
     }
-    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
+    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}${b.counts === 2 ? ' and counts as two' : ''}: ${house} ${b.place}` }; // a sunbeam rose by 6 for the two that lay down, and nothing said why (a player, 2026-12-28)
     case 'moves': return { ...b, lasts: during(1.1), says: `${sent ?? `${cat} goes`} to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
-    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${b.points} points for ${name(b.cat)}` };
-    case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null }; // the numbers say it, and the cats
+    case 'points': return { ...b, lasts: b.gains ? forMs(DEED_MS) : 1.1, says: `${pointsOf(b.points!)} for ${name(b.cat)}` };
+    case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: counted(b, name) };
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };
     case 'fills': return { ...b, lasts: forMs(FILLS_MS), says: null };

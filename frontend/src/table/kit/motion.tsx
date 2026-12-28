@@ -383,11 +383,12 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     // Numbers that changed say by how much, and a great one says it larger.
     const whole = wholeLife(play.table.steps?.[0]?.board ?? prev.board, prev.board);
     let late = 0;
+    const sheet = document.querySelector('[data-lies-over]')?.getBoundingClientRect(); // held up to be read, over whoever stands there: no number flies across it
     for (const [key, r] of stands) {
       if (!key.startsWith('stat:')) continue;
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
-      if (!change?.by || !r.width || (board && r.top > board.bottom) || el.dataset.fades !== undefined) continue; // `data-fades`: it goes back to what it was by itself, and nobody is hit
+      if (!change?.by || !r.width || (board && r.top > board.bottom) || el.dataset.fades !== undefined || (sheet && centre(r).x > sheet.left && centre(r).x < sheet.right && centre(r).y > sheet.top && centre(r).y < sheet.bottom + 48)) continue; // `data-fades`: it goes back to what it was by itself, and nobody is hit
       const [, of] = /([^.]+)$/.exec(key) ?? [], tells = !!of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage');
       flies(this.over, {
         of: key, by: change.by, good: el.dataset.good === 'down' ? 'down' : 'up', step: step.n,

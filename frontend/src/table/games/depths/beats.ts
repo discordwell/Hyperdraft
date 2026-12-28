@@ -135,8 +135,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
   /** The boat as the step leaves it, but as hurt as it is now. */
   const turnsUp = (boat: string): Record<string, unknown> => {
     const [is, was] = [step.board.cards[boat], board.cards[boat]];
-    if (is && typeof is.depth === 'number') return { [boat]: { ...is, damage: was?.damage ?? 0, ...(typeof is.hull === 'number' ? { left: is.hull - (was?.damage ?? 0) } : {}) } };
-    return was ? { [boat]: { ...was, seen: true } } : {};
+    const there = is && typeof is.depth === 'number', damage = was?.damage ?? 0;
+    if (!there && !was) return {};
+    // One that is gone when the step is over (a Rubber Decoy) is seen for what it was, too: her card lies among the wrecks then.
+    return { [boat]: { ...(there ? is : { ...was, ...is, depth: was!.depth, waits: false, seen: true }), damage, ...(typeof is?.hull === 'number' ? { left: is.hull - damage } : {}) } };
   };
   if (raw.kind === 'play') {
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
@@ -190,8 +192,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const boats = board[side].boats;
       return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? lastLight(step, board, turnsUp) : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
-    case 'found':
-      return { kind, to: id, set: turnsUp(id), says: `${then?.name ?? called} is found` };
+    case 'found': // where being found does something, her card is held up with its words: a Rubber Decoy took 2 Sonar and was gone, and nothing said why (2026-12-27)
+      return { kind, to: id, ...(raw.does && now?.kind === 'dark' ? { shows: id } : {}), set: turnsUp(id), says: `${then?.name ?? called} is found` };
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
@@ -228,13 +230,20 @@ const TOGETHER = 0.22;
 const UNDER = 1.6;
 
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
+/** The label's marks for two of the same card are for who plays by the list of moves. On the water no boat bears them: "Echo Repeater 4" was read as its
+ * hull (2026-12-28). A shape in the dark is a dark boat: its number stands nowhere on the water (X6, 2026-12-28). */
+const unmarked = (label: string) => label.replace(/ \(copy \d+\)/, '').replace(/^Contact \d+/, 'A dark boat').replace(/\bcontact \d+/g, 'a dark boat').replace(/(\b(?:[Yy]our|[Tt]heir) [A-Z][^:;,(→\d]*?) \d+\b(?! →)/g, '$1');
 /** A step from its verb on, made of the table's own label. */
-export function tell(step: Step<DepthsBoard>): string {
-  const said = step.kind === 'fire' ? step.label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : step.label; // what came of it follows, line by line
+export function tell(step: Step<DepthsBoard>, before: DepthsBoard): string {
+  const label = unmarked(step.label), said = step.kind === 'fire' ? label.replace(/: \d+ damage .*?\)( unless it is guarded)?/, '') : label; // what came of it follows, line by line
   const boat = /^(?:Your |Their )?(.+?) (fires|dives|rises|guards)\b(.*)$/s.exec(said);
-  if (boat && ['fire', 'dive', 'rise', 'guard'].includes(step.kind)) {
+  if (boat && ['fire', 'dive', 'rise', 'guard', 'alone'].includes(step.kind)) {
     const [, name, verb, rest] = boat;
-    const who = name.replace(/^Contact/, 'contact');
+    if (step.kind === 'alone' && step.by === 'you' && verb === 'guards') { // you were not asked, and here is why. Of theirs it would tell what their shapes cannot do
+      const [, n, sinks] = /back for (\d+) damage(?: \(.*?(, sinks)?\))?/.exec(rest) ?? [];
+      return `· Nothing saves your ${name}${Number(n) ? `: it fires back for ${n}${sinks ? `, which sinks ${before.cards[before.shot?.from ?? '']?.name ?? 'the other'}` : ''}` : ''}`;
+    }
+    const who = name.replace(/^A dark/, 'a dark');
     if (verb === 'guards') { // what each has left is seen on the boats
       return `guards with ${who}${rest.replace(/(takes|back for) (\d+) damage(?: \(.*?(, sinks)?\))?/g, (_, how: string, n: string, sinks?: string) => `${how} ${n}${!sinks ? '' : how === 'takes' ? ' and sinks' : ', which sinks it'}`)}`;
     }

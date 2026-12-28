@@ -5,7 +5,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MoveButton } from './kit';
+import { Hand, MoveButton, Place, Thing } from './kit';
 import type { Page } from './types';
 import {
   board, button, can, cleared, drag, el, END, escape, held, HIT, laid, later, letGo, lies, made, move, note, open, page, place, plays, point, press, pull, ROCK, server,
@@ -83,16 +83,17 @@ describe('what is pressed', () => {
     expect(made()).toEqual(['rock']);
   });
 
-  // 24, Magic: one press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back.
+  // 24, Magic: one press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back. 28, Yu-Gi-Oh!: the question
+  // goes while the answer is on its way, and the word stood in the middle of the table instead of at the button to press.
   it.each(['a button', 'a card let go on its target'])('what loses the match takes a second press: %s', async (how) => {
-    const pays = move('pay', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] });
-    if (how === 'a button') server.match = page([step(0)], [pays, move('no', { kind: 'pick', label: 'Discard a card' })], { ask: 'choice' });
+    const pays = move('pay', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] }), pressed = how === 'a button';
+    if (pressed) server.match = page([step(0)], [pays, move('no', { kind: 'pick', label: 'Discard a card' })], { ask: 'choice' });
     const { moved } = server;
     server.moved = () => (server.sent.at(-1)!.body.line ? { ...(server.match as Page), steps: [], loses: true } : moved);
-    await sit(how === 'a button' ? 'imp' : 'bolt');
-    const act = () => (how === 'a button' ? press(button(/^Pay 3 life/), 'mouse', 600, 500) : drag(el('bolt'), el('imp')));
+    await sit(pressed ? 'imp' : 'bolt');
+    const act = () => (pressed ? press(button(/^Pay 3 life/), 'mouse', 600, 500) : drag(el('bolt'), el('imp')));
     act();
-    await screen.findByText('Once more');
+    expect(!!(await screen.findByText('Once more')).closest('button')).toBe(pressed);
     await later();
     const asked = server.sent.length;
     act();
@@ -192,6 +193,22 @@ describe('what is taken up', () => {
     expect([held('rock'), el('rock').dataset.raised, made()]).toEqual([undefined, undefined, []]);
   });
 
+  // 27, Clankers on a phone: a finger that had rested on the gun of a robot, and then pulled, had the gun's words, and the robot stayed where it was.
+  it('comes along with a finger that has rested on what is fixed to it', async () => {
+    plays({ Board: () => <><Thing id="cub"><i data-look="owl" /></Thing><Place name="field" /><Hand /></> });
+    server.match = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] } }))], [HIT, move('dig', { source: 'cub', placement: 'field' }), END]);
+    await sit('cub');
+    const part = el('cub').querySelector('[data-look]')!;
+    under(part);
+    point('pointerdown', part, 130, 140, 'touch');
+    await later(500);
+    under(place('field'));
+    for (const y of [100, 40]) point('pointermove', window, 200, y, 'touch');
+    expect(held('cub')).toBe('drag');
+    letGo('touch', [200, 40]);
+    await waitFor(() => expect(made()).toEqual(['dig']));
+  });
+
   // 22, SCP on a phone: the second of two quick taps fell between the card, on its way up, and the hand, and played it; the row closes up, and where the card was
   // is table by then.
   it('goes back at a second tap where it was a moment ago', async () => {
@@ -237,6 +254,64 @@ describe('what is taken up', () => {
 });
 
 describe('a button', () => {
+  // 27, a phone, five games' new players: the first touch showed what the card would do, the big button said "Put back", and nobody found that a second touch
+  // on the same thing does it. A game that says so where it is touched keeps its button out of it.
+  it('makes what a finger has pointed out, and the one beside it puts it back', async () => {
+    const points = async () => {
+      press(el('bolt'), 'touch', 30, 300);
+      await later();
+      press(el('imp'), 'touch');
+      await later();
+    };
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    await points();
+    press(button(/Put back/));
+    await later();
+    expect([held('bolt'), made()]).toEqual([undefined, []]);
+    await points();
+    press(button('Play'));
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.
+  it.each([['power', 'Use'], ['retreat', 'Retreat']])('with a word for a %s too', async (kind, word) => {
+    server.match = page([step(0)], [move(`${kind} at the imp`, { kind, source: 'bolt', targets: ['imp'] }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(el('imp'), 'touch');
+    await later();
+    press(button(word));
+    await waitFor(() => expect(made()).toEqual([`${kind} at the imp`]));
+  });
+
+  it('and where the card was pulled to a place that then asked for a target', async () => {
+    const burns = ['imp', 'orc'].map((id) => move(`burn on ${id}`, { kind: 'burn', source: 'bolt', placement: 'kiln', targets: [id] }));
+    server.match = page([step(0, board({}, { units: ['imp', 'orc'] }))], [...burns, END]);
+    await sit();
+    drag(el('bolt'), place('kiln'), 'touch');
+    await later();
+    press(el('orc'), 'touch');
+    await later();
+    expect(made()).toEqual([]);
+    press(button('Burn'));
+    await waitFor(() => expect(made()).toEqual(['burn on orc']));
+  });
+
+  it('leaves it to a second touch where the game says so itself', async () => {
+    plays({ fires: () => false });
+    server.match = page([step(0)], [HIT, END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(el('imp'), 'touch');
+    await later();
+    expect([screen.queryByRole('button', { name: 'Play' }), made()]).toEqual([null, []]);
+    press(el('imp'), 'touch');
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   const end = () => document.querySelector('.t-end')!;
 
   // 22 and 24: a button that comes up under a finger or a pointer was pressed by the click that brought it; a card that goes back leaves what lay under it, and

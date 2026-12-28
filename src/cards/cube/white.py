@@ -79,7 +79,7 @@ def _overseer(c):
 rule("Inspiring Overseer", etb(_overseer))
 rule("Restoration Angel", etb(lambda c: c.blink(c.t(), c.ctl),
                               aim(lambda g, s, src, o: is_creature(o) and o.ctl == s and not named(o, "Angel"),
-                                  "A creature of yours that is no Angel", good=True, optional=True)), stops=ANYTIME)
+                                  "A creature of yours that is no Angel leaves and returns", good=True, optional=True)), stops=ANYTIME)
 rule("Hero of Bladehold", attacks(lambda c: c.token("Soldier", 2, tapped=True, attacking=True)))
 
 

@@ -5,7 +5,8 @@ What a creature can become and how to reach a form is made out of ``Book.grows``
 """
 from __future__ import annotations
 
-from src.cards.kindling import BOOK
+from src.cards.kindling import BOOK, DECKS
+from src.cards.kindling.decks import Deck
 from src.engine.kindling_core import ANY, KIN, LIGHTS, Card
 from src.wiki.about import Row, in_general, listed
 
@@ -87,7 +88,8 @@ def _beat(form: Card) -> Row:
     small, large = attacks(form, 2), attacks(form, 4)
     less = _always(form, "hide") + _always(form, "all hide")
     says = [f"It has {form.health} health" + (f", and every attack does {less} less to it." if less else ", and damage stays on it."),
-            f"{_WORDS[large].capitalize()} attacks for 4 bring it down".replace("One attacks for 4 bring", "One attack for 4 brings") + (f", or {_WORDS[small]} for 2." if small and form.size == 1 else ".")]
+            (f"One attack for {form.health + less} brings it down" if large == 1 else f"{_WORDS[large].capitalize()} attacks for 4 bring it down")
+            + (f", or {_WORDS[small]} for 2." if small > 1 and form.size == 1 else ".")]
     if less:
         says.append("Firecracker does its full 2.")
     if back := _always(form, "sting"):
@@ -111,11 +113,23 @@ def _crystal(card: Card) -> Row:
             f"what does {card.name} do", f"who should get {card.name}", f"when do i feed {card.name}")
 
 
+def _raised(deck: Deck) -> Row:
+    """The larger forms are among no deck's forty, so its page did not name them (a new player, 2026-12-27)."""
+    alike: dict[tuple[Card, ...], list[str]] = {}
+    for card in deck.counts:
+        if forms := BOOK.grows.get(card):
+            alike.setdefault(tuple(forms), []).append(BOOK.cards[card].name)
+    says = [f"{listed(small)} {'becomes' if len(small) == 1 else 'become'} {listed([f.name for f in forms], 'or')}, and after that {listed([f.name for f in BOOK.grows[forms[0].id]], 'or')}." for forms, small in alike.items()]
+    return (f"d:{deck.id}", f"What do the creatures of {deck.name} become?", f"{' '.join(says)} You draw none of the larger ones: a small one grows into them on the table.",
+            f"where are the big creatures of {deck.name}", f"what can {deck.name} grow", f"large creatures of {deck.name}")
+
+
 def about() -> list[Row]:
     return in_general([
         *(_becomes(c) for c in _CARDS if c.size == 1 and c.id in BOOK.grows),
         *(_reached(c) for c in _CARDS if c.size > 1),
         *(_beat(c) for c in beaten()),
+        *(_raised(d) for d in DECKS.values()),
         *(_crystal(c) for c in BOOK.cards.values() if len(c.lights) > 1),
 
         # Dragonets

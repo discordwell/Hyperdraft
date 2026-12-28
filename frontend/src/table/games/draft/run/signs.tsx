@@ -5,6 +5,7 @@ import { besideOf } from '../../../kit/read';
 import { boxOf, tellOf } from '../../../kit/signs';
 import { Words, termsIn } from '../../../kit/Words';
 import { TERMS, magic } from '../../../magic';
+import { Person, isPerson } from '../car/people';
 import type { Run } from './api';
 
 const Drawn = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden fill="currentColor" fillRule="evenodd" strokeLinejoin="round">{children}</svg>;
@@ -66,7 +67,7 @@ export function Where({ run }: { run: Run }) {
         const match = run.matches[i], decided = typeof match?.won === 'boolean', now = !decided && (i === 0 || typeof run.matches[i - 1]?.won === 'boolean');
         const foe = match?.name ?? (now ? run.next?.name : undefined);
         const says = decided ? `The ${nth} of three matches: ${match.won ? 'you beat' : 'you lost to'} ${foe}.` : now ? `The next of three matches${foe ? `, against ${foe}` : ''}.` : `The ${nth} of three matches.`;
-        return <span key={nth} className="dr-round" role="img" aria-label={`Match ${i + 1}`} data-say={says} data-won={match?.won ? '' : undefined}>{decided ? match.won ? <WonSign /> : <LostSign /> : <NextSign now={now} />}</span>;
+        return <span key={nth} className="dr-round" role="img" aria-label={`Match ${i + 1}`} data-say={says} data-won={match?.won ? '' : undefined} data-now={now ? '' : undefined}>{foe && isPerson(foe) && <span className="dr-bust"><Person name={foe} /></span>}{decided ? match.won ? <WonSign /> : <LostSign /> : !(foe && isPerson(foe)) && <NextSign now={now} />}</span>;
       })}
     </span>
   );
@@ -110,4 +111,5 @@ export function Meaning({ at, finger, onClose }: { at: HTMLElement; finger: { x:
 }
 
 /** A card that is in the first hand of a match, beside the seven. */
-export const InHand = ({ card }: { card: string }) => <Sign sign={<HandSign />} name="One more in hand" says={`${card} is in your first hand from the next match on, as an eighth card.`}>+1</Sign>;
+export const inHand = (card: string) => `${card} is in your first hand from the next match on, as an eighth card, until you win another. At the end of your turn you still discard down to seven.`;
+export const InHand = ({ card }: { card: string }) => <Sign sign={<HandSign />} name="One more in hand" says={inHand(card)}>+1</Sign>;

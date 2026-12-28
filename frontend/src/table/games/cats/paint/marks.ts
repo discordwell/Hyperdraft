@@ -15,7 +15,7 @@
  */
 import { INK } from './coats';
 import { PAL, couch, rr } from './room';
-import { PATCH, basket, bowl, patch, rosette, sun, tag } from './signs';
+import { PATCH, basket, bowl, coin, patch, rosette, sun } from './signs';
 import { TAU, brushOf, canvas, curve, ell, furry, gouache, mix, num, pathOf, rng, type Brush, type Pt, type Sheet } from './tools';
 
 const CREAM = '#fff4dc', GOLD = '#f5cd55', GOLD_DARK = '#9a6420', RED = '#d8395c', GINGER = '#e8924a', GREY = '#7d86a8'; // ginger is yours, grey is theirs
@@ -357,8 +357,8 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
   low: (g) => patch(g, 'scrappy'),
   high: (g) => {
     fill(g, ell(0, 0, 1, 1), PATCH.sleek);
-    tag(g, 11, -8, 26, 9, true);
-    tag(g, -27, 24, 16, 3, false);
+    coin(g, 11, -8, 26, 5, true);
+    coin(g, -27, 24, 16, 1, false);
   },
 };
 

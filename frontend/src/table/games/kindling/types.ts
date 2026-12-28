@@ -62,6 +62,10 @@ export interface Card {
   needs?: Need[];
   /** Of a charm in the hand that aims at nobody: which of your creatures it does something to now. */
   acts_on?: string[];
+  /** Of a creature in the hand: the lights it gives, as it is laid, to another that one picks. */
+  /** So many of the newest lights of the first one it is let go on go to the second. */
+  hands_over?: number;
+  hands_on?: Light[];
   /** In play only, from here on. */
   full_health?: number;
   lights?: Light[];
@@ -133,7 +137,14 @@ export interface Told {
   form?: string;
   light?: Light;
   lights?: Light[];
+  /** A card drawn: by whose power, or for whose fall. */
+  gave?: string;
+  lost?: string;
 }
+
+/** What a creature still in the hand may become: its forms as they are printed. */
+export const foretold = (card: Card | undefined, cards: Record<string, Card>): Become[] => (card?.grows_into ?? []).flatMap((f) => (cards[f]?.needs
+  ? [{ form: f, name: cards[f].name, short_of: cards[f].needs!, ready: false, health: cards[f].health, attack: cards[f].attacks?.slice(-1)[0] }] : []));
 
 /** A value of a previewed board, or undefined where something hidden decides it. */
 export const known = <T,>(v: T | undefined | null): T | undefined => (v === null || v === undefined || isUnsure(v) ? undefined : v);

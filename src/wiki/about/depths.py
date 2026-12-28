@@ -18,7 +18,7 @@ def _boats(when) -> list[str]:
 def _twice() -> list[Row]:
     """A second copy of a standing order, of those a fleet has two of."""
     said = {
-        "Wolfpack Doctrine": "Yes. Each copy gives every boat 1 more for each shot already fired this turn, and Pack comes on top. With two of them the third shot of a Wolf Cub has 7 power.",
+        "Wolfpack Doctrine": "Yes. Each copy gives every boat 1 more for each shot already fired this turn, from the turn after you play it, and Pack comes on top. With two of them the third shot of a Wolf Cub has 7 power.",
         "Black Sea Doctrine": "Yes. Each copy does 1 damage for each dark boat, so two copies do twice as much.",
         "Crush-Depth Doctrine": "Yes. With two of them each dive does 2 damage to the Flagship. Diving is free with one already.",
     }
@@ -88,12 +88,12 @@ def about() -> list[Row]:
         ("Sea Scout", "Can Sea Scout find the Flagship?", "Yes, any dark boat, however deep, and it costs no Sonar. If none is dark, it is launched all the same and finds nothing.",
          "use sea scout on the flagship", "sea scout with nothing to find", "who should i find with sea scout"),
         # ------------------------------------------------ firing twice, loading
-        ("Quick Reload", "How can a boat fire twice in one turn?", "It must be loaded again after its shot: by Quick Reload, by launching Wolf Admiral, by Emergency Blow, or by rising if it is Shadow Vector. The Ace loads itself when its shot sinks a boat.",
+        ("Quick Reload", "How can a boat fire twice in one turn?", "It must be loaded again after its shot: by Quick Reload, by firing Wolf Admiral, by Emergency Blow, or by rising if it is Shadow Vector. Your Flagship only Wolf Admiral loads. The Ace loads itself when its shot sinks a boat.",
          "fire twice with the same boat", "shoot again this turn", "two shots with one boat", "attack twice", "second shot in one turn", "reload a boat this turn"),
-        ("Quick Reload", "What can I use Quick Reload on?", "On a boat of yours that has fired this turn, your Flagship too. It can then fire again, or keep the torpedo to guard on their turn. A boat launched this turn is loaded already and must wait for all that.",
+        ("Quick Reload", "What can I use Quick Reload on?", "On a boat of yours that has fired this turn, but not on your Flagship. It can then fire again, or keep the torpedo to guard on their turn. A boat launched this turn is loaded already and must wait for all that.",
          "quick reload on the flagship", "why cant i play quick reload", "quick reload on a new boat", "reload my flagship"),
-        ("Wolf Admiral", "Does Wolf Admiral load the boats that have fired?", "Yes, all your other boats, your Flagship too, and they can fire again at once. So fire everything first, then launch Wolf Admiral, then fire again. It is Quick and fires as well.",
-         "when to play wolf admiral", "wolf admiral before or after firing", "wolf admiral and boats launched this turn"),
+        ("Wolf Admiral", "Does Wolf Admiral load the boats that have fired?", "Yes, all your other boats, your Flagship too, and they can fire again at once. Launch it a turn ahead: it must fire to load them. Then fire all the others first, then Wolf Admiral, then all the others again. It loads them once a turn, even if Quick Reload lets it fire twice.",
+         "when to play wolf admiral", "wolf admiral before or after firing", "wolf admiral and boats launched this turn", "wolf admiral did not load my boats"),
         ("The Ace", "Why did The Ace not load again?", "It loads only when you fire it on your own turn and that shot sinks a boat, the guard that steps in too. What it fires back as a guard does not count.",
          "ace didnt reload when it killed something on their turn", "the ace sank a boat and has no torpedo", "how often can the ace fire", "does the ace reload when it guards"),
         ("Shadow Vector", "Can Shadow Vector fire twice?", "Yes. Fire, let it rise one depth, which is free, and it is loaded and fires again. It does so once a turn, and it must have a depth above it. Emergency Blow lets it rise and load too.",
@@ -154,7 +154,7 @@ def about() -> list[Row]:
          "should i sacrifice drones for torpedos", "sacrifice a drone", "ditching run and flagship aurora", "is it worth losing a drone", "can i use my flagship for ditching run"),
         ("Hammerhead", "Does Ram hurt a Flagship they have hidden?", "Yes. What Hammerhead has left over after sinking a boat hits their Flagship, wherever it lies and dark or not. If a guard steps in and sinks, it counts for that one.",
          "hammerhead extra damage", "ram and the flagship", "what does ram do"),
-        ("Triton", "Whom else does Triton hit?", f"Every other boat of theirs at the depth of its target takes {_N['Triton']} damage, dark ones and the Flagship too. That happens before anybody can guard. When Triton guards, it does not.",
+        ("Triton", "Whom else does Triton hit?", f"Every other boat of theirs at the depth of its target takes {_N['Triton']} damage, dark ones and the Flagship too. That happens before anybody can guard. Its target is the boat you fired at, also when another one guards: the target then takes nothing. When Triton guards, it does not.",
          "triton hits all boats", "triton flagship at the same depth", "triton splash damage"),
         ("Long Hunter", "Can Long Hunter hit the Flagship from anywhere?", "Yes, from any depth with all its 5 power, if you see the Flagship. If another boat guards, that one is hit, and you draw no cards.",
          "long hunter did not draw", "long hunter distance"),

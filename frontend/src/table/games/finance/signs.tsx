@@ -68,7 +68,7 @@ export function Slip({ open = false, locked = false, children, className = '' }:
         <path d="M1.5 1H22.5Q24.8 18 21.6 30.5Q12 27.5 .800 30.5Q3.6 18 1.5 1Z" />
         {locked && <g className="fi-slip-lock"><path d="M8 15V11.5a4 4 0 0 1 8 0V15" /><rect x="5.5" y="14.5" width="13" height="10" rx="2" /></g>}
         {!open && !locked && children === undefined && <g className="fi-slip-print"><circle cx="12" cy="14" r="4" /><path d="M5.5 23H18" /></g>}
-        {open && <path className="fi-slip-plus" d="M7.5 15.5h9M12 11v9" />}
+        {open && children === undefined && <path className="fi-slip-plus" d="M7.5 15.5h9M12 11v9" />}
       </svg>
       {children !== undefined && <b>{children}</b>}
     </span>
@@ -76,18 +76,18 @@ export function Slip({ open = false, locked = false, children, className = '' }:
 }
 
 /** A coin with an amount of Cash on it. */
-export function Coin({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  return <span className={`fi-coin ${className}`}>{children}</span>;
+export function Coin({ children, className = '', ...says }: { children?: ReactNode; className?: string; 'data-say'?: string }) {
+  return <span className={`fi-coin ${className}`} {...says}>{children}</span>;
 }
 
 /** Attack: a black pin, up when it is ready to strike. */
-export function Pin({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  return <span className={`fi-pin ${className}`}><Fitted name="pin" /><b>{children}</b></span>;
+export function Pin({ children, className = '', ...says }: { children?: ReactNode; className?: string }) {
+  return <span className={`fi-pin ${className}`} {...says}><Fitted name="pin" /><b>{children}</b></span>;
 }
 
 /** Health: a white patch glued on. */
-export function Patch({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  return <span className={`fi-patch ${className}`}><b>{children}</b></span>;
+export function Patch({ children, className = '', ...says }: { children?: ReactNode; className?: string }) {
+  return <span className={`fi-patch ${className}`} {...says}><b>{children}</b></span>;
 }
 
 const SIGNS: Record<string, { title: string; path: ReactNode }> = {

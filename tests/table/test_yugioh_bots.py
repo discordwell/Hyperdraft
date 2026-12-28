@@ -105,6 +105,13 @@ def test_the_computer_never_clears_away_only_its_own_cards(mind):
     s = Scene(theirs=["Mystic Tomato", "Gravekeeper's Guard"], life=(1400, 7700), hand=["Heavy Storm"], backs=["Ring of Destruction"], plain=False)
     assert {*s.moves("play", "Heavy Storm")} == {*s.moves("play")} - weighed(s)
     assert [turn_of(s, n, mind).side("Ring of Destruction") for n in range(3)] == [0] * 3
+
+
+# 27: whoever ends a turn with more than six cards throws some away, and nobody's card asks for that: the computer broke there, and the table took the last card listed.
+@LEVELS
+def test_the_computer_can_throw_away_what_is_too_much_in_its_hand(mind):
+    s = Scene(hand=["Blue-Eyes White Dragon"] * 3 + ["Luster Dragon"] * 5, theirs=["Gravekeeper's Guard/def"]).do("end")
+    assert s.asked == (0, "choice") and first_moves(s, mind) <= {*s.moves("pick")}
     s = Scene(hand=["Raiza the Storm Monarch"], mine=["Kuriboh"], backs=["Waboku"], plain=False).do("summon", "Raiza the Storm Monarch", "Kuriboh")
     assert {m[2] for m in first_moves(s, mind)} == {()}
 

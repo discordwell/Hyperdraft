@@ -412,13 +412,18 @@ def lane_targets(w: World, seat: int, lane: int, keys: frozenset = frozenset(), 
     return out
 
 
+def beside(w: World, m: Piece) -> list[str]:
+    """What of the other side stands beside a monster inside its base."""
+    grid = w.grid[1 - m.owner]
+    return [grid[q] for q in BESIDE[m.sq] if grid[q] and w.pieces[grid[q]].owner != m.owner]
+
+
 def targets_of(w: World, m: Piece) -> list[str]:
     """What this mob may strike now."""
     if m.tired or m.fresh or power(w, m) <= 0:
         return []
     if m.lane is None:  # inside the other base: what is beside it, or the player
-        grid = w.grid[1 - m.owner]
-        return ["you"] + [grid[q] for q in BESIDE[m.sq] if grid[q] and w.pieces[grid[q]].owner != m.owner]
+        return ["you"] + beside(w, m)
     keys = m.card.keys
     unseen = "stalks" in keys and not lane_lit(w, m.lane)
     if m.moved and not (unseen or "strides" in keys):
@@ -585,7 +590,7 @@ def heal(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
     if by and s.hp < HEALTH:
         note(w, "reaches", id=by.id, seat=seat, good=True)
     s.hp = min(HEALTH, s.hp + n)
-    note(w, "heal", seat=seat, n=n)
+    note(w, "heal", seat=seat, n=n, by=by and by.id)
 
 
 def mend(w: World, m: Piece, n: int) -> None:
@@ -895,13 +900,13 @@ def hurt(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
     if by:
         note(w, "reaches", id=by.id, seat=seat)
     s.hp -= n
-    note(w, "player", seat=seat, n=n, left=max(0, s.hp))
+    note(w, "player", seat=seat, n=n, left=max(0, s.hp), by=by and by.id)
     count(w, "damage", n)
 
 
-def oil(w: World, seat: int, n: int) -> None:
+def oil(w: World, seat: int, n: int, by: Piece) -> None:
     w.seats[seat].oil += n
-    note(w, "oil", seat=seat, n=n, now=w.seats[seat].oil)
+    note(w, "oil", seat=seat, n=n, now=w.seats[seat].oil, by=by.id)
 
 
 def down_the_lane(w: World, seat: int, lane: int, target: str, n: int, keys: frozenset) -> None:
@@ -947,7 +952,7 @@ def _strike(w: World, mid: str, target: str) -> None:
         down_the_lane(w, m.owner, m.lane, target, n, keys)
     through = before - foe.hp  # what reached the player, past the armor
     if through > 0 and "oil" in keys:
-        oil(w, 1 - m.owner, through)
+        oil(w, 1 - m.owner, through, by=m)
     if victim and "runs" in keys and victim.id not in w.pieces:
         back = 0
         send_home(w, m)

@@ -3,6 +3,7 @@
 .clk-end { color: #fff3d8; font: 600 max(14px, calc(var(--s) * 19px)) / 1.18 var(--t-font); }
 .clk-end > *, .clk-end-lies > *, .clk-end-plate, .clk-end-chains > * { position: absolute; }
 .t-table:has(.clk-end) :is(.clk-crane, .clk-plate) { visibility: hidden; } /* the crane has the container now */
+.t-table:has(.clk-end) .clk-robot > .clk-marks { visibility: hidden; } /* one 6 without its power stuck out from behind the container (2026-12-28) */
 .clk-end-lies { inset: 0; }
 .clk-end-crate h2, .clk-end-crate canvas { display: block; width: 100%; height: 100%; }
 .clk-end-air { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -56,3 +57,9 @@
 .clk-end[data-phone] .clk-end-ways > span + span > button { min-height: 44px; font-size: 15px; }
 .clk-end[data-phone] .clk-end-switch { padding: 5px; border-radius: 13px; }
 .clk-end[data-phone] .clk-end-switch > .t-end-again { min-width: 270px; max-width: 300px; font-size: 20px; border-radius: 9px; }
+
+.clk-end[data-low] .clk-end-plate { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 2px 22px 4px 24px; }
+.clk-end[data-low] .clk-end-why > p:first-child { font-size: 17px; line-height: 1.12; }
+.clk-end[data-low] .clk-end-switch { padding: 4px; border-radius: 10px; } .clk-end[data-low] .clk-end-switch > .t-end-again { min-width: 168px; max-width: none; border-radius: 7px; white-space: nowrap; }
+.clk-end[data-low] .clk-end-ways { gap: 2px; } .clk-end[data-low] .clk-end-ways > span + span > button { min-height: 32px; }
+.t-table:has(.clk-end[data-low]) :is(.clk-gauge, .clk-left) { visibility: hidden; } /* a line of it looked out from under the container */

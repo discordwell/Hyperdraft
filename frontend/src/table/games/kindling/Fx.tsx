@@ -320,7 +320,7 @@ function lastFlames(s: Stage, who: Who, n: number) {
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
+  const b = beat as Beat & { stirs?: string; sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; vast?: boolean; ends?: boolean; empty?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -615,6 +615,11 @@ function show(beat: Beat, s: Stage) {
           s.add(<><span className="kin-bloom" style={{ ...wick, '--s': px(190 * unit), '--l': COLOURS.sun, animationDelay: `${delay}ms` } as CSSProperties} /><Sparks x={at.x} y={at.y - at.h / 2} w={30 * unit} h={90 * unit} n={6} size={8 * unit} colours={SPARK} delay={delay} over={90} /></>, delay + 1000);
         }
       }
+      return;
+    }
+    case 'draw': {
+      const at = s.thing(b.stirs);
+      if (at) s.add(<span className="kin-becomes" style={{ left: px(at.x), top: px(at.y - at.h * 0.15), '--s': px(76 * unit) } as CSSProperties}><StateSign of="power" /></span>, 950);
       return;
     }
     case 'take': {

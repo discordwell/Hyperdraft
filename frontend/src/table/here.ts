@@ -111,8 +111,8 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
-  /** Make the gathered moves one after another, and then this one. */
-  makeAll: (then: Move) => void;
+  /** Make the gathered moves one after another, and then this one, if there is one. */
+  makeAll: (then?: Move) => void;
   /** Lay one more answer on a thing, or take one back from it; without an id, the last one laid. */
   lay: (id: string | null, back?: boolean) => void;
   /** Make all that is laid. */

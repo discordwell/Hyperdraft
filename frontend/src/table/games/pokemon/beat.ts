@@ -20,11 +20,14 @@ const KNOWN = 0.5, VOLLEY = 0.05;
 
 /** The step's own line names whom it Knocks Out (`tell` in index.tsx). */
 export const TELLS_OUT = /^(attack|ability|play|pick|part|stop)$/;
+/** What comes of a first hand without a Basic. Two of three new players had eight and nine cards and nothing said why (2026-12-27). */
+export const dealtAgain = (b: PkBeat): string => `${b.n} new cards${b.more ? `, and ${b.more} more for ${b.seat === 'foe' ? 'you' : 'them'}` : ''}`;
 /** Its line in the record of the match, in the words of the cards. */
 function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string | null | undefined {
   const on = b.on ? board.cards[b.on] : undefined;
   if (on && b.kind === 'ko') return step && TELLS_OUT.test(step.kind) ? null : `${on.name} is Knocked Out`;
   if (on && b.left !== undefined && on.hp_left !== undefined) return b.left === on.hp_left ? null : `${on.name}: ${on.hp_left} → ${b.left} HP`;
+  if (b.kind === 'mulligan') return `shows a hand without a Basic Pokémon: ${dealtAgain(b)}`;
   if (b.kind === 'prize' && b.seat && b.n) return `${b.n} Prize card${b.n > 1 ? 's' : ''} taken, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`;
 }
 
@@ -50,7 +53,7 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
       : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? (board.ask?.lay?.each ? VOLLEY : 0.4) : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
   return {
-    ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
+    ...raw, kind: b.kind, set, says: says(b, board, step), ...(b.kind === 'mulligan' && { by: b.seat }), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),
   };
 }

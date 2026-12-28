@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 with contextlib.redirect_stdout(io.StringIO()):  # the card sets say how many they are
     from src.ai.core import bench
     from src.ai.core.seeds import seed_for
+    from src.ai.core.uncollected import uncollected
 
 GRACE = 0.35  # of the time given: how long a match under way when it ends may still take
 
@@ -213,8 +214,6 @@ def _worker(registry: Any, bots: Sequence[bench.Factory], args: argparse.Namespa
         begun.value = begun.value or time.time()
     decks = set(args.decks.split(",")) if args.decks else None
     mine = enumerate(jobs(registry, same, decks, args.seed))
-    if sys.implementation.name == "cpython":  # the copies a bot throws away are cleared between matches, not during one
-        gc.disable()
     while time.time() < begun.value + args.seconds:
         with turn.get_lock():
             n = turn.value
@@ -222,7 +221,8 @@ def _worker(registry: Any, bots: Sequence[bench.Factory], args: argparse.Namespa
         if args.games and n >= args.games:
             break
         job = next(job for k, job in mine if k == n)
-        out.put(play_one(registry, {**job, "n": n}, bots, args.seed))
+        with uncollected():  # switched off for a whole match, one of Magic kept 7 GB of thrown-away games (2026-12-28)
+            out.put(play_one(registry, {**job, "n": n}, bots, args.seed))
         gc.collect()
     out.put(None)
     if gate is not None:

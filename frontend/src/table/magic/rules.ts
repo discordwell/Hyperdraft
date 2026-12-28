@@ -2,12 +2,13 @@
 import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
-import { TERMS } from './signs';
+import { TERMS, throwsSign } from './signs';
+import { can, eitherFirst } from '../kit/acting';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { between, lays } from './lay';
-import { heldSays, keepsSays } from './says';
-import { has, type MagicBoard } from './shape';
+import { asking, heldSays, keepsSays, wornSays } from './says';
+import { has, isRoom, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
 import { dies, fallen, fightSaid, goneOf } from './tells';
@@ -22,6 +23,9 @@ export function giftOf(moves: readonly Move[]): { yes: Move; no: Move } | null {
 
 /** Done with choosing, take what is given, go on with what is laid out, let things happen, or end the turn. */
 const endMove = (moves: Move[]): Move | undefined => first(moves, 'keep') ?? giftOf(moves)?.yes ?? first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+
+/** Creatures that have been sent forward go with "Attack": "To combat" beside it would be a second word for the same (a player, 2026-12-28). It stays on the page unseen, since a move without a button there is asked for in words. */
+export const unsaid = (move: Move, main: Move | undefined): boolean => move.kind === 'combat' && main?.kind === 'attack' && main.attackers.length > 0;
 
 const cap = (words: string): string => words[0].toUpperCase() + words.slice(1);
 
@@ -64,6 +68,9 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'> & Par
 /** Where in their turn you are asked. */
 const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
 
+/** And in your own, beside your main phases: what you do now comes before that, or after it. */
+const OWN: Readonly<Record<string, string>> = { upkeep: 'Your upkeep', draw: 'Your draw step', begin: 'Before your attack', attackers: 'Before they block', blockers: 'Before the blows', damage: 'After the blows', end_combat: 'After the fight', end: 'Your end step', cleanup: 'Your end step' };
+
 /** Before the first turn the hands are drawn, kept, and paid for with cards that go to the bottom. */
 const begun = (board: MagicBoard): boolean => board.turn > 0 && board.step !== 'mulligan';
 
@@ -90,7 +97,12 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+/** A room of which both halves can be paid for now, let go on the table, asks which: one lies as large as the other on the card (a player of 28 December had the
+ * cheap one and had not been asked). With one that can be paid for it is cast at once. */
+const eitherDoor = (all: Move[]): Move[] => all.map((m) => (m.kind === 'cast' && m.placement === 'use:door' && can(m) && all.some((o) => o.kind === 'cast' && o.source === m.source && !o.placement && can(o)) ? { ...m, placement: null } : m));
+
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSign' | 'endSays' | 'pickWord' | 'atOnce' | 'question' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
+  moves: (all) => eitherFirst(eitherDoor(all)),
   lays,
   between,
   heads: (zone, { stack }) => {
@@ -100,12 +112,12 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between
   },
   terms: TERMS,
   signs: withSigns,
-  says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
-  about: (card, _id, board) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, ''), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
+  says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
+  about: (card, id, board) => {
+    const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now: [leaves, tapped, heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
@@ -122,20 +134,22 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between
     if (!begun(board)) return 'What goes to the bottom?'; // of a hand drawn anew
     if (kind === 'block') return 'They attack';
     if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}${next.kind === 'spell' && next.x !== null ? `, X = ${next.x}` : ''}. Your answer?`;
-    return (board.active === 'foe' && kind === 'respond' && MOMENTS[board.step]) || undefined;
+    return (kind === 'respond' && (board.active === 'foe' ? MOMENTS[board.step] : !next && OWN[board.step])) || undefined;
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
-  endSays: (move, { combat }) => (move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
+  endSign: (move, { you }) => (move.kind === 'end' && you.throws ? throwsSign(you.throws) : null),
+  endSays: (move, { combat, you }) => (move.kind === 'end' && you.throws ? `A hand holds seven cards at the end of your turn: you discard ${you.throws}.` : move.kind === 'choose' || KEEPS.test(move.label) ? `${move.label}.` : endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
-  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
-  atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
+  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it. Only who crews needs no look, on either side's turn.
+  atOnce: (move, { active, ask, you, foe }, touch) => !move.chance && ask?.most === 1 && (/^Crew\b/.test(ask.prompt) || (active === 'you' && !touch))
     && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asksFirst: ({ kind, source, targets: [at], modes }, { you, cards }) => {
     const card = cards[source ?? ''];
     return kind === 'cast' && [you.id, ...you.creatures, ...you.others, ...you.lands].includes(at) && HURTS.test(modes.map((m) => card?.modes?.[m]).filter(Boolean).join('. ') || (card?.text ?? ''));
   },
+  question: ({ ask, cards }) => (ask?.prompt ? withSigns(asking(ask.prompt, cards[ask.source ?? '']?.text)) : undefined),
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;

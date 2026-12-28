@@ -45,22 +45,22 @@ class SleepsForAll(Power):
 
 
 class Unimpressed(Power):
-    says = "{hushed}The other cat's power does nothing in this trick."
+    says = "{hushed}The other cat wins or loses without its power. Once it lies down, that works again."
     short = "Ignores their power"
     quiets = True
 
 
 class Rent(Power):
     rent = 1
-    says = f"{{sofa:theirs}}For each cat on their couch {{plate:+{rent} each}}you get {rent} point."
-    theirs = f"{{sofa}}For each cat on your couch {{plate:+{rent} each}}they get {rent} point."
+    says = f"{{sofa:theirs}}While he is in your house, {{plate:+{rent} each}}you get {rent} point for each cat on their couch."
+    theirs = f"{{sofa}}While he is in their house, {{plate:+{rent} each}}they get {rent} point for each cat on your couch."
     short = f"{rent} point per cat on their couch"
     adds = Adds(rent=rent)
 
 
 class HasOpinions(Power):
-    says = "{rosette}When he wins, {signpost}you pick the place."
-    theirs = "{rosette}When he wins, {signpost:theirs}they pick the place."
+    says = "{rosette}When he wins, {signpost}you pick where both cats go."
+    theirs = "{rosette}When he wins, {signpost:theirs}they pick where both cats go."
     short = "Wins: you pick the place"
     picks = True
 
@@ -149,11 +149,15 @@ class Kneads(Power):
 
 
 class Furniture(Power):
-    soft = 3
-    says = f"{{sofa}}On the couch {{brass:+{soft}}}he makes your cats {soft} better, not 1."
-    theirs = f"{{sofa:theirs}}On their couch {{brass:+{soft}}}he makes their cats {soft} better, not 1."
-    short = f"On the couch: +{soft}, not +1"
-    adds = Adds(on=COUCH, couch_better=soft - 1)
+    more = 2  # than another cat on that couch
+    says = f"{{sofa}}On the couch {{brass:+{1 + more}}}he makes your cats {1 + more} better, not 1."
+    theirs = f"{{sofa:theirs}}On their couch {{brass:+{1 + more}}}he makes their cats {1 + more} better, not 1."
+    short = f"On the couch: +{1 + more}, not +1"
+    adds = Adds(on=COUCH, couch_better=more)
+
+    def told(self, head, mine):
+        """With a head whose cats on the couch give more, he gives more too (a player read 3 where he gave 4, 2026-12-27)."""
+        return super().told(head, mine).replace("not 1.", f"not {head.couch_gives}.").replace(f"{1 + self.more}", f"{head.couch_gives + self.more}")
 
 
 class Wronged(Power):
@@ -168,7 +172,7 @@ class Wronged(Power):
 
 class LongLoaf(Power):
     more = 1
-    says = f"{{sun}}In his sunbeam, {{head:{FULL_SUN}}}once {FULL_SUN} cats lie there, {{plate:{SUN_POINTS + more} each}}each is worth {SUN_POINTS + more}."
+    says = f"{{sun}}In his sunbeam, {{head:{FULL_SUN}}}once {FULL_SUN} cats lie there, {{plate:+{more} each}}each is worth {more} more."
     short = f"{FULL_SUN} in his sun: {SUN_POINTS + more} each"
     adds = Adds(on=SUNBEAM, sun_full=more)
 
@@ -223,8 +227,7 @@ class RuinsTheCouch(Power):
 
 class Yowls(Power):
     worse = 3
-    says = f"{{quilt}}The cats of your hand are {{brass:-{worse}}}{worse} worse while he is in your house."
-    theirs = f"{{quilt:theirs}}The cats of their hand are {{brass:-{worse}}}{worse} worse while he is in their house."
+    says = f"Whichever house he lives in, {{quilt}}the cats of its hand are {{brass:-{worse}}}{worse} worse."
     short = f"Where he lives, cats are {worse} worse"
     adds = Adds(better=-worse)
 
@@ -491,16 +494,16 @@ class Gary(Head):
 class Greg(Head):
     hits_back = True
     after_loss = 2
-    says = f"{{torn}}After you lose a trick {{arrow}}you lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
+    says = f"{{torn}}After you lose a round {{arrow}}you lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
     short = f"Loses: leads next, {after_loss} better"
-    theirs = f"{{torn:theirs}}After they lose a trick {{arrow:theirs}}they lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
+    theirs = f"{{torn:theirs}}After they lose a round {{arrow:theirs}}they lead the next, {{gift:+{after_loss}}}and that cat is {after_loss} better."
 
 
 class Zoomies(Head):
     their_sun = -1
-    says = f"Nobody naps: {{sun:theirs}}their sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+    says = f"Nobody naps: {{sun:theirs}}their sunbeam is worth {{plate:{their_sun} each}}{-their_sun} less a cat."
     short = f"The other sunbeam pays {SUN_POINTS + their_sun}"
-    theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{SUN_POINTS + their_sun} each}}{SUN_POINTS + their_sun} a cat."
+    theirs = f"Nobody naps: {{sun}}your sunbeam is worth {{plate:{their_sun} each}}{-their_sun} less a cat."
 
 
 HEADS: dict[str, Head] = {h.key: h for h in (
@@ -526,7 +529,7 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
-    _deck("Couch Empire", "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds.", "karen",
+    _deck("Couch Empire", "Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds.", "karen",
           "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose.", "reginald",
           "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha crumpet snuggles knives delilah"),
@@ -534,7 +537,7 @@ DECKS: dict[str, CatDeck] = {d.name: d for d in (
           "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
     _deck("Shadow Cats", "You see their hand, so you know which rounds you can win. Your cats steal, hide and come back.", "gary",
           "unobserved landlord twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo doctor"),
-    _deck("Greg's Diary", "Lose a round with a cat that is good at losing. You lead the next one, 2 better.", "greg",
+    _deck("Greg's Diary", "Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier inkblot loafington pillow kevin burglar tabitha mayhem garyjunior"),
     _deck("Naptime Denial", "Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points.", "zoomies",
           "eclipse hairball earl kevin inkblot landlord dinners phantom snuggles mayhem shadowloaf whispertoes stranger doctor"),

@@ -105,21 +105,26 @@ const past = (lay: Layout, box: Box, y: number): number => (lay.phone && box.x <
 type Stands = { id: string; card: Card | undefined; ghost?: boolean };
 /** Where everybody has his place while the turn lasts. */
 export interface Seats { half: Record<Who, Box>; spots: Map<string, Spot>; whose: Map<string, Who> }
+/** Who is pulled in, and over which place of the board the pointer holds it, px from its left edge. */
+export interface Led { id: string; x: number }
 /** One who comes needs so much of a row, px at `u` 1, and takes so much where it is free. */
 const NEED = { phone: 84, desk: 152 }, TAKES = { phone: 109, desk: 292 };
 
 /** Whoever stands keeps his place while the turn lasts; who comes takes the free end of a row, the place of one who has gone, or on a phone a row behind.
+ *  One that is pulled in by hand (`led`) takes the free place nearest to where it is held: two of three players let it go at one end and found it at the other (2026-12-28).
  *  Everybody made room before, and a finger met another one than it went for (a critic, 2026-12-24). The rows are drawn up again as the turn goes over (`again`),
  *  in the order they stand in, and where there is no place left. Whoever is taken goes over at once: his place was among the others (2026-12-24: Undertow's
  *  Unicorn stood in their row, half behind the Golden Calf, until the turn was over). */
-export function seated(lay: Layout, floors: Record<Who, readonly Stands[]>, before: Seats | null, again: boolean): Seats {
+export function seated(lay: Layout, floors: Record<Who, readonly Stands[]>, before: Seats | null, again: boolean, led: Led | null = null): Seats {
   const half = before && !again ? before.half : halves(lay, { foe: standing(floors.foe), you: standing(floors.you) }), out = new Map<string, Spot>();
   const whose = new Map((['you', 'foe'] as const).flatMap((who) => floors[who].map(({ id }) => [id, who] as const)));
   for (const who of ['you', 'foe'] as const) {
     const had = new Map([...before?.spots ?? []].filter(([id]) => before!.whose.get(id) === who));
-    const keep = before && !again && comeIn(lay, half[who], floors[who], had, who === 'you');
+    const keep = before && !again && comeIn(lay, half[who], floors[who], had, who === 'you', led);
     if (keep) keep.forEach((spot, id) => out.set(id, spot));
     if (keep) continue;
+    const next = [...had.values()].sort((a, b) => b.y - a.y)[0]; // the row is drawn up anew, and who is led in has his place in it by where he is held
+    if (led && next && !had.has(led.id) && floors[who].some(({ id }) => id === led.id)) had.set(led.id, { ...next, x: led.x });
     const cards = new Map(inOrder(lay, floors[who], had).map(({ id, card }) => [id, card]));
     const rows = inRows(lay, [...cards.keys()].map((id) => [id]), half[who].h, lay.phone ? Math.min(cards.size, ABREAST.phone) : 0).reverse(), row = rows.flat(); // the row that is not full is the one behind
     spots(lay, half[who], rows.map((r) => r.map((id) => cards.get(id))), () => who === 'you', true).forEach((spot, i) => out.set(row[i], spot));
@@ -134,7 +139,7 @@ function inOrder(lay: Layout, floor: readonly Stands[], at?: ReadonlyMap<string,
 const sameRow = (lay: Layout, a: number, b: number): boolean => Math.abs(a - b) < 30 * lay.u;
 
 /** Those who stand, each where he stood, and the new ones between and beside them; or null, where there is no room for one. */
-function comeIn(lay: Layout, box: Box, floor: readonly Stands[], at: ReadonlyMap<string, Spot>, near: boolean): Map<string, Spot> | null {
+function comeIn(lay: Layout, box: Box, floor: readonly Stands[], at: ReadonlyMap<string, Spot>, near: boolean, led: Led | null): Map<string, Spot> | null {
   const size = sizeOf(lay), need = NEED[size] * lay.u, takes = TAKES[size] * lay.u, foot = footOf(lay);
   const out = new Map(floor.flatMap(({ id }) => { const spot = at.get(id); return spot ? [[id, spot] as const] : []; }));
   if (!out.size) return null;
@@ -144,12 +149,12 @@ function comeIn(lay: Layout, box: Box, floor: readonly Stands[], at: ReadonlyMap
     const free = (least: number) => { for (const y of ys) {
       const xs = all.filter((s) => sameRow(lay, s.y, y)).map((s) => s.x).sort((a, b) => a - b), right = box.x + box.w + past(lay, box, y), left = box.x + past(lay, box, y);
       const last = xs[xs.length - 1], r = Math.min(last + takes, (2 * right + last) / 3), l = Math.max(xs[0] - takes, (2 * left + xs[0]) / 3);
-      const seat = [
+      const far = (x: number) => (led?.id === id ? Math.abs(x - led.x) : 0), seat = [
         { x: r, room: Math.min(r - last, 2 * (right - r)) }, { x: l, room: Math.min(xs[0] - l, 2 * (l - left)) }, ...xs.slice(1).map((x, i) => ({ x: (x + xs[i]) / 2, room: (x - xs[i]) / 2 })),
-      ].find(({ room }) => room >= least);
+      ].filter(({ room }) => room >= least).sort((a, b) => far(a.x) - far(b.x))[0];
       if (seat) return { ...seat, y };
     } };
-    let seat = free(Math.min(takes, need * 1.25)) ?? free(need); // rather the place of one who has gone than a corner
+    let seat = (led?.id === id ? undefined : free(Math.min(takes, need * 1.25))) ?? free(need); // rather the place of one who has gone than a corner
     const tall = box.h / 2;
     if (!seat && lay.phone && ys.length === 1 && tall >= LOWEST.phone * lay.u && ys[0] + foot >= box.y + tall * 2 - 1) {
       const y = ys[0] - tall;

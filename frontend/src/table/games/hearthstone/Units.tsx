@@ -154,8 +154,9 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
   const deck = (
     <span className="hs-deck" data-low={side.deck <= LOW ? '' : undefined}>
       <Pile of={`${who}.deck`} label={`${name} deck`}><Back edge={edge} /></Pile>
-      {side.next_turn_draw_takes > 0 && <Gem kind="mana" n={-side.next_turn_draw_takes} className="hs-burnt" label="The next turn’s draw takes the oldest stones:" />}
-      {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label="The next turn’s draw hurts" />}
+      {side.next_turn_draw_takes > 0 && <Gem kind="mana" n={-side.next_turn_draw_takes} className="hs-burnt" label={`${name} mana next turn:`}
+        says={`${name} deck has too few cards for the next draw. The oldest ${side.next_turn_draw_takes === 1 ? 'stone goes' : `${side.next_turn_draw_takes} stones go`} back to ${name.toLowerCase()} hand instead.`} />}
+      {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label={`${name} life next turn:`} says={`${name} deck and hearth have too little for the next draw, so it hurts ${name.toLowerCase()} hero.`} />}
     </span>
   );
   const grave = (

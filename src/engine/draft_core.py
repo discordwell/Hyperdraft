@@ -619,8 +619,26 @@ def _wishes(g: Game, seat: int, oid: Optional[str], most: int) -> list[list[Cost
     return out
 
 
+def _uses(g: Game, seat: int, oid: Optional[str], most: int) -> list[list[Cost]]:
+    """The same of what stands on the table, ``oid`` with it once it is paid for, and of what can be cast out of the graveyard."""
+    out = []
+    for i in dict.fromkeys([*g.bf, *g.grave[seat], *([oid] if oid is not None else [])]):
+        o = g.obj[i]
+        if (o.ctl if o.zone == "bf" else o.owner) != seat:
+            continue
+        there = "grave" if o.zone == "grave" and i != oid else "bf"
+        comes = there == "bf" and o.zone != "bf" and o.card.creature and "haste" not in o.card.kw      # it cannot tap this turn
+        uses = [a.cost.less(a.less(g, seat)) if a.less is not None else a.cost for a in o.card.acts if a.zone == there and a.mana is None and not (a.tap and (comes or o.tapped))]
+        if there == "grave" and o.card.flashback is not None:
+            uses.append(o.card.flashback)
+        uses = [c for c in uses if c.pips and c.value <= most]
+        if uses:
+            out.append(sorted(uses, key=lambda c: -c.value))
+    return out
+
+
 def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
-    """Tap for ``cost``, of ``oid``. What is left untapped is what the rest of the hand can use best."""
+    """Tap for ``cost``, of ``oid``. What is left untapped is what the rest of the hand can use best, and then what the table can."""
     if not cost.value:
         return True
     have = _purse(g, seat)
@@ -645,13 +663,14 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
         if have[k][1] in left:
             left[have[k][1]] -= 1
     rest = [k for k in range(len(have)) if k not in used]
-    wishes = _wishes(g, seat, oid, len(have) - cost.value) if cost.generic else []
+    wishes: Optional[list] = None
+    asked: set[str] = set()
 
     def spoils(k: int) -> tuple:
-        """What can no longer be paid for once this one is spent as well."""
+        """What can no longer be paid for once this one is spent as well; and then whether anything asks for its colour."""
         kept = [have[j] for j in rest if j != k]
-        can = [next((c.value for c in uses if _match(c.pips, kept) is not None), 0) for uses in wishes]
-        return -max(can), -sum(can)
+        can = [[next((c.value for c in uses if _match(c.pips, kept) is not None), 0) for uses in of] for of in wishes]
+        return *(-n for each in can for n in (max(each, default=0), sum(each))), any(want[c] or c in asked for c in have[k][1])
 
     for _ in range(cost.generic):
         rest.sort(key=lambda k: dear(have[k]))
@@ -659,7 +678,10 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
         for k in rest:
             if have[k][2] == have[rest[0]][2]:
                 alike.setdefault(have[k][1], k)
-        k = min(alike.values(), key=spoils) if wishes and len(alike) > 1 else rest[0]
+        if len(alike) > 1 and wishes is None:
+            wishes = [of(g, seat, oid, len(have) - cost.value) for of in (_wishes, _uses)]
+            asked = {c for uses in wishes[1] for use in uses for pip in use.pips for c in pip}
+        k = min(alike.values(), key=spoils) if len(alike) > 1 and any(wishes) else rest[0]
         rest.remove(k)
         used.append(k)
         if have[k][1] in left:
@@ -739,7 +761,7 @@ def put_card(g: Game, oid: str, zone: str, *, bottom: bool = False, shown: bool 
     _drop(g, old)
     new = g.obj[oid] = Obj(oid, old.card, old.owner, zone, old.stamp + 1, old.token)
     if old.token:
-        new.zone = "gone"
+        new.zone = "gone" if zone == "grave" else "away"    # both are nowhere, and only one of them has died
         return new
     if zone == "exile":
         g.exile.append(oid)
@@ -1759,6 +1781,13 @@ def _still(g: Game, it: Item, spec: Spec, t: tuple) -> Optional[str]:
 
 
 # ---------------------------------------------------------------- playing on
+def falls(o: Obj, v: Seen) -> str:
+    """Whether a creature that is ``v`` now goes to the graveyard by itself: it is "gone", or "killed" by what it has taken."""
+    if v.t <= 0:
+        return "gone"
+    return "killed" if (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw else ""
+
+
 def state_based(g: Game) -> bool:
     """What the rules do by themselves. True when something happened."""
     dead = [s for s in (0, 1) if g.life[s] <= 0 or g.drawn[s] < 0]
@@ -1771,11 +1800,8 @@ def state_based(g: Game) -> bool:
     for i in g.bf:
         o = g.obj[i]
         v = vw.get(i)
-        if v is not None:
-            if v.t <= 0:
-                gone.append(i)
-            elif (o.dmg >= v.t or (o.burnt and o.dmg)) and "indestructible" not in v.kw:
-                killed.append(i)
+        if v is not None and (how := falls(o, v)):
+            (gone if how == "gone" else killed).append(i)
         if o.att is not None:
             host = on_bf(g, o.att)
             if host is None or not is_creature(host):

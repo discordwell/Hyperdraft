@@ -8,6 +8,7 @@ import { LEVEL_WORDS, type Board } from './types';
 import type { Table } from './useTable';
 import { lastOf, recordOf } from './record';
 import { GuestRecord, YourRecord } from './YourRecord';
+import { roadOf, roadsOf } from './road/api';
 
 export interface EndProps {
   table: Table;
@@ -57,7 +58,8 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
   if (!over || !page) return null;
   const { Face, Story, Ending } = game;
-  const after = page.run ? game.after?.(page) : null;
+  const road = roadsOf(page.game).at, last = over.won && !!road && road.id === page.run && road.won + 1 === road.of;
+  const after = !page.run ? null : game.Run ? game.after?.(page) : { to: roadOf({ game: page.game, id: page.run }), word: last ? 'The deck you made' : over.won ? 'To their cards' : 'Back to the road' };
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
   const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
   const record = page.watch || page.run ? null : page.guest ? <GuestRecord game={page.game} />

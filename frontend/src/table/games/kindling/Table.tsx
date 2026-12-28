@@ -18,7 +18,7 @@ import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { StrikeSays, Tools } from './Tools';
-import { BENCH, SIDES, known, type KinBoard } from './types';
+import { BENCH, SIDES, foretold, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
 
@@ -67,11 +67,13 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
 
 /** Whose shadows are on each side's part of the wall. */
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
-  const { hold, aim, aimed, table } = usePlay<KinBoard>();
+  const { hold, aim, aimed, looking, preview, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
   const kept = keepsTheWall(table), now = { rests: table.yours, meant: [fed, taking, hold?.source], pointed };
-  return { you: hasTheWall(board, 'you', kept.you, now), foe: hasTheWall(board, 'foe', kept.foe, now) };
+  // Who begins is chosen by what becomes of him: before anybody stands there the wall is his whom one looks at (a new player, 2026-12-27).
+  const begins = board.deciding === 'open' && !board.you.front ? [hold?.source, aimed?.source, preview?.move.source, looking?.id].find((id) => id && board.you.hand?.includes(id) && foretold(board.cards[id], board.cards).length) : null;
+  return { you: begins ?? hasTheWall(board, 'you', kept.you, now), foe: hasTheWall(board, 'foe', kept.foe, now) };
 }
 
 const ON_ITS_WAY = 1200; // ms

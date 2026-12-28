@@ -193,7 +193,7 @@ def _charge(f, me):
             f.for_now(p, 2, by=me.id)
 
 
-_trader("Charging Bull", 4, 5, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
+_trader("Charging Bull", 4, 5, 5, 3, "When it attacks, your other attackers with Debt get +2 Attack this turn.", BULL,
         attacks=_charge)
 _trader("Unicorn", 5, 2, 6, 8, "", BULL)
 
@@ -490,7 +490,7 @@ def _default(f, me, aims):
     f.lose(_foe(me), n + 2, me.card.name)
 
 
-_order("Default", 1, "A Trader of yours dies. They pay its Debt, and 2 more.", _default, VULTURE, **_on("mine"))
+_order("Default", 1, "Destroy a Trader of yours. They pay its Debt, and 2 more.", _default, VULTURE, **_on("mine"))
 
 
 def _estate(f, me, dead, debt):
@@ -585,7 +585,7 @@ def _dump(f, me, aims):
     f.lose(_foe(me), n, me.card.name)
 
 
-_order("Pump and Dump", 2, "A Trader of yours dies. They lose Capital equal to its Attack.", _dump, HARE, **_on("mine"))
+_order("Pump and Dump", 2, "Destroy a Trader of yours. They lose Capital equal to its Attack.", _dump, HARE, **_on("mine"))
 
 
 def _split(f, me, aims):
@@ -723,7 +723,7 @@ def deck(name: str) -> list[Card]:
 assert all(sum(d.values()) == 30 for d in DECKS.values())
 
 DECK_LINE = {
-    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win fast.",
+    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win quickly.",
     "Bear Raid": "Put Debt on their Traders, so that they pay for it every turn. Then destroy the Traders that have it.",
     "Old Money": "Do not borrow. While you have no Debt your Traders grow, draw cards and bring you Capital.",
     "Vulture Fund": "Let your small Traders die. Their deaths draw you cards, make others stronger and cost them Capital.",

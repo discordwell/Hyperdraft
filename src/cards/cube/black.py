@@ -112,7 +112,7 @@ def _gary(c):
 rule("Gray Merchant of Asphodel", etb(_gary))
 rule("Okiba-Gang Shinobi", connects(lambda c: c.discard(2, c.foe)))
 rule("Throat Slitter", connects(lambda c: c.destroy(c.t()), aim(
-    lambda g, s, src, o: is_creature(o) and o.ctl != s and "B" not in o.card.colors, "Target nonblack creature of theirs")))
+    lambda g, s, src, o: is_creature(o) and o.ctl != s and "B" not in o.card.colors, "target nonblack creature that player controls")))
 rule("Gurmag Angler")
 rule("Grave Titan", etb(tokens("Zombie", 2)), attacks(tokens("Zombie", 2)))
 

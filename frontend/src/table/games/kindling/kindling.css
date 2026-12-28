@@ -67,8 +67,11 @@
 /* What it may become next is not cast before who has just grown has left the wall. */
 .kin:has(.kin-rises[data-who=you]) .kin-wall[data-who=you], .kin:has(.kin-rises[data-who=foe]) .kin-wall[data-who=foe] { opacity: 0; transition: none; }
 .t-place.kin-form { position: absolute; transform: translate(-50%, -100%); animation: kin-comes .5s both; pointer-events: none; }
-.kin-form > :not(.kin-step-in), .kin-step-in > *, .t-play[data-holding] .kin-step-in { pointer-events: none; } /* what is held is let go on the shadow itself */
-.kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }
+/* A shadow is where it is dark, not the box round it, and one that can be stepped into lies over the other side's: their wing took the press (2026-12-27). */
+.kin-form > *, .kin-step-in > * { pointer-events: none; }
+.kin-form .kin-hit { pointer-events: auto; }
+.t-play[data-holding] .kin-step-in > .kin-hit { pointer-events: none; } /* what is held is let go on the shadow itself */
+.kin-form[data-open][data-who=you] { z-index: 1; }
 .kin-step-in.t-button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: none; cursor: pointer; transform: none !important; filter: none !important; }
 @keyframes kin-comes { from { opacity: 0; } }
 .kin-shade { position: absolute; inset: 0; background: var(--tint); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: calc(.44 + .4 * var(--share)); filter: blur(calc((1 - var(--share)) * 4 * var(--u))); transition: opacity .5s, filter .5s, background .5s; transform-origin: 50% 100%; }
@@ -86,7 +89,7 @@
 .kin-wants { position: absolute; transform: translateX(-50%); z-index: 4; pointer-events: none; animation: kin-comes .5s both; display: grid; justify-items: center; gap: calc(3 * var(--u)); }
 .kin-row { display: flex; gap: calc(var(--c) * .1); }
 .kin-wants > b { font: 400 calc(var(--c) * .46)/1.1 var(--t-display); color: #fff6e0; text-shadow: 0 1px 3px #1b1430cc, 0 0 12px #1b143099; white-space: nowrap; }
-.kin-step-in > .t-again { display: none; }
+.kin-step-in > .t-again-word { display: none; }
 .kin-wants[data-aside] > b { font-size: calc(var(--c) * .58); text-shadow: 0 1px 2px #1b1430, 0 0 5px #1b1430b0, 0 0 14px #1b143099; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
 .kin-brings { display: flex; align-items: flex-start; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
@@ -187,13 +190,19 @@
 .kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); }
 .kin-being[data-size=vast][data-front] .kin-foot { left: 3%; right: 3%; bottom: auto; top: calc(var(--h) * .9); height: calc(34 * var(--u)); transform: none; border-radius: 0; background: radial-gradient(50% 100% at 50% 0, #2a2742a6, #2a274247 50%, #2a274200); }
 .kin-behind .kin-paper.kin-paper i { background: linear-gradient(to top, #0d0a26 10%, #0d0a2600 40%), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
-.kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: color-mix(in srgb, var(--tint) 78%, #2c2450); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .62; animation: kin-sway 2.4s infinite; }
+.kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: color-mix(in srgb, var(--tint) 78%, #2c2450); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .62; animation: kin-sway 2.4s infinite; pointer-events: none; }
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
 .kin-being:is([data-can=spot], [data-held]) .kin-cut, .kin-spot[data-glows] .kin-cut { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }
 .kin-spot:not([data-front]) .kin-being[data-can=spot] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(5 * var(--u)) #ffe48a) drop-shadow(0 0 calc(12 * var(--u)) #ffd257); } /* so small and pale a one stood hardly out from those that are not meant */
 .kin-being[data-aimed] .kin-cut, .kin-spot[data-glows=on] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
 .kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; }
+/* Who would go back a size stands there pale, and before it the one it would be. */
+.kin-being[data-less] .kin-body { opacity: .34; }
+.kin-less { position: absolute; left: 50%; bottom: 0; translate: -50% 0; pointer-events: none; animation: kin-lessens .2s cubic-bezier(.3, 1.5, .5, 1); }
+.kin-less img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(12 * var(--u)) #ffe98a); }
+.kin-less img[data-turned] { scale: -1 1; }
+@keyframes kin-lessens { from { scale: 1.5; opacity: 0; } }
 .kin-being[data-asleep] .kin-cut { filter: brightness(.72) saturate(.7); }
 /* Who would fall is torn already, and shivers; black it is when the blow has come, and not before. */
 .kin-being[data-falls] .kin-cut { animation: kin-shivers .36s steps(1) infinite; }
@@ -221,11 +230,12 @@ button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; }
 button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-cast { position: absolute; z-index: 4; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); pointer-events: auto; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
-.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again-word) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
 .kin-will[data-way=up] { color: #2f6b3c; }
+.kin-spot[data-front] .kin-being[data-who=foe] .kin-heart ~ .kin-will { left: auto; right: 74%; } /* on the side of its creature: whoever sits on the last place of the bench stood over it (2026-12-27) */
 .kin-will[data-last] { font-size: calc(var(--s) * .5); padding: .14em .16em; background: #221c32; color: #fbf1d9; }
 .kin-will svg { display: block; width: 1em; height: 1em; }
 .kin-will[data-went] { animation: t-goes-in .2s ease-in both; }
@@ -335,6 +345,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-asks[data-holding] { opacity: .5; pointer-events: none; }
 .kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; transition: opacity .15s .2s; }
 .kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; transition-delay: 0s; }
+.kin-asks:is([data-of=open], [data-of=promote]):not([data-holding]) > b { pointer-events: auto; } /* pointed at, it says what the choice costs later */
 .kin-asks small { display: block; padding-top: .3em; font: 500 .68em/1.1 var(--t-font); }
 .kin-asks > b { animation: kin-asks .2s ease-out; }
 @keyframes kin-asks { from { opacity: 0; translate: 0 -10px; } }
@@ -466,6 +477,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
 .kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
 .kin-spot[data-front] { --late: .38s; }
+/* With it goes all that told of it: hearts and paws stood over an empty bench, and a shadow of nobody (2026-12-27). */
+.kin[data-won=you] .kin-being[data-who=foe] > :not(.kin-body, .kin-behind), .kin[data-won=foe] .kin-being[data-who=you] > :not(.kin-body, .kin-behind) { opacity: 0; transition: opacity .3s .5s; }
 @keyframes kin-topples { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(86deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(80deg); } 100% { transform: perspective(1100px) rotateX(87deg); } }
 .kin[data-won=you] .kin-form[data-who=foe], .kin[data-won=foe] .kin-form[data-who=you], .kin[data-won] .kin-wants { opacity: 0; animation: none; transition: opacity .7s .3s; }
 .kin[data-won=you] .kin-spot[data-front]:has([data-who=you]) .kin-body, .kin[data-won=foe] .kin-spot[data-front]:has([data-who=foe]) .kin-body { animation: kin-cheers .46s .75s 2 both; }
@@ -607,7 +620,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
   .kin-door-candles { left: 80%; top: 186px; scale: .56; }
   .kin-door-candles::after { content: ''; position: absolute; left: -22px; right: -22px; top: -4px; height: 13px; border-radius: 3px; background: linear-gradient(#a37b4a, #5d4227); box-shadow: 0 12px 18px #0e151f99; }
   .t-table[data-game=kindling] .t-seat-decks { position: relative; padding-top: 14px; padding-bottom: 12px; background: linear-gradient(#5c6a80, #3a475b); box-shadow: inset 0 2px 0 #8d97a6; }
-  .t-table[data-game=kindling] .t-seat-now { position: relative; }
+  .t-table[data-game=kindling] .t-seat-now { position: relative; } .t-table[data-game=kindling] .t-seat-words strong { font-size: min(25px, 5.8vw); } /* the longest name in one line, and the second row of decks over the bar */
   .kin-puppet-shade { height: 104%; }
   .kin-door-night { background: radial-gradient(62vw 190px at 80% 130px, #ffd98a5c, #ffd98a1c 48%, transparent 74%), linear-gradient(#1c2a3ad9, #22344399); }
 }

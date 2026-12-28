@@ -60,7 +60,7 @@ function desk(w: number, h: number): Layout {
     pane: [160, 208], quarry: 52,
     kiln: low(16, 580, 304, 314),
     hand: low(330, 696, 1062, 184), card: [140, 182],
-    controls: low(1400, 696, 320, 194),
+    controls: low(1400, 696, 320 + (foot && o * 0.86), 194), // a phone on its side has bare wall there: a finger's room for both buttons
   };
 }
 

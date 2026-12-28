@@ -3,13 +3,13 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import { DEPTH_NAMES, type Card } from '../board-state';
+import type { Card } from '../board-state';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
-import { ON_ITS_WAY, PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
+import { LIFTED, ON_ITS_WAY, PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
 import { sharesOf } from '../losses';
@@ -1113,7 +1113,7 @@ export class Stage {
         const [lo, hi] = held.between;
         if (b.ghost) {
           at = gap ? this.home({ berth: gap }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: pointer.y };
-          if (gap) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
+          if (gap) at.y -= LIFTED(m); // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
@@ -1121,7 +1121,7 @@ export class Stage {
           want = clamp(a * 0.3, -0.14, 0.14);
         } else if (gap) { // pulled there it lies there already; a tap shows it on its way
           const to = this.home({ berth: gap }), far = held.pulled || held.sent ? 1 : ON_ITS_WAY;
-          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? (m.phone ? 9 : 20) : 0) };
+          at = { x: mix(at.x, to.x, far), y: mix(at.y, to.y, far) - (held.pulled ? LIFTED(m) : 0) };
           k = 190;
         } else if (held.pulled) {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
@@ -1491,24 +1491,6 @@ export class Stage {
     });
   }
 
-  /** The marks it goes down past: each depth says its name as the wreck comes by. */
-  private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
-    const y = this.halves(b, m)[0].y;
-    const x = b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50);
-    const at = (x + this.eye.x * this.eye.z) / (1 + this.eye.z); // it keeps its place in the window, however near the eye is
-    g.save();
-    g.font = `400 ${m.phone ? 34 : 68}px Draft`;
-    g.textBaseline = 'middle';
-    g.textAlign = b.x < m.W / 2 ? 'right' : 'left';
-    g.fillStyle = '#f1ead3';
-    for (let d = 1; d < 5; d++) {
-      if (m.band[d] < b.y + 8) continue;
-      g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.9, m.band[d] + m.pitch * 2.2, y));
-      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), at, m.band[d]);
-    }
-    g.restore();
-  }
-
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
     return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand && !this.pall && !this.slack.length
@@ -1550,7 +1532,9 @@ export class Stage {
     if (view.held && view.held.depth !== null) this.band(g, m, view.held.depth, 'rgba(226,246,214,.34)', 0, m.middle);
 
     const lightOf = (b: Body) => Math.max(1 - smooth(edge - 30, edge + m.pitch * 0.7, b.y), ...view.flares.map((d) => 1 - smooth(m.pitch * 0.3, m.pitch * 0.6, Math.abs(b.y - m.band[d]))));
-    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || b.y - a.y);
+    // At one depth the smaller lie in front: a fourth boat there was drawn small, behind two others, and only her numbers could be seen (2026-12-27).
+    const lies = (b: Body) => (b.sinking === null && typeof b.card.depth === 'number' ? m.band[b.card.depth] : b.y);
+    const order = [...this.bodies.values()].sort((a, b) => Number(a.ghost) - Number(b.ghost) || Number(a.who === 'you') - Number(b.who === 'you') || lies(b) - lies(a) || b.long - a.long);
     const ringing = this.rings.find((r) => r.cone);
     const focus = ringing ? new Set([ringing.id]) : view.focus;
     const broken = order.find((b) => b.card.flagship && !this.still && (b.sinking ?? 0) >= BREAKS);
@@ -1574,7 +1558,6 @@ export class Stage {
     for (const b of order) {
       if (!near(b)) continue;
       if (b === broken) {
-        this.marks(g, b, m);
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
     }
