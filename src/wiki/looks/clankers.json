@@ -106,7 +106,7 @@
   "c:compounding-buttress": ["the big beam", "the buttress", "the machine with 3 power"],
   "c:ethos-7": ["the server cabinet", "the computer with the paper strip", "ethos"],
   "c:heuristic-sentry": ["the thin robot that draws a card", "the sentry"],
-  "c:bulwark-frame": ["the headless thin robot", "the robot that repairs with a program"],
+  "c:maintenance-frame": ["bulwark frame", "the headless thin robot", "the robot that repairs with a program"],
   "c:containment-scribe": ["the skeleton with the pen", "the scribe", "the one who writes"],
   "c:subroutine-core": ["the core", "the robot that gets stronger with programs"],
   "c:loop-engine": ["the robot that plays a program again", "the loop robot"],
