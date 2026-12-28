@@ -127,7 +127,7 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
     }
     if (!fireCar(ctx, f, { activated: false, by: null, how }, chain)) continue;
     nth += 1;
-    if (goesTwice(ctx, uid, nth)) again(ctx, uid, LOCOMOTIVE, 1, chain);
+    if (goesTwice(ctx, uid, nth, how)) again(ctx, uid, LOCOMOTIVE, 1, chain);
     if (s.alight[String(uid)] !== undefined) again(ctx, uid, FIRE, holding(ctx, "alightTimes", 2) - 1, chain);
   }
   for (const uid of chain.pass.rest ?? []) if (flatcarOf(ctx, uid) !== null) missNext(ctx, uid);
@@ -154,10 +154,11 @@ function rests(ctx: TrainCtx, uid: number, flatcar: number): boolean {
   return true;
 }
 
-/** Whether the car that has just had its turn, the `nth` to fire in this pass, fires twice in it (`twice`): `{ first: n }` is the first n to fire, and the `rear` one of a train of one is the front one. */
-function goesTwice(ctx: TrainCtx, uid: number, nth: number): boolean {
+/** Whether the car that has just had its turn, the `nth` to fire in this pass, fires twice in it (`twice`): `{ first: n }` is the first n to fire, the `rear` one of a train of one is the front one, and one said of a Highball is of no other pass. */
+function goesTwice(ctx: TrainCtx, uid: number, nth: number, how: "run" | "highball"): boolean {
   return held(ctx, "twice").some((h) => {
-    const { who } = h.rule;
+    const { who, in: only } = h.rule;
+    if (only !== undefined && only !== how) return false;
     if (typeof who === "object" && "first" in who) return nth <= who.first;
     if (who === "rear" && coupledFlatcars(ctx).length === 1) return false;
     return carriages(ctx, who, h).some((f) => ctx.s.cars[at(f)] === uid);

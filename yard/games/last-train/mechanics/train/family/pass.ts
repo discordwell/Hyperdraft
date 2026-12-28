@@ -398,8 +398,9 @@ export const PASS: Family<
   holds: {
     twice: {
       stack: "any",
-      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
-      worth: (a) => howMany(a.who) * ONE_MORE,
+      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice${a.in === undefined ? "" : " in a Highball"}${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
+      // A Highball in one turn of two or three, and with it one is made that would not have been.
+      worth: (a) => (howMany(a.who) * ONE_MORE) / (a.in === undefined ? 1 : 2),
     },
     moreCars: {
       stack: "add",

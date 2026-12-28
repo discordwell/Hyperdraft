@@ -39,7 +39,7 @@ import { moveFirst } from "./foe-words/round.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays, useUp } from "./holds.ts";
-import { doesBothLines, payLay } from "./lays.ts";
+import { doesBothLines, linesDone, payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { isBoxcar } from "./side.ts";
@@ -106,7 +106,7 @@ function coupleLaid(ctx: TrainCtx): void {
   for (const l of lays) doesBothLines(ctx, l);
   if (port.over()) return;
   const order = coupledInOrder(ctx);
-  for (const lay of lays) takesPlace(ctx, lay);
+  for (const lay of lays) takesPlace(ctx, lay, linesDone(ctx, lay) > 0);
   s.order = order.filter((c) => s.order.includes(c));
   // 27 December 2026, a player: Clinker's Cap upgraded the two at the front, and not the first two they had coupled.
   for (const card of s.order) if (lays.some((l) => l.card === card)) hasStood(ctx, card);

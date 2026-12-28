@@ -43,24 +43,35 @@ const ALL_RIDERS = {
     name: "Mabel", worth: 2, act: 1, scene: "a1-next",
     rules: [{ do: "on", hears: "lost", first: 1, inFight: true, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 1 }] }],
     says: "Start each fight with a cow in the cab. The first carriage destroyed each fight comes back to your hand.",
+    carriage: { worth: 2, rules: [{ do: "while", what: "moves", who: "self", activate: 1 }], says: "Move the card here to another carriage and it activates, {moves.activate|times} a turn." },
   },
   // Left behind, they are at the Milk Bar, and nothing there costs you.
   // Their carriage has no rule yet, so they heal as ever.
   old_milkers: { name: "The Old Milkers", ...MILK, act: 1, scene: "a1-pair", keeps: MILK },
   // Aboard as the Devil rides: the first brake he throws does nothing. Left behind, she walks at the head of the Night Herd.
-  cow_on_the_line: { name: "The cow on the line", worth: 4, act: 1, scene: "a1-line", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 5 }] }], says: "Start each fight with {next} Block." },
+  cow_on_the_line: {
+    name: "The cow on the line", worth: 4, act: 1, scene: "a1-line", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 5 }] }], says: "Start each fight with {next} Block.",
+    carriage: { worth: 4, rules: [{ do: "while", what: "saves", n: 6 }], says: "When a hit gets past your Block, the card here is destroyed and you take {saves} less." },
+  },
   // Aboard as the Company Town comes: each of its models has 4 less health.
   night_shift: {
     name: "The night shift", ...STATION, act: 2, scene: "a2-whistle", keeps: STATION,
     carriage: { worth: 1, rules: [{ do: "on", hears: "turnEnd", when: { count: "energy", least: 1 }, then: [{ do: "activate", who: "self" }] }], says: "If you have energy left as your turn ends, the card here activates." },
   },
   // The money is the road's to pay (mechanics/road/stops.ts).
-  ezra: { name: "Ezra", worth: 1.5, act: 2, scene: "a2-heap", rules: [{ do: "while", what: "knowsUnknown" }], says: `Every Unknown stop shows what it is, and pays ${EZRA_PAYS} money on top.` },
+  ezra: {
+    name: "Ezra", worth: 1.5, act: 2, scene: "a2-heap", rules: [{ do: "while", what: "knowsUnknown" }], says: `Every Unknown stop shows what it is, and pays ${EZRA_PAYS} money on top.`,
+    carriage: { worth: 2.5, rules: [{ do: "while", what: "bothLines", who: "self", n: 1 }], says: "A card you couple here does its Play line too." },
+    keeps: { worth: 0, rules: [{ do: "while", what: "knowsUnknown" }], says: "Every Unknown stop shows what it is." },
+  },
   nell: {
     name: "Nell", worth: 2, act: 2, scene: "a2-axles", rules: [{ do: "while", what: "freeLays", first: 2, inFight: true }], says: "The first {freeLays.first|word} cards you couple each fight cost nothing.",
     carriage: { worth: 2, rules: [{ do: "on", hears: "coupled", who: "others", then: [{ do: "activate", who: "self" }] }], says: "Whenever you couple another card, the card here activates again." },
   },
-  lookout: { name: "The Lookout", ...TWO_MOVES, act: 3, scene: "a3-rock", keeps: TWO_MOVES },
+  lookout: {
+    name: "The Lookout", ...TWO_MOVES, act: 3, scene: "a3-rock", keeps: TWO_MOVES,
+    carriage: { worth: 2, rules: [{ do: "while", what: "twice", who: "self", in: "highball" }], says: "The card here activates twice in a Highball." },
+  },
   lamplighter: {
     name: "The Lamplighter", worth: 2.5, act: 3, scene: "a3-lamp",
     rules: [{ do: "while", what: "highballCost", n: 0, first: 1, inFight: true }, { do: "while", what: "noSmoke" }, { do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }],

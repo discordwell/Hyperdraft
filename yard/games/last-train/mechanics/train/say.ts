@@ -19,7 +19,7 @@ export function ordinal(n: number): string {
 }
 
 export const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-export const times = (k: number): string => (k === 2 ? "twice" : `${numberWord(k)} times`);
+export const times = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${numberWord(k)} times`);
 /** " twice" for an act done twice; nothing for one done once. */
 export const often = (k: number | undefined): string => (k === undefined || k === 1 ? "" : ` ${times(k)}`);
 /** How often a carriage is activated on top of its own turn: "again", "twice more". */

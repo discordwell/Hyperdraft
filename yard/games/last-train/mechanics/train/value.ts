@@ -77,7 +77,7 @@ import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
 import { held, holding } from "./holds.ts";
-import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
+import { laysCost, linesAnywhere, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { highballCost } from "./payload.ts";
 import { ctxOf } from "./port.ts";
@@ -436,9 +436,9 @@ function movesFirst(ctx: TrainCtx): void {
   for (;;) {
     const [best] = Object.entries(ctx.s.cars).filter(([, card]) => wouldActivate(ctx, card)).sort(([, a], [, b]) => does(b) - does(a));
     if (best === undefined) return;
-    const did = ctx.s.turn.movers?.length ?? 0;
+    const did = ctx.s.turn.acted[String(best[1])];
     moveCarriage(ctx, { card: best[1], flatcar: Number(best[0]) });
-    if ((ctx.s.turn.movers?.length ?? 0) === did) return;
+    if (ctx.s.turn.acted[String(best[1])] === did) return;
   }
 }
 
@@ -476,7 +476,7 @@ function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof pass
  * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
 const linesAdd = (c: Copy, hand: HandRates, k: number): number =>
-  (freeOf(c.s) > k ? Math.min(hand.plays, holding(c.ctx, "bothLines", 0)) : 0) + (hand.plays > 0 && Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
+  (freeOf(c.s) > k ? Math.min(hand.plays, linesAnywhere(c.ctx)) : 0) + (hand.plays > 0 && Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
 
 /** A turn's Block from a run: its own, and the plays it adds to that turn's hand at the hand's Block a play. */
 const blockOf = (leaf: Leaf, hand: HandRates, r: Ran): number => r.block + added(leaf, hand, r) * hand.block;

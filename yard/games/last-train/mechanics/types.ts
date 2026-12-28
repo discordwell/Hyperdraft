@@ -309,7 +309,8 @@ export type Whistle = { readonly lays: readonly Lay[]; readonly lever: Lever };
  * hand and is paid for, and couples as the turn ends. Taking it back (`lift:<card>`) gives back the energy it took
  * (`paid`), or a use of each rule that made it free (`free`, by key), and puts it where it stood in the hand (`from`, from
  * 0). `read`: a card played since has counted the cards laid, so it stays laid. `lines`: how often it does its Play line
- * before it couples, and the uses of the rules that have it do so (`by`, by key), given back with it; absent where nothing does.
+ * before it couples by what holds for a card laid anywhere, and the uses of the rules that have it do so (`by`, by key), given back with it;
+ * absent where nothing does. What a rider's carriage adds goes by where it lies (train/lays.ts `linesDone`).
  */
 export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; readonly lines?: { readonly n: number; readonly by: readonly string[] }; read?: true };
 
@@ -359,7 +360,7 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballed`: the highballs of this turn, the whistle's and a
  *   hand's, those that throw nothing among them.
  * - `aimed`: the player has moved the sight this turn. `movers`: the cards of the carriages that have activated by being moved
- *   (the act `move:`), in order; absent until one is moved.
+ *   (the act `move:`), in order; absent until one is moved. One a rider's carriage had do so is none of them: that is a use of its place (`used`).
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
  *   hand. They are drawn cards all the same.

@@ -2,7 +2,7 @@
 // (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts), a hand that changes places with the train
 // (family/hand.ts), new Cinders behind the back carriage (`cindersRide`).
 
-import type { Act, Laid, Lay, TrainCtx } from "../types.ts";
+import type { Act, Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { held, holding } from "./holds.ts";
@@ -20,8 +20,8 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
 }
 
 /** A card that has left the hand stands coupled on its flatcar, and what hears one come to stand does. */
-export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
-  takesPlace(ctx, lay);
+export function stand(ctx: TrainCtx, lay: Lay, lined = false): void {
+  takesPlace(ctx, lay, lined);
   hasStood(ctx, lay.card);
 }
 
@@ -35,9 +35,9 @@ export function hasStood(ctx: TrainCtx, card: number): void {
  * A card that has left the hand takes its place on the train: a car already there goes to the hand, and the cab's cows climb
  * aboard the new one. A laid card is one of the laid until it stands, so nothing that hears the old one go couples in its
  * place. Where the old one has come to be one that can't be destroyed, the new card finds no place and goes to the discard
- * pile, as one promised back does with no carriage empty. `lines`: it has just done its Play line as well.
+ * pile, as one promised back does with no carriage empty. `lined`: it has just done its Play line as well.
  */
-export function takesPlace(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
+export function takesPlace(ctx: TrainCtx, lay: Lay, lined = false): void {
   const { s, port, t } = ctx;
   const old = s.cars[at(lay.flatcar)];
   // Read before the old one goes: it may be the one that says so.
@@ -49,7 +49,7 @@ export function takesPlace(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void 
   const late = holding(ctx, "burnLate", 0);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
-  if (lay.lines === undefined && s.lined) s.lined = s.lined.filter((c) => c !== lay.card);
+  if (!lined && s.lined) s.lined = s.lined.filter((c) => c !== lay.card);
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
   // A card that makes alight carriages last longer does so for those already alight as it couples, this turn's to burn up too.
   const longer = holding(ctx, "burnLate", 0) - late;

@@ -12,10 +12,10 @@ import type { RiderKey } from "../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { carriageWords } from "../mechanics/road/terms.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
-import type { Act, ActKind, TrainRun } from "../mechanics/types.ts";
+import type { Act, ActKind, StandingName, TrainRun } from "../mechanics/types.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
 import type { Scene, Setting } from "./helpers/scene.ts";
-import { foe, hits, scene } from "./helpers/scene.ts";
+import { bites, foe, hits, scene } from "./helpers/scene.ts";
 import { act, fightOf, fixture, read, trainIn, withRiders } from "./helpers/train-fixture.ts";
 
 // ---- the same turn on her train and on a plain one --------------------------------------------------------------------
@@ -33,13 +33,48 @@ const dealt = (s: Scene): number => HP - s.foes[0]!;
 const ONE = dealt(plain({ cars: ["headbutt"] }).end());
 
 const says = (who: RiderKey): string => carriageWords(fixture, who)!;
-/** The number of an act of hers. */
-function numberOf(who: RiderKey, kind: ActKind): number {
+/** The number of an act of hers, or of what her carriage holds. */
+function numberOf(who: RiderKey, kind: ActKind | StandingName): number {
   const acts = RIDERS[who].carriage!.rules.flatMap((r): readonly Act[] => (r.do === "on" ? r.then : [r]));
-  return (acts.find((a) => a.do === kind) as { readonly n: number }).n;
+  return (acts.find((a) => (a.do === "while" ? a.what : a.do) === kind) as { readonly n: number }).n;
 }
 
 describe("the card on a rider's carriage", () => {
+  it(says("mabel"), () => {
+    const cars = ["headbutt+", "brace", "headbutt"] as const;
+    const s = aboard("mabel", { cars });
+    const moved = s.move("headbutt", 1);
+    expect([moved.train, dealt(moved)]).toEqual([["headbutt", "brace", "headbutt+"], ONE]);
+    // The one that took its place there can go from it too, but has nothing left to do by it this turn.
+    const both = moved.move("headbutt+", 5);
+    expect([both.train, dealt(both)]).toEqual([["headbutt", "brace", null, null, "headbutt+"], ONE]);
+    const next = moved.end();
+    expect(dealt(next.move("headbutt+", 5))).toBeGreaterThan(dealt(next));
+    // No other carriage can be moved, and on a plain train none can.
+    expect(() => s.move("headbutt+", 2)).toThrow("the engine refuses");
+    expect(() => plain({ cars }).move("headbutt", 1)).toThrow("the engine refuses");
+    // The first a turn that Moove Over has activate is another.
+    const over = aboard("mabel", { cars: ["moove_over", "brace", "headbutt"] }).move("headbutt", 5);
+    expect(dealt(over.move("headbutt", 4))).toBe(2 * ONE);
+  });
+
+  it(says("cow_on_the_line"), () => {
+    const less = numberOf("cow_on_the_line", "saves");
+    const turn = (o: Setting) => beside("cow_on_the_line", { cars: ["brace", "brace", "headbutt"], ...o }, (s) => {
+      const then = s.end();
+      return { lost: s.health - then.health, train: then.train };
+    });
+    const [hers, other] = turn({ foes: [hits(20)], block: 5 });
+    expect([hers.lost, hers.train]).toEqual([other.lost - less, ["brace", "brace"]]);
+    expect([other.lost, other.train]).toEqual([15, ["brace", "brace", "headbutt"]]);
+    // A hit on another carriage, which takes its own part of it first.
+    const [aimed, asEver] = turn({ foes: [bites(20, "front")] });
+    expect([aimed.lost, aimed.train, asEver.train]).toEqual([asEver.lost - less, [null, "brace"], [null, "brace", "headbutt"]]);
+    // A small one takes the card all the same, and one that is stopped does not.
+    expect(turn({ foes: [hits(3)] })[0]).toEqual({ lost: 0, train: ["brace", "brace"] });
+    expect(turn({ foes: [hits(9)], block: 9 })[0]).toEqual({ lost: 0, train: ["brace", "brace", "headbutt"] });
+  });
+
   it(says("night_shift"), () => {
     const cars = ["brace", "brace", "headbutt"] as const;
     expect(beside("night_shift", { cars, energy: 1 }, (s) => dealt(s.end()))).toEqual([2 * ONE, ONE]);
@@ -47,11 +82,33 @@ describe("the card on a rider's carriage", () => {
     expect(beside("night_shift", { cars: ["headbutt", "brace", "brace"], energy: 1 }, (s) => dealt(s.end()))).toEqual([ONE, ONE]);
   });
 
+  it(says("ezra"), () => {
+    const o: Setting = { hand: ["headbutt", "milk_it"] };
+    const played = dealt(plain(o).play("headbutt"));
+    expect(beside("ezra", o, (s) => dealt(s.end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE + played, 2 * ONE]);
+    expect(dealt(aboard("ezra", o).end({ lay: { 2: "headbutt" } }))).toBe(2 * ONE);
+    // Milk It has a card you couple do it once wherever it is.
+    expect(beside("ezra", o, (s) => dealt(s.play("milk_it").end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE + 2 * played, 2 * ONE + played]);
+    // It is where the card lies as the turn ends that counts.
+    const from = (first: number, then: number): number => {
+      const s = aboard("ezra", o).lay("headbutt", first);
+      const { card } = trainIn(s.s, s.game).laid[0]!;
+      return HP - read(act(act(s.s, `mech:train:lay:${card}@${then}`, s.game).state, "endTurn:", s.game).state, s.game).enc.enemies[0]!.hp;
+    };
+    expect([from(HERS, 4), from(4, HERS)]).toEqual([2 * ONE, 2 * ONE + played]);
+  });
+
   it(says("nell"), () => {
     const o: Setting = { cars: ["brace", "brace", "headbutt"], hand: ["brace", "brace"] };
     expect(beside("nell", o, (s) => dealt(s.lay("brace", 4).lay("brace", 5).end()))).toEqual([3 * ONE, ONE]);
     // The one coupled there is no other card.
     expect(beside("nell", { cars: ["brace", "brace"], hand: ["headbutt"] }, (s) => dealt(s.end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE, 2 * ONE]);
+  });
+
+  it(says("lookout"), () => {
+    const o: Setting = { cars: ["headbutt", "brace", "headbutt"] };
+    expect(beside("lookout", o, (s) => dealt(s.end({ lever: "highball" })))).toEqual([5 * ONE, 4 * ONE]);
+    expect(beside("lookout", o, (s) => dealt(s.end()))).toEqual([2 * ONE, 2 * ONE]);
   });
 
   it(says("lamplighter"), () => {
