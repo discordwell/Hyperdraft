@@ -1206,9 +1206,9 @@ function ending(won) {
     best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
     s.gold > 0 ? `${s.gold === 1 ? "1 coin" : `${s.gold} coins`} left over. Only a stall takes them.` : "",
   ].filter(Boolean), all = [...FINDS, "great"], has = all.filter((f) => kept.met[f] !== undefined);
-  e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${best.heard}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
+  e.innerHTML = `<div class="head"><h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${best.heard}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div></div>
     ${titled()}${won ? `<div id="ways">${WAYS.map(([key, name, says]) => `<i class="${kept.ways[key] ? "" : "no"} ${way === key ? "new" : ""}" data-says="${kept.ways[key] ? says : `${name}: not yet`}">${img(wayPic(key))}<b>${name}</b></i>`).join("")}</div>` : ""}
-    <p>${tells.join("<br>")}</p>
+    <p class="tells">${tells.map((t) => `<span>${t}</span>`).join(" ")}</p>
     <h2>Found in the hills so far: ${has.length} of ${all.length}</h2>
     <div id="finds">${all.map((f) => (kept.met[f] === undefined ? `<i class="no" data-says="${f === "great" ? "A great dig: not made yet" : "Not found yet"}">?</i>` : `<i class="${fresh.includes(f) ? "new" : ""}" data-says="${TELLS[f]}">${img(FINDPIC[f]())}</i>`)).join("")}</div>
     <p id="said">${fresh.length > 0 ? `New: ${TELLS[fresh[0]].replace(/^./, (c) => c.toLowerCase())}` : ""}</p><div class="on"><button class="next">NEXT HILL<small>${another().name}</small></button>${won ? "" : '<button class="flat again">This hill again</button>'}</div>`;
@@ -1306,4 +1306,4 @@ if (!params.has("taught")) arrive();
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.
-window.__hill = { get s() { return s; }, get busy() { return digging; }, says: () => bearSays(), v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
+window.__hill = { get s() { return s; }, get busy() { return digging; }, says: () => bearSays(), /** The last page of a hill, with what it would have to tell. */ ends(state, won, how) { s = state; found = new Set(how.found); best = how.best; kept.met = {}; ending(won); }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };

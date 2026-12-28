@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, lulled, reach, risen, route, settles, sides, sign, shelfAt, start, step, way, woken } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, lulled, reach, risen, route, settles, sides, sign, shelfAt, start, step, targets, way, woken } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -91,6 +91,32 @@ function wander(how, each, chased = false) {
     }
   }
   holds(`a way by the cart gets there and is no louder (${rides})`, rides > 20 ? bad : ["too few carts to say so"]);
+}
+{
+  // 2026-12-28: with the bear's sleep spent, a press on the iron door under her feet sent her three layers up to a cart. The bear met her on that trip, so
+  // less of it was heard, and it passed for the quiet way. What she stands beside she digs from there, and a ride on which the bear meets her is none.
+  const far = [], met = []; let near = 0, rides = 0, chased = 0;
+  const about = (how, up) => wander(how, (was, key) => {
+    const often = Number(key.slice(1)) % 3 === 0;
+    for (const s of was.bear.up ? [was] : [was, { ...was, breath: 0 }]) {
+      const k = known(s), carts = k.rails.map((r) => r.from).filter((i) => k.rock[i] === R.CART), all = targets(k), goal = (i) => k.rooms.find((r) => r.cells.includes(i))?.cells ?? [i];
+      if (carts.length === 0) continue;
+      for (const i of all.filter((j) => sides(j).includes(k.at))) { near++; const { blocks } = route(k, goal(i)); if (blocks.length !== 1 || !sides(blocks[0]).includes(k.at)) far.push([how.seed, s.swings, i, blocks]); }
+      if (!often) continue;
+      const { cost } = reach(k);
+      for (const cells of [...k.rooms.filter((r) => !r.open).map((r) => r.cells), ...cost.flatMap((c, i) => (c > 0 && c < 14 && i % 7 === 0 && k.rock[i] !== R.ROOM ? [[i]] : []))]) {
+        const r = route(k, cells);
+        if (r === null || !r.blocks.some((i) => carts.includes(i) && !cells.includes(i))) continue;
+        rides++;
+        const ev = dig(k, r.blocks, false).events;
+        if (ev.some((e) => e.e === "comes")) chased++;
+        if (ev.some((e) => e.e === "meets")) met.push([how.seed, s.swings, r.to, r.blocks]);
+      }
+    }
+  }, up);
+  for (const how of hills.slice(0, 60)) { about(how, false); about(how, true); }
+  holds(`what she stands beside is dug from where she stands (${near})`, near > 500 ? far : ["too few to say so"]);
+  holds(`on no ride by a cart does the bear meet her (${rides}, ${chased} of them with the bear on its way)`, rides > 50 && chased > 10 ? met : ["too few to say so"]);
 }
 {
   // 2026-12-28: a stone lay on a room, its sign said 5, and the way the page took there dug the stone out and cost 13.

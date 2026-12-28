@@ -642,10 +642,13 @@ export function way(s, to, map = reach(s)) {
  * The way that makes the least noise to one of these cells, as `{ to, blocks, heard }`, or null. A cart is ridden where that is
  * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1). A loose stone that would end a
  * fight is left where it is: on the room she goes to as long as another way goes there, on any other room if that costs no more
- * than `SPARES` noises (2026-12-28: the quietest way dug it out, and a room whose sign said 5 took 13).
+ * than `SPARES` noises (2026-12-28: the quietest way dug it out, and a room whose sign said 5 took 13). What she stands beside she
+ * digs from there, whatever it costs (2026-12-28: a press on the door under her feet sent her three layers up to a cart).
  */
 export const SPARES = 3;
 export function route(s, cells) {
+  const near = cells.find((i) => sides(i).includes(s.at) && swingable(s, i));
+  if (near !== undefined) return { to: near, blocks: [near], heard: heardOf(dig(s, [near], false).events) };
   const on = settles(s).filter((i) => !cells.includes(i)), own = on.filter((i) => cells.includes(i + W)), quiet = quietest(s, cells, []);
   if (on.length === 0 || quiet === null) return quiet;
   const all = quietest(s, cells, on);
@@ -655,10 +658,11 @@ export function route(s, cells) {
 }
 /** The loose stones that would each end the fight in the room under them. */
 export const settles = (s) => s.rooms.filter((r) => !r.open && !r.gone && (r.kind === "fight" || r.kind === "hard")).flatMap((r) => r.cells.map((i) => i - W).filter((i) => s.rock[i] === R.LOOSE));
+const heardOf = (events) => events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
 function quietest(s, cells, spare) {
   const nearest = (map) => cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), map = reach(s, spare), to = nearest(map), straight = way(s, to, map);
   // Water that a way lets out on its way hushes the rest of it, so what is heard is counted by digging it. A way she falls on is the last one to take.
-  const dug = (blocks) => { const r = dig(s, blocks, false); return { heard: r.events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0), lost: r.state.end === "lost" }; };
+  const dug = (blocks) => { const r = dig(s, blocks, false); return { heard: heardOf(r.events), lost: r.state.end === "lost", met: r.events.some((e) => e.e === "meets") }; };
   let best = straight === null ? null : { to, blocks: straight, ...dug(straight) };
   for (const { from } of s.rails) {
     if (s.rock[from] !== R.CART || map.cost[from] === Infinity || cells.includes(from)) continue;
@@ -667,7 +671,8 @@ function quietest(s, cells, spare) {
     const then = reach(after, spare), by = nearest(then), on = way(after, by, then);
     if (on === null) continue;
     const blocks = [...first, ...on], ride = { to: by, blocks, ...dug(blocks) };
-    if (best === null || (ride.lost === best.lost ? ride.heard < best.heard : best.lost)) best = ride;
+    // Where the bear meets her on it, less is heard only because it ends there, or because the bear is hers from then on.
+    if (!ride.met && (best === null || (ride.lost === best.lost ? ride.heard < best.heard : best.lost))) best = ride;
   }
   return best;
 }

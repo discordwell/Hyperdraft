@@ -26,7 +26,8 @@ Every rule is in `rules.mjs`, every number in `numbers.mjs`; how a hill is laid 
 5. Her lamp shows what lies two blocks round the new hole, and up to four blocks a glint: ore in its own colour, gold, two eyes, or one she can't tell.
 6. If the bear is beside her now, they fight. If a room is open, it plays itself: the anvil first, then the fight, then the anvil again.
 
-To a block further off she digs the quietest way, and rides a cart where that is quieter still. A loose stone that would end a fight stays where it is if
+A block she stands beside she digs from there. To one further off she digs the quietest way, and rides a cart where that is quieter still and the bear does
+not meet her on it. A loose stone that would end a fight stays where it is if
 another way goes there and is not much longer. She stops for anything lit that is neither ore nor gold, after a room, and when the bear is hers.
 UNDO always takes back her last way, and the ways before it as long as nothing had come to light in them.
 

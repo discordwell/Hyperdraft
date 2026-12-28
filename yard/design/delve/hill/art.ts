@@ -110,7 +110,9 @@ function cartBody(r: Raster, place: PlaceName) {
   for (const x of [4, 15]) r.box(x, 1, -6, 5, 5, 4, I.basalt, "steel", 2, x);
   r.box(2, 6, -7, 19, 10, 10, I.oak, "grain", 3, 2);
   for (const y of [6, 14]) r.box(1, y, -8, 21, 2, 11, I.iron, "steel", 0, y);
-  for (const x of [4, 10, 15]) shard(r, x, 15, 5, 4, oreInk(place), x, 5);
+  // Empty: it is ridden, and there is nothing in it for her (2026-12-28: it was drawn heaped with ore, and gave none).
+  r.box(3, 16, -4, 17, 2, 4, I.coal, "rock", -2, 3);
+  r.box(1, 16, 2, 21, 3, 3, I.iron, "steel", -1, 4);
 }
 const THINGS: Record<string, Draws> = {
   ore: (r, place, seed) => {

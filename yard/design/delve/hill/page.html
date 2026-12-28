@@ -68,6 +68,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #menu button { width: 100%; font-size: 21px; text-align: left; }
 #menu .two { display: flex; gap: 8px; } #menu .two button { text-align: center; } #menu button.on { background: var(--work); color: var(--text); border-bottom-color: var(--deep); }
 #end { left: 50%; top: 9%; transform: translateX(-50%); padding: 20px 30px 22px; display: none; justify-items: center; gap: 12px; min-width: 460px; text-align: center; }
+#end .head { display: contents; } #end .tells span { display: block; }
 #end h1 { margin: 0; font-size: 46px; line-height: 1; font-weight: 900; }
 #end p { margin: 0; font: 500 19px/1.35 "Delve Words", sans-serif; }
 #end h2 { margin: 2px 0 -6px; font-size: 19px; line-height: 1; font-weight: 900; }
@@ -99,8 +100,11 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #ends { right: 8px; bottom: 6px; width: 130px; height: 58px; grid-template-columns: 1fr; padding: 0 8px; } #ends .pic { display: none; } #ends .says { font-size: 12.5px; margin-bottom: 4px; } #ends .nums { font-size: 29px; gap: 5px; } #ends .was { font-size: 17px; } #ends .heart { width: 21px; height: 19px; }
   #tip, .tag { font-size: 21px; padding: 4px 9px; } #tip small, .tag small { font-size: 14px; max-width: 230px; } #goal { font-size: 28px; top: 17%; -webkit-text-stroke-width: 7px; } #goal b { font-size: 46px; margin-bottom: 7px; } #menu small { font-size: 13px; } #end h2 { font-size: 15px; margin-bottom: -2px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
-  #end { top: 4%; padding: 8px 20px 12px; gap: 6px; min-width: 484px; } #end h1 { font-size: 31px; } #end p { font-size: 15px; } #end .next { font-size: 22px; padding: 5px 26px; } #end .next small { font-size: 13.5px; margin-top: 2px; } #end .named { font-size: 17px; margin: -3px 0 -2px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; } #ways i { width: 112px; } #ways i img { width: 92px; } #ways i b { font-size: 12.5px; padding: 3px 0 4px; }
-  #teach { font-size: 18px; bottom: auto; top: 7px; padding: 6px 10px 6px 14px; white-space: nowrap; } #teach.first { font-size: 14px; line-height: 1.15; top: 4px; padding: 3px 8px 3px 14px; } #teach.first b { font-size: 18px; line-height: 1.15; } #teach button { min-height: 40px; }
+  /* The last page fits with all it can have to say, and NEXT HILL with it (2026-12-28: it was cut off at the foot). Where a browser leaves still less room it rolls. */
+  #end { top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 548px; min-width: 0; max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; touch-action: pan-y; padding: 7px 16px 9px; gap: 5px; }
+  #end .head { display: flex; gap: 24px; align-items: center; } #end h1 { font-size: 29px; } #end p { font-size: 14.5px; line-height: 1.22; } #end .tells span { display: inline; } #end #said { min-height: 2.44em; } #end .next { font-size: 22px; padding: 5px 26px; } #end .next small { font-size: 13.5px; margin-top: 2px; } #end .named { font-size: 17px; margin: -3px 0 -2px; } #end .again { font-size: 17px; } #end .sums { font-size: 21px; } #finds i { width: 32px; height: 32px; } #finds i img { width: 28px; } #ways i { width: 112px; } #ways i img { width: 92px; } #ways i b { font-size: 12.5px; padding: 3px 0 4px; }
+  #teach { font-size: 18px; bottom: auto; top: 7px; padding: 6px 10px 6px 14px; white-space: nowrap; } #teach.first { font-size: 14px; line-height: 1.15; top: 4px; padding: 3px 8px 3px 14px; } #teach.first b { font-size: 18px; line-height: 1.15; } #teach button { min-height: 40px; width: 72px; padding: 2px 6px; font-size: 15px; line-height: 1.05; white-space: normal; }
+  @media (max-width: 760px) { #teach { left: calc(50% - 32px); } }
   #great { font-size: 44px; -webkit-text-stroke-width: 8px; } #great small { font-size: 21px; margin-top: 5px; } #watch { right: 8px; width: 130px; height: 40px; padding: 4px 0; font-size: 16px; }
 }
 </style>
@@ -121,7 +125,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 <div id="ends" data-says="The health she would have left if she went into the hall now. At 0 she falls"><span class="pic"></span><div><span class="says"></span><div class="nums"><span class="was n"></span><span class="heart"></span><span class="n now"></span></div></div></div>
 <div id="tip"></div>
 <div id="menu" class="panel"></div>
-<div id="teach" class="panel"><span></span><button class="flat">Skip</button></div>
+<div id="teach" class="panel"><span></span><button class="flat">Skip the hints</button></div>
 <div id="great"></div>
 <!-- 2026-12-28, as asked: one short line as the page opens that says what she is after. -->
 <div id="goal"><b></b><span>Dig down to the hall, and leave it alive</span></div>

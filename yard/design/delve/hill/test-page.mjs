@@ -240,6 +240,27 @@ if (!bear) {
   await g.p.context().close();
 }
 if (!bear) {
+  // The last page with the most it can have to say: every kind of end, every thing that can be new, on every size it is played on.
+  const bad = [];
+  for (const [width, height] of [[844, 390], [667, 375], [1500, 811], [1728, 934]]) {
+    const g = await open({ width, height }, "&seed=4&hard=0");
+    const tall = await g.of(() => {
+      const { s, ends, Q } = window.__hill, out = [], rooms = s.rooms.map((r) => ({ ...r, open: true, done: true, gone: r.kind !== "den" })), base = { ...s, rooms, gold: 14, health: 48, level: 25, breath: 58 };
+      const hers = { ...base.bear, up: true, hers: true }, up = { ...base.bear, up: true }, best = { ore: 12, quiet: true, heard: 183 };
+      const all = [["past", base, true], ["away", { ...base, bear: up }, true], ["with", { ...base, bear: hers }, true], ["lost in a room", { ...base, health: 0, short: 38, fell: 3, end: "lost" }, false], ["lost in the hall", { ...base, health: 0, short: 38, fell: null, end: "lost" }, false], ["lost to the bear", { ...base, health: 0, short: 38, where: "bear", end: "lost" }, false]];
+      for (const [name, state, won] of all) for (const f of [...Q.FINDS, "great"]) {
+        ends(state, won, { found: [f, ...Q.FINDS], best });
+        const e = document.getElementById("end"), box = e.getBoundingClientRect(), next = e.querySelector(".next").getBoundingClientRect();
+        if (box.top < 0 || box.bottom > innerHeight || box.left < 0 || box.right > innerWidth || e.scrollHeight > e.clientHeight + 1 || next.bottom > box.bottom || next.height < 40) out.push(`${name}, new ${f}: ${Math.round(box.top)} to ${Math.round(box.bottom)} of ${innerHeight}, ${e.scrollHeight} in ${e.clientHeight}, the button ${Math.round(next.top)} to ${Math.round(next.bottom)}`);
+      }
+      return out;
+    });
+    if (tall.length > 0) bad.push(`${width}x${height}: ${tall.length}, first ${tall[0]}`);
+    await g.p.context().close();
+  }
+  holds("the last page fits with all it can have to say", bad.length === 0, bad.join("\n         "));
+}
+if (!bear) {
   // A way that something new breaks off says what it was, for as long as one points at the rest of it.
   const g = await open({ width: 1500, height: 811 }, "&seed=2&hard=0"), s = start({ seed: 2 }), map = reach(known(s));
   let to = -1;
