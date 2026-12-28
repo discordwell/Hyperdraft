@@ -195,7 +195,7 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   "panel/intro/desk": {
     size: PAINTING,
     blocks: paper({
-      debt: { at: [[712, 510], [1066, 492], [1068, 555], [698, 573]], size: 42 },
+      debt: { at: [[762, 508], [1066, 492], [1068, 555], [744, 571]], size: 38 },
       mark: { at: [[660, 584], [1071, 563], [1078, 677], [653, 697]], size: 70 },
       witness: { at: [[651, 707], [1083, 685], [1061, 768], [660, 777]], size: 52, signed: true },
     }),
