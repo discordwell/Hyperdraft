@@ -223,7 +223,7 @@ function turnLines(key: FightKey): string[] {
   // None is less than 1 on Regular.
   const { strike } = easierOf(key);
   // A boss's are other turns there, so they are told one by one.
-  if (isBoss(key)) return [...huntParts(key, false).map((p) => p.said), ...huntParts(key, true).slice(1).map((p) => `On Hard: ${p.said.charAt(0).toLowerCase()}${p.said.slice(1)}`)];
+  if (isBoss(key)) return [...huntParts(key, false).map((p) => p.said), ...huntParts(key, true).slice(1).map((p) => `On Hard, ${p.said.charAt(0).toLowerCase()}${p.said.slice(1)}`)];
   const same = huntOf(key).turns.flatMap((t, i) => (t.some((m) => m.does === "strike" && m.n <= strike) ? [i + 1] : []));
   const hard = `On Hard each strike is ${strike} stronger${same.length === 0 ? "" : `, but ${strike === 1 ? "not" : "less"} on turn${same.length === 1 ? "" : "s"} ${and(same.map(String))}`}.`;
   return [...huntParts(key, false).map((p) => p.said), hard];
