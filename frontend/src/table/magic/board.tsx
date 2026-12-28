@@ -641,8 +641,8 @@ function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, 
     const all = [...board[who].creatures, ...board[who].others], n = Math.max(1, all.length);
     return { all: all.length, out: all.flatMap((id, i) => (out.has(id) ? [i] : [])), stays: rows[who].wide.map((w, i) => ({ wide: w + APART, at: rows[who].bunches[i] ? Math.max(0, all.indexOf(rows[who].bunches[i].cards[0].id)) : n })) };
   };
-  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, lanes = wide.reduce((a, b) => a + b, 0);
-  const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : 7.4) ? standAside(attack, guard, 2) : one;
+  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, flat = window.innerHeight <= 500, lanes = wide.reduce((a, b) => a + b, 0);
+  const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : flat ? 11 : 7.4) ? standAside(attack, guard, 2) : one;
   return { spots: { [by]: aside.attack, [other(by)]: aside.guard } as Record<Who, Spot[]>, style: { ...ranks(wide), '--west': aside.left, '--east': aside.right, '--lines': aside === one ? 1 : 2 } as CSSProperties };
 }
 

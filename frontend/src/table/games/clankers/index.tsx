@@ -53,7 +53,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
   if (on) return aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by);
-  return seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) + goesOn(board) : undefined;
+  return seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) + (board.attack?.by === who ? '' : goesOn(board)) : undefined;
 }
 
 /** Both that came were blocked and the workshop was to lose 5: no word there said that a hit goes on past a robot that breaks (a new player, 2026-12-28). */
@@ -107,6 +107,7 @@ export default defineGame<Clankers>({
   uses,
   about: (card, id, board) => ({
     ...signed(card),
+    name: (card as Card).called, // "Sentinel Crane 2 takes 1" stood there, and neither of the two said which it was (a new player, 2026-12-28)
     now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : nowOf(card, id, board),
     terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : card.outermost ? ['outermost'] : undefined, // its blade is grey; its body has a yellow rim
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,

@@ -126,7 +126,7 @@ CARDS = (
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand, if this part stays on.", on={"takes_parts": True}),
     # armour and gadgets
     armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
-           "attack or block. It can still shoot.", on={"shuts": True}, keeps="gone"),
+           "attack or block. It can still shoot. When it comes off it is gone.", on={"shuts": True}, keeps="gone"),
     armour("Soft-Cycle Ridge", 2, 0, 6, "When it comes off, draw a card.",
            on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
     gadget("Logic Buffer", 2, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),

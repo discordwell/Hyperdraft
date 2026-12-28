@@ -197,6 +197,23 @@ def test_a_hit_is_told_by_what_arrives():
     assert [(e["arrives"], e["stops"]) for e in s.log if e["what"] == "hit"] == [(0, "Logic Buffer"), (3, None), (1, None)]
 
 
+def test_what_a_fight_takes_off_the_workshop_of_who_attacks_is_told_before_it():
+    """Two parts came off and they stood at 3 as before: the Sergeant that takes 1 for each had broken in the same fight (a new player, 2026-12-28)."""
+    left = []
+    for guard in ("Embankment", "Containment Sergeant"):  # it takes 1 for the part that comes off, if it is not itself the one that breaks
+        s = floor()
+        hitter = stand(s, 0, "Tungsten Walker", "Riot Baton", "Riot Baton")
+        stand(s, 1, "Containment Sergeant") if guard == "Embankment" else None
+        in_the_way = stand(s, 1, guard, "Logic Lance", "Riot Mortar")
+        in_the_way.dmg = in_the_way.card.body - 1
+        C.do(s, ("send", hitter.id)), C.do(s, ("fight",)), C.do(s, ("block", in_the_way.id, hitter.id))
+        foretold, before = told(s, "p2")["attack"]["own_workshop_after"], s.seats[0].life
+        C.do(s, ("hold",))
+        assert s.seats[0].life == foretold and not C.has(s, in_the_way.id)
+        left.append(before - foretold)
+    assert left[0] > 0 == left[1]
+
+
 def test_a_robot_that_was_not_readied_says_so_in_its_own_turn():
     """Its turn had begun and it was grey without a word why (a new player, 2026-12-28)."""
     s = floor()
