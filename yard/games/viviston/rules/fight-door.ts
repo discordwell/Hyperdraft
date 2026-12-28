@@ -38,6 +38,8 @@ export type FightSetup = {
   readonly habit?: Habit;
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
+  /** On Regular: what the ships of this act strike for there, as a share of that on Hard: no blow is harder than there (`gives`, rules/reckon.ts). */
+  readonly even?: number;
   /** Another fight comes at once as this one is won. */
   readonly follows?: true;
   /** What was done at the last stops changes how it begins. */
@@ -73,7 +75,7 @@ export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
   readonly containers: number;
-  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. `at`: the cubicle it was stowed in. */
+  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids that are its ship's own; the run shows one of them, and others beside it. `at`: the cubicle it was stowed in. */
   readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[];
   /** Those she holds that do not pay, because somebody aboard keeps them. */
   readonly kept: readonly KeptWreck[];

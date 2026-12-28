@@ -21,7 +21,7 @@ import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
-import { toldAtOnce } from "./journal.ts";
+import { goneIn, toldAtOnce } from "./journal.ts";
 import { firstIn, firstKey } from "./first.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -31,6 +31,11 @@ import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import type { Eve } from "./eve.ts";
 import { eveOf } from "./eve.ts";
+import type { Laid } from "./save.ts";
+import type { Tale } from "../../../../shell/src/kept/story.ts";
+import type { Delta } from "../../../../shell/src/session/delta.ts";
+import { deltaOf, patched } from "../../../../shell/src/session/delta.ts";
+import { storyFits, taleBegins, taleGoesOn, talePickedUp } from "./kept.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { takenBack } from "./takes.ts";
 import type { Ahead, Gone, Step } from "./undo.ts";
@@ -131,7 +136,14 @@ export type SessionInit = {
   readonly read?: readonly string[];
   /** The client the run is played on, named in a new run's record (format.ts ClientInfo). */
   readonly client?: ClientInfo;
+  /** The run's story until here (kept.ts). */
+  readonly tale?: Tale | null;
+  /** The same as saved with the steps that go back (save.ts Envelope.was). */
+  readonly was?: Delta | undefined;
 };
+
+/** After how many saves it is asked again whether the run's story still finds room in them. */
+const ROOM_EVERY = 20;
 
 /** A step's events that close a chunk of the record (BRIEF 5.13): a case's beginning, which settles all that was chosen before it, and its end, a new day, the run's end. */
 function chunkEnds(entries: readonly LogEntry[]): boolean {
@@ -169,6 +181,8 @@ export class Session {
   private unlost: ClientProfile | null;
   /** The day that began the case he stands in, until he does anything in it (eve.ts). */
   eve: Eve | null;
+  /** What lies in his spend slots (save.ts). */
+  laid: Laid | null = null;
   private readonly store: KeyValueStore | null;
   /** While he goes forward over many steps only where he comes to is worth a save. */
   private onTheWay = false;
@@ -200,6 +214,11 @@ export class Session {
   private unrecorded = false;
   /** The run's record is for this browser alone, and nothing more of it is sent: RECORD RUNS was off as it began, or has been since (`stayHome`). */
   private home = false;
+  /** The run's story until here (kept.ts); null for a run that is not recorded, which nobody can keep. */
+  private tale: Tale | null = null;
+  private story = { room: false, saves: 0 };
+  /** The story before the steps that `behind` will bring, as the save had it (save.ts Envelope.was). */
+  private readonly storyOwed: Delta | undefined;
 
   constructor(game: Game, state: GameState, init: SessionInit) {
     // The retune's ask (gameplay-client-asks.md, named tunings): every step, observe and legal action of a run is on
@@ -215,6 +234,8 @@ export class Session {
     this.unlost = init.unlost ?? null;
     this.eve = init.eve ?? null;
     this.owed = init.back;
+    this.tale = init.tale ?? null;
+    this.storyOwed = init.was;
     this.read = new Set(init.read ?? []);
     this.guide = init.guide ?? [];
     this.observation = observe(this.game, state);
@@ -379,13 +400,21 @@ export class Session {
         state,
         box.now,
       );
+    if (box !== null) s.tale = taleBegins(s.game, s.observation);
     s.save();
     return s;
   }
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
-    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, home: env.home === true, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null, ...(env.back === undefined ? {} : { back: env.back }) });
-    if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
+    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, home: env.home === true, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null, was: env.was, ...(env.back === undefined ? {} : { back: env.back }) });
+    s.laid = env.laid ?? null;
+    if (s.box !== null && s.recorder === null && !s.unrecorded) {
+      s.recorder = recorderFromJournal(game, env, s.box);
+      // One this build cannot replay goes on for his own browser alone, so that he can keep the run still. Regression (found by reading,
+      // 2026-12-28): a run that went through two builds could not be kept at all.
+      if (s.recorder === null && env.older?.lines?.[0]?.t === "head" && env.older.tally !== undefined) [s.recorder, s.home] = [RunRecorder.resume(s.game, env.older, s.box.now), true];
+    }
+    if (s.recorder !== null) s.tale = env.tale ?? talePickedUp(s.game, s.observation, s.recorder.snapshot());
     if ((s.owed ?? (s.free ? env.journal.length : 0)) > 0 && (env.state.screen.screen !== "over" || s.unlost !== null)) s.behind = Session.doneOver(game, env);
     return s;
   }
@@ -422,8 +451,9 @@ export class Session {
     const box = new RunLogBox({ storage: null, url: null, transport: null, commit: null, now: () => 0, randomId: () => "", enabled: true });
     const s = new Session(game, from.state, { mode: "run", store: null, profile: env.unlost ?? env.profile, journal: env.journal.slice(0, from.at), runlog: box, rec: from.rec });
     let press = 0;
-    for (const { key, with: same } of env.journal.slice(from.at)) {
+    for (const [i, { key, with: same }] of env.journal.slice(from.at).entries()) {
       if (same !== true) press--;
+      if (from.at + i === last && env.tale !== undefined && env.was !== undefined) s.tale = patched(env.tale, env.was) as Tale;
       if (!s.act(key, [], { press, place: null }).ok) return null;
       yield;
     }
@@ -531,8 +561,10 @@ export class Session {
     const title = this.caseTitle(before, leadNow) ?? this.caseTitle(after, leadNow);
     const lines = narrate(r.events, before, after, { turns: "rule", content: this.game.content, caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
     const found = receiptOf(r.events, before, after);
+    const tale = this.tale === null ? null : taleGoesOn(this.game, this.tale, key, before, after, r.events);
     const steps = filledIn(r.events);
     const flags = flagsIn(r.events);
+    const gone = goneIn(r.events);
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
@@ -558,6 +590,7 @@ export class Session {
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
+      ...(gone.length > 0 ? { gone } : {}),
     };
     const ended = hasRunEnded(r.events);
     const undoable = this.free ? !movedOn(this.state, r.state, r.events, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);
@@ -571,7 +604,7 @@ export class Session {
       this.cut = "stop";
     } else {
       this.movesOn(act, day, turn);
-      this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed.press, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed.place, ...(ended === null ? {} : { lost: this.profile }) });
+      this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, tale: this.tale, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed.press, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed.place, ...(ended === null ? {} : { lost: this.profile }) });
     }
     if (firstIn(key) === null) this.guideAt = this.suggested() === key ? this.guideAt + 1 : this.guide.length;
     if (receipt !== null) this.receipt = receipt;
@@ -584,6 +617,7 @@ export class Session {
     this.eve = after.screen.view === "encounter" ? eveOf(this.game, fromView, events) : null;
     this.prior = this.state;
     this.state = r.state;
+    this.tale = tale;
     this.commit(after);
     this.journal.push(entry);
     if (told !== null) this.toldNow = told;
@@ -706,6 +740,7 @@ export class Session {
     this.eve = null;
     this.journal.length = was.journal;
     this.receipt = was.receipt;
+    if (this.tale !== null) this.tale = was.tale ?? talePickedUp(this.game, was.obs, null);
     this.guideAt = was.guideAt;
     this.toldNow = was.told;
     const uncounts = over ? this.counted : null;
@@ -884,6 +919,11 @@ export class Session {
     return head?.t === "head" ? head.runId : undefined;
   }
 
+  /** The run's story until here, for whoever keeps it. */
+  storyNow(): Tale | null {
+    return this.tale;
+  }
+
   /** The record so far, for keeping the run (kept.ts) or a test: every line, actions an undo could take back included. */
   recordLines(): ReturnType<RunRecorder["allLines"]> | null {
     return this.recorder?.allLines() ?? null;
@@ -1029,7 +1069,17 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null || this.onTheWay) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home));
+    if (this.tale !== null && this.story.saves++ % ROOM_EVERY === 0) this.story.room = storyFits(this.store);
+    const { tale } = this, first = this.steps[0]?.tale ?? null, was = this.behind !== null ? this.storyOwed : tale === null || first === null ? undefined : deltaOf(tale, first);
+    const story = tale === null || !this.story.room ? {} : { tale, ...(was === undefined ? {} : { was }) };
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home, this.laid, story));
+  }
+
+  /** What lies in his spend slots, kept with the run: it is there again when the page is opened again. */
+  keepLaid(laid: Laid | null): void {
+    if (JSON.stringify(laid) === JSON.stringify(this.laid)) return;
+    this.laid = laid;
+    this.save();
   }
 }
 

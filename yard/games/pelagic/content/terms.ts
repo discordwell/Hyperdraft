@@ -21,7 +21,7 @@ import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deedSaid } from "../mechanics/fall/say.ts";
 import { DEED_NAME, eatShown, frenzyIsThrough, idleRules, numberWord, stopSaid } from "../mechanics/fall/words.ts";
-import type { FightDeed, KeywordName } from "../mechanics/types.ts";
+import type { FallCard, FightDeed, KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
 import { keepsakeQuestions } from "../wiki/keepsakes.ts";
@@ -280,7 +280,7 @@ export function termsOf(g: Game): GameTerms {
       "A follower told to strike now strikes at once, whether it is new or tired.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. If a small one struck, it deals its power back.", [
-      "Several guards before one strike meet it in the order you put them there.",
+      "Several guards before one strike meet it in the order you put them there. One that it does not reach hits nothing back.",
       "A guard does not tire by guarding.",
     ], "guard guard-back"),
     row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "Once a turn it can go back to your hand, 1 cheaper.", [
@@ -376,12 +376,24 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.hard, "Hard fight", "term", ["Hard fights?"], stop.hard, ["The map shows each Hard fight, so you never walk into it unawares."], "stop-hard"),
     row(TERM.fight, "Fight", "term", ["Fights?"], stop.fight, ["The first stop of every act is a Fight."], "stop-fight"),
     row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
+    row(TERM.whale, "From the whale", "term", ["From the whale"], stop.whale, ["Every way down Act 1 comes by it.", "You can leave all three."], "stop-whale"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand beside you in the last fight, against Carmine.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts). Every follower joins, strikes and guards: only a card by which more than one joins is told of there.
+  const cardsOf = (is: (c: FallCard) => boolean): string[] => Object.keys(g.content.cards).filter((id) => [cardOf(g, id)].some((c) => c !== null && is(c)));
+  const goes = [TERM.sink, TERM.fall, TERM.eat, TERM.gulp, TERM.gulps, TERM.vent, TERM.rise, TERM.young, TERM.guest, TERM.shoal, TERM.stung, TERM.dazzled, TERM.ink, TERM.spent, TERM.fry, TERM.pup, TERM.grows, TERM.grown];
+  const kinds: GameTerms["kinds"] = [
+    { forms: ["tricks?"], cards: cardsOf((c) => c.kind === "trick") },
+    { forms: ["followers?"], cards: cardsOf((c) => c.kind === "follower"), priced: true },
+    ...(["glow", "drift", "heat"] as const).map((x) => ({ forms: [`${x[0]!.toUpperCase()}${x.slice(1)} (?:cards?|sources?)`], cards: cardsOf((c) => c.colours.includes(x)) })),
+    { forms: ["sources?"], cards: cardsOf((c) => c.kind === "source") },
+    { forms: ["leaves your floor", "goes back to your hand"], says: "[Tt]ake (?:a|any number of) followers? (?:back )?to your hand|\\bleaves? and joins? again" },
+    { forms: ["(?:followers?|others?) (?:to )?join(?:s|ed)?", "that joined this turn"], says: "\\b(?:fry|pup|Salp|copy|twin) joins?\\b|\\bjoins? (?:again|from|free)\\b" },
+  ];
+  return { game: "pelagic", goes, kinds, foes: ["kin", "hunter"], terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };
 }
 
 /** Pelagic's terms, read from the pack. */

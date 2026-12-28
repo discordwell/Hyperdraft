@@ -15,16 +15,20 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../../content/keys.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { story } from "../../bible/story.ts";
 import { ON_PHONE, besideStop, signWide, zineGeometry } from "../grid.tsx";
 import { HAND_PLACE } from "../hand-on.ts";
 import { landWide } from "../land.tsx";
 import { position } from "../lesson.ts";
+import { overSpeaker, saidLines } from "../fight.tsx";
+import { cornerSizes } from "../margins.ts";
 import { MARK_H } from "../marks.tsx";
 import { ON_HEAD, STRIP_ON_HEAD } from "../on-head.ts";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { zineSize } from "../phone/pages.tsx";
 import { landTop } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
+import { bibleScene } from "../slice.tsx";
 import { encounterOf } from "../table.tsx";
 import { SIZES, boxAt, live, markup, storeAt } from "./page.tsx";
 
@@ -112,4 +116,37 @@ it("words that are open on a phone leave free what they are weighed against: eve
       expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `run ${n}, ${s.id}`).toBe(true);
     }
   }
+});
+
+// Whoever says something on a page of the story is in its picture. Regression (somebody new to it, 2026-12-27): Wheels spoke on
+// two pages of Act 3 she is not on, and the reader looked for her among those who are.
+it("nobody speaks on a page of the story who is not in its picture", () => {
+  // Who each picture has in it, as painted beside Scuff: with a picture painted anew this is looked at again.
+  const painted: Readonly<Record<string, readonly string[]>> = {
+    "a1-intro": [], "a1-intro-2": ["boss-3"], "a1-intro-3": ["mentor"], "a1-home": ["mentor", "villain"], "a1-late": ["boss-1"], "a1-close": ["mentor"], "a1-close-any": ["mentor"],
+    "a2-open": ["tagalong"], "a2-home": ["tagalong", "mentor"], "a2-mid": ["villain", "boss-2"], "a2-mid-any": ["villain"], "a2-late": ["boss-2", "tagalong"], "a2-close": ["mentor", "tagalong"], "a2-close-any": ["mentor", "tagalong"],
+    "a3-home": ["mentor"], "a3-mid": ["sweeper", "villain"], "a3-late": ["boss-3", "villain"], "a3-close": ["boss-3", "sweeper", "chaser"],
+    // The gods are in none: their sign breaks on the wall as they speak.
+    "a4-open": ["villain", "boss-3"], "a4-down": ["villain"], "a4-down-2": ["villain", "mentor"], "a4-free": ["villain", "sellers"], "a4-free-4": ["villain"], "a4-page": ["tagalong"],
+  };
+  const called = (id: string): string => ((n) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === id)!.name);
+  const pages = story.scenes.filter((s) => !s.fight).flatMap((s) => bibleScene(s.key)), here = (on: string): readonly string[] => ["Scuff", ...(painted[on] ?? []).map(called)];
+  expect(pages.length).toBeGreaterThan(20);
+  expect(pages.flatMap((p) => p.lines.filter((l) => l.by !== null && !here(p.picture!.replace("scene/", "")).includes(l.by)).map((l) => `${l.by} on ${p.picture}`))).toEqual([]);
+});
+
+// What one says stands whole on the page, however tall he is, and lies on nobody's signs. Regression (seen on a page of the last
+// fight, 2026-12-28): the Receiver's head is near the page's top, and the words that say who it is were cut off there.
+it("what the Receiver says as it comes stands whole on the page, clear of its signs and Velvet's", () => {
+  const box = { size: { w: 1500, h: 811 }, form: "desk" } as Parameters<typeof overSpeaker>[3], lines = saidLines({ ev: "receiver", n: 0 }, null);
+  const velvet = { x: 575, wide: 216 }, its = { x: 1110, wide: 204 };
+  const over = overSpeaker(lines, { x: its.x, foot: 88, from: 20, signs: [velvet, its] }, 1, box)!;
+  expect(over.top).toBeGreaterThan(0);
+  expect(over.left as number).toBeGreaterThanOrEqual(velvet.x + velvet.wide / 2);
+  expect((over.left as number) + (over.width as number)).toBeLessThanOrEqual(its.x - its.wide / 2);
+  // Far to the right, under the signs at the page's corner.
+  const far = { x: 1310, wide: 204 }, corner = cornerSizes(1500, false);
+  expect(overSpeaker(lines, { x: far.x, foot: 88, from: 20, signs: [velvet, far] }, 1, box)!.top as number).toBeGreaterThan(corner.foot);
+  // With room over him it stands there, as everybody's does.
+  expect(overSpeaker(lines, { x: its.x, foot: 200, from: 20, signs: [velvet, its] }, 1, box)!.bottom).toBeDefined();
 });

@@ -5,7 +5,9 @@ The owner, 2026-12-23: "IMO artifacts can have downsides they generally shouldn'
 So two rules, for relics and for what works like one:
 
 1. **Each is good by itself in most decks.** What it does with one certain card is on top of that.
-2. **A pair that breaks the game stays as strong as it is**, and its two halves are met far apart. Act 1 gives the first half of several.
+2. **A pair that breaks the game stays as strong as it is.** Nothing waits for a later act: how rare a half is, that there is one of it, and what it asks are its price.
+
+Rule 2 is the owner's of 2026-12-27: "It's completely different in a run if you find a great item early vs. late; if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky!"
 
 `yard/tools/pairs/` counts both. The commands are at the end.
 
@@ -100,27 +102,27 @@ After the change the first fifteen played some of the same fights again, dealt a
 | 2 | Two-Headed Coin + Con Artist | 8.2 +-2.8 | 22.5 (8) | 23.6 | relic, 150 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Every Paired card drawn is 5 damage to everybody before he plays one. Master Plan makes that five times a turn. |
 | 3 | Mind Palace + The Big Picture | 6.8 +-2.0 | 17.2 (7) | 18.3 | rare card | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | 10 to everybody each turn for the spend he makes anyway. |
 | 4 | Rainy Day Fund + Late Hours | 6.0 +-2.0 | 9.3 (6) | 9.5 | uncommon card | a boss's | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 2 | 4 energy kept is 12 Block. A person sees that a dear hand can be sat out; the test player plays it. |
-| 5 | Range Finder + Dead to Rights | 6.0 +-1.4 | 10.3 (6) | 9.0 | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Each scry is Grit, and each gain of Grit hits everybody for what the scry left in the window. |
-| 6 | Revolver + Switchblade | 5.9 +-2.1 | 9.2 (6) | 10.7 | a boss's | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | 0 / 0 / 0 / 0 | 0 / 0 / 3 / 3 | No link: chance. |
-| 7 | Swizzle Stick + Words Cut Deep | 5.8 +-1.4 | 8.3 (7) | 10.5 | relic, 150 gold, from Act 2 (was: relic, 150 gold, any act) | uncommon card | 0 / 0 / 0 / 2 | 0 / 0 / 0 / 5 | A Drink costs nothing and is 4 Bleeding on everybody. |
-| 8 | Switchblade + Working Stiff | 5.5 +-2.3 | 18.4 (6) | 16.9 | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 2 / 3 | No link: chance. |
+| 5 | Range Finder + Dead to Rights | 6.0 +-1.4 | 10.3 (6) | 9.0 | relic, 250 gold, any act, and always on Soldier Dace's table in Act 2 | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Each scry is Grit, and each gain of Grit hits everybody for what the scry left in the window. |
+| 6 | Revolver + Switchblade | 5.9 +-2.1 | 9.2 (6) | 10.7 | a boss's, or on the road | relic, 150 gold, any act, and always on Nobody Move's table in Act 2 | 0 / 0 / 0 / 0 | 0 / 0 / 3 / 3 | No link: chance. |
+| 7 | Swizzle Stick + Words Cut Deep | 5.8 +-1.4 | 8.3 (7) | 10.5 | relic, 150 gold, any act | uncommon card | 0 / 0 / 0 / 2 | 0 / 0 / 0 / 5 | A Drink costs nothing and is 4 Bleeding on everybody. |
+| 8 | Switchblade + Working Stiff | 5.5 +-2.3 | 18.4 (6) | 16.9 | relic, 150 gold, any act, and always on Nobody Move's table in Act 2 | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 2 / 3 | No link: chance. |
 | 9 | Matchbook + Master Plan | 5.3 +-1.6 | 15.8 (6) | 16.7 | relic, 250 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Every card drawn is 2 Block: drawing is defence. |
-| 10 | Swizzle Stick + Con Artist | 5.0 +-2.3 | 11.1 (6) | 12.3 | relic, 150 gold, from Act 2 (was: relic, 150 gold, any act) | rare card | 0 / 0 / 2 / 2 | 0 / 0 / 0 / 0 | A Drink costs nothing and is 5 damage to everybody. |
-| 11 | Police Gazette + The Big Picture | 5.0 +-2.3 | 15.8 (6) | 18.0 | relic, 300 gold, from Act 2, always on Yes or No, Mr. Sloane's table (was: relic, 300 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 8 / 15 | One Hunch pays twice, and the case opens with one. |
+| 10 | Swizzle Stick + Con Artist | 5.0 +-2.3 | 11.1 (6) | 12.3 | relic, 150 gold, any act | rare card | 0 / 0 / 2 / 2 | 0 / 0 / 0 / 0 | A Drink costs nothing and is 5 damage to everybody. |
+| 11 | Police Gazette + The Big Picture | 5.0 +-2.3 | 15.8 (6) | 18.0 | relic, 300 gold, any act, and always on Yes or No, Mr. Sloane's table in Act 2 | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 8 / 15 | One Hunch pays twice, and the case opens with one. |
 | 12 | Master Plan + Connections | 4.9 +-1.7 | 23.9 (6) | 23.5 | rare card | uncommon card | 0 / 0 / 2 / 2 | 0 / 0 / 3 / 3 | Every card drawn is 3 damage to everybody. |
-| 13 | Lamp Pin + Connections | 4.9 +-1.5 | 25.7 (6) | 25.0 | a boss's | uncommon card | 0 / 10 / 15 / 20 | 0 / 10 / 17 / 23 | Two more cards a turn, each a chance to be Paired. |
+| 13 | Lamp Pin + Connections | 4.9 +-1.5 | 25.7 (6) | 25.0 | a boss's, or on the road | uncommon card | 0 / 10 / 15 / 20 | 0 / 10 / 17 / 23 | Two more cards a turn, each a chance to be Paired. |
 | 14 | Master Plan + Con Artist | 4.8 +-3.1 | 18.0 (7) | 18.5 | rare card | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Only with something that puts a status on for a pair: Two-Headed Coin is the third piece. |
 | 15 | Corner Booth + Long Way Round | 4.7 +-0.6 | 5.8 (6) | 5.4 | relic, 250 gold, any act | rare card (was: uncommon card) | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Worth far more in a person's hands. Drinks cost nothing, so with these two each one is a card: a thin deck goes round in one turn. The test player stops at two Drinks for the hangover. |
 | 16 | Con Artist + Mean Streak | 4.5 +-2.4 |  |  | rare card | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Each gain of Grit is 5 damage and 2 Bleeding on everybody. |
-| 17 | Range Finder + Hothead | 4.1 +-2.5 |  |  | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 22 / 22 | Two that wait for the same gain of Grit. |
+| 17 | Range Finder + Hothead | 4.1 +-2.5 |  |  | relic, 250 gold, any act, and always on Soldier Dace's table in Act 2 | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 22 / 22 | Two that wait for the same gain of Grit. |
 | 18 | Train of Thought + Eureka | 3.8 +-2.3 |  |  | uncommon card | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | A Hunch closes a step and pays for the next turn. |
-| 19 | Two-Headed Coin + Switchblade | 3.7 +-1.1 |  |  | relic, 150 gold, any act | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | 0 / 2 / 2 / 2 | 0 / 0 / 2 / 3 | 3 damage to everybody for each Paired card drawn. |
+| 19 | Two-Headed Coin + Switchblade | 3.7 +-1.1 |  |  | relic, 150 gold, any act | relic, 150 gold, any act, and always on Nobody Move's table in Act 2 | 0 / 2 / 2 / 2 | 0 / 0 / 2 / 3 | 3 damage to everybody for each Paired card drawn. |
 | 20 | Mind Palace + Train of Thought | 3.6 +-2.2 |  |  | rare card | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | One more energy and one more card in every turn. |
-| 21 | Flashlight + Range Finder | 3.5 +-1.6 |  |  | relic, 250 gold, any act | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | The window is full as the case opens, and it is what Range Finder counts. |
+| 21 | Flashlight + Range Finder | 3.5 +-1.6 |  |  | relic, 250 gold, any act | relic, 250 gold, any act, and always on Soldier Dace's table in Act 2 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | The window is full as the case opens, and it is what Range Finder counts. |
 | 22 | Matchbook + Last Man Standing | 3.4 +-2.4 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 2 / 5 | 0 / 0 / 0 / 0 | Block for each pair, and the Block is the damage. |
-| 23 | Range Finder + Mean Drunk | 3.4 +-1.2 |  |  | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 2 / 2 | Each Drink is a gain of Grit and so a hit on everybody. |
+| 23 | Range Finder + Mean Drunk | 3.4 +-1.2 |  |  | relic, 250 gold, any act, and always on Soldier Dace's table in Act 2 | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 2 / 2 | Each Drink is a gain of Grit and so a hit on everybody. |
 | 24 | Sap Gloves + Night Shift | 3.4 +-1.2 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Block that stays makes Sap Gloves go off every turn. The test player lets the Block run out. |
-| 25 | Thermos + Rainy Day Fund | 3.3 +-2.0 |  |  | relic, 300 gold, from Act 2, always on Coyle's Furnace's table (was: relic, 300 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Energy kept is Block now and energy later: nothing is ever lost by waiting. |
+| 25 | Thermos + Rainy Day Fund | 3.3 +-2.0 |  |  | relic, 300 gold, any act, and always on Coyle's Furnace's table in Act 2 | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Energy kept is Block now and energy later: nothing is ever lost by waiting. |
 | 26 | Connections + On the Payroll | 3.3 +-1.7 |  |  | uncommon card | uncommon card | 0 / 0 / 7 / 12 | 0 / 0 / 2 / 5 | Pairs draw cards, and the cards drawn are pairs that hit. |
 | 27 | Ward Boss's Card + Words Cut Deep | 3.1 +-1.7 |  |  | relic, 250 gold, any act | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 0 / 0 | No link: chance. |
 | 28 | The Big Picture + Eureka | 3.1 +-2.3 |  |  | uncommon card | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Two that wait for the same Hunch. |
@@ -133,12 +135,40 @@ What such a count could not tell, and a person finds in an evening:
 - **Two-Headed Coin, Con Artist and Master Plan** together do 25 damage to everybody before a card is played.
 - **Gin Mill and Dutch Courage**: the case opens at 5 Drunk, so one card is 12 Grit.
 
-### How they are kept apart
+### Where the halves are met
 
-- Nine relics are first met in Act 2: Field Glasses, Bar Mirror, Range Finder, Switchblade, Dossier, Police Gazette and Thermos, each always on the table of one hard fight there, and Swizzle Stick and Rap Sheet. The list, with the fights, is `packages/content-noir/src/relics/later.ts`.
-- Long Way Round is a rare card, and Case Board an uncommon one in its place.
-- Boss relics and rare cards were far already.
-- Every relic that pays for something in Act 1 stays there, so a run comes on first halves early: Corner Booth, Two-Headed Coin, Party Line, Bar Tab, Brass Knuckles, Steel Toes, Matchbook, Sap Gloves, Marked Deck and Pawn Ticket.
+- Every relic that is no boss's is dealt and sold from the first day, a common one three times as often as a rare one and an uncommon one twice as often (`relicOdds` in `packages/content-noir/src/economy.ts`).
+- Field Glasses, Bar Mirror, Range Finder, Switchblade, Dossier, Police Gazette and Thermos lie on the table of one hard fight of Act 2 each time besides (`relics/tables.ts` there).
+- Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver want a deck built round them. One of the five in each act may lie on a hard fight's table, or among the relics a caller lets you choose from (`finds`; the pair at Feld's Shelf in Act 1). The other seven boss relics make any deck stronger as they come, and never lie there.
+- Bosses leave three of all twelve to choose from, and any of them can be under the shop's counter for 350 gold, in every act.
+
+What two thousand dealt runs hold in which somebody takes hard cases first and wants nothing but these pairs, on 28 December. It is the most anybody can be dealt, not what players get:
+
+| | 3rd fight | End of Act 1 | End of Act 2 |
+|---|---|---|---|
+| both halves of a pair of the first ten, while nine relics waited for Act 2 | 0% | 18% | 76% |
+| now | 1% | 33% | 83% |
+| pairs he has just one half of, before | 0.3 | 2.6 | 4.6 |
+| now | 0.4 | 3.1 | 4.8 |
+
+One of the five finds lies on a table before the first boss in 18 of his 100 runs, and he gets it in 12; with a road taken at random in 11, and got in 4.
+
+Two common halves end no fight by themselves: with Switchblade and Two-Headed Coin from the third fight on, 28 of 100 fights of Act 1 are over by turn 2 (15 without them) and cost 4.8 health (7.7).
+
+Whole runs on the same seeds before and after (28 December), by the quick search, half of them careful, half with a person's habits; twenty seeds each on Hard and on Regular:
+
+| | Before | After |
+|---|---|---|
+| Won, Hard | 5 of 40 | 4 of 40 |
+| Won, Regular | 28 of 40 | 26 of 40 |
+| Past Act 1; past Act 2 | 79; 57 of 80 | 80; 56 of 80 |
+| Health as the first boss comes | 58 | 61 |
+| Health lost in a fight of Act 1 | 2.9 | 2.1 |
+| Turns a fight of Act 1 | 3.5 | 3.5 |
+| Both halves of a pair of the first ten: 3rd fight, end of Act 1, of Act 2 | 0%, 0%, 9% | 0%, 3%, 8% |
+| of the first thirty | 0%, 3%, 36% | 0%, 18%, 43% |
+
+So an early find makes the first act a little kinder and settles no run. The wins differ by less than chance. These players build nothing round a relic, so how far a deck built round one goes stands with who plays by hand: Bar Mirror in hand from the second fight on, with Corner Booth and Dead to Rights, had Captain Royce down on his first turn, on Hard.
 
 ## Whole runs
 
@@ -181,6 +211,8 @@ node tools/pairs/alone.ts play 6 0/1 *.boards > alone.rows && node tools/pairs/a
 node tools/pairs/pairs.ts built 0 600 *.boards > built.rows && node tools/pairs/pairs.ts weigh built built.rows > pairs.list
 node tools/pairs/held.ts pairs.list careful.rows habits.rows
 node tools/pairs/alone.ts bosses 45 0/1 *.boards > bosses.rows && node tools/pairs/alone.ts sum bosses.rows
+node tools/pairs/dealt.ts goes 0 1000 2 pairs.list > goes.rows && node tools/pairs/held.ts pairs.list goes.rows     # what somebody who goes for a pair is dealt
+node tools/pairs/early.ts play 0 24 none revolver bar_mirror > early.rows && node tools/pairs/early.ts sum early.rows     # Act 1 with one of them from its second fight on
 ```
 
 `HURT=1` starts `alone.ts` at seven tenths of his health, for what heals. `AT=3,17,41` before `pairs.ts built 0 0` plays those fights alone, for the same ones before a change and after it.

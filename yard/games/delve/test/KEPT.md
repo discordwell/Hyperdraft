@@ -53,6 +53,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
 | 40 | Who counts the cards that dig counts none that only shakes ore loose, or brings more of it. | 2026-12-25 | `foes` "the Foreman counts a card that only shakes ore loose" |
 | 41 | What is a Cairn, a wall or a dig is one for every card and keepsake, however it came to be one. A second Ring Wall is one more wall. | 2026-12-26; BRIEF 5.180 | `cards` "a wall that is a Cairn", "a Prospector's Lamp adds as much", "Put It Back gives Guard"; `rules`, the example `fold-two`; `wiki-questions`, the proofs `capstone-where`, `two-folds` |
+| 42 | The biggest Work of a run counts what its hits take and what the foes' Cracks then take before they move. | 2026-12-28 | `cards` "counts what a Work's hits take" |
 
 ## Rulings
 
@@ -108,7 +109,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 48 | An Event has two or three choices, and one of them is to walk on. | LN469 | `stops` "an Event gives nothing for nothing" |
 | 49 | Which keepers' things she has at the King is a road she picks: the map marks each fight that gives one, it is hers as the fight is won, and some road leads to him with one at most. | LN54, LN325 | `stops` "names each fight that gives a keeper's thing" |
 | 50 | In three rooms the second foes come by turn three, though the first still stand. | 2026-12-22 | `hard` "in %s the second foes come by turn three" |
-| 51 | In Act 1 a card that only reads Cairns or Cracks is offered after one that brings them; from Act 2 on to every deck. | 2026-12-23 | `offers` "comes in Act 1, where it only reads" |
+| 51 | A great find may come early: no card and no keepsake waits for a later act. | 2026-12-27 | `offers` "may be anything in every act" |
 | 52 | What lies on a block goes with it when the King takes it, and stays where it is when the Mason pushes the row. | 2026-12-24 | `foes` "52:" |
 | 53 | What the game puts on the player can be paid off by everybody: a Rubble is laid on a block like any card, does nothing there and is gone for that fight. | BRIEF 5.202 | `wiki-questions`, the proof `rubble-stays` |
 

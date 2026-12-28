@@ -24,6 +24,7 @@ import { letter, lifeBox, measureOf } from "./board/measure.ts";
 import { LINE_W, PHONE_LINE_W } from "./frame.ts";
 import { Ground, Heaps } from "./ground.tsx";
 import { comesOut } from "./homing.tsx";
+import { HOVER } from "./hover.ts";
 import type { Out } from "./lying.tsx";
 import { Things, besideLine } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
@@ -59,9 +60,9 @@ const DRESS = `
 }
 [data-animal] { pointer-events: none; transition: translate 140ms ease-out, scale 140ms ease-out; }
 [data-animal] > * { animation: pelagic-comes var(--out-ms) var(--out-at) cubic-bezier(.3,.55,.4,1) backwards; }
-[data-rises] > button:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
-[data-rises] > button:is(:hover, :focus-visible):not(:disabled) > .card { outline: 3px solid var(--focus); }
-[data-rises] > button:is(:hover, :focus-visible):not(:disabled) > [data-animal] { translate: -8px -5px; scale: 1.14; }
+[data-rises] > button:is(${HOVER}, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+[data-rises] > button:is(${HOVER}, :focus-visible):not(:disabled) > .card { outline: 3px solid var(--focus); }
+[data-rises] > button:is(${HOVER}, :focus-visible):not(:disabled) > [data-animal] { translate: -8px -5px; scale: 1.14; }
 @keyframes pelagic-stands { from { opacity: 0; } }
 [data-won-page] [data-region="foot"] { animation: pelagic-stands calc(.24s * var(--pace)) backwards; }
 [data-homing] [data-animal] > *, [data-there] :is([data-out], [data-rises] .card, [data-animal] > *), [data-still] :is([data-out], [data-rises] .card, [data-animal] > *) { animation: none; }

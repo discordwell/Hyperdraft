@@ -26,6 +26,15 @@ type Step = Pick<Committed<Shape>, "key" | "before" | "after" | "shown">;
 
 const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.flatMap((x) => (isBlock(x) ? flat(x.children) : [x]));
 
+/** What a landing of No Brakes came to, and the rounds that lay in its line. */
+export type Rounds = { readonly n: number; readonly sum: number };
+/** Those of the last landing of a step, or null where it went round none. */
+export function roundsOf(step: Pick<Step, "key" | "before" | "shown">): Rounds | null {
+  const m = /^endTurn:land:(\d+)$/.exec(step.key as string), own = flat(step.shown).flatMap((e) => cardLanding(e)?.landing ?? []).at(-1);
+  const l = own ?? (m === null ? undefined : mechOf(step.before)?.line.lands.find((x) => x.foe === Number(m[1]))?.landing);
+  return l?.rounds === undefined ? null : { n: l.rounds, sum: madeOf(l) };
+}
+
 /** The run's biggest landing, this step's counted in: the line landed as her turn ended, or by a card in the middle of it. */
 export function bestOf(step: Step, was: Best | null): Best | null {
   const b = step.before.screen;
@@ -119,6 +128,8 @@ function endSaid(o: SkateObs, end: Committed<Shape> | null): Pick<RunSaid, "wher
   const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : undefined;
   if (name !== undefined) return { where, by: { name, foe: null } };
   const nobody = BLOWS[blow.said ?? ""];
+  // One who closes in alone has done it himself.
+  if (nobody === CLOSING && biggest !== undefined && b.enemies.filter((e) => e.hp > 0).length === 1) return { where, by: { name: biggest.name, foe: String(biggest.enemy) } };
   return { where, by: nobody === undefined ? null : { ...nobody, foe: nobody === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 

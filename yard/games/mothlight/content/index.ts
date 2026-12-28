@@ -9,7 +9,7 @@ import { lanterns, relics } from "./relics.ts";
 import { asks, road } from "./road.ts";
 import { foes } from "../mechanics/foes.ts";
 import { UNSEEN } from "../mechanics/tells.ts";
-import { WICK_TUNING, wick } from "../mechanics/wick.ts";
+import { LIGHT_TRIAL, WICK_TUNING, wick } from "../mechanics/wick.ts";
 import { DEALS } from "../deals/index.ts";
 
 // The wick's own numbers sit under `mech`, where an override reaches them by path (mech.wick.carry=0).
@@ -30,11 +30,14 @@ const content: Content = {
 /** The default tuning: it sets nothing. */
 const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "As it is", about: "The crossing with no deal.", sets: {} };
 
+/** On trial (2026-12-28): the lights Pip carries can be spent at a beacon, all at once. The page's address asks for it, `?light=spend` (client/light-trial.ts), and a count by `--tuning light-spend`. */
+const LIGHT_SPENT: NamedTuning = { name: LIGHT_TRIAL, title: "Spend your lights", about: "At a beacon, all the lights in your lantern can be spent at once, for one great turn.", sets: { "tuning.mech.wick.spend": 1 } };
+
 export const game: Game = {
   anyBuild: true,
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
   words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", money: MONEY, encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing.", fightPassed: "Fight won", goal: "one", dayOffName: { ...CHASSIS_WORDS.dayOffName, study: "Practise" }, dayOffAction: { ...CHASSIS_WORDS.dayOffAction, study: "practise" }, finishUpgrades: "finish practising", unknownHolds: UNSEEN, unknownUntil: "until reached or shown by a lit lantern" },
   content,
   deckKinds: DECK_KINDS,
-  tunings: withDeals({ base: content, list: [AS_IT_IS] }, DEALS),
+  tunings: withDeals({ base: content, list: [AS_IT_IS, LIGHT_SPENT] }, DEALS),
 };

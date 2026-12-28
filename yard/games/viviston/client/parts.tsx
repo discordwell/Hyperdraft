@@ -46,7 +46,7 @@ import { wanted } from "../look/wanted.ts";
 import { inked, newBody } from "../look/dress.ts";
 import { Forty, slipIn, useSaid } from "./ink/forty.tsx";
 import { Water } from "./water.tsx";
-import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
+import { BAR, FURTHER, PARTS, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";
 import { Said } from "./steps/said.tsx";
 import { goes as hasSetOut } from "./went.ts";
@@ -100,6 +100,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.behind > 0 && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
+      {offersBetter(obs.page) && <p className="hf-says hf-ages">{PARTS.ages}</p>}
       {props.last !== true && !over && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
@@ -108,6 +109,12 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   );
 }
 
+/** Whether a part is offered here that is better already. */
+function offersBetter(page: Observation["page"]): boolean {
+  const cards = "ask" in page ? (page.ask === "parts" ? page.cards : page.ask === "wrecks" ? page.wrecks.flatMap((w) => (w.fate === null ? w.parts : [])) : [])
+    : page.at === "port" ? page.deals.flatMap((d) => (d.goods.kind === "part" && !d.done ? [d.goods.card] : [])) : page.at === "graveyard" ? page.things.flatMap((t) => (t.card === null ? [] : [t.card])) : [];
+  return cards.some((c) => c.level === 1);
+}
 /** The whole card of a part that is drawn small, or of a part or a person that is only named, beside it. */
 export function Peeked({ box }: { readonly box: DesignBox }) {
   const { peek } = usePoint();
@@ -367,7 +374,7 @@ function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; rea
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
-      {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
+      {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? (obs.out.length > 0 ? 42 : 58) : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
       <Turns now={purse.lights} then={will?.lights} />{/* what she carries is lights as well: it grows and shrinks with her containers, and stands by the city from the first map on (2026-12-27) */ purse.containers > 0 && <span className="hf-brings">+{purse.containers * book.numbers.relights}</span>}</>}
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
       {battle && <span id="hf-slip" ref={slipIn} onPointerOver={(e) => e.stopPropagation()} />}
@@ -380,11 +387,11 @@ function Day({ now, then, dark, small }: { readonly now: number; readonly then: 
   return <span className="hf-day" {...useTip(BAR.day(now, dark))} data-value-of="day"><Icon id="day" size={small ? 14 : 19} /><Turns now={now} then={then} up="bad" /></span>;
 }
 
-/** Her hands that are away: for how many days still, and how many it would be after what is pointed at. In a fight the day stands, and so do they. */
+/** Her hands that are away: for how many days still, and how many it would be after what is pointed at, but on a phone, where the bar ran into itself (found by a player, 2026-12-28). In a fight the day stands, and so do they. */
 function Away({ out, day, then, small }: { readonly out: Observation["out"]; readonly day: number; readonly then: number | undefined; readonly small: boolean }) {
   const all = [...out].sort((a, b) => a.back - b.back), left = (at: number): number => Math.max(0, (all[0]?.back ?? at) - at);
   const tip = useTip({ title: all.map(({ card, back, brings }) => BAR.away(cardName(card), back, brings)).map((w) => w.title).join(". "), line: all.map(({ card, back, brings }) => BAR.away(cardName(card), back, brings).line).join(" ") });
-  return all.length === 0 ? null : <span className="hf-day hf-away" {...tip} data-value-of="away"><Icon id="away" size={small ? 15 : 21} />{all.length > 1 && <small>{all.length}×</small>}<Turns now={left(day)} then={then === undefined ? undefined : left(then)} up="bad" /></span>;
+  return all.length === 0 ? null : <span className="hf-day hf-away" {...tip} data-value-of="away"><Icon id="away" size={small ? 15 : 21} />{all.length > 1 && <small>{all.length}×</small>}<Turns now={left(day)} then={then === undefined || small ? undefined : left(then)} up="bad" /></span>;
 }
 
 const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: number; /** From one face to the next: they lie over each other before they cover anything. */ readonly step: number }) => {
@@ -437,7 +444,7 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} data-costs={(phone && will !== null && Object.keys(will).length > 0) || undefined} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} quay={quayOf(obs.racks.all, phone, box.size.w, "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined)} />
+      <Racks obs={obs} has={purse.containers} paints={/* After the fight her bays have the colours of their cubicles, and the bar still had the fight's: the orange one was gone here and stood there (a player, 2026-12-28). */ "at" in obs.page && obs.page.at === "fight" ? purse.paints : undefined} will={will} small={phone} quay={quayOf(obs.racks.all, phone, box.size.w, "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

@@ -43,7 +43,7 @@ export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => (m[2] === undefined ? m[1]! : `${m[1]}×${m[2]}`) },
+  { find: /deal (\d+(?: to \d+)?) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => ((n) => (m[2] === undefined ? n : `${n}×${m[2]}`))(m[1]!.replace(" to ", "-")) },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) card/i, glyph: "draw" },
   { find: /gain (\d+) energy/i, glyph: "energy" },

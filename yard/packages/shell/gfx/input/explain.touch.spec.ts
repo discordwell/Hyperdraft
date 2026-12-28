@@ -1,9 +1,11 @@
 // The explanation grammar by a finger (the kit's GRAMMAR.md, its seven rules; ui/Tip.tsx), on a phone held landscape at 750 by
-// 340: what a hold on an offered card and on one of the hand opens, whole, in reach and never under 44 px. Levels, ways back
-// and taps outside are test/explain.test.tsx's and test/tip-touch.test.tsx's; the mouse's is explain.spec.ts.
+// 340: what a hold on an offered card and on one of the hand opens, whole, in reach and never under 44 px, and what a tap on a
+// word of an offered one does. Levels, ways back and taps outside are test/explain.test.ts's and test/tip-touch.test.ts's; the
+// mouse's is explain.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { seenPoint } from "../drive.ts";
 import { wikiOpen } from "../explain.ts";
 import type { Finger, Point, Win } from "./finger.ts";
 import { ACT_MS, SHUTS_WIKI, fightWhere, finger, hold, nowhere, opened, pressable, revision, tap } from "./finger.ts";
@@ -125,6 +127,8 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
     return;
   }
   expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
+  // Regression (newcomers to two games, 2026-12-27): "which one do I get?" Over the better card stands that it is what this one becomes.
+  expect(await page.locator("[data-explain] [data-upgrades]").innerText()).toMatch(/^(once|upgrades)\b/i);
   expect(await reach(page)).toEqual([]);
   // Regression (the kit, 2026-12-22): the way to the card's page lay under the fold, below its upgrades.
   expect(await inReach(page)).toEqual({ opened: { wiki: true, out: true }, scrolled: { wiki: true, out: true }, under: 0 });
@@ -157,6 +161,58 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
   await expect.poll(async () => (await revision(page)) > now || (await act()), { timeout: ACT_MS }).toBe(true);
   if (await act()) await tapOn(page, f, "[data-sheet-act] button");
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(now);
+});
+
+/** The thing `wordOnOffer` found; its mark counts the presses that reached it. */
+const THING = "[data-spec-thing]";
+/** An underlined word on the first page that offers something that can be pressed and has one on it. */
+async function wordOnOffer(page: Page): Promise<{ readonly term: string; readonly word: Point } | null> {
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && !f.tags.some((t) => /^(page:fight|moment|drawer|intro|names|scene|staging)/.test(t))).slice(0, 60).map((f) => f.save));
+  for (const save of saves) {
+    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    const at = await page.evaluate(() => {
+      const offered = ["reward", "offer", "shop"].flatMap((z) => [`[data-card-zone="${z}"] .kw`, `[data-zone="${z}"] [data-card] .kw`]).join(", ");
+      for (const word of document.querySelectorAll<HTMLElement>(`${offered}, [data-offer] .kw`)) {
+        const r = word.getClientRects()[0], s = getComputedStyle(word), on = word.closest<HTMLElement>("button:not(:disabled)");
+        if (r === undefined || on === null || word.dataset["term"] === undefined || s.borderBottomStyle === "none" || /^transparent$|, 0\)$/.test(s.borderBottomColor)) continue;
+        const p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        if (!word.contains(document.elementFromPoint(p.x, p.y))) continue;
+        on.setAttribute("data-spec-thing", "0");
+        on.addEventListener("click", () => on.setAttribute("data-spec-thing", `${Number(on.getAttribute("data-spec-thing")) + 1}`));
+        return { term: word.dataset["term"], word: p };
+      }
+      return null;
+    });
+    if (at === null) continue;
+    await pressable(page);
+    return at;
+  }
+  return null;
+}
+
+// ADDENDUM-822 (the owner's side, 2026-12-28): "a tap on an underlined word of a card on offer EXPLAINS the word; a tap anywhere else on
+// the card is a tap on the card [...] and nothing is taken by the tap that closes the explanation." New players of seven games had
+// tapped a word to read it, and the thing was theirs.
+test("a tap on an underlined word of something on offer explains it, the one that shuts it takes nothing, and the next one takes the thing", async ({ page, browserName }) => {
+  await opened(page);
+  test.skip((await page.evaluate(() => fetch("wiki/ask.json").then((r) => r.ok, () => false))) === false, "the build holds no wiki");
+  const at = await wordOnOffer(page);
+  test.skip(at === null, "no scripted frame offers a thing with an underlined word on it");
+  const f = await finger(page, browserName), was = await revision(page), says = () => page.evaluate(() => document.querySelector("[data-explain]")?.getAttribute("data-explain-page") ?? null);
+  const taken = () => page.locator(THING).first().getAttribute("data-spec-thing");
+  for (const on of ["the thing", "the word"]) {
+    await tap(f, at!.word);
+    await expect.poll(says).toBe(`t:${at!.term}`);
+    // Where the note leaves it in sight.
+    await tap(f, on === "the word" ? at!.word : (await seenPoint(page, THING))!);
+    await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
+    await page.waitForTimeout(400);
+  }
+  expect([await taken(), await revision(page)]).toEqual(["0", was]);
+  await tap(f, (await seenPoint(page, THING))!);
+  // Its page may be gone with it.
+  await expect.poll(async () => (await revision(page)) > was || (await taken()) === "1", { timeout: ACT_MS }).toBe(true);
 });
 
 // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it gave no way to its page, where what it
@@ -192,4 +248,35 @@ test("a hold on a hand card gives the way to its page", async ({ page, browserNa
   await tapOn(page, f, SHUTS_WIKI);
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
   expect(await revision(page)).toBe(was);
+});
+
+// Regression (players by hand, 2026-12-27): held on a phone, a card said its words three times, grown, in the note that lay over
+// half of it, and on the better card in the note.
+test("a card held is read large, and its note stands beside it and says none of its words again", async ({ page, browserName }) => {
+  await opened(page);
+  test.skip((await anyFight(page).catch(() => null)) === null, "no fight is drawn at this size: the game is drawn for the desk alone");
+  const f = await finger(page, browserName), n = await page.locator("[data-hand-card]").count();
+  test.skip(n === 0, "the game draws its hand itself");
+  for (const i of new Set([0, Math.floor(n / 2), n - 1])) {
+    // Where it is in sight: a card of a full row lies half under the next one.
+    const at = await page.locator("[data-hand-card]").nth(i).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      for (const x of [0.5, 0.3, 0.15, 0.7, 0.85]) for (const y of [0.5, 0.3, 0.8]) {
+        const p = { x: r.left + x * r.width, y: Math.min(r.top + y * r.height, innerHeight - 4) };
+        if (document.elementFromPoint(p.x, p.y)?.closest("[data-hand-card]") === el) return p;
+      }
+      return null;
+    });
+    if (at === null) continue;
+    await hold(page, f, at);
+    const reads = await page.waitForSelector("[data-explain]", { timeout: 1000 }).catch(() => null);
+    test.skip(reads === null || (await page.locator("[data-peek]").count()) === 0, "the game reads a held card in a look of its own");
+    await expect.poll(() => page.evaluate(() => {
+      const [note, card] = ["[data-explain]", "[data-peek]"].map((s) => document.querySelector(s)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      const over = Math.max(0, Math.min(note.right, card.right) - Math.max(note.left, card.left)) * Math.max(0, Math.min(note.bottom, card.bottom) - Math.max(note.top, card.top));
+      return { over: Math.round(over), again: document.querySelectorAll("[data-explain] [data-explain-words]").length };
+    }), `card ${i + 1} of ${n}`).toEqual({ over: 0, again: 0 });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
+  }
 });

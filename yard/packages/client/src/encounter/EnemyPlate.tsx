@@ -18,6 +18,8 @@ import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { KnownEnemy } from "../shared/app/store.ts";
+import { isReal } from "../shared/assets/resolve.ts";
 import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, KindFace, PersonFace, hasKindFace, plateFigure } from "../shared/ui/Face.tsx";
@@ -201,6 +203,9 @@ function LaidSign(props: { readonly laid: Laid; readonly u: number; readonly red
   );
 }
 
+/** Whether a picture of his own stands by his health: his person's, that of the figure he is drawn as, or his trade's. */
+const hasFace = (k: KnownEnemy | undefined): boolean => k !== undefined && ((k.cast !== null && CAST[k.cast] !== undefined) || plateFigure(k) !== null || hasKindFace(k.enemy));
+
 function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
   const snap = useSnap();
@@ -268,6 +273,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
     ) : known !== null && hasKindFace(known.enemy) ? (
       <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : known !== null && m.enc.enemies.some((x) => hasFace(snap.knownEnemies.get(x.uid))) && isReal(`char/${known.enemy}/idle`) ? (
+      // Where one of them has his face by his health, they all have. Regression (a stranger on a phone, 2026-12-28): of six men
+      // two had none, and which numbers were theirs could not be told.
+      <EnemyFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
     ) : null;
   const badges = (
     <>
@@ -278,6 +287,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
+  // What the turn leaves him stands in the place of his most there, which his bar shows as well. Regression (2026-12-28, a
+  // new player): with both in it, his bar ended under the next man's numbers.
+  const most = phone && (off || to !== undefined) ? null : max;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
   // One who lies beaten has his plate in the row too. Regression (a phone at 667 by 375, 2026-12-24): a deputy's face and the
   // turns till he stands lay over two of Rooke's marks and their numbers.
@@ -298,7 +310,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         )}
         {!tight && badges}
         {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
-        {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
+        {!untouchable && <HpNumbers hp={e.hp} max={most} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} data-hp-then={then} style={{ outline: "none", fontSize: 16 * u, whiteSpace: "nowrap" }}>
               {" "}

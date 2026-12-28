@@ -7,8 +7,10 @@ const body = 'M-610 18C-602 -18 -560 -50 -500 -66C-430 -84 -400 -112 -330 -120C-
 const fluke = 'M470 -20C540 -26 580 -74 600 -132C622 -160 660 -164 678 -150C668 -96 648 -44 622 -6C662 26 700 76 716 134C700 150 660 142 626 114C584 74 540 32 470 24Z'
 const flipper: readonly At[] = [[-216,78],[-196,150],[-120,238],[-40,318],[26,350],[30,322],[-8,250],[-60,170],[-120,104],[-172,74]]
 
-/** The dead whale, 1300 long at `k` 1, her head at the left and her pale throat up, as she goes down. */
-export function whale(x: number, y: number, k: number, angle: number) {
+/** All of her in one colour or shade, in her own frame. */
+export const dimmed = (fill: string, a: number) => `<g opacity="${a}">${path(fluke+body,fill,fill.startsWith('#') ? fill : 'none',14)}${path(blob(flipper),fill)}</g>`
+/** The dead whale, 1300 long at `k` 1, her head at the left and her pale throat up, as she goes down; `on` is drawn on her, in her own frame. */
+export function whale(x: number, y: number, k: number, angle: number, on = '') {
   let pleats = ''
   for (let i=0; i<11; i++) pleats += `M${-600+i*9} ${32+i*9}C${-500+i*10} ${56+i*9} ${-360+i*6} ${70+i*9} ${-60-i*14} ${116+i*6}`
   return gradient('whale-flank',['#3d4c60','#5c6f80','#8a9ca3','#c3cdc3']) + gradient('whale-throat',['#aebcbb','#e4eadb',p.foam]) + gradient('whale-fin',['#46566a','#7f929c','#c9d3cb']) +
@@ -21,5 +23,5 @@ export function whale(x: number, y: number, k: number, angle: number) {
     stroke('M-60 -60L60 -20M-30 -76L92 -34M-6 -92L120 -50M300 10L380 -6','#aebcbb',5,.7) + '</g>' +
     stroke('M-608 20C-520 42 -430 32 -356 52C-322 62 -304 78 -300 98','#223042',8) +
     path(blob([[-288,20],[-262,12],[-238,24],[-240,46],[-264,56],[-286,44]]),'#4c5d70') + stroke('M-286 30Q-262 56 -238 32M-276 44l-8 12M-262 48l0 14M-248 44l8 12','#1f2a3a',6) +
-    path(blob(flipper),coat('#5f7283','#b9c6c2'),edge,7) + stroke('M-186 100C-150 170 -90 240 -20 306','#dfe6da',6,.45) + '</g>'
+    path(blob(flipper),coat('#5f7283','#b9c6c2'),edge,7) + stroke('M-186 100C-150 170 -90 240 -20 306','#dfe6da',6,.45) + on + '</g>'
 }

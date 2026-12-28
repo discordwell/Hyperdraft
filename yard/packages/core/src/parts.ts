@@ -11,7 +11,7 @@
 
 import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
-import type { CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { fixedCast, grownStep } from "./content.ts";
@@ -23,13 +23,14 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim, Game } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
+import { actionDef } from "./engine/intents.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import type { Calls } from "./engine/waves.ts";
 import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
-import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
-import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
+import { computeHit, factorsOf, isAttack } from "./engine/damage.ts";
+import { actorOf, evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
 import { cardSaid, kindSaid } from "./engine/label.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
@@ -40,6 +41,7 @@ import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
+import { called, strangersTo } from "./run/met.ts";
 import { eachPhrase, enemyCount } from "./text/grammar.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal", or the name a single one is shown under, "Leon Hatch". `most`: how many of them a call lets stand at once, where that decides who comes. */
@@ -81,7 +83,7 @@ export type PartView =
    * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
    * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
    */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; readonly card?: string; readonly uid?: CardUid; readonly counting?: true }
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string; /** It is a card of yours he plays, which nobody has seen yet. */ readonly unseen?: true }; /** What its number is counted off, in words: "7, and 2 for each card of yours he holds". Absent where it is printed. */ readonly counts?: string; readonly card?: string; readonly uid?: CardUid; readonly counting?: true }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). `card` and `uid`, here and on a hit: the card of yours that does it, by its name and itself, played at you (ops.ts PlaysYoursOp). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left"; readonly card?: string; readonly uid?: CardUid }
   /** So many of your coming cards he plays at you, in the turn after: which they are nobody knows, for you draw first. */
@@ -130,7 +132,7 @@ export type PartView =
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
-  | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
+  | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string; /** What he does instead is a blow, where it was none: he turns on you. */ readonly blow?: true }
   /** Rules 138, 176: the next wave comes in now. */
   | { readonly part: "call"; readonly arrivals: readonly ArrivalView[] }
   /** Rule 103: a flag the run keeps, and what it means in a player's words (the content's `meaning`). */
@@ -203,7 +205,7 @@ function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
   const { es, ctx } = at;
   if (at.after === true) return [{ part: "plays", n: op.n }];
   const actor = actorStatuses(es, ctx);
-  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, factorsOf(es, actorOf(ctx)), statusTableOf(es.game));
   return hisCards(es, op.n).flatMap((uid): PartView[] => {
     if (at.now !== null && !known(at.now, uid)) return [{ part: "hit", how: at.how, hits: 1, perHit: 0, byThen: [], more: { least: 0, each: "what a card you have not seen does", unseen: true } }];
     const card = cardSaid(es.game, es.run, uid);
@@ -259,7 +261,7 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
 function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean, counting = false): Extract<PartView, { part: "hit" }> {
   const { es, how } = at;
   if (hits === 0 && !counting) return { part: "hit", how, hits, perHit: 0, byThen: [] };
-  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, factorsOf(es, actorOf(at.ctx)), statusTableOf(es.game));
   return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack), ...(counting ? { counting: true } : {}) };
 }
 
@@ -288,7 +290,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const by = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 ? op.amount : null;
       const adds = by !== null && MORE.has(by.of.count);
       const more = at.after === true && op.op === "attack" && op.more !== undefined ? { more: { least: lands(base).perHit, each: op.more } } : by === null || (!adds && !ANEW.has(by.of.count)) ? {} : { more: { least: lands(adds ? base : by.base).perHit, each: `${by.per} for each ${adds ? "more " : ""}${eachPhrase({ game: es.game, combat: null }, by.of)}` } };
-      return { ...lands(base), ...flags, ...more };
+      // Regression (a newcomer at Fingers', 2026-12-28): with nothing left in his hand to take the blow fell from 9 to 7, and nothing said why.
+      const [fixed, each] = op.op !== "attack" || typeof op.amount === "number" || op.amount.per <= 0 || "more" in more ? [0, null] : [foeDeals(es, ctx.source, op.amount.base), op.amount];
+      const counts = each === null ? {} : { counts: `${fixed > 0 ? `${fixed}, and ` : ""}${each.per} for each ${eachPhrase({ game: es.game, combat: null }, each.of)}` };
+      return { ...lands(base), ...flags, ...more, ...counts };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
@@ -343,11 +348,12 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}), ...("grow" in op.to && op.to.back !== undefined ? { back: Math.min(op.to.back, progressSteps(es.enc.progress).find((s) => s.key === key)?.placed ?? 0), upTo: op.to.back } : {}) };
     }
     case "swapAction":
-      return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
+      if (op.actor.actor === "scene") return { part: "swap", actor: null, from: op.from, to: op.to };
+      return { part: "swap", actor: op.actor.enemy, from: op.from, to: op.to, ...(hitsBy(es, op.actor.enemy, op.to) && !hitsBy(es, op.actor.enemy, op.from) ? { blow: true as const } : {}) };
     case "call":
       return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op) : wavesUpTo(es, op.upTo) };
     case "setFlag":
-      return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
+      return { part: "flag", flag: op.flag, meaning: called(strangersTo(es.game.content, es.run, es.enc.caseId), es.game.content.flags[op.flag]?.meaning ?? op.flag) };
     case "reward":
       return { part: "reward", grant: op.grant, says: grantText(es.game, op.grant) };
     case "changeIntent":
@@ -405,6 +411,9 @@ export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, 
   return grownStep(current.def, to, e === undefined || e === null ? null : e.cast !== null ? { cast: e.cast } : e.enemy);
 }
 
+/** Whether this move of his is a blow at you. */
+const hitsBy = (es: EncSim, enemy: EnemyId, move: ActionId): boolean => actionDef(enemyDef(es.game.content, enemy).pattern, move).effect.some((op) => op.op === "attack");
+
 /**
  * A damage operation aimed at every enemy of one kind, as what each of them takes before Block, all its hits together; 0
  * with none of them on the board. A Scene's (rule 60's water) is no attack, so no status changes it; an enemy's is.
@@ -415,7 +424,7 @@ function harm(at: PartsAt, amount: Amount, times: number | Amount, target: SelOf
   const [first] = selectEnemies(es, target, ctx);
   const struck = first === undefined ? null : enemyByUid(es, first);
   const attack = isAttack(ctx.source, "damage", target);
-  const hit = struck === null ? 0 : computeHit(evalAmount(es, amount, ctx), actorStatuses(es, ctx), struck.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const hit = struck === null ? 0 : computeHit(evalAmount(es, amount, ctx), actorStatuses(es, ctx), struck.statuses, attack, factorsOf(es, actorOf(ctx)), statusTableOf(es.game));
   return { part: "harm", enemy, name: cast ?? enemyDef(es.game.content, enemy).name, amount: hit * Math.max(0, evalAmount(es, times, ctx)), ...(attack && at.how !== null ? { how: at.how } : {}) };
 }
 

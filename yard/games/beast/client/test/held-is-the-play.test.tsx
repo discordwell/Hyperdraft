@@ -25,30 +25,35 @@ const ends = (of: PlayPreview["ends"], held: PlayPreview["ends"]): Told => Objec
 
 /** What the page has of a card in the air, and the same things of the fight once it is played. */
 const inTheAir = (p: PlayPreview): Told => ({
-  bars: p.bars, push: p.push, short: p.door.short, pays: p.pays, block: p.block, health: p.hp, hype: p.hype, noise: p.noise, chalk: p.chalk,
-  signs: p.signs, typed: p.typed, alone: p.alone, runs: p.runs, kept: p.kept, tramples: p.tramples, doors: p.doors, ...ends(p.ends, p.ends),
+  bars: p.bars, push: p.push, short: p.door.short, pays: p.pays, block: p.block, health: p.hp, hype: p.hype, noise: p.noise, chalk: p.chalk, air: p.air,
+  signs: p.signs, typed: p.typed, alone: p.alone, doorGives: p.doorGives, runs: p.runs, kept: p.kept, tramples: p.tramples, doors: p.doors, ...ends(p.ends, p.ends),
   ...Object.fromEntries(Object.entries(p.things).map(([uid, x]) => [`thing ${uid}`, [x.fright, x.push, x.panic, x.inCage]])),
 });
 function played(s: GameState, p: PlayPreview): Told {
   const t = turn(s), { cage } = t;
   return {
-    bars: cage.bars, push: cage.push, short: cage.door.short, pays: cage.pays, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0, health: s.run.hp, hype: cageIn(s, pack).hype, noise: cage.noise, chalk: t.chalk,
-    signs: t.signs, typed: t.typed, alone: t.alone, runs: t.runs, kept: t.kept, tramples: t.tramples, doors: t.doors, ...ends(t.ends, p.ends),
+    bars: cage.bars, push: cage.push, short: cage.door.short, pays: cage.pays, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0, health: s.run.hp, hype: cageIn(s, pack).hype, noise: cage.noise, chalk: t.chalk, air: cage.air,
+    signs: t.signs, typed: t.typed, alone: t.alone, doorGives: t.doorGives, runs: t.runs, kept: t.kept, tramples: t.tramples, doors: t.doors, ...ends(t.ends, p.ends),
     // Of a stampede it shows where each stands once the cage has burst.
     ...Object.fromEntries(cage.things.map((x) => [`thing ${x.uid}`, t.tramples[String(x.uid)] === undefined ? [x.fright, x.push, x.panic, x.inCage] : (inTheAir(p) as never)[`thing ${x.uid}`]])),
   };
 }
 
 type Play = { readonly key: string; readonly card: number; readonly on: number | null; readonly pv: PlayPreview; readonly after: GameState };
-/** Those of the plays that leave him in the fight with nothing to choose. */
+/** A card that lays one back has been played before he picks which: the fight as it stands once he has. */
+const picked = (s: GameState): GameState => {
+  const enc = s.screen.screen === "encounter" ? s.screen.enc : null, r = enc?.pending?.choice.choice === "topdeck" ? step(pack, s, observe(pack, s).legal[0]!.action, { events: false }) : null;
+  return r?.ok === true ? r.state : s;
+};
+/** Those of the plays that leave him in the fight with nothing else to choose. */
 function plays(f: FoeFight, t: CageTurn, legal: readonly LegalAction[]): readonly Play[] {
   return legal.flatMap((l): readonly Play[] => {
     if (l.action.t !== "play") return [];
-    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = step(pack, f.s, l.action, { events: false });
-    if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null || r.state.screen.enc.pending !== null) return [];
+    const { card, target } = l.action as unknown as { readonly card: number; readonly target: number | null }, r = step(pack, f.s, l.action, { events: false }), after = r.ok ? picked(r.state) : null;
+    if (after?.screen.screen !== "encounter" || after.screen.enc.outcome !== null || after.screen.enc.pending !== null) return [];
     const pv = t.previews[l.key as string];
     if (pv === undefined) throw new Error(`${l.key} has no preview`);
-    return [{ key: l.key as string, card, on: target ?? null, pv, after: r.state }];
+    return [{ key: l.key as string, card, on: target ?? null, pv, after }];
   });
 }
 const json = (x: unknown): string => JSON.stringify(x) ?? "nothing";
@@ -58,7 +63,7 @@ const lies = (name: string, { key, pv, after }: Play): readonly string[] => {
 };
 
 describe("a card in the air", () => {
-  // Bugs of 2026-12-17, 12-20 (LN675), 12-21 (LN743), 12-22 (three), 12-24 (six).
+  // Bugs of 2026-12-17, 12-20 (LN675), 12-21 (LN743), 12-22 (three), 12-24 (six), 12-28 (Triple Dog Dare's noise, not told while it asks for a card).
   it("has every number the play then makes, for every card of the pack at both faces", () => {
     const soft = keyBy((nerve) => nerve < 12), hard = keyBy((nerve) => nerve > 25, soft), wrong: string[] = [];
     const rows = [[soft, hard], [{ key: soft, in: true as const, panic: 3 }, { key: hard, fright: 20 }, { key: soft, fright: 5 }]];
@@ -93,6 +98,13 @@ describe("a card in the air", () => {
       expect([form, open, sign()]).toEqual([form, "open", end]);
     }
     if (card !== "duck") expect(dares(turnOf(f.game, f.s)!.previews[`play:${f.hand[1]}`]!.ends)).toEqual(dares(turnOf(f.game, playIn(f, 1).s)!.ends));
+  });
+
+  it("that puts out the last letter of a boss's name says under END TURN what he then loses, before it is played", () => {
+    const f = foeFight(["grey"], ["surprise"], { before: ({ enc }) => void Object.assign(enc.enemies[0]!, { hp: 15, maxHp: 15 }) }), t = turnOf(f.game, f.s)!;
+    const costs = (ends: PlayPreview["ends"]): unknown => ends?.map((e) => [e.payload, e.costs]), pv = t.previews[`play:${f.hand[0]}:e${f.things[0]}`]!;
+    expect([costs(t.ends), pv.air?.off, costs(pv.ends)]).toEqual([[["press", expect.any(Number)]], true, costs(turnOf(f.game, playIn(f, 0, 0).s)!.ends)]);
+    expect([t.ends[0]!.costs > 0, pv.ends![0]!.costs]).toEqual([true, 0]);
   });
 });
 

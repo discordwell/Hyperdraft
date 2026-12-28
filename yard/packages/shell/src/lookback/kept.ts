@@ -8,6 +8,8 @@ import type { ActionKey, Engine, GameShape, StateOf } from "../engine.ts";
 import type { UndoHistory } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { seenIn } from "../session/seen.ts";
+import { TOLD_WORDS } from "../kept/words.ts";
+import type { Told } from "./talk.ts";
 
 /** A fight behind the run: its name, and the health it cost. */
 export type Fought = { readonly name: string; readonly cost: number };
@@ -28,6 +30,8 @@ export type FightKept<G extends GameShape = GameShape> = {
   readonly before: readonly Fought[] | null;
   /** The run was lost in it, and it is what the ending asks about. */
   readonly lost?: true;
+  /** What "Why did I lose?" found, once it had found all of it: it stands there from then on, in a later build without its `show`. */
+  readonly told?: Told;
 };
 
 /** What a save keeps: the fight the run stands in or was lost in, or the fights behind it alone, between two of them. */
@@ -58,7 +62,7 @@ export function keptAfter<G extends GameShape>(was: FightsKept<G>, key: ActionKe
 /** What was kept `steps` steps before, where none of them ended a fight or began one; where one did, the fight is not known. */
 export function keptBack<G extends GameShape>({ now, before }: FightsKept<G>, steps: number): FightsKept<G> {
   if (now === null) return { now, before };
-  const { lost: _, ...fight } = now;
+  const { lost: _, told: __, ...fight } = now;
   return now.keys.length < steps ? { now: null, before: null } : { now: { ...fight, keys: now.keys.slice(0, now.keys.length - steps) }, before };
 }
 
@@ -98,17 +102,21 @@ export function statesOf<G extends GameShape>(engine: Pick<Engine<G>, "step">, f
 /**
  * What a run gone on with keeps. A save of this build is taken at its word. One carried over from another build
  * (`carried`: its base moved onto this one, or null where it cannot be) stands only if its keys still lead to where the run
- * is; else the fight goes on from here.
+ * is; else the fight goes on from here. One a player has been told about stands with what he was told. Regression (a player by hand,
+ * 2026-12-28): with a new build between the loss and his second look his last page had neither the question nor the answer.
  */
 export function keptOn<G extends GameShape>(engine: Reads<G>, saved: FightsKept<G> | null, state: StateOf<G>, undo: Undone<G>, carried: boolean): FightsKept<G> {
   if (saved === null) return keptFrom(engine, state, undo);
-  if (saved.now === null || !carried) return saved;
+  if (saved.now === null || !carried || saved.now.told !== undefined) return saved;
   const end = statesOf(engine, saved.now)?.at(-1);
   if (end !== undefined && stateHash(end) === stateHash(state)) return saved;
   const from = keptFrom(engine, state, undo).now;
-  if (from === null) return { now: null, before: saved.before };
+  if (from === null) return { now: saved.now.lost === true ? unasked(saved.now, state) : null, before: saved.before };
   return { now: { ...from, name: saved.now.name, hp: saved.now.hp, before: saved.now.before }, before: saved.before };
 }
+
+/** A lost fight that this build cannot begin again, and nobody had asked about: his last page says so where it would ask. `now`: the state the run ended in. */
+const unasked = <G extends GameShape>(fight: FightKept<G>, now: StateOf<G>): FightKept<G> => ({ ...fight, base: now, keys: [], whole: false, told: { lines: [TOLD_WORDS.why], end: "cannot" } });
 
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 const textOf = (x: unknown): string | null => (typeof x === "string" ? x : null);
@@ -120,6 +128,20 @@ function foughtOf(x: unknown): readonly Fought[] | null {
   return all.length === x.length ? all : null;
 }
 
+/** A fight of a save another build wrote, on what this one makes of the state it began in (`base`, null for nothing); null where it cannot be begun again and nothing was told of it. */
+export function fightCarried<G extends GameShape>(fight: FightKept<G>, base: StateOf<G> | null, now: StateOf<G>): FightKept<G> | null {
+  if (fight.told === undefined) return base !== null ? { ...fight, base } : fight.lost === true ? unasked(fight, now) : null;
+  const { show: _, ...told } = fight.told;
+  return { ...fight, ...(base === null ? { base: now, keys: [], whole: false } : { base }), told };
+}
+
+const ENDS: readonly unknown[] = ["found", "nothing", "cannot"];
+function toldOf(x: unknown): Told | null {
+  if (!isObj(x) || !Array.isArray(x["lines"]) || !x["lines"].every((l) => typeof l === "string") || !ENDS.includes(x["end"])) return null;
+  const { lines, end, show } = x as { readonly lines: readonly string[]; readonly end: Told["end"]; readonly show?: unknown };
+  return { lines, end, ...(isObj(show) && Array.isArray(show["ways"]) ? { show: show as unknown as NonNullable<Told["show"]> } : {}) };
+}
+
 /** What a save says it kept, or null for one of a build that kept nothing, or nonsense. The states are read by the engine that wrote them. */
 export function fightsKeptOf<G extends GameShape>(x: unknown): FightsKept<G> | null {
   if (!isObj(x)) return null;
@@ -127,5 +149,5 @@ export function fightsKeptOf<G extends GameShape>(x: unknown): FightsKept<G> | n
   if (!isObj(n)) return { now: null, before };
   const keys = n["keys"];
   if (n["base"] === undefined || n["base"] === null || !Array.isArray(keys) || !keys.every((k) => typeof k === "string")) return { now: null, before: null };
-  return { now: { id: textOf(n["id"]), name: textOf(n["name"]), hp: numberOf(n["hp"]), whole: n["whole"] === true, base: n["base"] as StateOf<G>, keys: keys as ActionKey[], before: foughtOf(n["before"]), ...(n["lost"] === true ? { lost: true as const } : {}) }, before };
+  return { now: { id: textOf(n["id"]), name: textOf(n["name"]), hp: numberOf(n["hp"]), whole: n["whole"] === true, base: n["base"] as StateOf<G>, keys: keys as ActionKey[], before: foughtOf(n["before"]), ...(n["lost"] === true ? { lost: true as const } : {}), ...((told) => (told === null ? {} : { told }))(toldOf(n["told"])) }, before };
 }

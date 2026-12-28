@@ -563,6 +563,20 @@ export const art: GameArt = {
       scene: `Side-on and close at night on the pale slag flats, an iron-blue sky full of white steam behind. The right two thirds of the picture is one great iron wheel of the Company Town, as tall as a house, a treadmill with spokes and plank treads, sheds and lit blue-white windows above it; inside the wheel an old grey ox, thin, with long pale horns and the other half of a broken wooden yoke on his neck, walks and turns his head to look out between the spokes. At the left, on the flat deck of a railway car running on its rails beside the wheel, ${STORY.buck} stands with his neck stretched out toward him. ${STORY.band}`,
       cast: [CAST.buck, CAST.town],
     },
+    // The second paintings of the two, for a run whose boss is another than the Town (content/seams.ts `ON_THE_LAND`): a player
+    // asked where Bright was, for they were spoken over the plain train (2026-12-28).
+    a2_open_land: {
+      act: 2,
+      scene:
+        "The Slag Flats picture without the Company Town: the same moon, works and train, Buck on the wagon behind the tender with his head raised, and where the Town rolled a huge iron treadwheel in a riveted frame on the ground, a thin pale-grey ox walking in it, its shaft run to a low pump house, and three more such wheels behind it toward the horizon.",
+      cast: [CAST.engine, CAST.daisy, CAST.stoker, CAST.buck],
+    },
+    a2_late_land: {
+      act: 2,
+      scene:
+        "The picture of Buck and Bright without the Company Town: the open cab with Daisy and Clinker, who has his neckerchief at his eye, Buck on the wagon behind it, and Bright stepping onto it out of an old iron treadwheel that stands in a riveted frame on a stone footing beside the track, nothing over it but the night.",
+      cast: [CAST.daisy, CAST.stoker, CAST.buck, CAST.engine],
+    },
     a3_mid: {
       act: 3,
       scene: `Side-on under a deep bottle-green sky with green smoke, at the rim of the range. At the left of the picture a wide cattle guard, a flat bridge of pale iron bars, lies across a gap in the rock, and beyond it one bright line of lemon first light. In front of it a long still row of real cattle, black and white, grey and brown, stands shoulder to shoulder with their heads low, looking across the bars, and not one of them has set a hoof on them. At the right ${STORY.engine} comes slowly toward them on its rails; ${STORY.daisyShort} stands on its open footplate, and ${STORY.buckShort} on the flat car behind, both looking at the row of cattle. ${STORY.band}`,
@@ -593,8 +607,8 @@ export const art: GameArt = {
     },
     a1_yard: {
       act: 1,
-      scene: `A yard where dead locomotives have been left: two long rows of old steam engines, all of one make, pale ash-grey and lilac-grey, sunk to their axles in tall dead weeds, their stacks leaning, their round lamps blank, nose down like horses asleep on their feet. A family of black crows has a nest in the nearest one's stack and looks out of it, offended. The line runs between the rows, and down it, at the right, comes ${STORY.engine} with its lamp lit, whole and bright; ${STORY.daisyShort} on its footplate has her head low, and on the flat car behind her an old brown ox with long pale horns and a broken half of a wooden yoke has taken a long look and shut his eyes. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.buck, CAST.engine],
+      scene: `A yard where dead locomotives have been left: two long rows of old steam engines, all of one make, pale ash-grey and lilac-grey, sunk to their axles in tall dead weeds, their stacks leaning, their round lamps blank, nose down like horses asleep on their feet. A family of black crows has a nest in the nearest one's stack and looks out of it, offended. The line runs between the rows, and down it, at the right, comes ${STORY.engine} with its lamp lit, whole and bright; ${STORY.daisyShort} on its footplate has her head low, and on the coal behind her Clinker, a huge crimson-red bull on two legs, leans on his shovel with both hands and looks sadly at the dead engines. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, CAST.engine],
     },
     a1_deal: {
       act: 1,

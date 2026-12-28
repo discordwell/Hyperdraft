@@ -17,14 +17,15 @@ import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
 import { sleeps } from "./skin/alive.ts";
 import { unitOf } from "./skin/rooms.ts";
+import { Rise } from "./waits.tsx";
 import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
-/** How wide his health is with the heart before it and his sleep after it, of three figures. */
-const HEALTH_W = 72;
+/** How wide his health is with the heart before it and his sleep after it, of three figures; and what each hit of his is harder, behind it, of two. */
+const HEALTH_W = 72, RISE_W = 38;
 /** How far that stands in from his hollow's right edge: out of a phone's narrow one toward Work, so it leaves the seam's ore beside him in sight. */
-const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
+const healthRight = (l: FightLayout, w: number): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - w, l.den.x + l.den.w + 2 - l.work.x)) : 2);
 
 /**
  * What the Work as laid does to who sleeps by the seam. As asked (2026-12-23) it is no word on his hollow: his sleep after his
@@ -160,6 +161,10 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
     const head = hollow.current?.querySelector<HTMLElement>('[data-den-depth="head"]') ?? null;
     return dreams === null || head === null ? undefined : sleeps(head, dreams, u);
   }, [dreams, u]);
+  // Regression (a player by hand, 2026-12-27): what he will hit the front foe for, thrown a bone, stood in that foe's row of what this
+  // Work does, and the foe was counted as fallen. It is by him, and dashed as his health is: both are still to come. Before his health
+  // on a desk; at his hollow's foot on a phone, where the two in one row lay over the ore of the block beside him.
+  const blow = wakes?.blow == null ? null : <ChipFace glyph="hit" u={0.8} dashed label={`Hits the front foe for ${wakes.blow} from next turn`}><span data-den-hits="">{wakes.blow}</span></ChipFace>;
   return (
     <>
       <div ref={hollow} {...tip} data-touched={answers ? foeTouched(who.kind, "den") : undefined} data-den={who?.kind ?? ""} data-den-does={does ?? undefined} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
@@ -176,12 +181,15 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
         {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l, HEALTH_W + ((wakes?.rise ?? 0) > 0 ? RISE_W : 0)), top: chipTop, display: "flex", gap: 4, pointerEvents: "none" }}>
             {/* As asked, 2026-12-24, after a stranger who counted "a wolf 16" among eight signs of a first turn: while he sleeps, that he sleeps
-                and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him. */}
-            {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health`}><span>{wakes.hp}</span></ChipFace>}
+                and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him.
+                Regression (a player by hand, 2026-12-28): it said 216 and nothing of his hits, and a Stone Hound with a bite of 16 bit for 36. */}
+            {!phone && blow}
+            {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health${wakes.rise > 0 ? `, each hit ${wakes.rise} harder` : ""}`}><span>{wakes.hp}</span>{wakes.rise > 0 && <Rise n={wakes.rise} size={16} />}</ChipFace>}
           </span>
         )}
+        {phone && who !== null && blow !== null && <span aria-hidden="true" style={{ position: "absolute", right: 2, bottom: -7, display: "flex", pointerEvents: "none" }}>{blow}</span>}
       </div>
       {leaves && <canvas data-from-hollow="" aria-hidden="true" width={over.w} height={over.h} style={{ position: "absolute", left: l.stage.x, top: l.stage.y, width: over.w * unit, height: over.h * unit, imageRendering: "pixelated", pointerEvents: "none", zIndex: 6 }} />}
       {moves && <Rings l={l} look={asleep} rings={heard.rings} played={played} />}

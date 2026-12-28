@@ -9,7 +9,10 @@
 
 import { dollars } from "@yard/core";
 import { economy } from "../economy.ts";
+import { bossRelics } from "../relics/boss.ts";
 
+const ODDS = economy.relicOdds!;
+const FINDS = bossRelics.filter((r) => r.found === true).map((r) => r.name).sort().join(", ").replace(/, ([^,]*)$/, " or $1");
 const GOLD = { normal: dollars(economy.gold.normal), elite: dollars(economy.gold.elite), boss: dollars(economy.gold.boss) };
 
 export const playerRules: Readonly<Record<number, string>> = {
@@ -40,7 +43,6 @@ export const playerRules: Readonly<Record<number, string>> = {
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
   21: "Your turn ends in this order: you choose the cards to spend, and the step that goes first, if any; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the wild of a bad hand, then effects that watch for it; each spent card's Spent: text, then effects that watch for it; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
-  160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
   173: "Effects that watch for a card you play happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",
@@ -164,7 +166,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
+  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). Common, uncommon and rare relics are drawn ${ODDS.common} to ${ODDS.uncommon} to ${ODDS.rare}, and one boss relic in each act may be among them, or among a caller's: ${FINDS}. A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
@@ -210,7 +212,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after a hard case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics, drawn by rarity as for a hard case; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
   127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
   128: "You start each run with $99.",
 

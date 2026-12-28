@@ -2,14 +2,15 @@
 // (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts), a hand that changes places with the train
 // (family/hand.ts), new Cinders behind the back carriage (`cindersRide`).
 
-import type { Act, Laid, Lay, TrainCtx } from "../types.ts";
+import type { Act, Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
-import { climb, fireCar, flatcarOf, leave } from "./run.ts";
+import { climb, fireCar, flatcarOf, leave, newChain } from "./run.ts";
 import { emptyPlaces, isEmpty } from "./places.ts";
-import { isBoxcar, sideOf } from "./side.ts";
+import { cardSideOf, isBoxcar, sideOf } from "./side.ts";
+import { runRules } from "./whose.ts";
 import { coupledFlatcars } from "./who.ts";
 
 /** A card couples on its flatcar, without its first fire. It pays nothing here. */
@@ -19,13 +20,25 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
   stand(ctx, lay);
 }
 
+/** A card that has left the hand stands coupled on its flatcar, and what hears one come to stand does. */
+export function stand(ctx: TrainCtx, lay: Lay, lined = false): void {
+  takesPlace(ctx, lay, lined);
+  hasStood(ctx, lay.card);
+}
+
+/** What hears a card come to stand on the train does, once it has: nothing of one that found no place. */
+export function hasStood(ctx: TrainCtx, card: number): void {
+  const flatcar = flatcarOf(ctx, card);
+  if (flatcar !== null) happens(ctx, "stands", { card, flatcar }, newChain("hand"));
+}
+
 /**
- * A card that has left the hand stands coupled on its flatcar: a car already there goes to the hand, and the cab's cows climb
+ * A card that has left the hand takes its place on the train: a car already there goes to the hand, and the cab's cows climb
  * aboard the new one. A laid card is one of the laid until it stands, so nothing that hears the old one go couples in its
  * place. Where the old one has come to be one that can't be destroyed, the new card finds no place and goes to the discard
- * pile, as one promised back does with no carriage empty. `lines`: it has just done its Play line as well.
+ * pile, as one promised back does with no carriage empty. `lined`: it has just done its Play line as well.
  */
-export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
+export function takesPlace(ctx: TrainCtx, lay: Lay, lined = false): void {
   const { s, port, t } = ctx;
   const old = s.cars[at(lay.flatcar)];
   // Read before the old one goes: it may be the one that says so.
@@ -37,7 +50,7 @@ export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
   const late = holding(ctx, "burnLate", 0);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
-  if (lay.lines === undefined && s.lined) s.lined = s.lined.filter((c) => c !== lay.card);
+  if (!lined && s.lined) s.lined = s.lined.filter((c) => c !== lay.card);
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
   // A card that makes alight carriages last longer does so for those already alight as it couples, this turn's to burn up too.
   const longer = holding(ctx, "burnLate", 0) - late;
@@ -62,6 +75,23 @@ export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chai
     fireCar(ctx, f, { activated: false, by: null, how: chain.how, side }, i === 0 ? chain : { ...chain, pairs: new Set() });
   }
   if (!ctx.port.over()) happens(ctx, "coupled", { card, flatcar: flatcarOf(ctx, card) }, chain);
+}
+
+/**
+ * The cards on the carriages that count the first turn's as the fight is won (the Old Milkers'; types.ts `FightTally.firstOn`)
+ * are noted, once: as the first turn ends (whistle.ts), or as the fight is won in it (index.ts `closes`), when one that is
+ * laid there counts as well. One that stands there then was coupled there in that turn, for the train starts empty. A dead carriage is
+ * none, as it keeps every rider's rule silent.
+ */
+export function noteFirst(ctx: TrainCtx): void {
+  const { s, port } = ctx;
+  if (port.turn() !== 1 || s.fight.firstOn !== undefined) return;
+  const places = Object.entries(s.whose ?? {}).filter(([, w]) => runRules(w.rider).length > 0);
+  if (places.length === 0) return;
+  s.fight.firstOn = places.flatMap(([f]) => {
+    const card = s.cars[f] ?? s.laid.find((l) => at(l.flatcar) === f)?.card;
+    return card === undefined || isBoxcar(ctx, card) || cardSideOf(ctx, card) === null ? [] : [card];
+  });
 }
 
 /**

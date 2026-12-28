@@ -37,6 +37,8 @@ function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): Stat
 
 const hand = (s: State, id: string): State["arms"][number] | undefined => s.arms.find((a) => a.id === id);
 const ship = (s: State, id: string): State["foes"][number] | undefined => s.foes.find((f) => f.id === id);
+/** By name, and its hull by that word: of two ships on the page it was not said which is meant, nor what the 13 on it counts (a player, 2026-12-28). */
+const named = (s: State, id: string): string => nameOf(ship(s, id)?.kind ?? "");
 const wounded = (s: State): number => s.wounds.reduce((n, w) => n + w.n, 0);
 const gripOn = (s: State, id: string): number => door.ask(s).gripOn(id);
 const box = (s: State): State["things"][number] | undefined => s.things.find((x) => x.id === hand(s, "a0")?.on);
@@ -59,9 +61,9 @@ const cover = (): Step<State> => ({
 export const steps = (): readonly Step<State>[] => [
   {
     over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }] }, 1), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
-    asks: "Drag the hand onto the ship.",
+    asks: (s) => `Drag the hand onto the ${named(s, "f1")}. Its hull is ${ship(s, "f1")?.hull}.`,
     // "7 to catch" stands at the ship from the first moment on (asked for so, 2026-12-23).
-    then: [(s) => `The hand stays there. Its grip is ${gripOn(s, "f1")}, and it takes ${ship(s, "f1")?.pull} to catch the ship. End the turn.`, (s, was) => `It took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off the hull, and is 1 weaker now. End the turn again.`],
+    then: [(s) => `The hand stays there. Its grip is ${gripOn(s, "f1")}, and it takes ${ship(s, "f1")?.pull} to catch the ship. End the turn.`, (s, was) => `The hand took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off its hull, and is 1 weaker now. End the turn again.`],
     good: (s) => hand(s, "a0")?.on === "f1", answer: "A hand stays where you put it. It squeezes as each turn ends, and gets 1 weaker each time.",
   },
   cover(),
@@ -74,7 +76,7 @@ export const steps = (): readonly Step<State>[] => [
   {
     over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "tagalong", hull: 6, tame: true }, { kind: "picket", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
     asks: "The ship in the hand was caught last turn too, so it can be thrown. Drag that ship onto the other one.", then: [],
-    good: (s) => ship(s, "f2") === undefined, answer: (_, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`; },
+    good: (s) => ship(s, "f2") === undefined, answer: (s, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${named(was, "f2")} broke, and its wreck drifts off. The ${named(s, "f1")} has ${ship(s, "f1")?.hull} left, and no hand holds it now.`; },
   },
   {
     over: "Wound", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }], wounds: { 2: 5 } }), moves: /^grab:a0:w2$/, given: (s) => hand(s, "a0")?.on === "w2",

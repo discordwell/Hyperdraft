@@ -11,14 +11,18 @@ import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import { DEALS, MOST_DEALS } from "../content/events/offers.ts";
 import { game } from "../content/index.ts";
 import type { ActNo } from "../content/keys.ts";
+import { CARD_KEYS } from "../content/keys.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { RiderKey } from "../content/riders.ts";
-import { carriedWords } from "../mechanics/road/terms.ts";
+import { ownersName, riderWords } from "../mechanics/road/terms.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+import { feedsOf } from "../mechanics/train/feeds.ts";
+import type { Stuff } from "../mechanics/train/feeds.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { actFights, runLines } from "./parts.ts";
 import type { Happening } from "./road.ts";
-import { HAPPENINGS, riderPage, wayLine } from "./road.ts";
+import { HAPPENINGS, OWN, STANDS, bringsSaid, riderPage, wayLine } from "./road.ts";
 
 const t = trainTuning(game);
 const ACTS = game.content.acts.map((a) => a.act as ActNo);
@@ -33,6 +37,16 @@ export const eventPage = (key: string): string => `v:${key}`;
 /** How many of the Unknown stops wait in an act. */
 const happenings = (act: ActNo): number => EVENT_KEYS.filter((k) => EVENTS[k].act === act).length;
 
+/** What a rule that holds all the time makes, which `feedsOf` reads off no act: a carriage that works once more, or one destroyed. */
+const HOLDS: Readonly<Record<string, Stuff>> = { moves: "repeats", twice: "repeats", saves: "wrecks" };
+/** The cards that use what her carriage makes, as a line of her page; none where it makes nothing a card uses. */
+function goesWith(k: RiderKey): readonly string[] {
+  const rules = RIDERS[k].carriage?.rules ?? [];
+  const makes = new Set<Stuff>([...feedsOf(rules).makes, ...rules.flatMap((r) => (r.do === "while" ? (HOLDS[r.what] ?? []) : []))]);
+  const cards = CARD_KEYS.filter((c) => KINDS[c].rarity !== "starter" && feedsOf([...KINDS[c].played[0], ...KINDS[c].coupled[0]]).uses.some((s) => makes.has(s)));
+  return cards.length === 0 ? [] : [`Cards that go with it: ${cards.map((c) => KINDS[c].name).join(", ")}.`];
+}
+
 const rider = (k: RiderKey): OwnPage => {
   const { name, act, health } = RIDERS[k];
   const beside = RIDER_KEYS.filter((x) => RIDERS[x].act === act).length;
@@ -40,9 +54,12 @@ const rider = (k: RiderKey): OwnPage => {
     riderPage(k),
     cap(name),
     [
-      carriedWords(game, RIDERS[k]),
+      riderWords(game, k),
+      ...(OWN ? [`${ownersName(cap(name))} carriage has that rule for any card on it, in every fight. ${STANDS}`, ...goesWith(k)] : []),
       `Waits at a Pick-up in Act ${act}, one of ${numberWord(beside)} who may. Two stand there at a time, and the one you leave is at the act's next Pick-up.`,
-      `${health === undefined ? "Brings" : `Costs you ${health} health, and brings`} one more carriage, or ${t.pickUpAtCap} money if your train has ${t.cap} already.`,
+      OWN
+        ? `${health === undefined ? "" : `Costs you ${health} health. `}${bringsSaid(k)}`
+        : `${health === undefined ? "Brings" : `Costs you ${health} health, and brings`} one more carriage, or ${t.pickUpAtCap} money if your train has ${t.cap} already.`,
     ],
     [name.replace(/^The /, ""), `who is ${name}`],
     act,

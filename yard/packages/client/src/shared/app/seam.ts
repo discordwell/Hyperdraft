@@ -35,10 +35,10 @@ export type SeamPlan = {
   readonly closing: Cutscene | null;
   /** The heal between acts as the HP bar shows it; null when nothing was missing. */
   readonly heal: { readonly from: number; readonly to: number; readonly max: number } | null;
-  /** The next act's card: its number. */
-  readonly act: number;
+  /** The next act's card: its number; null after the last act, whose closing is the ending. */
+  readonly act: number | null;
   readonly opening: Cutscene | null;
-  /** The run as the act ended, for the bar over the heal (the next act's card comes after it). */
+  /** The run as the act ended, for his things over the heal (the next act's card comes after it): its day and his health, with what he took last. */
   readonly before: Observation | null;
 };
 
@@ -48,12 +48,12 @@ export type Seam = { readonly plan: SeamPlan; readonly phase: SeamPhase };
 export type Beat =
   | { readonly at: "cutscene"; readonly scene: Cutscene; readonly again: boolean }
   | { readonly at: "heal"; readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null }
-  | { readonly at: "act"; readonly act: number };
+  | { readonly at: "act"; readonly act: number; /** What the act before gave back as it ended (`SeamPlan.heal`). */ readonly heal: SeamPlan["heal"] };
 
 export function beatOf(seam: Seam | null, cutscene: Cutscene | null): Beat | null {
   if (cutscene !== null) return { at: "cutscene", scene: cutscene, again: seam === null && cutscene.id !== "ending" };
   if (seam?.phase === "heal" && seam.plan.heal !== null) return { at: "heal", ...seam.plan.heal, over: seam.plan.closing };
-  return seam?.phase === "act" ? { at: "act", act: seam.plan.act } : null;
+  return seam?.phase === "act" && seam.plan.act !== null ? { at: "act", act: seam.plan.act, heal: seam.plan.heal } : null;
 }
 
 const ORDER: readonly SeamPhase[] = ["close", "closing", "heal", "act", "opening"];
@@ -70,7 +70,7 @@ function shows(plan: SeamPlan, phase: SeamPhase): boolean {
     case "opening":
       return plan.opening !== null && plan.opening.panels.length > 0;
     case "act":
-      return true;
+      return plan.act !== null;
   }
 }
 
@@ -89,9 +89,9 @@ export function flatEvents(entries: readonly LogEntry[]): GameEvent[] {
 
 /**
  * The seam a step's events hold, or null for a step that ends no act. `before` is the run as the step found it (the
- * boss's reward), `maxHp` the run's after it.
+ * boss's reward), `after` the run it left.
  */
-export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before: Observation | null, maxHp: number): SeamPlan | null {
+export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before: Observation, after: Observation): SeamPlan | null {
   const es = flatEvents(entries);
   const ended = es.findIndex((e) => e.e === "actEnded");
   const started = es.findIndex((e) => e.e === "actStarted");
@@ -102,10 +102,11 @@ export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before:
   return {
     close,
     closing: { id: `${end.act}-closing`, act: end.act, panels: end.panels, at: 0 },
-    heal: healed === undefined ? null : { from: healed.after - healed.delta, to: healed.after, max: maxHp },
+    heal: healed === undefined ? null : { from: healed.after - healed.delta, to: healed.after, max: after.run.maxHp },
     act: start.act,
     opening: { id: `${start.act}-opening`, act: start.act, panels: start.panels, at: 0 },
-    before,
+    // Regression (two new players, 2026-12-28): the stack on the act's last pages did not count the card just taken.
+    before: { ...before, run: { ...before.run, deck: after.run.deck, relics: after.run.relics, gold: after.run.gold } },
   };
 }
 
@@ -135,6 +136,12 @@ export function endingScene(obs: Observation, at = 0): Cutscene | null {
   if (obs.screen.view !== "over" || obs.screen.result !== "won" || at >= obs.screen.ending.length) return null;
   return { id: "ending", act: obs.run.act, panels: obs.screen.ending, at };
 }
+
+/**
+ * The seam after the last case, where whoever it was about has a last word: his close, then the ending. `before`: the run as it stood, for
+ * his things beside it. Regression (a stranger, 28 December 2026): the ending began at once, and no page showed what Ashworth said or became.
+ */
+export const lastSeam = (before: Observation | null, after: Observation): SeamPlan => ({ close: true, closing: endingScene(after), heal: null, act: null, opening: null, before });
 
 /** One of the cutscenes a run has seen, by id, from its first picture; null when the run has not seen it. */
 export function sceneOf(game: Game, run: RunState, id: CutsceneId): Cutscene | null {

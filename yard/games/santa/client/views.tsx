@@ -28,6 +28,7 @@ import type { Model, Shape, Tried } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { devOf } from "../content/developers.ts";
+import { isForNow } from "../content/given.ts";
 import { DeskPage, TakeIt, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
@@ -87,7 +88,7 @@ export function RunCorner(props: Props) {
 function Heading(props: { readonly children: ReactNode; readonly line?: ReactNode }) {
   return (
     <div style={{ textAlign: "center" }}>
-      <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
+      <h1 className="display" data-tip-clear="" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
       {props.line !== undefined && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-lg)", opacity: 0.85 }}>{props.line}</p>}
     </div>
   );
@@ -164,7 +165,7 @@ function ActOver({ model, ...props }: Dressed) {
 export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still /></div>;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still whole /></div>;
 }
 
 /** A rest just taken: an hour goes back. It goes by itself, or by a press. */
@@ -194,7 +195,7 @@ function Reward(props: Dressed) {
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
     return (
       <>
-        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true, ...(choice.any === undefined ? {} : { any: choice.any }) } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
+        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true, ...(choice.any === undefined ? {} : { any: choice.any }) } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit, ...(relics.length > 1 ? { from: devOf("luca", (o as unknown as { readonly names?: Readonly<Record<string, string>> } | null)?.names)!.name } : {}) }} />
         <Bar {...props} />
       </>
     );
@@ -233,6 +234,8 @@ export function removalEnds(f: FenceView, gold: number): boolean {
 export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
   const type = (id: CardId) => game.content.cards[id]?.type;
   if (type(card) === "junk") return "Nothing takes it out of your deck.";
+  // A player, 2026-12-27: two grey cards said "It stays in your deck.", and nothing that they were what a present had brought.
+  if (isForNow(card)) return "You got it for a present, and it stays in your deck.";
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
@@ -279,6 +282,7 @@ export function tileOf(deck: readonly { readonly uid: unknown; readonly name: st
   return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
 }
 
+const listOf = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 /** What is done to a card of the deck at a table: improved, taken out, or doubled. */
 const WORK = { upgrade: { t: "upgrade", word: "Improve", one: "Improve a card", n: (n: number) => `Improve ${n} cards` }, remove: { t: "removeCard", word: "Take out", one: "Take a card out of your deck", n: (n: number) => `Take ${n} cards out of your deck` }, copy: { t: "copyCard", word: "Copy", one: "Which card do you want twice?", n: (n: number) => `Copy ${n} cards` } } as const;
 
@@ -289,6 +293,8 @@ export function Study(props: Dressed) {
   const legal = props.model.legal, does = o.screen.does, work = WORK[does === "remove" || does === "copy" ? does : "upgrade"], ups = new Map(o.screen.upgrades.map((u) => [u.uid, u]));
   const back = o.screen.back === true, finish = legal.find((l) => l.action.t === "finishStudy"), key = (uid: unknown): ActionKey | null => legal.find((l) => l.action.t === work.t && "card" in l.action && l.action.card === uid)?.key ?? null;
   const cards = o.run.deck.flatMap((c): ListedCard[] => { const up = work.t === "upgrade" ? ups.get(c.uid) : undefined, takes = key(c.uid); return takes === null && up === undefined ? [] : [{ face: faceOf(c), ...(up === undefined ? {} : { becomes: faceOf(up) }), takes }]; });
+  // A player, 2026-12-27, went in to improve All Hands, and it was not there.
+  const kept = work.t === "upgrade" ? [...new Set(o.run.deck.filter((c) => isForNow(c.card)).map((c) => c.name))] : [];
   return (
     <>
       <TablePage {...placeAt(props)} region="study">
@@ -296,7 +302,7 @@ export function Study(props: Dressed) {
           cards={cards}
           zone="study"
           act={{ word: work.word, title: work.word }}
-          over={<h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{o.screen.left === 1 ? work.one : work.n(o.screen.left)}</h1>}
+          over={<><h1 className="display" style={{ fontSize: props.box.form === "phone" ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{o.screen.left === 1 ? work.one : work.n(o.screen.left)}</h1>{kept.length > 0 && <p data-words="rules" style={{ margin: "4px 0 0", fontSize: "var(--fs-md)", lineHeight: 1.2 }}>You got {listOf(kept)} for a present. {kept.length === 1 ? "It" : "They"} cannot be improved.</p>}</>}
           under={finish !== undefined && <ActionButton actionKey={finish.key} className="i-press" attrs={{ "data-quiet": "" }} {...(back ? {} : { moveOn: "done" })}>{back ? "Back" : "Leave it"}</ActionButton>}
         />
       </TablePage>

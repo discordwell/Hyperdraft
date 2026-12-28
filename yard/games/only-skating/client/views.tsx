@@ -13,6 +13,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { changeIn } from "../../../packages/shell/src/ui/card/diff.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -23,8 +25,11 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
+import type { Rounds } from "./counted.ts";
+import { whole } from "./sum.tsx";
 import { Coins, kerbH } from "./kerb.tsx";
 import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
@@ -62,12 +67,13 @@ import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
-import { faceOf } from "./table.tsx";
+import { Given } from "./given.tsx";
+import { faceOf, godsHeld } from "./table.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
-import { OnPaper, OnTail, OverTail, Tail, tailH, tailW } from "./way-on.tsx";
+import { OnPaper, OnTail, OverTail, Tail, tailH, tailOver, tailW } from "./way-on.tsx";
 import { WRITTEN } from "./paper-map.tsx";
 import { Wall } from "./wall.tsx";
 import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
@@ -101,7 +107,7 @@ function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
 function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
   const o = props.o, { box } = props, k = unitOf(box);
   if (offerOf(o).length === 0 || o === null) return null;
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o) }, x = OFFER_EDGE * k;
+  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), held: o.held }, x = OFFER_EDGE * k;
   return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
 /** How far from the page's edge its slips begin, and how wide one is, in px of the page as drawn. */
@@ -204,7 +210,7 @@ function RestStop(props: Props) {
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} band={under} sells={band !== undefined}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} gods={godsHeld(o.gods)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} band={under} sells={band !== undefined}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
@@ -223,12 +229,13 @@ function RestStop(props: Props) {
  * looker-screen 4, first-timer 11; LN518). Act 4's is the pump room: its one stop comes before the Last Park is seen. A
  * picture, never a control.
  */
-export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string; readonly foot?: number | undefined; /** Where who has turned up stands, where that is not the page's left. */ readonly at?: number }) {
+export function PlaceBehind(props: { readonly o: SkateObs | null; readonly w: number; readonly h: number; readonly region: string; readonly foot?: number | undefined; /** Where who has turned up stands, where that is not the page's left. */ readonly at?: number }) {
   const phone = useForm() === "phone";
   const pump = props.region === "rest" && atPump(props.o);
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
       <Art artKey={pump ? scenePictureKey("a4-rest", 1) : plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
+      {pump && props.o !== null && <Given picture={scenePictureKey("a4-rest", 1)} gods={godsHeld(props.o.gods)} w={props.w} h={props.h} />}
       <div style={{ position: "absolute", inset: 0, background: pump ? PUMP_DIM : PLACE_DIM }} />
       {/* A phone's Shop is cards from edge to edge: there they stand in its last row (phone/pages.tsx). */}
       {props.region !== "study" && !(phone && props.region === "fence") && <TurnedUp o={props.o} w={props.w} h={props.h} side="left" foot={props.foot ?? 0} {...(props.at === undefined ? {} : { x: props.at })} />}
@@ -279,7 +286,7 @@ function Reward(props: Props) {
   if (choice?.choice === "thing")
     return (
       <>
-        <StashPlace things={choice.options} legal={legal} room={{ w, h }} foot={kerbH(props.box)} behind={<TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <StashPlace things={choice.options} held={o!.held} legal={legal} room={{ w, h }} foot={kerbH(props.box)} behind={<TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
         <KerbBar {...props} />
       </>
     );
@@ -297,7 +304,7 @@ function Reward(props: Props) {
   );
   // The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
   // looker-screen 10: a hard fight's part page had no heading).
-  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
+  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} gods={o === null ? [] : godsHeld(o.gods)} boss={m.beaten ?? null} rounds={m.rounds ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
   const paid = !boss && won({ left: 0, width: boardX, top: boardTop + (boardW * BOARD_HIGH) / 2, translate: "0 -50%" });
   if (choice?.choice === "card" && run !== undefined) {
     const n = choice.options.length, widest = Math.min(HANGS.w * k, (w - 2 * HANGS.edge * k - (n - 1) * HANGS.least * k) / n);
@@ -311,7 +318,7 @@ function Reward(props: Props) {
     return page(
       <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
         {boss && <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center" }}>{won()}</div>}
-        <Hung deck={run.deck as unknown as readonly Owned[]} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
+        <Hung held={o!.held} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
         {paid}
         {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: asText(30 * k), lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
         <div style={{ position: "absolute", right: 0, bottom: tailH(props.box) - kerbH(props.box) + APART / 2, width: tailW(props.box), display: "flex", flexDirection: "column", alignItems: "center", gap: APART / 2 }}><OfferSigns run={run} choice={choice} /></div>
@@ -341,11 +348,8 @@ function Reward(props: Props) {
   );
 }
 
-/** How many of her deck an offered card works with, over its upper edge. */
-const OVER_IT: CSSProperties = { position: "absolute", left: "50%", top: 0, translate: "-50% -55%", zIndex: 1 };
-
 /** The cards themselves, each hung by its middle over one line of feet: under what stands `over` them they are as large as there is room for. */
-function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: readonly Owned[]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
+function Hung(props: { readonly cards: readonly OfferedCard[]; readonly held: SkateObs["held"]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
   const { size, feet, raised } = props, row = useRef<HTMLDivElement>(null), [top, setTop] = useState(feet - size.h);
   // What stands over them has the height its words ask, which only the page knows.
   useLayoutEffect(() => {
@@ -358,7 +362,7 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: re
       {props.cards.map((c, i) => (
         <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} onto={{ uid: c.uid }} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
           <PageCard face={faceOf(c.face, c.uid)} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: HANGS.lean[i % HANGS.lean.length]!, line: HANGS.line }} />
-          <CardFit face={c.face} deck={props.deck} style={OVER_IT} />
+          <CardFit face={c.face} held={props.held} />
         </Raise>
       ))}
       <OfferedInAir faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : faceOf(c.face, uid); }} own={{ w: wide, h: high }} draw={(face) => <PageCard face={face} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: 0, line: HANGS.line }} />} />
@@ -403,7 +407,7 @@ const PRINT = { tall: 0.64, up: 0.098 } as const;
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
  * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
-function Felled(props: { readonly enemy: string }) {
+function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] }) {
   // Who has no painting of it lies there by the figure he is, whichever way he fought.
   const who = looksLike(props.enemy), px = FELLED, { art } = useStore().game, { picture } = art, fell = fallPicture(art, props.enemy), painted = fell === null ? null : picture(fell.key);
   const standing = `char/${who}/idle`, stands = picture(standing);
@@ -411,14 +415,17 @@ function Felled(props: { readonly enemy: string }) {
     const tall = Math.round(px * PRINT.tall), over = (tall - px * 0.44) / 2, up = tall * PRINT.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
-        <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.round(px * 0.022)}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
+        <span style={{ display: "block", position: "relative", width: "max-content", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.round(px * 0.022)}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }}>
+          <Img src={painted} style={{ display: "block", height: tall - 2 * Math.round(px * 0.022), width: "auto", maxWidth: "none" }} />
+          <Given picture={fell!.key} gods={props.gods} w={tall * 1.8} h={tall} fit="fill" />
+        </span>
       </span>
     );
   }
   if (painted !== null)
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
-        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+        <Img src={painted} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
@@ -435,7 +442,7 @@ function Felled(props: { readonly enemy: string }) {
  * The coin a fight paid, and which boss is beaten with his picture beside it. A fight that was no boss's says no more: its
  * words are there for who hears the page. `at`: where between two stickers it stands on the wall, in px from the page's body.
  */
-export function FightWon(props: { readonly coin: number; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; /** The gods she pays: she is in the picture of a beaten boss (given.tsx); a phone shows none. */ readonly gods?: readonly Kind[]; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** The rounds of the landing that won it (No Brakes). */ readonly rounds?: Rounds | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null, paid = props.paid ?? null, large = props.at !== undefined;
   const coin = useTip({ title: `+${props.coin} coin`, line: "You got it for this fight." }, { focusable: false, page: `t:${TERM.coin}` });
   const glyph = props.phone === true ? (large ? 24 : 20) : large ? 34 : 24;
@@ -447,13 +454,15 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
     );
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : asText(44), ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
-      {boss !== null && props.phone !== true && <Felled enemy={boss.enemy} />}
+      {boss !== null && props.phone !== true && <Felled enemy={boss.enemy} gods={props.gods ?? []} />}
       {boss === null ? <span className="sr-only">Fight won</span> : isBeaten(boss)}
       {props.coin > 0 && (
         <span {...coin} role="img" aria-label={`${props.coin} coin`} style={{ pointerEvents: "auto" }}>
           <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
+      {/* 2026-12-28, the round's plan (round.md): "4 rounds, 3,420", chalked beside the coin. */}
+      {props.rounds != null && <span data-rounds={props.rounds.n} className="display" style={{ rotate: "-4deg", whiteSpace: "nowrap", fontSize: glyph * (props.phone === true ? 0.8 : 0.95), lineHeight: 1, color: "var(--paper)", opacity: 0.85, ...(large ? { position: "absolute", left: "50%", top: "100%", translate: "-50% 10px" } : {}) }}>{props.rounds.n} {props.rounds.n === 1 ? "round" : "rounds"}, {whole(props.rounds.sum)}</span>}
       {paid !== null && <PlacePays paid={paid} narrow={large} phone={props.phone === true} />}
     </h2>
   );
@@ -530,7 +539,7 @@ function Fix(props: Props) {
           <Body region="study" rect={r}>
             {study !== null && <WorkAsked study={study} paid={m.place ?? null} />}
             {study !== null && <FixNotes o={o!} />}
-            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} onLook={look} cards={fixList(o!, study)} />}
+            {study !== null && <CardList zone={ZONE.fix} room={{ w: r.w, h: r.h }} tail={tailOver(props.box, props.box.size.h - r.y - r.h)} onLook={look} cards={fixList(o!, study)} />}
           </Body>
           {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
           <Actions legal={legal} except={(l) => isWork(l) || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
@@ -571,12 +580,20 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
 export const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => isWork(l) && "card" in l.action && l.action.card === uid)?.key ?? null;
 const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
 
+/**
+ * A card as it is, beside what a fix makes of it: the words that go with the fix are faint on it. Regression (played by thumb,
+ * 2026-12-28): Full Send+ has its new words in green, and that it adds nothing to the line any more was told by nothing.
+ */
+const asItGoes = (was: CardFace, face: CardFace): CardFace => ((goes) => (goes.length === 0 ? was : { ...was, idle: goes }))(changeIn(was.text, face.text).flat().flatMap((c) => ("was" in c && c.now === "" && /[a-z]/i.test(c.was) ? [c.was] : [])));
+
 /** The deck as a page works on it: at a fix each card as it becomes, its new words marked, and as it is. */
 export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: faceOf(was), at, tip: fixWords(was, c) };
+    if (was === undefined) return { uid: c.uid, face, at };
+    const now = faceOf(was), same = now.cost === face.cost && now.text === face.text && now.pinned === face.pinned;
+    return { uid: c.uid, face: fixedFrom(now, face), now: asItGoes(now, face), at, tip: fixWords(was, c), ...(same ? { same } : {}) };
   });
 }
 
@@ -606,7 +623,7 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}, and nothing on it changes.` };
 }
 
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */

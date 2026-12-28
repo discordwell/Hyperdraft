@@ -24,6 +24,7 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 import type { TermId } from "./reads.ts";
 import { signs } from "./signs.ts";
+import { OWN } from "./road.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
 /** What the Bailiff's bag takes. */
@@ -93,6 +94,14 @@ const FOES: OwnEntries["foes"] = {
   hook_car: {
     rule: "It takes your back carriage on turns 1, 3 and 5, and keeps each until it falls.",
     looks: "crane hook winch red",
+  },
+  riverboat_queen: {
+    rule: "Each turn she bets you can't deal her a certain damage. Deal it, and she loses that much again and doesn't hit you, but the next bet is double. Fall short, and she hits you for all of it.",
+    looks: "paddle steamer steamboat boat ship river gambler cards big red hat feather boss act 1",
+  },
+  medicine_show: {
+    rule: "He hands you free bottles every turn. For each one you drink he does his act once more that turn. Each one you leave he drinks himself, and he hits harder for the rest of the fight.",
+    looks: "doctor quack wagon bottles medicine show snake oil tent boss act 1",
   },
   model_one: {
     rule: "It does one thing: it hits you, 3 harder every turn, and later more than that.",
@@ -305,7 +314,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   "middle-carriage": "The card halfway along your train.",
   "carriage-ahead": "Ahead is the next card towards the engine, behind is the next one away from it.",
   fitting: "Something for your train that you keep for the whole run. It works by itself.",
-  rider: "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and helps you in a way of their own.",
+  rider: OWN ? "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and that carriage does something of its own for the card on it." : "Somebody who climbs aboard for the rest of the run. Each rider brings one more carriage, and helps you in a way of their own.",
   deck: "All the cards you own.",
   "draw-pile": "The cards you haven't drawn yet. When it is empty, the cards you used are shuffled and become the new one.",
   "discard-pile": "The cards you have used. They come round again.",
@@ -536,6 +545,9 @@ const LOOKS: OwnEntries["looks"] = {
   "r:salt_lick": "pink cow salt statue",
   "r:sand_dome": "palm tree beach sand",
   "r:hay_bale": "hay present gift",
+  "r:old_tarp": "sheet canvas cover blanket patch wagon",
+  "r:leftovers": "lunch box sandwich tin overkill",
+  "r:loop_line": "ring circle track toy train shuffle",
   "r:turnstile": "playground slide",
   "r:ticket_roll": "toilet paper tickets green",
   "r:cab_lantern": "lamp lantern light",

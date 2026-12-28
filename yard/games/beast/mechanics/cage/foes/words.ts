@@ -89,8 +89,12 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   butts: ({ who, on, n }) => `${who} butts ${on} as it runs in, and it pushes ${n} harder.`,
 };
 
-/** A sign in words: `thing` and `card` name one by its uid. */
-export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
+/** The uid of a card that a sign told ahead does not know: one he has yet to draw (forecast.ts `signsUnseen`). A deck's own start at 1. */
+export const UNSEEN_CARD = 0;
+
+/** A sign in words: `thing` and `cardAt` name one by its uid. */
+export function signText(s: FoeSign, thing: (uid: number) => string, cardAt: (uid: number) => string): string {
+  const card = (uid: number): string => (uid === UNSEEN_CARD ? "the card you draw" : cardAt(uid));
   const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "cards" in s.on ? (s.on.cards.length === 1 ? `${card(s.on.cards[0]!)} is` : `${s.on.cards.length} cards are`) : "";
   return WORDS[s.kind]({ who: thing(s.foe), on, n: (s.n ?? 0) * ("cards" in s.on ? s.on.cards.length : 1) });
 }
@@ -121,7 +125,7 @@ export const PLAIN = "In here only its Fright and its push count.";
 /** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
 const behindText = (x: Asking): readonly string[] => {
   const at = x.foe?.behind;
-  return at === undefined ? [] : [`He is behind ${at.name} now${at.next === null ? "" : `, and ${at.next.name} is next`}.`];
+  return at === undefined ? [] : [`He is behind ${at.name} now.${at.next === null ? "" : ` Play any other card, and he moves to ${at.next.name}.`}`];
 };
 
 /** What his slip asks for and how much of it is filled (cage/foes/scp_049.ts). */
@@ -133,13 +137,16 @@ const slipText = (x: Asking): readonly string[] => {
   return [`His slip asks for ${signs.map((s) => (s === "loud" ? "Loud" : s)).join(", ")}, and ${so}.`];
 };
 
-/** Which card burns now, and what the fire would take from each of the hand (cage/foes/gate_fire.ts). */
+/**
+ * Which card burns now, and what the fire would take from each of the hand (cage/foes/gate_fire.ts). Regression (a player, 2026-12-28): he held up a
+ * card they had not played, and beside "the last card you played" nothing said why.
+ */
 const fireText = (x: Asking): readonly string[] => {
   const fire = x.foe?.fire;
   if (fire === undefined) return [];
   const lit = litIn(fire), takes = fire.hand.map((c) => `${c.n} from ${c.name}`);
   return [
-    ...(lit === null ? [] : [`${lit.name} burns as the turn ends, for ${lit.n}.`]),
+    ...(lit === null ? [] : [fire.last === null ? `You have played no card that burns yet, so he takes the biggest number in your hand: ${lit.name} burns as the turn ends, for ${lit.n}.` : `${lit.name} burns as the turn ends, for ${lit.n}.`]),
     ...(takes.length === 0 ? [] : [`From your hand it would take ${takes.length === 1 ? takes[0]! : `${takes.slice(0, -1).join(", ")} and ${takes.at(-1)!}`}.`]),
   ];
 };

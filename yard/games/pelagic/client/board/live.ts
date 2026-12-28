@@ -6,7 +6,7 @@
 import type { Beat, Input, Point } from "../../../../packages/shell/src/game.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { Colour } from "../../mechanics/types.ts";
-import type { Held, Msg, OrderChoice } from "../shape.tsx";
+import type { Held, Msg, OrderChoice, StrikeRef } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
@@ -206,10 +206,18 @@ class Live {
   private fish: Held | null = null;
   /** The hand's page says what it holds over the water, or that it holds nothing: a card, by the key it would send where it is. */
   hold(h: Held | null): void {
-    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key && h.soFar === this.card.soFar)) return;
+    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key && h.soFar === this.card.soFar && h.guards === this.card.guards)) return;
     this.card = h;
     this.told();
   }
+  /** The strikes that the follower of a held card may guard as it joins, and the one it is over: lit as for a fish that is held. */
+  guards(g: { readonly may: readonly StrikeRef[]; readonly over: StrikeRef | null } | null): void {
+    if (this.scene === null) return;
+    this.scene.guards = g;
+    this.draw();
+  }
+  /** A card let go on a strike: whom it brings is told to guard there once it stands in the water (water.tsx). */
+  sent: { readonly card: number; readonly guards: StrikeRef } | null = null;
   /** What is in the hand and what it would do where it is, the same object while that is unchanged: the page is drawn again only when it changes. */
   held = (): Held | null => {
     const h = this.scene?.hand ?? null, shield = this.scene?.shield ?? null;
@@ -326,7 +334,11 @@ class Live {
   private keptAt(key: string, does = false): Pt | null {
     const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-kept="${key}"]`), document.querySelector('[data-region="water"]')];
     if (el === null || water === null || this.scene === null) return null;
-    if (does) el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+    if (does) {
+      el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+      // One of a phone's bunch comes out of it a moment: which it is (phone-line.tsx).
+      document.querySelector(`[data-out="${key}"]`)?.animate([{ opacity: 0, transform: "translateX(-30px) scale(.4)" }, { opacity: 1, transform: "none", offset: 0.16 }, { opacity: 1, transform: "none", offset: 0.8 }, { opacity: 0, transform: "none" }], { duration: 1100, easing: "ease-out" });
+    }
     const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
     return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h / 2 - w.y) / k };
   }

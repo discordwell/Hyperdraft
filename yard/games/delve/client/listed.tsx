@@ -12,8 +12,9 @@ import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { Pluses, Still } from "./card.tsx";
-import { wrap } from "./phone/rect.tsx";
+import { lineW, wrap } from "./phone/rect.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { blocksPinned } from "./pins.ts";
 import { Blocks, cardFrame, voxel } from "./skin.tsx";
@@ -59,13 +60,19 @@ function stripBy(name: string, says: readonly Say[], narrow: boolean, larger: nu
   const text = says.map((s) => s.words).join(""), inner = narrow ? NARROW - 2 * 3 - 2 * 6 : STRIP.wide - STRIP.pic - STRIP.round;
   const tall = (by: number): number => {
     const words = 1.18 * STRIP.words * by * wrap(text, STRIP.words * by, inner).lines;
-    return narrow ? Math.max(44, 1.1 * 13 * by * (1 + wrap(name, 13 * by, NARROW - 44 - 2 * 6 - 2 * 3).lines) + 4) + words + 6 : 1.1 * STRIP.name * by + words + 8;
+    const own = ownRow(name, by), line = 1.1 * 13 * by;
+    return narrow ? (own ? line : 0) + Math.max(44, line * (own ? 1 : 2) + 4) + words + 6 : 1.1 * STRIP.name * by + words + 8;
   };
   return sharesOf(larger).find((by) => by === 1 || tall(by) <= Math.max(PHONE_MOST, tall(1)))!;
 }
 
 /** How wide a strip is in a phone's column (phone/pages.tsx `COL_W`). */
 const NARROW = 148;
+/**
+ * Whether a name is longer than the room beside its picture there: it has the row over both, for it stands on one line on every card
+ * (typefaces.ts). Regression (a player on a phone, 2026-12-28): "Spit on Your Hands++" ended at the paper's edge, half an "s" and no marks of its level.
+ */
+const ownRow = (name: string, by: number): boolean => lineW(name, 13 * by, "display") > NARROW - 44 - 2 * 6 - 2 * 3;
 
 /** What a card's face says: its first thing, and the rest. */
 type Told = Pick<CardFace, "first" | "text">;
@@ -118,14 +125,14 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
 /**
  * A card as a strip, as wide as its place and as tall as its words: its picture in the frame of its metal, with the notches
  * of its level, its name, how many just like it there are or what else the list says of it (`aside`), and all it says.
- * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `narrow`: its words
+ * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `goUp`: how many go up with it, beside its name and not beside its price, which it does not change. `narrow`: its words
  * under its picture and its name, for a phone's column; `low`: in a phone's one row, as tall as that is, its words at this size. `rarity`: with the corner of its rarity, where a list goes by that. `children`: what the list says of it under that.
  * `by`: how many times as large its name and its words stand, where the list reckons that (forge.tsx `onLedge`): else as many as the player has the text. One in a phone's one row has no room for more.
  */
-export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly by?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly goUp?: number; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly by?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { card: c, narrow = false, low, alike = 1 } = props, desk = useForm() !== "phone";
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
-  const says = props.says ?? changed(face, face), larger = useTextFactor(), by = low !== undefined ? 1 : (props.by ?? (desk ? larger : stripBy(c.name, says, narrow, larger)));
+  const says = props.says ?? changed(face, face), larger = useTextFactor(), name = `${c.name}${plusesOf(face)}`, by = low !== undefined ? 1 : (props.by ?? (desk ? larger : stripBy(name, says, narrow, larger)));
   const pic = low === undefined ? stripPic(narrow) : { w: LOW.pic, h: STRIP.least };
   const words = (
     // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned. None
@@ -135,8 +142,10 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
       <span style={{ gridArea: "1/1" }}><Says says={says} done={props.done === true} /></span>
     </span>
   );
+  const named = <span data-tile-name="">{c.name}<Pluses of={face} /></span>, own = narrow && ownRow(name, by);
   return (
     <span data-strip={c.card} data-tier={c.tier} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: low === undefined ? STRIP.least : 0, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
+      {own && <span className="display" data-own-row="" style={{ padding: "3px 6px 2px", fontSize: 13 * by, lineHeight: 1.1 }}>{named}</span>}
       <span style={{ display: "flex", flex: narrow ? "none" : "1 1 0", minWidth: 0 }}>
         <span style={{ position: "relative", flex: "none", width: pic.w, minHeight: low === undefined ? pic.h : 0, background: "var(--board)", overflow: "hidden" }}>
           <span style={{ display: "grid", placeItems: "center", height: pic.h, ...(props.dim === true ? { opacity: 0.6 } : {}) }}>
@@ -149,7 +158,8 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : low === undefined ? "4px 8px" : "2px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: (desk ? STRIP.desk : narrow ? 13 : low === undefined ? STRIP.name : LOW.name) * by, lineHeight: 1.1 }}>
-            <span data-tile-name="">{c.name}<Pluses of={face} /></span>
+            {!own && named}
+            {(props.goUp ?? 1) > 1 && <span data-go-up={String(props.goUp)} aria-label={`all ${props.goUp}`}>×{props.goUp}</span>}
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>
                 {props.aside}

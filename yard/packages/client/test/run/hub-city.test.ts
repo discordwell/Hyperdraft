@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_9, noir } from "@yard/content-noir";
+import { pinSpots } from "../../src/run/hub/places.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { shown } from "../shared/stands.ts";
 
@@ -47,4 +48,14 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     // The seller's two cards are the sign of a second copy.
     expect(markup).toMatch(/door-thing-sign[^]*?data-sym="copy"/);
   });
+});
+
+// Regression (a stranger on a phone, 2026-12-28): every morning the same leads stood somewhere else in town.
+it("leaves a lead's pin where it stands when another lead comes in beside it", () => {
+  const picture = { x: 122, y: 8, w: 600, h: 378 };
+  const open = [{ x: 300, y: 120 }, { x: 340, y: 130 }, { x: 330, y: 190 }];
+  const tag = { w: 100, h: 34, loose: false };
+  const before = pinSpots(open, [], picture, open.map(() => tag));
+  const after = pinSpots([...open, { x: 320, y: 140 }], [], picture, [...open, 0].map(() => tag));
+  expect(after.slice(0, 3)).toEqual(before);
 });

@@ -11,6 +11,7 @@ import { actionKey } from "@yard/core";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { Store } from "../shared/app/store.ts";
+import { TURNED } from "../shared/ui/card/Card.tsx";
 
 export type ScryPending = Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>;
 
@@ -155,10 +156,12 @@ export class Arranger {
   /**
    * The place of the row the kept card `uid` stands in: its number's, but where another has gone to the tray they all stay
    * where they were until one of them is moved. Regression (2026-12-25): the row closed up after the first card a thumb had
-   * thrown out, and the second drag took nothing; closing a moment later, it closed under a finger on its way.
+   * thrown out, and the second drag took nothing; closing a moment later, it closed under a finger on its way. Regression
+   * (2026-12-28, a new player on a phone): the next scry had a card again at the place it had kept in the one before, and it
+   * lay over another: four cards, three to be seen.
    */
   placeOf(a: Arrangement, uid: CardUid): number {
-    return this.stood?.get(uid) ?? a.kept.indexOf(uid);
+    return (this.a?.id === a.id ? this.stood?.get(uid) : undefined) ?? a.kept.indexOf(uid);
   }
   /** Esc: puts down the picked card; true when one was picked. */
   unpick(p: ScryPending | null): boolean {
@@ -209,7 +212,7 @@ export type ScryGeometry = {
  * words read while the cards are arranged (scry look, defect 3, 2026-12-06: Eyes Open's "if your window holds 4 or
  * more" had to be remembered).
  */
-export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card" | "phone">, shown: number, by = false): ScryGeometry {
+export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card" | "phone" | "health">, shown: number, by = false): ScryGeometry {
   if (l.phone === true) return phoneScry(l, shown, by);
   const pad = 12;
   const head = 44;
@@ -244,18 +247,24 @@ export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "left
     }
   // The tray grows with the cards: the rows chosen are fitted once more beside the tray they now take.
   best = fit(best.rows, trayFor(best.cw));
-  const tray = trayFor(best.cw);
   const card = { w: best.cw, h: Math.floor(best.cw * ratio) };
   const rowX = pad + lead * (card.w + gap) + apart;
-  const w = Math.min(right - left, Math.max(minW, rowX + pad + best.perRow * card.w + (best.perRow - 1) * gap + 16 + tray));
+  const row = rowX + pad + best.perRow * card.w + (best.perRow - 1) * gap + 16;
+  const tray = trayWith(trayFor(best.cw), card.w, right - left - row);
+  const w = Math.min(right - left, Math.max(minW, row + tray));
   const h = head + 2 * pad + best.rows * (badge + card.h) + (best.rows - 1) * rowGap;
   const x = Math.round(Math.max(left, Math.min(right - w, l.stage.x + (l.stage.w - w) / 2)));
   const byRect = by ? { x: pad, y: pad + head + badge, w: card.w, h: card.h } : null;
   return { panel: { x, y: Math.max(top, foot - h), w, h }, card, rows: best.rows, perRow: best.perRow, rowX, by: byRect, pad, head, badge, gap, rowGap, tray };
 }
 
+/** The tray's width: the `least` that holds one card, and where the page has `room` beside the row, a second beside the first. */
+const trayWith = (least: number, card: number, room: number): number => Math.max(least, Math.floor(Math.min(room, least + card + 6)));
+
 /** On a phone a card stands this wide in the row where there is room, and never less tall: its name whole, its rules under a held finger. */
 const PHONE_CARD = 84;
+/** One so narrow that its name stands on its side is at least this tall, over the foot of the case's strip: eleven had names of two letters (2026-12-28). */
+const PHONE_TURNED = 118;
 
 /**
  * The same on a phone: one row over the whole width of the stage, each card as tall as the stage lets it be and as wide as
@@ -263,7 +272,7 @@ const PHONE_CARD = 84;
  * Regression (2026-12-24): a card kept its shape, 68 by 94 pixels, and the panel the desk's edges, so six stood there as
  * "THE LON" and "C O" beside an empty strip of the page.
  */
-function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, by: boolean): ScryGeometry {
+function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom" | "health">, shown: number, by: boolean): ScryGeometry {
   const [pad, badge, gap, rowGap] = [10, 24, 8, 8];
   /** Between the row and the tray. */
   const aside = 12;
@@ -276,15 +285,19 @@ function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, 
   const wide = l.stage.w - 2 * side;
   const fitW = (tray: number) => (wide - 2 * pad - tray - aside - apart - (n + lead - 1) * gap) / (n + lead);
   const trayFor = (cw: number) => Math.round(Math.max(84, Math.min(112, cw + 16)));
-  const tray = trayFor(Math.min(PHONE_CARD, fitW(84)));
-  const w = Math.floor(Math.min(PHONE_CARD, fitW(tray)));
+  const least = trayFor(Math.min(PHONE_CARD, fitW(84)));
+  const w = Math.floor(Math.min(PHONE_CARD, fitW(least)));
   const foot = l.bottom.y - 8;
   const round = head + 2 * pad + badge;
-  const top = Math.min(l.stage.y + 8, foot - round - PHONE_CARD);
+  const top = Math.min(l.stage.y + 8, foot - round - (w < TURNED ? PHONE_TURNED : PHONE_CARD));
   const card = { w, h: Math.floor(foot - top - round) };
   const rowX = pad + lead * (w + gap) + apart;
-  const panelW = Math.min(wide, Math.max(640, rowX + pad + n * w + (n - 1) * gap + aside + tray));
-  const x = Math.round(l.stage.x + (l.stage.w - panelW) / 2);
+  const row = rowX + pad + n * w + (n - 1) * gap + aside;
+  const tray = trayWith(least, w, wide - row);
+  const panelW = Math.min(wide, Math.max(640, row + tray));
+  // In the middle, and clear of his health where the page has room for both: a scry is weighed against it.
+  const clear = l.health === undefined ? 0 : l.health.x + l.health.w + 6;
+  const x = Math.round(Math.min(l.stage.x + l.stage.w - side - panelW, Math.max(clear, l.stage.x + (l.stage.w - panelW) / 2)));
   return { panel: { x, y: top, w: panelW, h: foot - top }, card, rows: 1, perRow: n, rowX, by: by ? { x: pad, y: pad + head + badge, w, h: card.h } : null, pad, head, badge, gap, rowGap, tray };
 }
 
@@ -331,35 +344,29 @@ export function gapAt(g: ScryGeometry, kept: number, x: number, y: number): numb
   return null;
 }
 
-/** The discard tray, inside the panel: right of the row, as tall as the rows. */
-/** Where the tray's cards stand inside it: their size, the first one's top and how far each next one stands under it. */
-/** The tray's cards: their size, the first one's top in the tray, and how far each next one stands lower and right. */
-export type TrayStack = { readonly card: { readonly w: number; readonly h: number }; readonly first: number; readonly step: number; readonly dx: number };
+/** The tray's cards: their size, the first one's top inside the tray's frame, and how far each next one lies to its right. */
+export type TrayStack = { readonly card: { readonly w: number; readonly h: number }; readonly first: number; readonly dx: number };
+
+/** What the tray's frame takes at each side (ScryPanel.tsx `Tray`, `--stroke`), and the air inside it. */
+export const TRAY_EDGE = { frame: 3, air: 5 } as const;
 
 /**
- * The tray's cards: a stack of faces under its glyph and count, each next a little lower, the last on top. On a phone
- * the faces are as large as the room under the count to the panel's foot holds, and the stack never climbs: each card
- * stands where the one before it stood or lower, and to its right while the tray's width has room, so each card under
- * the last still shows its edge. Regression (unit hermark-phone, verify r2): at 750 by 340 a face the tray's width was
- * 134 tall in a tray 102 tall, so with two sent the stack rose over the panel's head and lay over DONE.
+ * The tray's cards: a row under its sign and count, each as large as in the row but for what the tray's height takes, wholly
+ * inside its frame; beside one another while its width has room, else each next one over the last, whose left edge stays to be
+ * seen. Regressions (unit hermark-phone, verify r2): at 750 by 340 a stack of two rose over the panel's head and lay over
+ * DONE; (2026-12-28, a new player on a phone) it hung out over the tray's frame and the panel's, and hid all but its last card.
  */
 export function trayStack(g: ScryGeometry, n: number, phone = false): TrayStack {
   const tray = trayRect(g);
-  const ratio = g.card.h / g.card.w;
-  const first = 34;
-  if (phone) {
-    const room = g.panel.h - tray.y - first - 4;
-    const h = Math.min(Math.round((tray.w - 16) * ratio), room);
-    const card = { w: Math.round(h / ratio), h };
-    const step = n <= 1 ? 0 : Math.max(0, Math.min(h * 0.36, (room - h) / (n - 1)));
-    const dx = n <= 1 ? 0 : Math.max(0, Math.min(card.w * 0.6, (tray.w - 16 - card.w) / (n - 1)));
-    return { card, first, step, dx };
-  }
-  const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * ratio) };
-  const step = n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1));
-  return { card, first, step, dx: 0 };
+  const first = 32;
+  const inside = { w: tray.w - 2 * (TRAY_EDGE.frame + TRAY_EDGE.air), h: tray.h - 2 * TRAY_EDGE.frame - first - TRAY_EDGE.air };
+  const h = Math.min(g.card.h, inside.h);
+  // A phone's card is no fixed shape (`phoneScry`); one with its words on it keeps the row's.
+  const card = { w: Math.floor(Math.min(inside.w, phone ? g.card.w : (h * g.card.w) / g.card.h)), h: Math.floor(h) };
+  return { card, first, dx: n <= 1 ? 0 : Math.min(card.w + 6, (inside.w - card.w) / (n - 1)) };
 }
 
+/** The discard tray, inside the panel: right of the row, as tall as the rows. */
 export function trayRect(g: ScryGeometry): Rect {
   const top = g.pad + g.head;
   return { x: g.panel.w - g.pad - g.tray, y: top, w: g.tray, h: g.panel.h - top - g.pad };

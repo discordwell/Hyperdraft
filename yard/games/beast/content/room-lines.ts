@@ -14,9 +14,9 @@ export type RoomLine = { readonly by: Voice; readonly text: string };
 /**
  * When an exchange is said. `in`: as the first hand is dealt. `comes`: when the thing that says its first line has come in
  * later. `shut`, `changed` and `helped`: the first door is shut on the Doorman, he has let himself out changed, and his help
- * is in. `won`: the last door is shut.
+ * is in. `won`: the last door is shut. `dark`: a boss's name has gone dark, the same in every room (`NAME_DARK`).
  */
-export type Moment = "in" | "comes" | "shut" | "changed" | "helped" | "won";
+export type Moment = "in" | "dark" | "comes" | "shut" | "changed" | "helped" | "won";
 export type RoomLines = Readonly<Partial<Record<Moment, readonly RoomLine[]>>>;
 
 const he = (text: string): RoomLine => ({ by: "player", text });
@@ -50,6 +50,9 @@ const gate = (...helped: readonly RoomLine[]): RoomLines => ({
   helped,
   won: [it(DOORMAN, "You could have left at any time, sir."), he("And lose?")],
 });
+
+/** The first time a boss's name goes dark over the door (mechanics/cage/off-air.ts), whoever it is. The coordinator's words, 2026-12-28. */
+export const NAME_DARK: readonly RoomLine[] = [he("You're off the air! Sit this one out!")];
 
 /** By a room's key, its case id without the pack's prefix. */
 export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
@@ -101,6 +104,9 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),
   a3_gate_chains: gate(ruth("It's all right. It's on seven chains."), he("I can see one.")),
   a3_gate_fire: gate(he("Sir! You're on fire!"), ruth("He knows.")),
+  // 2026-12-27, the owner on whoever sees SCP-3125 whole: "Not for you, … you're built different!" It is seen whole once, as ENTER goes down
+  // (client/script-stage.tsx `SeenWhole`).
+  a3_last: { in: [ruth("Whoever sees all of it dies."), he("I'm built different.")] },
   // The famous ones.
   room_173: { in: [ruth("Keep looking at it. Don't blink."), he("What happens if I blink?"), ruth("You won't have time to ask.")] },
   room_096: { in: [ruth("Don't film its face. It kills anybody who sees it."), he("How many viewers have we got?"), ruth("Turn it off.")] },

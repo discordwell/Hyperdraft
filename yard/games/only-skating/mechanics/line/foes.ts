@@ -33,10 +33,12 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { loseHealth } from "./effects.ts";
+import { jams, loseHealth } from "./effects.ts";
 import { collect } from "./park.ts";
-import { KIND_WORD } from "./say.ts";
+import type { Closer } from "./in-place.ts";
+import { KIND_WORD, oneOf } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
+import { lineTuning } from "./tuning.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
@@ -181,7 +183,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "grab":
         if (by === null) return;
         s.grabbedBy = by as number;
-        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you can land on no other foe until it falls or you tear loose.`);
+        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${oneOf(foeName(es, by))} has you: you can land on no other foe until he falls or you tear loose.`);
         return;
       case "whistle":
         s.whistled = true;
@@ -504,6 +506,7 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     offLine(s, c);
   }
   if (taken.length === 0) return;
+  jams(es, s);
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, { own: { cards: taken.map((c) => c.uid) } satisfies Polished });
 }
@@ -615,6 +618,13 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   if (d === null) return false;
   const print = symbolsAt(d, card.tier);
   return KINDS.some((k) => print[k] > 0);
+}
+
+/** The only foe who stands, or null where more do or none. `out`: who will be gone by then. */
+export function aloneOf(es: EncSim, out: (uid: EnemyUid) => boolean = () => false): Closer | null {
+  const up = es.enc.enemies.filter((e) => e.hp > 0 && !out(e.uid)), one = up[0];
+  if (one === undefined || up.length > 1) return null;
+  return { name: foeName(es, one.uid), enemy: one.enemy, held: foeLineOf(es.game, one.enemy)?.role === "velvet" && one.hp <= lineTuning(es.game).velvetFloor };
 }
 
 /**

@@ -5,13 +5,15 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, MapView, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, loseHp, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicDef, relicId, relicPool, relicsOn, rngKeys, rollFenceStock, rollRelics, seed, stopAt, toHandOrDiscard, touchable, useFavor,
+  LAST_STOP, RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, loseHp, lowerMostHealth, modulesOf, playCost, pushEffect, triggersOn, raiseTier, relicDef, relicId, relicPool, relicsOn, rngKeys, rollFenceStock, rollRelics, seed, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { BACK, keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
+import { BACK, eaten, keptOf, tornBy } from "./beasts.ts";
+import type { S } from "./beasts/own.ts";
+import { holdsIn, kindOf, swellsBy } from "./shells.ts";
+import { TUNING, answered, fightOf, gets, getsOf, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -73,7 +75,11 @@ export type ThingRule =
   /** A jar works twice (Tin Funnel). Every fight has one in it (Jar Basket). */
   | "funnel" | "creel"
   /** Cards left lying after a fight are n pearls (Money-Back Ticket). */
-  | "ticket";
+  | "ticket"
+  /** A card that kills a foe comes back to her hand (Wrist Loop). */
+  | "loop"
+  /** The Shell she wins a fight in is on her as the next begins, past what her shell holds too (Knotted Laces). */
+  | "laces";
 
 export type ThingDoes =
   /** Health lost, kept for her next moult; that moult's Might for it. */
@@ -115,7 +121,7 @@ const APART: [ThingRule & Rule, ThingDoes & Does] extends [never, never] ? true 
 void APART;
 
 /** What the view of a fight says of the things beside what it says of her shell: the Hinge would hold if her turn ended now (or holds), waits for the energy, or has held in this fight; how many of the hits that will miss her are gone as the foes' turn ends. */
-export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number; /** She has moulted with the Camp Bed, and gains no more Shell this turn. */ readonly bed: boolean };
+export type ThingView = { readonly door: "shuts" | "ready" | "used" | null; readonly brief: number; /** She has moulted with the Camp Bed, and gains no more Shell this turn. */ readonly bed: boolean; /** The first hit on her would miss if she ended her turn now (Oiled Silk). */ readonly silk: boolean };
 
 /** What is kept through a fight for the things. */
 type Kept = {
@@ -139,10 +145,12 @@ type Kept = {
   behind: number;
   /** The peg has gone in; she has played an attack; the health the first hit to hurt her took; the foe she has met alone. */
   pegged: boolean; led: boolean; wound: number; alone: EnemyUid | null;
+  /** The card being played has killed, and goes back to her hand (Wrist Loop). */
+  home?: CardUid | null;
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
+type Carried = { /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number; /** The Shell she won the last fight in, with the laces on. */ readonly laced?: number; /** How much more the Wallfish's shell holds for the fights she has won (shells.ts `holdsIn`). */ readonly grew?: number };
 /** The relics she has had in sight in this act and gone on without. */
 type Left = { readonly act: number; readonly relics: readonly RelicId[] };
 /** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
@@ -173,6 +181,8 @@ type ThingHub = HubActs & { readonly shelf: (game: Game, run: RunState) => reado
 /** The jars out at the shop she stands in, the ones she cannot buy too. */
 export const jarShelf = (game: Game, run: RunState): readonly JarOnShelf[] => (modulesOf(game).find((m) => m.id === MOULT)?.hub as Partial<ThingHub> | undefined)?.shelf?.(game, run) ?? [];
 
+/** A press that takes a relic back from whoever wears it, and no moult. */
+const isBack = (payload: string): boolean => payload.startsWith(BACK);
 const sum = (es: EncSim, of: ThingRule | Rule): number => numbersOf(es, of).reduce((n, x) => n + x, 0);
 const has = (es: EncSim, of: ThingRule | Rule): boolean => numbersOf(es, of).length > 0;
 /** The same between fights, where only relics count. */
@@ -193,8 +203,8 @@ function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
   if (does?.does === "fence") return rollFenceStock(game, run).relics.map((r) => r.relic);
   return does?.does === "prize" ? rollRelics(game, run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
 }
-/** Whether she stands where a rare relic can be met: anywhere from Act 2 on, and before that only on a hard beast or for its price in a shop. Each of the pairs that win a run by themselves has a rare one in it (players/pairs.ts), and the two are not to be found in the first fights. */
-const rareHere = (run: RunState): boolean => run.act > 1 || run.map === undefined || ["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
+/** Whether she stands at an oyster or an event of the first act, where a rare relic is half as likely as another. None could be met there until the owner said that a great find may come early and a whole run be built on it (2026-12-27). */
+const seldomRare = (run: RunState): boolean => run.act === 1 && run.map !== undefined && !["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
 /** What is kept of the act so far, with what was in sight and is not hers. */
 const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): Left => ({ act: run.act, relics: [...new Set([...(left?.act === run.act ? left.relics : []), ...sight.filter((r) => !run.relics.includes(r))])] });
 
@@ -231,7 +241,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const does = (es: EncSim, s: Fought, ev: Does, n: number, ctx: EffectCtx = SELF): void => void inner.ownOp!.apply(es, s as unknown as Json, ev, n, ctx);
   const of = (s: Json): Fought => s as unknown as Fought;
 
-  const limbs = (s: Fought): number => TUNING.limbs + s.grown - s.lost;
   const priced = (es: EncSim, s: Json, card: CardUid, face: CardFace): number => {
     const dear = dearer(es, card, face);
     return inner.costs!(es, s, card, dear) - inner.costLess!(es, s, card, dear);
@@ -241,7 +250,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     if (!has(es, "nippers") || isFavor(es.run, card) || once(es, card) || leads(es, s, card)) return false;
     const def = defOf(es.game, es.run, card);
     const takes = def.type !== "junk" && (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].limb === true;
-    return limbs(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
+    return limbsOf(of(s)) > (takes ? 2 : 1) && priced(es, s, card, face) > es.enc.player.energy;
   }
   /** While what she walks in wearing goes on her. */
   let walksIn = false;
@@ -278,6 +287,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     apronPays(es, s, _n, ctx) {
       const might = apronMight(es, s, s.shedLast, s.oldShed, s.tightShed ?? TUNING.per), wind = s.windShed ?? null, shed = s.shedLast + s.oldShed, { lost } = s.things;
       s.things.lost = 0;
+      const per = s.tightShed ?? TUNING.per, hurls = hurlsOf(es, s, s.shedLast + lost, per, s.oldShed) - hurlsOf(es, s, s.shedLast, per, s.oldShed);
+      if (hurls > 0) inner.ownOp!.apply(es, s as unknown as Json, "hurl", hurls, SELF);
       // Get My Wind Back: her moult gave energy and cards, and so does this.
       if (wind !== null) return gets(es, s, worth(shed + lost, wind) - worth(shed, wind));
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
@@ -306,7 +317,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     owner(es, _s, n) {
       const pays = Math.min(n, es.run.gold);
       if (pays <= 0) return;
-      emitMech(es, MOULT, "paysOwner", pays, () => `You pay the owner ${pearls(pays)}.`);
+      emitMech(es, MOULT, "paysOwner", pays, () => `${es.game.content.relics["cuirass" as never]!.name}: you pay the owner ${pearls(pays)}.`);
       gainGold(es, -pays);
     },
     hush(es, s, _n, ctx) {
@@ -349,7 +360,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** Why a card that only gives Shell cannot be played with the Wallfish's Tongue, or with the Camp Bed after a moult, where nothing answers a card like it. */
   function bared(es: EncSim, s: Json, card: CardUid, { effect }: CardFace): string | null {
     const rasps = has(es, "rasp") && !isFavor(es.run, card), left = rasps ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
-    if (effect.length === 0 || left.length > 0 || answered(es, "skill")) return null;
+    if (effect.length === 0 || left.length > 0 || answered(es, "skill") || eaten(es, s as unknown as S)) return null;
     // By its name: a player read "Gain 0 Shell" all evening and found the relic it came from after fifteen others (player 11, 2026-12-24).
     return `${relicDef(es.game.content, relicId(rasps ? "rasp" : "bed")).name}: no Shell.`;
   }
@@ -445,17 +456,24 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       return { ...(r as object), sold: [...(carried(r).sold ?? []), payload] };
     },
   };
+  /** The Might that comes as her limbs grow back in a moult (You Should See the New One): its number, or 1 for each limb she then has. */
+  const backMight = (es: EncSim, at: Fought): number => {
+    if (at.moultsNow > 0 || at.lost === 0) return 0;
+    const limbs = limbsOf(at) + at.lost + sum(es, "grows");
+    const does = triggersOn(es, "mech").flatMap(({ trigger: t }) => (t.on === "mech" && t.id === MOULT && t.ev === "regrown" ? t.effect : []));
+    return at.lost * does.reduce((n, e) => n + (e.op !== "gainGrit" ? 0 : typeof e.n === "number" ? e.n : limbs), 0);
+  };
   const observe = (es: EncSim, s: Json): Json => {
     const at = of(s);
     const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
     const shell = es.enc.player.block;
-    const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 && at.wind == null ? trophyMight(es) : 0, wind = getsOf(es, at, lent + shell + hurt);
-    const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord;
+    const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 && at.wind == null ? trophyMight(es) : 0, wind = getsOf(es, at, lent + shell + hurt), back = backMight(es, at);
+    const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord + back;
     // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
     const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
-    const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
+    const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s), silk: es.run.relics.includes(relicId("silk")) && es.enc.phase === "player" && es.enc.player.energy > 0 && at.things.brief === 0 && es.enc.player.block === 0 };
     const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
-    return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
+    return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, back, ...(wind === null ? {} : { gets: wind }), ...(view.moult.hurls === undefined ? {} : { hurls: { ...view.moult.hurls, n: hurlsOf(es, at, lent + shell + hurt) } }) }, ...mine } as unknown as Json;
   };
   const { hooks } = inner;
   return {
@@ -464,7 +482,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const s = of(inner.init!(es, run));
       s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: false, brief: 0, due: 0, struck: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
-      s.lost = Math.min(TUNING.limbs - 1, sum(es, "jaws"));
+      s.lost = Math.min(limbsOf(s) - 1, sum(es, "jaws"));
       s.grown += sum(es, "bud");
       return s as unknown as Json;
     },
@@ -504,24 +522,26 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       close: (es, s, r) => {
         const c = carried(r);
         const won = es.enc.tier === "elite" && has(es, "trophy") ? 1 : 0;
-        const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0;
-        return { ...((inner.run?.close(es, s, r) ?? r) as object), ...(slain > 0 ? { slain } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
+        const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0, swells = swellsBy(kindOf(es.game), es.enc.tier);
+        return { ...((inner.run?.close(es, s, r) ?? r) as object), ...(slain > 0 ? { slain } : {}), ...(swells > 0 ? { grew: (c.grew ?? 0) + swells } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}), ...(has(es, "laces") ? { laced: es.enc.player.block } : {}) };
       },
       carried: (game, r, fight, run) => {
         const c = carried(r);
-        const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : ""].filter((x) => x !== "").join("; ") || null;
+        const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy"), laced = run === undefined || fight !== undefined || held(game, run, "laces") === 0 ? 0 : (c.laced ?? 0);
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", run === undefined || kindOf(game).swells === null ? "" : `Your shell holds ${holdsIn(kindOf(game), run)}`, cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : "", laced > kindOf(game).wears ? `${laced} Shell still on from the last fight` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
     acts: {
       ...inner.acts!,
-      menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      // A relic taken back from the Porter is no moult: with the Shoehorn it put 10 Shell on her, and cost what a moult costs (a player, 2026-12-28).
+      menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : inner.acts!.menu(es, s).filter(isBack)),
       // What a relic lends or adds counts: it said "0 Shell for 0 Might" in the Shoehorn, and Might came (2026-12-25).
       // Of the moult alone: each relic The Porter gives back was called one too (the page beside its text, 2026-12-26).
-      name: (es, s, payload) => (payload.startsWith(BACK) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
-      problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
+      name: (es, s, payload) => (isBack(payload) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.hurls === undefined ? `${v.moult.might} Might` : `${v.moult.hurls.n} damage to the nearest foe`}`)(observe(es, s) as unknown as MoultView)),
+      problem: (es, s, payload) => isBack(payload) ? inner.acts!.problem(es, s, payload) : dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
+        if (isBack(payload)) { inner.acts!.apply(es, s, payload); return lone(es, of(s)); }
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
         if (bareMoult(es)) unshod(es, pressHealth(es, s), () => inner.acts!.apply(es, s, payload));
@@ -541,12 +561,13 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       text: inner.ownOp!.text,
     },
-    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : inner.counter!(es, s, name, ctx)),
-    offersRelic: (game, run, relic) => {
+    counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : name === ("mightBack" satisfies CountOf) && (has(es, "grease") || has(es, "rasp") || abed(es, s)) ? 0 : name === ("mightAtThree" satisfies CountOf) ? eased(es, () => inner.counter!(es, s, name, ctx)) : inner.counter!(es, s, name, ctx)),
+    offersRelic: (_game, run, relic) => {
       const { emptiedBy = [] } = wears.asks[relic] ?? {};
       const { left } = carried(run.mech?.[MOULT] ?? null);
-      return (game.content.relics[relic]?.rarity !== "rare" || rareHere(run)) && !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(left?.act === run.act && left.relics.includes(relic));
+      return !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(left?.act === run.act && left.relics.includes(relic));
     },
+    likelier: (game, run, thing) => { const { rarity } = game.content.relics[thing as RelicId] ?? {}; return rarity === undefined || rarity === "rare" || !seldomRare(run) ? 1 : 2; },
     relicSuits: (_game, run) => {
       const counts = new Map<Way, number>();
       for (const c of deckCards(run)) for (const way of wears.leans[c.card] ?? []) counts.set(way, (counts.get(way) ?? 0) + 1);
@@ -562,24 +583,26 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const whole = inner.cardText!(game, card, tier, relics, now);
       if (whole === null || card.type === "junk") return whole;
       // A card that comes back does not with Everything Must Go: it is gone.
-      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
+      const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*(?:comes back to your hand|take this back)[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
+      const set = fight !== null && holdsRule(fight, "noShell");
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns")) ||
         // Don't Let It Set: Borrowed Door+ and Layer on Layer+ still promised Shell beside it (2026-12-25).
-        (card.type !== "habit" && fight !== null && holdsRule(fight, "noShell"));
-      const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
+        (card.type !== "habit" && set);
+      const dry = none ? reword(said, RASPED) : said, words = on("grease") ? reword(said, GREASY) : on("bed") || set ? reword(dry, UNSET) : dry;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
-      return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
+      const health = face !== null && slipsOut(fight, face) ? shoeHealth(fight) : 0;
+      return `${words}${health > 0 ? ` Costs ${health} health.` : ""}${face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? " Costs a limb." : ""}`;
     },
     face: (run, card, face, uid) => {
       const as = inner.face?.(run, card, face, uid) ?? face;
       return !run.relics.includes(ONCE) || String(card).startsWith("jar_") || as.keywords.includes("unplayable") ? as : { ...as, cost: 0 };
     },
     // Said once, by the relic, and not on every card: those that say it themselves would be lost among them.
-    playedTo: (es, s, card) => (once(es, card) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
+    playedTo: (es, s, card) => (of(s).things.home === card && defOf(es.game, es.run, card).type !== "habit" ? "hand" : once(es, card) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
     keepsHand: (es, s) => {
       const kept = inner.keepsHand?.(es, s) ?? [];
       if (!has(es, "hook")) return kept;
@@ -616,6 +639,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     foeFell(es, s, foe) {
       inner.foeFell?.(es, s, foe);
       of(s).things.fell = true;
+      const { resolving } = es.enc.piles;
+      if (has(es, "loop") && resolving !== null && !isFavor(es.run, resolving)) of(s).things.home = resolving;
       // A shell broken round Loy is a kill: what is left of the blow finds him as he falls out of it.
       const { broke } = of(s);
       if (broke !== undefined && has(es, "couple")) broke.on = true;
@@ -630,7 +655,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (hit.source.src === "card" && touchable(es).some((e) => e.uid === hit.foe)) of(s).things.struck += 1;
       const over = hit.amount - of(s).things.wall - hit.lost;
       if (over > 0 && hit.source.src === "card" && has(es, "couple") && es.enc.enemies.find((e) => e.uid === hit.foe)?.hp === 0) {
-        const other = es.enc.enemies.find((e) => e.uid !== hit.foe && e.hp > 0);
+        // Not to one out of reach: it went into the suit round the three lords, and that was gone for the turn (a player, 2026-12-28).
+        const other = touchable(es).find((e) => e.uid !== hit.foe && e.hp > 0);
         if (other !== undefined) pushEffect(es, [{ op: "damage", amount: over, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: other.uid } }, null);
         else pushEffect(es, [thingDoes("goesAfter", over)], SELF, null);
       }
@@ -714,6 +740,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         lookOver(es, at);
         lone(es, at);
         if (es.enc.turn !== 1) return;
+        // What she walks in with else is no more than this already.
+        const laced = has(es, "laces") ? (carried(es.run.mech?.[MOULT] ?? null).laced ?? 0) - es.enc.player.block : 0;
+        if (laced > 0) does(es, at, "overfill", laced);
         const { block } = es.enc.player;
         const dry = sum(es, "cover"), more = Math.max(has(es, "full") ? at.holds - block : 0, dry);
         if (more > 0) addBlock(es, PLAYER, more, SELF.source);
@@ -732,6 +761,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       },
       cardDone(es, s, card, target) {
         of(s).things.last = card;
+        of(s).things.home = null;
         lone(es, of(s));
         lookOver(es, of(s));
         hooks.cardDone?.(es, s, card, target);
@@ -779,7 +809,7 @@ const NONE: Readonly<Record<"rasp" | "bed" | "moulted", ReadonlySet<string>>> = 
 
 /** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */
 const GREASY: readonly (readonly [RegExp, string])[] = [
-  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ as your next turn starts\./g, ""],
+  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ Shell as your next turn starts\./g, ""],
   [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "the next hit on you this turn misses if you keep a card"],
   [/: \d+ more Shell for each, and/g, ": the hit after it misses too, and"],
   [/: \d+ more Shell and a new card for each, and/g, ": the hit after it misses too, you draw a card for each, and"],
@@ -797,6 +827,11 @@ const RASPED: typeof GREASY = [
   [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "Gain 0 Shell"],
   [/\d+ more Shell(?= (?:for|and))/g, "0 more Shell"],
   [/(?<=Gain 0 Shell\.) Might (?:adds to it|counts twice)\./g, ""],
+];
+/** What comes straight after a moult, where a moult is followed by none (the Tongue leaves it: it is not the card that gives it). */
+const UNSET: typeof GREASY = [
+  [/gain \d+ Shell straight after/g, "gain 0 Shell"],
+  [/gain back half the Shell you shed, \d+ at least/g, "gain 0 Shell"],
 ];
 const reword = (words: string, by: typeof GREASY): string => by.reduce((w, [from, to]) => w.replace(from, to), words);
 

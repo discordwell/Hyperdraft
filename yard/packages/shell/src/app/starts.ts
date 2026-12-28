@@ -63,6 +63,9 @@ export function givesUpQuestion(g: GivenUp): string {
   return g.ends >= 2 ? `${has}, and your ${g.ends} in a row` : has;
 }
 
+/** What pointing at Regular or Hard says besides, while a run is saved: nobody pressed them for fear of it (a player by hand, 2026-12-27). */
+export const GIVES_UP = "It gives up the run you have saved, but asks you first.";
+
 /** Whether the game's title starts its runs itself. One that has a new-run page of its own still leads there (game.ts `Views.newRun`). */
 export const startsHere = (store: Pick<Store<GameShape>, "game">): boolean => store.game.views.newRun === undefined;
 
@@ -72,10 +75,11 @@ export function litOf(store: Store<GameShape>, goesOn: boolean): StartId {
 }
 
 /** Whether deals are laid out for whoever begins on this difficulty: their page is the first of the run. */
-export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0;
+export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => (store.game.engine.deals?.on ?? HARD).includes(difficulty) && (store.dealsNow()?.offered.length ?? 0) > 0;
+const HARD: readonly Difficulty[] = ["hard"];
 
 /**
- * Begins a run on a difficulty, now: on Hard, for one who is laid out deals there, on the page they lie on, which is the
+ * Begins a run on a difficulty, now: for one who is laid out deals on it (Hard, or what the game says), on the page they lie on, which is the
  * first of the run (his saved one is safe until he takes one). `again`: from an ending, which shows no introduction.
  */
 export function beginOn(store: Store<GameShape>, difficulty: Difficulty, again = false): void {

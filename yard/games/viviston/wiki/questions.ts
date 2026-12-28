@@ -15,13 +15,11 @@ import { KINDS } from "../content/foes.ts";
 import { NUMBERS } from "../content/numbers.ts";
 import { PEOPLE } from "../content/people.ts";
 import { SALVAGE } from "../content/salvage.ts";
-import { DICE } from "../fight/cost.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { IN_BAY } from "../rules/cubicles.ts";
 import { fill } from "../rules/fill.ts";
-import { hitsIn } from "../rules/reckon.ts";
 import { EACH, harderAt } from "../rules/siege.ts";
-import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
+import { ACT_NAMES, actsOf, besideLast, blowsIn, book, homeOf, nameOf } from "./source.ts";
 import { CITY, inside, list, WHICH_HAND, words } from "./words.ts";
 
 const { start, port, relights } = NUMBERS;
@@ -56,7 +54,7 @@ export const NEXT = { grip: 10, pull: 12 } as const;
 /** A ship that strikes twice, and the lights at which its blows are told. */
 const DARKER = { foe: "wrecker", lights: 20 } as const;
 /** What each of its blows is on Hard, before the siege adds to the first. */
-const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
+const blow = Math.round(ship(DARKER.foe, "hit") * blowsIn(DARKER.foe, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
 /** The ships whose own blows are blunt, by the act they are met in. The last ship's way of striking is a surprise, and is not told here (asked for so, 2026-12-24). */
@@ -125,7 +123,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:fight": [
     { id: "still-to-come", q: "What is the dark ship that does nothing yet?", a: "It comes on the turn that it says, and nothing reaches it before that. If you break all the others first, it comes next turn, and the fight goes on until it is broken, too.", also: ["what is the dark ship that comes in 2 turns", "can I hit a ship that isn't there yet", "why isn't the fight over when no ship is left", "if I break everything before the last ship arrives, have I won", "can I win before the next enemy comes"] },
-    { id: "map-says-15-blood", q: "The map says about 15 blood. Is that sure?", a: `No. The game plays that fight ${word(DICE)} times beforehand, with all you have now and other dice each time, and the chart says roughly what the middle one cost.`, also: ["how does the map know what a fight costs", "it says it kills me, should I stay away", "I lost no blood though it said 15"] },
     { id: "run-away", q: "Can I run away from a fight?", a: "No. It goes on until you've won or your blood is at 0.", also: ["can I flee", "can I leave a fight early", "is there a way out of a fight I am losing"] },
   ],
   "t:shell": [

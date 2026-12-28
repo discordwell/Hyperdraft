@@ -15,6 +15,7 @@ import { TERM } from "../content/term-ids.ts";
 import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
+import { HOVER } from "./hover.ts";
 import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
@@ -63,14 +64,14 @@ export function denLayout(r: { readonly w: number; readonly h: number }) {
 
 const DRESS = `
 [data-place] > [data-stone] { ${STONE} }
-button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
-[data-place]:not([data-lights]):is(:hover, :focus-visible) > [data-stone] { outline: 2px solid var(--focus); }
+button[data-place]:is(${HOVER}, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+[data-place]:not([data-lights]):is(${HOVER}, :focus-visible) > [data-stone] { outline: 2px solid var(--focus); }
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
-[data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
-[data-lights]:is(:hover, :focus-visible) > [data-stone] { background: var(--hot); color: var(--on-hot); }
+[data-lights]:is(${HOVER}, :focus-visible) > [data-light] { opacity: 1; }
+[data-lights]:is(${HOVER}, :focus-visible) > [data-stone] { background: var(--hot); color: var(--on-hot); }
 /* A living den has its lights in it (skin/stops/rest.ts), under what moves there. */
 [data-part^="light-"] { opacity: 0; transition: opacity 120ms ease-out; }
-[data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(:hover, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(:hover, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
+[data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(${HOVER}, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(${HOVER}, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
 [data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
 [data-asleep] { opacity: 0; }
 [data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }

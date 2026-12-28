@@ -25,6 +25,7 @@ import { ROAD_STARTS } from "./road-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
+import { knows } from "../look/soon.ts";
 import { ABOARD, ARM, ARRIVAL, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
@@ -165,7 +166,7 @@ function said(obs: Observation, a: Act): string {
     case "strip": return WRECKS.strip;
     case "arm": return nameOf(a.kind);
     case "take": return offered(a.card, "ask" in page && page.ask === "parts" ? page.cards : undefined);
-    case "none": return PARTS.none;
+    case "none": return "ask" in page && page.ask === "room" && page.card !== null ? ROOM.old(cardName(page.card)) : PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
     case "goHome": return `${("ask" in page && page.ask === "home" ? goesWords(page.days, page.into) : HOME).bye}: ${cardOf(a.uid)}`;
@@ -183,7 +184,7 @@ function said(obs: Observation, a: Act): string {
     case "done": return GRAVES.done;
     case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id, page.about).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : SEAM.on;
+    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : "ask" in page ? WRECKS.on : SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
@@ -204,7 +205,7 @@ function didBy(obs: Observation, a: Act): Deed {
     case "strip": return deed("strip", wreck(a.wreck));
     case "arm": return deed("grow", amid(nameOf(a.kind)));
     case "take": return deed("take", said(obs, a));
-    case "none": return deed("take", "none of them");
+    case "none": return ask?.ask === "room" && ask.card !== null ? deed("let", `the old ${cardName(ask.card)} go`) : deed("take", "none of them");
     case "pick": return deed("pick", part(a.uid));
     case "way": return deed("make", `${part(ask?.ask === "further" ? ask.uid : null)} better`);
     case "goHome": return ask?.ask === "home" && ask.days !== undefined ? deed("send", `${part(a.uid)} out`) : ask?.ask === "home" && ask.into !== undefined ? deed("use", `${part(a.uid)} up`) : deed("leave", `${part(a.uid)} here`);
@@ -267,7 +268,7 @@ export const engine: Engine<Shape> = {
   // A made-up run, one press before a fight with three corvettes, for the trial of the new look (asked for so, 2026-12-23).
   starts: { look: () => broughtUp(book, look as unknown as RunState), ...BOSS_STARTS, ...ROAD_STARTS },
   newRun: ({ seed, difficulty, variant }, { events, people, ships }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant, before: { events, people, ships } }),
-  observe: (s) => run.observe(s),
+  observe: (s) => { knows(s); return run.observe(s); },
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
   step(s, key) {
     const r = run.step(s, key);

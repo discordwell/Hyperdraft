@@ -135,6 +135,13 @@ the naughty list on Regular but his three lines; no word on undo on the first pa
 
 **Its one tension, in a sentence a player would say:** you run dry just when something is about to hit you, and what would save you is somebody else's present.
 
+**Open a present or give it away, counted on 28 December 2026, on Hard.** With today's houses the strongest player wins 16 of 32 when he gives every present away, and 12 of 32
+when he keeps one of each act for its last house. 32 runs cannot tell these two apart. Only whoever keeps all four falls behind (6 of 32, counted the day before with one card given at the start).
+
+It was tried to let the last houses of Acts 1 and 2 hit as Krampus does, 1.25 to 2.4 times as hard. They then cost the strongest player 24 and 15 health in place of 16 and 7. Whoever
+gives everything away won 12 of 32, and whoever keeps one won 13. That is closer, but it comes from the one losing and not from the other winning: he fell at Act 1's last house in 7 runs in place of 2. First
+runs of somebody who knows such games: 12 of 32 came past Act 2 in place of 23, and 10 ended at Act 1's last house in place of 2. **So these houses stay as they were.**
+
 **What only this game does:** what one pays with comes back by the clock, every third turn, and not as a turn ends. The thing that makes it whole
 at once is the thing one is there to give away. Its boss is met with everybody who got one. Its reward is a desk with somebody asleep at it. Its
 death is the dawn. It counts in turns until the reset.

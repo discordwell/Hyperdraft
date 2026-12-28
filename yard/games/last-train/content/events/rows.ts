@@ -25,7 +25,9 @@ export type CardWork = "upgrade" | "remove";
  * A step that opens a page of its own (`cards`, `fitting`, `work`, `fight`, `ask`) is a choice's last.
  */
 export type Step =
-  | { readonly do: "lose" | "shrink" | "grow" | "money" | "carriage" | "tab" | "bill"; readonly n: number }
+  | { readonly do: "lose" | "shrink" | "grow" | "money" | "tab" | "bill"; readonly n: number }
+  /** `of`: a rider's, who brings it. */
+  | { readonly do: "carriage"; readonly n: number; readonly of?: RiderKey }
   | { readonly do: "pay"; readonly n: number; readonly all?: true }
   | { readonly do: "heal"; readonly n: number | "full" }
   | { readonly do: "cards"; readonly of: OfferRarity; readonly n: number; readonly upgraded?: true }

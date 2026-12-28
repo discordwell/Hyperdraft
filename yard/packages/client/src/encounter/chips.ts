@@ -9,7 +9,7 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
+import type { ArrivalView, EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
 import { EVERYTHING, HESITATE, SYMBOLS, capitalize, empties, orList } from "@yard/core";
 import { noirWords } from "@yard/content-noir";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
@@ -35,6 +35,8 @@ export type Chip = {
   readonly now?: true;
   /** It is nothing he is about to do, so it stands as it is over one who sits the turn out. */
   readonly stays?: true;
+  /** It comes of the chip before it: the arrow stands between the two. */
+  readonly follows?: true;
   /**
    * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
    * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
@@ -163,8 +165,9 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
         : `${p.perHit} damage to you, ${less}.`;
-  if (riders.length === 0) return base;
-  return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
+  const said = p.counts === undefined ? base : `${base} That is ${p.counts}.`;
+  if (riders.length === 0) return said;
+  return `${said} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
 /** Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. Its name is the tooltip's title already. */
@@ -440,6 +443,10 @@ export function comingChip(i: IntentView): Chip {
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
 
+/** Who comes in, as the door's title: with several kinds the sum first, for that is the number on the door (new players, 2026-12-27: "what the 2 is"). */
+const comeIn = (text: string, comes: readonly ArrivalView[]): string =>
+  comes.length < 2 ? capitalize(text) : `${comes.reduce((n, a) => n + a.count, 0)} come in: ${and(comes.map((a) => a.said))}`;
+
 /** How many come in, beside their faces. One is his face alone: "a door, a face, 1" was read as "in 1 turn" (a player's first half hour, 2026-12-23). */
 const howMany = (n: number): string | null => (n === 1 ? null : String(n));
 
@@ -465,7 +472,7 @@ export function tellChip(tell: TellView, comes: TellComes = "turn"): Chip {
   const names = and(tell.arrivals.map((a) => a.said));
   const n = tell.upTo !== null ? `≤${count}` : howMany(count);
   if (comes === "now") return { family: "board", sym: "arrive", times: null, n: n === null ? "NOW" : `${n} NOW`, now: true, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: `${tell.text} now`, line: "Nobody is left standing, so nobody waits for the end of the turn. They act next turn.", page: "t:tell" }, hit: null };
-  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: comes === "either" ? "At the end of the enemy turn, or at once when nobody is left standing. They act next turn." : words("arrive", { names }).line, page: "t:tell" }, hit: null };
+  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.upTo === null ? comeIn(tell.text, tell.arrivals) : tell.text, line: comes === "either" ? "At the end of the enemy turn, or at once when nobody is left standing. They act next turn." : words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }
 
 /**
@@ -501,6 +508,12 @@ export function aimChip(c: IfClearedView): Chip {
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
 
+/** One door for several the end of the turn brings in, where there is no room for a row each: how many, their faces, and under a finger what each does then. */
+export const comersChip = (men: readonly { readonly as: string; readonly name: string; readonly does: string }[]): Chip => ({
+  family: "board", sym: "arrive", times: null, n: howMany(men.length), byThen: null, nothing: false, riders: [], faces: [...new Set(men.map((x) => x.as))], hit: null,
+  tip: { title: `${men.length} come in as this turn ends`, line: `They act the turn after. ${men.map((x) => `${x.name}: ${x.does.replace(/\.$/, "")}.`).join(" ")}`, page: "t:wave" },
+});
+
 /** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
 export function calledChips(c: CalledIn): Chip[] {
   const tip: TipWords = { title: `${c.comes.text.slice(0, 1).toUpperCase()}${c.comes.text.slice(1)} now`, line: "This card calls them in. They do nothing as this turn ends, and act the turn after.", page: "t:wave" };
@@ -516,11 +529,19 @@ export function calledChips(c: CalledIn): Chip[] {
   return [door, ...hits.values()];
 }
 
-/** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), who comes in as he falls, and what they do as they come. */
+/**
+ * At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), who comes in as he falls,
+ * and what they do as they come. Each says its own (new players, 2026-12-27: the fist with a face and the door with a 2 opened
+ * the same words, and neither said when they come if he is left standing).
+ */
 export function fallChips(c: IfClearedView, last: string | null, ctx: IntentContext): Chip[] {
-  const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
-  const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
-  return [who, { ...aimChip(c), tip }, ...onInChips(c, ctx)];
+  const again = c.then === "again", then = again ? "they come back at once" : c.comes.reduce((n, a) => n + a.count, 0) === 1 ? "the next one comes in at once" : "the next ones come in at once";
+  const fall: TipWords = last === null ? { title: "Everybody falls", line: `It leaves nobody standing, so ${then}.`, page: "t:wave" } : { title: "The last one standing", line: `When this one falls, ${then}.`, page: "t:wave" };
+  const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip: fall, hit: null };
+  // A wave has a turn of its own too, and its tell stands here the turn before.
+  const later = c.wave === undefined || again ? "" : " If somebody still stands they come later, and this door says so a turn ahead.";
+  const comes: TipWords = { title: again ? capitalize(c.text) : comeIn(c.text, c.comes), line: `${again ? "They come back each time" : "They come in as soon as"} nobody is left standing.${later}`, page: "t:wave" };
+  return [who, { ...aimChip(c), tip: comes, follows: true }, ...onInChips(c, ctx)];
 }
 
 /** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */

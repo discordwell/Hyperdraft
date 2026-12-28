@@ -1,7 +1,7 @@
 // Who calls in Act 2 (docs/yard/four-dollars/fights.md 9).
 
 import type { CallerDef, RelicDef } from "@yard/core";
-import { cardId } from "@yard/core";
+import { cardId, exhibitSaid } from "@yard/core";
 import { gold, given, lends, oneMore, starts, way } from "../callers.ts";
 import { HANGOVER } from "../cards/junk.ts";
 import { allEnemies, apply, damage, fill } from "../dsl.ts";
@@ -22,7 +22,7 @@ const coat = given("somebody_elses_coat", "Somebody Else's Coat", "Its owner is 
 const local = given("the_local_goes_in_first", "The Local Goes In First", `As {next} start, everybody there loses ${STONES} health.`, { triggers: [starts([damage(STONES, { target: allEnemies })])] }, { fights: 2, against: "boss" });
 const doctor = given("the_doctors_hard_feelings", "The Doctor's Hard Feelings", "In {next} there's one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1, against: "elite" });
 const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the money.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
-const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody new comes in but the man you're after.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
+const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody else comes in but the man you're after.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
 const rates = given("his_rates_in_print", "The Mayor's Rates in Print", `You start {next} with ${RATES} symbols filled.`, { triggers: [starts([fill(RATES)])] }, { fights: 1, against: "boss" });
 
 export const callerRelics: readonly RelicDef[] = [telephone, coat, local, doctor, picture, quiet, rates];
@@ -31,7 +31,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 2, ...c });
 
 export const act2Callers: readonly CallerDef[] = [
   caller({
-    id: "after_the_ragman", name: "Dot in the Doorway", by: "bust/dot", at: "dayoff/dot_doorway", on: { act: 2, day: 1 },
+    id: "after_the_ragman", name: "Dot at Your Desk", by: "bust/dot", at: "dayoff/study.a2", on: { act: 2, day: 1 },
     ways: [
       way("sleep", "Sleep till noon", [], [{ heal: "all" }]),
       way("files", "Let Dot go through the files", [], [{ favors: [MRS_ABERNATHY, CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LT_STRAND] }]),
@@ -43,7 +43,7 @@ export const act2Callers: readonly CallerDef[] = [
     ways: [
       way("sew", "\"Sew it up properly\"", [{ days: 1 }], [{ heal: 30 }]),
       way("needle", "\"Something for the pain\"", [{ holds: HANGOVER }], [{ heal: 30 }]),
-      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "In Act 3 two of the missing men are found already, at the Reading Room or at Lot Thirty-One."),
+      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "You start one case in Act 3 with 2 symbols filled."),
     ],
   }),
   caller({
@@ -82,7 +82,7 @@ export const act2Callers: readonly CallerDef[] = [
     id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "dayoff/tonic", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
-      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "It's proof: in the last act it fills 1 of a step."),
+      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], exhibitSaid({})),
       way("pour", "Pour it out in front of him", [], [{ work: "remove" }, lends(doctor, -30)]),
     ],
   }),

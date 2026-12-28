@@ -122,27 +122,32 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
         })}
       </div>
     </div>
-    {away !== 0 && its !== undefined && <button type="button" className="lk-more lk-back" data-control="back-to-it" data-up={away < 0} data-on={true} style={{ left: view.x, top: view.y, width: view.w, height: phone ? 26 : 34 }} onClick={() => { list.current?.scrollTo({ top: Math.max(0, name - 6), behavior: calm() ? 'auto' : 'smooth' }); picks?.(near!); }}>{does!(nameIn(items[it]!)).deed}<i aria-hidden="true" /></button>}
+    {away !== 0 && its !== undefined && <button type="button" className="lk-more lk-back" data-control="back-to-it" data-up={away < 0} data-on={true} style={{ left: view.x, top: view.y, width: view.w, height: phone ? 26 : 34 }} onClick={() => { list.current?.scrollTo({ top: Math.max(0, name - 6), behavior: calm() ? 'auto' : 'smooth' }); picks?.(near!); }}>{BACK_TO(nameIn(items[it]!))}<i aria-hidden="true" /></button>}
     {far > 4 && <button type="button" className="lk-more" data-on={top < far - 4} tabIndex={-1} style={{ left: at.more.x, top: at.more.y, width: at.more.w, height: at.more.h }} onClick={() => list.current?.scrollBy({ top: view.h * 0.86, behavior: calm() ? 'auto' : 'smooth' })}>{more}<i aria-hidden="true" /></button>}
   </>;
 }
 
+/** On the bar that rolls the list back to the one that is picked: it said "Cut Ship Hook loose", and only rolled (a player, 2026-12-28). */
+const BACK_TO = (name: string): string => `Back to ${name}`;
+
 /** One column of what is pointed at: what it is there (`tag`), and whose way that is. */
 export type Column = { readonly tag: string | null; readonly way: 'now' | 'own' | 'metal' | 'goes' | 'waits'; readonly one: Item };
+/** So much of a plate its frame takes, across and down: the words of what a part is now ran on under Undo and Back (a player, 2026-12-28). */
+const FRAMED = [27, 36] as const;
 /** The place for what is pointed at. Its letters are as large as the longest of them allows, and all are of one size. */
-export function Place({ at, all: each, phone, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
+export function Place({ at, all: each, phone, goes, children }: { readonly at: Area; readonly all: readonly Column[]; readonly phone: boolean; /** What a press on one that it can become does. */ readonly goes?: (() => void) | undefined; /** While nothing is pointed at. */ readonly children?: ReactNode }) {
   // On a phone what it is now is read in the list beside it, where it is picked.
   const all = each.filter((c) => !(phone && c.way === 'now' && each.some((q) => q.way === 'own' || q.way === 'metal'))).map((c): Column => ({ ...c, one: lookedAt(c.one) }));
   // On a phone what it becomes is called by its way alone: the name is over it already.
-  const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
+  const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), n = all.length, gap = phone ? 5 : n > 2 ? 12 : 30, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w + (n > 2 ? 36 : 0) - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [n > 2 ? 14.8 : 15.8, 20];
   // What "Holds on" means stood in all three, one beside the other, and the last lines of a Trapeze ran out under the page (2026-12-27): it stands in the first.
   const first = all.findIndex((c) => c.way === 'now'), said = (c: Column): boolean => first >= 0 && all[first] !== c;
-  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, by = alone(c), { reminds, ...rest } = written(one, by !== null), words: Written = reminds === undefined || said(c) ? rest : { ...rest, reminds }; return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
+  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, by = alone(c), { reminds, ...rest } = written(one, by !== null), words: Written = reminds === undefined || said(c) ? rest : { ...rest, reminds }; return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide - FRAMED[0], high - FRAMED[1] - (tags ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
   return (
     <div className="lk-foot" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
       {n === 0 && children}
       {all.map((c) => { const { tag, way, one } = c, by = alone(c); return (
-        <div key={`${way}/${one.id}`} data-way={way} style={phone ? {} : { width: wide }}>
+        <div key={`${way}/${one.id}`} data-way={way} style={{ ...(phone ? {} : { width: wide }), ...(goes === undefined || (way !== 'own' && way !== 'metal') ? {} : { pointerEvents: 'auto', cursor: 'pointer' }) }} {...(goes === undefined || (way !== 'own' && way !== 'metal') ? {} : { onClick: goes, 'data-goes': '' })}>
           {tags && <i className="lk-tag">{tag ?? ' '}</i>}
           {one.is === 'person' && <Face id={one.kind} size={phone ? 44 : 84} />}
           <b>{one.is === 'part' && <span className="lk-grip" data-by=""><Grip face={faceOf(one.card)} size={letters * 1.4} /></span>}{by ?? <Name one={one} />}</b><Says one={one} way={by === null} reminds={!said(c)} />

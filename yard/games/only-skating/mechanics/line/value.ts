@@ -24,14 +24,14 @@ import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicI
 import { defOf, enemyDef, enemyMaxHp, faceOf, waveSlots } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
-import { decayOf, spinTimes } from "./bar.ts";
+import { decayOf, holds, spinTimes } from "./bar.ts";
 import { liftedFrom } from "./cardop.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
 import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
-import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
+import { ACTS, COUNTS, clausesOf, fxWorth, jammedAt } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { cardsFor, heldOf } from "./fit.ts";
 import { ownFoes, risesYet, secondPart } from "./habits.ts";
@@ -50,6 +50,8 @@ export const FOE_HP = 0.6;
 export const BLOCK_HP = 0.5;
 /** Block past this meets no hit: about two turns of the hardest rooms' hits. Unbounded, a player whose Block stays rides on behind a foe with two health to pile up more. */
 const BLOCK_ENOUGH = 80;
+/** A foe on the Tow Rope as her turn comes round: a hit still to come that is not hers, in health. */
+const TOWED_HP = 6;
 /** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
 /** The rides on one line that cost its worth nothing, and the share of it each ride after them takes; on a line that takes all it can reach already, every ride does. */
@@ -68,9 +70,10 @@ export type NextHand = { readonly tricks: number; readonly plain: number; readon
 /**
  * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
  * holds fewer than a hand), each drawn at the hand's share of them; of those drawn she plays as many as the energy pays
- * for at their average cost.
+ * for at their average cost. `first`: the points the first card of the line has that they join; under the Jammed Scoreboard none
+ * of them brings fewer, and on an empty line the best of the hand goes first. Under Hand-Me-Downs those she does not play lie on the bar too.
  */
-export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
+export function nextHand(es: EncSim, energy: number, more = 0, first = 0): NextHand {
   const p = es.enc.piles;
   const draw = es.game.content.tuning.draw + more;
   const top = [...p.window, ...p.unseen];
@@ -87,15 +90,17 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const chance = drawn / pool.length;
   const cost = held.length === 0 ? 1 : Math.max(0.5, held.reduce((n, h) => n + h.cost, 0) / held.length);
   const played = Math.min(1, energy / cost / drawn);
+  const least = !holds(es, "jammed_scoreboard") ? 0 : first > 0 ? first : (held.map((h) => h.d.points[h.tier]).sort((a, b) => b - a)[Math.floor(held.length / drawn)] ?? 0);
+  const left = holds(es, "hand_me_downs") ? chance * (1 - played) : 0;
   let tricks = 0;
   let plain = 0;
   for (const h of held) {
-    const share = chance * played;
-    if (isPlain(h.d, h.tier)) plain += share * h.d.points[h.tier];
-    else tricks += share * h.d.points[h.tier];
+    const share = chance * played, points = Math.max(least, h.d.points[h.tier]);
+    if (isPlain(h.d, h.tier)) plain += share * points;
+    else tricks += share * points;
     const s = symbolsAt(h.d, h.tier);
     for (const k of KINDS) {
-      bar[k] += share * s[k];
+      bar[k] += (share + left) * s[k];
       if (s[k] > 0) of[k] += share;
     }
   }
@@ -227,8 +232,11 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
   const owed = s.next.energy - wipe.energy;
   const more = s.next.draw - liftedFrom(es, s);
-  const handOpen = withWaiting(es, s, owed !== 0 || more !== 0 ? nextHand(es, energy + owed, more) : handFresh);
-  const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
+  const first = jammedAt(es, s);
+  const handOpen = withWaiting(es, s, owed !== 0 || more !== 0 || first > 0 ? nextHand(es, energy + owed, more, first) : handFresh);
+  // The Block she has left falls off as her turn starts, and is on the line by then.
+  const falls = holds(es, "magazine_shin_guards") ? Math.max(0, es.enc.player.block - lineKeepsBlock(es, s)) : 0;
+  const open = landsNext(es, s, s.trickPoints + falls, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
@@ -246,6 +254,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   if (due.grip) v -= grip;
   v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s), BLOCK_ENOUGH);
   v -= netCosts(es, s, handOpen);
+  if (s.towed !== undefined) v += TOWED_HP;
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
@@ -436,7 +445,7 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
   const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
-  if (held === null || (row.works ?? row.suits) === undefined || held.size === 0) return usual;
+  if (held === null || row.suits === undefined || held.size === 0) return usual;
   const share = cardsFor(key, held) / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }

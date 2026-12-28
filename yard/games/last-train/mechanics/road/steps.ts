@@ -9,7 +9,7 @@ import type { OfferRarity, Step, StepKind, StepOf } from "../../content/events/r
 import { EZRA } from "../../content/flags.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
-import { OWED, RIDERS } from "../../content/riders.ts";
+import { OWED, riderWorth } from "../../content/riders.ts";
 import { EAR_TAG } from "../../content/words.ts";
 import type { Term, TrainRun } from "../types.ts";
 import { trainTuning } from "../train/tuning.ts";
@@ -20,7 +20,7 @@ import type { Bill } from "./bills.ts";
 import { billOn, billWords, nail, namesOf, nextBilled } from "./bills.ts";
 import { jumpRow, putAhead, roomAhead } from "./chart.ts";
 import { addCarriages, changeMost, earn, gainCard, loseHealth, money, onRoad, openChoice, roadOf } from "./state.ts";
-import { carriedWords, owedWords, owing } from "./terms.ts";
+import { owedWords, owing, riderWords } from "./terms.ts";
 import { CARRIAGE, FIGHT_COSTS, FITTING, JUNK, bestWork, billWorth, fightsLeft, fits, joins, moneyWorth, once } from "./worth.ts";
 
 /** Where a choice is read or taken: the run, the train in it, the stop and the choice (its rolls' key). No stop: read of any run, so nothing the seed picks is named. */
@@ -97,18 +97,18 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   grow: { gives: (_at, s) => `${s.n} more health for good.`, does: (sim, r, s) => (changeMost(sim, s.n), r), worth: (at, s) => once(at.run, s.n * 1.3) },
   money: { gives: (at, s) => `Get ${s.n} ${money(at.game)}.`, does: (sim, r, s) => earn(sim, r, s.n), worth: (at, s) => moneyWorth(at.run, s.n) },
   carriage: {
-    gives: (at, s) => moreWords(at.game, trainCount(at.game, at.run, at.r), at.r, s.n),
+    gives: (at, s) => moreWords(at.game, trainCount(at.game, at.run, at.r), at.r, s.n, s.of),
     does: (sim, r, s) => addCarriages(sim, r, s.n),
     worth: (at, s) => CARRIAGE * roomFor(at.game, at.r, s.n),
   },
   ride: {
-    gives: (at, s) => carriedWords(at.game, RIDERS[s.who]),
+    gives: (at, s) => riderWords(at.game, s.who),
     does: (sim, r, s) => {
       if (!trainTuning(sim.game).gives) return r;
       if (s.who === "ezra") setFlag(sim, EZRA);
       return { ...r, riders: [...(r.riders ?? []), s.who] };
     },
-    worth: (_at, s) => RIDERS[s.who].worth,
+    worth: (at, s) => riderWorth(s.who, trainTuning(at.game).ridersCarriages),
   },
   cards: {
     short: (at, s) => (cardsOf(at, s).length > 0 ? null : `There is no ${RARITY[s.of]} card left to find.`),
@@ -151,7 +151,8 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => OWED[s.what].worth * (s.what === "downed_tools" ? 1 / fightsLeft(at.run) : shareOf(at, termOf(at, s))),
   },
   tab: {
-    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn from now on pays it first. If you still owe any at the end of the act, its last station is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
+    // The first sentence: a player by hand (2026-12-28) held 55 and could not tell whether that would pay the 30.
+    gives: (at, s) => `You keep the ${money(at.game)} you have. You owe ${s.n} ${money(at.game)}, and what you earn from now on pays it first. If you still owe any at the end of the act, its last station is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
     worth: (at, s) => moneyWorth(at.run, -s.n),
   },

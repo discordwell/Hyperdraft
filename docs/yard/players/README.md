@@ -66,3 +66,9 @@ A new game has its interface before anybody plays it, and before its page is fin
 Whether the interface tells what the page tells is found by a program and not by playing: `node loops/told.ts --game ID
 --out FILE` from `yard/` (`yard/loops/README.md`). The other way round, an act that the interface lists and a person never
 finds, because on the page it is part of the picture, is found by `node loops/unseen.ts --out DIR ID`.
+
+## Three tools beside the programs
+
+- `yard/tools/hands/`: somebody new plays a page press by press and writes down what was wrong and what they could not tell.
+- `yard/tools/story/`: somebody new reads a game's story, first without the words and then with them.
+- `yard/tools/readings/`: keeps the numbers of whole runs and writes `hard.md` from them.

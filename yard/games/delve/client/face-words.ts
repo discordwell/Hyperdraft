@@ -44,6 +44,8 @@ export function wordsNow(c: Stands): FaceWords {
     return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hitsSay(c.dealt)}.`, ...dig.rest] };
   }
   const said = standing(data, c), { first } = said;
+  // A Digging Cairn takes no more than the ore has left (seen on a desk, 2026-12-28: "Dig 4", and 1 came).
+  if (c.dealt !== undefined && first.startsWith("Dig ")) return turned(said, `Dig ${c.dug}`);
   // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Throw Ore with too little ore).
   if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) {
     const all = strikesOf(c.dealt), goes = new Set(c.dealt.map((d) => d.fire)).size;
@@ -68,8 +70,8 @@ function standing(data: CourseCardData, { name, tier, t, own, counted, rise }: S
   return now.first === printed.first || (printed.first === "" && /\b0\b/.test(now.first)) ? printed : now;
 }
 
-/** What goes on from a printed number to say what it comes to ("6 more if the next card digs", "per foe"). */
-const MORE = /^(?:then|plus|per|for each|\d+ more)\b/;
+/** What goes on from a printed number to say what it comes to ("6 more if the next card digs", "per foe", "each turn"). */
+const MORE = /^(?:then|plus|per|for each|each turn|\d+ more)\b/;
 
 /** A face whose first thing comes to another number than is printed: a rule that goes on from the printed one keeps it, "Guard 12" over "6, 6 more if the next card digs". */
 function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {

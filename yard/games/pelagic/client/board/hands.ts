@@ -16,7 +16,7 @@ const OVER_FINGER = 56;
 export const overFinger = (m: Measure): number => OVER_FINGER / Math.max(0.4, m.k * 2);
 
 /** A tooltip's handlers with the page's own beside them. */
-export function besides(tip: TipProps, more: Partial<Pick<TipProps, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onFocus" | "onBlur">>): TipProps {
+export function besides(tip: TipProps, more: Partial<Pick<TipProps, "onPointerEnter" | "onPointerMove" | "onPointerLeave" | "onPointerDown" | "onFocus" | "onBlur">>): TipProps {
   const out: Record<string, unknown> = { ...tip };
   for (const [name, fn] of Object.entries(more) as [string, (e: unknown) => void][]) {
     const was = (tip as unknown as Record<string, ((e: unknown) => void) | undefined>)[name];

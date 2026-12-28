@@ -40,7 +40,7 @@ function betterOf({ upgrade: u, head }: CardFaceView): Card["better"] {
 }
 
 /** A card as the page holds it. `rarity`: it is offered, and its rarity told. `better`: with what it can become. `told`: its text was told before. */
-export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly better?: boolean; readonly told?: boolean; /** What the game calls the kinds of its cards. */ readonly kinds?: Words["kinds"] } = {}): Card =>
+export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly better?: boolean; readonly told?: boolean; /** What the game calls the kinds of its cards. */ readonly kinds?: Words["kinds"]; readonly works?: PageOptions["works"] } = {}): Card =>
   only<Card>({
     id: "uid" in c ? c.uid : undefined,
     name: cardLabel(c),
@@ -51,6 +51,7 @@ export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolea
     rarity: o.rarity === true && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare") ? c.rarity : undefined,
     says: o.told === true ? undefined : c.text,
     better: o.better === true ? betterOf(c) : undefined,
+    works: o.works?.(c),
   });
 
 // ---------------------------------------------------------------------------
@@ -413,10 +414,10 @@ function incomingOf(v: EncounterView, w: Words, plainEnd: string | null): Incomi
     const m = e.moves, next = m === undefined || m.next === undefined ? undefined : [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])][m.next];
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
-  const { lost, total, afterBlock, unknown, least, gold, fromHand = [] } = v.incoming;
+  const { lost, total, afterBlock, unknown, least, gold, late, fromHand = [] } = v.incoming;
   // What is known to be lost beside the hits that are `said`: a price of the turn, Bleeding, less what heals.
   const beside = (said: number): readonly string[] =>
-    plainEnd !== null ? [] : [
+    plainEnd !== null ? [] : late !== undefined ? [`${lost > 0 ? lost : "no"} ${heroHealthWord(w)} lost by your next turn${late.then === 0 ? "" : `, and ${late.then}${lost > 0 ? " more" : ""} as that one ends`}`] : [
       ...(gold === undefined ? [] : [`${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`]),
       ...(lost === said || lost < 0 ? [] : [`${least === true ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn${unknown.length > 0 && least !== true ? ", as far as you can see" : ""}`]),
     ];
@@ -548,6 +549,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
       spends: uses("spendLimit") ? { n: v.spendLimit, ...(v.pastLimit === undefined ? {} : { note: v.pastLimit.length === 0 ? "you can go past it, and nobody is left to go first for it" : "you can go past it: for each card more, the first of them who hasn't moved goes first" }) } : undefined,
       wild: o.viewsSaid === true ? wildIn(v)?.count : undefined,
       statuses: statusesOf(v.statuses, names),
+      late: v.late === undefined ? undefined : `${heroHealthWord(w)} still to come off: ${[...(v.late.due > 0 ? [`${v.late.due} as this turn ends`] : []), ...(v.late.waits > 0 ? [`${v.late.waits} as the next one does`] : [])].join(", ")}`,
     }),
     steps: beatsOf(v, whole),
     // Rule 28 (ruling 10): what no open step took, held until the next beat opens.

@@ -7,7 +7,7 @@ import type { Names } from "./words.ts";
 
 /** From here on the engine's pull is no number, but says that no grip catches that ship (fight/types.ts). */
 export const NEVER = 90;
-const KIND: Readonly<Record<string, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
+const KIND: Readonly<Record<string, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Load" };
 /** Names over a step: something may be there only before it, only after it, or only in between. */
 export function namesOver(h: Hold, fights: readonly (Fight | null)[], events: readonly FightEvent[]): Names {
   const boards = fights.filter((f): f is Fight => f !== null).map((f) => ({ f, name: namesIn(h, f) })), made = new Map<string, string>();
@@ -32,12 +32,12 @@ const big = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** The events of a fight. `own`: the key that was pressed, whose own doing its words have said already. */
 export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], own = ""): string[] {
-  const out: string[] = [], draws: string[] = [], again = new Set<string>(), bay = (n: unknown): string => name(`r${n}`), [verb = "", hand = "", to = ""] = own.split(":");
+  const { litOr, BATTLE } = h.page.words, out: string[] = [], draws: string[] = [], again = new Set<string>(), bay = (n: unknown): string => name(`r${n}`), [verb = "", hand = "", to = ""] = own.split(":");
   for (const e of events) {
-    const n = Number(e["n"]), id = String(e["id"] ?? ""), arm = String(e["arm"] ?? ""), by = e["by"] === undefined || e["by"] === null ? "" : name(String(e["by"]));
+    const n = Number(e["n"]), id = String(e["id"] ?? ""), arm = String(e["arm"] ?? ""), by = typeof e["by"] !== "string" ? "" : e["by"] === "swarm" ? "Their Swarmers" : name(e["by"]);
     switch (e.t) {
       case "hurt": out.push(`${name(id)} loses ${n} hull, ${e["left"]} left`); break;
-      case "break": out.push(`${name(id)} breaks${e["back"] !== undefined ? `, and is back in ${e["back"]} turns` : e["wreck"] ? `: ${name(String(e["wreck"]))}, worth ${n}, ${arm === "" ? "drifts" : `is in ${name(arm)}`}` : ""}`); break;
+      case "break": out.push(`${name(id)} breaks${e["back"] !== undefined ? `, and is back in ${e["back"] === 1 ? "1 turn" : `${String(e["back"])} turns`}` : e["wreck"] ? `: ${name(String(e["wreck"]))}, worth ${n}, ${arm === "" ? "drifts" : `is in ${name(arm)}`}` : ""}`); break;
       case "wound": out.push(`${by === "" ? "" : `${by}: `}a wound of ${n} at ${bay(e["rib"])}${e["now"] === undefined || e["now"] === e["n"] ? "" : `, ${e["now"]} in all`}`); break;
       case "batter": out.push(`${by === "" ? "" : `${by}: `}${n} gets through at ${bay(e["rib"])}`); break;
       case "bleed": out.push(e["rib"] === null || e["rib"] === undefined ? `You lose ${n} blood` : `The wound at ${bay(e["rib"])} bleeds ${n}`); break;
@@ -93,9 +93,18 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
       case "rest": out.push("No hand tires this turn"); break;
       case "home": out.push(`${name(id)} goes back into its cubicle`); break;
       case "tick": out.push(`${name(id)}: ${n}`); break;
+      // The battle over the city: what its lights and either side's Swarmers do.
+      case "swarm": if (verb !== "swarm") out.push(`The Swarmers go to ${name(String(e["to"]))}`); break;
+      case "storm": out.push(`${BATTLE.strikes(typeof e["at"] === "number" && e["at"] > 0 ? e["at"] : undefined)}`); break;
+      case "boards": out.push(`Their Swarmers come down on ${typeof e["rib"] === "number" ? bay(e["rib"]) : "one of your bays, nobody knows which"}: ${n} blood, and a wound of ${n}`); break;
+      case "lights": { const its = e["by"] as readonly { readonly id: string; readonly n: number }[]; if (e["was"] !== e["left"] || its.length > 0) out.push(`Viviston: ${litOr(Number(e["was"]))}, ${litOr(Number(e["left"]))} now${its.length === 0 ? "" : ` (put out: ${its.map((x) => `${x.n} by ${name(x.id)}`).join(", ")})`}`); break; }
+      case "flees": { const all = [e["id"], ...(e["to"] as readonly unknown[])].flatMap((x) => (typeof x === "string" ? [name(x)] : [])); out.push(e["why"] === "lit" ? `All the lights of Viviston are lit: ${all.join(", ")} ${all.length === 1 ? "turns and runs" : "turn and run"}` : `${name(id)} is broken, and whoever is left turns and runs`); break; }
+      case "loft": out.push(`${name(id)} is thrown up, and comes down on ${name(typeof e["on"] === "number" ? `r${e["on"]}` : String(e["on"]))} later`); break;
+      case "hangs": out.push(`${name(id)}, ${n}, hangs at ${by}`); break;
+      case "more": out.push(`${Math.abs(n) === 1 ? "One" : Math.abs(n)} ${n < 0 ? "fewer" : "more"} place${Math.abs(n) === 1 ? "" : "s"} for hands next turn`); break;
       case "gone": if (id[0] !== "s") out.push(`${name(id)} is gone`); break;
       case "won": out.push(e["next"] === true ? "No ship is left, but another one follows: a new fight begins, with all your hands back in your deck" : "No ship is left: the fight is won"); break;
-      case "lost": out.push("Your blood is gone: you are lost"); break;
+      case "lost": out.push(e["city"] === true ? "Viviston has fallen: the run is lost" : "Your blood is gone: you are lost"); break;
     }
   }
   if (again.size > 0) out.push(`Can act once more: ${[...again].join(", ")}`);
@@ -148,13 +157,14 @@ function tellRun(h: Hold, after: RunState, events: readonly RunEvent[]): string[
     const n = Number(e["n"]), id = String(e["id"] ?? "");
     switch (e.e) {
       case "sailed": { const way = (e["way"] as readonly string[]).slice(1), by = way.slice(0, -1); return [`You come to ${way.at(-1)}${by.length === 0 ? "" : ` by ${by.join(", ")}`}.`]; }
-      case "days": return [...(n > 0 ? [`${s(n, "day")} went by.`] : []), ...(Number(e["lights"]) > 0 ? [`${s(Number(e["lights"]), "light")} of the city went out.`] : Number(e["lights"]) < 0 ? [`${s(-Number(e["lights"]), "light")} of the city came on again.`] : [])];
+      case "days": return [...(n > 0 ? [`${s(n, "day")} went by.`] : []), ...(Number(e["lights"]) > 0 ? [`${s(Number(e["lights"]), "light")} of the city ${after.lights >= 0 ? "went out" : after.lights + Number(e["lights"]) <= 0 ? "turned black" : "went out or turned black"}.`] : Number(e["lights"]) < 0 ? [`${s(-Number(e["lights"]), "light")} of the city came on again.`] : [])];
       case "blood": return [n > 0 ? `${n} blood back.` : `${-n} blood lost.`];
       case "bloodMax": return [`You can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood.`];
       case "containers": return [n > 0 ? `${s(n, "container")} taken on.` : `${s(-n, "container")} gone.`];
       case "behind": return [`${s(n, "container")} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`];
       case "racks": return [`${s(Math.abs(n), "cubicle")} ${n > 0 ? "more" : "fewer"}.`];
-      case "relit": return [`${s(n, "light")} came on again for what you carry.`];
+      case "relit": return [`${h.page.words.SAID.relit(n)}.`];
+      case "stronger": return [`${h.page.words.SAID.stronger(n, cardName(h, e as unknown as CardOffer & { both?: true }))}.`];
       case "part": { const says: Record<string, string> = { joined: "joined", home: "was left there", overboard: "was cut loose", furthered: "got better", out: "went off", back: "is back" }; return [`${cardName(h, e as unknown as CardOffer & { both?: true })} ${says[String(e["what"])]}.`]; }
       case "person": { const says: Record<string, string> = { aboard: "came aboard", refused: "stayed behind", off: "got off" }; return [`${name(id)} ${says[String(e["what"])]}.`]; }
       case "arm": return [`Another arm: ${name(String(e["kind"]))}.`];

@@ -48,7 +48,7 @@ export function needsOf(m: Model): (face: Pick<CardFaceView, "card" | "tier">) =
   const o = pageObs(m);
   const run = o?.inner.run;
   if (run === undefined) return () => [];
-  const has = holdsOf(run.deck, run.relics.map((r) => String(r.relic)), (o?.aboard ?? []).map((a) => a.key));
+  const has = holdsOf(run.deck, run.relics.map((r) => String(r.relic)), (o?.aboard ?? []).map((a) => a.key), o?.ownCars === true, o?.bucks?.rider);
   return (face) => signsOf({ card: String(face.card), tier: face.tier }, has);
 }
 

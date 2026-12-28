@@ -33,13 +33,16 @@ export const END: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[1080, 960], [1090, 850], [1300, 800], [1520, 840], [1540, 960]], soft: 28 }, root: [1310, 985], tip: [1310, 820], by: [8, 1], beat: { every: 2200, phase: 0.75 }, lag: 0.2 },
   ],
 
-  // From the other side of the guard. MOVES: his smoke, the coat on its post, her smoke far away, the grass between the stones. STANDS: he and his hat, the bars, the rails, the cows.
+  // He sees where his coat has got to. MOVES: the green clouds on his side, what hangs out of her mouth and her jaw, her tail, the rags on the post, the smoke of the train, the grass. STANDS: he, his open mouth, his boots, the bars.
   "panel/a3_end_4": [
-    { kind: "lick", in: { at: [[1000, 220], [1080, 170], [1200, 130], [1090, 40], [1100, -20], [1330, -20], [1300, 110], [1200, 190], [1060, 240]], soft: 14 }, by: 13, size: 100, speed: 32 },
-    { kind: "lick", in: { at: [[1430, -20], [1700, -20], [1700, 420], [1560, 420], [1540, 240], [1480, 160], [1430, 80]], soft: 16 }, by: 13, size: 100, speed: 32 },
-    { kind: "sway", in: { at: [[1090, 420], [1200, 400], [1252, 600], [1254, 790], [1096, 780], [1080, 600]], soft: 14 }, root: [1170, 360], tip: [1176, 790], by: [9, 0], beat: { every: 2600, calm: 0.1 }, lag: 0.25 },
-    { kind: "lick", in: { at: [[350, 362], [366, 330], [400, 304], [450, 300], [440, 322], [390, 346], [366, 366]], soft: 6 }, by: 5, size: 34, speed: 24 },
-    { kind: "sway", in: { at: [[540, 910], [550, 860], [610, 840], [660, 870], [660, 910]], soft: 12 }, root: [604, 918], tip: [604, 850], by: [5, 1], beat: { every: 1800 }, lag: 0.2 },
+    { kind: "lick", in: { at: [[1000, 232], [1080, 180], [1200, 130], [1090, 40], [1100, -20], [1330, -20], [1300, 100], [1200, 196], [1060, 246]], soft: 14 }, by: 13, size: 100, speed: 32 },
+    { kind: "lick", in: { at: [[1470, -20], [1700, -20], [1700, 400], [1560, 300], [1540, 220], [1480, 120]], soft: 16 }, by: 13, size: 100, speed: 32 },
+    { kind: "sway", in: { at: [[214, 570], [252, 566], [250, 630], [236, 656], [220, 640]], soft: 6 }, root: [250, 560], tip: [234, 650], by: [5, 2], beat: { every: 1050, calm: 0.3, spell: 3000 }, lag: 0.15 },
+    { kind: "sway", in: { at: [[214, 526], [276, 522], [280, 556], [222, 566]], soft: 6 }, root: [216, 530], tip: [256, 560], by: [3, 3], beat: { every: 1050, calm: 0.3, spell: 3000 }, lag: 0.1 },
+    { kind: "sway", in: { at: [[2, 610], [4, 560], [24, 500], [40, 480], [44, 500], [30, 560], [28, 606]], soft: 6 }, root: [44, 474], tip: [16, 600], by: [7, 1], beat: { every: 1800, calm: 0.35, spell: 4200 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[272, 700], [300, 640], [344, 600], [356, 690], [320, 704]], soft: 8 }, root: [340, 560], tip: [306, 696], by: [6, 0], beat: { every: 2400, calm: 0.1 }, lag: 0.25 },
+    { kind: "lick", in: { at: [[194, 372], [206, 342], [236, 320], [290, 314], [282, 332], [240, 348], [212, 374]], soft: 6 }, by: 5, size: 34, speed: 24 },
+    { kind: "sway", in: { at: [[540, 920], [550, 860], [610, 840], [660, 870], [660, 920]], soft: 12 }, root: [604, 926], tip: [604, 850], by: [5, 1], beat: { every: 1800 }, lag: 0.2 },
     { kind: "sway", in: { at: [[1580, 890], [1590, 850], [1650, 836], [1690, 850], [1690, 890]], soft: 12 }, root: [1640, 900], tip: [1640, 842], by: [4, 1], beat: { every: 1900, phase: 0.5 }, lag: 0.2 },
   ],
 

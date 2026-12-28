@@ -21,6 +21,16 @@ export const enamel = (small: boolean): CSSProperties => ({
   boxSizing: "border-box",
 });
 
+/** The plate of one still to come (2026-12-27): dark as it stands there, and dashed as all is that is not yet. */
+export const inTheDark = (small: boolean): CSSProperties => ({
+  background: `color-mix(in srgb, ${PALETTE.ink} 78%, transparent)`,
+  color: PALETTE.paper,
+  border: `${small ? "1.5px" : "var(--stroke)"} dashed ${PALETTE.paper}`,
+  borderRadius: 4,
+  boxSizing: "border-box",
+  ...({ "--on-plate": PALETTE.paper, "--plate-frame": PALETTE.paper, "--hp-trough": "transparent" } as CSSProperties),
+});
+
 /** A plate this wide has its screws, and keeps `SCREW_SIDE` for each: a narrower one needs the room for its numbers. */
 export const SCREWED = 196;
 export const SCREW_SIDE = 20;

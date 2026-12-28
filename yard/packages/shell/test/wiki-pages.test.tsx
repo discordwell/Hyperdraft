@@ -59,14 +59,15 @@ describe("what the search of the wiki finds", () => {
     expect(words(drawn({ foes: [squid(2), old, squid(3)] }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
   });
 
-  // Regression (somebody new with a game's wiki, 2026-12-24): a step pressed on the lit page opened the word for any step.
-  it("is a step by its name, that of the page one is on first; it is told before the others, and lit", () => {
+  // Regressions: a step pressed on the lit page opened the word for any step (somebody new with a game's wiki, 2026-12-24); then it was told
+  // before the others, and a case's steps read Three, One, Two (a newcomer, 2026-12-28).
+  it("is a step by its name, that of the page one is on first; it is told in its place among the others, and lit", () => {
     const ways = [{ id: "up", name: "Up", asks: "2 keys", gives: "You are there." }, { id: "down", name: "Down", when: "On Hard", asks: "1 eye", gives: "He falls." }];
     const e = { events: [{ id: "stairs", name: "The Stairs", kind: "", text: "There are two.", ways }, { id: "roof", name: "The Roof", kind: "", ways: [{ id: "off", name: "Down", gives: "You fall." }] }] };
     const found = (here: string) => search(e, "down", ALL_SEEN, [], new Set([here]))!.order.map((r) => `${r.to} ${r.way}`);
     expect([found("v:stairs"), found("v:roof")]).toEqual([["v:stairs down", "v:roof off"], ["v:roof off", "v:stairs down"]]);
     const page = (way: string | null) => drawn(e, <EventPage id="stairs" ask={null} way={way} />);
-    expect([null, "down"].map((way) => [litIn(page(way), /class="wk-way(?=[ "])/).filter(Boolean).length, words(page(way)).indexOf("He falls.") < words(page(way)).indexOf("You are there.")])).toEqual([[0, false], [1, true]]);
+    expect([null, "down"].map((way) => [litIn(page(way), /class="wk-way(?=[ "])/).filter(Boolean).length, words(page(way)).indexOf("You are there.") < words(page(way)).indexOf("He falls.")])).toEqual([[0, true], [1, true]]);
     const w = wikiOf(e), at = wayAt("v:stairs", "down");
     for (const from of [at, addressOf(w, at)]) expect(placeFrom(w, from), from).toMatchObject({ on: "entry", to: "v:stairs", way: "down" });
   });
@@ -112,6 +113,14 @@ describe("what the search of the wiki finds", () => {
     const late = { waits: { act: 3, met: ["a"] } }, here = { act: 1, met: new Set<string>() };
     expect([shutBy(late, here, new Set(), "e:a"), shutBy(late, here, new Set(["e:a"]), "e:a"), shutBy(late, ALL_SEEN, new Set(), "e:a")]).toEqual(["met", null, null]);
   });
+});
+
+// Regression (a player by hand, 2026-12-28): of three bosses not to be named yet nothing stood there but their three badges, on one another.
+it("has no fight on the page of the foes with nobody to show in it, nor its badge", () => {
+  const boss = (id: string, more: Partial<FoeEntry> = {}): FoeEntry => squid(1, { id, name: cap(id), role: "boss", fights: [id], ...more }), foes = [boss("king"), boss("queen", { waits: { met: ["king"], unsaid: true } })];
+  const e = { foes, fights: foes.map((f) => ({ id: f.id, name: f.name, act: 1, kind: "boss", rows: [{ foe: f.id, regular: { turns: [] } }] })) };
+  const badges = (reached: Reached): number => tagsWith(drawn(e, <FoesPage />, reached), { class: "wk-gang" }).length;
+  expect([badges({ act: 1, met: new Set() }), badges(ALL_SEEN)]).toEqual([1, 2]);
 });
 
 describe("a place of the wiki", () => {

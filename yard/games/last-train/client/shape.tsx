@@ -86,10 +86,10 @@ export type StopSeen = { readonly kind: string; readonly marks?: readonly string
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
-/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. */
-export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true; readonly takesAt?: number };
-/** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
-export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number };
+/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. `own`: which carriage is whose, where the riders have carriages of their own. */
+export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly own?: Readonly<Partial<Record<RiderKey, number>>>; readonly hauled?: true; readonly takesAt?: number };
+/** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. `torn`: what was owed at the Company Store as the men it sends were beaten, which ends it. */
+export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number; readonly torn?: number };
 /** A rider aboard: her name and what she does for the train. */
 export type Aboard = { readonly key: RiderKey; readonly name: string; readonly text: string };
 /** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. `known`: what each Unknown stop ahead that she has been told of would ask now, by its stop (mechanics/road/stops.ts `stopsAhead`); absent while nobody tells her. */
@@ -130,6 +130,9 @@ export const BLOCK = { car: "car", bolted: "bolted" } as const;
 
 /** The fitting a `works` is told of (mechanics/train/hear.ts): the nth of those with a rule, before the riders and what the run owes, which have no sign in the bar; null for one of these. */
 export const fittingOf = (o: LtObs | null | undefined, n: number): string | null => o?.inner.run.relics.filter((r) => relicRules(game.content.relics[r.relic]!).length > 0)[n]?.relic ?? null;
+
+/** Where the page keeps that a rider's own carriage has done what its rule says (`Local.rung`), by its place. */
+export const placeRung = (flatcar: number): string => `place/${flatcar}`;
 
 /** What comes with a carriage's burning up, told after it: its cows gone on, its damage to each foe with that of whatever answers it, and what that does to them. */
 export const ofBurnUp = (e: LtEvent): boolean => (e.e === "mech" ? e.by === TRAIN && ["cows", "cab", "works"].includes(e.ev) : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
@@ -220,6 +223,10 @@ export type LtObs = {
   readonly road?: RoadObs;
   /** Who rides aboard, each with her help in words, in a fight too. Absent: nobody. */
   readonly aboard?: readonly Aboard[];
+  /** The riders have carriages of their own (`TrainTuning.ridersCarriages`), and what `aboard` says is what those do. Absent: they bring plain ones. */
+  readonly ownCars?: true;
+  /** Buck's carriage with a rider's rule: its name, whose, and what that does. Absent: a plain one. */
+  readonly bucks?: { readonly name: string; readonly rider: RiderKey; readonly says: string };
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
   /** On the page of what a fight paid, what of that her own things give. Absent: nothing. */
@@ -325,7 +332,7 @@ export type Local = {
    * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
    */
   readonly near?: true;
-  /** The fittings that have answered something in the step that plays out, or in the last one, each with the cue that told it last: its sign in the bar lights at each (absent: none has). */
+  /** The fittings that have answered something in the step that plays out, or in the last one, and the riders' own carriages that have (`placeRung`), each with the cue that told it last: its sign lights at each (absent: none has). */
   readonly rung?: Readonly<Record<string, string>>;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
@@ -394,16 +401,16 @@ export const TAKES = ["pull", "hook", "tip", "cut", "kick"] as const;
 export type Takes = (typeof TAKES)[number];
 export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readonly (string | undefined)[]).includes(ev);
 
-/** What one thing of hers, by its name, gives after each fight won: a fitting, a rider, or a card by being in the deck, two of a kind together (mechanics/train/bolted.ts `paysOnWin`). */
-export type Pays = { readonly name: string; readonly money: number; readonly heal: number };
+/** What one thing of hers, by its name, gives after each fight won: a fitting, a rider, or a card by being in the deck, two of a kind together (mechanics/train/bolted.ts `paysOnWin`). `upTo`: that much at the most. */
+export type Pays = { readonly name: string; readonly money: number; readonly heal: number; readonly upTo?: true };
 
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
  * fight's name, the scrip and the health healed. `tab`: how much of the scrip what she owes at the Company Store took,
- * where it took any. `pays`: what of it her own things gave. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
+ * where it took any. `torn`: she beat the men it sent for the rest, which is owed no more. `pays`: what of it her own things gave. `fittings`: those it paid without asking. `cows`: how many of a herd she spared ride with her now. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
  * never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly pays?: readonly Pays[]; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly torn?: true; readonly pays?: readonly Pays[]; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[]; readonly cows?: number };
 
 /**
  * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on

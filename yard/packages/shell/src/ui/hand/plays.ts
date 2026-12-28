@@ -101,8 +101,10 @@ export type HandCard = {
   readonly side?: string;
   /** While a question is asked of the hand ("discard one"): the key that answers with this card, null for one it cannot take. */
   readonly answer?: ActionKey | null;
-  /** Where the question takes several cards: whether this one is among the picked. */
+  /** Where the question takes several cards, or a button beside the hand sends the answer: whether this one is among the picked. */
   readonly picked?: boolean;
+  /** The page keeps itself that this one is picked: a press on it says so to the page and sends nothing. `answer` is then what the page's own button sends. */
+  readonly picks?: () => void;
   /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
   readonly rule?: string;
   /**
@@ -117,6 +119,8 @@ export type HandCard = {
   readonly waits?: boolean | undefined;
   /** The game's own words for the card's tooltip, in the place of the hand's: how it is played, or why it can't be. */
   readonly tip?: TipWords;
+  /** What to do next once it is up, in the game's words, where "Click where it goes." does not say what the press comes to (a player, 2026-12-27: which of hers makes room, and how). */
+  readonly next?: string;
   /** What its cost mark claims playing it takes (page.ts `Says`). */
   readonly says?: Says | null;
   /** The game's own mark over the card (a lock on it), told how much of the card's width is in sight beside its neighbour. It says why the card can't be played, so its cost keeps no slash. */

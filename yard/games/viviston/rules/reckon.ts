@@ -27,6 +27,10 @@ const ahead = (s: RunState, kind: StopKind): readonly string[] => s.chart.stops.
 export const untold = (s: RunState, what: Exclude<Known, "weak">): readonly string[] => ahead(s, KIND[what]).filter((id) => !(id in s.told[TOLD[what]]));
 
 /** What a ship's blow is multiplied by in an act: by the difficulty, and by the act. */
+/** What the ships of an act strike for on Regular, as a share of that on Hard. */
+export const evenIn = (book: Book, act: number): number => hitsIn(book, act, "regular") / hitsIn(book, act, "hard");
+/** On Regular no ship strikes a harder blow than on Hard (`evened`). */
+export const gives = (book: Book, act: number, difficulty: Difficulty): { readonly even?: number } => (difficulty === "regular" ? { even: evenIn(book, act) } : {});
 export const hitsIn = (book: Book, act: number, difficulty: Difficulty): number => (book.numbers.foeHits[difficulty][act - 1] ?? 1) * (book.numbers.strikes[act - 1] ?? 1);
 
 /** What a ship's hull is multiplied by in an act. */
@@ -93,7 +97,7 @@ export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, th
   return {
     act: s.act, rank, group, foes: stands.foes, ...arrivesIn(stands), ...backIn(book, s, stands),
     deck: feedOn(deckBy(s, then.day), then.day - s.day).map((c) => (grewBy(c) === 0 ? c : { ...c, plus: grewBy(c) })), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, ...(isCity(book, s, { kind: rank }) ? { battle: true as const } : {}),
-    rules: rulesOf(book, s), difficulty: s.difficulty, beaten: beatenIn(book, s), ...(s.habit === undefined ? {} : { habit: s.habit }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), difficulty: s.difficulty, ...gives(book, s.act, s.difficulty), beaten: beatenIn(book, s), ...(s.habit === undefined ? {} : { habit: s.habit }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 

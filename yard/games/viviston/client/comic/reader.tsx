@@ -15,7 +15,7 @@ import { FACE, drawn } from "./draw.ts";
 import { Lay, useLaid } from "./layout.tsx";
 import letters from "./letters.woff2";
 import { type Heard, SoundSign } from "../mute.tsx";
-import { type Look, looks, meantBy, readsWhole, scaleOf } from "./looks.ts";
+import { type Look, type Room, looks, lying, meantBy, readsWhole, wordsIn } from "./looks.ts";
 import { type Box, PAGE, type Page, type Panel, plain } from "./page.ts";
 
 const face = typeof document === "undefined" ? null : new FontFace(FACE, `url("${letters}")`);
@@ -34,7 +34,6 @@ if (typeof document !== "undefined" && document.getElementById("hf-album-css") =
 type Mode = "desk" | "across" | "tall";
 /** Where one is: the page, and the stop on it; null: all of the page. */
 type At = { readonly page: number; readonly stop: number | null };
-type Room = { readonly w: number; readonly h: number; readonly x: number; readonly y: number };
 
 const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next", picture: "Save as a picture", pdf: "Save as a PDF", saves: "Saving", failed: "It could not be saved here", late: "Loading" } as const;
 const ALL: Box = [0, 0, PAGE.w, PAGE.h];
@@ -100,7 +99,11 @@ export function Reader({ open, motion = 1, heard }: { readonly open: Open; reado
   const stops = useMemo(() => (mode === "desk" ? [] : looks(page, room)), [page, mode, room.w, room.h]);
   // A phone that is turned stays at the panel it was at, or shows the page.
   const stop = mode === "desk" ? null : mode === "across" ? Math.min(at.stop ?? 0, stops.length - 1) : at.stop === null ? null : Math.min(at.stop, stops.length - 1);
-  const look = stop === null ? null : stops[stop]!, box = look?.box ?? ALL, s = scaleOf(box, room), x = room.x + (room.w - box[2] * s) / 2 - box[0] * s, y = room.y + (room.h - box[3] * s) / 2 - box[1] * s;
+  const look = stop === null ? null : stops[stop]!, box = look?.box ?? ALL;
+  // Where the two buttons begin that lie over the page of a phone held across.
+  const signs = useRef<HTMLSpanElement>(null), [corner, reach] = useState<{ readonly x: number; readonly y: number } | null>(null);
+  useLayoutEffect(() => { const it = signs.current?.getBoundingClientRect(); reach(mode !== "across" || it === undefined || it.width === 0 ? null : { x: it.left - 3, y: it.bottom + 2 }); }, [mode, w, h, why, leaves]);
+  const { s, x, y } = useMemo(() => lying(box, room, look === null ? [] : wordsIn(page, look), corner), [page, look, box, room.x, room.y, room.w, room.h, corner]);
 
   const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
   useEffect(() => open.sees?.(given[at.page]!.id), [open, given, at.page]);
@@ -212,7 +215,7 @@ export function Reader({ open, motion = 1, heard }: { readonly open: Open; reado
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
       {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
-      <span className="hf-album-corner">{heard !== undefined && <SoundSign {...heard} size={22} className="hf-album-sound" />}<button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button></span>
+      <span ref={signs} className="hf-album-corner">{heard !== undefined && <SoundSign {...heard} size={22} className="hf-album-sound" />}<button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button></span>
       {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
       </>}

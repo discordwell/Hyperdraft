@@ -7,6 +7,8 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { ACTS } from "../content/house.ts";
+import { TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
 import type { Fight } from "../fight/beam.ts";
@@ -23,7 +25,7 @@ import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapIn, mapOf, pileOf } from "./pages.tsx";
 import { keptOf } from "./kept.ts";
-import { RunCorner, faceOf, floorNow, landingNow, uidOf } from "./parts.tsx";
+import { RunCorner, clock, faceOf, floorNow, landingNow, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
@@ -60,9 +62,9 @@ const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("
 
 const fightOf = (o: Shape["obs"] | null): Fight | null => (o !== null && "at" in o.page && o.page.at === "fight" ? (o.page.fight as Fight) : null);
 const urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);
-/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on, in each way he does. On a slow line they stand at the door on the map till it is here. */
+/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on, in each way he does, or lies there asleep (one whose picture came later stood on it wide awake, 12-28). On a slow line they stand at the door on the map till it is here. */
 const landingNeeds = (o: Shape["obs"], f: Fight): readonly string[] =>
-  urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))]);
+  urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id, nap }) => (nap === undefined ? ["walks", "climbs", "stands", "sits"] : ["sleeps", "stands"]).map((way) => painted(`foe.${id}.${way}`)?.url))]);
 /** The keys are dealt once everybody stands: their pictures come right behind. */
 const handOf = (f: Fight | null): readonly string[] => urls((f?.hand ?? []).map((uid) => whole(`card.${f!.cards.find((c) => c.uid === uid)!.id}`)));
 
@@ -80,8 +82,9 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    // 2026-12-27: what the last fight's page says before any other opens. ("You put it down." was taken for a piano that has arrived.)
-    over: { won: "You got past them all.", lost: "It was too heavy." },
+    // 2026-12-27: what the last fight's page says before any other opens. ("You put it down." was taken for a piano that has arrived, and "You got past them all." for the whole house, with so many floors still over them, 12-28.)
+    over: { won: `You carried it up ${ACTS * TO_AN_ACT} floors.`, lost: "It was too heavy." },
+    purse: clock,
     drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,

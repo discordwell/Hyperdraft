@@ -288,11 +288,15 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "walkBeat": {
       // A day with one way on (client/src/run/hub/way-on.ts): walking the beat, or one lead's one route (a forced day's,
       // or the board's only lead with no day off open; Her Mark 4c, item 4), whose case file and map carry no FOLLOW. The office's door takes it: home to the office, the case file shut,
-      // and the door, the one control that carries the key.
+      // and the door.
       if (await oneWayOn(page)) {
         const office = "[data-region=office]:not(:has([data-region=case-file]))";
         for (let i = 0; i < 3 && !(await visible(page, office)); i++) await goBack(page);
-        await expect(page.locator(`${sel(key)}.hot-lit`), `the office's door carries ${key}`).toHaveCount(1);
+        // One lead's card comes up at the door first, and its FOLLOW takes the day (WayPress.tsx `onCard`); a walk goes by the door itself.
+        const card = page.locator("[data-control=way-card].hot-lit");
+        await expect(card.or(page.locator(`${sel(key)}.hot-lit`)), `the office's door is lit for ${key}`).toHaveCount(1);
+        if ((await card.count()) > 0) await press(page, card);
+        await expect(page.locator(sel(key)).first(), `${key} at the office's door`).toBeVisible();
         await pressKey(page, key);
         return;
       }

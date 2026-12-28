@@ -42,6 +42,7 @@ import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
+import { TELLS } from "./kept/tell.ts";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
@@ -169,7 +170,7 @@ export default defineGame<Shape>({
   // What the mark of a run says of it where one points at it: how far she got, and to whom she was lost.
   runSaid: ({ act, day, tally, difficulty }) => ({ where: END.where(act, day), by: tally.lostTo === null ? null : { name: groupSaid(tally.lostTo, difficulty), foe: null } }),
   // Our observation is our own, so we write a run he keeps down ourselves, and draw it (asked for so, 2026-12-24).
-  kept: { own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
+  kept: { tells: TELLS, own: later(() => import("./kept/own.ts").then(({ OWN }) => OWN)) },
   wayBack: WAY_SIZE,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },

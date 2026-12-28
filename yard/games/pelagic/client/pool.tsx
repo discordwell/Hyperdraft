@@ -31,15 +31,17 @@ const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
 
 /** The pool as a play leaves it. */
-type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry">;
+type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry" | "foodMana">;
 
 /** The mana's words: all she may spend now, and what each colour holds. */
-export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
+export function manaLine(fall: Pick<Left, "manaNow" | "mana" | "foodMana">): string {
   const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${COLOUR_WORD[c]}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
   const either = fall.manaNow - COLOURS.reduce((n, c) => n + fall.mana[c], fall.mana.any);
   if (either > 0) each.push(`${either} from a source of two colours, of either`);
   // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
-  return each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`;
+  // A player met 20 of any colour as Carmine's fight began, and never learned from where (P39, 2026-12-28).
+  const { foodMana: f } = fall;
+  return `${each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`}${f === null ? "" : ` ${f.by} turned ${f.n} food into mana as this turn started.`}`;
 }
 
 /** Her sources of two colours with a mana still to give, by their pair: each pays for either, as a price takes it. */
@@ -123,16 +125,23 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   );
 }
 
+/** What that sign says. */
+const nextLine = (all: number | null, more: number): string =>
+  all !== null ? `Your sources give nothing in your next turn. It starts with ${all} mana.` : more === 0 ? "" : `Your next turn starts with ${more} more mana, of any colour.`;
+
 /**
- * The mana she starts her next turn with where her sources skip it (King Tide), on the cup's edge before she lets the card go: dashed, as what is still to
- * come, with the sign of a round. Nothing on any other turn, when it is what her sources give.
+ * The mana that comes with her next turn, on the cup's edge: dashed, as what is still to come, with the sign of a round. `all`: all she starts it with, where
+ * her sources skip it (King Tide), before she lets the card go. On any other turn `more`: what comes beside what her sources give (Harpoon Head, Oil Flask,
+ * what is kept over).
  */
-function NextMana(props: { readonly n: number | null; readonly size: number }) {
-  const { n, size } = props;
-  if (n === null) return null;
+function NextMana(props: { readonly all: number | null; readonly more: number; readonly size: number; readonly quiet: boolean }) {
+  const { all, more, size } = props;
+  const tip = useTip({ title: "Next turn", line: nextLine(all, more) });
+  if (all === null && more === 0) return null;
+  const n = all ?? more;
   return (
-    <span data-mana-next={n} className="display" style={{ position: "absolute", left: -6, top: -Math.round(size * 0.7), display: "inline-flex", alignItems: "center", gap: 3, height: Math.round(size * 1.42), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px dashed var(--paper)", background: "var(--ink)", color: "var(--paper)", fontSize: size, fontWeight: 850, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name="round" size={Math.round(size * 0.92)} />{n}
+    <span data-mana-next={n} {...(props.quiet ? { "aria-hidden": true } : tip)} className="display" style={{ position: "absolute", ...(props.quiet ? { left: -6, top: -Math.round(size * 0.7), pointerEvents: "none" } : { right: "calc(100% - 8px)", top: 2 }), display: "inline-flex", alignItems: "center", gap: 3, height: Math.round(size * 1.42), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px dashed var(--paper)", background: "var(--ink)", color: "var(--paper)", fontSize: size, fontWeight: 850, lineHeight: 1, whiteSpace: "nowrap", zIndex: 2 }}>
+      <Glyph name="round" size={Math.round(size * 0.92)} />{all === null ? "+" : ""}{n}
     </span>
   );
 }
@@ -180,6 +189,8 @@ export function Sources(props: {
   readonly room: number;
   /** What is left to spend after the play she holds. */
   readonly then: Left | null;
+  /** The mana that waits for her next turn beside what they give, as the turn stands planned with what she holds. */
+  readonly next: number;
   /** Whether a step is being told, her turn, and by how much every time here is multiplied (offered.tsx `paceOf`). */
   readonly telling: boolean;
   readonly turn: number;
@@ -192,14 +203,16 @@ export function Sources(props: {
   const cupX = (rect.w - cupW) / 2;
   const { fall, beads, over } = usePour(props);
   const stones = fall.stones.colours ?? [];
-  const tip = useTip({ title: "Sources and mana", line: `${manaLine(fall)} ${fall.lays === 0 ? "You have laid this turn's sources." : `You may lay ${numberWord(fall.lays)} more ${fall.lays === 1 ? "source" : "sources"} this turn.`}` }, { page: THING.term(TERM.source) });
+  // King Tide: none of them gives anything this turn, or none will in the next with the card in her hand played.
+  const dryNext = (props.then ?? fall).dry.next;
+  const allNext = dryNext === null ? null : Math.max(dryNext, props.next);
+  const tip = useTip({ title: "Sources and mana", line: [manaLine(fall), nextLine(allNext, props.next), fall.lays === 0 ? "You have laid this turn's sources." : `You may lay ${numberWord(fall.lays)} more ${fall.lays === 1 ? "source" : "sources"} this turn.`].filter((x) => x !== "").join(" ") }, { page: THING.term(TERM.source) });
   // The source she holds is seen in the place it would take; one that a card lays beside the turn's own takes none.
   const coming = props.then === null || props.then.lays >= fall.lays ? [] : props.then.sources.filter((s) => !fall.sources.some((x) => x.card === s.card)).map((s) => s.colours);
   // Against one that blinds her (rules 9: The Flasher), what gives nothing this turn, and what gives nothing in the next with the card in her hand played.
   const dark = fall.blind?.now ?? [];
   const soon = (props.then ?? fall).blind?.next ?? [];
-  // King Tide: none of them gives anything this turn, or none will in the next with the card in her hand played.
-  const dry = fall.dry.now ? "dark" : (props.then ?? fall).dry.next !== null ? "soon" : null;
+  const dry = fall.dry.now ? "dark" : dryNext !== null ? "soon" : null;
   const lit = (colours: readonly Colour[]): Lit => (dry ?? (colours.length > 2 ? "lit" : colours.every((c) => dark.includes(c)) ? "dark" : colours.every((c) => soon.includes(c)) ? "soon" : "lit"));
   const cell = (r: Rect): CSSProperties => ({ ...at({ ...r, x: r.x - rect.x, y: r.y - rect.y }), ...(pace === 0 ? {} : { transition: `left ${120 * pace}ms ease-out, top ${120 * pace}ms ease-out` }) });
   const cupEl = useRef<HTMLDivElement>(null);
@@ -219,7 +232,7 @@ export function Sources(props: {
         {Array.from({ length: fall.lays }, (_, i) => <div key={`open-${fall.sources.length + i}`} style={cell(tokens[fall.sources.length + i]!)}><Socket line={laysLine(fall)} holds={coming[i] ?? null} size={size} quiet={phone} pace={props.telling ? pace : 0} /></div>)}
         <div ref={cupEl} style={{ position: "absolute", left: cupX, bottom: 0 }}>
           <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
-          <NextMana n={(props.then ?? fall).dry.next} size={phone ? PHONE.text : 17} />
+          <NextMana all={allNext} more={props.next} size={phone ? PHONE.text : 17} quiet={phone} />
         </div>
       </div>
       <OnItsWay {...props} />

@@ -38,8 +38,8 @@ export type Keyword =
   | { readonly kw: "gulp" | "young"; readonly n: number };
 export type KeywordName = Keyword["kw"];
 
-/** The seven ways to build a deck. Offers read it; no page ever says it. */
-export type Build = "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "ink";
+/** The eight ways to build a deck. Offers read it; no page ever says it. */
+export type Build = "wounds" | "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "ink";
 
 /**
  * What a card asks before she lets go of it (rules 3): `of` a foe, a kin, one of hers, any creature, a card in the spent
@@ -118,10 +118,11 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
  * Everything that can happen, and be heard by a line (rules 12). The first block is about a creature, the second about her
  * turn; the third serves one card each. `starts` and `ends` are her turn's, and it is the hunter that `bleeds`: from anything, `n` at once.
  * `reached`: a strike of the hunt's has taken `n` health off Maren, who lives; `foe` made it, and it is `blocked` where a guard stood against it.
+ * `dawns`: her turn is about to start, and nothing has dropped, sunk or joined for it. `empties`: something she did is over, and her hand is empty.
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
-  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends" | "bleeds"
+  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends" | "bleeds" | "dawns" | "empties"
   | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards" | "reached";
 
 /**
@@ -387,6 +388,8 @@ export type FallFoe = {
   readonly second?: { readonly health: number; readonly each: number };
   readonly own?: OwnRule;
   readonly turned?: { readonly turns: number; readonly frenzy: boolean; readonly grow: number };
+  /** Of one with more on Hard: the health its marks are written for. There it has more, and turns of its own (foes.ts `HARDER`). */
+  readonly written?: number;
 };
 /**
  * A hunter's own rule: the one thing true in its hunt and in no other. `says` is the whole of it, in twelve words or
@@ -577,7 +580,7 @@ export const FALL_EV = {
   pump: "pump", // power this turn; n: how much. A doubling is one
   drop: "drop", // food put in by a card; n: food
   vent: "vent", // n: food burned
-  paid: "paid", // food pays a part of a card's cost (Paid in Fish): who; n: food
+  paid: "paid", // food pays a part of a card's cost (Paid in Fish): who; or it turns into mana, for nobody (Oil Flask); n: food
   hit: "hit", // a card's or a line's damage to a foe; n: damage
   hurt: "hurt", // damage to one of hers that is no strike; n: damage
   sting: "sting", // a mark laid; n: how much
@@ -691,16 +694,22 @@ export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
 export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
 /** What the hunter's ring does as her next turn starts: how many places it leaves her, and who sinks for want of one. */
 export type RingAhead = { readonly places: number; readonly sinks: readonly number[] };
+/** Mana that waits for her next turn: how much, and how much food goes for it. */
+export type ManaAhead = { readonly more: number; readonly food: number };
 /** A strike of the hunt's next turn, as it will be shown: `hidden` for one whose number nobody can see. */
 export type NextStrike = { readonly ref: StrikeRef; readonly foe: number; readonly amount: number; readonly flags: readonly string[]; readonly hidden?: true };
 /**
  * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
  * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
  * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
- * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
+ * `starts`: the fight as her next turn has started, or null where none does. `back`: who joins her as it starts, by their ids, up to the first card nobody has seen.
+ * `dawn`: what the hunter loses of its health as it starts, whatever cards come then (one that joins may strike or have others strike).
  * `next`: the strikes the hunt shows once that turn has started, before she has told anybody anything in it.
+ * `drops`: the food that falls as that turn starts, up to the first card nobody has seen. `mana`: what she then has beside what her sources and
+ * stones give, up to the same card, and how much food of what this turn leaves is gone for it (Oil Flask). `drawn`: for each card that comes to her
+ * hand from the deck, how much was told before it.
  */
-export type Playing<S> = { readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
+export type Playing<S> = { readonly drops: number; readonly mana: ManaAhead; readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly drawn: readonly number[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly starts: S | null; readonly back: readonly number[]; readonly dawn: number };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look

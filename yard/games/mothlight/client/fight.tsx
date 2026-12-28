@@ -53,6 +53,8 @@ import { ARROW, lightOn } from "./skin/aim.ts";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, aloneOn, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
 import { END_W, HAND_WORDS, HERO, LOOK, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
+import { SpendLights, dimmed } from "./spend.tsx";
+import { lineOf } from "./line.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -101,7 +103,7 @@ function Reminders({ enc }: { readonly enc: EncounterView }) {
   return (
     <div data-region="to-come" className="tokens" style={{ justifyContent: "flex-end" }}>
       {shown.map((x, i) => <Token key={i} said={{ title: i < now.length ? "Now" : "Next turn", line: whole(x.line.replace(/^Next turn[:,] ./, (c) => c.at(-1)!.toUpperCase())), sums: x.sums }} size={19} lit={i < now.length} />)}
-      {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `+${more.length}`]] }} size={19} />}
+      {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `${more.length} more`]] }} size={19} />}
     </div>
   );
 }
@@ -116,13 +118,17 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+const costSaid = (end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } => {
+  const said = lossSaid(end, hp, unknown, quiet);
+  return end.guards === undefined ? said : { ...said, line: `${said.line} You gain ${end.guards} Block first.` };
+};
+function lossSaid(end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } {
   const lost = Math.max(0, end.lost);
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (end.wins !== undefined) return { short: `You win${lost === 0 ? "" : ` • −${lost} health`}`, line: `The last foe falls ${lost === 0 ? "before it can act" : `after you lose ${lost} health`}.` };
   if (end.falls) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
-  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
+  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : quiet ? "No attack comes this turn." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
 /** What ending the turn on this energy does with the wick, on the button (`short`; what 1 energy would give stands over it, lantern.tsx `OnOne`) and in its words. */
@@ -136,7 +142,7 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
 const turnSaid = ({ enc, hp, turnEnd }: Omit<After, "next">) => ({
   wins: turnEnd?.wins ?? null,
   takes: turnEnd?.takes ?? [],
-  cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0),
+  cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0, enc.incoming.total === 0),
   // What the lantern is left with stands over the button then, as it does for a card that would win (lantern.tsx `OnOne`).
   wick: turnEnd?.wins === undefined ? wickSaid(wickOf(enc), enc) : { ...wickSaid(wickOf(enc), enc), out: false, short: "", line: winSaid(turnEnd.wins.lantern) },
 });
@@ -171,7 +177,7 @@ export function energyAfter(m: Pick<Props["model"], "obs" | "view">, uid: number
 /** Nothing but ending this turn is left to do. */
 export function nothingLeft(m: Pick<Props["model"], "obs" | "legal">, enc: EncounterView): boolean {
   const is = encounterOf(m.obs);
-  return is?.turn === enc.turn && is.pending === null && !m.legal.some((l) => l.action.t === "play");
+  return is?.turn === enc.turn && is.pending === null && !m.legal.some((l) => l.action.t === "play" || l.action.t === "mech");
 }
 
 /** How the button that ends the turn shows it. A lamp that is lit is no card's word: it burns where ending now lights the wick, and where nothing else is left to do. */
@@ -266,7 +272,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.desk}px` } as CSSProperties}>
       <Faint hp={hp} most={o.run.maxHp} />
-      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
+      <LightString box={box} o={dimmed(o, m.spends)} gust={m.gust} flares={m.flares} />
+      <SpendLights spends={m.spends} x={lineOf(box).low.x} wick={choice === null ? wickOf(enc) : null} legal={m.legal} line={lineOf(box)} to={{ x: 120, y: l.hand.y + 60 }} pace={paceOf(m)} />
       <div ref={setUnder} data-arrow-in="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       <Boat box={box} send={send} gold={o.run.gold} piles={held} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
@@ -275,7 +282,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {lured.map((x) => <Lured key={x.id} lured={x} at={l.figures.find((f) => f.id === x.id)} />)}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const marks = marksOf(tellerOf(m, e.uid), e.uid), plate = enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc)?.missing[e.uid]);
+        const marks = marksOf(tellerOf(m, e.uid), e.uid), plate = enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc));
         const would = onFoe(e.uid);
         const taken = tried === null ? aloneOn(would, e.uid) : tried.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
@@ -325,7 +332,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={will} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
-      <HandFull hand={cards.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
+      <HandFull hand={cards.length} due={wickOf(enc)?.due ?? 0} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
       <Hand

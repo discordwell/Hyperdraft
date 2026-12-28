@@ -5,7 +5,7 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { INK } from "./inks.ts";
-import { Cost, type PaidFace, WhyCost } from "./light.tsx";
+import { Cost, Gives, type PaidFace, WhyCost } from "./light.tsx";
 import cut from "./fonts/sofia-cut.woff2";
 import cutExt from "./fonts/sofia-cut-ext.woff2";
 import words from "./fonts/sofia-words.woff2";
@@ -34,6 +34,9 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 .card-text { font-weight: 500; }
 [data-cant-play] { display: none; }
 [data-cant="true"] .card { --card: var(--game-shade); }
+/* What it gives stands on a card with no room for its words, and on none that says it. */
+.santa-gives { display: none; }
+[data-card-uid]:not(:has(.card-text, [data-card-marks])) .santa-gives { display: flex; }
 [data-cant="true"] .santa-cost { color: var(--game-mid) !important; }
 .card-text .kw { border-bottom: 0; }
 [data-region="run-bar"] { background: var(--ink); border: 0; }
@@ -46,10 +49,14 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 [data-guide-ring] { outline: 3px solid var(--ink); }
 [data-region="guide"][data-lesson-step] button { min-height: 36px !important; border: 0; box-shadow: none; }
 /* On a phone the limit is in the bar, so there it lies under it, over his head, and makes room for a present that is taken up. */
-[data-form="phone"] [data-region="guide"][data-lesson-step] { top: 50px !important; left: 4px !important; justify-content: flex-start !important; }
+[data-form="phone"] [data-region="guide"][data-lesson-step] { top: 50px !important; left: 4px !important; width: calc(50% - 26px) !important; justify-content: flex-start !important; }
 [data-form="phone"] [data-region="guide"][data-lesson-step] > div { padding: 0 0 0 10px !important; }
+[data-form="phone"] [data-region="guide"][data-lesson-step] [role="status"] { padding: 4px 0 5px; }
 [data-form="phone"] [data-region="guide"][data-lesson-step] [data-words] { font-size: 15px !important; }
-[data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step] { display: none !important; }
+/* Two lines, so that it ends before the foe and what it is going to do; and gone while a card is held up large, which stands where it lies (a newcomer on a phone, 2026-12-27). */
+[data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step], [data-form="phone"]:has([data-peek]) [data-region="guide"][data-lesson-step] { display: none !important; }
+/* Its last page has the whole window: the signs of the page under it stood there dimmed, and one more loudspeaker on the menu (a newcomer on a phone, 2026-12-27). */
+body:has([data-lesson-end]) [data-region="corner"] { visibility: hidden; }
 /* A phone held upright (upright.tsx): the name in the title's letters, and what is no part of the picture in a black strip under it, as there. */
 [data-region="upright"] { --ground: #092c62; }
 [data-region="upright"] h1 { font-size: min(18vw, 96px) !important; line-height: .88 !important; white-space: nowrap; text-transform: none; letter-spacing: -.01em; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 7px 8px 0 var(--ink); }
@@ -102,7 +109,7 @@ export const plain: Skin = {
       return loadFaces(fonts, [`800 20px "${CUT}"`, `500 16px "${WORDS}"`, `700 16px "${WORDS}"`]);
     },
   },
-  card: { cost: (f) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
+  card: { cost: (f, at) => <Cost n={f.cost} paid={(f as PaidFace).paid} pin={(f as PaidFace).pin} gives={<Gives rows={f.marks ?? []} beside={(f as PaidFace).paid !== undefined} />} />, band: (f) => { const why = (f as PaidFace).why; return why === undefined ? null : <WhyCost why={why} />; }, kind: "none", reads: (_, w, __, larger) => (w < 140 ? null : { name: 17, words: 16 * larger }) },
   sheet: SHEET,
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug; then every ink by its name.
   game: { ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [k.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`), v])), wall: INK.mid, floor: INK.room, sky: INK.ice, block: INK.mid, deep: INK.night, hollow: INK.ink, lit: INK.sky },

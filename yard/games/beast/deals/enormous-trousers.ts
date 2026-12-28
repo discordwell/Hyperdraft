@@ -26,6 +26,6 @@ export const ENORMOUS_TROUSERS: DealFile = {
   // Up My Sleeve.
   leaves: [
     ...(["read_rules", "previously_on", "head_count", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "nothing_up", "wait_for_it", "trick_or_treat", "going_live", "jumble_sale", "megaphone", "just_a_rehearsal", "got_your_nose", "big_reveal"] as const).map(kindId),
-    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
+    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note", "sticky_fingers", "top_hat"] as const).map(trophyId),
   ],
 };

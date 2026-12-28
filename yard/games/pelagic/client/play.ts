@@ -21,7 +21,7 @@ import { actText, howText } from "../mechanics/how.ts";
 import type { Colour, Thing, Way } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { DROP } from "./shape.tsx";
-import type { InkCard } from "./shape.tsx";
+import type { InkCard, StrikeRef } from "./shape.tsx";
 
 const thingAt = (drop: string): Thing => ({ t: drop[0] as Thing["t"], id: Number(/\d+$/.exec(drop)![0]) });
 
@@ -145,6 +145,18 @@ export function withSeats(plays: Plays, view: Pick<HandView, "kind" | "places">,
   return { plays: { ...plays, at: new Map([...plays.at, ...open.map((d) => [d, key] as const)]) }, waits: [] };
 }
 
+/**
+ * The same with the strikes the follower may guard as it joins: let go on one, it joins and guards there, one pull for both
+ * (a player of the genre, 2026-12-27, pulled Bosun's card onto a strike and had to pull him there again).
+ */
+export function withStrikes(plays: Plays, refs: readonly StrikeRef[]): Plays {
+  const key = plays.at.get(DROP.stage);
+  return key === undefined || refs.length === 0 ? plays : { ...plays, at: new Map([...plays.at, ...refs.map((ref) => [strikeDrop(ref), key] as const)]) };
+}
+const strikeDrop = (ref: StrikeRef): string => DROP.place({ kind: "g", guards: ref });
+/** Which of these strikes a drop is, or null for any other. */
+export const strikeAt = (drop: string | null | undefined, refs: readonly StrikeRef[]): StrikeRef | null => refs.find((ref) => strikeDrop(ref) === drop) ?? null;
+
 /** The empty place of her floor a drop is, from 0, or null for any other. */
 export const seatAt = (drop: string | null | undefined): number | null => (drop != null && HOLLOWS.includes(drop) ? HOLLOWS.indexOf(drop) : null);
 
@@ -209,10 +221,16 @@ export const isOpen = (fall: Pick<FallView, "hand">, c: InkCard): boolean => c.c
 /** What her arms hold is seen in: her hand, the ink as it stands, and her floor. */
 type Inking = Pick<FallView, "ink" | "hand" | "followers" | "floor">;
 
+/** Whether a card in her arms brings a ghost: as what it is, or as what she picked for it. */
+const brings = (fall: Pick<FallView, "hand">, c: InkCard): boolean => (c.colour === undefined ? fall.hand.find((h) => h.card === c.card)?.clouds.includes("drift") === true : c.colour === "drift");
+
+/** The card in her arms that goes back to the hand where a ghost is to stay away: the last given of those that bring one. */
+export const ghostCard = (fall: Pick<FallView, "hand">, arms: readonly InkCard[]): number | null => arms.findLast((c) => brings(fall, c))?.card ?? null;
+
 /** Whose places the ghosts of this ink take, as far as she has said, and how many she has still to say: none while it wants a card or a colour. */
 export function placesAsked(fall: Inking, arms: readonly InkCard[]): { readonly given: readonly number[]; readonly more: number } {
   if (arms.length === 0 || arms.length < fall.ink.takes || arms.some((c) => isOpen(fall, c))) return { given: [], more: 0 };
-  const drifts = arms.filter((c) => (c.colour === undefined ? fall.hand.find((h) => h.card === c.card)?.clouds.includes("drift") === true : c.colour === "drift")).length;
+  const drifts = arms.filter((c) => brings(fall, c)).length;
   const want = lacking(drifts * fall.ink.times, fall.floor, fall.followers.length);
   const given = (arms.at(-1)!.places ?? []).slice(0, want);
   return { given, more: want - given.length };

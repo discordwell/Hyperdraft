@@ -19,8 +19,12 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
 import { pearls } from "../../mechanics/kinds.ts";
+import type { ShellId } from "../../mechanics/shells.ts";
 import type { Shape } from "../engine.tsx";
+import { wornNow } from "../pack.tsx";
+import { gameIn, shellOf } from "../shells.ts";
 import { alone } from "../stage/castnow.ts";
+import { relicsIn } from "../stage/phone.tsx";
 import { HERO } from "../table.tsx";
 import { takenBack } from "./back.ts";
 import type { Frame } from "./frame.ts";
@@ -28,9 +32,11 @@ import { frameOf, isLow, roomFrom, wholeOf } from "./frame.ts";
 import { useCounted, usePace } from "./goes.tsx";
 import { grownOf } from "./kept.tsx";
 import type { Tab } from "./leather.ts";
+import { ownOf } from "./deck.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { SewnOn } from "./sewn.tsx";
+import { InShell, dyeOn } from "./shells.tsx";
 import { TAB_KEYS } from "./tabkeys.ts";
 import { PEARL, SLEEPS, TRADES } from "./times.ts";
 import { tradeOf, tradedAt } from "./trade.ts";
@@ -56,25 +62,25 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
   const opens = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
     <>
-      <Sizes box={props.box} />
+      <Sizes box={props.box} run={run} />
       <RunBar
         style={{ display: "contents" }}
         left={
           <>
             <aside className="m-margin" data-in={fight ? "fight" : undefined} data-form={f.phone ? "phone" : "desk"}>
-              <Health hp={hp} run={run} healed={healed} />
+              <Health hp={hp} run={run} healed={healed} won={props.map !== true && !fight} />
               <Purse gold={gold} run={run} fight={fight} />
               {!fight && <Jars jars={run.favors ?? []} {...(f.phone ? { onAll: opens("relics") } : {})} />}
-              <Hers o={o} f={f} fight={fight} onAll={opens("relics")} />
+              <Hers o={o} f={f} size={wholeOf(props.box).size} fight={fight} onAll={opens("relics")} />
             </aside>
             {!f.phone && <header className="m-running">{props.map !== true && <span>{game.content.acts.find((a) => a.act === run.act)?.name}</span>}</header>}
-            {!f.phone && <b className="m-folio" aria-label={`Stop ${leafOn(run)}`}>{leafOn(run)}</b>}
+            {!f.phone && <Folio run={run} />}
             <i className="m-fore" aria-hidden="true" />
           </>
         }
         right={
           <>
-            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "", key: TAB_KEYS.deck }} />
+            <Tabbed tab="deck" word="Deck" n={ownOf(run.deck).length} onClick={opens("deck")} tip={{ title: `Your deck, ${ownOf(run.deck).length} cards`, line: "", key: TAB_KEYS.deck }} />
             {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />}
             {!fight && <Undo />}
           </>
@@ -85,19 +91,34 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
   );
 }
 
-/** The frame's sizes for what stands in it or beside it: the drawers and the wiki are no children of a page. */
-export const Sizes = (props: { readonly box: Box }): ReactNode => { const box = wholeOf(props.box); return <style>{sizes(frameOf(box), roomFrom(box.size))}</style>; };
+/** The frame's sizes for what stands in it or beside it, and the colours of the shell she is in: the drawers and the wiki are no children of a page. */
+export const Sizes = (props: { readonly box: Box; readonly run: Run | undefined }): ReactNode => {
+  const worn = (shellOf(props.run)?.id ?? null) as ShellId | null;
+  wornNow(worn);
+  const box = wholeOf(props.box), dye = Object.entries(dyeOn(worn)).map(([k, v]) => `${k}: ${v};`).join("");
+  return <style>{`${sizes(frameOf(box), roomFrom(box.size))} :root { ${dye} }`}</style>;
+};
 const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${isLow(f) ? `--f-gap: ${LOW.gap}px; --f-purse: ${LOW.purse}px; --f-jars: ${LOW.jars}px; --f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;
 
+/** The number of the leaf at its head, as a page has one. */
+function Folio({ run }: { readonly run: Run }) {
+  const n = leafOn(run), all = game.content.acts.length * ((run.map?.rows ?? 0) + 1), tip = useTip({ title: `Stop ${n} of ${all}`, line: "" });
+  return <b {...tip} className="m-folio" aria-label={`Stop ${n} of ${all}`}>{n}</b>;
+}
 /** The number of the leaf: the stop she is at, counted through all the acts. */
 function leafOn(run: Run): number {
   const { map, act } = run, row = map?.stops.find((s) => s.id === map.at)?.row;
   return (act - 1) * ((map?.rows ?? 0) + 1) + (row === undefined ? 1 : row + 1);
 }
 
-function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number }) {
-  const { hp, run, healed } = props, back = game.content.economy.healAfterCase[run.difficulty];
-  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` });
+/** The relics that heal her when she has won a fight. */
+const MENDS: readonly string[] = ["moss", "shirt"];
+/** `won`: what healed her is the fight she won. */
+function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number; readonly won: boolean }) {
+  const { hp, run, healed, won } = props, back = gameIn(run).content.economy.healAfterCase[run.difficulty], by = run.relics.filter((r) => MENDS.includes(r.relic));
+  // "+43" stood there after a hard fight, and nothing said that the Moss Bandage had given most of it (a player, 2026-12-28).
+  const rest = !won || healed <= back || by.length === 0 ? "" : ` The rest of these ${healed} came from ${by.length > 1 ? "your relics" : by[0]!.name}.`;
+  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}${rest}` });
   return (
     <span {...tip} className="m-heart" role="img" aria-label={`Health ${hp} of ${run.maxHp}`}>
       <Glyph name="health" size={38} />
@@ -142,39 +163,42 @@ function NoJar() {
   return <span {...tip} role="img" aria-label="Room for a jar" className="m-thing" data-empty=""><Glyph name="potion" size={26} /></span>;
 }
 
-/** What waits for her and her relics: each by itself as long as there is room for all of them, else the relics are one badge with their number, and a press opens them. */
-function Hers(props: { readonly o: Observation; readonly f: Frame; readonly fight: boolean; readonly onAll: () => void }) {
-  const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
+/** What waits for her and her relics: each by itself as long as there is room for all of them, else on a phone as many as there is room for and how many more there are, and a press on that opens them. */
+function Hers(props: { readonly o: Observation; readonly f: Frame; readonly size: Box["size"]; readonly fight: boolean; readonly onAll: () => void }) {
+  const { o, f, fight } = props, shell = shellOf(o.run), waits = fight ? 0 : marksOf(moreOf(o).owed).length;
   // What somebody has taken off her hangs on him (stage/Worn.tsx), until he falls.
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get), relics = fight && !won ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
-  const cells = roomIn(f, fight, waits > 0 && relics.length > 0), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
+  const cells = (f.phone && fight ? relicsIn(props.size) : roomIn(f, waits > 0 && relics.length > 0)) - (shell === null ? 0 : 1), all = relics.length + (f.phone ? waits : 0) <= cells, shown = all || !f.phone ? relics : waits > 0 ? [] : relics.slice(0, Math.max(0, cells - 1)), last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
   // On a phone with much waiting for her it stands closer, over the one badge of her relics; what there is no room for is in the drawer that opens (kept.tsx). Her relics lay under the way back (2026-12-24).
-  const free = freeOn(f) - (relics.length > 0 ? CELL + 1 + setOn(f).gap : 0), high = f.phone && !all && waits > 0 ? Math.max(26, Math.min(CELL - 1, Math.floor(free / waits) - 1)) : undefined;
+  const badges = (relics.length > 0 ? 1 : 0) + (shell === null ? 0 : 1), free = freeOn(f) - (badges > 0 ? badges * CELL + 1 + setOn(f).gap : 0), high = f.phone && !all && waits > 0 ? Math.max(26, Math.min(CELL - 1, Math.floor(free / waits) - 1)) : undefined;
   return (
     <>
       {!fight && <Waiting of={o} {...(high === undefined ? {} : { high, most: Math.max(1, Math.floor(free / (high + 1))) })} />}
-      {relics.length > 0 && (
+      {(relics.length > 0 || shell !== null) && (
         <span data-region="relics" className="m-badges" data-small={small ? "" : undefined}>
-          {all || !f.phone
-            ? relics.map((r, i) => <Badge key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={grownOf(o.run, r.relic)} nth={i} />)
-            : <All n={relics.length} art={`relic/${last!.relic}`} onClick={props.onAll} />}
+          {shell !== null && <InShell deal={shell} holds={moreOf(o).holds} />}
+          {shown.map((r, i) => <Badge key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={grownOf(o.run, r.relic)} nth={i} />)}
+          {shown.length < relics.length && <All n={relics.length} shown={shown.length} art={`relic/${last!.relic}`} onClick={props.onAll} />}
           {all && <i className="m-next" aria-hidden="true" />}
         </span>
       )}
-      {relics.length === 0 && <i className="m-next" aria-hidden="true" />}
+      {relics.length === 0 && shell === null && <i className="m-next" aria-hidden="true" />}
     </>
   );
 }
 /** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
 const CELL = 45;
-/** What is between the things in a phone's margin, how high her purse and her jars are there, and where what is under them begins; and the same on a low page, where they stood under the way back. */
-const HIGH = { gap: 5, purse: 44, jars: 44, under: 175 }, LOW = { gap: 2, purse: 36, jars: 28, under: 142 };
+/** What is between the things in a phone's margin, and how high her purse and her jars are there; and the same on a low page, where they stood under the way back. Her purse is never lower than its pearl over its number. */
+const HIGH = { gap: 5, purse: 44, jars: 44 }, LOW = { gap: 2, purse: 42, jars: 28 };
+/** Where her health ends there (edges.ts). */
+const HEART_ENDS = 75;
 const setOn = (f: Frame): typeof HIGH => (isLow(f) ? LOW : HIGH);
-const freeOn = (f: Frame): number => f.tabs.undo.top - setOn(f).under + 1;
-/** How many of them there is room for: on a phone's page one under the other, in its fight two beside her purse. */
-const roomIn = (f: Frame, fight: boolean, both: boolean): number => (f.phone ? (fight ? 2 : Math.floor((freeOn(f) - (both ? setOn(f).gap - 1 : 0)) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
+/** From under her jars to the way back. */
+const freeOn = (f: Frame): number => (({ gap, purse, jars }) => f.tabs.undo.top - HEART_ENDS - purse - jars - 3 * gap + 1)(setOn(f));
+/** How many of them there is room for: on a phone's page one under the other. */
+const roomIn = (f: Frame, both: boolean): number => (f.phone ? Math.floor((freeOn(f) - (both ? setOn(f).gap - 1 : 0)) / CELL) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 
 function Badge(props: { readonly art: string; readonly name: string; readonly says: string; readonly page: string; readonly n: string | undefined; readonly nth: number }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: props.page });
@@ -186,9 +210,10 @@ function Badge(props: { readonly art: string; readonly name: string; readonly sa
   );
 }
 
-function All(props: { readonly n: number; readonly art: string; readonly onClick: () => void }) {
+/** All of them, for a press. Beside some of them it says how many more; a picture of one with a number on it was read as that one's number (a player, 2026-12-27). */
+function All(props: { readonly n: number; /** How many of them stand before it. */ readonly shown: number; readonly art: string; readonly onClick: () => void }) {
   const tip = useTip({ title: `Your relics, ${props.n}`, line: "" });
-  return <button type="button" {...tip} className="m-thing m-next" data-control="relics" aria-label={`Relics, ${props.n}`} onClick={props.onClick}><SewnOn art={props.art} size={48} /><b>{props.n}</b></button>;
+  return <button type="button" {...tip} className="m-thing m-next" data-control="relics" aria-label={`Relics, ${props.n}`} onClick={props.onClick}>{props.shown > 0 ? <b className="m-more">+{props.n - props.shown}</b> : <><SewnOn art={props.art} size={48} /><b>{props.n}</b></>}</button>;
 }
 
 /** A tab at the fore-edge with its word on it; `open`: the page it leads to is the one she is on. */

@@ -74,12 +74,12 @@ const SAYS: Readonly<Record<string, string>> = {
   fan: "Send {up to 3|any number of} cards from your hand as subagents. Next turn they are played for free. Attacks hit this foe.",
   crunch: "On your dry turn, your attacks cost 1 less and deal {50% more|double} damage.",
   // The owner, 2026-12-25: "your tokens don't refill at the next reset".
-  refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset.",
-  friday: "Your next {4|5} cards this turn cost 0. The next clock reset leaves you with 0 tokens.",
+  refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset. This card stays in your hand until you play it.",
+  friday: "Your next {4|5} cards this turn cost 0, but not one you pay in parts. The next clock reset leaves you with 0 tokens.",
   logging: "Each of your hits puts 1 Fault on the foe.",
   allhands: "Spend all your tokens. Send a subagent for each one. Next turn each deals {8|11} damage to the weakest foe.",
-  scratch: "Pay any part of the cost on any turn. This card stays in your hand until it is paid. Then it deals {100|130} damage.",
-  paste: "Do again what the last card you played this turn did.",
+  scratch: "Pay any part of the cost on any turn. Nothing else can pay for it. This card stays in your hand until it is paid. Then it deals {100|130} damage.",
+  paste: "Do again what the last card you played this turn did, with the same numbers.",
   holiday: "Open one of your presents. No foe does anything this turn.",
   shift: "After this turn, take another one before the foes act. The clock counts both turns.",
   half: "Gain 5 tokens and draw {2|3} cards. This counts as a reset, like opening a present.",
@@ -98,15 +98,6 @@ const HAND: Readonly<Record<string, string>> = {
 const both = (text: string): readonly [string, string] => [text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$1"), text.replace(/\{([^|}]*)\|([^}]*)\}/g, "$2")];
 const count = (text: string): string => text.replace(/\d+/, "#");
 
-/**
- * One sentence for what is said of several foes: each number that is another for one of them from the least to the most. Null where they say other words.
- * A reader, 2026-12-27: with two foes there Force Quit said 8 and dealt 12, and Follow Up said 5 and dealt 28.
- */
-export function spread(texts: readonly string[]): string | null {
-  const plain = new Set(texts.map((t) => t.replace(/\d+/g, "#"))), all = texts.map((t) => (t.match(/\d+/g) ?? []).map(Number));
-  let i = 0;
-  return plain.size !== 1 ? null : texts[0]!.replace(/\d+/g, () => { const of = all.map((ns) => ns[i]!), [least, most] = [Math.min(...of), Math.max(...of)]; i++; return least === most ? `${least}` : `${least} to ${most}`; });
-}
 export const junkSays = (id: string): string | null => SAYS[id] ?? null;
 /** `hits`: its first verb is a hit, so the first number is what it lands for. */
 export function saidOn(id: string, hits: boolean): Said | undefined {

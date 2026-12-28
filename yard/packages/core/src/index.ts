@@ -78,7 +78,7 @@ export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
-export { partsInHand, partsNow, textAtEach, turnsOnUnseen } from "./text/hand.ts";
+export { leastToMost, partsInHand, partsNow, turnsOnUnseen } from "./text/hand.ts";
 export * from "./text/words.ts";
 export * from "./text/things.ts";
 
@@ -96,6 +96,7 @@ export * from "./run/fence.ts";
 export * from "./run/off-duty.ts";
 export * from "./run/look.ts";
 export * from "./run/flags.ts";
+export { called, strangerNames, strangersTo } from "./run/met.ts";
 export * from "./run/economy.ts";
 export * from "./run/save.ts";
 export * from "./run/map.ts";

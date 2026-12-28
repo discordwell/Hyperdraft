@@ -109,7 +109,7 @@ function beams({ near, light, onFrame }: Making): void {
 }
 
 /** What hangs in the water, near and far, and bubbles that go up. */
-function specks({ near, light, onFrame }: Making): void {
+export function specks({ near, light, onFrame }: Making): void {
   const roll = dice(97), g = new THREE.BufferGeometry(), at: number[] = [], of: number[] = [];
   times(150, () => { at.push(mix(-3.6, 3.4, roll()), mix(-4.4, -0.2, roll()), mix(-2.6, 2.7, roll())); of.push(roll(), 0); });
   times(46, (i) => { const from = i % 3; at.push([-0.35, -1.25, 1.1][from]! + 0.35 * (roll() - 0.5), [-1.7, 0, -1.4][from]! * roll(), [1.5, 1.5, 0.4][from]! + 0.35 * (roll() - 0.5)); of.push(roll(), 1); });

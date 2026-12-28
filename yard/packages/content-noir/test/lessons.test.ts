@@ -37,7 +37,7 @@ const ASKED: readonly (readonly [string, (w: Way) => boolean])[] = [
   ["Sweet Talk spent, not played", (w) => w.spent.includes("Sweet Talk")],
   ["a key and a boot spent", (w) => w.spent.includes("Duck") && (w.spent.includes("Jab") || w.spent.includes("Rough Up"))],
   ["both Ducks played", (w) => count(w.played, "Duck") >= 2],
-  ["the two cards with four symbols spent", (w) => w.spent.includes("Stare Down") && w.spent.includes("Case File")],
+  ["the two cards with four symbols spent", (w) => w.spent.includes("Gumshoe") && w.spent.includes("Shake the Truth Out")],
   ["both boots spent", (w) => w.spent.includes("Rough Up") && w.spent.includes("Jab")],
 ];
 

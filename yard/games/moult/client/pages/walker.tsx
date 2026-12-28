@@ -13,7 +13,9 @@ const HER = "page/her", TALL = 84;
 /** Where she stands at a stop: on it, or at the side of it where what lies ahead is least in her way. `clear`: the other stops. */
 function standsAt(at: Point, clear: readonly Point[], u: number): Point {
   const w = TALL * u * 0.7, h = TALL * u, r = 24 * u;
-  const spots = [{ x: at.x, y: at.y + 15 * u }, { x: at.x - 44 * u, y: at.y + 24 * u }, { x: at.x + 44 * u, y: at.y + 24 * u }];
+  // At the highest stops of a phone's map her head was over the edge of the page (a player, 2026-12-27).
+  const low = (y: number): number => Math.max(y, h + 5 * u);
+  const spots = [{ x: at.x, y: low(at.y + 15 * u) }, { x: at.x - 44 * u, y: low(at.y + 24 * u) }, { x: at.x + 44 * u, y: low(at.y + 24 * u) }];
   const over = (p: Point): number => clear.reduce((n, c) => {
     const dx = w / 2 + r - Math.abs(c.x - p.x), dy = h / 2 + r - Math.abs(c.y - (p.y - h / 2));
     return dx > 0 && dy > 0 ? n + dx * dy : n;

@@ -4,7 +4,7 @@
 import { Craft } from '../client/craft.tsx';
 import { GROUPS } from '../content/groups.ts';
 import type { CSSProperties } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
@@ -43,7 +43,7 @@ import { SITS } from './flank.ts';
 import { floating } from './floats.ts';
 import { type Ends, handWith } from './high-arms.ts';
 import { type Float, type Limbs, bareOf, keptBy, lies, limbsNow, middleOf } from './limbs.ts';
-import { on, roomy } from './named.ts';
+import { type Taken, on, roomy, settled } from './named.ts';
 import { shine } from './shine.ts';
 import { WHOLE } from '../rules/siege.ts';
 
@@ -56,8 +56,8 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.24, w: 0.60 }, trail: [[0.31, 0.62], [0.22, 0.68], [0.115, 0.6], [0.075, 0.36]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.74], road: [[0.034, 0.888], [0.85, 0.852]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
   phone: { her: { x: 0.56, y: 0.198, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.838], [0.83, 0.812]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
-  desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.62, y: 0.44, w: 0.72 }, lights: [0.925, 0.77] },
-  phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.64, y: 0.42, w: 0.60 }, lights: [0.925, 0.70] },
+  desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.62, y: 0.44, w: 0.72 }, lights: [0.985, 0.77] },
+  phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.64, y: 0.42, w: 0.60 }, lights: [0.985, 0.70] },
 };
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
@@ -151,13 +151,13 @@ function useHands(parts: readonly (string | null)[], won: boolean): ReadonlyMap<
 function Guest({ id, size, named }: { readonly id: string; readonly size: number; readonly named: boolean }) {
   return <span {...useTip({ title: nameOf(id), line: lineOf(id) })} className="lk-guest"><Face id={id} size={size} />{named && <b>{nameOf(id)}</b>}</span>;
 }
-/** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. In one row over her raised hands a name has one line (`wide`). */
-function Guests({ people, phone, most, rows, wide: line }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number; readonly wide: number }) {
-  const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = named ? line : 64 * k; if (n === 0) return null;
-  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 4 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
+/** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. In one row over her raised hands (`room`: it may be so wide) a name has one line (`wide`), and of however many they are nobody stands in a second one: the eleventh had the name of a hand over her face (a player, 2026-12-28). */
+function Guests({ people, phone, most, rows, wide: line, room }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number; readonly wide: number; readonly room?: number }) {
+  const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, one = room !== undefined && !named, gap = phone ? 5 : 8, wide = named ? line : one ? Math.min(64 * k, room / n - gap) : 64 * k, size = Math.min((n <= most ? 64 : 48) * k, wide); if (n === 0) return null;
+  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${one ? n : Math.min(n, named ? most : rows > 1 ? 4 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
-/** The city she has come to, behind her and her arms: its quarters come on one after another, the harbour first and those that nearly went out last. */
+/** The city she has come to, behind her and her arms: its quarters come on one after another, the harbour first, and as many as she held: with 30 it was as bright as with 40 (2026-12-28). The page of the victory and the comic have the same number. */
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
   useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
@@ -187,14 +187,19 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo, obs.difficulty), model.local.played?.step.near ?? null), obs.lights <= -WHOLE ? '' : bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
-  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, set = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), /* with their outlines about them, and each as its hand stirs */ tall + (phone ? 3 : 6)), seats = phone ? roomy(set, tall, signsAt(box, won)) : set;
+  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, all = arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; });
+  // Where she has arrived the names stand on paper, clear of one another and of all that is written there; where she is lost, two that would meet stand one over the other.
+  const [taken, takes] = useState<readonly Taken[]>([]), page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const of = page.current?.getBoundingClientRect(); if (!won || of === undefined || of.width === 0) return; const k = w / of.width; takes([...page.current!.querySelectorAll('.lk-words > h1, .lk-guest, .lk-guest > b, .lk-cargo, .lk-lights')].map((el): Taken => { const r = el.getBoundingClientRect(); return [(r.left - of.left) * k - 3, (r.top - of.top) * k - 3, r.width * k + 6, r.height * k + 6]; })); }, [won, w, h, obs.people, many]);
+  const lies_ = (): readonly (Seat | null)[] => { const set = apart(aside(all, tall, phone), /* with their outlines about them, and each as its hand stirs */ tall + (phone ? 3 : 6)); return phone ? roomy(set, tall, signsAt(box, won)) : set; };
+  const seats = won ? settled(all, tall + (phone ? 4 : 5), (q, mid) => edgeBy(q, mid, phone), taken, { w, top: 4, foot: h }) : lies_();
   return (
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<ReadRun obs={obs} className="hf-plain lk-quiet" /><KeepRun labels={END.keep} className="hf-plain lk-quiet" box={REFUSED} /><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
-      <div className="lk-end" data-won={won}>
-        <div className="lk-words"><h1>{won ? END.won : obs.lights <= -WHOLE ? END.fallen : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>
+      <div ref={page} className="lk-end" data-won={won}>
+        <div className="lk-words"><h1>{won ? END.won : obs.lights <= -WHOLE ? END.fallen : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} {...(won ? { room: (phone ? 0.58 : 0.8) * w } : {})} /></div>
         {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} near="far" of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
-        <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{Math.abs(obs.lights)}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
+        <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{Math.abs(obs.lights)}</b> {(won ? END.held : END.lights)(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} won={won} />
         {arms.map(({ pile }, i) => pile !== null && seats[i] != null && <Held key={i} seat={seats[i]} pile={pile} props={props} now={things[i]!} />)}

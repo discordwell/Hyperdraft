@@ -27,7 +27,8 @@ export function LastSigns(props: { readonly cage: CageView | null; readonly turn
   const { cage, turn, l, u } = props, at = lastSignsAt(l, u);
   if (cage?.gate?.beastMode !== true || at === null) return null;
   const field = turn?.field?.by === null ? turn.field : null;
-  const on = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }) => ({ position: "absolute", left: r.x + r.w / 2, top: r.y + r.h, transform: "translate(-50%, -100%)", display: "flex", gap: 6 * u, zIndex: "var(--z-live)" }) as const;
+  // A finger opens them by themselves: a phone reads the signs of its room by the column of whoever they are over, and these are over nobody.
+  const on = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }) => ({ position: "absolute", left: r.x + r.w / 2, top: r.y + r.h, transform: "translate(-50%, -100%)", display: "flex", gap: 6 * u, zIndex: "var(--z-live)", pointerEvents: "auto" }) as const;
   return (
     <>
       {field !== null && (

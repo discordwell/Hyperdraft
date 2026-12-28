@@ -20,7 +20,7 @@ const dot = (says: string): Line => ({ who: { by: "person", person: DOT }, says 
 const act3Opening: readonly EndingSlot[] = [
   panel("a3.office"),
   panel("a3.carbon", dot("We can sue the Ashworth Trust over Ma's paper. You're the witness.")),
-  panel("a3.clerk", dot("You have to take the court papers up to Mr. Ashworth.")),
+  panel("a3.clerk", dot("The clerk keeps Ma's paper. You take the court papers up to Mr. Ashworth.")),
   panel("a3.road"),
 ];
 

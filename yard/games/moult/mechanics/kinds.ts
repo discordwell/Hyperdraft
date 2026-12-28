@@ -197,6 +197,8 @@ export type Happened =
 export type Rule =
   /** n more moults of her own each turn; they cost no energy; n Might for every 5 Shell in place of 1; she keeps n Shell. */
   | "moults" | "freeMoult" | "rate" | "keeps"
+  /** A great moult puts n Shell on her straight after (Spare Shell, whose trigger does it): for the button, which says so before. */
+  | "spareShell"
   /** Each of a turn's own moults costs her n health. */
   | "strained"
   /** Her shell holds n more from the start of a fight. */
@@ -209,6 +211,8 @@ export type Rule =
   | "spare"
   /** The first time in a fight she ends her turn Soft, foes do half damage until her next. */
   | "wedge"
+  /** Each card of her hand that the end of her turn throws away is n Shell (Rag Bag). */
+  | "rags"
   /** What breaks a standing cast is stopped whole. */
   | "stout"
   /** A foe that comes for her does not strike the blow it was drawing back. */

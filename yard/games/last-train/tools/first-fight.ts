@@ -156,7 +156,7 @@ await rest(2500);
 await shot("title");
 await press('[data-control="new-regular"]');
 await page.waitForSelector('[data-control="intro-continue"]');
-for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 9; n++) {
+for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 30; n++) {
   await rest(700);
   await shot(`opening-${n}`);
   await press('[data-control="intro-continue"]');

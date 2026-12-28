@@ -23,16 +23,16 @@ export function deckKeys(p: Pid, deck: Seen["deck"], asked?: { readonly of: read
   });
 }
 export const thingOf = (p: Pid, id: string): Thing => ({ name: p.words.words.name(id), says: p.words.words.artifactWords(id) });
-const kindOf = (p: Pid, kind: string): Thing => { const { name, says } = p.words.STOPS[kind]!; return { name, says }; };
+const kindOf = (p: Pid, o: Seen, kind: string): Thing => { const { name, says } = p.words.stopIn(kind, o.act); return { name, says }; };
 
 /** What is still ahead in the building, floor by floor. */
 export function buildingOf(p: Pid, o: Seen): Building {
   const ahead = o.chart.stops.filter((x) => x.been === "ahead"), from = o.chart.stops.find((x) => x.id === o.chart.at), name = (id: string): string => stopName(p, o, id);
   return {
-    // From the street the stairs lead to every door of the first floor.
+    // From the street the stairs lead to every door of the first floor, and from the lift to every one of the floor over it.
     next: (from === undefined ? ahead.filter((x) => x.row === 0).map((x) => x.id) : from.next).map(name),
-    stops: [...ahead].sort((a, b) => a.row - b.row).map((x) => only<Building["stops"][number]>({ id: name(x.id), floor: p.says.floorOf(o.act, x.row), kind: kindOf(p, x.kind).name, to: some(x.next.map(name)), hidden: x.kind === "unknown" ? true : undefined })),
-    kinds: [...new Map(ahead.map((x) => [x.kind, x])).values()].map(({ kind, pays }) => ({ ...kindOf(p, kind), ...(pays === null || pays.cards === 0 ? {} : { pays: `A key${pays.artifact ? " and a thing to take up" : ""} afterwards.` }) })),
+    stops: [...ahead].sort((a, b) => a.row - b.row).map((x) => only<Building["stops"][number]>({ id: name(x.id), floor: p.says.floorOf(o.act, x.row), kind: kindOf(p, o, x.kind).name, to: some(x.next.map(name)), hidden: x.kind === "unknown" ? true : undefined })),
+    kinds: [...new Map(ahead.map((x) => [x.kind, x])).values()].map(({ kind, pays }) => ({ ...kindOf(p, o, kind), ...(pays === null || pays.cards === 0 ? {} : { pays: `A key${pays.artifact ? " and a thing to take up" : ""} afterwards.` }) })),
   };
 }
 
@@ -55,7 +55,7 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
       const time = (x: { readonly price: number; readonly open: boolean; readonly sale?: boolean }): Pick<Offer, "price" | "sale" | "cannot"> => ({ price: x.price, ...(x.sale === true ? { sale: true as const } : {}), ...(x.open ? {} : { cannot: "there is no time for it" }) });
       const ware = (id: string): string | undefined => act((a) => a.do === "buy" && a.id === id), { removal } = page;
       return {
-        place: "shop", page: "shop", ...kindOf(p, "shop"),
+        place: "shop", page: "shop", ...kindOf(p, o, "shop"),
         offers: [
           ...page.cards.map((c) => only<Offer>({ card: keyOf(p, c, [...o.deck, c]), act: ware(c.id), ...time(c) })), ...page.artifacts.map((a) => only<Offer>({ thing: thingOf(p, a.id), act: ware(a.id), ...time(a) })),
           ...page.odd.map((x) => only<Offer>({ thing: { name: w.words.name(x.id), says: x.words }, act: ware(x.id), ...time({ price: x.price, open: x.open }) })),
@@ -64,7 +64,7 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
       } satisfies AtStop;
     }
     case "rest": return {
-      place: "stop", page: "rest", ...kindOf(p, "rest"),
+      place: "stop", page: "rest", ...kindOf(p, o, "rest"),
       offers: page.offers.map((x) => {
         // As the page counts it: as often as there is time for it, and something left to mend.
         const does = p.book.rest?.find((r) => r.id === x.id)?.does ?? [], takes = does.find((u) => u.v === "pay")?.n, mends = does.find((u) => u.v === "heal")?.n;
@@ -92,8 +92,12 @@ export function placeOf(p: Pid, o: Seen, floor: number): PidPlace {
     }
     case "end": {
       const lost = o.tally.lostTo;
-      return { place: "over", won: page.won, ending: [page.won ? `${w.ENDINGS.won}. The run is won. ${says.cleared(floor)}` : `${w.ENDINGS.lost}. The run is lost. ${says.onFloor(floor)}${lost === null ? "" : `, to ${w.GROUP_NAMES[lost] ?? lost}`}.`] };
+      return { place: "over", won: page.won, ending: [page.won ? `${w.wonAt(o.act)}. The run is won. ${says.cleared(floor)}` : `${w.ENDINGS.lost}. The run is lost. ${says.onFloor(floor)}${lost === null ? "" : `, to ${w.GROUP_NAMES[lost] ?? lost}`}.`] };
     }
-    default: return { place: "stop", page: "on", name: "On the stairs", says: "The way goes on.", offers: [] };
+    case "seam": return {
+      place: "stop", page: "on", name: w.wonAt(o.act), says: `${says.SEAM.says} ${says.SEAM.rested(page.mends > 0 ? w.rungs(page.mends) : null)}`,
+      offers: [only<Offer>({ thing: { name: says.KEYS.up, says: says.TELLS.up }, act: act((a) => a.do === "on") })],
+    } satisfies AtStop;
+    default: throw new Error(`no page for ${page.at}`);
   }
 }

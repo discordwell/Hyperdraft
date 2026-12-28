@@ -21,6 +21,8 @@ export type Does =
   | "firefly" | "brighter" | "shadow"
   /** 1: the lantern keeps its lights however the fight is won. 2: it gains one. */
   | "cover"
+  /** The cards of lights spent at a beacon that the hand now has room for. */
+  | "due"
   /** Put out n lights; or one, or lose n health in the dark. */
   | "putOut"
   /** All Block goes; `dropped` is what went. n Flame goes. */
@@ -82,7 +84,9 @@ export type Rule =
   /** A cost of 0 comes up to 1. What the turn's end throws away burns, for Flame. Half your Flame goes as a turn starts. */
   | "ballast" | "grate" | "glass"
   /** Foes come with a fifth of their health gone. Your Block stays. While the energy counts as 1, a card's hits gain your Flame once more. */
-  | "wreck" | "chain" | "bullseye";
+  | "wreck" | "chain" | "bullseye"
+  /** The Flame of one that falls is yours. The turn's last card goes on top. The hand of a win is drawn first. The Block that goes hits the first foe. */
+  | "snuffer" | "cork" | "bag" | "harbour";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

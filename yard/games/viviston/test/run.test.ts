@@ -8,10 +8,10 @@ import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
 import { CARRIES, PLACED, rests } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
-import { grafted } from "../rules/reckon.ts";
+import { grafted, groupOn, standsIn } from "../rules/reckon.ts";
 import { stopOf } from "../rules/chart.ts";
 import { costless, layWrecks } from "../rules/stock.ts";
-import type { Place, RunState } from "../rules/types.ts";
+import type { Group, Place, RunState } from "../rules/types.ts";
 import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
 import { WHOLE, fallen } from "../rules/siege.ts";
@@ -125,14 +125,30 @@ describe("a run", () => {
   });
 });
 
+// The owner, 2026-12-28: "Instead of showing 'this is exactly what you get,' I think there can be some mystery to fights." A page and a player's program read the same.
+test("the chart tells how many ships wait at a fight, and whose, and nothing by which one could know which, nor what is on them or who is locked up there; the last of an act it names", () => {
+  for (const seed of seeds(12)) for (const difficulty of ["regular", "hard"] as const) {
+    const s = { ...begin(seed), difficulty }, foesOf = (group: string): readonly string[] => groupOn(book.groups[group] as Group, difficulty).foes, names = new Set([...Object.keys(book.groups), ...Object.keys(book.foes), ...Object.keys(book.cards), ...Object.keys(book.people)]);
+    const tells = quick.observe(s).chart.stops;
+    for (const x of s.chart.stops) {
+      if (x.group === null) continue;
+      const told = tells.find((t) => t.id === x.id)!;
+      expect(told.whose).toHaveLength(x.kind === "hard" ? 0 : foesOf(x.group).length);
+      if (x.kind === "boss") { expect(told.group).toBe(x.group); expect(told.foes.map((f) => f.id)).toEqual(foesOf(x.group)); }
+      else expect(JSON.stringify(told).match(/"([^"]+)"/g)?.map((q) => q.slice(1, -1)).filter((id) => names.has(id)), x.group).toEqual([]);
+      expect(told.pays?.person?.is).not.toBe("person");
+    }
+  }
+});
+
 describe("what a fight pays", () => {
-  test("one choice for each wreck in her hands, parts the foe was known to carry, and nothing for empty hands", () => {
+  test("one choice for each wreck in her hands, first a part of that very ship's own, and nothing for empty hands", () => {
     const s = find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "fight" && (book.groups[x.place.group]?.foes.length ?? 0) > 1);
     const held = press(s, "f:hold");
     const page = pageOf(held);
     if (!("ask" in page) || page.ask !== "wrecks") return expect.fail("no wrecks");
     expect(page.wrecks.map((w) => w.foe)).toEqual(book.groups[page.group]?.foes);
-    for (const w of page.wrecks) for (const c of w.parts) expect(book.foes[w.foe]?.parts).toContain(c.id);
+    for (const w of page.wrecks) expect(book.foes[w.foe]?.parts).toContain(w.parts[0]?.id);
     const one = press(held, `graft:0:${page.wrecks[0]?.parts[0]?.id}`);
     expect(one.deck).toHaveLength(held.deck.length + 1);
     expect(one.asks).toHaveLength(1);
@@ -140,15 +156,20 @@ describe("what a fight pays", () => {
     expect(press(s, "f:slip").asks).toHaveLength(0);
   });
 
-  // Two Clerks, or two Porters, always showed the very same two parts.
-  test("of two wrecks of one kind the second first shows what the first did not, and none shows a part twice", () => {
-    const s = begin(1), { waits } = book.goesWith({ parts: [], people: [] });
-    for (const [foe, { parts }] of Object.entries(book.foes)) for (const rank of ["fight", "hard", "boss"] as const) for (const seed of seeds(2)) {
-      if (parts.length === 0) continue;
-      const [one, two] = layWrecks(book, { ...structuredClone(s), dice: { ...s.dice, seed, rolled: { ...s.dice.rolled } } }, [foe, foe].map((id) => ({ foe: id, parts })), rank, 0).map((w) => w.parts.map((c) => c.id)) as [string[], string[]];
-      for (const w of [one, two]) expect(new Set(w).size, foe).toBe(w.length);
-      /* one that waits for others of its kind is mostly not dealt at all */ const left = parts.filter((id) => !one.includes(id) && (waits[id] === undefined || two.includes(id)));
-      expect(two.filter((id) => left.includes(id)).length, `${foe}: ${one.join()} then ${two.join()}`).toBe(Math.min(left.length, two.length));
+  // Two Clerks, or two Porters, always showed the very same two parts. And the owner, 2026-12-28: "Maybe it's a part from a list and then parts from sort of a random list."
+  test("each wreck shows a part of its ship's own and others, no part twice, two of one kind have not the same own one where there is another that is not rare, and what a ship shows beside its own is not always the same", () => {
+    const s = begin(1);
+    for (const [foe, { parts }] of Object.entries(book.foes)) for (const rank of ["fight", "hard", "boss"] as const) {
+      // Where such a ship is met, or called.
+      const stands = Object.values(book.groups).filter((g) => standsIn(g, foe)); if (parts.length === 0 || !(stands.length === 0 ? rank === "fight" : stands.some((g) => g.rank === rank))) continue;
+      const others = new Set<string>();
+      for (const seed of seeds(6)) {
+        const [one, two] = layWrecks(book, { ...structuredClone(s), dice: { ...s.dice, seed, rolled: { ...s.dice.rolled } } }, [foe, foe].map((id) => ({ foe: id, parts })), rank, 0).map((w) => w.parts.map((c) => c.id)) as [string[], string[]];
+        for (const w of [one, two]) { expect(parts, foe).toContain(w[0]); expect(w.length, foe).toBeGreaterThan(1); }
+        const common = parts.filter((id) => book.cards[id]?.rarity !== "rare").length, twice = one[0] === two[0] && common < 2; expect(new Set([...one, ...two]).size, `${foe}: ${one.join()} then ${two.join()}`).toBe(one.length + two.length - Number(twice));
+        for (const id of [...one.slice(1), ...two.slice(1)]) others.add(id);
+      }
+      expect(others.size, foe).toBeGreaterThan(3);
     }
   });
 

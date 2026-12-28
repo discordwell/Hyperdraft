@@ -124,6 +124,9 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}
+      {/* What blows took and he does not feel yet: what comes off as this turn ends is on the bar and in the tag as well. */}
+      {heart?.late !== undefined && heart.late.then > 0 && <RowChip sym="next" n={heart.late.then} kind="hurt" ghost u={u} reduced={props.reduced} tip={{ page: "t:hp", title: `−${heart.late.then} a turn later`, line: "What gets through to you this time comes off as your next turn ends." }} attrs={{ "data-late-then": heart.late.then, "data-preview": "true" }} />}
+      {enc.late !== undefined && enc.late.due > 0 && <RowChip sym="heart" n={enc.late.due} kind="hurt" u={u} reduced={props.reduced} tip={{ page: "t:hp", title: `−${enc.late.due} as this turn ends`, line: "It got through to you before, and comes off once your cards are on the case, before anybody moves." }} attrs={{ "data-late": enc.late.due }} />}
       {/* V11: what the next turn starts with, one effect a line in the observation's words. */}
       {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ page: "t:turn", title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
     </>
@@ -135,7 +138,8 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const p = layout.playerPlate;
   return (
     <>
-    {layout.health !== undefined && <span {...tip} data-region="his-health" style={at(layout.health, { zIndex: "var(--z-live)" })}><Health hp={hp} max={max} size={number} style={{ width: "100%" }} /></span>}
+    {/* A step's tab hangs down over its upper edge. */}
+    {layout.health !== undefined && <span {...tip} data-region="his-health" style={at(layout.health, { zIndex: "calc(var(--z-live) - 1)" })}><Health hp={hp} max={max} size={number} style={{ width: "100%" }} /></span>}
     <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, p, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", alignItems: "flex-start", gap: 8 * u })}>
       {!phone && <Health hp={hp} max={max} size={number} style={{ minWidth: slip - 8 * u }} />}
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 * u }}>

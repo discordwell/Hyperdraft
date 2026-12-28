@@ -1,7 +1,7 @@
 // Who stays home for a card she has just taken (the critic of 2026-12-23: the game picked one by itself, and nothing is
 // chosen for the player). Those she started with come out of her cards, one of each kind, and wait beside them on the page
 // she is on, each with its words beside it; pointing at one shows its card, always in the same place over the bank's left
-// end. The question is the one who came and "instead of one you began with?", and the row answers it. A press sends it home, and it is seen to swim off. None is marked, and nothing
+// end. The question is the one who came and "for one you began with, if you like", and the row answers it. A press sends it home, and it is seen to swim off. None is marked, and nothing
 // waits for an answer: as she goes on, everyone comes along. Who may stay is the module's to say (mechanics/fall/home.ts).
 // They and the question lie on a bank of the hand's sand at the page's foot (bank.tsx), which covers nothing one goes for.
 
@@ -22,7 +22,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { asItIs, faceOf } from "./cards.tsx";
-import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
+import { DECK_WORDS, inOrder, noteHigh } from "./deck.tsx";
 import { PHONE_LINE_W, byHerCards, cornerRoom } from "./frame.ts";
 import { called, useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
@@ -45,7 +45,7 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
 /** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands, how large its words and who came are in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
   desk: { every: 286, one: { w: 80, h: 68 }, close: [{ w: 48, h: 48 }, { w: 36, h: 36 }], beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 140, asks: 16, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
-  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 112, asks: 14, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 126, asks: 14, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
 /**
  * How wide a letter is on the average, of its size: a name's and the words'; what the end of a line leaves of itself where
@@ -173,7 +173,8 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
         {took !== undefined && <span data-comes-back="" style={{ flex: "none", display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
         <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
-      <span style={{ fontWeight: 700 }}>{called(card)}</span>
+      {/* On one line however long: "Greenland Shark" took two on a phone, and the question's last words went out of the sand (by hand, 2026-12-27). */}
+      <span style={{ fontWeight: 700, whiteSpace: "nowrap", fontSize: Math.min(lay.name, Math.floor(lay.ask / (LETTER.name * called(card).length))) }}>{called(card)}</span>
       <span style={{ fontSize: lay.asks, lineHeight: 1.05, whiteSpace: "nowrap" }}>{DECK_WORDS.insteadOf[0]}<br />{DECK_WORDS.insteadOf[1]}</span>
     </>
   );
@@ -248,7 +249,7 @@ export function footTaken(m: Model, box: DesignBox): number {
   const o = pageObs(m);
   if (o === null || o.screen.view === "encounter") return 0;
   if (kindsAsked(o).length > 0) return placeOfRow(box, o.screen.view, kindsAsked(o)).bank.h;
-  return wentOf(m) === null ? 0 : NOTE_HIGH[box.form === "phone" ? "phone" : "desk"];
+  return noteHigh(m, box.form === "phone");
 }
 
 export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {

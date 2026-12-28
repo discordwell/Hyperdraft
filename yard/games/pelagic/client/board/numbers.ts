@@ -1,6 +1,7 @@
 // The numbers over the water: how large each is, how it goes up, and how those there make room for one that comes, so that
 // none ever lies over another, however fast blow follows on blow.
 
+import type { Pt } from "./measure.ts";
 import { clamp, lerp, letter } from "./measure.ts";
 import { marksOf, tagOf, tagged } from "./pins.ts";
 import type { Drop, Scene } from "./scene.ts";
@@ -14,8 +15,8 @@ export const STANDS = 1.1;
 const LAST = 2.8;
 /** What is written on the water there, by its middle: the number of a strike still to come. */
 export type Written = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-/** The water they stand over: the px of one that no blow took, how wide it is, the line above which none is seen, and what is written there. */
-export type Over = { readonly px: number; readonly wide: number; readonly top: number; readonly written?: readonly Written[] };
+/** The water they stand over: the px of one that no blow took, how wide it is, the line above which none is seen, and what is written there. `roof`: past its x the run's signs lie down to its y. */
+export type Over = { readonly px: number; readonly wide: number; readonly top: number; readonly roof?: Pt; readonly written?: readonly Written[] };
 
 /** The room each strike's number that is seen now takes up on the water (water.tsx `LaneNumbers`). */
 export const writtenNow = (s: Scene): readonly Written[] =>
@@ -28,8 +29,11 @@ export const writtenNow = (s: Scene): readonly Written[] =>
   });
 
 export const sizeOf = (d: Pick<Drop, "last" | "hard">, px: number): number => px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0));
-/** How high one stands that is `age` old: it goes up as it stands, but never higher than it can be read. */
-export const heightOf = (d: Pick<Drop, "y" | "last" | "hard" | "under">, age: number, o: Over): number => Math.max(d.under ?? 0, sizeOf(d, o.px) * 0.8, Math.max(o.top, d.y) - 58 * late(clamp((age / STANDS) * 1.2)));
+/**
+ * How high one stands that is `age` old: it goes up as it stands, but never higher than it can be read. Regression (a player on a
+ * phone, 2026-12-28): the "-26" and "-17" that Hagfish lost went up behind the round buttons.
+ */
+export const heightOf = (d: Pick<Drop, "x" | "y" | "s" | "last" | "hard" | "held" | "under">, age: number, o: Over): number => Math.max(d.under ?? 0, sizeOf(d, o.px) * 0.8, o.roof !== undefined && d.x + wideOf(d, o.px) / 2 > o.roof.x ? o.roof.y + sizeOf(d, o.px) * 0.55 : 0, Math.max(o.top, d.y) - 58 * late(clamp((age / STANDS) * 1.2)));
 export const wideOf = (d: Pick<Drop, "s" | "last" | "hard" | "held">, px: number): number => (d.held === true ? Math.max(1.5, 0.5 + d.s.length * 0.6) : d.s.length * 0.6) * sizeOf(d, px);
 
 /** Whether it comes over `w` between now and its end. */

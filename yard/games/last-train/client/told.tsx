@@ -7,7 +7,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { EZRA_PAYS, RIDERS } from "../content/riders.ts";
+import { RIDERS } from "../content/riders.ts";
 import type { StopAhead } from "../mechanics/road/stops.ts";
 import { SENTENCE } from "./letters.ts";
 import { MarkSaid, WayTold, billsOf } from "./stop.tsx";
@@ -36,13 +36,13 @@ function WaysTold(props: { readonly at: StopAhead; readonly hp: number }) {
           <Words text={words} />
         </div>
       )}
-      <div data-ezra-pays={EZRA_PAYS} role="img" aria-label={`${RIDERS.ezra.name}: ${EZRA_PAYS} money, whatever you choose`} style={{ display: "flex", alignItems: "center", gap: 6, paddingTop: phone ? 3 : 5, borderTop: HAIR }}>
+      {props.at.pays !== undefined && <div data-ezra-pays={props.at.pays} role="img" aria-label={`${RIDERS.ezra.name}: ${props.at.pays} money, whatever you choose`} style={{ display: "flex", alignItems: "center", gap: 6, paddingTop: phone ? 3 : 5, borderTop: HAIR }}>
         <span style={{ flex: "none", width: px.picture, height: px.picture * 0.8 }}>
           <Art artKey="char/ezra/idle" w={px.picture} h={px.picture * 0.8} fit="contain" alt="" />
         </span>
         <span style={{ ...SENTENCE, fontSize: asText(px.words) }}>{RIDERS.ezra.name}</span>
-        <MarkSaid mark={{ glyph: "gold", text: `+${EZRA_PAYS}` }} px={px.sign} />
-      </div>
+        <MarkSaid mark={{ glyph: "gold", text: `+${props.at.pays}` }} px={px.sign} />
+      </div>}
     </div>
   );
 }

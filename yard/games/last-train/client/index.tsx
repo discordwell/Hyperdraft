@@ -80,6 +80,8 @@ export const client: GameClient<Shape> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
+  // Her train goes to the left on every map.
+  kept: { map: "back" },
   views,
   // A dog is hardly larger than a card: the blow, his face and the number are seen clear of it.
   handMoves: { strikes: "short" },

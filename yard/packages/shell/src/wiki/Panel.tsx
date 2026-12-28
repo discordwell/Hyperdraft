@@ -10,9 +10,9 @@ import { createPortal } from "react-dom";
 import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import { Art, Picture } from "../ui/Art.tsx";
+import { Art } from "../ui/Art.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
-import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
+import { FoeSheets, foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
 import { Words } from "../ui/Words.tsx";
@@ -95,10 +95,11 @@ function Name(props: { readonly of: string; readonly at: "row" | "page" | "part"
 
 /**
  * The panel's insides. `tap`: the least a control of it is high. `head`: where the panel's own head keeps a place for the
- * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. `more`: it says that it goes
- * on (ui/ScrollMore.tsx).
+ * ask box, as a sheet over a phone does, whose height is dear, and a page of the game's own. It says that it goes on
+ * (ui/ScrollMore.tsx), in the shell's own panel too. Regression (a player by hand, 2026-12-27): the list of words filled it
+ * to its foot, and nothing showed that there were as many below.
  */
-export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null; readonly more?: boolean }) {
+export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElement | null }) {
   installRowCss();
   const { tap } = props;
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)!;
@@ -169,7 +170,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <PageView id={place} byId={byId} tap={tap} coming={file === undefined} />
         )}
       </div>
-      {props.more === true && <ScrollMore list={body} name="wiki" whole=".wiki-row" />}
+      <ScrollMore list={body} name="wiki" whole=".wiki-row" />
     </>
   );
 }
@@ -489,7 +490,7 @@ function PagePicture(props: { readonly page: AskPage }) {
   return (
     <span data-wiki-picture={props.page.id} style={{ ...at, position: "relative", overflow: "hidden", width: frame.w, height: frame.h }}>
       {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
-      {foe !== null && foe !== "waiting" && <Picture url={foe.url} style={frame.img} />}
+      {foe !== null && foe !== "waiting" && <FoeSheets of={foe} style={frame.img} />}
     </span>
   );
 }

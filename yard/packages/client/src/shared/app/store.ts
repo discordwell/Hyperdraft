@@ -23,7 +23,7 @@ import type { Gone } from "../session/undo.ts";
 import { firstPast, storedPast, whereSaid, withRun, withoutRun, writePast } from "../session/past.ts";
 import type { EndedRun, Keeps } from "../session/kept.ts";
 import { figureOf, keepsOf, keptDrawer, keptIn, keptRunOf } from "../session/kept.ts";
-import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
+import type { KeyValueStore, Laid, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
@@ -48,7 +48,7 @@ import type { PageView } from "./hold.ts";
 import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
+import { endingScene, firstPhase, lastSeam, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
@@ -528,8 +528,15 @@ export class Store {
   /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
   drawn: PageView = plainView(this);
 
+  /** While one press settles several choices (`pressAll`): the page he pressed it on. */
+  private together: Observation | null = null;
+
   private emit(): void {
     this.snap = this.build();
+    if (this.together === null) this.tell();
+  }
+
+  private tell(): void {
     for (const fn of this.listeners) fn();
   }
 
@@ -906,7 +913,7 @@ export class Store {
     this.seam = { plan: seam.plan, phase };
     this.cutscene = phase === "closing" ? seam.plan.closing : phase === "opening" ? seam.plan.opening : null;
     this.hub = phase === "close" ? { at: "close" } : { at: "office" };
-    this.actCard = phase === "act" ? { act: seam.plan.act } : null;
+    this.actCard = phase === "act" && seam.plan.act !== null ? { act: seam.plan.act } : null;
   }
 
   /**
@@ -1241,7 +1248,7 @@ export class Store {
     if (s === null || s.mode !== "run" || s.obs().screen.view !== "over") return null;
     const lines = s.recordLines(), end = lines?.at(-1), run = lines === null ? null : keptRunOf(lines);
     if (lines === null || run === null || end?.t !== "end") return null;
-    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines };
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines, tale: s.storyNow() };
     return this.endedNow;
   }
 
@@ -1289,6 +1296,7 @@ export class Store {
     if (this.saveLoad.kind !== "ok") return false;
     const s = SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null);
     this.begin(s, false);
+    if (s.laid !== null) this.laysAgain(s.laid);
     // On the morning of a day with a case of its own, with nothing done in that case yet, he is in his office again and has the way
     // in before him. Regression (2026-12-24, looked for beside the boss's lost entrance): a run left there and gone on with stood in the
     // middle of the boss's room, his first hand dealt: no morning, and nobody had come in.
@@ -1357,16 +1365,27 @@ export class Store {
   // -------------------------------------------------------------------------
   // The one path every press takes
 
-  /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
+  /**
+   * Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops
+   * them. The page stands as he pressed it until the last has landed. Regression (28 December, an act played on the page by
+   * program): while the fifth card of a draft landed, the page stood there without the four before it, the ticks on others,
+   * and with the last card of the row among the five it went blank for good.
+   */
   pressAll(keys: readonly string[]): string | null {
     this.presses++;
-    for (const key of keys) {
-      this.timeline.finish();
-      this.inertUntil = this.endsFrom = 0;
-      const refused = this.send(key);
-      if (refused !== null) return refused;
+    this.together = this.session?.obs() ?? null;
+    try {
+      for (const key of keys) {
+        this.timeline.finish();
+        this.inertUntil = this.endsFrom = 0;
+        const refused = this.send(key);
+        if (refused !== null) return refused;
+      }
+      return null;
+    } finally {
+      this.together = null;
+      this.tell();
     }
-    return null;
   }
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
@@ -1433,7 +1452,7 @@ export class Store {
     } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.before);
     this.before = r.before;
-    this.shownObs = r.before;
+    this.shownObs = this.together ?? r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
     this.status = null;
@@ -1467,7 +1486,7 @@ export class Store {
     // the stage says (stage/reach.ts).
     // Rule 186: the step that ends an act holds the next act's day 1 behind the seam. Its events fold at once (the seam
     // plays from what they said), and the seam plays from the boss's close to the office.
-    const plan = r.after.screen.view === "board" ? seamPlanOf(r.replay.events, this.session?.closeSays() ?? false, r.before, r.after.run.maxHp) : null;
+    const plan = r.after.screen.view === "board" ? seamPlanOf(r.replay.events, this.session?.closeSays() ?? false, r.before, r.after) : null;
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();
@@ -1537,8 +1556,13 @@ export class Store {
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
         this.beatPanel = { panel: e.panel, till: d.at + d.dur };
       } else if (e.e === "ending" && obs !== null) {
-        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
-        this.cutscene = endingScene(obs);
+        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7); the last case's
+        // close comes before it, where the step told one.
+        if (this.session?.journal.at(-1)?.told?.scene == null) this.cutscene = endingScene(obs);
+        else {
+          this.seam = { plan: lastSeam(this.before, obs), phase: "close" };
+          this.enterPhase("close");
+        }
       }
       if (e.e === "arrived") this.hasCome(e.enemy);
       if (e.e === "encounterStarted") {
@@ -1697,6 +1721,7 @@ export class Store {
   unstage(uid: CardUid): void {
     const { [uid]: _, ...sent } = this.staging.sent;
     this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
+    this.keepLaid();
     this.emit();
   }
 
@@ -1768,19 +1793,20 @@ export class Store {
    * with a line saying why, and while the set is still too many the newest goes back.
    */
   private reconcileStaging(): void {
+    this.staging = this.stillStaged();
+    this.keepLaid();
+  }
+
+  private stillStaged(): Staging {
     const obs = this.session?.obs();
-    if (obs === undefined || obs.screen.view !== "encounter") {
-      this.staging = NO_STAGING;
-      return;
-    }
+    if (obs === undefined || obs.screen.view !== "encounter") return NO_STAGING;
     const enc = obs.screen;
     if (enc.turn !== this.stagedTurn) {
-      this.staging = NO_STAGING;
       this.stagedTurn = enc.turn;
-      return;
+      return NO_STAGING;
     }
     const s = this.session!;
-    if (this.staging.spend.length === 0) return;
+    if (this.staging.spend.length === 0) return this.staging;
     const spendable = this.spendable();
     const why: string[] = [];
     let spend = this.staging.spend.filter((u) => {
@@ -1803,7 +1829,26 @@ export class Store {
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, sent: enc.pending === null ? this.sentStill(spend) : this.staging.sent };
+    return { spend, sent: enc.pending === null ? this.sentStill(spend) : this.staging.sent };
+  }
+
+  /**
+   * What lies in the slots is saved with the run. Regression (a player by hand, 2026-12-27): a page opened again in the
+   * middle of a turn had the money he had paid on a step, and the cards he had laid for it back in the hand, unsaid.
+   */
+  private keepLaid(): void {
+    const { spend, sent } = this.staging;
+    const cards = spend.flatMap((uid) => this.laid.filter((x) => x.uid === uid));
+    this.session?.keepLaid(cards.length === 0 ? null : { turn: this.stagedTurn, cards, sent });
+  }
+
+  /** The cards of a run opened again, back in the slots he had laid them in: what still can lie there. */
+  private laysAgain(was: Laid): void {
+    this.laid = was.cards;
+    this.stagedTurn = was.turn;
+    this.staging = { spend: was.cards.map((c) => c.uid), sent: was.sent };
+    this.reconcileStaging();
+    this.emit();
   }
 
   /** Of the cards put on a step, those whose step still takes symbols: a step filled or passed over lets go of its cards. */

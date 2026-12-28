@@ -14,6 +14,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { StrikeRef } from "../../mechanics/types.ts";
+import { pointing } from "../pointing.ts";
 import type { Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP } from "../shape.tsx";
 import { lightKey } from "../turn.tsx";
@@ -50,9 +51,16 @@ export function Bead(props: { readonly size: number }) {
       queueMicrotask(() => (left = null));
     };
   }, []);
-  const wide = Math.round(props.size * 1.62);
-  return <span ref={at} data-bead="" style={{ ...BEAD, width: wide, height: wide, margin: `0 1px 0 ${-Math.round(props.size * 0.86)}px`, boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
+  const wide = Math.round(props.size * WIDE);
+  return <span ref={at} data-bead="" style={{ ...BEAD, ...over(props.size), boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
 }
+const WIDE = 1.62;
+const over = (size: number): CSSProperties => ({ width: Math.round(size * WIDE), height: Math.round(size * WIDE), margin: `0 1px 0 ${-Math.round(size * 0.86)}px` });
+/**
+ * Where it may lie as well: its empty place on another strike's number, dotted as whatever is not there yet. Played, 2026-12-28: it lies
+ * where it saves her most at that moment and not on the largest strike, "it never asks which", and nothing showed that she may move it.
+ */
+export const BeadPlace = (props: { readonly size: number }) => <span data-bead-place="" style={{ ...BEAD, ...over(props.size), boxSizing: "border-box", color: "var(--game-glow)", background: "var(--ink)", border: "2px dashed var(--game-glow)" }}><Glyph name="dazzled" size={Math.round(props.size * 0.86)} style={{ opacity: 0.55 }} /></span>;
 /** While she holds it over no strike it is in her hand, and on the strike it left is a shade of it. */
 const LEFT = `[data-light-left] [data-bead] { opacity: .3; }`;
 /** How far from a strike a Dazzle may be let go and still lie on it, in units. */
@@ -154,7 +162,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
 }
 
 /** The same in words, for whoever points at that number. */
-export const aimSaid = (light: LightAt | null): string | null => (light === null ? null : light.t === "lies" ? "A Dazzle halves it: drag that to another strike." : "Press to bring the Dazzle here.");
+export const aimSaid = (light: LightAt | null): string | null => (light === null ? null : light.t === "lies" ? "It is halved: drag the star to another strike." : "Press to halve this strike instead.");
 
 /** A strike's number, for a hand that has a Dazzle to put: `reach` is how far round it a press still finds it, in px. */
 export function Aimed(props: { readonly of: StrikeRef; readonly light: LightAt | null; readonly tip: TipProps; readonly reach: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
@@ -178,7 +186,7 @@ function Comes(props: { readonly of: StrikeRef; readonly light: Extract<LightAt,
     live.hold(on ? { t: "key", key } : null);
   };
   useEffect(() => () => show(false), []);
-  const tip = besides(props.tip, { onPointerEnter: (e) => e.pointerType === "mouse" && show(true), onPointerLeave: () => show(false), onFocus: () => show(true), onBlur: () => show(false) });
+  const tip = besides(props.tip, pointing(show));
   return (
     <ActionButton actionKey={key} tip={tip} onPressed={() => show(false)} attrs={{ ...props.attrs, "data-drop": DROP.light(props.of) }} style={{ display: "inline-flex", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", font: "inherit", color: "inherit", position: "relative", ...props.style, cursor: "pointer" }}>
       {props.children}

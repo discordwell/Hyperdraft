@@ -1,8 +1,8 @@
 // What she picks up and keeps. A relic's words are written by hand and hold its numbers once: `$` stands for the number
 // it is made with. Its rules are names in mechanics/kinds.ts and mechanics/things.ts. `emptiedBy` names what makes it do
 // nothing: she is never handed it while she owns one of those. How common it is says how it comes:
-// common to rare in chests, shops and on hard beasts, in Act 1 a rare one only from the last two, a boss's own from the
-// boss of its act.
+// common to rare in chests, shops and on hard beasts, a boss's own from the boss of its act, and one of those that any
+// boss may leave from Pask's cart too.
 
 import type { CaseId, Condition, Op, RelicDef, RelicId, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
@@ -34,7 +34,7 @@ export const relics: readonly RelicDef[] = [
   relic("wedge", "Bit of Fence", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
-  relic("stone", "Spare Shell", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease", "bed"] }),
+  relic("stone", "Spare Shell", "common", `When you shed ${TUNING.spare} Shell or more, gain 8 straight after.`, [on("moulted", [shell(8)], atLeast(own("shedLast"), TUNING.spare)), rule("spareShell", 8)], { emptiedBy: ["grease", "bed"] }),
   relic("token", "Shell Buyer's Token", "common", "Each fight you win pays a pearl for every 4 Shell in its first moult.", [thing("token", 4)], { emptiedBy: ["grease"] }),
   relic("bud", "Extra Limb", "common", "You have a fifth limb, and draw a card more each turn for it. You walk into each fight wearing 5 less Shell.", [thing("bud"), thing("lighter", 5)]),
   relic("peg", "Wooden Arm", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
@@ -58,6 +58,10 @@ export const relics: readonly RelicDef[] = [
   relic("grindstone", "Grindstone", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
   relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost no energy deal 4 more damage.", [thing("gaff", 4)]),
+  // The next two and the Knotted Laces name no kind of card: each keeps something every run throws away, and what that is good for is
+  // hers to find out (the owner, 2026-12-28: "I would like more pieces like that in general").
+  relic("rags", "Rag Bag", "uncommon", "Each card you throw away at the end of your turn gives you 2 Shell.", [rule("rags", 2)]),
+  relic("loop", "Wrist Loop", "uncommon", "A card that kills a foe comes back to your hand.", [thing("loop")]),
   // The lead's words (2026-12-23).
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
 
@@ -73,6 +77,7 @@ export const relics: readonly RelicDef[] = [
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. The extra Shell gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 2 pearls.", [thing("full"), on("broken", [thingDoes("owner", 2)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Shell Soup Pot", "rare", "When your turn ends, an old shell still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Scarecrow Pole", "rare", "When you shed 20 Shell or more, the old shell stands up in front of you with all of it. You cannot attack past it or push it over this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
+  relic("laces", "Knotted Laces", "rare", "When you win a fight, your Shell stays on for the next one.", [thing("laces")], { emptiedBy: ["grease"] }),
   relic("sledge", "Sledgehammer", "rare", "Attacks with a printed cost of 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------

@@ -19,15 +19,18 @@ import type { Doing, Lines } from "../acts.ts";
 import { byOf, doesPlayLine } from "../acts.ts";
 import { held, holding, holdsNow, useUp } from "../holds.ts";
 import { isBack, isPlayed } from "../lays.ts";
+import { firstEmpty } from "../places.ts";
 import type { Family } from "../rows.ts";
 import { aCarriage, alone, clause, numberWord, often, ordinal, times } from "../say.ts";
 import { dataOfCard, sideOf } from "../side.ts";
+import { flatcarOf } from "../who.ts";
 import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 
 /** What a Cinder costs to play, before what makes any card cheaper. */
 export const cinderCost = (ctx: TrainCtx): number => (holdsNow(ctx, "freeCinders") ? 0 : ctx.ash.costs);
 
-const printedCost = (ctx: TrainCtx, card: number): number => (ctx.port.card(card).cinder ? cinderCost(ctx) : ctx.port.cost(card));
+/** The energy printed on a card at its tier, or what a Cinder costs. */
+export const printedCost = (ctx: TrainCtx, card: number): number => (ctx.port.card(card).cinder ? cinderCost(ctx) : ctx.port.cost(card));
 
 /** How much less a card in the hand costs to play now: all of it for one that came back free to play. */
 export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0) + (ctx.s.turn.free?.[String(card)] === "both" ? printedCost(ctx, card) : 0);
@@ -72,8 +75,18 @@ export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   return c === null ? [] : c.data.played[c.tier];
 }
 
-/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight, and so is a bottle. */
-export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder || isBottle(ctx, card) ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
+/** Whether a card's Play side at its tier has an act of this kind. */
+const playHas = (ctx: TrainCtx, card: number, kind: Act["do"]): boolean => {
+  const c = dataOfCard(ctx, card);
+  return c !== null && c.data.played[c.tier].some((a) => a.do === kind);
+};
+
+/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight, and so are a bottle and a card that says so (`away`); one that stands on the train by now (`stand`) is where every coupled card is. */
+export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null =>
+  ctx.port.card(card).cinder || isBottle(ctx, card) || flatcarOf(ctx, card) !== null || playHas(ctx, card, "away") ? "exhausted" : ctx.s.turn.back === card ? "hand" : null;
+
+/** Why a card can't be played now, or null: one that is to stand on the train needs an empty carriage. */
+export const playProblem = (ctx: TrainCtx, card: number): string | null => (firstEmpty(ctx.s) === null && playHas(ctx, card, "stand") ? "No carriage is empty, and this card needs one to stand on" : null);
 
 /** The health a card takes that costs more energy than she has, `short` of it by so much; null where nothing lets her play it. */
 export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);
@@ -155,7 +168,7 @@ function whichCards(a: Hold, verb: "play" | "couple"): { readonly cards: string;
 /** How many cards of a turn a rule is worth: those of its limit, or `most`. */
 const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? most, most);
 
-export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
+export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "stands" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
   acts: {
     playLine: {
       does: playLine,
@@ -199,6 +212,13 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       grows: SCALE_COUNTS.cardsPlayed,
     },
     coupled: {
+      says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
+      opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
+      often: 0.8,
+      grows: SCALE_COUNTS.laid,
+    },
+    // As it comes to stand, before it does anything.
+    stands: {
       says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
       opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
       often: 0.8,
@@ -252,6 +272,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
     bothLines: {
       stack: "add",
       says: (a) => {
+        if (a.who === "self") return alone(`a card you couple here does its Play line${often(a.n)} too`);
         const which = whichCards(a, "couple");
         const does = (one: boolean): string => `${one ? "does its Play line" : "do their Play lines"}${a.n === 1 ? "" : ` ${times(a.n)}`} too`;
         return alone(which === null ? `each card you couple ${does(true)}` : `${which.said} ${does(which.one)}`);
@@ -262,6 +283,7 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
     moves: {
       stack: "any",
       says: (a) => {
+        if (a.who === "self") return alone(`you can move this carriage${a.activate === undefined ? "" : `, and it activates, ${times(a.activate)} a turn`}`);
         const played = a.till !== undefined;
         const can = `you can move your carriages${played ? " this turn" : ""}`;
         if (a.activate === undefined) return alone(can);

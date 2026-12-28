@@ -93,6 +93,8 @@ export const marks = {
   act: fill('M13 1L3.5 13.5H10L7.5 23L18.5 9H12Z' + bead(20, 16.5, 2.4) + bead(16, 21, 1.5)),
   // It goes back to her hand: the card with the fish in it.
   rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
+  // A card to come, its face still down.
+  draws: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + line('M8.4 9.4Q10.2 7.4 12 9.4T15.6 9.4M8.4 14.8Q10.2 12.8 12 14.8T15.6 14.8', 2),
   // A card made better: the card, and the plus its face carries after.
   /** The whorl on END TURN's shell (ui.ts `endTurnShell`): it ends a round. */
   round: line('M12.3 12.8A2 2 0 0 1 16.3 12.8A4.3 4.3 0 0 1 7.7 12.8A6.6 6.6 0 0 1 20.9 12.8A8.9 8.9 0 0 1 3.1 12.8A10.5 10.5 0 0 1 13.6 2.3', 2.7),
@@ -159,6 +161,8 @@ export const marks = {
   'stop-shop': fill('M2 9Q19 -5 22 10Q23 18 15 19L11 22V15Q19 9 3 14Z' + bead(8, 10, 1.7)) +
     line('M4 10L2 4M12 6L8 2M5 17L3 20', 2.2),
   'stop-rest': fill('M1 19L4 8L12 2L20 8L23 19H18Q12 6 6 19Z' + bead(12, 18, 2.6)),
+  // The dead whale's fluke, and the stock of her tail under it.
+  'stop-whale': fill('M.6 5.4C4.6 3.2 9.6 4.2 12 8.2C14.4 4.2 19.4 3.2 23.4 5.4C22 10.6 18.4 12.6 14.8 13.6C14.9 17 16.2 19.8 18.6 22H5.4C7.8 19.8 9.1 17 9.2 13.6C5.6 12.6 2 10.6 .6 5.4Z'),
   'stop-treasure': line('M3 13Q12 25 21 13L18 20H6Z') + fill(bead(12, 8, 5)),
   'stop-last': fill('M1 13L7 10L13 3L14 9L18 11L23 6L21 13L23 20L17 16L12 17L11 21L8 16Z'),
   left: line('M20 3V21M14 6L5 12L14 18'),

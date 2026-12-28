@@ -9,7 +9,7 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
  * Sizes in design px: the row, which ends at the window's middle, left of the young man's shoe, and in a narrower window
  * or with CONTINUE in it goes on as far as its lines need (`least`); how much wider CONTINUE is than each beside it, the room
  * between, the word's line, and the lines under them, whose size keeps what Hard does within HARD's own width in three
- * lines at the most (as asked, 2026-12-24: under TUTORIAL it read as said of that). On CONTINUE's still the disc lies at the
+ * lines, and beside CONTINUE in four (as asked, 2026-12-24: under TUTORIAL it read as said of that). On CONTINUE's still the disc lies at the
  * lower left, off his eyes and mouth (as asked, 2026-12-24): he fills that one.
  */
 export const DESK = { least: 690, saved: 880, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;

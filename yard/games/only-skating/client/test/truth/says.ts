@@ -9,7 +9,7 @@ import { game } from "../../../content/index.ts";
 import { nameOfCard } from "../../../mechanics/line/card-name.ts";
 import { FOE_EV } from "../../../mechanics/line/foes.ts";
 import { CAUGHT } from "../../../mechanics/line/observe.ts";
-import type { EndPrice, Landing, LandPrice, LineView, SpotDone, ThingPrice } from "../../../mechanics/types.ts";
+import type { EndPrice, Landing, LandPrice, LineView, SpotDone, ThingPrice, Towed } from "../../../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../../../mechanics/types.ts";
 import { rideLine } from "../../bill-words.ts";
 import { comesTo } from "../../bill.ts";
@@ -20,7 +20,7 @@ import { UNSURE } from "../../num.tsx";
 import type { End, FightMech, SkateObs } from "../../shape.tsx";
 import { mechOf } from "../../shape.tsx";
 import { intentOf } from "../../table.tsx";
-import { numbersOf, played, ridden, thingNext, thingStands } from "../../would.ts";
+import { numbersOf, played, ridden, thingNext, thingStands, unheld } from "../../would.ts";
 import { lineIn } from "../../../test/helpers/fight.ts";
 import { named, saysOf } from "./hand.ts";
 
@@ -150,7 +150,7 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
   // That it is the end of her is said by what it takes.
   if (dead && e.after !== null && e.after.takes < s.run.hp && e.after.bail === undefined) out(`${k}/last`, `says ${e.after.takes} of ${s.run.hp}, and it is her last`);
   // What a fight won gives her back or takes is said once it is won.
-  // "Their next moves are hidden" is said where one is.
+  // "The next moves are hidden" is said where one is.
   if (e.after === null && !(o.screen.view === "encounter" && (o.screen.intentsHidden === true || o.screen.enemies.some((x) => x.intentHidden === true)))) out(`${k}/hides`, `says that their moves are hidden, and none is: ${JSON.stringify(endTurnPlan(g, s, e.key.slice("endTurn:".length))?.unknown)}`);
   if (e.after !== null && !dead && !won && e.after.bail === undefined) {
     if (e.after.takes - (e.gains ?? 0) !== lost) out(`${k}/takes`, `says ${e.after.takes} (gains ${e.gains ?? 0}), and it took ${lost}`);
@@ -160,7 +160,7 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
   // Over each foe what he then hits for.
   if (e.after !== null) {
     // What her line takes of it (Crumple Zone) stands in the bill, and the whole blow over him.
-    const hits = new Map<number, number>(), byLine = e.bill.parts.some((p) => p.why === "line");
+    const hits = new Map<number, number>(), byLine = e.bill.parts.some((p) => p.why === "line" || p.why === "tows");
     for (const x of d.evs) if (x.act !== null && x.e.e === "hit" && x.e.target.unit === "player") hits.set(x.act, (hits.get(x.act) ?? 0) + x.e.amount - (byLine ? 0 : (x.e.taken ?? 0)));
     for (const uid of new Set([...hits.keys(), ...e.bill.blows.map((b) => b.uid)])) {
       const says = e.bill.blows.find((b) => b.uid === uid)?.n ?? 0, does = hits.get(uid) ?? 0;
@@ -182,6 +182,22 @@ function endAdds({ g, s, o, out }: Look, e: End, d: Did): void {
   }
 }
 
+/** Whoever hangs on her Tow Rope takes a hit, whole. */
+const SHINS = /^Block you lose adds (\d+) to the line\.$/;
+/** She may be down before it comes. */
+const isDown = (d: Did): boolean => d.evs.some((y) => y.e.e === "hp" && y.e.unit.unit === "player" && y.e.after <= 0);
+function shins(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
+  if (isDown(d)) return;
+  const n = sum(line(d, LINE_EV.fired).filter((y) => (y.about?.relic as string | undefined) === "magazine_shin_guards").map((y) => y.n));
+  if (n !== Number(m[1])) out(`${where}/shins`, `"${x}", and it was ${n}`);
+}
+const TOWED = /^A hit for (\d+) goes to (.+), on your rope\.$/;
+function towed(where: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
+  if (isDown(d)) return;
+  const took = line(d, LINE_EV.fired).filter((y) => (y.about?.own as Towed | undefined)?.name === m[2]);
+  if (!took.some((y) => y.n === Number(m[1]))) out(`${where}/towed`, `"${x}", and it was ${took.map((y) => y.n)}`);
+}
+
 /** What a landing says: its price and every sentence of its words. */
 function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: Did): void {
   const l: Landing = p.landing, foe = "foe" in p ? p.foe : null, was = encOf(s)!, now = encOf(d.to);
@@ -197,7 +213,7 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   for (const uid of l.up) if (!gotUp.has(uid) && !dead) out("land/up", `says ${uid} gets back up, and he does not`);
   if (won && !dead) {
     // Nothing that comes after the last of them has gone is said to come.
-    if ((e.words.includes("close in for") && line(d, LINE_EV.closedIn).length === 0) || (e.words.includes("steps in") && !d.evs.some((x) => x.e.e === "waveIn"))) out("land/after-the-end", e.words);
+    if ((/ for \d+ all the same/.test(e.words) && line(d, LINE_EV.closedIn).length === 0) || (e.words.includes("steps in") && !d.evs.some((x) => x.e.e === "waveIn"))) out("land/after-the-end", e.words);
   }
   const letGo = own.filter((x) => x.e.e === "mech" && x.e.by === "debt" && x.e.ev === "letGo").length;
   // The place that lets one go says that itself.
@@ -250,10 +266,12 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!hits.includes(Number(m[1])) && !dead) out("land/fat", `"${x}", and the hits were ${hits}`);
     } else if ((m = /^The (\d+) hanging lands on you\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.heldLanded).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/hanging", `"${x}", and it was ${line(d, LINE_EV.heldLanded).map((y) => y.n)}`);
-    } else if ((m = /^They close in for \d+ all the same: that's (\d+) points on your line, and nothing off you\.$/.exec(x)) !== null) {
+    } else if ((m = TOWED.exec(x)) !== null) towed("land", x, m, d, out);
+    else if ((m = SHINS.exec(x)) !== null) shins("land", x, m, d, out);
+    else if ((m = /^.+ for \d+ all the same: that's (\d+) points on your line, and nothing off you\.$/.exec(x)) !== null) {
       const its = line(d, LINE_EV.closedIn), then = now === null ? null : mechOf(engine.observe(d.to))!.line.points, points = then === null ? 0 : then.tricks + then.plain;
       if (!dead && !won && (its.length !== 1 || its[0]!.n !== 0 || points < Number(m[1]))) out("land/closes", `"${x}", and the line has ${points}`);
-    } else if ((m = /^They close in for (\d+) all the same/.exec(x)) !== null) {
+    } else if ((m = /^.+ for (\d+) all the same/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.closedIn).map((y) => y.n)) !== Number(m[1]) && !dead) out("land/closes", `"${x}", and it was ${line(d, LINE_EV.closedIn).map((y) => y.n)}`);
     } else if ((m = /^Who steps in hits you for (\d+)\.$/.exec(x)) !== null) {
       const hits = afterWave(d);
@@ -373,12 +391,14 @@ function gained(g: Game, was: GameState, now: GameState): readonly { readonly ui
 }
 
 /** What the Receiver takes of her Block, what it wears then, and what it shows for that. */
-const TAKES_BLOCK = /^It takes the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
+const TAKES_BLOCK = /^(?:It takes|They take) the (\d+) Block you have left(?:(?:,| and) wears (\d+) then)?(?:(?:,| and) hits you(?: (.+?))? for (\d+) next turn)?\.$/;
 function collects(kind: string, x: string, m: RegExpExecArray, d: Did, out: Out): void {
   const n = sum(line(d, FOE_EV.collected).map((y) => y.n)), now = encOf(d.to);
   if (d.to.run.hp <= 0 || now === null || now.outcome !== null) return;
   if (n !== Number(m[1])) out(`${kind}/collects`, `"${x}", and it took ${n}`);
-  if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  if (x.startsWith("They")) {
+    if (now.enemies.filter((e) => e.block > 0).length < 2) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
+  } else if (!now.enemies.some((e) => e.block === Number(m[2] ?? m[1]))) out(`${kind}/collects-wears`, `"${x}", and they wear ${now.enemies.map((e) => e.block).join()}`);
   if (m[4] === undefined) return;
   const times = m[3] === undefined ? 1 : m[3] === "twice" ? 2 : numOf(m[3].replace(" times", ""));
   // His sign goes by a ride, on which Mosh Pit Pass has taken of the Block he wears before he hits.
@@ -479,9 +499,11 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
       if (fell && !won) out("ride/keeps-block", `"${x}", and it fell`);
     } else if ((m = /^Your hand tricks hold off the closing-in hit: Dead Hang, (?:(\d+) more hanging, )?(\d+) (?:in all|hanging)\.$/.exec(x)) !== null) {
       if (after !== null && Number(m[2]) !== after.held && !won) out("ride/dead-hang", `"${x}", and ${after.held} hangs`);
-    } else if ((m = /^Their hits take (\d+) points? off your line(?:, and .+ leaves? it)?\.$/.exec(x)) !== null) {
+    } else if ((m = /^Hits take (\d+) points? off your line(?:, and .+ leaves? it)?\.$/.exec(x)) !== null) {
       if (sum(line(d, LINE_EV.crumpled).map((y) => y.n)) !== Number(m[1])) out("ride/off-line", `"${x}", and it was ${line(d, LINE_EV.crumpled).map((y) => y.n)}`);
-    } else if (/^.+ leaves? the line\.$/.test(x)) {
+    } else if ((m = TOWED.exec(x)) !== null) towed("ride", x, m, d, out);
+    else if ((m = SHINS.exec(x)) !== null) shins("ride", x, m, d, out);
+    else if (/^.+ leaves? the line\.$/.test(x)) {
       if (!won && line(d, LINE_EV.dropsOut).length === 0) out("ride/drops-out", x);
     } else if ((m = /^(.+) has (\d+) more points for good\.$/.exec(x)) !== null) {
       if (!won && !gained(g, s, d.to).some((y) => y.n === Number(m![2]))) out("ride/learns", `"${x}", and it was ${JSON.stringify(gained(g, s, d.to))}`);
@@ -494,11 +516,11 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
     seen("ride", x, names, read);
   }
   // The line as it is shown while the ride is pointed at.
-  const left = ridden(o), comes = numbersOf(engine.observe(d.to))?.line ?? null;
+  const left = ridden(o), next = engine.observe(unheld(d.to)), comes = numbersOf(next)?.line ?? null;
   if (left !== null && comes !== null) for (const x of told(left, comes)) out(`ride/line${x.at}`, `shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
   // And the place's thing against it.
   const thing = thingNext(o);
-  if (thing !== null) for (const x of told(thing, thingStands(engine.observe(d.to)))) out(`ride/thing${x.at}`, `shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
+  if (thing !== null) for (const x of told(thing, thingStands(next))) out(`ride/thing${x.at}`, `shown as ${JSON.stringify(x.then)}, and it is ${JSON.stringify(x.comes)}`);
 }
 
 /** Every number of `then` that is told, and is not what it comes to. */

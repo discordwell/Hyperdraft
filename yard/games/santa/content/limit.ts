@@ -10,6 +10,7 @@ import { worth } from "./deeds-worth.ts";
 import * as deeds from "./deeds.ts";
 import { deskApply, deskMenu } from "./desk.ts";
 import { EVENTS, OWN } from "./events.ts";
+import { stillHeld } from "./foe.ts";
 import * as green from "./green.ts";
 import { livesAt } from "./houses.ts";
 import * as krampus from "./krampus.ts";
@@ -63,7 +64,7 @@ function opens(es: EncSim, half: number | null = null): void {
 /** The clock goes on by a turn; the first turn of a fight is a full one. */
 function tick(es: EncSim): void {
   const { left } = now(es), fresh = es.enc.turn === 1 || left === 1, [stayed = null] = things.stays(es);
-  set(es, { kept: {}, stayed, holds: stayed, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
+  set(es, { kept: deeds.isShift(es) ? stillHeld(es) : {}, stayed, holds: stayed, fresh, left: fresh ? things.windowOf(es) + green.shifted(es) : left - 1 });
   things.forget(es, "turn");
   if (es.enc.turn === 1) { set(es, { feedings: 0, refill: null }); things.opens(es); krampus.opens(es); }
   if (fresh) whole(es, "clock");
@@ -119,7 +120,7 @@ export const own: Mechanic<Fight, Night> = {
     { id: "limit.sack", text: `Your sack is filled up to ${SACK} presents as each act begins, and none can be bought. One more lies at the bottom that cannot be opened: it has a name on it.` },
     { id: "limit.desk", text: "After a won fight you may give a present away. You get something for it. In the last fight, they send you 1 token." },
   ],
-  init: (_, run) => ({ deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
+  init: (_, run) => ({ marks: true as const, deeds: deeds.NO_DEEDS, left: WINDOW, fresh: true, resets: 0, sack: run?.sack ?? SACK, opened: 0, used: 0, owed: 0, again: [], kept: {}, done: [], more: 0 }),
   keepsEnergy: () => true,
   // What is left as the clock resets is gone, but not with Sonnet in front.
   energyStays: (es, s) => (s.left > 1 || things.has(es.run, "sonnet") ? es.enc.player.energy : 0),
@@ -144,7 +145,6 @@ export const own: Mechanic<Fight, Night> = {
   beforeBlock: (es, _, hit) => things.softer(es, hit),
   foeDeals: (es, _, __, amount) => things.louder(es, amount),
   afterHit: (es, _, { lost = 0 }) => { things.hurt(es, lost); if (lost > 0) deeds.lost(es); },
-  offersCard: (_, run, card) => deeds.offered(run, card),
   keepsUp: things.keepsUp,
   economy: things.economy,
   offerTier: (_, run, r, tier) => (r?.better === true || things.has(run, "stickers") ? Math.max(1, tier) : tier),
@@ -186,7 +186,7 @@ export const own: Mechanic<Fight, Night> = {
     },
   },
   run: {
-    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [] }),
+    init: () => ({ met: [], sack: SACK, gave: [], desk: null, been: [], before: [], fits: true as const }),
     // In a fight the sack is the fight's own, and stands with its other lines.
     carried: (_, r, fight) => (fight === undefined ? presentsLeft(r.sack).title : null),
     // A stamp from before it was good for 4 fights keeps what was left of its 3.

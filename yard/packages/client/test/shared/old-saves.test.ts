@@ -118,7 +118,7 @@ it("every key it keeps starts with what it publishes: the save, the settings, th
   const s = start(2);
   s.act(s.obs().legal[0]!.key);
   s.abandon();
-  expect(keepsOf(noir, store).shelf.keep(s.recordLines()!)).toBe("kept");
+  expect(keepsOf(noir, store).shelf.keep(s.recordLines()!, null)).toBe("kept");
   await box.flush();
   start(3);
   const keys = [...store.data.keys()];

@@ -123,6 +123,8 @@ export type ActThreeThing = {
   readonly bag?: number;
   /** Each burst lets it out with half as much nerve left as the burst before (mechanics/types.ts `ThingData.wanes`). */
   readonly wanes?: true;
+  /** The share of all it can take that puts its name out over the door, where that is not the rule's (mechanics/types.ts `ThingData.offAir`). */
+  readonly offAir?: number;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -199,6 +201,8 @@ const OUT_MOST = 3;
 const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
+/** What share of the Doorman's nerve, in either form, puts his name out over the gate (2026-12-28): half, for a third is an ordinary turn by then. */
+const AT_THE_GATE = 5000;
 /** What the fire hits for before it has burned a card. Why 8: hard.ts `RISEN_BLOW`. */
 const FIRE = move("Open the Furnace", "flame", 8, 1, swing(DOOR_SWINGS));
 /** The Celebrant's one move: a sprinkle for every chain that is off (mechanics/cage/foes/celebrant.ts). */
@@ -318,7 +322,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 2026-12-22, later: Mind the Door is one hit of 6 (two of 3 before), so the bag lands on it once. With 31 to 33 cards no
   // play kept the loss to 8 in 5 of the 9 turns it came. Every move of both his forms is one hit now.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
+    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true, offAir: AT_THE_GATE,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
     // The doors in his coat are the second form's below, and no other's that comes back in his place (ways.ts; 2026-12-24).
@@ -349,7 +353,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
   // 2026-12-22, later: his ring of keys, the doors in his coat now (`KEY_STEP`), in the place of his nerve in three parts.
   gate_two: {
-    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true, offAir: AT_THE_GATE,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("No Door Is Shut", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     // 2026-12-22 (a fresh player: his hover was about 24 lines): the three things to play by. What a sign says as it comes up is
@@ -377,7 +381,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // somebody of his own, twice in all. Until then he had 140 of nerve here and at the fire, after 190 in his first form, and brought nobody
   // who could be shut in. What that made dearer came off his blows (`RISEN_BLOW`, `LOCK`, `FIRE`), and not off his nerve or whom he brings.
   gate_chains: {
-    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true, offAir: AT_THE_GATE,
     opener: [lets(throwsLock("The First Lock", PAST_PRESENT_FUTURE), 0), PAST_PRESENT_FUTURE],
     moves: [lets(throwsLock("One Lock More", EVERY_DOOR), 1), EVERY_DOOR],
     traits: [
@@ -403,7 +407,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
   // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
   gate_fire: {
-    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
+    name: UNLOCKED, role: "boss", nerve: UNLOCKED_NERVE, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true, offAir: AT_THE_GATE,
     opener: [lets(windsFor("Light the Fire", FIRE), 0), FIRE],
     moves: [lets(windsFor("Stoke the Fire", FIRE), 1), FIRE],
     traits: [HUNDRED_DAYS_ON.gate_fire],
@@ -422,7 +426,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   },
   // SCP-3125 in its first fight (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
-    name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter",
+    name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter", offAir: 0,
     moves: [move("It Comes", "reach", 15), move("Five of Five", "reach", 5, 5), move("You Have Not Seen Me", "reach", 25)],
     traits: [ONE_LIMB, HUNDRED_DAYS_ON.scp_3125],
   },
@@ -531,6 +535,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.ring === undefined ? {} : { ring: t.ring }),
     ...(t.bag === undefined ? {} : { bag: t.bag }),
     ...(t.wanes === undefined ? {} : { wanes: t.wanes }),
+    ...(t.offAir === undefined ? {} : { offAir: t.offAir }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key], fieldBlock: FIELD_BLOCK }),
   };
@@ -544,7 +549,8 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
-    ...hardNerveOf(3, key, t.nerve),
+    // The first limb's own on Hard, as `nerve` is its own on Regular: the gate gives each that comes its number, and the wiki has this one.
+    ...(key === "spider" ? { hardBaseHp: LIMB_NERVES.hard[0] } : hardNerveOf(3, key, t.nerve)),
     pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },

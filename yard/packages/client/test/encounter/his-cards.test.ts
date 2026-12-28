@@ -45,3 +45,13 @@ it("they lie as large on the last step as on the first", () => {
   expect(onTheLast(s)).toBeGreaterThan(0);
   wide(s).forEach((w, i) => expect(w, i === 0 ? "desk" : "phone").toBeGreaterThan(0.85 * first[i]!));
 });
+
+// Regression (a stranger on a phone, 2026-12-28): there who owes you one stands with no heading over him, and his cards lay on the two of them.
+it("they lie clear of those who owe you one", () => {
+  const { laid } = at(end(noir, firstTurnState(noir, HIM, { hard: true, cards: ["haymaker", "duck", "sleeve_card", "case_file", "jab", "flurry", "bad_temper"], favors: ["mr_plumb", "caspar_lund"] })));
+  for (const f of [frameAt(1728, 934), phoneFrame()]) {
+    const m = laid(f), his = faceUpAt(m).map((c) => c.rect);
+    expect(his.length * m.layout.favors.length).toBeGreaterThan(3);
+    expect(his.filter((a) => m.layout.favors.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h))).toEqual([]);
+  }
+});

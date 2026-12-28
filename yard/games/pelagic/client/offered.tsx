@@ -10,6 +10,7 @@ import type { Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
+import { lifeBox } from "./board/measure.ts";
 import { homes, kinSize } from "./board/stand.ts";
 import { paceOf } from "./pace.ts";
 import { CONTROL } from "./shape.tsx";
@@ -21,9 +22,9 @@ const MS = { comes: 250, goes: 190, apart: 55 } as const;
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
  * kin that swim as low, on the bed, clear of the lives. Closer together where there is not the room, and narrower, to
  * `least`. What says a `least` keeps clear of their numbers too, and stands over them where not even so there is the room.
- * `past`: right of this where there is.
+ * `past`: right of this where there is. `whole`: as wide as they are asked for, over the hunter's side too, and only the page ends them.
  */
-export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number; readonly least?: number }, n: number, gap: number, past = 0): readonly Rect[] {
+export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number; readonly least?: number; readonly whole?: boolean }, n: number, gap: number, past = 0): readonly Rect[] {
   const at = homes(b, u), numbers = size.least === undefined ? 0 : PLATE_UNDER;
   const kin = b.kin.map((x) => {
     const p = at.get(x.uid)!, s = kinSize(x);
@@ -37,7 +38,7 @@ export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Me
   const bed = stage.y + stage.h - (u.phone ? 5 : 9), over = Math.min(bed, ...beside(bed).map((x) => x.top)) - NEAR;
   const foot = size.least !== undefined && !holds(bed) && holds(over) ? over : bed, free = freeAt(foot);
   // With no room between them it stands over the kin's side, never over her own.
-  const w = Math.min(size.w, Math.max(size.least ?? (u.phone ? LEAST.phone : LEAST.desk), Math.floor((free - from - near) / n)));
+  const w = Math.min(size.w, Math.max(size.whole === true ? Math.floor((stage.x + stage.w - 3 - from - near) / n) : (size.least ?? (u.phone ? LEAST.phone : LEAST.desk)), Math.floor((free - from - near) / n)));
   const gaps = Math.max(near, Math.min(gap * (n - 1), free - from - n * w));
   const all = n * w + gaps;
   const x0 = Math.max(from, Math.min(free - all, Math.max(past, stage.x + stage.w * 0.55 - all / 2)));
@@ -71,24 +72,29 @@ export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { rea
 
 /** The words over what is offered: the room they take, with the water under them. */
 const SAID = { desk: { h: 29, size: 16, gap: 12 }, phone: { h: 24, size: 14, gap: 4 } } as const;
-export const saidRoom = (phone: boolean): number => SAID[phone ? "phone" : "desk"].h + SAID[phone ? "phone" : "desk"].gap;
+export const saidTall = (phone: boolean): number => SAID[phone ? "phone" : "desk"].h + SAID[phone ? "phone" : "desk"].gap;
 
-/** Where words with their top at `y` end at the latest: before the first of the kin that swim as high, and its numbers. */
-export function saidEnd(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, y: number): number {
+/**
+ * Between what words with their top at `y` stand: past her life where they are as high, and before the first of the kin that swim as high, and its
+ * numbers. Her life goes first. Regression (a stranger on a phone, 2026-12-27): "Your mana stone" lay over half of it.
+ */
+export function saidRoom(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, y: number): { readonly from: number; readonly end: number } {
   const at = homes(b, u);
+  const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
   const [top, foot] = [(y - stage.y) / u.k, (y + SAID[u.phone ? "phone" : "desk"].h - stage.y) / u.k];
   const met = b.kin.map((k) => ({ p: at.get(k.uid)!, s: kinSize(k) })).filter(({ p, s }) => p.y - s.h / 2 < foot && p.y + s.h / 2 + PLATE_UNDER > top);
-  return Math.min(Infinity, ...met.map(({ p, s }) => stage.x + (p.x - s.w / 2) * u.k - 14));
+  const beside = y < stage.y + u.marenBar.y * u.k + life.h / 2 + 3;
+  return { from: beside ? stage.x + u.marenBar.x * u.k + life.w / 2 + 8 : 0, end: Math.min(Infinity, ...met.map(({ p, s }) => stage.x + (p.x - s.w / 2) * u.k - 14)) };
 }
 /** How far a kin's numbers hang under it. */
 const PLATE_UNDER = 34;
 
-/** Its words, their middle at `x`, or as far left of that as they need to end at `end`, and their top at `y`. */
-export function Said(props: { readonly x: number; readonly y: number; readonly end?: number; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
+/** Its words, their middle at `x`, or as far beside it as they need to stand in `room`, and their top at `y`. */
+export function Said(props: { readonly x: number; readonly y: number; readonly room?: { readonly from: number; readonly end: number }; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
   const s = SAID[props.phone ? "phone" : "desk"];
   const tip = useTip(props.tip ?? { title: "", line: "" });
   return (
-    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: props.end === undefined || props.end === Infinity ? "translateX(-50%)" : `translateX(min(-50%, calc(${props.end - props.x}px - 100%)))`, zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
+    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: props.room === undefined ? "translateX(-50%)" : `translateX(max(${props.room.from - props.x}px, min(-50%, calc(${Math.min(9999, props.room.end - props.x)}px - 100%))))`, zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
       <style>{"@keyframes pg-said{from{opacity:0;translate:0 8px}}"}</style>
       {props.children}
     </div>

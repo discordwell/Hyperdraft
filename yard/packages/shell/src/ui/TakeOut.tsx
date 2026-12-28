@@ -23,7 +23,7 @@ import { Card, saidText } from "./card/Card.tsx";
 import { titleOf } from "./card/name.ts";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { useEscape } from "./escape.ts";
-import { ScrollMore } from "./ScrollMore.tsx";
+import { ScrollBack, ScrollMore } from "./ScrollMore.tsx";
 import { useTextPx } from "./text-px.ts";
 import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
@@ -84,8 +84,12 @@ const DESK_REST = 2 * 48 + 3 * 16;
 /** What the desk's page takes of its box round the list: its edges, and over the list the ask with a line under it. */
 const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
-/** What a press inside lands on: the ask, the deck, the column of the picked card, a control. Anywhere else is outside, and shuts the deck. */
-const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-beside-list], [data-beside-place], [data-beside-side], button";
+/**
+ * What a press inside lands on: the ask, the deck, the strip under a list (ScrollMore.tsx), the column of the picked card, a control. Anywhere
+ * else is outside, and shuts the deck. Regression (a player by finger, 2026-12-28): the arrow under the list goes at its end, and one tap more
+ * where it had stood was outside; with several cards to tune that took the last one's tuning back.
+ */
+const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], [data-beside-list], [data-beside-place], [data-beside-side], [data-scroll-end], [data-scroll-more], button";
 
 /** A card's size, or as large as `h` px let it be. */
 const fitted = (big: Size, h: number): Size => (big.h <= h ? big : { w: Math.round((h * big.w) / big.h), h });
@@ -269,11 +273,13 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
             <CardList items={listed} keyOf={(p) => String(p[0]!.uid)} draw={row} lay={lay} sizes={sizes} spans={(p) => p[0]!.spans ?? 1} tall={page.h} name="take-out-deck" point={(p) => point(p?.[0]!.uid ?? null)} rests attrs={{ "data-region": "take-out-deck" }} />
           </div>
         ) : (
-          <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignSelf: "stretch" }}>
+          <div data-take-out-deck="" className="col" style={{ position: "relative", flex: "0 1 auto", minHeight: 0, alignSelf: "stretch" }}>
             <div ref={list} data-region="take-out-deck" onKeyDown={listArrows} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
               {listed.map(row)}
             </div>
-            <ScrollMore list={list} name="take-out-deck" bare pieces="button" />
+            <ScrollMore list={list} name="take-out-deck" bare pieces="button" wayUp />
+            {/* The way up beside the way down, as in the shell's list (CardsBeside.tsx): somebody new on a phone found an arrow down and none up (2026-12-28). */}
+            <ScrollBack list={list} pieces="button" style={{ position: "absolute", right: 8, bottom: 2, zIndex: 2 }} />
           </div>
         )}
       </div>

@@ -15,6 +15,7 @@ import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { Lit } from "./stopped.tsx";
 import { bossIn, endingIn } from "./beats.tsx";
+import { firstRound } from "./rounds.ts";
 import { played } from "./played.ts";
 import type { PartPop } from "./pops.tsx";
 import { poppedAt } from "./pops.tsx";
@@ -29,7 +30,7 @@ import { NEW_DIARY, beatenOf } from "./diary.ts";
 import { fallOf } from "./fall.tsx";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import { risesFor } from "./bodies.ts";
-import type { Draws, Fallen, Flung, Framed, Landed, Lifted, Local, Model, NextComes, Paid, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
+import type { Draws, Fallen, Flung, Framed, Landed, Lifted, Local, Model, NextComes, Paid, Rounded, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
 import { FIG, foeOfFigure, mechOf } from "./shape.tsx";
 import { nextLine } from "./next-in.tsx";
 import { BOOT } from "./skin/below/names.ts";
@@ -108,7 +109,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];
-    if (ev !== undefined) return { ev, n: c.event.n };
+    if (ev !== undefined) return { ev, n: c.event.n, ...(c.event.told === undefined ? {} : { told: c.event.told }) };
   }
   if (said === null) return null;
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
@@ -211,6 +212,12 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
     return { pays: [], n: e.n, thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
   }
   return paid;
+}
+
+/** The round she closes by a cue (No Brakes); any other cue leaves the last. */
+export function roundAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, round: Rounded | null, went: boolean): Rounded | null {
+  const e = d.cue.t === "event" ? d.cue.event : null;
+  return e !== null && e.e === "mech" && e.by === LINE && e.ev === LINE_EV.round ? { n: e.n, first: firstRound(e, { diary: { went } }), replay: d.replay, at: d.at } : round;
 }
 
 /** Whether the place's trick can't be done any more, by a cue: the sign strikes it out at that moment and not after the replay. */
@@ -323,15 +330,15 @@ const roadTo = (o: SkateObs): string => stateHash([o.screen.view === "reward" ? 
 const toldOf = (at: string | null): number => (at === null ? 0 : (told[at] ?? 0));
 
 /** What the run has written down (diary.ts): of what a fight paid, as the page that stands says it, and of the run as it is now. */
-const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | null; readonly local: Local }): Pick<Model, "won" | "beaten" | "place" | "ending" | "best" | "left" | "came" | "hindsight" | "stood"> => {
-  const { won, beaten, place } = (i.shown ?? i.obs)?.diary ?? NEW_DIARY;
+const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | null; readonly local: Local }): Pick<Model, "won" | "beaten" | "place" | "rounds" | "ending" | "best" | "left" | "came" | "hindsight" | "stood"> => {
+  const { won, beaten, place, rounds = null } = (i.shown ?? i.obs)?.diary ?? NEW_DIARY;
   const { best, left, road, hindsight, ending, stood } = i.obs?.diary ?? NEW_DIARY;
-  return { won, beaten, place, best, left, hindsight, came: road.came, ending: i.local.ending ?? ending, stood };
+  return { won, beaten, place, rounds, best, left, hindsight, came: road.came, ending: i.local.ending ?? ending, stood };
 };
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, struck: i.local.struck ?? false, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, theirs: i.local.theirs ?? false, next: i.local.next?.came === true ? i.local.next.then : null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, round: i.local.round ?? null, struck: i.local.struck ?? false, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, theirs: i.local.theirs ?? false, next: i.local.next?.came === true ? i.local.next.then : null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
@@ -368,8 +375,8 @@ export const slice: Slice<Shape> = {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet, but where she took
     // the choice before it back and made another.
-    const beaten = beatenOf(step, NEW_DIARY), seam = beaten === null ? seamOf(step.shown) : [fallOf(beaten, step.before.run.act)];
-    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, next: nextOf(step.before, step.after), seam: toldOf(roadTo(step.after)) > 0 ? null : seam };
+    const beaten = beatenOf(step, NEW_DIARY), seam = beaten === null ? seamOf(step.shown) : [fallOf(beaten)];
+    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, went: step.before.diary?.went === true, next: nextOf(step.before, step.after), seam: toldOf(roadTo(step.after)) > 0 ? null : seam };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -379,6 +386,7 @@ export const slice: Slice<Shape> = {
     const landed = own !== null ? { foe: null, own: own.landing, ...(own.thing === true ? { thing: true as const } : {}), replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
+    const round = roundAt(d, local.round ?? null, local.went === true);
     const struck = struckAt(d, local.struck ?? false);
     const lifted = liftedAt(d, local.lifted ?? null);
     const wiped = wipedAt(d, local.wiped ?? NONE_WIPED);
@@ -393,7 +401,7 @@ export const slice: Slice<Shape> = {
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const ends = endingIn(d) ?? local.ends ?? null;
     const named = bossIn(d.beats), comes = named !== null ? { replay: d.replay, at: d.at, there: named } : (local.comes ?? null);
-    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && struck === (local.struck ?? false) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && theirs === (local.theirs ?? false) && next === (local.next ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, struck, lifted, taken, wiped, crumpled, framed, draws, theirs, next, flung, fired, pops, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && round === (local.round ?? null) && struck === (local.struck ?? false) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && theirs === (local.theirs ?? false) && next === (local.next ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, round, struck, lifted, taken, wiped, crumpled, framed, draws, theirs, next, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
   // A page gone back to plays nothing of the story again that she had gone on from.

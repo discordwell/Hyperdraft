@@ -12,12 +12,16 @@ import type { SettingRow, SettingWay, Slides } from "./settings.ts";
 import { useSettings } from "./settings.ts";
 import { useTip } from "./Tip.tsx";
 
-function Group(props: { readonly title: string; readonly note?: string | undefined; readonly children: ReactNode }) {
+/** `bare`: its heading is not drawn, for buttons that each say what they are ("RULES" stood over RULES: a player by hand, 2026-12-27). */
+function Group(props: { readonly title: string; readonly bare?: boolean; readonly note?: string | undefined; readonly children: ReactNode }) {
+  const bare = props.bare === true;
   return (
-    <fieldset className="col" style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid var(--line)", margin: 0, padding: "12px 0 0" }}>
-      <legend className="display" style={{ padding: "0 6px 0 0" }}>
-        {props.title}
-      </legend>
+    <fieldset className="col" {...(bare ? { "aria-label": props.title } : {})} style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid var(--line)", margin: 0, padding: "12px 0 0" }}>
+      {!bare && (
+        <legend className="display" style={{ padding: "0 6px 0 0" }}>
+          {props.title}
+        </legend>
+      )}
       {props.note !== undefined && (
         <span className="small" style={{ fontSize: "var(--fs-md)" }}>
           {props.note}
@@ -107,12 +111,12 @@ export function Settings() {
   const credits = ways.find((w) => w.id === "credits"), stop = ways.find((w) => w.id === "to-title");
   return (
     <Drawer title="SETTINGS" kind="settings" rules={false}>
-      {/* The ring round what is on stands out of it, and what scrolls cuts it off at its edge. */}
-      <div className="col" style={{ gap: 18, marginTop: 8, padding: "0 6px" }}>
+      {/* The ring round what is on stands out of it, and what scrolls cuts it off at its edge: at its foot too, where RECORD RUNS is the last (a player by hand, 2026-12-27). */}
+      <div className="col" style={{ gap: 18, marginTop: 8, padding: "0 6px 6px" }}>
         {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its first
             lesson asked for again. First, so a phone's short sheet shows it with no scroll. */}
         {rules.length > 0 && (
-          <Group title={rulesTitle(game)}>
+          <Group title={rulesTitle(game)} bare>
             {rules.map((w) => (
               <Way key={w.id} way={w} />
             ))}
@@ -156,7 +160,7 @@ export function Settings() {
           </Group>
         ))}
         {credits !== undefined && (
-          <Group title="Credits">
+          <Group title="Credits" bare>
             <Way way={credits} />
           </Group>
         )}

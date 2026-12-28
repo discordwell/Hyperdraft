@@ -1,10 +1,9 @@
 # Balance
 
-Two pages. The first is for whoever designs a game: what to have in mind, and the numbers to begin with. The second is for whoever tests one:
-what to ask, what answers it, and what goes back. Neither needs the other's.
+Page one is for whoever designs a game, page two for whoever tests one. Neither needs the other's.
 
-**What it is for.** Breaking a game feels good, and it is meant to be possible. It takes a few things all going right. And a run in which they do not
-is still a run: not "click to win" beside "cannot win one fight".
+**What it is for.** "It's fun to hit big combos and chunk through enemies but you have to earn it" (BRIEF 5.231). Breaking a game is meant to be possible, and takes a few
+things all going right. A run in which they do not is still a run.
 
 ## 1. For the designer
 
@@ -12,27 +11,29 @@ is still a run: not "click to win" beside "cannot win one fight".
 
 1. **The foes ask first.** Three energy stay three energy; what a winner's turn deals grows from 11 to 60. That gap is what a deck is for. Write down
    what each act asks a turn, then the cards.
-2. **An act** (energy, a draw, a card that comes back, a foe that is held) is worth more than any number: [HOW.md](HOW.md), 2. A card spent is no price where the hand
-   fills again. What costs an act, a place, health or a turn has a price.
+2. **Say what a turn of this game is short of:** energy, cards, quiet, a place. What gives it back is worth more than any number ([HOW.md](HOW.md), 2); what gives it back for nothing is this game's Pot of
+   Greed. In Slay the Spire one card in thirty does, nearly always used up or asking something; energy and the card back at once is one in eighty, always rare ([how often taken](https://spire-codex.com/stats/cards?bracket=solo)).
+   A card spent is no price where the hand fills again.
 3. **Drawing feeds itself, and it tips.** Cards that draw *m* for nothing and are a share *f* of the deck show 5 / (1 - m·f) cards a turn: gentle, until half the deck
-   draws two or a third draws three; then the deck comes whole every turn. Count the free ones. One that costs energy stops itself.
-4. **Thinning helps one card a little and a pair a lot.** Two cards together in hand by turn 3: 7% in 30 cards, 16% in 20, 57% in 10. With three cards that draw two: 11, 34,
-   100. So getting rid of a card has a price that rises. A shop that pays for cards, a gift that eats them or a boss that takes one turns the price round: say so, and set
-   the last act by a deck of ten.
-5. **A combination** has several cards that fit each of its places, or it is luck: two named uncommons are both offered by the end of Act 2 in one run of
-   five, any of three for each place in two of three. Its halves are met far apart.
-6. **The loop is stopped by a foe, not by a ban:** a few that end the turn at the twelfth card, or lose no more than so much a turn. Most fights stay free to break.
+   draws two or a third draws three; then the deck comes whole every turn. Count the free ones; one that costs energy stops itself.
+4. **Begin far from the deck a combination wants:** getting small is its price. Two cards are together in hand by turn 3 in 7% of fights with 30 cards, 16% with 20, 57% with 10; with three
+   cards that draw two, 11, 34, 100. A hand that holds the whole starting deck gives the price away. Where cards are taken off you for nothing, set the last act by a deck of ten.
+5. **Count only the pieces one has to find:** a starting card is none, a common half a one. Two named uncommons are both laid out by the end of Act 2 in 3 of 100 runs of Harrow, 5 or 6 of Delve!, Last Train, Only Skating and Pelagic, 9 or 10 of Santa Claude
+   and the Beast, 15 of Moult, 22 of Mothlight; any of three for each of two places in 19 to 72. So **nothing that needs two particular finds is too cheap,** and what is too rare ever to be a plan wants a way to look for it: asking for a kind, a reward that
+   leans, a shop that keeps one thing. In Cobalt Core starting cards were pieces, and one player won 20 of 21 runs ([launch week](https://steamcommunity.com/app/2179850/discussions/0/3960413951795917025/)).
+   **Nothing is kept for later acts to curb it** (BRIEF 5.236): a great find in Act 1 is what a run is built around. Its price is how rare it is, that there is one of it, and what it asks.
+6. **Too cheap? Dearer by one piece, not forbidden.** Make the card only this trick wants rarer, or used up; leave alone the one every deck takes. [Slay the Spire's makers](https://www.gamedeveloper.com/design/how-i-slay-the-spire-i-s-devs-use-data-to-balance-their-roguelike-deck-builder)
+   want loops possible and "really rare". One hard foe in an act may answer it, seen ahead, never the last boss: he adds junk, or takes a piece away. `playsPerTurn` is for a
+   program that would never end its turn, no rule of a game: set it where no person gets to.
 7. **A run costs a health bar an act,** and an act gives it back. What one fight takes is what the next choice is about.
-8. **Who does not pop off** meets the same last act with half the deck. What helps him and not the other: health back between acts, one certain offer before
-   each boss, more places a combination can begin. What hits both alike: harder blows, thicker foes.
+8. **Who goes for one trick wins about as often as who takes what is good:** he pays while a piece is missing. Who never pops off meets the same last act with half
+   the deck. What helps only him: health back between acts, one certain offer before each boss, more places a combination can begin. Harder blows and thicker foes hit both.
 9. **One thing that is attack and defence at once,** or a card good in both, beats two cards. Price it as both.
 10. **The deck matters, or the cards are decoration.** Before a pool is widened: does a chosen deck go further than the one a run starts with, and does it matter which card one takes?
-    In five of our games one card differs from another by 2 to 10 of every 100 health a fight costs.
 11. **A card for later** has to be made, or what is good later is good now. It costs something at once, or it pays for its kind: from the second of that kind on, climbing
-    fast, and by the deck where a fight is too short to count in. In Put It Down that alone parted chosen cards from cards by chance by 30 wins of 100, where it had been 17.
-    The first offer shows what a deck can be about (`offers.first`), and the later ones lean that way (`offers.leans`).
+    fast, and by the deck where a fight is too short to count in. The first offer shows what a deck can be about (`offers.first`), and the later ones lean that way (`offers.leans`).
 12. **The last fight is one step above the act before it, and not the place where a whole run is set.** It takes about as long as any boss. Every way to win moves
-    one bar, no rule caps a great turn, and the pool has several ways to grow damage for it. In its second half he does more; he does not only last longer.
+    one bar, no rule caps a great turn, and the pool has several ways to grow damage for it. In its second half he does more, not only last longer.
 
 **To begin with.** Not a target: the tester sets the final ones.
 
@@ -45,6 +46,7 @@ is still a run: not "click to win" beside "cannot win one fight".
 | Turns | plain 4, hard 5, boss 8, the last one too |
 | An act | 5 plain, 2 hard, 1 boss, 3 rests (30%), 1 shop, 3 events |
 | Getting rid of a card | a quarter of an act's money, then a third dearer each time |
+| A trick, for a player who goes for it | three places to fill, not all by commons, each by two or three cards. How lucky must one be? About one run of ten has it by the end of Act 1, a third to a half by the last act: to look at, no limit |
 | Cards shown and taken in a run | 90 and 15; 30 in the last deck, 12 of them made better |
 | Passing an offer | 13% in Act 1, 40% in Act 3. Where it is never right to pass, a middling card costs the deck nothing |
 
@@ -65,7 +67,9 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 | What becomes of a run in which nothing came together? | `pnpm yard count decks`, its last two numbers | The unluckiest quarter of chosen decks pays in Act 3 as much as the starting deck does |
 | Whom does a change hurt? | `pnpm yard count levers` | It takes more from the starting deck than from the chosen one |
 | How soon do two cards meet? | `pnpm yard count draws --cards 20 --draws 3` | |
-| Is there a turn without end? | `pnpm sim:loops` | Its pieces are in one deck by Act 1 |
+| **Which tricks break it, and are they earned?** | `pnpm yard count tricks` | Nearly everybody who goes for it has it; it then goes off nearly every fight; who goes for it alone wins clearly more than who takes what is good; no great turn at all. Early by luck is no fault |
+| What is taken for nothing? | the same, its automatic takes | One with "no price" that is taken nearly always; more than about one card in thirty |
+| Is there a turn without end? | `pnpm sim:loops` | It needs only starting cards and commons. A loop is no fault by itself |
 
 **Aims, for the player that knows the game, on Hard.**
 - **The last fight first:** about eight turns and hardly ever over twelve, won in more than one way, costing one step more than the boss before him. Then how often a run is won.
@@ -75,11 +79,12 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 - Of five runs a chosen deck wins four where cards by chance win two and the starting deck one at most; a fight of the last act costs the chosen deck half of what it costs the starting one.
 - Of the runs that leave Act 1, the fifth that left it worst wins two thirds as often as the fifth that left it best.
 - One win in twenty at most is a walk through the last act. A deck in which all came together: one run in five to ten.
+- A trick, once together, goes off in about seven fights of ten. A beginning: nobody publishes such figures.
 
 **Four rules for reading.**
 - A number has a ±. Two that overlap are the same.
 - A count is worth no more than its player, and is taken with two before it is believed: by the same rules one that weighs 6 turns won 73, 56 and 23 of 100 with chosen cards, any and
-  the first ten, one that weighs 16 won 95, 79 and 51. A card it plays badly looks bad; play the odd ones once by hand.
+  the first ten, one that weighs 16 won 95, 79 and 51. A card it plays badly looks bad, and a trick it does not see is reported as none; play the odd ones once by hand.
   And where every run of a player ends at one fight, in its first turn, look at the player before the fight.
 - Strength is what a card saves in a deck, an act and a fight, on the same shuffles with it and without. There is no list from best to worst.
 - A change made after the count is a new game: count again.

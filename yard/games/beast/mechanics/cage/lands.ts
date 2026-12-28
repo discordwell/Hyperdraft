@@ -4,9 +4,11 @@
 
 import type { CardFace, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, doneChoosing, encSim, faceNow, needsTarget, playCard, redrawPiles, targetsOf } from "../../../../packages/core/src/index.ts";
-import type { CageState } from "../types.ts";
+import type { CageState, FoeSign } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { thingDataOf } from "./data.ts";
 import { stepperIn } from "./foes/index.ts";
+import { SIGN } from "./foes/words.ts";
 
 /** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
 export function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
@@ -37,9 +39,12 @@ function bareFor(es: EncSim, gone: EnemyUid, like: EnemyUid): EnemyUid {
   return uid;
 }
 
-/** The loose things a card can be played on: those it can be aimed at, or for one that is aimed at nobody every one. */
+/**
+ * The loose things a card can be played on: those it can be aimed at, or for one that is aimed at nobody every one but what stands aside, which no card
+ * reaches. Regression (a player, 2026-12-28): in SCP-3125's second fight Bump in the Night and Echo said 0, what they land on the gap in the wall.
+ */
 function openTo(es: EncSim, s: CageState, card: CardUid, face: CardFace): readonly EnemyUid[] {
-  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number)).map((e) => e.uid);
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid as unknown as number) && thingDataOf(es.game, e.enemy)?.aside !== true).map((e) => e.uid);
   if (!needsTarget(face)) return loose;
   const targets = targetsOf(es, card, face);
   return loose.filter((uid) => targets.includes(uid));
@@ -67,16 +72,17 @@ export function aimedIn(es: EncSim, card: CardUid, on: EnemyUid | null): { reado
 let copying = false;
 export const onCopy = (): boolean => copying;
 
-/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there. A card that lets him use up cards is played with none. */
-function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly aim: EnemyUid | null; readonly on: EnemyUid }): number {
+/** Plays a card on a copy, its hidden piles drawn again, and adds up the Fright that lands on the thing `ready` names there (`n`), and says whether the aim went over it (`over`, cage/foes `overIt`). A card that lets him use up cards is played with none. */
+function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly aim: EnemyUid | null; readonly on: EnemyUid }): { readonly n: number; readonly over: boolean } {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
-  let [lands, on] = [0, null as EnemyUid | null];
+  let [n, over, on] = [0, false, null as EnemyUid | null];
   const log: EventLog = {
     enabled: true,
     emit(e) {
       const got = frightIn(e);
-      if (got !== null && got.on === (on as unknown as number)) lands += got.n;
+      if (got !== null && got.on === (on as unknown as number)) n += got.n;
+      if (e.e === "mech" && e.by === CAGE && e.ev === SIGN && (e.about?.own as unknown as FoeSign | undefined)?.kind === "overIt") over = true;
     },
     open() {},
     close() {},
@@ -86,6 +92,9 @@ function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly a
   // A choice pending for another card: this one is played as if that one were done.
   copy.enc.pending = null;
   copy.enc.piles.resolving = null;
+  // The numbers on a card the viewers marked are what it does once: its mark says that it works twice (videos.ts).
+  const video = cageIn(copy)?.video;
+  if (video?.marked === (card as unknown as number)) delete video.marked;
   const at = ready(copy);
   on = at.on;
   copying = true;
@@ -96,15 +105,15 @@ function played(es: EncSim, card: CardUid, ready: (copy: EncSim) => { readonly a
   } finally {
     copying = false;
   }
-  return lands;
+  return { n, over };
 }
 
 /**
  * What a card lands: on the thing it is aimed at, or for one that is not aimed on any one loose thing (`it`), and on a
  * loose thing of the same kind it is not aimed at (`other`); null where there is none such. `known`: `it` is on a thing
- * that is there, and not on one with nothing on it.
+ * that is there, and not on one with nothing on it. `over`: the aim goes over that one, so `it` is only what else reaches it.
  */
-export type Lands = { readonly it: number | null; readonly other: number | null; readonly known: boolean };
+export type Lands = { readonly it: number | null; readonly other: number | null; readonly known: boolean; readonly over: boolean };
 
 /**
  * What a card of the hand lands now. `on` a thing, all of it on that one; null for a thing the card cannot be aimed at.
@@ -113,17 +122,17 @@ export type Lands = { readonly it: number | null; readonly other: number | null;
  */
 export function landsNow(es: EncSim, card: CardUid, on: EnemyUid | null, beside: boolean): Lands {
   const s = cageIn(es), face = faceNow(es, card);
-  if (s === null || face === null || !es.enc.piles.hand.some((h) => h.uid === card)) return { it: null, other: null, known: false };
+  if (s === null || face === null || !es.enc.piles.hand.some((h) => h.uid === card)) return { it: null, other: null, known: false, over: false };
   const aimed = needsTarget(face), targets = aimed ? targetsOf(es, card, face) : [];
   const open = openTo(es, s, card, face);
   const at = on ?? (open.length === 1 ? open[0]! : null), place = placeOf(s, open);
-  const whole = (uid: EnemyUid): number => played(es, card, () => ({ aim: aimed ? uid : null, on: uid }));
-  const bare = (gone: EnemyUid, aim: EnemyUid | null): number =>
+  const whole = (uid: EnemyUid): ReturnType<typeof played> => played(es, card, () => ({ aim: aimed ? uid : null, on: uid }));
+  const bare = (gone: EnemyUid, aim: EnemyUid | null): ReturnType<typeof played> =>
     played(es, card, (copy) => {
       const uid = bareFor(copy, gone, aim ?? gone);
       return { aim: aim === gone ? uid : aim, on: uid };
     });
   const it = at !== null ? (!aimed || targets.includes(at) ? whole(at) : null) : place === undefined ? null : bare(place, aimed ? place : null);
   const next = beside && place !== undefined ? placeOf(s, open.filter((uid) => uid !== place)) : undefined;
-  return { it, other: next === undefined ? null : bare(next, place!), known: at !== null };
+  return { it: it?.n ?? null, other: next === undefined ? null : bare(next, place!).n, known: at !== null, over: it?.over === true };
 }

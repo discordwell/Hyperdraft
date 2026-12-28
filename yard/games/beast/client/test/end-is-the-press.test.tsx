@@ -24,12 +24,13 @@ import { BEARS_LET_OUT, foeFight, press as pressed } from "../../test/helpers/fo
 import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endSays, endWords, signMarks } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
+import { lastPresses } from "../last-press.ts";
 import type { CageTurn, EndOffer, Model } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 import { turnFrom, turnOf } from "../turn.tsx";
 import type { Form } from "./page.tsx";
 import { FORMS, boxAt, local, pageOf, plainly, storeAt, tagged, words } from "./page.tsx";
-import { stand } from "./stand.tsx";
+import { mouse, stand } from "./stand.tsx";
 
 const plans = new Map<number, GameState["run"]["map"]>();
 /** One plan for each act: a fight that is won draws up its own where the run has none, and most of the time went on that. */
@@ -154,6 +155,17 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     expect([press(cut).does, press(cut).barsLeft < 4, press(cut).barsLeft]).toEqual(["burst", true, did(cut, "press").bars]);
     const held = given(room("beast_moths" as CaseId), { caged: 1, bars: 2, block: 300 }), takes = flat(act(held, "endTurn:hold", pack).events).reduce((n, e) => n + (e.e === "mech" && e.by === "cage" && e.ev === "held" ? e.n : 0), 0);
     expect([takes > 0, endLine(turn(held).ends.find((o) => o.payload === "hold")!).startsWith(`You lose ${takes} health, `)]).toEqual([true, true]);
+  });
+
+  // Regression (a player, 2026-12-28): "-2 HEALTH" stood under HOLD DOOR, its words said "You lose 4 health", and that Catch and Release healed 2 of it stood nowhere.
+  it("says what a door heals, which its number has taken off", () => {
+    const at = (bars: number, inside: number) => foeFight(["moth", "moth", "moth"].map((key, i) => ({ key, in: i < inside })), ["duck"], { bars, trophies: ["catch_release"], hp: 50, before: (es) => void (es.enc.player.block = 300) }).s;
+    for (const [s, payload] of [[at(6, 2), "hold"], [at(99, 2), "press"]] as const) {
+      const o = turn(s).ends.find((e) => e.payload === payload)!, says = endLine(o), [lose, heal] = [/You lose (\d+) health/, /\bheal (\d+)/].map((is) => Number(is.exec(says)?.[1] ?? 0));
+      expect([payload, o.does, heal, Math.max(0, lose! - heal!), o.costs]).toEqual([payload, "shut", 2, o.costs, Math.max(0, did(s, payload).costs)]);
+      expect(lose! > 0).toBe(payload === "hold");
+      expect(/That is (\d+) health in all/.exec(says)?.[1]).toBe(o.costs > 0 ? `${o.costs}` : undefined);
+    }
   });
 
   // A reader, 2026-12-26: under "As your turn ends" stood what comes of a cage that bursts, over a door he could hold, behind which nobody shoots; and
@@ -327,6 +339,21 @@ describe("with a card in the air", () => {
       expect([model().aim, hp(), says()], "the card is laid back, and nothing is spent").toEqual([null, whole, now]);
       await tap();
       expect(whole - hp()).toBe(Number(now));
+    });
+
+    // Regression (2026-12-27): END TURN stands where the story's CONTINUE did, and one tap too many there ended the first turn with every card unplayed.
+    it.each(FORMS)("takes no press on a %s that goes on from the page before, while the whole hand lies there, and takes the next", async (form) => {
+      const { page, hp } = await fight(form), whole = hp(), at = { x: 700, y: 300 };
+      const press = async () => {
+        lastPresses.pressed({ ...at, fight: true });
+        await page.point("data-control", "end-turn", mouse(at));
+        await page.click(mouse(at));
+      };
+      lastPresses.pressed({ ...at, fight: false });
+      await press();
+      expect(hp()).toBe(whole);
+      await press();
+      expect(hp()).toBeLessThan(whole);
     });
 
     // 2026-12-26: on every phone a finger held on either key showed what the turn leaves him, and shut the key's own words as they opened.

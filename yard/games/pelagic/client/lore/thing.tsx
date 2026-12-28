@@ -12,6 +12,7 @@ import { stoodNow } from "../../../../packages/shell/src/wiki/pages.ts";
 import type { AskPage } from "../../../../packages/wiki/src/registry.ts";
 import { game } from "../../content/index.ts";
 import { hunterOf } from "../../content/keys.ts";
+import { FROM_THE_WHALE } from "../../content/map.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import { besideThe, printedFaceOf, upgradesOf } from "../cards.tsx";
 import { CARD_SHAPE, DRAWN, Face } from "../large.tsx";
@@ -103,20 +104,20 @@ export function CardPage(props: { readonly page: AskPage }) {
 
 export const KeepsakePicture = (props: { readonly id: string }) => <span data-lore-kept=""><Art artKey={ART.relic(props.id)} w={230} h={230} fit="contain" /></span>;
 
-/** The stops of the map that give keepsakes, any but a boss's. */
-const GIVE = ["treasure", "hard", "shop", "unknown"] as const;
+/** The stops of the map that give keepsakes, any but a boss's; the whale's gives its own alone. */
+const GIVE = ["whale", "treasure", "hard", "shop", "unknown"] as const;
 const STOPS = SIGNS.filter((s): s is Sign<{ readonly stop: (typeof GIVE)[number] }> => "stop" in s.drawn && (GIVE as readonly string[]).includes(s.drawn.stop));
 
 /** Where one gets it: the stops that may have it, as the map draws them, or the one boss that does. */
 function Found(props: { readonly relic: RelicDef }) {
-  const { acts } = props.relic;
   const phone = useForm() === "phone";
   const boss = bossWith(props.relic);
   if (boss !== undefined) {
     const id = idOf(hunterOf(boss.key));
     return <Group name="Only this boss has it"><FoeCell id={id} act={boss.act} kind="foe" met={stoodNow().has(THING.foe(id))} /></Group>;
   }
-  return <Group name={acts === undefined || acts.includes(1) ? "Where you find it" : `Where you find it, from Act ${Math.min(...acts)} on`}>{STOPS.map((s) => <SignCell key={s.page} sign={s} size={phone ? 30 : 40} />)}</Group>;
+  const ofWhale = FROM_THE_WHALE.some((k) => idOf(k) === props.relic.id);
+  return <Group name="Where you find it">{STOPS.filter((s) => s.drawn.stop !== "whale" || ofWhale).map((s) => <SignCell key={s.page} sign={s} size={phone ? 30 : 40} />)}</Group>;
 }
 
 export function KeepsakePage(props: { readonly page: AskPage }) {

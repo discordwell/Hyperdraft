@@ -26,7 +26,7 @@ export const tideCards: CardDef[] = [
     ["Deal $0. @1, draw $1.0.",
     "Deal $0. @1, draw $1.0 and gain $1.1."]),
   card("ripples", "Ripples", "common", 1, (up) => [sweep(12), nextTurns(1 + up, sweep(12))],
-    "Deal $0. @1, deal $1.0~bare again."),
+    "Deal $0. @1, again deal $1.0~bare."),
   card("mooring", "Mooring Line", "common", 1, (up) => [block(5), nextTurns(1 + up, block(7))],
     "Gain $0. @1, gain $1.0."),
   card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(7), onTop(1 + up)],
@@ -61,7 +61,7 @@ export const tideCards: CardDef[] = [
     // Three of them in a deck, and the foes of the last act never moved (a guest, 2026-12-23): what is held back comes harder.
     "Gain $0. No foe moves this turn, and each gains $2~bare. Your hand and Block stay.", { burns: true, stays: (up) => up === 1 }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
-    "Draw $0. Everything set for next turn happens now, and again next turn.", {
+    "Draw $0. Everything set for next turn also happens right now.", {
     burns: true, stays: (up) => up === 1,
   }),
   habit("highwater", "High Water", "rare", 1, () => [block(6), next(draw(1))], (up) => [rule("waves", 2 + up)],

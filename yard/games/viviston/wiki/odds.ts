@@ -5,7 +5,7 @@
 import type { Book, Range } from "../rules/book.ts";
 import type { Die } from "../rules/dice.ts";
 import { loose } from "../rules/dice.ts";
-import { costless, mayCome, metIn } from "../rules/stock.ts";
+import { besideOdds, costless, mayCome, metIn, ownOdds, unlike } from "../rules/stock.ts";
 import type { Rank, Shown, StopKind } from "../rules/types.ts";
 
 type Lists = Omit<Book, "door">;
@@ -90,10 +90,10 @@ export const SHOWN = ["common", "uncommon", "rare"] as const satisfies readonly 
  * How many of each rarity are among `n` different ones shown of a list, on average, each weighed by its rarity. Those of one
  * rarity are alike, so it is enough to follow how many of each are out.
  */
-function drawnOf(b: Lists, list: readonly string[], n: number): { readonly of: readonly (readonly string[])[]; readonly mean: readonly number[] } {
+function drawnOf(b: Lists, list: readonly string[], n: number, /** What a rare weighs there. */ rare = b.numbers.weight.rare): { readonly of: readonly (readonly string[])[]; readonly mean: readonly number[] } {
   const kinds = SHOWN;
   const of = kinds.map((k) => list.filter((id) => rarityOf(b, id) === k));
-  const w = kinds.map((k) => b.numbers.weight[k]);
+  const w = kinds.map((k) => (k === "rare" ? rare : b.numbers.weight[k]));
   let at = new Map<string, { out: number[]; p: number }>([["0,0,0", { out: [0, 0, 0], p: 1 }]]);
   for (let i = 0; i < Math.min(n, list.length); i++) {
     const next: typeof at = new Map();
@@ -112,8 +112,8 @@ function drawnOf(b: Lists, list: readonly string[], n: number): { readonly of: r
   return { of, mean: kinds.map((_, k) => [...at.values()].reduce((x, { out, p }) => x + p * (out[k] as number), 0)) };
 }
 /** The chance of each of a list to be among `n` different ones shown of it. */
-export function among(b: Lists, list: readonly string[], n: number): Map<string, number> {
-  const { of, mean } = drawnOf(b, list, n);
+export function among(b: Lists, list: readonly string[], n: number, rare?: number): Map<string, number> {
+  const { of, mean } = drawnOf(b, list, n, rare);
   return new Map(of.flatMap((l, k) => l.map((id) => [id, (mean[k] as number) / l.length] as const)));
 }
 
@@ -140,30 +140,35 @@ export const raritiesInField = (b: Lists, act: number): readonly number[] => rar
 /** How many common, uncommon and rare ones are shown, on average, by every one of these lists together. */
 export const rarities = (b: Lists, lists: readonly (readonly string[])[], n: number): readonly number[] => lists.map((l) => drawnOf(b, l, n).mean).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
 
-/** The kinds of ship in a group, each with what it carries and how many of it there are. Wrecks of one kind are dealt round: each shows first what the ones before it did not. */
-const kindsIn = (b: Lists, group: string): readonly { readonly parts: readonly string[]; readonly ships: number }[] => {
-  const foes = b.groups[group]?.foes ?? [];
-  return [...new Set(foes)].map((foe) => ({ parts: b.foes[foe]?.parts ?? [], ships: foes.filter((f) => f === foe).length }));
-};
+/** The kinds of ship in a group, and how many of each there are. */
+const kindsIn = (b: Lists, group: string): readonly { readonly foe: string; readonly ships: number }[] => { const foes = b.groups[group]?.foes ?? []; return [...new Set(foes)].map((foe) => ({ foe, ships: foes.filter((f) => f === foe).length })); };
+const ownOf = (b: Lists, foe: string): readonly string[] => b.foes[foe]?.parts ?? [];
 const binomial = (n: number, k: number): number => Array.from({ length: k }, (_, i) => (n - i) / (i + 1)).reduce((x, y) => x * y, 1);
+/** The chance of each part to be among those that a wreck of this ship shows beside its own one, of whose kind each is as likely (`layWrecks` in rules/stock.ts). */
+export function othersOn(b: Lists, foe: string, rank: Rank): Map<string, number> {
+  const own = ownOf(b, foe), { made, stolen } = b.beside(foe), n = showsOf(b, rank) - (own.length === 0 ? 0 : 1), out = new Map<string, number>();
+  for (const [one, first] of own.length === 0 ? [["", 1] as const] : ownOdds(b, own, rank)) for (let k = 0; k <= n; k++) {
+    // So many of them are stolen.
+    const p = (binomial(n, k) * b.numbers.stolen ** k * (1 - b.numbers.stolen) ** (n - k)) * first;
+    for (const [ids, many] of [[made, n - k], [stolen, k]] as const) for (const [id, q] of among(b, ids.filter((x) => x !== one), many, b.numbers.rareAt.beside)) out.set(id, (out.get(id) ?? 0) + p * q);
+  }
+  return out;
+}
+/** The chance of each part to be on one wreck of this ship. */
+export function onWreck(b: Lists, foe: string, rank: Rank): Map<string, number> { const out = othersOn(b, foe, rank); for (const [id, p] of ownOdds(b, ownOf(b, foe), rank)) out.set(id, (out.get(id) ?? 0) + p); return out; }
 /** How many common, uncommon and rare parts the wrecks of a group show on average, when she holds them all. */
-export const onWrecks = (b: Lists, group: string): readonly number[] => kindsIn(b, group).map(({ parts, ships }) => {
-  const all = ships * Math.min(parts.length, showsOf(b, b.groups[group]?.rank ?? "fight")), round = Math.floor(all / Math.max(1, parts.length));
-  const [whole, rest] = [parts.length, all - round * parts.length].map((n) => drawnOf(b, parts, n).mean) as [readonly number[], readonly number[]];
-  return whole.map((x, k) => round * x + (rest[k] as number));
-}).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
+export const onWrecks = (b: Lists, group: string): readonly number[] => (b.groups[group]?.foes ?? []).map((foe) => raritiesOf(b, onWreck(b, foe, b.groups[group]?.rank ?? "fight"))).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
 
 /** The chance of each part to be on a wreck she holds of each fight. Kept: only another share of wrecks held changes it. */
 let fromFights: { readonly b: Lists; readonly held: number; readonly of: ReadonlyMap<string, ReadonlyMap<string, number>> } | null = null;
 const fightsOf = (b: Lists, held: number): ReadonlyMap<string, ReadonlyMap<string, number>> => (fromFights?.b === b && fromFights.held === held ? fromFights : (fromFights = { b, held, of: new Map(Object.keys(b.groups).map((g) => [g, fromFight(b, g, held)])) })).of;
+/** That two wrecks never show the same is reckoned with for the own parts of ships of one kind; for the others it changes a hundredth. */
 function fromFight(b: Lists, group: string, held: number): Map<string, number> {
-  const g = b.groups[group];
-  const miss = new Map<string, number>(), none = new Map<string, number>();
-  for (const { parts, ships } of kindsIn(b, group)) for (let n = 1; n <= ships; n++) {
-    // So many of them held: together they show as many different ones as one wreck would that showed them all.
-    const chance = binomial(ships, n) * held ** n * (1 - held) ** (ships - n);
-    for (const [id, p] of among(b, parts, n * showsOf(b, g?.rank ?? "fight"))) none.set(id, (none.get(id) ?? 1) - chance * p);
-    if (n === ships) { for (const [id, p] of none) miss.set(id, (miss.get(id) ?? 1) * p); none.clear(); }
+  const rank = b.groups[group]?.rank ?? "fight", miss = new Map<string, number>(), shows = (id: string, p: number): void => void miss.set(id, (miss.get(id) ?? 1) * (1 - p));
+  for (const { foe, ships } of kindsIn(b, group)) {
+    const own = ownOdds(b, ownOf(b, foe), rank);
+    for (const [id, p] of own) shows(id, Array.from({ length: ships + 1 }, (_, n) => binomial(ships, n) * held ** n * (1 - held) ** (ships - n) * (n >= own.size ? 1 : 1 - (1 - p) ** n)).reduce((x, y) => x + y, 0));
+    for (const [id, p] of othersOn(b, foe, rank)) for (let i = 0; i < ships; i++) shows(id, held * p);
   }
   return new Map([...miss].map(([id, m]) => [id, 1 - m]));
 }
@@ -348,7 +353,9 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     const of = t.group === null ? open(t.act, "hard") : [t.group];
     return of.filter((g) => lockedIn(b, g) === null).length / Math.max(1, of.length);
   };
-  for (const [id, chance] of strangersOn(b, turns, means, strange)) out.set(id, chance);
+  // The Warden is locked up in a ship, and can be met as a stranger as well.
+  const either = (a: readonly number[], had: readonly number[] | undefined): readonly number[] => a.map((p, i) => 1 - (1 - p) * (1 - (had?.[i] ?? 0)));
+  for (const [id, { seen, able }] of strangersOn(b, turns, means, strange)) { const had = out.get(id); out.set(id, { seen: either(seen, had?.seen), able: either(able, had?.able) }); }
 
   // Somebody only a signal brings.
   for (const id of Object.keys(b.people).filter((p) => b.people[p]?.tier === "signal")) {
@@ -442,10 +449,10 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
           foes.set(key, left);
         }
         const g = t.group ?? left.pop();
-        if (g !== undefined) for (const { parts, ships } of kindsIn(b, g)) {
-          let held = 0;
-          for (let k = 0; k < ships; k++) if (means.held >= 1 || d() < means.held) held++;
-          weighed(d, parts, weight, held * showsOf(b, t.kind), (id) => note(id, true));
+        if (g !== undefined) {
+          const rank: Rank = t.kind, held = (b.groups[g]?.foes ?? []).filter(() => means.held >= 1 || d() < means.held), out = new Set<string>(), left = (ids: readonly string[]): string[] => ids.filter((id) => !out.has(id)), lays = (id: string): void => { out.add(id); note(id, true); };
+          const own = held.map((foe) => { const odds = ownOdds(b, ownOf(b, foe), rank), mine: string[] = []; weighed(d, left(ownOf(b, foe)), (id) => odds.get(id) ?? 0, 1, (id) => { mine.push(id); lays(id); }); return mine; });
+          held.forEach((foe, i) => { const mine = own[i]!; for (let k = ownOf(b, foe).length === 0 ? 0 : 1; k < showsOf(b, rank); k++) { const { made, stolen } = b.beside(foe), ids = d() < numbers.stolen ? stolen : made, odds = besideOdds(b, ids); weighed(d, unlike(ids, out, mine, odds), (id) => odds.get(id) ?? 0, 1, (id) => { mine.push(id); lays(id); }); } });
         }
         const who = g === undefined || !pays(b, t) ? null : lockedIn(b, g);
         if (who !== null && !freed.has(who)) { freed.add(who); note(who, true); } else if (t.kind === "hard") meet(() => true);

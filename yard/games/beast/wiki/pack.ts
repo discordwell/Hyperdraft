@@ -115,9 +115,9 @@ export const hardMore: readonly string[] = (() => {
   const doors = cases.filter((c) => c.hardWaves !== undefined);
   return [
     ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 take more Fright to break too, up to ${nerveMore}% more.`]),
-    ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
-    ...(harder.length === 0 ? [] : [`In most fights of ${acts(harder)}, each move that hits you hits harder, by ${blows.length > 3 ? `${blows[0]} to ${blows.at(-1)}` : listedOr(blows)}, shared out over its hits: half of that on turn two, and all of it from turn three on. At the front gate only the Doorman's do.`]),
-    ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn three starts, or as soon as the others are shut in.`]),
+    ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't in the boss's fight at the end of Act 3, or in an Unknown room that is over after one turn.`),
+    ...(harder.length === 0 ? [] : [`In most fights of ${acts(harder)}, each move that hits you hits harder, by ${blows.length > 3 ? `${blows[0]} to ${blows.at(-1)}` : listedOr(blows)}, shared out over its hits: half of that on turn two, and all of it from turn three on. In the boss's fight at the end of Act 3 only the Doorman's do.`]),
+    ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} somebody more waits at the door of the room from turn one, and the sign over it says what it will first hit you for. It comes in as turn three starts, or as soon as the others are shut in.`]),
   ];
 })();
 /** The card a deck starts with on Hard. */
@@ -142,7 +142,7 @@ export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 
 /** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
-export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
+export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length > 1 ? `from Act ${Math.min(...r.acts)} on` : `only ${r.rarity === "boss" ? "after the boss of" : "in"} Act ${r.acts[0]}` }]));
 
 /** What the Shop asks for a card and for a trophy, the common one's price first, and how much more for a card only it sells. */
 const byRarity = (p: { readonly common: number; readonly uncommon: number; readonly rare: number }): string => listedOr([p.common, p.uncommon, p.rare].map(String));

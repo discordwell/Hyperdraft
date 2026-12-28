@@ -27,7 +27,7 @@ export const capstan = foe({
     // Who saw this turn before it began saw the lengths of that one.
     turn: (c, f) => { const [first, ...others] = f.acts; if (first?.n !== undefined && one(c, "chain") !== undefined) c.setActs(f, [...press(c, first.n), ...others]); },
   },
-  hard: { n: { bays: 2 } },
+  hard: { even: 0.5, n: { bays: 2 } },
 });
 
 /** Its hull is how many lengths are still out. */

@@ -13,6 +13,7 @@ import { actionNames, aheadIn, aheadText, idOf, leavesOf, leavesTold, nameAction
 import type { Shown } from "./store.ts";
 import type { PageWords } from "./words.ts";
 import { comesUp, namesIn, owesId, saidOf, thingsGiven, wordsIn } from "./words.ts";
+import { takenAt, worksOf } from "./works.ts";
 
 // These packages are laid over the build of a game that is live, whose core may be older than these two: their lines are
 // left out there. Imported by name, a missing one would stop every command.
@@ -229,6 +230,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     holds,
     there: stops.there,
     leaves: endsLeave(game, state, obs, all),
+    ...(book === null ? {} : { works: worksOf(book, obs), takes: takenAt(game, state, obs) }),
     ...(o.brief === true && id !== null ? { known: new Set(before) } : {}),
   });
   const does = o.does === true ? doesOf(game, state, obs, book) : null;

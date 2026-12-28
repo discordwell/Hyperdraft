@@ -14,7 +14,8 @@ should also let you undo shopping decisions and choices when you haven't moved o
 
 - **What goes back on Hard goes back on Regular.** Where a game lets a step back on both, Regular follows it past where a stop began.
 - **A run that was won stays won.**
-- **One press is one step.** The button's words say where it leads: "Back to turn 3: before you played Brace."
+- **One press is one step.** The button's words say where it leads: "Back to turn 3: before you played Brace." As the last step of a turn has been taken
+  back, the button says for a moment "Next: back to turn 2", on a phone too, where nothing is pointed at.
 - **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of the
   fight, one for its start, and one for each page after it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
 - **Forward again** by the same list, Ctrl+Shift+Z, Command+Shift+Z or Ctrl+Y, until he does something else.
@@ -49,9 +50,12 @@ Most of it needs nothing. Look at these five:
    fight, what that paid and the map after it are one stop (`stopOf` in `src/session/stood.ts`). A run on no map is told by the names `stood` gives; there a page that goes on from
    the one before it says `on: true`. A game that has neither marks nor names goes back to the run's start.
 
-`GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
-name, the stop's name and its kind from the observation. `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line
+`GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` or `packages/run` needs none: the shell reads the turn, the fight's
+name, the stop's name and its kind from the observation. On `packages/run` a fight has the name `runSaid` gives what beat him (`by`), and a stop the `name` it has in the game's map (`map` of
+the layer the page lays out), else its kind's: "the shop". `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
+
+`GameWords.turn` is the game's own word for a turn, where its page has one ("day"): the button then says "Back to day 3", its list "Day 2", and a kept run too.
 
 `Stood.line` is all that a line of the list says of one fight or stop, where the game has better words than "before turn 3" or "before you bought anything".
 `GameClient.wayBack` sizes the list for the desk and for the phone: `wide` the list, `tall` a line of it, `top` what stays free above it. `useWayBack(on)` of

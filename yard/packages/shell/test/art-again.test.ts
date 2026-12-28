@@ -3,8 +3,8 @@
 // for the rest of the fight, though the line was back after twelve seconds.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { again } from "../src/art/again.ts";
-import { forgetComing } from "../src/art/coming.ts";
+import { again, everyPicture } from "../src/art/again.ts";
+import { NOTHING, forgetComing } from "../src/art/coming.ts";
 import { layLine } from "./fixture/line.ts";
 
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -48,4 +48,36 @@ it("is asked for no more once no part of the page wants it", async () => {
   again("ram.webp", () => {})();
   await wait(60_000);
   expect(line.asked).toEqual([]);
+});
+
+// Bug (a run of Moult, 2026-12-27): the shell asked again for the pictures it draws itself, and one that a game's own page
+// draws, the cart that fetches a beaten beast, stood empty to the end, though the line was back.
+it("comes back into a picture that a game's own page draws, with nothing in its place till then, and is asked for no more once that has left the page", async () => {
+  const cart = "https://yard.test/cart.webp", [stands, left] = [new Image(), new Image()], said = (img: EventTarget, what: string) => {
+    const heard = vi.fn(), e = Object.defineProperty(new Event(what, { cancelable: true }), "target", { value: img });
+    e.stopPropagation = heard;
+    document.dispatchEvent(e);
+    return heard.mock.calls.length > 0;
+  };
+  everyPicture(document);
+  for (const img of [stands, left]) {
+    img.src = cart;
+    said(img, "error");
+  }
+  await wait(60_000);
+  expect([stands.src, left.src]).toEqual([NOTHING, NOTHING]);
+  expect(said(stands, "load"), "its page is told that nothing is here").toBe(true);
+  line.down = false;
+  await wait(60_000);
+  expect(stands.src).toBe(cart);
+  expect(said(stands, "load"), "its page hears that it is here").toBe(false);
+
+  line.down = true;
+  said(stands, "error");
+  Object.assign(stands, { isConnected: false });
+  Object.assign(left, { isConnected: false });
+  await wait(60_000);
+  const asked = line.asked.length;
+  await wait(10 * 60_000);
+  expect(line.asked).toHaveLength(asked);
 });

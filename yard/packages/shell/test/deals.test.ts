@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Deal, DealTable, GameClient } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
+import { beginOn } from "../src/app/starts.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton } from "../src/ui/Again.tsx";
 import { RunDeal } from "../src/ui/Deals.tsx";
@@ -73,6 +74,15 @@ describe("the new-run page of a game with deals", () => {
   });
 });
 
+describe("the ways to begin of a game with deals", () => {
+  // Regression (Moult, 2026-12-28): Regular pressed before the script was there began a run at once, past the page that its deals lie on there too.
+  it("goes by their page on Hard, and on whatever else the game says, for whoever is laid out any", () => {
+    const both: GameClient<TinyShape> = { ...dealt, engine: { ...dealt.engine, deals: { ...table, on: ["regular", "hard"] } } }, won: Book = { open: true, won: {} };
+    const goes = (book: Book, game: GameClient<TinyShape>) => (["regular", "hard"] as const).filter((on) => { const store = after(book, game); store.toTitle(); beginOn(store as never, on); return store.sessionMode() === null; });
+    expect([goes(won, dealt), goes(won, both), goes(LOST, both)]).toEqual([["hard"], ["regular", "hard"], []]);
+  });
+});
+
 describe("a run with a deal", () => {
   it("starts with one press, is saved and loaded under it, and leaves the next run's choice as it was", () => {
     const storage = memoryStore();
@@ -81,7 +91,7 @@ describe("a run with a deal", () => {
     expect(store.deal()?.id).toBe("loud-bell");
     expect(store.withoutDeal("hard")).toBe(testStore().store.withoutDeal("hard"));
     const again = testStore({ game: dealt, storage }).store;
-    expect(again.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "deal-loud-bell", at: "In fight 1" });
+    expect(again.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "deal-loud-bell", at: "In fight 1, Hard" });
     expect(again.continueRun()).toBe(true);
     expect(again.deal()?.id).toBe("loud-bell");
     // The page opened under a tuning of its own offers a run with a deal too: the deal is no other tuning of the game.

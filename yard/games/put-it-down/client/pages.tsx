@@ -19,14 +19,15 @@ import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DIFFICULTY_NAME, type PastRun, pastRunWords } from "../../../packages/shell/src/session/past.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, TELLS, cameDown, cleared, oftener, onFloor } from "../content/says.ts";
-import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
+import { BOARD, KEYS, RESTS, SEAM, TELLS, cameDown, cleared, oftener, onFloor } from "../content/says.ts";
+import { ENDINGS, PICKS, SHUT, STOPS, rungs, stopIn, wonAt, words, WAY } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { Skateboard, Things } from "../fight/lid.tsx";
@@ -43,13 +44,13 @@ import type { Model } from "./engine.ts";
 import { type Item, STANDS, STANDS_PHONE, act, cutOf, pictureOf, press, seenAt } from "./front.tsx";
 import { CLIMBS_MS, houseIn, phoneHigh, plan } from "./house.ts";
 import { Key } from "./key.tsx";
-import { IDLE, afterOf, gladAt, grandAt } from "./moving.ts";
+import { IDLE, gladAt, grandAt } from "./moving.ts";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 import { PHONE_BAR, phoneFight } from "./phone.ts";
 import { isTakenUp } from "./sound.ts";
 import { TakenUp } from "./takes.tsx";
-import { BAR_H, Bar, Behind, Copies, Flights, Minutes, Page, Pile, Price, Standing, Undo, cardKey, faceOf, floorNow, key, landingNow, uidOf, useFlown, useLastFight, useLeft, useMorning, usePace, type Seen } from "./parts.tsx";
+import { BAR_H, Bar, Behind, Copies, Flights, Minutes, Page, Pile, Price, Standing, Undo, cardKey, faceOf, floorNow, key, landingNow, uidOf, useFlown, useLastFight, useLeft, useMinutes, usePace, type Seen } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -63,42 +64,47 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 /** The act's map as the shell draws it, and what a harness reads of it. */
 export const mapOf = (m: Model): MapFacts | undefined => (m.obs === null ? undefined : mapIn(m.obs));
 export function mapIn(o: NonNullable<Model["obs"]>): MapFacts {
-  const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A key" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${stopIn(s.kind, o.act).says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A key" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
   return {
     at: o.chart.at,
-    kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
+    kinds: Object.fromEntries(Object.keys(STOPS).map((k) => [k, stopIn(k, o.act).name])),
     paths: o.chart.stops.flatMap((s) => s.next.map((n) => [s.id, n] as const)),
     next: o.chart.stops.filter((s) => s.open).map((s) => s.id),
-    stops: o.chart.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, says: says(s), ...(s.been === "ahead" ? {} : { been: s.been }), ...(s.pays === null ? {} : { pays: { gold: s.pays.gold[1], relic: s.pays.artifact, card: s.pays.cards > 0, takes: [] } }) })),
+    // The last fight of an act by its name: the wiki has a page for each of them.
+    stops: o.chart.stops.map((s) => ({ id: s.id, kind: s.kind, ...(s.kind === "boss" ? { name: stopIn(s.kind, o.act).name } : {}), row: s.row, col: s.col, says: says(s), ...(s.been === "ahead" ? {} : { been: s.been }), ...(s.pays === null ? {} : { pays: { gold: s.pays.gold[1], relic: s.pays.artifact, card: s.pays.cards > 0, takes: [] } }) })),
   };
 }
 
-/** How much of the morning is gone, from 0 to 1. */
-const spentOf = (m: Model): number => 1 - (m.obs?.gold ?? MORNING) / MORNING;
+/** How much of the act's hours is gone, from 0 to 1: whoever was early in the one before has more than those. */
+const spentOf = (m: Model): number => Math.max(0, 1 - (m.obs?.gold ?? MORNING) / MORNING);
 
 /** The house, and the stops on it as large as a finger. `open`: those that can be gone to now. */
 function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number; readonly climbs?: string | undefined }) {
   const { map, w, h } = props, phone = useForm() === "phone";
-  const p = plan(map, w, h, phone), { settings } = useSnap().shell, climb = levelOf(settings.motion) === "off" ? 0 : CLIMBS_MS * speedFactor[settings.speed];
+  const p = plan(map, props.act, w, h, phone), { settings } = useSnap().shell, climb = levelOf(settings.motion) === "off" ? 0 : CLIMBS_MS * speedFactor[settings.speed];
   // On a phone the house is higher than the page: it is slid to where the two stand, with the floors over them in sight.
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     let el = root.current?.parentElement ?? null;
     while (phone && el !== null && !(/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)) el = el.parentElement;
     const at = map.stops.find((s) => s.id === map.at);
-    if (phone && el !== null) el.scrollTop = p.y(at?.row ?? 0) - el.clientHeight * 0.8;
+    if (phone && el !== null) el.scrollTop = p.y(at?.row ?? -p.under) - el.clientHeight * 0.8;
   }, [phone, map.at, h]);
   const small = phone ? null : houseIn(p, null);
+  // The stop pointed at shows the stairs there and all it still leads to, and its words keep off those (BRIEF 5.178; two flights cross behind most doors).
+  const left = useLeft(), [pointed, points] = usePointedStop(), by = pointed === null || pointed === map.at ? null : waysBy(map, pointed);
+  const goesBy = (id: string): boolean => by !== null && (by.there.has(id) || by.on.has(id));
   return (
-    <div ref={root} style={{ position: "relative", width: w, height: h }}>
-      <Building map={map} act={props.act} p={p} spent={props.spent} />
-      <Stayed left={useLeft()} map={map} act={props.act} p={p} />
+    <div ref={root} {...points} style={{ position: "relative", width: w, height: h }}>
+      <Building map={map} act={props.act} p={p} spent={props.spent} by={by} />
       <RunMap
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} here="" style={{ position: "absolute", inset: 0 }}
-        drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, s, how, s.id === map.at) }}
+        drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, props.act, s, how, s.id === map.at, by !== null && !goesBy(s.id) && s.been !== "taken"), spares: goesBy }}
       />
+      {/* Over the map, whose whole face takes the pointer: under it they said nothing to whoever pointed at them (a stranger, 12-28). */}
+      <Stayed left={left} map={map} act={props.act} p={p} />
       <Carried map={map} p={p} to={props.climbs} ms={climb} />
-      {!phone && <Names map={map} p={p} />}
+      {!phone && <Names map={map} act={props.act} p={p} />}
       {small !== null && <WholeHouse map={map} act={props.act} to={props.climbs} ms={climb} at={small} />}
     </div>
   );
@@ -117,11 +123,11 @@ export function MapPage(props: Props) {
     </div>
   );
   const house = (high: number) => <House map={map} act={props.model.obs!.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={high} spent={spentOf(props.model)} climbs={props.model.view?.climbs} />;
-  const seen = phone ? plan(map, w, phoneHigh(map), true) : null, small = seen === null ? null : houseIn(seen, { h: h - PHONE_BAR });
+  const seen = phone ? plan(map, props.model.obs.act, w, phoneHigh(map, props.model.obs.act), true) : null, small = seen === null ? null : houseIn(seen, { h: h - PHONE_BAR });
   if (seen !== null) return under(() => (
     <>
-      <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
-      <Names map={map} p={seen} phone />
+      <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(seen.h)}</div>
+      <Names map={map} act={props.model.obs!.act} p={seen} phone />
       {small !== null && <WholeHouse map={map} act={props.model.obs!.act} to={props.model.view?.climbs} ms={pace} at={{ ...small, y: small.y + PHONE_BAR }} />}
       <Bar {...props} />
       {/* Under what the signs say: at the page's left foot the two stood on it with the piano before the first floor (12-24). */}
@@ -141,11 +147,11 @@ export function MapPage(props: Props) {
 export function MapDrawer(props: Props) {
   const map = mapOf(props.model), phone = useForm() === "phone", { w, h } = fullDrawer(props.box.size, phone);
   if (map === undefined || props.model.obs === null) return null;
-  const high = phone ? phoneHigh(map) : h;
+  const { act } = props.model.obs, high = phone ? phoneHigh(map, act) : h;
   return (
     <>
-      <House map={map} act={props.model.obs.act} open={{}} w={w} h={high} spent={spentOf(props.model)} />
-      {phone && <Names map={map} p={plan(map, w, high, true)} phone />}
+      <House map={map} act={act} open={{}} w={w} h={high} spent={spentOf(props.model)} />
+      {phone && <Names map={map} act={act} p={plan(map, act, w, high, true)} phone />}
     </>
   );
 }
@@ -177,6 +183,8 @@ const Painting = ({ picture, g }: { readonly picture: string; readonly g: Ground
     <Alive picture={picture} w={g.wide} h={g.tall} style={{ top: g.foot }} />
   </>
 ))(whole(picture.replaceAll("/", ".")));
+/** Where they come out who got it round the corner: a strip three times as wide as high, with its floor under their feet. */
+const Round = ({ url, g }: { readonly url: string; readonly g: Ground }) => ((high) => <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: g.l.floor + SEAT - high, width: g.wide, height: high, maxWidth: "none", objectFit: "cover", objectPosition: "50% 100%" }} />)(Math.max(g.wide / 3, g.top / g.k));
 /** The piano on the floor with what is on it; `room`: so much of its length there is for that. */
 function Lies({ l, lid, room = 1 }: { readonly l: Ground["l"]; readonly lid: readonly string[]; readonly room?: number }) {
   const long = l.x[1] - l.x[0];
@@ -192,8 +200,8 @@ function Lies({ l, lid, room = 1 }: { readonly l: Ground["l"]; readonly lid: rea
     </>
   );
 }
-/** The two with their backs against it. */
-const Rest = ({ l }: { readonly l: Ground["l"] }) => ([0, 1] as const).map((e) => ((it) => (it === undefined ? null : <div key={e} style={{ position: "absolute", left: 0, top: 0, width: it.p.w, height: it.p.h, transformOrigin: "50% 100%", transform: gladAt(l, e, 0, it) }}><img className={IDLE.mover} src={it.p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>))(afterOf(e).find((x) => x.way === "rests")));
+/** The two with their backs against it: also where the page was opened anew and no fight has brought their pictures (12-28). */
+const Rest = ({ l }: { readonly l: Ground["l"] }) => ([0, 1] as const).map((e) => ((p) => (p === null ? null : <div key={e} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, transformOrigin: "50% 100%", transform: gladAt(l, e, 0, { way: "rests", p }) }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>))(painted(`mover.${e}.rests`)));
 
 /**
  * The landing where the fight was, after it: the two sit against the piano as the fight left them, and the first of those who were sent home looks out of his
@@ -243,21 +251,21 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
   );
 }
 
-/** The landing on which the run ended (12-27): won, the lift as the last fight left it, and the two; lost, everybody who was `left` with the piano. The terrace in the evening, `bg/won`, waits for floor 40. */
+/** The landing on which an act or the run ended (12-27): won, the lift as the last fight left it, or the landing beyond the corner, and the two; lost, everybody who was `left` with the piano. The terrace in the evening, `bg/won`, waits for floor 40. */
 function Ends({ model: { obs: o }, size, left }: { readonly model: Model; readonly size: Size; readonly left: Seen["left"] | null }) {
   const phone = useForm() === "phone", pace = usePace(1);
   if (o === null) return null;
   const g = groundOf(size, phone, "end"), { l, k } = g, won = left === null, stop = o.chart.stops.find((s) => s.id === o.chart.at)?.kind;
   /** By the one way the lift took the piano in: the two sit back to back before it. */
-  const inside = won && o.chart.boss === "step";
+  const inside = won && o.chart.boss === "step", beyond = won && stop === "boss" && o.act === 2 ? whole("bg.corner.round") : null;
   /** The note at the red door says why it stays (../fight/doors.tsx): under what stands at the top of this page. */
   const note = painted("note.house"), hangs = noteAt({ floor: l.floor, wide: g.wide, under: 76 / k - g.up, q: 1, stand: 0 }, note === null ? 1 : note.w / note.h);
   return (
     <div aria-hidden="true" data-ends={won ? "won" : "lost"} className={pace === 0 ? undefined : IDLE.on} style={{ position: "absolute", left: 0, top: 0, width: size.w, height: size.h, overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: g.wide, height: size.h / k, transformOrigin: "0 0", transform: `scale(${k})` }}>
         <div style={{ position: "absolute", inset: 0, translate: `0 ${g.up}px` }}>
-          <Painting picture={landingNow(o)} g={g} />
-          {stop === "boss" && <After l={l} is={won ? "stuck" : "goes"} />}
+          {beyond === null ? <Painting picture={landingNow(o)} g={g} /> : <Round url={beyond} g={g} />}
+          {stop === "boss" && o.act === 1 && <After l={l} is={won ? "stuck" : "goes"} />}
           {!inside && <Lies l={l} lid={o.artifacts.map((a) => a.id)} />}
           {won && <Rest l={inside ? { ...l, x: [l.x[1] - 70, l.x[1] - 50] } : l} />}
           {!won && note !== null && <img src={note.url} alt="" draggable={false} style={{ position: "absolute", left: hangs.x, top: hangs.y, width: hangs.w, height: hangs.h, transform: "rotate(-3deg)", filter: "drop-shadow(-2px 3px 1px rgb(23 22 27 / .45))" }} />}
@@ -332,7 +340,7 @@ function useLaid<T extends { readonly id: string }>(at: string, now: readonly T[
 }
 
 /** What is left of the morning, where it is spent, and what comes then. */
-const Left = (props: { readonly m: Model }) => <Minutes n={useMorning(props.m.view?.gold ?? props.m.obs?.gold ?? 0)} left />;
+const Left = (props: { readonly m: Model }) => ((act) => <Minutes n={useMinutes(props.m.view?.gold ?? props.m.obs?.gold ?? 0, act)} left={act} />)(props.m.view?.act ?? props.m.obs?.act ?? 1);
 const shutBy = (verb: string | null): string | undefined => (verb === null ? undefined : (SHUT[verb] ?? "You can't do it now."));
 
 export function ShopPage(props: Props) {
@@ -375,7 +383,7 @@ export function PickPage(props: Props) {
         key={page.left}
         top={phone ? PHONE_BAR : BAR_H}
         zone={page.why}
-        words={PICKS[page.why]}
+        words={{ ...PICKS[page.why], ...(page.left > 1 ? { ask: PICKS[page.why].several(page.left) } : {}) }}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
@@ -435,10 +443,10 @@ const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.m
 });
 
 /** A trade on one wide key: what it takes on a black key at its back, what it is called, and what it gives. One that can't be made lies pressed down and says why. */
-function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; /** What it gives, in the verbs of the run. */ readonly does: Uses; /** How often it can still be made, where that is more than once. */ readonly times?: number; readonly shut: string | null; readonly first?: boolean; readonly size: number }): Item {
+function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; /** What it gives, in the verbs of the run. */ readonly does: Uses; /** How often it can still be made, where that is more than once. */ readonly times?: number; readonly shut: string | null; readonly size: number }): Item {
   const why = shutBy(p.shut);
   return act({
-    at: p.at, span: p.span, why, first: p.first === true, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
+    at: p.at, span: p.span, why, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
     ...(p.times === undefined ? {} : { lip: <Times n={p.times} size={p.size} /> }),
     ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} size={p.size + 2} /> }),
     says: <><span className="display" style={{ fontSize: Math.round(p.size * (p.size < 16 ? 1.35 : 1.5)), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
@@ -456,7 +464,6 @@ export function RestPage(props: Props) {
   const page = placeOf(props.model, "rest"), phone = useForm() === "phone";
   if (page === null || !("offers" in page)) return null;
   const size = saidAt(props.box.size.h);
-  const best = page.offers.find((x) => x.open && x.mends > 0);
   const trades = page.offers.map((x) => {
     const does = book.rest?.find((r) => r.id === x.id)?.does ?? [];
     // What the last few minutes put right is what there is to put right, and no more.
@@ -464,9 +471,9 @@ export function RestPage(props: Props) {
     // As often as the morning has time for it, and as there is something left to mend.
     const [takes, mends] = [does.find((u) => u.v === "pay")?.["n"], does.find((u) => u.v === "heal")?.["n"]], o = props.model.obs;
     const times = o === null || takes === undefined || !x.open ? 0 : Math.min(Math.floor((o.gold ?? 0) / Number(takes)), mends === undefined ? Infinity : Math.ceil((o.healthMax - o.health) / Number(mends)));
-    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, does: gives, ...(times > 1 ? { times } : {}), shut: x.shut, first: x === best });
+    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, does: gives, ...(times > 1 ? { times } : {}), shut: x.shut });
   });
-  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: best === undefined })])} />;
+  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: page.offers.every((x) => !x.open) })])} />;
 }
 
 export function EventPage(props: Props) {
@@ -483,7 +490,18 @@ export function EventPage(props: Props) {
 }
 
 /** Between two acts, once the Book has more than one. */
-export const SeamPage = (props: Props) => <Page {...props} at="seam" picture="bg/seam" title={WAY.seam} items={[act({ at: "on", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: true })]} />;
+/** Between two acts: the lift as its last load left it, the man from up there over it, and the stairs go on (../under.md, "The three acts"). */
+export function SeamPage(props: Props) {
+  const page = placeOf(props.model, "seam"), phone = useForm() === "phone", { obs } = props.model;
+  if (page === null || obs === null) return null;
+  return (
+    <Page
+      {...props} at="seam" picture="bg/lost" scene={<Ends model={props.model} size={props.box.size} left={null} />} keys="end" title={wonAt(obs.act)}
+      says={<span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 0 : 4, fontSize: phone ? 15 : 26 }}><span>{SEAM.says}</span><span style={{ fontSize: phone ? 13 : 20 }}>{SEAM.rested(page.mends > 0 ? rungs(page.mends) : null)}</span></span>}
+      items={[act({ at: "on", says: KEYS.up, tells: { title: KEYS.up, line: TELLS.up }, moveOn: "leave", first: true })]}
+    />
+  );
+}
 
 // ---------------------------------------------------------------------------
 // The end, and what a drawer holds.
@@ -512,7 +530,9 @@ function Ran({ run, phone, opens }: { readonly run: PastRun; readonly phone: boo
 /** The runs before this one, the newest first: how far up each came. They stood there as LAST RUNS and a cross, which said nothing until one pointed at the cross, and people pressed the words (12-24). */
 export function Before({ phone, runs, opens }: { readonly phone: boolean; readonly runs: readonly PastRun[]; /** What opens the page of one he kept. */ readonly opens?: (run: PastRun) => (() => void) | undefined }) {
   return runs.length === 0 ? null : (
-    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
+    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", alignItems: "center", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
+      {/* Two new players took the floor of the run before for the one they had just won (12-28). */}
+      <span style={{ fontSize: phone ? 14 : 17, color: INK.lacquer }}>{runs.length === 1 ? "Your last run" : "Your last runs"}</span>
       {runs.slice(0, phone ? 5 : 8).map((run, i) => <Ran key={`${run.at ?? ""}:${i}`} run={run} phone={phone} opens={opens?.(run)} />)}
     </div>
   );
@@ -527,12 +547,12 @@ export function EndPage(props: Props) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty, other = difficulty === "hard" ? "regular" : "hard";
   const send = sendOf(store);
   const floor = floorNow(obs);
-  // `bg/lost` is the room of the man with his lunch: it is the last page where he was one of those who were left, and where the page was loaded anew and nobody knows.
-  const his = (left?.who ?? []).every(isThing) || left!.who.some((w) => w.id === "sitter");
+  // `bg/lost` is the room of the man with his lunch: it is the last page where he alone was left, and where the page was loaded anew and nobody knows. With three others on the piano it looked as if only he had got it (12-28).
+  const his = (left?.who ?? []).every((w) => isThing(w) || w.id === "sitter");
   const scene = page.won || !his ? <Ends model={props.model} size={props.box.size} left={page.won ? null : left!} /> : undefined;
   return (
     <Page
-      {...props} bare corner={<KeepRun labels={{ keep: "Keep this run", open: phone ? "Look at it" : "Look at this run" }} style={{ height: 44, padding: phone ? "0 10px" : "0 16px", fontSize: phone ? 14 : 20 }} box={{ width: phone ? 220 : 380, textAlign: "center" }} />} at="ending" picture="bg/lost" {...(scene === undefined ? {} : { scene })} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
+      {...props} bare corner={<KeepRun labels={{ keep: "Keep this run", open: phone ? "Look at it" : "Look at this run" }} style={{ height: 44, padding: phone ? "0 10px" : "0 16px", fontSize: phone ? 14 : 20 }} box={{ width: phone ? 220 : 380, textAlign: "center" }} />} at="ending" picture="bg/lost" {...(scene === undefined ? {} : { scene })} keys="end" title={page.won ? wonAt(obs.act) : ENDINGS.lost}
       says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{page.won ? cleared(floor) : onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: phone ? 19 : 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },

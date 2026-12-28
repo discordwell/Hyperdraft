@@ -1,11 +1,12 @@
 // `pnpm yard film seams NAME [URL] [PART]`: both sides of every break of a run, in the order a player meets them, and what a
 // reader who knows nothing makes of them (../../tools/lead/cold.py): the title to the first turn of the first fight, the last
-// blow at each act's boss to the road after it, the last blow of a run that is won and of one that is lost to the last page.
+// blow at each act's boss to the road after it, who comes into a run's last fight late, and the last blow of a run that is won and of
+// one that is lost to the last page.
 //
 // A fight, a page and a picture are each made and looked at by themselves, on days of their own. Twelve games in twelve had a
 // step missing before the first fight, and in ten the last enemy fell and was somewhere else on the next page (2026-12-27).
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,7 @@ import { launch } from "../../packages/shell/gfx/browser.ts";
 import { begin, still } from "../../packages/shell/gfx/drive.ts";
 import { STRUCK_POSES } from "../../packages/shell/src/page.ts";
 import { serveGame } from "../cmd/play.ts";
+import { filmBefore } from "./before.ts";
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 const SIZE = { width: 1500, height: 811 };
@@ -29,7 +31,7 @@ const IDLE_MS = 60_000;
 /** The most pages told in a row, and the most steps from a boss to the next road. */
 const PAGES = 24;
 const STEPS = 12;
-/** The longest a fight's end plays, a page takes to come, and the next one to stand in its place; and how often it is looked at meanwhile. */
+/** The longest a move plays, a page takes to come or a fight's last turn to its next one, and a page to stand in the place of another; and how often it is looked at meanwhile. */
 const PLAYS_MS = 15_000;
 const COMES_MS = 60_000;
 const TURNS_MS = 5_000;
@@ -40,8 +42,8 @@ const STEP_MS = 50;
 /** The page's time in every one of its frames, as slow.js gives it: `hold` it, let it go on `to`, `wake` it so far behind. */
 type FilmClock = { hold(at: number): void; to(at: number): Promise<unknown>; wake(behind: number): void };
 
-/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. `told`: only what the page tells there, and the fight's first and last sight before it. */
-export type Stretch = { readonly name: string; readonly opens?: number; readonly told?: true; readonly steps: readonly Step[] };
+/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. `told`: only what the page tells there, and before it the fight's end and the page behind it. `whole`: each page as one comes to it, and what is played there is gone past, but for the turn on which somebody comes late into its last fight. */
+export type Stretch = { readonly name: string; readonly opens?: number; readonly told?: true; readonly whole?: true; /** Before them, the turn on which the one who is beaten last came into that fight, and the one after it. */ readonly comes?: readonly [Step, Step]; readonly steps: readonly Step[] };
 
 const actOf = (x: Step): number => Number(/^act (\d+)/.exec(x.name)?.[1] ?? 0);
 const fights = (x: Step): boolean => / fight( |$)/.test(x.name);
@@ -53,9 +55,21 @@ const onward = (x: Step, act: number): boolean => actOf(x) > act && (fights(x) |
 /** Where in a run each act's last fight ends: its last step. */
 const bossesIn = (run: readonly Step[]): readonly number[] => run.flatMap((x, i) => (fights(x) && !run.slice(i + 1).some((y) => fights(y) && actOf(y) === actOf(x)) ? [i] : []));
 
+/** Who stands in a step's fight; nobody where a game has rules of its own. */
+const standing = (x: Step): readonly number[] => (x.state as { readonly screen?: { readonly enc?: { readonly enemies?: readonly { readonly uid: number; readonly hp: number }[] } } }).screen?.enc?.enemies?.flatMap((e) => (e.hp > 0 ? [e.uid] : [])) ?? [];
+/**
+ * The turn of a fight that ends at step `last` on which somebody came who stands to its end, and the turn after it. Of a run's
+ * last fight a reader saw the end alone, and took what had come out of Only Skating's Velvet for a stranger (2026-12-28).
+ */
+function comesLate(steps: readonly Step[], last: number): readonly [Step, Step] | null {
+  const there = standing(steps[last]!);
+  for (let i = last - 1; i >= 0 && pageOf(steps[i]!) === pageOf(steps[last]!); i--) if (there.some((uid) => !standing(steps[i]!).includes(uid))) return [steps[i]!, steps[i + 1]!];
+  return null;
+}
+
 /** The stretches round the breaks of the run of `seed`, and the end of a run that is `lost`. */
 export function stretchesOf(seed: number, run: readonly Step[], lost: readonly Step[] | null): readonly Stretch[] {
-  const end = (steps: readonly Step[]): readonly Stretch[] => ((how) => (how == null ? [] : [{ name: `the end of a run that is ${how}`, steps: steps.slice(steps.findLastIndex(fights)) }]))(steps.at(-1)?.end);
+  const end = (steps: readonly Step[]): readonly Stretch[] => ((how) => (how == null ? [] : ((last, comes) => [{ name: `the end of a run that is ${how}`, ...(comes === null ? {} : { comes }), steps: steps.slice(last) }])(steps.findLastIndex(fights), comesLate(steps, steps.findLastIndex(fights)))))(steps.at(-1)?.end);
   const last = run.findLastIndex(fights), bosses = bossesIn(run).filter((i) => i < last);
   return [
     { name: "the opening", opens: seed, steps: run.slice(0, run.findIndex(fights) + 1) },
@@ -108,12 +122,12 @@ type Camera = {
   rest(): Promise<void>;
   /** `says`: the lines on a page of the story, which may be the one before it with a line more. `picture`: taken already. */
   take(what: string, o?: { readonly picture?: Buffer; readonly says?: readonly string[] }): Promise<void>;
-  /** What one sees as these keys are pressed from that state on and the last of them ends the fight: as somebody is struck for the last time, and right before the page goes. */
+  /** What one sees as these keys are pressed from that state on and the last of them ends the fight: the blow, what becomes of whoever falls, and the page right before it goes. */
   blow(state: unknown, keys: readonly string[]): Promise<Readonly<Record<string, Buffer>>>;
 };
 
 /** Goes through a stretch on the page, whose clock is held, and has a picture taken of each page of it. */
-async function walk(page: Page, { opens, told: brief, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
+async function walk(page: Page, { opens, told: brief, whole, comes: late, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
   const yard = <R, A>(f: (y: Win["__yard"], a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__yard, ${JSON.stringify(a ?? null)})`) as Promise<Awaited<R>>;
   const seen = (sel: string) => page.locator(sel).filter({ visible: true });
   const any = async (sel: string): Promise<boolean> => (await seen(sel).count()) > 0;
@@ -168,6 +182,16 @@ async function walk(page: Page, { opens, told: brief, steps }: Stretch, { rest, 
     return true;
   };
 
+  /** The turn on which somebody comes into a fight, played from where the page stands. */
+  const comesInto = async (x: Step, keys: readonly string[]): Promise<void> => {
+    for (const key of keys) await act(key);
+    await take(`${pageOf(x)}, somebody comes into it`);
+  };
+  if (late !== undefined) {
+    const [before, then] = late;
+    await yard((y, s) => y.loadSave(s), before.state);
+    await comesInto(before, before.did.slice(before.after, then.after));
+  }
   if (opens !== undefined) {
     const begun = async (): Promise<boolean> => (await kind()) !== "title";
     await take("the title");
@@ -177,20 +201,34 @@ async function walk(page: Page, { opens, told: brief, steps }: Stretch, { rest, 
     await until(begun);
   } else await yard((y, s) => y.loadSave(s), steps[0]!.state);
 
+  let past = false;
+  const last = steps.findLastIndex(fights), came = whole === true && last >= 0 ? comesLate(steps, last)?.[0] : undefined;
   for (const [i, x] of steps.entries()) {
-    const keys = x.did.slice(x.after, steps[i + 1]?.after ?? x.after);
+    const keys = x.did.slice(x.after, steps[i + 1]?.after ?? x.after), arrives = i === 0 || pageOf(x) !== pageOf(steps[i - 1]!), goes = steps[i + 1] === undefined || pageOf(steps[i + 1]!) !== pageOf(x);
     const comes = (): Promise<void> => until(async () => !fights(x) || (await kind()) === "fight");
     if (opens === undefined && i === 0) {
       await comes();
       for (const key of keys.slice(0, -1)) await act(key);
       await take(`${pageOf(x)}, before the last move`);
-      for (const [what, picture] of Object.entries(await blow(x.state, keys)).slice(brief === true ? -1 : 0)) await take(what, { picture });
+      for (const [what, picture] of Object.entries(await blow(x.state, keys)).slice(brief === true ? 1 : 0)) await take(what, { picture });
       await act(keys.at(-1)!);
       continue;
     }
-    if (!(await told())) return;
+    if (whole === true && !arrives && !goes && x !== came) {
+      past = true;
+      continue;
+    }
+    if (past) await yard((y, s) => y.loadSave(s), x.state);
+    else if (!(await told())) return;
+    past = false;
     await comes();
-    if ((i === 0 || pageOf(x) !== pageOf(steps[i - 1]!)) && (brief !== true || x.end !== null)) await take(pageOf(x));
+    // The page behind the fight is the other side of the break: Pelagic's hunters fall on it, and whom they held swims home there.
+    if (arrives && (brief !== true || x.end !== null || i === 1)) await take(pageOf(x));
+    if (x === came) await comesInto(x, keys);
+    if (whole === true && !goes) {
+      past = true;
+      continue;
+    }
     const was = await shows();
     for (const key of keys) await act(key);
     if (keys.length > 0) await turned(was);
@@ -213,6 +251,11 @@ const apart = (blank: Page, two: readonly Buffer[]): Promise<number> =>
 /** Under this share it is the page before it once more, whose movement a press has ended; under the next, of two pages told, the same picture with a line more. */
 const SAME = 0.001;
 const MORE = 0.12;
+/** Of a whole run a page of these is seen once an act, whatever cards or roads are on it; and any other one again only where more than this share of it is new. */
+const ONCE = / (?:map|chart|shop|rest|reward\b.*)$/;
+const AGAIN = 0.4;
+/** This far from the blow that decides a fight to the page after it, whoever falls is down. */
+const FALLEN = 0.4;
 /** Under this share from one look to the next a page stands: what still moves on it breathes. */
 const STANDS = 0.02;
 
@@ -250,8 +293,8 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
       const live = (seen ??= await opened("", fileURLToPath(new URL("slow.js", import.meta.url))));
       const everywhere = (does: (clock: FilmClock, at: number) => unknown, at: number): Promise<unknown> => Promise.all(live.frames().map((f) => f.evaluate(`(${does.toString()})(window.__filmClock, ${at})`).catch(() => null)));
       const here = (): Promise<string> => live.evaluate(() => `${document.body.getAttribute("data-page-kind")} ${document.body.getAttribute("data-page-over") ?? ""}`);
-      /** Somebody is struck, or the blow that decides the fight has landed (app/Decided.tsx). */
-      const struck = (): Promise<boolean> => live.evaluate((poses) => document.querySelector("[data-decided]") !== null || (window as unknown as Win).__yard.stage()?.figures.some((f) => poses.includes(f.pose)) === true, STRUCK_POSES);
+      /** Whether the blow that decides the fight has landed (app/Decided.tsx), or somebody is struck by any. */
+      const struck = (): Promise<"last" | "one" | null> => live.evaluate((poses) => (document.querySelector("[data-decided]") !== null ? "last" : (window as unknown as Win).__yard.stage()?.figures.some((f) => poses.includes(f.pose)) === true ? "one" : null), STRUCK_POSES);
       await live.evaluate(async ([state, keys]) => {
         const y = (window as unknown as Win).__yard;
         await y.loadSave(state);
@@ -259,20 +302,25 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
         await y.settled();
       }, [state, keys.slice(0, -1)] as const);
       await live.waitForFunction(() => ((y) => y.idle() && y.stage()?.moving !== true)((window as unknown as Win).__yard), null, { timeout: PLAYS_MS }).catch(() => undefined);
-      const was = await here(), frames: Buffer[] = [];
-      let at = Date.now() - behind, hit = -1, before = false;
+      const was = await here();
+      /** What is seen from the last blow on. */
+      let frames: Buffer[] = [], blows = 0, goes = false, before: Awaited<ReturnType<typeof struck>> = null, at = Date.now() - behind;
       await everywhere((clock, at) => clock.hold(at), at);
       await live.evaluate((key) => void (window as unknown as Win).__yard.act(key), keys.at(-1)!);
-      for (let t = 0; t < PLAYS_MS; t += FRAME_MS) {
+      for (let t = 0; t < COMES_MS; t += FRAME_MS) {
         for (let i = 0; i < FRAME_MS; i += STEP_MS) await everywhere((clock, at) => clock.to(at), (at += STEP_MS));
-        if ((await here()) !== was) break;
+        if ((goes = (await here()) !== was)) break;
         const now = await struck();
-        if (now && !before) hit = frames.length;
+        if (now !== null && now !== before && before !== "last") [frames, blows] = [[], blows + 1];
         before = now;
         frames.push(await live.screenshot());
       }
       await everywhere((clock, behind) => clock.wake(behind), (behind = Date.now() - at));
-      return frames.length === 0 ? {} : { "the last move": frames[hit < 0 ? Math.floor(frames.length / 3) : hit]!, "the last one sees of that fight": frames.at(-1)! };
+      if (!goes) console.log(`After ${COMES_MS / 1000} s the page of a fight that is over still stands: its last picture is not the last one sees of it.`);
+      if (frames.length === 0) return {};
+      // Whoever falls may be gone before the page goes: Delve!'s King sits in his ruin, and then his hall is empty under the words that he won't come up again.
+      const last = frames.length - 1, blow = blows === 0 ? Math.floor(last / 3) : 0, falls = blow + Math.floor((last - blow) * FALLEN);
+      return { "the last move": frames[blow]!, ...((await apart(blank, [frames[falls]!, frames[last]!])) < STANDS ? {} : { "what comes of it": frames[falls]! }), "the last one sees of that fight": frames[last]! };
     };
     const rest = async (): Promise<void> => {
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
@@ -290,14 +338,16 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
       }
     };
     let was: Buffer | null = null;
+    const had = new Map<string, Buffer>();
     for (const s of stretches) {
       const take: Camera["take"] = async (does, { picture, says } = {}) => {
         if (picture === undefined) await rest();
         // A picture whose file never came is a hole on the page: said here, or the reader's empty cart is taken for the game's (Moult, 2026-12-27).
         const holes = picture !== undefined ? [] : await page.evaluate(() => [...document.images].filter((x) => x.complete && x.naturalWidth === 0 && x.src !== "" && x.checkVisibility()).map((x) => x.src.split("/").at(-1)!));
         const png = picture ?? (await page.screenshot()), what = `${s.name}: ${does}`, last = taken.at(-1);
-        const other = was === null ? 1 : await apart(blank, [was, png]);
-        if (other < SAME) return;
+        const other = was === null ? 1 : await apart(blank, [was, png]), before = s.whole === true && says === undefined ? had.get(does) : undefined;
+        if (other < SAME || (before !== undefined && (ONCE.test(does) || (await apart(blank, [before, png])) < AGAIN))) return;
+        had.set(does, png);
         if (last?.what === what && other < MORE && last.says?.every((line) => says?.includes(line))) taken.pop();
         was = png;
         taken.push({ file: join(out, `${String(taken.length + 1).padStart(2, "0")}.png`), what, says, holes });
@@ -314,12 +364,16 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
 
 /** What the reader is told of the pages: how they hang together, never what they should say. */
 const AFTER_EACH =
-  "They are how one game opens, and then the ends of its big fights, each out of a run of its own, one after the other: the fight before its last move, the last one sees of it, and what is told after it. Of each page answer the third question alone, in one sentence.";
+  "They are how one game opens, and then the ends of its big fights, each out of a run of its own, one after the other: the fight before its last move and after it, the page behind it, and what is told then. Of each page answer the third question alone, in one sentence.";
 const ALSO =
   "They are parts of one game, in its order: how it opens, the end of each big fight with what comes after it, the end of the run, and last, where there is one, the end of another run. Between two parts lies play you do not see. " +
-  "Of a fight's end you see its page up to three times: before the last move, during it, and the last one sees of that fight. Of each page answer the third question alone, in one sentence.";
+  "Of a fight's end you see its page up to four times: before the last move, during it, and twice after it. Of each page answer the third question alone, in one sentence.";
 
-/** The pictures of a game's seams, in the order of a run, and what the reader says of them. `part`: of those with this in their name alone; "bosses": what is told after every one of them. */
+const WHOLE =
+  "This is one whole run of a game, from its title to its end: each place and each fight as one comes to it, and each page of the story, in their order. Between two pages lies play you do not see. " +
+  "Of each page answer the first three questions together, in one or two sentences. Then say which two pages cannot both be true, who or what looks other from one page to the next, and what you could not place.";
+
+/** The pictures of a game's seams, in the order of a run, and what the reader says of them. `part`: of those with this in their name alone; "bosses": what is told after every one of them; "run": all of it, page by page. */
 export async function filmSeams(game: string, { at, part = "" }: { readonly at?: string | undefined; readonly part?: string } = {}): Promise<number> {
   const m = readManifest(game), out = join(YARD, seamsSubdir(m.id), part.replace(/\W+/g, "-"));
   const no = (why: string): number => (console.error(why), 2);
@@ -338,14 +392,19 @@ export async function filmSeams(game: string, { at, part = "" }: { readonly at?:
   const boss = pageOf(run[bossesIn(run)[0]!]!), idle = runs.idle(run.find((x) => pageOf(x) === boss)!, IDLE_MS);
   if (idle.at(-1)!.end === "lost") lost = idle;
   if (lost === null) console.log("No run was lost, and how a lost one ends is not among the pictures.");
-  const each = part === "bosses", all = stretchesOf(seed, run, lost);
-  // Without the opening the reader does not know whom he plays, and takes Moult's knight for somebody who buys dead beasts.
-  const asked = each ? [all[0]!, ...afterEach(runs, seed, run)] : all.filter((s) => s.name.includes(part));
-  if (asked.length === 0) return no(`nothing is called "${part}": ${all.map((s) => s.name).join(", ")}`);
-  const files = await pictures(asked, url, out);
+  const each = part === "bosses", whole = part === "run", [opening, ...ends] = stretchesOf(seed, run, lost), asked = whole ? [] : each ? afterEach(runs, seed, run) : ends.filter((s) => s.name.includes(part));
+  if (asked.length === 0 && !whole && !opening!.name.includes(part)) return no(`nothing is called "${part}": ${[opening!, ...ends].map((s) => s.name).join(", ")}`);
+  // Without the opening the reader does not know whom he plays: he took Delve!'s miner for a thief in the King's hall.
+  const files = await pictures(whole ? [{ name: "the run", opens: seed, whole: true, steps: run }] : [opening!, ...asked], url, out);
   console.log(`They lie in ${out}. Now somebody looks at them who knows nothing: some minutes.\n`);
-  const read = spawnSync("python3", [join(YARD, "tools/lead/cold.py"), ...files, "--also", each ? AFTER_EACH : ALSO], { encoding: "utf8", maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "inherit"] });
-  writeFileSync(join(out, "reader.md"), read.stdout);
-  console.log(read.stdout);
-  return read.status ?? 1;
+  const reader = spawn("python3", [join(YARD, "tools/lead/cold.py"), ...files, "--also", whole ? WHOLE : each ? AFTER_EACH : ALSO], { stdio: ["ignore", "pipe", "inherit"] });
+  let said = "";
+  reader.stdout.setEncoding("utf8").on("data", (x: string) => (said += x));
+  const read = new Promise<number>((done) => reader.on("close", (code) => done(code ?? 1)));
+  // Meanwhile: the same opening on a slow line, where the game's script is not here yet.
+  if (!whole && !each && opening!.name.includes(part)) await filmBefore(m.id, url).catch((e: unknown) => console.error(`How it opens before its script was not seen: ${String(e).split("\n")[0]}`));
+  const status = await read;
+  writeFileSync(join(out, "reader.md"), said);
+  console.log(`\n${said}`);
+  return status;
 }

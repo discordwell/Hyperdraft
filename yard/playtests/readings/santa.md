@@ -1,4 +1,4 @@
-# Santa Claude on Hard and Regular (live c87c6a5f0d since 22:45 UTC on 27 December; it plays as 71f4e40380, the first with the six new things of the promotion), read by 19:03 UTC on 27 December 2026
+# Santa Claude on Hard and Regular (live 53b886b786 on 28 December 2026: a turn has no limit of cards any more, and no number has moved since 71f4e40380, the first with the six new things of the promotion, which was counted), read by 19:03 UTC on 27 December 2026
 
 - **On Hard a first run is where it is wanted:** 4 of 40 won by somebody who knows such games and has never seen this one; 5 to 10 of 100 is the aim. 5 ended in Act 1, 15 in Act 2, 11 in Act 3 and 5 at Krampus.
 - **On Regular it is a little kind, if anything:** 19 of 40 first runs won, where 35 to 40 of 100 is the aim; forty runs cannot tell the two apart. 4 ended in Act 1, 8 in Act 2, 6 in Act 3 and 3 at Krampus.

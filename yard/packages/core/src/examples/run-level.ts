@@ -362,7 +362,7 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
       }
       for (const r of screen.relics) {
         const rarity = relicDef(game.content, r.relic).rarity;
-        const full = rarity === "fence" ? eco.relicPrice.common : rarity === "boss" ? (eco.fence.counter ?? null) : eco.relicPrice[rarity];
+        const full = rarity === "fence" ? eco.relicPrice.common : rarity === "boss" ? (eco.fence.counter ?? eco.finds?.price ?? null) : eco.relicPrice[rarity];
         if (r.price !== full && !(rarity === "common" && r.price === eco.fence.cheapRelic)) bad.push(`${r.relic} costs ${r.price}`);
       }
       if (screen.cards.length !== check.cards) bad.push(`${screen.cards.length} cards`);

@@ -42,7 +42,7 @@ function ownClicks(tip: TipProps): TipProps {
 }
 
 /** A card laid on the course on a phone: its picture in its metal's frame, on `tile`: the whole of its cells (`r`), or their foot where it lies on a thing that stands. All of them take its press. */
-export function PhoneLaid(props: { readonly r: Rect; readonly tile: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[]; readonly reach: number; /** A foe stops it (course.tsx `stoppedOn`). */ readonly stopped?: string | undefined; /** The number the row raises it to (lifts.tsx). */ readonly raised?: Raised | null; readonly style: CSSProperties }) {
+export function PhoneLaid(props: { readonly r: Rect; readonly tile: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[]; readonly reach: number; /** A foe stops it (course.tsx `stoppedOn`). */ readonly stopped?: string | undefined; /** The number the row raises it to (lifts.tsx). */ readonly raised?: Raised | null; /** It comes too late (course.tsx `Late`): how it looks then, and its sign. */ readonly out?: { readonly look: CSSProperties; readonly sign: ReactNode }; readonly style: CSSProperties }) {
   const { r, tile } = props;
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(tile.h, tile.w) * 0.62);
@@ -52,12 +52,13 @@ export function PhoneLaid(props: { readonly r: Rect; readonly tile: Rect; readon
       {props.reach > 0 && <span data-laid-reach={props.uid} aria-hidden="true" style={{ position: "absolute", left: 0, top: -props.reach, width: r.w, height: props.reach }} />}
       <span style={{ display: "block", paddingTop: tile.y - r.y }}>
       <Peekable card={props.card} uid={props.uid} o={props.o} w={tile.w} h={tile.h} frame={false}>
-        <span data-laid-tile={props.uid} data-stopped={props.stopped} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ position: "relative", display: "grid", placeItems: "center", width: tile.w, height: tile.h, boxSizing: "border-box", borderRadius: 6, overflow: "hidden", background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
+        <span data-laid-tile={props.uid} data-stopped={props.stopped} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ position: "relative", display: "grid", placeItems: "center", width: tile.w, height: tile.h, boxSizing: "border-box", borderRadius: 6, overflow: "hidden", background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier), ...props.out?.look }}>
           <Still card={props.card.card} w={tile.w - 6} h={tile.h - 6} sign={<Glyph name={glyph} size={g} />} />
           {props.raised != null && <RaisedNumber raised={props.raised} w={tile.w - 6} />}
         </span>
       </Peekable>
       </span>
+      {props.out !== undefined && <span style={{ position: "absolute", left: 0, top: tile.y - r.y, width: tile.w, height: tile.h, pointerEvents: "none" }}>{props.out.sign}</span>}
     </ActionButton>
   );
 }

@@ -12,18 +12,20 @@ import { game as pack } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { signIn } from "../../mechanics/cage/foes/forecast.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
 import { cageIn, flat, read } from "../../test/helpers/cage-fixture.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
+import { airNow, airTold } from "../name-sign.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import { lineNow, lineOf, sceneWith, standOf } from "../table.tsx";
-import { boxAt, pageOf, plainly } from "./page.tsx";
+import { FORMS, boxAt, pageOf, plainly } from "./page.tsx";
 import { caughtPart, onPlan } from "./rooms.ts";
 
 const COUNTS = /^(hero\.hp|bars|fright:.*)$/;
@@ -94,14 +96,14 @@ it("nobody is there before he comes or again once he is gone, and every number g
 
 // Regressions (2026-12-23, 12-24): new bars were heard at 0.7 s and counted at 2 s, as the step ended; and the bars a push broke fell two seconds after it.
 // 2026-12-25: so did what On Camera, Live Stream, Whistle and Poker Chip bring and the bar SCP-3168 eats; and new bars that do not count for SCP-4975 were counted for a moment.
-it("the cage's bars, his Hype and who is in the cage have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
-  const wrong: string[] = [], moved = { bars: 0, hype: 0, in: 0, out: 0, counted: 0, brood: 0 }, relics = Object.keys(pack.content.relics);
+it("the cage's bars, his Hype, who is in the cage and the letters of a boss's name have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
+  const wrong: string[] = [], moved = { bars: 0, hype: 0, in: 0, out: 0, counted: 0, brood: 0, letters: 0 }, relics = Object.keys(pack.content.relics);
   const look = (s: GameState) => { const { enc } = read(s, pack), cage = cageObserve(read(s, pack), cageIn(s, pack)) as unknown as NonNullable<BeastObs["turn"]>["cage"]; return { cage, enc, obs: { screen: { view: "encounter", case: { id: enc.caseId }, enemies: enc.enemies, caged: [] }, turn: { cage } } }; };
   const told = (name: string, s: GameState, action: Parameters<typeof step>[2]): GameState | null => {
     const r = step(pack, s, action);
     if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null) return null;
     const was = look(s), is = look(r.state), events = flat(r.events) as unknown as BeastEvent[], said = events.flatMap((e) => (e.e === "mech" ? [signIn(e)?.kind ?? e.ev] : []));
-    const all = events.reduce<CageTold | null>((so, event) => toldAfter(so, { cue: { t: "event", event, within: [] } as never }), null);
+    const all = events.reduce<CageTold | null>((so, event) => { const cue = { t: "event", event, within: [] } as never; return airTold(toldAfter(so, { cue }), cue); }, null);
     const model = { obs: is.obs, shown: was.obs, view: { encounter: { enemies: is.enc.enemies, caged: was.enc.enemies.map((x) => x.uid).filter((uid) => !is.enc.enemies.some((x) => x.uid === uid)) } }, told: all } as unknown as Model, now = cageNow(model)!;
     // SCP-2317 pushes harder by the chain it is told to lose; what a Panic in the cage adds is counted as the step ends.
     for (const k of ["bars", "hype", ...(name === "SCP-2317" ? ["push" as const] : [])] as const) {
@@ -110,11 +112,15 @@ it("the cage's bars, his Hype and who is in the cage have nowhere left to go onc
       if (k !== "push" && was.cage[k] !== is.cage[k]) moved[k]++;
       if (now[k] !== is.cage[k]) wrong.push(`${name}: ${k} ${was.cage[k]} told as ${now[k]}, and is ${is.cage[k]}: ${said.join(", ")}`);
     }
+    const [air, had, has] = [airNow(model), was.cage.air ?? null, is.cage.air ?? null].map((x) => JSON.stringify(x));
+    if (had !== has) moved.letters++;
+    if (air !== has) wrong.push(`${name}: the name ${had} is told as ${air}, and is ${has}: ${said.join(", ")}`);
     // For SCP-4975 only some of the bars count.
     if (now.counted !== undefined && is.cage.counted !== undefined) {
       if (is.cage.counted.bars < is.cage.bars) moved.counted++;
       if (now.counted.bars !== is.cage.counted.bars) wrong.push(`${name}: ${now.counted.bars} of ${now.bars} bars are told to count, and ${is.cage.counted.bars} do: ${said.join(", ")}`);
     }
+    const stays = new Set(is.enc.enemies.filter((x) => staysIn(x.enemy as string)).map((x) => x.uid as unknown as number));
     for (const { uid, inCage, foe } of is.cage.things) {
       // SCP-3199 is half of what it was once it has laid, and what has hatched is no egg.
       const line = lineNow(model, uid)?.foe, brood = (x: typeof foe): string => `${x?.egg === undefined ? "no egg" : "an egg"}, halved ${x?.halved ?? 0}`;
@@ -122,20 +128,44 @@ it("the cage's bars, his Hype and who is in the cage have nowhere left to go onc
       if (brood(line) !== brood(foe)) wrong.push(`${name}: ${uid} is told as ${brood(line)}, and is ${brood(foe)}: ${said.join(", ")}`);
       const before = was.cage.things.find((x) => x.uid === uid)?.inCage, stands = standOf(model, uid);
       if (before !== undefined && before !== inCage) moved[inCage ? "in" : "out"]++;
-      if ((stands === "cage") !== inCage) wrong.push(`${name}: ${uid} is told as ${stands}, and is ${inCage ? "in the cage" : "out of it"}: ${said.join(", ")}`);
+      // Who sits in the cage for good has no place in the row to be told of: chained.tsx draws it, off what it has lost of its chains.
+      if (!stays.has(uid) && (stands === "cage") !== inCage) wrong.push(`${name}: ${uid} is told as ${stands}, and is ${inCage ? "in the cage" : "out of it"}: ${said.join(", ")}`);
     }
     return r.state;
   };
   // Every room with twelve of the cards and five of the trophies, others in the next, and what he does at random.
-  for (const [k, id] of (Object.keys(pack.content.cases) as CaseId[]).entries()) {
+  const cases = Object.keys(pack.content.cases) as CaseId[], walk = (k: number, id: CaseId, five?: readonly string[]): void => {
     const some = <T,>(of: readonly T[], n: number): readonly T[] => Array.from({ length: n }, (_, j) => of[(k * n + j) % of.length]!);
-    let s: GameState | null = encounterState(pack, { caseId: id, difficulty: k % 2 === 0 ? "regular" : "hard", soured: false, deck: some(KIND_KEYS, 12).map((x) => ({ card: kindId(x), upgraded: false })), relics: some(relics, 5), flags: [], hp: 900 } as never, k + 1);
+    let s: GameState | null = encounterState(pack, { caseId: id, difficulty: k % 2 === 0 ? "regular" : "hard", soured: false, deck: some(KIND_KEYS, 12).map((x) => ({ card: kindId(x), upgraded: false })), relics: five ?? some(relics, 5), flags: [], hp: 900 } as never, k + 1);
     for (let n = 0; n < 16 && s !== null; n++) { const legal = legalActions(pack, s); s = told(`${id}, step ${n}`, s, legal[(k * 31 + n * 17) % legal.length]!.action); }
-  }
+  };
+  for (const [k, id] of cases.entries()) walk(k, id);
+  // The Doorman's own door shuts on him, and in the same step SCP-2317 comes with him and loses its first chain (2026-12-28).
+  walk(124, "beast_a3_gate_chains" as CaseId, (["prize_budget", "found_footage", "clearance", "feedback_loop", "must_go"] as const).map(trophyId));
   // SCP-2317 stays in there, and each push of it breaks some.
   expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
-  expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0], JSON.stringify(moved)).toEqual([true, true, true, true, true, true]);
+  expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0, moved.letters > 10], JSON.stringify(moved)).toEqual([true, true, true, true, true, true, true]);
+});
+
+// As asked (2026-12-28): it is how one sees what a great turn has bought.
+it.each(FORMS)("the last letter of a boss's name takes the blow over his head and what it would cost under END TURN with it, while the card is still told, on a %s", (form) => {
+  const f = foeFight(["grey"], ["surprise"], { before: ({ enc }) => void Object.assign(enc.enemies[0]!, { hp: 15, maxHp: 15 }) }), clock = new ManualClock(), him = f.things[0]!;
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: plainly, clock, storage: null, replayer: seen }), told: string[] = [];
+  store.setSettings({ speed: "normal" });
+  store.loadFixture(plain(f.s) as BeastState);
+  store.settleNow();
+  const now = (): string => {
+    const page = pageOf(store, form), over = page.slice(page.indexOf(`data-intent-of="${thingFigure(him)}"`));
+    return [/aria-label="[^"]*: off the air"/.test(page) ? "dark" : "lit", /data-chip-glyph="(\w+)"/.exec(over)?.[1], page.includes('data-costs="press"') ? "costs" : "costs nothing"].join(", ");
+  };
+  const [before, after] = ["lit, hit, costs", "dark, lost, costs nothing"];
+  expect(now()).toBe(before);
+  store.send({ kind: "act", key: `play:${f.hand[0]}:e${him}` } as never);
+  for (let t = 0; t < 100 && store.getSnapshot().shell.busy; t++, clock.advance(100)) if (told.at(-1) !== now()) told.push(now());
+  expect(told).toEqual([before, after]);
+  store.settleNow();
+  expect(now()).toBe(after);
 });
 
 // Regressions (2026-12-25): with Complete Multitool every fight opened from the plan with its eight bars twice, and SCP-3125's second fight with what the first had left on top of its own.

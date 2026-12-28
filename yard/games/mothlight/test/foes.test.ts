@@ -6,7 +6,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, legal, page, play, quiet, sign, wick, withEnergy } from "./table.ts";
 
-type Logged = { readonly e?: string; readonly amount?: number; readonly target?: { readonly unit: string }; readonly children?: readonly Logged[] };
+type Logged = { readonly e?: string; readonly amount?: number; readonly target?: { readonly unit: string; readonly uid?: number }; readonly children?: readonly Logged[] };
 const flat = (log: readonly Logged[]): Logged[] => log.flatMap((x) => (x.children === undefined ? [x] : flat(x.children)));
 
 /** The turn ended: what End turn and each foe's sign had said, and what then landed. */
@@ -32,27 +32,33 @@ const toCome = (s: GameState) => {
   const signs = page(s).enemies.flatMap((e) => ["next", "returns"].flatMap((id) => sign(s, id, e.uid) ?? []));
   return { n: signs[0]?.n ?? 0, says: signs.map((m) => m.says).join(" ") };
 };
-/** Where one who came in is not what the sign had said: its health, its Block in an ordinary room, which one thing held spares, and whether it strikes at once. */
-function notAsTold(s: GameState, came: readonly { readonly uid: number }[], says: string, normal: boolean): string[] {
+/** Where one who came in is not what the sign had said: its health, its Block in an ordinary room, which one thing held spares, and whether it strikes at once. `took`: what was left of the blow for it. */
+function notAsTold(s: GameState, came: readonly { readonly uid: number }[], says: string, normal: boolean, took: (uid: number) => number): string[] {
   const { enemies, hand, energy, block } = page(s), blocks = (/with ([\d and]+) Block/.exec(says)?.[1] ?? "").split(" and ").map(Number);
   const spared = /or with none if you (?:hold (\d+) or more cards|have (\d+) energy left|have (\d+) or more Block) then/.exec(says);
   const none = spared !== null && (spared[1] !== undefined ? hand.length >= Number(spared[1]) : spared[2] !== undefined ? energy === Number(spared[2]) : block >= Number(spared[3]));
   return enemies.filter((e) => came.some((c) => c.uid === e.uid)).flatMap((e) => [
     ...(!says.includes("health") || says.includes(`${e.maxHp} health`) ? [] : [`${e.name} has ${e.maxHp} health`]),
-    ...(!normal || (none ? e.block === 0 : blocks.includes(e.block)) ? [] : [`${e.name} has ${e.block} Block`]),
+    ...(!normal || (none ? [0] : blocks).includes(e.block + took(e.uid) - (e.maxHp - e.hp)) ? [] : [`${e.name} has ${e.block} Block`]),
     ...(normal === e.justIn ? [] : [`${e.name} ${normal ? "strikes" : "waits"}`]),
     ...(normal || says.includes(e.intent!.text) || sign(s, "answers", e.uid) !== undefined ? [] : [`${e.name} opens with ${e.intent!.text}`]),
   ]);
 }
 
 /** Lays out one blow that fells all who stand: they have 1 health, a card of the hand is a great sweep, and the energy is what will be left, which some signs count. */
-function sweep(s: GameState): (() => GameState) | undefined {
+function sweep(s: GameState): (() => { readonly s: GameState; readonly took: (uid: number) => number }) | undefined {
   const card = page(s).hand.find((h) => legal(s).some((l) => l.startsWith(`play:${h.uid}`)));
   if (card === undefined) return undefined;
   for (const e of enc(s).enemies) Object.assign(e, { hp: 1, block: 0 });
   Object.assign(s.run.deck[card.uid]!, { card: cardKey("breakers"), tier: 1 });
   withEnergy(s, 2);
-  return () => play(withEnergy(s, 2 + page(s).hand.find((h) => h.uid === card.uid)!.cost!), `play:${card.uid}`);
+  return () => {
+    withEnergy(s, 2 + page(s).hand.find((h) => h.uid === card.uid)!.cost!);
+    const done = step(game, s, observe(game, s).legal.find((l) => l.key === `play:${card.uid}`)!.action);
+    if (!done.ok) throw new Error(done.rejected.reason);
+    const hits = flat(done.events as readonly Logged[]).filter((e) => e.e === "hit");
+    return { s: done.state, took: (uid) => hits.reduce((n, e) => n + (e.target!.uid === uid ? e.amount! : 0), 0) };
+  };
 }
 
 const DECK = ["beam", "fold", "wake", "dust", "beam", "fold", "salt", "wake", "fold", "beam", "sootfall", "spark", "fold"];
@@ -76,11 +82,12 @@ it.each(["regular", "hard"] as const)("on %s, in every room, the blows shown lan
         const blow = sweep(s);
         if (blow === undefined) continue;
         const { n, says } = toCome(s), before = new Set(page(s).enemies.map((e) => e.uid));
-        s = blow();
+        const after = blow();
+        s = after.s;
         if (s.screen.screen !== "encounter") { expect(n, `${where}: won, and there were more to come`).toBe(0); break; }
         const came = page(s).enemies.filter((e) => !before.has(e.uid) && says.includes(e.name.replace("The ", "")));
         waves += came.length;
-        expect([toCome(s).n, notAsTold(s, came, says, c.tier === "normal")], `${where}: ${says}`).toEqual([n - came.length, []]);
+        expect([toCome(s).n, notAsTold(s, came, says, c.tier === "normal", after.took)], `${where}: ${says}`).toEqual([n - came.length, []]);
       }
       // Between two such turns the first of several bleeds out before it strikes, and what its neighbours do changes with it.
       if (turn % 3 === 1 && enc(s).enemies.length > 1) Object.assign(enc(s).enemies[0]!, { hp: 1, statuses: { ...enc(s).enemies[0]!.statuses, bleeding: 3 } });
@@ -142,7 +149,7 @@ it("no keeper in any shape can be waited out behind Block, and one who has more 
   for (const c of Object.values(game.content.cases).filter((c) => c.tier === "boss")) {
     let s = fight([...FILL, ...FILL, ...FILL], { room: c.id.slice("moth_".length), hp: 9999 });
     waits.push([structuredClone(s), toCome(s).n > 0]);
-    while (toCome(s).n > 0) waits.push([(s = play(sweep(s)!(), "endTurn:")), false]);
+    while (toCome(s).n > 0) waits.push([(s = play(sweep(s)!().s, "endTurn:")), false]);
   }
   for (const [from, grows] of waits) {
     let s = from;
@@ -164,18 +171,26 @@ it("a locked Firefly that is gone as the turn ends breaks nothing where the Verg
   expect(over(play(weak(s, 5), "endTurn:"))).toBe(true);
 });
 
-// KEEP 29, 37 (2026-12-22): Dawn Chorus felled two shapes of the last boss while the hand was still being drawn, and its sign said that nothing hurts it.
-it("what rises where a boss fell is hurt by Bleeding alone until your next hand is drawn", () => {
+// KEEP 29 (2026-12-22): it felled two shapes of the last boss while the hand was still being drawn.
+it("Dawn Chorus strikes for the cards you draw in your turn, not for the turn's own hand", () => {
   const chorus = play(fight(["chorus", "beam", "wake", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["chart"] }), "play:1");
-  expect(health(play(chorus, "endTurn:")), "as the hand is drawn").toEqual([1]);
-  const s = play(chorus, "play:2:e1"), [foe] = page(s).enemies;
-  expect(names(s)).not.toContain("Mother of Bells");
-  expect(sign(s, "rising", foe!.uid)!.says).toContain("only Bleeding hurts it");
-  expect(health(play(withEnergy(structuredClone(s), 3), `play:3:e${foe!.uid}`))).toEqual(health(s));
-  expect(health(play(s, "endTurn:"))).toEqual(health(s));
-  const bled = structuredClone(s);
-  for (const e of enc(bled).enemies) e.statuses.bleeding = 4;
-  expect(health(play(bled, "endTurn:"))).toEqual(health(s).map((n) => n - 4));
+  expect(health(play(chorus, "endTurn:"))).toEqual([1]);
+});
+
+// KEEP 80 (2026-12-28).
+it.each(["2_beacon", "3_beacon", "2_organ", "2_shore"])("who comes next in %s can be struck at once, and has taken all that was left of the blow", (room) => {
+  const stands = (s: GameState): number[] => page(s).enemies.map((e) => e.hp + e.block);
+  const hit = (left: number): GameState => {
+    const s = withEnergy(fight(["beam", "beam", ...FILL, ...FILL], { room, lit: 1, foes: [900] }), 3), [first] = enc(s).enemies;
+    enc(s).enemies.splice(1);
+    first!.hp = left;
+    return s;
+  };
+  const blow = 900 - page(play(hit(900), "play:1:e1")).enemies[0]!.hp;
+  const none = play(hit(blow), "play:1:e1"), much = play(hit(2), "play:1:e1"), uid = page(much).enemies[0]!.uid;
+  expect(toCome(hit(2)).says).toContain("What is left of the blow goes on into");
+  expect(stands(much)).toEqual(stands(none).map((n) => n - (blow - 2)));
+  expect(stands(play(much, `play:2:e${uid}`))[0]).toBeLessThan(stands(much)[0]!);
 });
 
 // KEEP 31 (2026-12-22).
@@ -183,7 +198,7 @@ it.each(["2_deep", "3_deep"])("what is set for each of your next 2 turns strikes
   const s = play(fight(["ripples+", ...FILL, ...FILL], { room, foes: [1], lit: 1 }), "play:1"), one = play(s, "endTurn:"), two = play(one, "endTurn:");
   expect([page(s).nextTurn.length, page(one).nextTurn.length, page(two).nextTurn.length]).toEqual([1, 1, 0]);
   expect(health(two)[0]).toBeLessThan(health(one)[0]!);
-  // The list said "0 damage" of it, for nothing hurts that one before the turn is over.
+  // The list said "0 damage" of it, as nothing hurt that one before the turn was over.
   expect(page(s).nextTurn.join()).not.toMatch(/ 0 damage/);
 });
 
@@ -259,7 +274,6 @@ it("who comes in as your turn ends opens as was told, and who comes in as it beg
   expect(organ.run.hp - play(organ, "endTurn:").run.hp).toBe(Number(blow) * Number(times));
   const porch = play(quiet(fight(["ripples", ...FILL, "firefly", "firefly", "firefly", "firefly", "firefly"], { room: "2_shore" })), "play:1");
   const begun = play(weak(porch), "endTurn:"), [foe] = page(begun).enemies;
-  expect(sign(begun, "rising", foe!.uid)).toBeUndefined();
   const struck = page(play(begun, `play:${page(begun).hand.find((c) => c.name === "Firefly")!.uid}:e${foe!.uid}`)).enemies[0]!;
   expect(struck.hp + struck.block).toBeLessThan(foe!.hp + foe!.block);
   expect(play(begun, "endTurn:").run.hp).toBeLessThan(begun.run.hp);

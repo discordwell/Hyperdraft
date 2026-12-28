@@ -1,9 +1,10 @@
-# HOLD FAST: the chain's parts come up less often and the Finger Ladder is plainer, 36fd1b868b (live since 19:18 UTC on 27 December 2026; it plays as 7957bc9570), read by 19:33 UTC
+# HOLD FAST with its new loot (a6889f29bc; live 103087e113 on 28 December 2026 has the same numbers, and a Ship Hook no longer catches what can't be caught), counted by 04:40 UTC that day
 
-- **Hard:** the strongest won 242 of 384 runs, one who plays by habit 29 of 96, a first run 13 of 200. **Regular:** a first run won 96 of 200. On 000c4ab9e9, live until 17:36 UTC that day, it was 277, 35, 15 and 97 on the same starts. So the strongest wins less often than there, and for a first run nothing has changed.
-- **The parts for a chain stay away from whoever doesn't look for them:** 173 of the 200 first runs on Hard ended with none of them, 119 on 000c4ab9e9. 270 of the strongest's 384 ended with none.
-- **Who refuses every chain part loses nothing:** 244 of 384 won, and 242 taking them as they come. The game before there were any won 239 on the same starts.
-- **Going for the chain wins as often as the usual way, not more:** 61 of 96, and 65 on the same starts.
-- **First runs end in Acts 2 and 3.** Act 2 ends 97 of the 200 first runs on Hard and Act 3 82; on Regular 60 and 44. Act 1 ends 8, and none on Regular.
-- **The last battle is short:** when the strongest wins it, Talok takes 3 turns in the middle, Absolute 4, Appeal 6. Of 242 battles won, 6 were over in one turn.
-- How: whole runs, all see only what a player sees. The rules, the parts and the players of this build are those of 7957bc9570, and that is what was counted. Every game beside the others: [hard.md](hard.md).
+- **Hard:** the strongest won 27 of 40 runs, one who plays by habit 28 of 96, a first run 13 of 200; Act 2 ends 121 of these, Act 3 61 and Act 1 five. **Regular:** a first run won 62 of 200, the strongest 72 of 80.
+- **On Hard the new loot changes nothing:** before it, on the same starts, 26, 29 and 13 were won.
+- **On Regular it makes a first run harder:** 62 of 200, and 96 on the same starts before. It ends in Act 2 (80) or Act 3 (58), never in Act 1. The strongest won 78 of 80 there before. **Blows on Regular no harder than on Hard** (8c4a9884a8, tried on 28 December, not live when this was written): 79 of the same 200 won.
+- **Rare parts are rare no more.** A wreck shows its ship's own part first, however rare that is. Two or more of six such parts (Pair Line, Chain Flail, Slow Fuse, In Tow, Override, Spare Heart) lay in the last deck of 72 of the 96 runs by habit, 20 before, and of 77 of the 200 first runs on Hard, 17 before. The strongest seldom takes them: 3 of 40 decks. 9a75ffa003, not live either, makes them rare again; nobody has counted that.
+- **The last battle of the strongest is short:** the Infernal Course takes 4 turns in the middle, Absolute 5, Appeal 6. One of 27 was over in one turn.
+- **Harder blows were tried in three ways and are not in the game.** 842a7fce7d raised them in every act where a ship struck harder on Regular, 36f7412d9e only in Act 3, 7c9e2d36de there and over more bays. A first run won 5, 5 and 4 of 100, 9 on the same starts without them; the strongest 27, 28 and 27 of 40, and 27 without.
+- **Why they miss the strongest:** more than half of the Act 3 fights it wins cost it no health, with or without them. 11 of the 12 it lost there it began with 60 health or more. It goes down in one fight that gets away from it.
+- How: whole runs, all see only what a player sees, the same starts for before (7957bc9570) and after. Forty runs can be some fifteen in a hundred off, two hundred seven. Every game beside the others: [hard.md](hard.md).

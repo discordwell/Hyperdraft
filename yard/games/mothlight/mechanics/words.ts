@@ -18,7 +18,7 @@ import { cloneState, computeHit, createLog, encSim, evalAmount, evalCondition, h
 import type { CardData, CountOf, Does } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { beamed, holds, wouldBeam } from "./beam.ts";
-import { outOfReach, playOver } from "./foes.ts";
+import { playOver } from "./foes.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
 /** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
@@ -51,7 +51,10 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? (burning?.[Number(steps[0])] ?? null) : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  // The last card in hand has none to burn. Feed the Wick gave nothing then, and its words said 4 Flame (a new player, 2026-12-27).
+  const alone = now?.fight != null && now.inHand !== null && now.fight.enc.piles.hand.length === 1, burnsOnly = effect.slice(1).every((op) => op.op === "repeat");
+  const said = alone ? words.replace(burnsOnly ? /^Burn (a|up to \d+) cards?\..*$/ : /^Burn (a|up to \d+) cards?\./, burnsOnly ? "No other card to burn: it does nothing." : "No other card to burn.") : words;
+  return [has(face, "pocket") ? "Stays." : "", (wide ? said.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : said).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 /** What a card's sentence says of one foe beside its numbers, and of every foe. "If it fells the foe" still asks about the one aimed at. */
 const WIDE: readonly (readonly [string, string])[] = [
@@ -191,28 +194,32 @@ function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) =>
   return all.size === 1 ? [...all][0]! : null;
 }
 /** A hit of `n` from this card as it would land on a foe, or on one with no marks. `whole`: before the foe's own rule takes from it. */
-function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): number {
+function lands(now: Now, n: number, foe: Now["ctx"]["target"], whole = false): number {
   const { es } = now;
-  // Who has just come is out of reach this turn only: a line for later promised "0 damage" (a guest, 2026-12-22).
-  const foe = on !== null && now.later === true && outOfReach(es, on) ? null : on;
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
-  const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  // A blow set for later has the Flame of its own turn, which nobody knows yet (a new player, 2026-12-27: Ripples said 17 and struck for 19).
+  const own = now.later === true ? { ...es.enc.player.statuses, grit: 0 } : es.enc.player.statuses;
+  const hit = computeHit(n + more, own, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return foe === null || whole ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
 }
 
 /**
  * " (halved)" where the foe's own rule takes half of a hit. Regression (a stranger, 2026-12-23): First Light said 8 against a
  * shut clam. "I could not make 8 out of 10 + 2 halved. The card face never says that the number is already halved."
+ * A hide that takes 4 off a hit of 8 leaves half of it by chance: a hit of another size tells the two apart (a new player, 2026-12-28).
  */
 function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
   // What the card does first may have felled it.
   if (foe === null || now.later === true || now.es.enc.enemies.every((e) => e.uid !== foe)) return "";
   const n = evalAmount(now.es, a, { ...now.ctx, target: foe }), whole = lands(now, n, foe, true);
-  return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
+  const half = (x: number): boolean => lands(now, x, foe) === Math.ceil(lands(now, x, foe, true) / 2);
+  return whole > 1 && half(n) && half(n + 6) ? " (halved)" : "";
 }
 
-function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
+const FLAME_THEN = " plus your Flame then";
+const damage = (op: Extract<Op, { op: "damage" }>, now: Now | null): string => `${dealt(op, now)}${now?.later === true ? FLAME_THEN : ""}`;
+function dealt(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const whom = op.target.sel === "allEnemies" ? " to every foe" : op.target.sel === "subject" && aimless(op.amount) && typeof op.amount === "number" ? " to it" : "";
   const word = plain("damage");
   if (now === null) return amount(op.amount, word, whom) + times(op.times, null);
@@ -224,7 +231,9 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
   // Where a card still to be chosen will raise it, this is what it starts from: Daybreak said 12 before a shut clam (2026-12-25).
   const told = now.known || typeof a === "number" ? a : (soFar(a, now) ?? (a.base > 0 ? a.base : null));
-  const apiece = op.target.sel === "allEnemies" && told !== null ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))] : [];
+  const each = told === null ? [] : [...new Set(now.es.enc.enemies.map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))];
+  // One that is aimed says what each of them would take, the least first: beside a shut clam First Light said 12 and took 6 off it (every card held against its play over whole runs, 2026-12-27).
+  const unlike = op.target.sel === "chosen" && now.ctx.target === null && now.later !== true && each.length > 1, apiece = op.target.sel === "allEnemies" ? each : unlike ? each.sort((x, y) => x - y) : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
     const why = now.later === true && now.open !== true ? "" : from(a, n, "", read(told ?? a, { ...now, known: true }) ?? n);
@@ -234,6 +243,8 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
   if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, told!, alone)}${whom}${whys(apiece[0]!)}`;
   if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!)}`;
+  // What it counts is said where that is nothing yet, and not where nothing hurts the foe: Afterglow said 39 on one that did not feel it (a new player, 2026-12-28).
+  if (n === 0 && typeof a !== "number" && (read(a, now) ?? 0) > 0) return `0 damage${whom}`;
   if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }

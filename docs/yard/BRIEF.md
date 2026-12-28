@@ -6777,3 +6777,55 @@ About 22:53 UTC:
 Of the opening in its new look, in the same message:
 
 > okay so, uh, you went a bit *too* far in the other direction and now instead of Ruth being a pixar love interest she's a middle aged seen some shit. She can be young and pretty she just works at the foundatino!
+
+### 5.234 How often others have them, and the staff (2026-12-27)
+
+About 23:27 UTC, of cards that pay for themselves (5.232), and of the staff in Everybody Back In:
+
+> see how often such things exist in other deckbuilder roguelikes. Agreed on staff diversity as well, though by default them being grim old men *does* fit the Foundation!
+
+### 5.235 The beaten captain's ship, in its starter version (PONDEROUS, 2026-12-27)
+
+About 23:40 UTC, of the proposal that whoever beats a captain can set out in his ship from the next run on:
+
+> Yes on ponderous, though if there are like starter & boss varieties can we make it so that if you beat the boss (actboss, maybe miniboss), you get to start in the starter version?
+>
+> b/c if the boss ships are turbo-upgraded we'll need to balance for that
+
+### 5.236 A great item may come early (every game, 2026-12-27)
+
+About 23:48 UTC, of a proposal for Only Skating: a rare thing "from act 2 on" that brings an endless turn back.
+
+> okay I think that we should be careful about the "when can you find an item" restrictions! It's completely different in a run if you find a great item early vs. late; if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh because you will likely have already established your deck's identity; at the very least it's difficult to switch gears
+
+### 5.237 Unstated combos (every game, 2026-12-28)
+
+About 00:08 UTC, of the line that a part on offer in Only Skating names the cards of your deck it works with:
+
+> I do like my "unstated combos" where you kind of have to figure it out. For example ice cream in Slay the Spire is just a good card but there are definitely decks that build around it better than others. I would like more pieces like that in general. I do think that there's nothing wrong with explicit combo pieces and I generally love when you have a card that improves something. It shows you at a glance how many cards in your deck interact with it.
+>
+> So that's a long way of saying: yes, keep the feature, keep building the feature, but make sure that you're not relying on the feature.
+
+### 5.238 Full of powerful things (HOLD FAST, 2026-12-28)
+
+About 00:17 UTC, of the Throwing Spar, which adds a thrown ship's whole hull to its own blow, and which we had wanted to curb:
+
+> I feel like that's actually fine to have. Generally Hold Fast feels like it's just full of powerful things
+
+### 5.239 Some mystery to fights (HOLD FAST, 2026-12-28)
+
+About 00:33 UTC:
+
+> I'd like the loot that ships drop to be a bit more random. Maybe it's a part from a list and then parts from sort of a random list. Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act.
+>
+> Like some pieces are just good for particular fights and that's fine, as long as they're balanced overall.
+
+### 5.240 She digs her own way down (DELVE!, 2026-12-28)
+
+About 03:38 and 03:45 UTC, of the toy in which the map between two fights is a hill she digs through block by block, every swing is a noise, and a bear beside the boss sleeps through only so many:
+
+> honestly, I love it!
+>
+> my concern is that there are a couple of dominant strategies--either we get all the goodies and just accept that we're goign to wake the bear as the price of our reckless digging, or we try to balance it
+
+> like, if it's a fixed thing, the bear, then it needs to be a real threat. How good at the benefits of digging? Like what do we get if we're playing as "strong build, win more" and dig everything up?

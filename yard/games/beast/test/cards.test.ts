@@ -67,9 +67,12 @@ function gives(f: FoeFight, on: number, give = 0): Gives | null {
   return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, used: is.used - was.used, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
 }
 
-const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+) cards?/, chills: /Give (?:a thing|a loose thing|every loose thing|all loose things) (\d+) Chills?/ } as const;
-/** What the words say it gives of one thing, all their sentences together. Null where they say none, or leave it to what it finds. */
-function said(text: string, what: keyof typeof GAIN): number | null {
+const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+)(?: cards?|, keep)/, chills: /Give (?:a thing|a loose thing|every loose thing|loose things) (\d+) Chills?/ } as const;
+/** What the words say it gives of one thing, all their sentences together; `had`: what he has of it before. Null where they say none, or leave it to what it finds. */
+function said(text: string, what: keyof typeof GAIN, had = 0): number | null {
+  // A doubling says what he then has.
+  const to = what === "bars" || what === "Hype" ? new RegExp(`ouble your ${what} \\(to (\\d+)\\)`).exec(text)?.[1] : undefined;
+  if (to !== undefined) return Number(to) - had;
   let sum: number | null = null;
   // The cards he may use up first are his to choose.
   if (what === "cards" && text.includes("You may use up")) return null;
@@ -81,7 +84,7 @@ function said(text: string, what: keyof typeof GAIN): number | null {
     const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
     // With no number now, a count found nothing: the floor before it is all the card gives. One with no floor leaves it to what it finds, and one by each thing's own Fright to the thing.
     if (now === undefined && (/its Fright/.test(s) || (/for (each|every)/.test(s) && !/plus|, \+/.test(s)))) return null;
-    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/put one on top/.test(s) ? 1 : 0);
+    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/keep (?:one|1) for next turn/.test(s) ? 1 : 0);
   }
   return sum;
 }
@@ -106,7 +109,7 @@ describe("a card of the hand gives what its words say", () => {
         if (got === null) continue;
         const loud = Number(/Loud (\d+)[^.]*\.(?: Used up\.)?$/.exec(text)?.[1] ?? 0);
         const pairs: (readonly [string, number | null, number])[] = [
-          ...(["Block", "Hype", "bars", "cards"] as const).map((q) => [q, said(text, q), got[q]] as const),
+          ...(["Block", "Hype", "bars", "cards"] as const).map((q) => [q, said(text, q, q === "Hype" || q === "bars" ? has(f)[q] : 0), got[q]] as const),
           ["Chills", /All Chills double|Double its Chills/.test(text) ? null : said(text, "chills"), got.chills[on]!],
           ["noise", loud, got.noise],
           ["Fright", /righten (a|it|every|all)/.test(text) ? faceFright(text) : null, got.fright[on]!],
@@ -169,8 +172,8 @@ describe("every card of the game", () => {
       room("surprise", 0, { rich: true }),
       // It is all he holds, and the bars hold whoever is in there.
       foeFight(["monitor", { key: "eyes", in: true }], ["surprise"], { bars: 90 }),
-      // Another was played before it, and somebody is at half its nerve.
-      playIn(foeFight([{ key: "monitor", fright: 25 }], ["surprise", "duck"]), 1),
+      // Another was played before it, somebody is at half its nerve, and somebody is in the cage.
+      playIn(foeFight([{ key: "monitor", fright: 25 }, { key: "guard", in: true }], ["surprise", "duck"]), 1),
     ];
     expect(KIND_KEYS.filter((k) => !rooms.some((f) => {
       const uid = f.hand[0] as CardUid, s = edit(f.s, (es) => void Object.assign(es.run.deck[uid]!, { card: kindId(k) }), game);
@@ -194,8 +197,8 @@ describe("every card of the game", () => {
   // The plan's seventeenth promise.
   it("does something where what it counts is not there, and spends what it turns into another thing (promise 17)", () => {
     const role = (k: KindKey): unknown => (KINDS[k] as { readonly role?: string }).role;
-    // More than its noise, or it is refused.
-    const idle = KIND_KEYS.filter((k) => role(k) === "reader").filter((k) => {
+    // More than its noise, or it is refused. Head Count draws nothing for an empty cage, as asked, 2026-12-27.
+    const idle = KIND_KEYS.filter((k) => role(k) === "reader" && k !== "head_count").filter((k) => {
       const got = gives(room(k, 0, {}), 0);
       return got !== null && !got.marked && got.Block + got.Hype + got.bars + got.cards + got.fright[0]! + got.fright[1]! <= 2 * got.noise;
     });
@@ -225,7 +228,7 @@ describe("off the fight a card says what it prints", () => {
 
   it("which is what it says in the hand, in a fight that adds nothing", () => {
     const other = FACES.flatMap(([k, tier]) => {
-      const printed = cageCardText(game, game.content.cards[kindId(k)]!, tier)!, held = says(room(k, tier, {}), null).replace(/ \([\d and]+ now\)/g, "");
+      const printed = cageCardText(game, game.content.cards[kindId(k)]!, tier)!, held = says(room(k, tier, {}), null).replace(/ \((?:[\d and]+ now|to \d+)\)/g, "");
       // One that lasts the fight counts itself.
       return printed === held || printed.startsWith("This fight") ? [] : [`${printed} / ${held}`];
     });

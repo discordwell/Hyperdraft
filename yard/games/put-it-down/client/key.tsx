@@ -14,6 +14,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
+import { words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import { type Now, comesTo } from "../fight/door.ts";
 import { HUE, INK } from "./skin.tsx";
@@ -23,7 +24,7 @@ type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }, { size: 15, back: 0.3 }, { size: 15, back: 0.27 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
 /** On a phone, where a key is as wide as a thumb's length and no more. */
-const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }, { size: 12, back: 0.2 }];
+const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }, { size: 12, back: 0.2 }, { size: 12, back: 0.13 }];
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
 const NAME_LEAST = 16, IN_SIGHT_LEAST = 13;
 const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Upstairs: "Up\u00adstairs" };
@@ -89,7 +90,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     const dip = key.current?.animate([{ translate: "0 0", easing: "ease-in" }, { translate: `0 ${DIPS.by}px`, offset: DIPS.down, easing: "ease-out" }, { translate: "0 0" }], DIPS.ms);
     if (dip !== undefined) dip.currentTime = since;
   }, [flying]);
-  const called = useRef<HTMLSpanElement>(null);
+  const called = useRef<HTMLSpanElement>(null), /** For which size its name had to be parted. */ [partedAt, setPartedAt] = useState("");
   const [step, setStep] = useState(0);
   const steps = phone ? PHONE : zone === "hand" || w < 180 ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
@@ -102,12 +103,10 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     if (it === null) return;
     // And in a full hand until all its lines do: the third of LONG WAY DOWN was cut off.
     const wide = (): boolean => it.scrollWidth > it.clientWidth, tall = (): boolean => it.offsetHeight > it.parentElement!.clientHeight;
-    for (const parts of ["none", "manual"]) {
-      it.style.hyphens = parts;
-      for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
-      if (!wide()) break;
-    }
-  }, [said]);
+    for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
+    // Until then there is no place to part it in: with one that was not used PLAY SOMETHING stood there as PLAY- SOMETHING (a new player, 12-28).
+    if (wide() && partedAt !== said) setPartedAt(said);
+  }, [said, partedAt]);
   const fitted = useRef("");
   useLayoutEffect(() => {
     const box = text.current;
@@ -118,9 +117,13 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     }
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
+  /** It came back into the hand in the turn it was played, and costs more than is printed on it: raised, it says why (two new players looked for the reason on it, 12-28). */
+  const dearer = zone === "peek" && face.id !== undefined && face.cost !== null && face.cost > (words.card(face.id, face.tier ?? 0).cost ?? face.cost);
   /** On a phone a raised key says how it is dragged, until one was. */
   const hints = phone && zone === "peek" && playable && !dragged;
-  const title = parted(face.title.replace(/\++$/, "")), /** Where the piece begins that keeps the + beside it: a long name can still be parted before it ("COUNTERWEIG", a stranger, 12-24). */ last = Math.max(title.lastIndexOf(" "), title.lastIndexOf("\u00ad")) + 1;
+  const plain = face.title.replace(/\++$/, ""), title = partedAt === said ? parted(plain) : plain, /** Where the piece begins that keeps the + beside it: a long name can still be parted before it ("COUNTERWEIG", a stranger, 12-24). */ last = Math.max(title.lastIndexOf(" "), title.lastIndexOf("\u00ad")) + 1;
+  /** A black key ends at the right corner of its picture. */
+  const hers = face.cost !== null && (({ n, flat }) => n > 0 || flat)(asks(face, 1));
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
   const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : w < 130 ? 0.66 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);
@@ -149,8 +152,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner, unless a number does: that one was cut off by it, and the + says as much. */}
       {now !== undefined && <Comes now={now} left={CARDS[face.id ?? ""]?.by === "hers"} right={w - seen} foot={back} low={low} />}
-      {face.upgraded && narrow && now === undefined && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      {!bare && <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      {face.upgraded && narrow && now === undefined && !hers && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
+      {!bare && <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints || dearer ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}
           {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<span data-plus="true" style={{ marginLeft: "0.08em", color: INK.rust, fontSize: `max(1.15em, ${low ? 14 : 17}px)`, lineHeight: 0, letterSpacing: "-0.05em" }}>{"+".repeat(face.tier ?? 1)}</span>{forked && <Fork />}</span></> : title}
@@ -159,9 +162,10 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: phone && size < 14 ? 1.15 : 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
       </div>}
-      {hints && <div data-says-drag="" style={{ position: "absolute", left: 6, right: 6, bottom: lip + 5, padding: "3px 4px", borderRadius: 6, background: INK.lacquer, color: INK.lamp, fontSize: 13, lineHeight: 1.15, textWrap: "balance" }}>Drag it to where it goes</div>}
+      {(hints || dearer) && <div {...(dearer ? { "data-says-dearer": "" } : { "data-says-drag": "" })} style={{ position: "absolute", left: 6, right: 6, bottom: lip + 5, padding: "3px 4px", borderRadius: 6, background: INK.lacquer, color: INK.lamp, fontSize: 13, lineHeight: 1.15, textWrap: "balance" }}>{dearer ? "Played already this turn: it costs more" : "Drag it to where it goes"}</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lip, background: `linear-gradient(180deg, ${INK.bone}, #b9ac93)`, borderTop: `1px solid ${INK.ivory}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{front?.says}</div>
-      {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
+      {/* The ring lets a press through to the words under it: a tap on one was the ring's, and the key went back (a new player, 12-28). */}
+      {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
     </div>
   );
 }
@@ -177,7 +181,7 @@ const Black = ({ e, w, h, flat, children }: { readonly e: 0 | 1; readonly w: num
 /** The same before a card's name in a phone's list, where the shell's own number did not say which of the two pays. */
 export const Costs = ({ face }: { readonly face: CardFace }) => (
   <span data-key-cost="" role="img" aria-label={([0, 1] as const).flatMap((e) => (asks(face, e).n > 0 || asks(face, e).flat ? [`costs ${e === 0 ? "him" : "her"} ${asks(face, e).n}`] : [])).join(", ")} style={{ display: "inline-flex", gap: 3 }}>
-    {([0, 1] as const).map((e) => ((a) => (a.n > 0 || a.flat) && <Black key={e} e={e} w={20} h={27} flat={a.flat}>{a.n}</Black>)(asks(face, e)))}
+    {([0, 1] as const).map((e) => ((a) => (a.n > 0 || a.flat) && <Black key={e} e={e} w={20} h={a.flat ? 36 : 27} flat={a.flat}>{a.n}</Black>)(asks(face, e)))}
   </span>
 );
 

@@ -18,9 +18,10 @@ import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
+import { HOVER } from "./hover.ts";
 import { useCardTip } from "./meant.ts";
 import { readable } from "./letters.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidRoom, saidTall, setAway, swim } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
@@ -28,9 +29,9 @@ import { HAND_WORDS, encounterOf } from "./table.tsx";
 
 /** Where the cards she leaves go. */
 const LET_GO = {
-  bottom: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" },
-  spent: { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile" },
-} as const satisfies Record<string, LetGo>;
+  bottom: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck", said: "to the bottom" },
+  spent: { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile", said: "to the spent pile" },
+} as const satisfies Record<string, LetGo & { readonly said: string }>;
 
 /** A look that waits on her pick. `id`: which one, for one may follow another with the same cards in it. `asks`: false for one that takes a card by itself, while END TURN plays (turned.ts). */
 type Look = { readonly id: string; readonly session: number; readonly cards: readonly CardView[]; readonly letGo: keyof typeof LET_GO; readonly asks: boolean };
@@ -71,17 +72,19 @@ const MARK: Readonly<Record<Exclude<To, "hand">, string>> = { draw: `[data-zone=
 const inHand = (uid: number): string => `[data-hand-card="${uid}"]`;
 const find = (sel: string): Element | null => (typeof document === "undefined" ? null : document.querySelector(sel));
 
-/** How large its cards stand and where, `card` a card's size in her hand. */
-export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number): readonly Rect[] {
-  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidRoom(u.phone) - 10);
-  return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h }, n, u.phone ? 6 : 12);
+/** How large its cards stand and where, `card` a card's size in her hand. `whole`: the words of one had no room, and they stand as wide as they can. */
+export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number, whole = false): readonly Rect[] {
+  const h = Math.min(u.phone ? 206 : card.h, stage.h - saidTall(u.phone) - 10);
+  return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h, whole }, n, u.phone ? 6 : 12);
 }
 
 export function Looking(props: { readonly m: Model; readonly stage: Rect; readonly board: Board; readonly u: Measure; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const { m, stage, board, u, phone } = props;
   const now = lookOf(m);
   const pace = paceOf(m.shell.settings);
-  const placesFor = (look: Look): readonly Rect[] => lookPlaces(stage, board, u, props.card, look.cards.length);
+  /** The look one of whose cards had no room for its words (a player on a phone, 2026-12-28: It Grows Back+ ended at "it stands, and"). */
+  const [cut, setCut] = useState<string | null>(null);
+  const placesFor = (look: Look): readonly Rect[] => lookPlaces(stage, board, u, props.card, look.cards.length, look.id === cut);
   const [seen, setSeen] = useState<{ readonly look: Look | null; readonly going: readonly Going[] }>({ look: now, going: [] });
   if (seen.look?.id !== now?.id) {
     const { look } = seen;
@@ -114,21 +117,24 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
       {look !== null && asks !== null && (
-        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace} tip={asks}>
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidTall(phone)} room={saidRoom(stage, board, u, places[0]!.y - saidTall(phone))} phone={phone} pace={pace} tip={asks}>
           {asks.title}
+          {look.cards.length > 1 && <small>{look.cards.length === 2 ? "the other goes" : "the others go"} {LET_GO[look.letGo].said}</small>}
         </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (
-        <Shown key={`${x.look}:${x.card.uid}`} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
+        <Shown key={`${x.look}:${x.card.uid}:${x.look === cut}`} onCut={phone && x.to === null && x.look !== cut ? () => setCut(x.look) : undefined} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
       ))}
     </div>
   );
 }
 
 const CSS = `
+[data-words="prompt"] small{margin-left:.7em;font-family:var(--font-body);font-size:.8em;letter-spacing:0;text-transform:none}
+[data-form="phone"]:has([data-region="look"] [data-words="prompt"]) [data-region="own-rule"][data-words] > .display{opacity:0!important}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
-[data-looked]:is(:hover,:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
+[data-looked]:is(${HOVER},:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
 [data-looked]{outline:none!important}
 [data-looked]:focus-visible [data-side="face"]{outline:4px solid var(--focus);outline-offset:3px;border-radius:var(--radius-card)}
 [data-looked] [data-side]{position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -140,7 +146,7 @@ const LOST_MS = 400;
 const LAID: CSSProperties = { position: "absolute", inset: 0, display: "block" };
 
 /** One card of the look: its place takes the press from the first moment, and what is drawn in it comes, stands and goes. `to`: where it goes now, or null while she has not picked. */
-function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; readonly onOver: () => void }) {
+function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; /** Its words have no room; absent, nobody asks. */ readonly onCut: (() => void) | undefined; readonly onOver: () => void }) {
   const { card, at, nth, to, asks, pace, phone } = props;
   const uid = card.uid as number;
   const face = faceOf(card, uid);
@@ -209,7 +215,7 @@ function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth
         <span style={{ ...LAID, ...(pace > 0 && turned && to === null ? { animation: `pg-look-stands ${3.4 + nth * 0.5}s ease-in-out infinite` } : {}) }}>
           <span ref={sides} style={{ ...LAID, transformStyle: "preserve-3d" }}>
             {/* A finger's hold reads the card; its words open on their own only for a mouse. */}
-            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
+            <span data-side="face"><Card face={face} w={at.w} h={at.h} zone="look" onCut={props.onCut} tips={!phone && to === null} kindWord={false} {...readable(phone, at.w)} textLeast={HAND_WORDS} wordsFirst /></span>
             {(!turned || to === "draw") && <span data-side="back" style={{ transform: "rotateY(180deg)" }}><Card face={face} w={at.w} h={at.h} faceDown tips={false} /></span>}
           </span>
         </span>

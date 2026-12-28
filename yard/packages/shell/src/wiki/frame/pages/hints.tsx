@@ -4,27 +4,27 @@
 // The owner, 2026-12-24: "If it provides gameplay hints I think that's actually good"; and of a hint that gives the answer:
 // "I don't want to destroy the magic".
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { DeckEntry } from "../../../../../wiki/src/entries.ts";
 import { hintAt } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls } from "../bits.tsx";
+import { CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls, useInSight } from "../bits.tsx";
 import { entry, headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
-/** How many of a way's first cards stand beside it, laid over each other. */
+/**
+ * How many of a way's first cards stand with it, each whole. Regression (two newcomers, 2026-12-27): they lay over each other, so that of
+ * three cards one could be read, and the mark in the corner of one stood on the cost of the next.
+ */
 const BEGINS = 3;
 
 /** `asked`: the place of the hint that led here, which stands lit and in sight. */
 export function HintsPage(props: { readonly asked: string | null }) {
-  const { w, form, draw } = useFrame();
+  const { w, form } = useFrame();
   const lit = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    lit.current?.scrollIntoView({ block: "center" });
-  }, [props.asked]);
+  useInSight(lit, props.asked);
   /** What the hint with this head has on it: the one that is asked for is lit. */
   const marks = (head: string, own: string) => (hintAt(head) === props.asked ? { className: cls(own, "wk-asked-for"), ref: (el: HTMLElement | null) => void (lit.current = el) } : { className: own });
   const { plans, mistakes, say, sections } = w.e;
-  const wide = CARD_W[form].step;
   return (
     <div className="wk-hints">
       <Head name={headOf(w, "hints")}>
@@ -37,7 +37,7 @@ export function HintsPage(props: { readonly asked: string | null }) {
             const n = p.group === undefined ? 0 : w.e.cards.filter((c) => c.group === p.group).length;
             return (
               <div key={p.name} {...marks(p.name, "wk-aboutc")}>
-                <div className="wk-begin" style={{ width: wide + (BEGINS - 1) * (wide - 34), height: Math.round(wide / draw.shape) }}>
+                <div className="wk-begin">
                   {cards.map((to) => (
                     <CardBox key={to} id={to.slice(2)} at="step" />
                   ))}

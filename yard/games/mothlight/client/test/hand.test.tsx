@@ -162,4 +162,7 @@ it("promises on a phone's small card only what the play does now", () => {
     const now = text.split(/(?:^|(?<=\. ))(?:When(?:ever)?|Next turn|Each of your next|If|With|While|Win) /)[0]!;
     if (now !== text && now !== "") expect(marksOf(text), `${name}: ${text}`).toEqual(marksOf(now));
   }
+  // With 1 energy left Feed the Wick showed 4 and gave 6 (a new player, 2026-12-27).
+  const { text } = HANDS.flatMap((cards) => page(handOf(cards, 30)).hand).find((h) => h.name === "Feed the Wick")!, [, less, more] = /(\d+) Flame, or (\d+) with/.exec(text)!;
+  expect([false, true].map((one) => marksOf(text, one).find((m) => m.glyph === "grit")!.n)).toEqual([less, more]);
 });

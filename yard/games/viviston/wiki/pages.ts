@@ -48,8 +48,8 @@ const asked = (page: string): string[] => (QUESTIONS[page] ?? []).flatMap((q) =>
 export const startsWith = (id: string): number => book.starter.filter((x) => x === id).length;
 export const RULE_LIST: readonly Rule[] = [
   ...RULES({
-    start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, feed: numbers.feed, mend: numbers.mend.hard, softer: numbers.foeHits.regular.map((x, i) => 1 - x / (numbers.foeHits.hard[i] ?? x)),
-    crate: LAW.crate, shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
+    start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, feed: numbers.feed, mend: numbers.mend.hard, otherwise: ["properDistance", "wipeYourFeet", "weDontDoThatHere"].map(nameOf), softer: numbers.foeHits.regular.map((x, i) => 1 - x / (numbers.foeHits.hard[i] ?? x)),
+    crate: LAW.crate, shows: numbers.shows, stolen: numbers.stolen, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
     arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })), many: MANY,
   }),
 ];
@@ -100,7 +100,7 @@ export function onHardOf(foe: string, act?: number): string | null {
 }
 export const sameSize = (a: Sheet, b: Sheet): boolean => a.hull === b.hull && a.pull === b.pull;
 /** Its rule in one line, and after it what is otherwise on Hard. */
-const ruleOf = (foe: string): string => [sheetOf(foe).rule, onHardOf(foe)].filter((x) => x !== null).join(" ");
+const ruleOf = (foe: string): string => { const hard = onHardOf(foe), { rule } = sheetOf(foe); return hard === null ? rule : `${SHIPS_SAY.on.regular}: ${rule} ${hard}`; };
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
   const sheets = [sheetOf(foe), hardSheetOf(foe)].filter((s) => s !== null), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);

@@ -58,7 +58,7 @@ export function TitlePage({ box: { size } }: Props) {
   const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
   /** And under it what it is, two lines high on each, also where there is none, so that the words stand in one row. */
   const under = (says: ReactNode, line: string | null | undefined): ReactNode => large(<>{says}<small style={{ display: "block", minHeight: "2.4em", lineHeight: 1.2, fontSize: phone ? 11 : 14, textTransform: "none", letterSpacing: 0 }}>{line}</small></>);
-  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
+  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: goes ? going.words : { title: "Last page", line: "The last page of your last run once more." }, says: large(<>{/* The shell calls it SEE THE ENDING, and one who had just won waited for something to play (12-28). */ goes ? going.label : "Last page"}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
     control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${beside(words, v)}` }, says: asks === v ? large("Press again") : under(DIFFICULTY_NAME[v], underIt(words, v)),
     first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, moveOn: "start",
@@ -81,7 +81,7 @@ export function TitlePage({ box: { size } }: Props) {
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
       <Front size={size} picture="bg/title" title={words.title} says={asks === null ? <>{words.hook}<RecordNotice style={{ margin: phone ? "8px auto 0" : "4px auto 0", maxWidth: "none", fontSize: phone ? 13 : 16, color: INK.bone }} /></> : <GivesUp />} items={items} beside />
-      <div data-region="past" style={{ position: "absolute", ...(phone ? { right: 10, top: 8 } : { left: 24, top: 20 }), color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{shell.save.kind === "stale" && <SaveRefused save={shell.save} />}</div>
+      <div data-region="past" style={{ position: "absolute", ...(phone ? { right: 10, top: 8 } : { left: 24, top: 20 }), color: INK.ivory }}>{store.past.last.length > 0 && <div style={{ padding: "6px 12px", borderRadius: 8, background: INK.lacquer }}><StreakLine /><LastRuns named /></div>}{shell.save.kind === "stale" && <SaveRefused save={shell.save} />}</div>
     </div>
   );
 }

@@ -14,10 +14,10 @@
 // left. On a phone held sideways it is the same chart (phone/chart.tsx `PhoneRunBody`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CaseDef, CaseId, Difficulty, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps, Size } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -68,7 +68,7 @@ import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
 import { kindOf, useGoings, useOpens, useShown } from "./going.ts";
-import { picturesOver } from "./pages.tsx";
+import { closingOver, picturesOver } from "./pages.tsx";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -390,17 +390,32 @@ const LIGHTS = `
 @keyframes lt-sign-lights { 0% { opacity: 0; scale: .8 } 12% { opacity: 1; scale: 1.16 } 45% { opacity: 1; scale: 1 } 100% { opacity: 0; scale: 1 } }
 @keyframes lt-sign-lit { 0%, 99% { opacity: 1 } 100% { opacity: 0 } }
 .lt-sign-lights { position: absolute; left: 50%; top: 50%; width: ${FITTING}px; height: ${FITTING}px; margin: ${-FITTING / 2}px; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px ${INKS.white}, 0 0 14px 6px ${INKS.lemon}, inset 0 0 12px 3px ${INKS.lemon}; animation: lt-sign-lights ${LIT_MS}ms ease-out; }`;
-const Lights = (props: { readonly of: string; readonly still: boolean }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={props.still ? { animationName: "lt-sign-lit" } : undefined}><style>{LIGHTS}</style></span>;
+export const SignLights = (props: { readonly of: string; readonly still: boolean; /** How large the sign is, where it is no fitting's. */ readonly size?: number }) => <span aria-hidden="true" data-sign-lights={props.of} className="lt-sign-lights" style={{ ...(props.still ? { animationName: "lt-sign-lit" } : {}), ...(props.size === undefined ? {} : { width: props.size, height: props.size, margin: -props.size / 2 }) }}><style>{LIGHTS}</style></span>;
 
-/** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
+/** Between two signs of the bar; and the least one is drawn at. */
+const HELD_GAP = 4, FITTING_LEAST = 22;
+/** The fittings the run holds, in the bar. Where they are too many for it their signs are smaller, and from the least size on they lie one over the next; every control beside them keeps its size. (A player by hand on a phone, 2026-12-28: eight whole ones lay one over the next.) */
 export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][]; /** Those that have answered something, by their pictures, each with what told it last: its sign lights at each. */ readonly lit?: Readonly<Record<string, string>>; /** With the motion off. */ readonly still?: boolean }) {
-  if (props.things.length === 0) return null;
+  const row = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState(FITTING);
+  const n = props.things.length;
+  // Each has a place as wide as a whole sign while there is room, whatever its sign's size, so the measure does not move what it measures.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el === null) return;
+    const fit = (): void => setSize(Math.max(FITTING_LEAST, Math.min(FITTING, Math.floor(el.clientWidth / n) - HELD_GAP / 2)));
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [n]);
+  if (n === 0) return null;
   return (
-    <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
+    <span ref={row} data-region="relics" style={{ display: "flex", alignItems: "center", flex: `0 1 ${n * (FITTING + HELD_GAP)}px`, minWidth: 0 }}>
       {props.things.map((thing) => (
-        <span key={thing.picture} style={{ position: "relative", display: "flex", flex: "0 1 auto", minWidth: 0 }}>
-          <ThingHeld thing={thing} size={FITTING} />
-          {props.lit?.[thing.picture] !== undefined && <Lights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
+        <span key={thing.picture} style={{ position: "relative", display: "flex", justifyContent: "center", flex: "1 1 0", minWidth: 0 }}>
+          <ThingHeld thing={thing} size={size} />
+          {props.lit?.[thing.picture] !== undefined && <SignLights key={props.lit[thing.picture]} of={thing.picture} still={props.still === true} />}
         </span>
       ))}
     </span>
@@ -409,13 +424,13 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 
 /** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
 const BAR_ITEMS = { w: 471, held: TAP + 14 } as const;
-/** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
+/** The room the day takes there ("10/12"). */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
 export const DAYS = game.content.economy.daysPerAct;
 /** What a day of the act says, in the bar and in the map's margin. */
 const dayTip = (day: number): TipWords => ({ title: `Day ${day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` });
-const TRAIN_LEAST = 150;
+const TRAIN_LEAST = 120;
 
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
@@ -433,12 +448,14 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   const shows = useGoings(props.model, box, bar, barNumbers(props.model, props.o), props.up ?? 0);
   return (
     <div ref={bar} style={{ display: "contents" }}>
-      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null} />
+      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null || (box?.form === "phone" && closingOver(props.model))} />
     </div>
   );
 }
 
-const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: m.view?.inner.hp ?? o.run.hp, deck: keptDeck(o.run.deck).length });
+// The run's last page has the health it ended with. Regression (a reader, 2026-12-27): the pictures of the end hold the last
+// fight's replay, so the bar said 68 of 80 under all five of them and the page after them 71, with what the win had healed.
+const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: o.screen.view === "over" ? o.run.hp : (m.view?.inner.hp ?? o.run.hp), deck: keptDeck(o.run.deck).length });
 
 /**
  * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.
@@ -456,11 +473,7 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
   const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
-  const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
-  // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
-  // and the chart said it nowhere but by the parts of its foot, which nobody read as days.
-  const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
-  const room = day ? all - DAY_W : all;
+  const room = phoneTrain ? box.size.w - BAR_ITEMS.w - DAY_W - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   return (
     <RunBar
       {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} o={pageObs(props.model)} w={Math.min(room, 460)} h={TAP} /> } : {})}
@@ -468,7 +481,10 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
       left={
         <>
           <Purse money={o.run.gold} shows={shows.gold} line={SPENT_LINE} over={props.over === true} />
-          {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />}
+          {/* How far along the act she is, as a fight's bar says it. Regressions: the fight said 4/12 and the chart said it nowhere
+              but by the parts of its foot, which nobody read as days (a player's look, 2026-12-23); on a phone it went for her
+              train's picture as the third fitting came aboard (a player's run, 2026-12-27). */}
+          <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />
           <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>
       }
@@ -882,25 +898,37 @@ export function Owes(props: { readonly said: string }) {
   );
 }
 
-/** How many slips stand whole at the sheet's foot; the rest are one more, which says them when pointed at. */
-const SLIPS = 3;
+/** A slip on what is owed: its words' size and line, the paper over and under them with its edges, at its two sides, and the gap to the next. */
+const SLIP = { px: 15.5, line: 19, high: 12, wide: 22, gap: 5 } as const;
+/**
+ * How many slips stand whole in the sheet's foot; the rest are one more, which says them when pointed at. Regression (a player at
+ * 1500 by 811, 2026-12-27): three stood whatever their words took, and lay over the name of whoever waits.
+ */
+export function slipsWhole(owes: readonly string[], room: Size, tx: TextPx): number {
+  const px = tx(SLIP.px), line = tx(SLIP.line);
+  const high = (said: string): number => Math.ceil((said.length * px * 0.42) / (room.w - SLIP.wide - (said.includes("bill of sale") ? 24 : 0))) * line + SLIP.high + SLIP.gap;
+  const upTo = (n: number): number => owes.slice(0, n).reduce((sum, x) => sum + high(x), 0) + (n < owes.length ? line + SLIP.high : -SLIP.gap);
+  let n = owes.length;
+  while (n > 0 && upTo(n) > room.h) n--;
+  return n;
+}
 /** What the run owes or is owed, each on a slip of its own under whoever waits at the end of the line. */
-function OwedSlips(props: { readonly owes: readonly string[] }) {
+function OwedSlips(props: { readonly owes: readonly string[]; readonly room: Size }) {
   const { owes } = props;
-  const whole = owes.length <= SLIPS ? owes : owes.slice(0, SLIPS - 1);
+  const whole = owes.slice(0, slipsWhole(owes, props.room, useTextPx()));
   const more = owes.slice(whole.length);
   const tip = useTip({ title: OWES_SAID.title, line: more.join(" ") });
   const slip: CSSProperties = { alignSelf: "flex-start", padding: "4px 9px", borderRadius: 5, background: INKS.bone, color: INKS.plum, border: `2px solid ${INKS.plum}` };
   return owes.length === 0 ? null : (
-    <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+    <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: SLIP.gap }}>
       {whole.map((x) => (
         <div key={x} data-owed={x} style={slip}>
           <Owes said={x} />
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: asText(15.5), lineHeight: asText(19) }}>
-          And {more.length} more
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: asText(SLIP.px), lineHeight: asText(SLIP.line) }}>
+          {whole.length === 0 ? `${OWES_SAID.title}: ${more.length}` : `And ${more.length} more`}
         </span>
       )}
     </div>
@@ -984,7 +1012,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>
-          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false, tx)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false, tx)} w={sw} h={sh} foot={(room) => <OwedSlips owes={map.owes ?? []} room={room} />} />
         </div>
       )}
       {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
@@ -1041,7 +1069,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone, tx)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone, tx)} runTo={null} board={null} look w={w} h={h} foot={(room) => (phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} room={room} />)} />
     </div>
   );
 }

@@ -4,8 +4,10 @@
 // after. What its card says is for one that waits: with an order it is one press away.
 
 import { andList } from "../../../../packages/core/src/index.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
 import { game } from "../../content/index.ts";
 import { NO_PLACE, behindSaid, bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
+import { KIT_FIXED } from "../../mechanics/fall/run.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -36,8 +38,10 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds" | "eats">): string {
+function cardSaid(f: Pick<FollowerView, "kind" | "text" | "young" | "counts" | "holds" | "eats">): string {
   if (f.young !== null) return `It is young: it has its full body and words once it has eaten ${f.young} more food.`;
+  // Their card has no words, and three players asked who they are (2026-12-28).
+  if (f.kind === idOf(KIT_FIXED)) return "Carmine chased them off the whale. They came back to fight him with you.";
   // A ghost: a careful reader learned it when the order to eat was refused (2026-12-25).
   if (f.text === "") return f.eats ? "" : "It guards like any other, but it never eats.";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
@@ -70,6 +74,9 @@ function turnSaid(f: Fish, b: Board, name: Names): string | null {
   return `${capital(does.join(", then "))}${comes === null ? "" : `${/, /.test(does.at(-1)!) ? "," : ""} and ${comes}`}.`;
 }
 
+/** Of one that would strike more often if it were still her biggest when the strikes come (Rent Book). */
+const FEWER = "Another is your biggest by then, so it strikes once less.";
+
 /** Whether a tired one may still stand before a strike: no order but that is open to it. */
 export type May = { readonly guard: boolean };
 
@@ -78,7 +85,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
   const ends = f.dies !== null || f.eaten !== null || f.goes === "in";
   const sting = f.stings === null || ends ? null : f.stings.sinks ? `its Sting takes ${f.stings.n} as your next turn starts, and it sinks` : `its Sting takes ${f.stings.n} as your next turn starts`;
   const next = sting === null ? (f.crowded && !ends ? `it ${NO_PLACE}` : null) : sting;
-  if (turn !== null) return said(turn, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
+  if (turn !== null) return said(turn, next === null && f.order.kind === "s" && f.dies === null && f.times < f.view.strikes ? FEWER : null, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
   const { view: v } = f;
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
   const serve = f.lent.filter((g) => !g.comes).map((g) => g.name);
@@ -93,9 +100,11 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     v.holes > 0 ? `${v.holes} power and ${v.holes} toughness are bitten out of it, for this fight.` : null,
     serve.length > 0 ? `${andList(serve)} ${serve.length === 1 ? "serves" : "serve"} it too, from another's back.` : null,
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
+    // A phone player took two back with Jet Away and looked for them in the hand (2026-12-28).
+    v.card === null ? "It has no card, so off the floor it is gone." : null,
     changed,
   ].find((x) => x !== null) ?? null;
-  return said(cardSaid(v), more);
+  return said(`${cardSaid(v)}${v.shoalBy === null ? "" : ` ${v.shoalBy} gives it Shoal.`}`, more);
 }
 
 // ---- the hunt's ----------------------------------------------------------------------------------------------------------
@@ -129,7 +138,9 @@ function partSaid(k: Kin, b: Board, name: Names): string {
   const sinks = x?.dies === "end";
   const touch = k.view.threads > 0 ? `, and whoever strikes it is Stung ${k.view.threads}` : "";
   const first = sinks ? b.hunter?.own?.word === "parts" && b.hunter.own.hushed === 0 ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
-  return said(first, sinks ? null : k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
+  // Said from the first turn, on which it does nothing yet: she would not know why to strike it (by hand, 2026-12-27).
+  const broods = k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : /^kin_brood/.test(k.foe.enemy as string) ? "From the next turn on it makes every strike of the others harder, turn after turn." : null;
+  return said(first, sinks ? null : broods !== null ? broods : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
 }
 
 export function kinSaid(k: Kin, b: Board, name: Names): string {
@@ -144,7 +155,7 @@ export function kinSaid(k: Kin, b: Board, name: Names): string {
   const loses = a?.followers[k.holds?.fish ?? -1]?.lands.filter((l) => l.at === k.uid).reduce((n, l) => n + l.n - l.past, 0) ?? 0;
   const first = block !== null
     ? `${block}${x?.dies === "end" ? " and sinks" : loses > 0 ? `, takes ${loses} and lives` : ""}`
-    : `It ${k.tapped ? "is tired and cannot block" : k.view.canBlock ? "can block one of yours" : "cannot block this turn"}${touched === null ? "" : `, and ${touched}`}`;
+    : `It ${k.tapped ? "is tired and cannot block" : k.view.canBlock ? (b.fish.some((f) => f.order.kind === "s") ? "can block, but never where it would sink for nothing" : "can block one of yours") : "cannot block this turn"}${touched === null ? "" : `, and ${touched}`}`;
   if (x?.dies === "end") return said(`${first}.`);
   if (k.eaten !== null) return said(`${first}.`, "Then the hunter eats it.");
   const end = known && x?.dies === "hunt" ? " and sinks" : "";
@@ -220,7 +231,9 @@ export function foodSaid(b: Board, now: number): string {
   const { each, change } = b.food.pays;
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
   const pays = each === 0 ? null : `Each food can pay ${each} mana of a cost, but none of its colours.${change === 0 ? "" : ` What is left of the last one pays ${change} more this turn.`}`;
-  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
+  const { food } = b.mana;
+  const then = `${food === 0 ? "" : ` As your next turn starts, ${food === 1 ? "it turns" : "they turn"} into ${food} mana.`}${b.bait.comes === 0 ? "" : ` ${b.bait.comes} more ${b.bait.comes === 1 ? "falls" : "fall"} as your next turn starts.`}`;
+  return said(pays ?? first, a === null || falls(a) || (a.fall === now && !a.hidden && then === "") ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.${then}`);
 }
 
 // ---- the turn's end ---------------------------------------------------------------------------------------------------------
