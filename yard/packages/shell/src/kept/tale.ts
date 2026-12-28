@@ -282,7 +282,10 @@ class Teller<G extends GameShape> {
         this.put({ offer: sig });
       }
       const { parts } = this.stop, at = parts.findLastIndex((p) => p.t === "offer"), open = parts[at];
-      if (gave(got) && open?.t === "offer") this.setStop({ ...this.stop, parts: parts.map((p, i) => (i === at ? { ...open, got: added(open.got, got) } : p)) });
+      if (!gave(got) || open?.t !== "offer") return;
+      // A visit that an older build has begun to tell has no deals of its own, and goes on so.
+      const each = !shop || (open.each === undefined && gave(open.got)) ? {} : { each: [...(open.each ?? []), got] };
+      this.setStop({ ...this.stop, parts: parts.map((p, i) => (i === at ? { ...open, got: added(open.got, got), ...each } : p)) });
       return;
     }
     const goes = goesOn(a, b);

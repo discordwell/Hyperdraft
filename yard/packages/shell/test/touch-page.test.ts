@@ -67,7 +67,7 @@ describe("a finger's moves on the page", () => {
   /** A document whose elements send it what they hear, as long as they stand on it. */
   let doc: EventTarget;
   beforeEach(() => {
-    doc = new EventTarget();
+    doc = Object.assign(new EventTarget(), { body: { querySelectorAll: () => [] } });
     vi.stubGlobal("Element", El);
     vi.stubGlobal("getComputedStyle", (el: El) => el);
   });

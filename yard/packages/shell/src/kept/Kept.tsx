@@ -4,7 +4,7 @@
 // (story.ts), whatever build that was told in; a run whose story nobody can tell any more shows what its last line says.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { useLater } from "../app/later.ts";
@@ -450,25 +450,41 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
   // Of two alike on offer, as many are ringed as were taken. One that came better than it lay there is the same card, and stands as it came.
   const same = offer.cards.map((c) => out(took.indexOf(c))), taken = same.map((t, i) => t ?? out(took.findIndex((k) => cardOf(k) === cardOf(offer.cards[i]!))));
   // What a visit to a shop cost in all is no price of the one card given away there (a player, 2026-12-28: "−225 Out" beside it).
-  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined;
+  const { gold, ...things } = offer.got, paid = offer.shop && gold !== undefined, shown = { cards: taken.flatMap((t) => t ?? []), relics: offer.relics };
+  // Each thing that was bought has its own price under it; a deal for what did not lie there stands by itself, with its own.
+  const deals = [...(offer.each ?? [])], priceOf = (is: (d: Got) => boolean): number | undefined => {
+    const i = deals.findIndex((d) => d.gold !== undefined && is(d)), d = deals[i];
+    if (d === undefined) return undefined;
+    const { gold: price, ...rest } = d;
+    deals[i] = rest;
+    return price;
+  };
+  const priced = (price: number | undefined, thing: ReactNode): ReactNode => (price === undefined ? thing : <span data-kept-price="" className="col" style={{ alignItems: "center", gap: 2 }}>{thing}<Change of="gold" n={price} line={price < 0 ? `You paid ${-price} for it.` : undefined} /></span>);
+  const cards = offer.cards.map((c, i) => ((t) => <Fragment key={`card ${i}`}>{priced(t === null ? undefined : priceOf((d) => d.cards?.includes(t) === true), <Face face={story.faces[t ?? c]} phone={phone} taken={t !== null} />)}</Fragment>)(taken[i]!));
+  const relics = offer.relics.map((r) => ((has) => <Fragment key={`relic ${r}`}>{priced(has ? priceOf((d) => d.relics?.includes(r) === true) : undefined, <Relic id={r} story={story} size={phone ? 36 : 40} left={!has} />)}</Fragment>)(offer.got.relics?.includes(r) === true));
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
-      <div style={ROW}>
-        {offer.cards.map((c, i) => (
-          <Face key={i} face={story.faces[taken[i] ?? c]} phone={phone} taken={taken[i] !== null} />
-        ))}
-        {offer.relics.map((r) => (
-          <Relic key={r} id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />
-        ))}
+      <div style={{ ...ROW, ...(offer.each === undefined ? {} : { alignItems: "flex-start" }) }}>
+        {cards}
+        {relics}
       </div>
-      {paid && (
+      {paid && (offer.each?.length ?? 2) > 1 && (
         <div style={ROW}>
+          {offer.each !== undefined && <small style={{ opacity: 0.8 }}>In all</small>}
           <Change of="gold" n={gold} line={gold < 0 ? `You paid ${-gold} here.` : undefined} />
         </div>
       )}
-      <div style={ROW}>
-        <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={{ cards: taken.flatMap((t) => t ?? []), relics: offer.relics }} />
-      </div>
+      {offer.each === undefined ? (
+        <div style={ROW}>
+          <Gains got={paid ? things : offer.got} story={story} phone={phone} shown={shown} />
+        </div>
+      ) : (
+        deals.filter((d) => Object.entries(d).some(([is, of]) => !((is === "cards" || is === "relics") && (of as readonly string[]).every((x) => shown[is].includes(x))))).map((d, i) => (
+          <div key={i} data-kept-deal="" style={ROW}>
+            <Gains got={d} story={story} phone={phone} shown={shown} />
+          </div>
+        ))
+      )}
     </div>
   );
 }

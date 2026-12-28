@@ -47,19 +47,24 @@ for (const whole of [false, true])
     expect([two.first, two.under >= 0 && two.under <= 12], "and by the second tap the one after those").toEqual([one.first + one.whole, true]);
   });
 
-// Regression (a game's list by finger, 844x390, 2026-12-28): a thumb that began on the strip under the list moved nothing.
-test("a finger that begins on the strip under a list takes the list along", async ({ page, browserName }) => {
+// Regressions (new players of three games by finger, 844x390, 2026-12-28): a thumb that began on the strip under a list, beside it or over it moved nothing.
+test("a finger that begins on the strip under a list or on the empty room round it takes the list along, and one on a card that is dragged does not", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "a real touch, which only Chromium takes from a test");
   await page.setContent("<!doctype html><meta name=viewport content='width=device-width'><style>body{margin:0;font:16px sans-serif}</style><body></body>");
   await page.addScriptTag({ content: code });
-  await page.evaluate(() => (window as unknown as Win).Rows.draw({ rows: 14, row: 84, gap: 12, whole: false }));
+  await page.evaluate(() => (window as unknown as Win).Rows.draw({ rows: 14, row: 84, gap: 12, whole: false, round: 80 }));
   const strip = (await page.locator("[data-scroll-more]").boundingBox())!, at = () => page.evaluate(() => document.querySelector("[data-list]")!.scrollTop), hand = await finger(page, browserName);
-  for (const x of [strip.x + 30, strip.x + strip.width / 2]) {
+  const pull = async (x: number, y: number, way: number): Promise<number> => {
     const from = await at();
-    await hand.down({ x, y: strip.y + 20 });
-    for (let by = 10; by <= 100; by += 10) await hand.move({ x, y: strip.y + 20 - by });
-    expect(await at(), `from x ${x}, the finger still down`).toBeGreaterThan(from + 70);
+    await hand.down({ x, y });
+    for (let by = 10; by <= 100; by += 10) await hand.move({ x, y: y + way * by });
+    const gone = (await at()) - from;
     await hand.up();
     await page.waitForTimeout(600);
-  }
+    return gone;
+  };
+  const beside = strip.x + strip.width + 40;
+  for (const [where, x, y] of [["the strip", strip.x + 30, strip.y + 20], ["its middle", strip.x + strip.width / 2, strip.y + 20], ["beside the list", beside, 200]] as const) expect(await pull(x, y, -1), `from ${where}, the finger still down`).toBeGreaterThan(70);
+  expect(await pull(strip.x + 60, 40, 1), "from over the list, down").toBeLessThan(-70);
+  expect(await pull(beside, strip.y + 20, -1), "from a card that is dragged").toBe(0);
 });
