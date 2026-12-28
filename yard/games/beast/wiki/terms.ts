@@ -45,6 +45,7 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
+  offAir: "off-the-air",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -817,6 +818,21 @@ export const terms: GameTerms = {
       rules: ["cage.field"],
     }),
     row({
+      id: T.offAir,
+      name: "off the air",
+      kind: "term",
+      forms: ["off the air"],
+      short: "A boss whose whole name goes dark in one turn is off the air: it loses its next move.",
+      page: [
+        "A boss's name hangs in lit letters over the door. Each card that frightens the boss puts letters out, the first one first. While you hold a card over the boss, you see which letters it would put out.",
+        "Only the Fright of this turn counts, but all of it does: your cards', their noise, Chills, and what goes past the number the boss breaks at. The page of each boss says how much it takes.",
+        "With the last letter, the hit over the boss's head goes. What it has done before that this turn is done.",
+        "The next turn starts with every letter lit, however many were out. You can put the name out again.",
+        "A boss that was winding up winds up again, so that hit comes a turn later.",
+      ],
+      rules: ["cage.off-air"],
+    }),
+    row({
       id: T.calm,
       name: "calm",
       kind: "term",
@@ -825,7 +841,8 @@ export const terms: GameTerms = {
       page: [
         "There, There calms one thing alone: the one that pushes hardest.",
         "Duck leaves each thing half its extra push, rounded down.",
-        "Some calms pay you for the push they take off, in bars, cards, Hype or Block.",
+        // Regression (a player, 2026-12-28): with The Architect the push fell by 56, Hold Still+ paid for the 76 of extra push, and nothing said which.
+        "Some calms pay you for the push they take off, in bars, cards, Hype or Block. They count all the extra push, even where a trophy makes the thing push less.",
       ],
       rules: ["cage.panic"],
     }),

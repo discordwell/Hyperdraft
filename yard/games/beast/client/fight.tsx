@@ -136,7 +136,7 @@ import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import { snapsNow, staysFor, withEye } from "./its-eye.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comersStand, comesNow, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
+import { faceDef, signNow, turnToEnd, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comersStand, comesNow, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -146,6 +146,7 @@ import { HisLights } from "./his-lights.tsx";
 import { Films } from "./filming.tsx";
 import { lastSignsAt } from "./last-opens.ts";
 import { LastOpens, LastSigns, roomGoes, signsStand } from "./last-signs.tsx";
+import { NameSign } from "./name-sign.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
 import { TheFurnace } from "./furnace.tsx";
@@ -2351,9 +2352,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const his = own.on ? traySpot(upCard) : null;
   const slots = his === null ? lies.spots : [his, ...lies.spots];
   tray.current = his === null ? null : { uid: own.tray, to: his.x + his.w + TRAY.rim + TRAY.gap / 2, foot: his.y + his.h };
-  // For a player who has the text larger, what the cards in the row are read at: as large as the wordiest of this turn's hand lets them all be.
+  // What the cards in the row are read at through the turn: for a player who has the text larger as large as the wordiest of this turn's hand lets them all be.
+  // Regression (a player, 2026-12-28): at the normal size a hand of seven had larger letters once one was played, and Encore+ lost its picture and its Loud to them.
   const first = slots[0];
-  handRead.current = textLarger <= 1 || first === undefined ? null : throughTurn(handRead.current, `${turnKey} ${first.w} ${first.h} ${textLarger}`, readTogether([...dealtHand, ...held.hand].map((x) => saidBy(faceOf(x, x.uid, onIt))), first.w, first.h, textLarger, slotCount));
+  handRead.current = first === undefined ? null : throughTurn(handRead.current, `${turnKey} ${first.w} ${first.h} ${textLarger}`, readTogether([...dealtHand, ...held.hand].map((x) => saidBy(faceOf(x, x.uid, onIt))), first.w, first.h, textLarger, slotCount));
   const inHand = lies.spots.filter((s) => inSlot[slots.indexOf(s)] !== undefined);
   // The card that is up: the one pointed at, else the one the keys or a finger took up.
   const upAt = (inAir !== null && aiming === null) || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (aiming ?? peek ?? aim));
@@ -2401,7 +2403,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const keeper = keeperOf(o);
   const keeps = (preview ?? shownTurn)?.kept ?? [];
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
-  const offers = !dealt || shownTurn === null || choice !== null ? [] : endsNow(shownTurn, m.legal);
+  const toEnd = turnToEnd(m), offers = !dealt || toEnd === null || choice !== null ? [] : endsNow(toEnd, m.legal);
   // As the prices stand under the keys, with the card in the air where one is.
   const thenEnds = endsAir(heldPlays, offers);
   const left = priceWaits ? undefined : leftBy(endShown(offers.map((o) => thenEnds.find((x) => x.payload === o.payload) ?? o), hp, onEnd), hp);
@@ -2463,7 +2465,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const holds = chained?.goes === true ? null : chained;
   // His locks spring open on the cage he is in, and go with it.
   const opens = sprungNow(m) === "still";
-  const backdrop = look.backdrop(enc.case.id as string);
+  const backdrop = look.backdrop(enc.case.id as string), nameHung = signNow(m, enc.case.id as string);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   const talkRoom = scriptRoom({ m, l, things, enemyOf, g: played, dares: dareChips === 0 ? null : daresAt(l, heroModel.statuses.length, dareChips) });
@@ -2516,6 +2518,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={overRoom} whole={on!.things.length > 0} />}
       {takesAll !== null && <RoomLit {...takesAll} whole takes />}
+      {nameHung !== null && <NameSign key={nameHung} m={m} l={l} kase={enc.case.id as string} name={nameHung} then={preview} held={lifted !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
@@ -2611,7 +2614,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
         // A card held that changes its next move shows the sign it would have: SCP-173's crossed out, SCP-096's higher.
-        const sign = signAfter(shown, aimedAt(uid)?.move, lostBy(x));
+        const sign = signAfter(m, shown, aimedAt(uid)?.move, lostBy(x));
         // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
         const plateKey = aimKeys.find((k) => k.target === uid)?.key ?? null, drops = takesDrop(m.legal, t);
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
@@ -2656,7 +2659,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           if (e === undefined) return [];
           // One the card in the air lets out has the sign it would have out there, as a phone's has; and what a card held changes of it,
           // as over a loose one: bars that would hold it leave it no hit.
-          const sign = signAfter(enemyShown(e, v), aimedAt(t.uid)?.move, lostBy(lineOf(cage, t.uid)));
+          const sign = signAfter(m, enemyShown(e, v), aimedAt(t.uid)?.move, lostBy(lineOf(cage, t.uid)));
           return [{ figure: t.figure, intent: withTaken(intentOf(sign.enemy, caughtByEvery(shownTurn, t.uid), played, cage?.waiting, sign.lost), shownTurn, t.uid, preview), style: sign.style }];
         })}
       />

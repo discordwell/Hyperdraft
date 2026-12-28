@@ -540,7 +540,8 @@ const beaconGives = (es: EncSim): number => (atBeacon(es) && es.run.act < es.gam
  */
 export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): Won {
   const kept = lightsKept(es, s, energy), each = beaconGives(es);
-  const costs = kept.lit === 0 && !endsRun(es) && darkCosts(es.game, es.run) ? { costs: true as const } : {};
+  // The fight after the first beacon is Act 2's.
+  const costs = kept.lit === 0 && !endsRun(es) && (atBeacon(es) || darkCosts(es.game, es.run)) ? { costs: true as const } : {};
   if (kept.last === "out") return { ...kept, ...costs, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp), on: energy };
   return each === 0 || kept.lit === 0 ? { ...kept, ...costs, gave: 0, heals: 0, on: energy } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0, on: energy };
 }

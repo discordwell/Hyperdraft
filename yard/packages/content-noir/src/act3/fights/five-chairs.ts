@@ -10,6 +10,7 @@ import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, apply, attack, cycle, deed, fleeAll, inOrder, onHard, player, step, stoppedBy, summon, symbols } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
+import { served } from "../served.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
 
 const CASE = caseId("five_chairs");
@@ -67,7 +68,7 @@ const people: readonly EnemyDef[] = [
   { id: HAIG, name: "Commissioner Haig", named: true, acts: [3], role: "support", hp: 70, triggers: [], pattern: cycle([], [action("blows_his_whistle", "Blows His Whistle", [summon(FLATFOOT, 1, 1)])]) },
   { id: LINDAUER, name: "Mr. Lindauer", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("sizes_you_up", "Sizes You Up", [SHAKES_YOU]), action("rings_for_the_valet", "Rings for the Valet", [attack(10)], "fist")]) },
   { id: CARROW, name: "Bishop Carrow", named: true, acts: [3], role: "support", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("forgives_you", "Forgives You", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He is a bishop, and he is on nobody's side." }] },
-  { id: HIM, name: "Alderman Ashworth", named: true, acts: [3], role: "hostage", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("lather_on_his_face", "Lather on His Face", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "You came to hand him his papers." }] },
+  { id: HIM, name: "Corwin Ashworth", named: true, acts: [3], role: "hostage", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("lather_on_his_face", "Lather on His Face", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "You came to hand him his papers." }] },
 ];
 
 const DATA = { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS, spares: { who: CARROW, less: SPARES } };
@@ -101,9 +102,5 @@ export const fiveChairs: Fight = {
     },
   ],
   spot: { district: "crown_hill", spot: [0.74, 0.22] },
-  story: {
-    speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: [],
-    hands: {},
-  },
+  story: served,
 };

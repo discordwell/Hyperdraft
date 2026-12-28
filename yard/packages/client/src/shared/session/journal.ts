@@ -3,9 +3,17 @@
 // the calendar's past days and the run summary read it. Plain data, saved
 // with the run.
 
-import type { ActNo, ActionType, FlagId, LeadId, LeadView } from "@yard/core";
+import type { ActNo, ActionType, FlagId, GameEvent, LeadId, LeadView, LogEntry } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import type { Filled } from "./found.ts";
+
+/** A lead that came off the board, or soured on it, and why. */
+export type Gone = Pick<Extract<GameEvent, { readonly e: "leadGone" }>, "lead" | "title" | "why">;
+
+/** The leads these events took off the board; the one he followed is not among them. */
+export function goneIn(events: readonly LogEntry[]): Gone[] {
+  return events.flatMap((x) => ("block" in x ? goneIn(x.children) : x.e === "leadGone" && x.why !== "followed" ? [{ lead: x.lead, title: x.title, why: x.why }] : []));
+}
 
 export type JournalEntry = {
   readonly key: string;
@@ -50,6 +58,8 @@ export type JournalEntry = {
   readonly filled?: Filled;
   /** The flags it set, which the casebook dates by it (found.ts). Absent where it set none, and in older saves. */
   readonly flags?: readonly FlagId[];
+  /** The leads that came off the board by it: on the step that turned the day, the next morning's news. Absent where none did, and in older saves. */
+  readonly gone?: readonly Gone[];
 };
 
 /**
