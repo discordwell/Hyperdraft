@@ -15,6 +15,21 @@
 // - The intro is one spine scene: its four panels play once a profile, until a run has shown the last of them.
 //
 // Section numbers below are STORY.md's.
+//
+// What is one thing on every page, painted or written:
+// - Ida's paper: one lilac sheet in three folds, a line to each: "One girl, on account", "X Ida Pruitt", "Witness: A.
+//   Sloane". On the Ragman's stove in 1921 it is flat, and the place after "Witness:" is empty while the pen is held out.
+//   Sloane has it from the first page; at the start of Act 3 the court's clerk takes it in, and Ida has it back at the end.
+// - The court papers are others: white sheets under a red ribbon, the summons the clerk gives for hers. Sloane serves them
+//   on Mr. Ashworth.
+// - The Ragman's book: red-brown, on a chain. Sloane takes it off him, reads it and burns it that night, so that nobody
+//   can collect on what he signed. Ida's paper is no part of it, and the suit hangs on that.
+// - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
+//   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
+// - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
+// - Sloane's office is one room: the map of Harrow, the calendar, the cot under the window, the green lamp and a
+//   candlestick telephone on the desk.
+// - Sloane's tie is red. The mayor's hands are bare. The gray gloves are Ashworth's.
 
 import type { Bible, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { told } from "./told.ts";
@@ -564,8 +579,8 @@ const pictures: Bible["pictures"] = [
 // ---- 2.5, 7 and 11. Words a player reads outside the scenes' lines: set on a picture, after a run, or off the game ----
 
 const strings: Bible["strings"] = [
-        { path: "panel.intro.desk: Ida's paper", text: "One girl, on account · X Ida Pruitt", story: true },
-        { path: "panel.intro.stove: the note's foot", text: "OCT. 1921 · X · Ida Pruitt, her mark · Witness: A. Sloane, Fourth Pct.", story: true },
+        { path: "panel.intro.desk and panel.a3.carbon: Ida's paper", text: "One girl, on account · X Ida Pruitt · Witness: A. Sloane", story: true },
+        { path: "panel.intro.stove: Ida's paper before he signed", text: "One girl, on account · X Ida Pruitt · Witness:", story: true },
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
   { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD", story: true },
     { path: "panel.a3.paper: the paper's band", text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", story: true },
