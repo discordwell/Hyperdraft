@@ -2540,6 +2540,19 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onT
 }
 
 /**
+ * Why a card let go on a block now lies further off than beside it (`letGo`): what keeps it from there, in the course's words without where
+ * else it goes, which it has done. Null where it lies by the pointer. Regression (a player, 2026-12-28): let go over a Digging Cairn on block 1
+ * a Rampart went to block 5, the nearest free one, and nothing said why.
+ */
+export function sentOff(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, h: Held): { readonly why: string; readonly at: number } | null {
+  const on = /^block:(\d+)$/.exec(h.over ?? "")?.[1], to = letGo(turn, h);
+  if (on === undefined || to === null || "why" in to) return null;
+  const block = Number(on), all = turn.moves[h.uid] ?? turn.spots[h.uid] ?? [], at = all.findIndex((s) => s !== null && "key" in s && s.key === to.key), width = turn.widths[h.uid] ?? 1;
+  const no = at + width < block || at > block + 1 ? putFor(turn, h.uid, block) : null;
+  return no === null || !("why" in no) ? null : { why: no.why.split(", so lay ")[0]!, at: block };
+}
+
+/**
  * Whether a held card let go on a block lies there, or on the one the course sends it on to: what `startDrag` is told as
  * `takes`. Where a laid card lies already is a place of its own too: were it none, a card let go there would go back to the
  * hand. The page frames the blocks itself, and the shell draws nothing by it.
