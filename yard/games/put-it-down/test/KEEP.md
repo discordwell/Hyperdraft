@@ -15,6 +15,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | A run, a deck and a profile saved by an older build open, with keys that are no more as well | `piano`, `stays` |
 | Every trade can be made by whoever has its price, and gives what its key says | `places` |
 | Whoever sleeps is woken by a slide and not by music; on wet stairs everybody lets go one rung sooner; at the corner it comes round when both ends have been at their mark, over as many turns as it takes | `afternoon` |
+| Who lies asleep on a landing is seen asleep from the first moment: the page waits for that picture | `client/begins` |
 | Every stop, every control and whoever a key can be let go on is as large as a finger, on the page, and lies on no other | `reach`, `client/board` |
 | The settings on the piano's front have all that the shell's have | `client/pages` |
 

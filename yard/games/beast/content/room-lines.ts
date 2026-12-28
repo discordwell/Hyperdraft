@@ -104,6 +104,9 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),
   a3_gate_chains: gate(ruth("It's all right. It's on seven chains."), he("I can see one.")),
   a3_gate_fire: gate(he("Sir! You're on fire!"), ruth("He knows.")),
+  // 2026-12-27, the owner on whoever sees SCP-3125 whole: "Not for you, … you're built different!" It is seen whole once, as ENTER goes down
+  // (client/script-stage.tsx `SeenWhole`).
+  a3_last: { in: [ruth("Whoever sees all of it dies."), he("I'm built different.")] },
   // The famous ones.
   room_173: { in: [ruth("Keep looking at it. Don't blink."), he("What happens if I blink?"), ruth("You won't have time to ask.")] },
   room_096: { in: [ruth("Don't film its face. It kills anybody who sees it."), he("How many viewers have we got?"), ruth("Turn it off.")] },

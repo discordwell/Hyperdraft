@@ -26,6 +26,7 @@ import { ART, type Shape } from "../shape.tsx";
 import { keyOf } from "../skin/acts.ts";
 import { paceOf, STEPS } from "../skin/body/fur-much.ts";
 import type { Part, Pose } from "../skin/moves.ts";
+import { placeIn, roomPhoto } from "../skin/photo-files.ts";
 import { pictureQueue } from "../skin/queue.ts";
 import { ROOMS as MOVING } from "../skin/rooms/index.ts";
 import { BORROWED, SHOTS } from "../skin/shots.ts";
@@ -118,8 +119,8 @@ it("every fight stands in the room the story names, and every other in its act's
     const b = look.backdrop(c);
     const hall = def.act > 1 ? ACT_PLATE[def.act]! : ART.hall;
     expect(b, c).toBe(ROOMS[c] === undefined ? hall : `bg/cells/${ROOMS[c]}`);
-    // A room drawn in code alone has no flat plate: where the 3D cannot be, its fight stands in its act's hall.
-    expect(stage.backdrop(b), c).toEqual({ picture: ROOMS[c] === undefined || FINAL_NAMES.includes(b.replaceAll("/", ".")) ? b : hall });
+    // A room neither filmed nor painted has no flat plate: where the 3D cannot be, its fight stands in its act's hall.
+    expect(stage.backdrop(b), c).toEqual({ picture: ROOMS[c] === undefined || roomPhoto(placeIn(b)) !== null || FINAL_NAMES.includes(b.replaceAll("/", ".")) ? b : hall });
     expect(art.picture(b), c).not.toBeNull();
   }
   for (const c of Object.keys(ROOMS)) expect(Object.keys(game.content.cases), c).toContain(c);

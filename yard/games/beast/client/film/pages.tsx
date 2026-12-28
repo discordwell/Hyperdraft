@@ -42,6 +42,8 @@ async function fetched(film: Film, picture: string): Promise<boolean> {
 const SHEET = `
 @keyframes film-says { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes film-beside { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+/* Once a run is won there is nothing to take back, and the bar's UNDO stood pale over every page of the ending (2026-12-27). */
+[data-region="app"]:has([data-region="scene-over"]) [data-region="corner"] [data-control="undo"] { display: none !important; }
 `;
 
 export function FilmPages(props: {

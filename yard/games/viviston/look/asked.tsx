@@ -78,7 +78,7 @@ function Asks({ props, at, all, waits = null, goal, does, title, under, back, sh
         }} />
         {/* The hand that she raises has it: a press on that is one on it, for that is where one presses next (2026-12-23). */}
         {near !== null && <span className="lk-raised" data-solid="" data-deed={near} style={{ left: raised.x, top: raised.y, width: raised.w, height: raised.h }} onPointerEnter={(e) => { if (e.pointerType !== 'touch') pulled.points(near); }} onPointerLeave={(e) => { if (e.pointerType !== 'touch') point.leave(); }} onPointerDown={pulled.grips(near)} onClickCapture={pulled.catches} />}
-        <Place at={place} all={up === null ? [] : near === null ? [{ tag: NEEDS, way: 'waits', one: up }] : [...shows(up), ...(waits === null ? [] : [{ tag: NEEDS, way: 'waits', one: waits } as const])]} phone={phone}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
+        <Place at={place} all={up === null ? [] : near === null ? [{ tag: NEEDS, way: 'waits', one: up }] : [...shows(up), ...(waits === null ? [] : [{ tag: NEEDS, way: 'waits', one: waits } as const])]} phone={phone} {...(does === 'better' && near !== null ? { /* what it becomes looked like a button, and a tap on it only took the part away again (a player, 2026-12-28): it leads on to where the two ways are chosen between, and nothing is paid by that */ goes: () => pulled.goes(near) } : {})}><p>{HINT[phone ? 'phone' : 'desk']}</p></Place>
       </div>
     </Page>
   );
@@ -143,7 +143,7 @@ function Fork({ props, page, card, pays }: { readonly props: Props; readonly pag
         {all.map(({ way, tag, face, at, has }) => {
           if (!there(has.pictures)) return null;
           const told = (
-            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.way(tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span><Signed>{face.name}</Signed></b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
+            <span className="hf-hold-told" style={{ fontSize: letters, top: under, bottom: 'auto' }}><i className="lk-way" data-way={way}>{way === 'now' ? tag : <Named {...PICKS.way(face.way ?? tag)}>{tag}</Named>}</i><b><span className="lk-grip" data-by=""><Grip face={face} size={phone ? 17 : 30} /></span><Signed>{face.name}</Signed></b>{face.way !== null && <i className="lk-named">{face.way}</i>}<span><Does face={face} /></span></span>
           );
           return way === 'now'
             ? <span key={way} className="hf-thing-at lk-now" data-solid="" style={{ left: at.all.x - at.all.w / 2, top, width: at.all.w, height: back - top, opacity: 1 - share }}>{told}</span>

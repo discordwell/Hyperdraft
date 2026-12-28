@@ -27,14 +27,23 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
 2. Whoever you pick up brings a carriage of their own, one plain rule for whatever card stands on it, and Buck's carriage has one of the
    nine from a player's second run on. It is built, on the trunk and switched off (`ridersCarriages` in `mechanics/train/tuning.ts`).
    `?variant=riders-carriages` plays a run with it, and `?trial&start=nell` one fight on Nell's carriage; the other eight have their own
-   names in the list of `?trial`. It becomes the game once the owner has played and liked it. Then: turn the switch on (the wiki reads
-   it, so in a run by the variant it still says the help of today); count later runs apart from first ones, and by whose rule Buck's
-   has; look at the night shift's and the Old Milkers' in the Auditor's fight, where the programs that play lost health by them; show
-   the riders beside the fittings on the page of a kept run (P51, the shell's page).
+   names in the list of `?trial`. A page with all nine to press is `yard/design/last-train/riders/index.html` (`build.mjs` beside it
+   makes it from the game's own sentences: run it again when one changes). A program played two whole first acts with it, by mouse and by
+   finger, the Hangman's theft of Buck's carriage among them, and every number foretold for the end of a turn came true; ten runs with
+   the switch off went as they had gone before it was built.
+   It becomes the game once the owner has played and liked it. Then: turn the switch on (the wiki reads it, so in a run by the variant
+   it still says the help of today); count later runs apart from first ones, and by whose rule Buck's has; look at the night shift's
+   and the Old Milkers' in the Auditor's fight, where the programs that play lost health by them; show the riders beside the fittings
+   on the page of a kept run (P51, the shell's page). By finger, a card with two numbers held over a carriage has its second number on
+   the foe's sign under it (Bull Bar), and the count of Drag lies over whoever rides on the caboose; by the code
+   both are so with the switch off too, which nobody has looked at.
 3. New players by hand again, others than these: two at a desk and one with a phone. Done after two rounds that find nothing wrong and
    nothing they can't tell.
 4. Two hints for the wiki on how long a train should be (what the seventh and the eighth carriage are worth): to be counted once 2 is
    decided, for it changes what a carriage is worth.
+5. Three of 8,000 trains of made-up cards are foretold wrong, with or without riders (`TRAINS=1 FROM=SEED` before
+   `node_modules/.bin/vitest run games/last-train/test/any-train.test.ts`): 700308 a count of Cinders, 704340 what a carriage gives back
+   one turn later, 707282 a foe left with no health that is not said to fall. Whether a real deck can come to any of them is not known.
 
 ## What was tried and did not work
 

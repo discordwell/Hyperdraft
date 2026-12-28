@@ -42,6 +42,7 @@ import { type BeastObs, type BeastState, type BlockCell, CONTROL, type Model, ty
 import { CHALK } from "../skin.tsx";
 import { slice } from "../slice.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
+import { himOn } from "../title-lies.ts";
 import { Ways } from "../title-ways.tsx";
 import { AGAIN_WORDS, atTheScene, ENDING_TIPS, endingPagesOf, scenesNow, usePurseWaits, viewsOf, WON_WORDS } from "../views.tsx";
 import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
@@ -169,6 +170,19 @@ describe("the ways to begin on the title", () => {
         expect(foot(["title", "line", "hook"].flatMap((name) => l.parts.filter((p) => p.name === name))), `${at}: over the ways`).toBeLessThanOrEqual(part(l, "REGULAR").r.y);
         expect(part(l, "REGULAR").r.w, `${at}: a way`).toBeGreaterThanOrEqual(part(usual, "REGULAR").r.w * 0.85 - 1);
         expect(part(l, "hook").px!, at).toBeGreaterThanOrEqual(part(usual, "hook").px!);
+      }
+    }
+  });
+
+  // 2026-12-28, a new player's phone after a run: PAST VIDEOS and THE BOOK lay over his hand, SETTINGS over his arm, THE STORY over the corner of the cage.
+  it("leaves his fist, his arm and the cage free of its quiet keys on a phone, with a history to read too", () => {
+    const title = "Everybody Back In", hook = "You're the Beast of a video site, and a mass breach just ruined day 99 of \"100 Days Inside a Top-Secret Facility.\"";
+    for (const [w, h] of [[844, 390], [932, 430], [812, 375], [712, 353]] as const) for (const ran of [true, false]) {
+      // On the smallest THE STORY, the fifth of them, still touches his fist.
+      const keys = ["SETTINGS", "CREDITS", "PAST VIDEOS", "THE BOOK", ...(w > 712 ? ["THE STORY"] : [])], l = phoneTitleLayout({ w, h }, { keys, ran, title, hook, saved: false, notice: ran ? null : RECORD_NOTICE }), { middle } = himOn({ w, h }, true);
+      for (const name of keys) {
+        const { r } = l.parts.find((x) => x.name === name)!;
+        expect(r.y + r.h <= 0.38 * h || r.x + r.w <= middle, `${name}, ${w}x${h}: ${JSON.stringify(r)}, name ${l.titlePx}`).toBe(true);
       }
     }
   });
