@@ -14,7 +14,7 @@ Work goes on the branch `cards/main`; `main` is what is deployed. The row on the
 | Kindling | `kindling` (page: `kin.md`) | feed small creatures until they are enormous; six candles | dead small creatures late in a match (`LATER.md`) |
 | Pokémon | `pokemon` | the real card game, six decks, printed cards | Regular never beats a newcomer, Hard always did; decided after turn 8 of 12 |
 | Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | Princess Mayhem's trade decides many matches; the Shadow Cats win 40 of 100 |
-| Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | Shaman 40 of 100; Regular's Warrior won 7 of 100 more since a rule was mended |
+| Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | the Warrior, about 60 of 100 on both levels; the Shaman, 40 |
 | Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | 22 of 100 matches of Mirth end in one turn, a third of those by turn four |
 | SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | new players are burned out in round 4 before they know their hand is their life |
 | Depths | `depths` | submarines; you cannot shoot what you cannot see | the Wolfpack: 20 of 100 matches end in one turn, and it wins 28 of 100 against Carrier |
@@ -37,6 +37,7 @@ The round of 27 and 28 December 2026 is over; nothing is half done. **What to do
 2. **The balance.** No page of numbers comes from outside for the card games; the lead decides, by the owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant". What is known: `count.md` (whole matches of all twelve games) and what players said, `hands/<game>.balance.md`. In this order:
    - Depths: the Wolfpack against Carrier (28 ±12 of 100). Its turn that wins out of nothing asks for more since 28 December, and what was tried and left out stands in `depths.md`.
    - Clankers: Ethos can deal 15 and more in its second turn (4 of 120 hands), with nothing to answer it, since a program that finds nobody to hit still counts for the ones after it; then Mirth's early turns.
+   - Nine Fires: the Warrior, 59 of 100 on Regular and 61 on Hard since a rule about melting was mended. One Stone Breaker less and a second Red Mask bring him to 49 on Regular and leave Hard where it is (238 of 400), so it was not done: a cure has to hold on both.
    - Cats: Princess Mayhem trading two places was the great round in 8 of the new players' 12 matches; in our own bots' matches she makes a third of the largest swings. See whether she is the one trick.
    - Pokémon: nothing lies between Regular and Hard, and a match is decided long before it ends.
    - Magic: the three uneven pairings.
