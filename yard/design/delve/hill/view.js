@@ -514,7 +514,7 @@ export function makeView(canvas) {
   // ---- the bear, and the boss in the hall -----------------------------------------------------------------------------------
 
   /** What the bear is about: asleep, on its way, sitting there after a blow, without a sound of her beside water, or hers. */
-  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? (b.deaf ? "deaf" : "dazed") : "comes"; };
+  v.mood = () => { const b = v.s.bear; return v.s.where === "bear" ? "comes" : b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? (b.deaf ? "deaf" : "dazed") : "comes"; };
   const boss = () => put(A.foe(v.bossKey(), v.bossPose ?? "idle", 70), 10.6, H - 0.35);
   /** How large it is in the hill beside her, and when it stands up. */
   const BODY = 0.7, REARS = 1.15;
@@ -538,7 +538,7 @@ export function makeView(canvas) {
     d.ear = Math.max(0, d.ear - dt / 420); d.eye = Math.max(0, d.eye - dt / 900); d.jolt = Math.max(0, d.jolt - dt / 260);
     if (b.pose === "sleep") {
       const r = v.s.rooms.find((x) => x.kind === "den");
-      put(bodyOf(now, "sleep", false, 0.8, false), r.x + 1.5, r.y + 1.9);
+      put(bodyOf(now, "sleep", false, 0.8, false), r.x + 1.5, r.y + 1.83);
       const [zx, zy] = v.on(r.x + 0.55, r.y + 1.1);
       if (!v.deaf) zeds(zx, zy, K, now, 12);
       return;
@@ -593,7 +593,8 @@ export function makeView(canvas) {
     });
     const at = (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5);
     let cost = o.cost;
-    for (const i of o.hits) { cost = Math.ceil(cost / 2); board(...at(i), u, [[v.known.rock[i] === R.KEG ? "keg" : "loose", ""], ["heart", `−${cost}`]], "#DDF3D2", 1); }
+    // The sign of a stone stands on the stone, so that it is not on the sign of a room under it.
+    for (const i of o.hits) { const keg = v.known.rock[i] === R.KEG; cost = Math.ceil(cost / 2); board(...at(keg ? i : i - W), u, [[keg ? "keg" : "loose", ""], ["heart", `−${cost}`]], "#DDF3D2", 1); }
     for (const i of o.wets) board(...at(i), u, [["spring", ""], ["ear", "0"]], "#D5F0FA", 1);
   }
   /** Its way to her, once it is up; and while a way of hers is thought of, what it will have dug by then, and where it will be. */

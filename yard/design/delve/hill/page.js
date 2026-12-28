@@ -102,6 +102,8 @@ function trailOf(k) {
 /** What the bear is about in a state, in two numbers: how many noises are left, of its sleep or of its way, and what it would take. */
 function bearIn(k) {
   const b = k.bear;
+  // They have met, and it is what stands there last.
+  if (k.where === "bear") return { icon: "paw", left: "", cost: 0, up: true };
   if (b.hers) return { icon: "hers", left: "", cost: 0, up: false };
   if (!b.up) return { icon: "z", left: `${k.breath}`, cost: 0, up: false };
   const o = trailOf(k) ?? { comes: Infinity, cost: 0 };
@@ -241,9 +243,11 @@ function inOrder(ev) {
 
 /** She swings, and it is as far as the blow. */
 function strike() { v.her.pose = "swing"; v.her.t = performance.now(); return later(v.HIT); }
+/** A step, and where she fell if she did: the page says so while it is still to be seen. */
+function done(r) { r.state.where = r.events.find((e) => e.e === "over")?.where; return r; }
 /** She goes for the bear herself: up to it, and then it is as when it had come to her. */
 async function charges() {
-  const before = s, r = Q.step(s, "b"), at = s.bear.at;
+  const before = s, r = done(Q.step(s, "b")), at = s.bear.at;
   await walk(stance(at));
   s = r.state;
   v.her.right = at % W >= v.her.x;
@@ -255,7 +259,7 @@ async function charges() {
 /** One swing: the rules' step, and then everything it did, one after another. */
 async function swing(i) {
   if (i === "b") return charges();
-  const before = s, r = Q.step(s, `d${i}`), ev = inOrder(r.events), after = r.state;
+  const before = s, r = done(Q.step(s, `d${i}`)), ev = inOrder(r.events), after = r.state;
   // Once it is up the bear comes on while she walks, and may be there before she has swung at all.
   const blow = ev.findIndex((e) => e.e === "swing"), way = stance(i), early = blow === -1 ? ev : ev.slice(0, blow), met = early.findIndex((e) => e.e === "meets"), told = { after, before, light: () => reveal(after), quiet: null };
   s = after;
@@ -306,7 +310,7 @@ function sync(after) {
     v.repaint(i);
   }
   v.s.wet = after.wet.slice();
-  v.s.bear = { ...after.bear }; v.s.at = after.at; v.s.breath = after.breath; v.s.over = after.over;
+  v.s.bear = { ...after.bear }; v.s.where = after.where; v.s.at = after.at; v.s.breath = after.breath; v.s.over = after.over;
   v.deaf = !after.bear.up && Q.byWater(after, after.bear.at);
   after.rooms.forEach((r, n) => { if (r.open !== v.s.rooms[n].open || r.done !== v.s.rooms[n].done || r.knocks !== v.s.rooms[n].knocks) { v.s.rooms[n] = structuredClone(r); v.paintRoom(v.s.rooms[n]); } });
   v.relight();
@@ -376,7 +380,7 @@ const SEEN = {
     v.paintRoom(r);
     for (const i of r.cells.slice(0, 3)) v.crumbs(i, [A.I.wood, A.I.oak, A.I.furDeep], 10, 2);
     v.shake = 8; sound("breaks", { stone: false }); sound("blow");
-    tag(r.cells, "<small>The bear went through it. Nothing is left</small>", 2600);
+    tag(r.cells, `${pic(A.paw("#E2503F"), 22)}<small>Nothing is left in there</small>`, 2200);
     return later(120);
   },
   /** Something of the hill has hit it: it is half as strong, and sits. */
@@ -396,6 +400,8 @@ const SEEN = {
   async meets({ cost }) {
     const b = v.bear, h = v.her;
     untag();
+    // From here on it is on its feet, there is no way left to draw, and its window says so.
+    v.trail = null; Object.assign(v.s.bear, { up: true, daze: 0, deaf: false }); shown.bear = { icon: "paw", left: "!", cost, up: true }; bearBox();
     b.turn = 0; b.right = h.x > b.x || (h.x === b.x && h.right); h.right = b.x > h.x || (h.x === b.x && !b.right);
     if (Math.abs(b.x - h.x) < 0.5) b.x += b.right ? -0.8 : 0.8;
     b.big = true; b.pose = "rear";
@@ -590,7 +596,7 @@ const SEEN = {
     for (let n = 0; n < parts; n++) { v.bossPose = "attack"; await hit(Math.round((boss * (n + 1)) / parts) - Math.round((boss * n) / parts) + (n === 0 ? ahead : 0), 1); v.bossPose = "idle"; }
     if (health > 0) { await strike(); sound("bang"); v.shake = 22; v.bossPose = "defeat"; v.crumbs((H - 2) * W + 10, [A.I.stone, A.I.crown], 40, 2.4); await later(500); }
   },
-  async over({ won, where }) { s.where = where; if (undoing) return; over = true; if (!won) v.her.pose = "fallen"; await later(500); if (undoing) return; sound(won ? "won" : "lost"); ending(won); },
+  async over({ won }) { if (undoing) return; over = true; if (!won) v.her.pose = "fallen"; await later(500); if (undoing) return; sound(won ? "won" : "lost"); ending(won); },
 };
 /** A fight that is over before she comes in: whoever stood there falls, and the page says by what (2026-12-28). */
 function felled(room, by) {
