@@ -6,6 +6,7 @@ import type { CaseId, EnemyView, EventBlock, GameEvent, LogEntry, MovesView } fr
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { CRACKS } from "../../content/statuses.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, headOf, press } from "../../test/helpers/foe-fight.ts";
@@ -235,6 +236,16 @@ it("a number at the foot of a block leaves the last line of the card laid there 
   }
   expect(over).toEqual([]);
   for (const kinds of [seen, onPhone]) expect([...kinds].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
+// Regression (a player by hand, 2026-12-28): Crack It Open beside two Crawlers showed the first one's loss and nothing on the second, which had just come in.
+it("one that has just come in shows the Cracks a Work gives it, though they take nothing this turn", () => {
+  const f = foeFight([{ key: "crawler", hp: 200, full: 200 }, { key: "crawler", hp: 200, full: 200 }], ["faultline", null, null, null], { lit: true, before: (es) => void (es.enc.enemies[1]!.justIn = true) }), row = rowOf(f.payload)!;
+  const after = engine.observe({ inner: f.s, row }).turn!.after.foes, came = press(f).next.screen;
+  const cracks = came.screen === "encounter" ? came.enc.enemies.map((e) => e.statuses[CRACKS]) : [];
+  expect([after[0]!.waits, after[1]!.waits, after[1]!.bite]).toEqual([undefined, cracks[1], 0]);
+  expect(cracks[1]).toBeGreaterThan(0);
+  for (const form of FORMS) expect(partOf(draw({ inner: f.s, row }, form), "data-after-waits", f.foes[1]!), form).toContain(`>${cracks[1]}<`);
 });
 
 // Regression (a player on a phone, 2026-12-28): "1" and "-> 9", one sign under the other, covered a standing Rampart whole, and so with the Ring Wall beside it.
