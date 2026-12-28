@@ -14,7 +14,7 @@ import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { signIn } from "../../mechanics/cage/foes/forecast.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
 import { cageIn, flat, read } from "../../test/helpers/cage-fixture.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
 import { cageNow } from "../fight.tsx";
@@ -24,7 +24,7 @@ import type { BeastEvent, BeastObs, BeastState, CageTold, Model, Shape } from ".
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import { lineNow, lineOf, sceneWith, standOf } from "../table.tsx";
-import { boxAt, pageOf, plainly } from "./page.tsx";
+import { FORMS, boxAt, pageOf, plainly } from "./page.tsx";
 import { caughtPart, onPlan } from "./rooms.ts";
 
 const COUNTS = /^(hero\.hp|bars|fright:.*)$/;
@@ -140,6 +140,26 @@ it("the cage's bars, his Hype, who is in the cage and the letters of a boss's na
   expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
   expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0, moved.letters > 10], JSON.stringify(moved)).toEqual([true, true, true, true, true, true, true]);
+});
+
+// As asked (2026-12-28): it is how one sees what a great turn has bought.
+it.each(FORMS)("the last letter of a boss's name takes the blow over his head and what it would cost under END TURN with it, while the card is still told, on a %s", (form) => {
+  const f = foeFight(["grey"], ["surprise"], { before: ({ enc }) => void Object.assign(enc.enemies[0]!, { hp: 15, maxHp: 15 }) }), clock = new ManualClock(), him = f.things[0]!;
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: plainly, clock, storage: null, replayer: seen }), told: string[] = [];
+  store.setSettings({ speed: "normal" });
+  store.loadFixture(plain(f.s) as BeastState);
+  store.settleNow();
+  const now = (): string => {
+    const page = pageOf(store, form), over = page.slice(page.indexOf(`data-intent-of="${thingFigure(him)}"`));
+    return [/aria-label="[^"]*: off the air"/.test(page) ? "dark" : "lit", /data-chip-glyph="(\w+)"/.exec(over)?.[1], page.includes('data-costs="press"') ? "costs" : "costs nothing"].join(", ");
+  };
+  const [before, after] = ["lit, hit, costs", "dark, lost, costs nothing"];
+  expect(now()).toBe(before);
+  store.send({ kind: "act", key: `play:${f.hand[0]}:e${him}` } as never);
+  for (let t = 0; t < 100 && store.getSnapshot().shell.busy; t++, clock.advance(100)) if (told.at(-1) !== now()) told.push(now());
+  expect(told).toEqual([before, after]);
+  store.settleNow();
+  expect(now()).toBe(after);
 });
 
 // Regressions (2026-12-25): with Complete Multitool every fight opened from the plan with its eight bars twice, and SCP-3125's second fight with what the first had left on top of its own.

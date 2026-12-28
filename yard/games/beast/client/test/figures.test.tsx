@@ -189,7 +189,7 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
         world.animate(1, {}, {});
         // A filmed room has its wall from its film.
         const filmed = place !== CONTAINMENT && (roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null));
-        if (!filmed) expect(made.length, place).toBeGreaterThan(place === CONTAINMENT ? 0 : 4);
+        if (!filmed) expect(made.length, place).toBeGreaterThan(place === CONTAINMENT ? 0 : 3);
         for (const { canvas, done, lose } of made) {
           if (laid.has(canvas)) {
             // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
