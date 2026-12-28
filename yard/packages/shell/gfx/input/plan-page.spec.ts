@@ -82,6 +82,20 @@ test("what stands over a list is of what he has found in it, along the way he ha
   await expect(page.locator(".pl-view:not([hidden]) .pl-met")).toBeHidden();
 });
 
+// Regression (a player by hand, 2026-12-28): the bar over it has a strip more on every view but the first, and from there, rolled down, the next one opened with its first line under it.
+test("each view opens at its first line, whatever was rolled down before it", async ({ page }) => {
+  const got = await page.goto(`${SUBPATH}plan.html?in`);
+  test.skip(got?.ok() !== true, "the game has no page to plan a run from");
+  const [first, ...others] = await page.locator("[data-tab]").evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset["tab"]!));
+  for (const to of others) {
+    await page.locator(`[data-tab="${first}"]`).click();
+    await page.evaluate(() => scrollTo(0, 300));
+    await page.locator(`[data-tab="${to}"]`).click();
+    const { bar, view } = await page.evaluate(() => ({ bar: document.querySelector(".pl-top")!.getBoundingClientRect().bottom, view: document.querySelector(".pl-view:not([hidden])")!.getBoundingClientRect().top }));
+    expect(view, to).toBeGreaterThanOrEqual(bar);
+  }
+});
+
 test("a press on the map moves the ring at once, and the chances of the new way follow", async ({ page }) => {
   const got = await page.goto(`${SUBPATH}plan.html`);
   test.skip(got?.ok() !== true, "the game has no page to plan a run from");

@@ -26,6 +26,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | A run saved before an event's promise got its name of today opened as a blank page; gold became pearls | saved |
 | 23 | UNDO was grey after a foe stopped to eat, and after what she chose at a stop | undo |
 | 23 | After UNDO the shells Loy had left went on standing about him | undo |
+| 27 | After UNDO a foe she had killed was gone, a beast's shell was one of hers, and its pieces lay there still | undo |
 | 23 | End turn said nothing in any fight: the page's own observation had lost it | foretold |
 | 23 | End turn warned of lost health alone: 27 Shell on, and she woke with 9 | foretold |
 | 23 | The jaws went off at once, the ceiling came down, the arm fell, the gunner fired as he died, and the card had not said so | foretold |
@@ -75,6 +76,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 27 | Loy on the floor had no health under him, and was taken for spared until he was struck | ahead |
 | 27 | On the page of a lost run the Trap-jaw that killed her had no jaws: the limbs the fight lays over a beast were left out | ending |
 | 27 | On a phone a jar was picked up to be read, and a press on the empty trees used it up | hand |
+| 27 | On a phone the numbers on six cards got shorter as she moulted, two rows became one, and the finger took another card | hand |
 
 ## Faults put in to see the tests go red
 

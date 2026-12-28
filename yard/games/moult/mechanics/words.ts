@@ -25,6 +25,8 @@
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, defOf, encSim, enemyByUid, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step, touchable } from "../../../packages/core/src/index.ts";
+import { fed } from "./beasts.ts";
+import type { S } from "./beasts/own.ts";
 import type { CardData, CountOf, Does } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import { NOBODY, asHeld, asPaid, fightOf, keepsOver, shellPrice, strikes } from "./moult.ts";
@@ -128,13 +130,15 @@ export const perCrack = (words: string): boolean => /Cracked on it|already Crack
 /** How often the card would happen, and each blow of it land: the rules play it on a copy, and its own steps are counted. */
 function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
   const on = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = fightOf(on)!;
+  // With Gin Trap on, every card said "twice" but the first beside the Taster, as if the trap had gone (a player, 2026-12-28).
+  fed(on, s as unknown as S, card);
   // A step that is no blow is there once for each time the card happens.
   const step: Op = { op: "draw", n: 0 }, hit: Op = { op: "damage", amount: 0, times: 1, target: { sel: "chosen" } }, op = effect[blow];
   const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step, hit], false);
   const of = (x: Op): number => played.filter((y) => y === x).length;
   // A cast falls once, on each foe as often as an attack hits.
   if (op?.op === "mech" && op.ev === "topple") return { happens: 1, hits: s.swings };
-  // One that comes to nothing as it is played (the Taster has it) still says what it is.
+  // One that comes to nothing as it is played still says what it is.
   if (of(step) === 0) return ONCE;
   return { happens: of(step), hits: op === undefined ? 1 : of(hit) / of(step) };
 }

@@ -51,7 +51,7 @@ it("June Lacey: starts in Act 3, drafts her deck and her relics, and then the ac
   expect([s.run.act, s.run.day, Object.keys(s.run.deck).length > 15, s.run.relics.length > 2, s.run.kit !== undefined]).toEqual([3, 1, true, true, true]);
   // Regression (a player's report, 2026-12-23): Act 2's first morning, the one after a man this run never met, came first.
   const board = observe(gameOf(s), s).screen;
-  expect(board.view === "board" && board.caller?.name).toBe("The Morning After");
+  expect(board.view === "board" && board.caller?.name).toBe("Old Tuesday on Crown Hill");
 });
 
 describe("Dot Pruitt", () => {
