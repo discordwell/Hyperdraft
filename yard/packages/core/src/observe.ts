@@ -338,6 +338,8 @@ export type StepLife = { readonly enemy: EnemyId; readonly name: string; readonl
 export type StepView = {
   readonly key: StepKey;
   readonly name: string;
+  /** Somebody rewrote it: what it was before, "“Out the side door”: 2 of boot or key". Absent on a step as it began. */
+  readonly was?: string;
   /** "2 of lens or book", for the log and the tooltip; the screen draws `goals`. */
   readonly text: string;
   /** Rule 37: its ways, either of which fills it. */
@@ -1788,11 +1790,13 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     steps: b.steps.map((s): StepView => {
       const spot = stepStaging(kase, s.key);
       // Rule 193: the kit's piece this step is worked with; rules 105, 141: what gave it its start.
-      const kind = caseSteps(kase).find((x) => x.key === s.key)?.piece;
+      const began = caseSteps(kase).find((x) => x.key === s.key);
+      const kind = began?.piece;
       const piece = kind === undefined ? undefined : (es.run.kit ?? []).find((p) => p.kind === kind);
       return {
         key: s.key,
         name: s.def.name,
+        ...(began === undefined || began.name === s.def.name ? {} : { was: `“${began.name}”: ${game.rules.goals.describeStep(game, began, 0)}` }),
         text: game.rules.goals.describeStep(game, s.def, s.placed),
         goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,

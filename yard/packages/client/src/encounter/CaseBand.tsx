@@ -14,7 +14,7 @@
 // frame with its pay drawn inside it, and the rival's track is drawn red, with
 // the runner's face on it and what it costs at its end.
 
-import type { CardSymbol, CardUid, EndTurnPlan, Game, StepKey } from "@yard/core";
+import type { CardSymbol, CardUid, EndTurnPlan } from "@yard/core";
 import { EVERYTHING, SYMBOLS } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
@@ -134,7 +134,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tile = (t: Tile, joins: readonly Join[]) => {
     const spot = ahead !== null ? undefined : hand?.places.get(stepAt(t.key));
     const n = tears?.from.find((x) => x.step === t.key)?.n ?? 0;
-    return <TileView key={t.key} t={t} folded={folded && t.state === "locked"} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && (hand.held.step ?? hand.held.deed) === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
+    return <TileView key={t.key} t={t} folded={folded && t.state === "locked"} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && (hand.held.step ?? hand.held.deed) === t.key} marks={n === 0 && spot === undefined && more && store.isLegal(firstKey(t.key))} wakes={wakesHim(m.enc, snap.staging.spend)} tears={n} rewritten={fx.seen.rewritten.has(t.key) || stepsOf(m.enc.beats).some((s) => s.key === t.key && s.was !== undefined)} coming={props.rewrites.get(t.key)} named={named} press={pressed(store, hand?.uid ?? null, t.key, spot, n)} />;
   };
   // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
@@ -290,18 +290,8 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-/** What a step was before somebody rewrote it: the pencil on it says so. Regression (a newcomer, 2026-12-28): he found another step where the next one had been, and nothing told him that it was that one. */
-function wasBefore(game: Game, m: EncounterModel, key: StepKey): string {
-  const def = game.content.cases[m.enc.case.id]?.beats.flatMap((b) => b.steps).find((s) => s.key === key);
-  const goal = def?.goals.find((g) => g.goal === "symbols");
-  if (def === undefined || goal === undefined) return "";
-  const of = goal.accepts.length === SYMBOLS.length ? "any symbol" : goal.accepts.join(" or ");
-  return `It has been rewritten. It was “${def.name}”: ${goal.count} of ${of}.`;
-}
-
 function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a number for its rings. */ readonly folded?: boolean; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** It takes the card he has in hand. */ readonly spot?: Spot | undefined; /** A card held over it goes there when let go. */ readonly hot?: boolean; /** You mean to sleep on it, and a card spent now costs you that. */ readonly wakes?: boolean; /** A press puts it first. */ readonly marks?: boolean; /** So many symbols can be taken off it now, one a press. */ readonly tears?: number; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** What a press on it does; null where its frame takes the press. */ readonly press: (() => void) | null }) {
   const { t, m } = props;
-  const { game } = useStore();
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
   // On a phone a step says the joins it stands in (`joinLines`).
@@ -312,7 +302,9 @@ function TileView(props: { readonly t: Tile; /** It waits on a crowded band: a n
   const goes = t.state !== "open" || t.ghostDone ? 0 : taken === "all" ? EVERYTHING : (taken ?? 0) + t.ebbs;
   // While he means to sleep on it, the first card on the case costs him that, and a step that would take it says so.
   const wakes = props.wakes === true && props.spot !== undefined && props.spot.goes.zone !== "now";
-  const line = [wakes ? COSTS_TOMORROW : "", t.tip.line, props.rewritten && t.state !== "done" ? wasBefore(game, m, t.key) : "", comes, joins].filter((x) => x !== null && x !== "").join(" ");
+  // Regression (a newcomer, 2026-12-28): he found another step where the next one had been, and nothing told him that it was that one.
+  const was = stepsOf(m.enc.beats).find((s) => s.key === t.key)?.was;
+  const line = [wakes ? COSTS_TOMORROW : "", t.tip.line, was === undefined || t.state === "done" ? "" : `It has been rewritten. It was ${was}.`, comes, joins].filter((x) => x !== null && x !== "").join(" ");
   const said = { ...t.tip, line, ...(props.marks === true ? puts(m.enc.first === t.key) : {}) };
   // A tile opens its panel when tapped; its words open on a hold (DESIGN 1.1 rule 2).
   const tip = useTip(extra === undefined ? said : { ...said, extra }, { reduced: props.reduced, acts: true });
