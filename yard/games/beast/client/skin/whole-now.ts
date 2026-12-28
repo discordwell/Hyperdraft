@@ -7,8 +7,8 @@
 
 /** A place in the stage's own measure: five high, the stage's middle 0. */
 export type Place = { readonly x: number; readonly y: number };
-/** High in the dark behind the gap, where no lamp shows it. */
-export const BEHIND_THE_GAP: Place = { x: 0, y: 1.3 };
+/** The middle of the tear its limbs come out of: in the air of the room, over the workbench and under the ceiling. */
+export const THE_TEAR: Place = { x: 0, y: 1.2 };
 
 /** How much of its own place is there, 0 the room to 1 all of it; how near it is (own-place.ts `PHOTOS`), which it is more as the fight goes on; how long this time of it has lasted, in ms; and which time it is. `lit`: whether what is behind the gap can be made out at all. */
 export type There = { readonly level: number; readonly near: 0 | 1 | 2; readonly ms: number; readonly nth: number };
@@ -23,16 +23,16 @@ let room: Room3125 = { seen: false, again: false, hatch: null };
 export const roomIs = (now: Room3125): void => { room = now; };
 export const roomNow = (): Room3125 => room;
 
-/** Where each limb hangs from, in the order they come, from the left of the room to its right, so that no arm crosses another: round the middle of the gap, and in its own place from over the picture, where nobody sees the end of it. */
+/** Where each limb hangs from, in the order they come, from the left of the room to its right, so that no arm crosses another: from the left of the tear to its right, and in its own place from over the picture, where nobody sees the end of it. */
 const FROM: Readonly<Record<"gap" | 0 | 1 | 2, readonly (readonly [x: number, y: number])[]>> = {
-  gap: [[-0.7, 0.5], [-0.95, 1.6], [0, 2.4], [0.95, 1.6], [0.7, 0.5]],
+  gap: [[-1.1, 1.2], [-0.55, 1.32], [0, 1.28], [0.55, 1.2], [1.1, 1.08]],
   0: [[-1.9, 3.5], [-1, 3.6], [0, 3.7], [1, 3.6], [1.9, 3.5]],
   1: [[-2.55, 3.5], [-1.35, 3.6], [0, 3.8], [1.35, 3.6], [2.55, 3.5]],
   2: [[-3.4, 3.5], [-1.7, 3.6], [0, 4.4], [1.7, 3.6], [3.4, 3.5]],
 };
 export const hangsFrom = (who: number): readonly [x: number, y: number] => FROM[there.level > 0.5 ? there.near : "gap"][who % 5]!;
-/** Where the arm of the first fight's hand goes out of the picture: past its top, through the open ceiling. */
-export const OUT_OF_SIGHT: readonly [x: number, y: number] = [0.15, 3.9];
+/** Where the arm of the first fight's hand comes from: out of the tear, and in its own place from over the picture. */
+export const handFrom = (): readonly [x: number, y: number] => (there.level > 0.5 ? [0.15, 3.9] : [0.1, 1.22]);
 
 /** How far open the hatch in the side wall is, 0 to 1, that Ruth comes in by (ruth.ts), and the room it leads to is seen (containment.ts). */
 let hatch = 0;

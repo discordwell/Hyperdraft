@@ -72,7 +72,7 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
           if (band < tornGone * 1.02 || tornDice(floor(gl_FragCoord.xy / 3.) + tornBeat) < tornGone * tornGone) discard;
         }
         // Its root goes over into the dark, and has no end there.
-        if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;
+        if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.0, .05, vMapUv.y)) discard;
         // So has its forearm, where a small picture of it ends.
         if (armEnds > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.44, .60, vMapUv.y)) discard;`)
       // Its skin is the skin of the whole of it, as it was filmed (art-runs' `whole.scene.a3-whole`, tools: skin_3125.webp): wrinkles across it, and they are deep.
@@ -88,7 +88,7 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
           vec3 p_ = -vViewPosition, sx = dFdx(p_), sy = dFdy(p_), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - .07 * sign(det) * (hx * r1 + hy * r2));
         }`)
-      .replace('outgoingLight *= diffuse;', 'outgoingLight *= diffuse;\n if (vMapUv.y < 1.) outgoingLight *= mix(1.0, .04 + .96 * smoothstep(.47, .80, vMapUv.y), armEnds);\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight *= diffuse;\n if (vMapUv.y < 1.) outgoingLight *= mix(1.0, .04 + .96 * smoothstep(.47, .80, vMapUv.y), armEnds);\n outgoingLight *= mix(vec3(1.0), mix(vec3(.16, .15, .14), vec3(1.0), smoothstep(.02, .2, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
   return { material, gone, beat, hides, drains, ends };
 }
