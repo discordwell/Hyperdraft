@@ -11,6 +11,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { cagedHow, flatStance } from "./caged-how.ts";
 import { runInStep, useMoves, usePace } from "./door.tsx";
 import type { LockerForm } from "./in-locker.ts";
@@ -48,7 +49,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
       <RulesText text={t.text} size={at.words} tips />
     </span>
   );
-  const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", ...(props.out ? { opacity: 1 } : {}) };
+  const box: CSSProperties = { position: "relative", width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", ...(props.out ? { opacity: 1 } : {}) };
   const picture = (
     <span aria-hidden="true" data-moved="trophy" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
       <TrophyPicture relic={t.relic} side={at.thing} works={props.out ? 1 : 0} />
@@ -58,6 +59,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const inside = (
     <>
       {picture}
+      <WorksWith thing={t} style={{ top: 6, right: 6 }} />
       <span data-its-tag="" style={tag}>
         {name}
         {words}

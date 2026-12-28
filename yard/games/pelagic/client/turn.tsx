@@ -22,7 +22,7 @@ import { foeRead, has, powerOf, theHunter, toughnessOf } from "../mechanics/fall
 import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
-import { AGAIN, SO_FAR, fallCanPlay } from "../mechanics/fall/play.ts";
+import { AGAIN, SO_FAR, fallCanPlay, placeless } from "../mechanics/fall/play.ts";
 import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
@@ -433,18 +433,25 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey, guards: 
   const action = legalAction(g, inner, key)?.action;
   const a = action === undefined || action.t === "endTurn" ? null : runAhead(g, inner, action);
   if (a === null || a.after.screen.screen !== "encounter") return null;
-  const now = nowOf(inner, a, action?.t === "play" ? (action.card as number) : null);
-  const joins = guards === null ? undefined : joinedBy(inner, a.after, action!);
-  const kept = redraft(draft, a.after), next = kept === null || joins === undefined ? kept : ordered(a.after, kept, joins, { kind: "g", guards: guards! });
+  const { after, waits } = seated(a.after);
+  const now = nowOf(inner, { ...a, after, waits }, action?.t === "play" ? (action.card as number) : null);
+  const joins = guards === null ? undefined : joinedBy(inner, after, action!);
+  const kept = redraft(draft, after), next = kept === null || joins === undefined ? kept : ordered(after, kept, joins, { kind: "g", guards: guards! });
   // A light she only holds has shown her nothing yet. Regression (the player of 2026-12-22): Lanternfish held over the
   // floor gave her exact life after a dark hunter's turn, and back in the hand it cost nothing to have looked.
-  const outcome = next === null ? null : outcomeOf(a.after, next, unreadBy(inner));
+  const outcome = next === null ? null : outcomeOf(after, next, unreadBy(inner));
   // What hangs on a card nobody has seen is found by playing it on with others on top of the deck, her look answered:
   // there is doubt only where the turn then ends otherwise. Regression (the player of 2026-12-22): Down They Go, which
   // draws and then burns food, put a "−?" on her life with nothing hidden.
   const doubt = a.others().some((o) => standing(o.after) !== standing(a.after) && endsAs(inner, draft, o.after) !== endsAs(inner, draft, a.after));
-  const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(a.after)));
-  return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
+  const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(after)));
+  return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(after, next), outcome, now, doubt, verdict };
+}
+/** The fight as an ink so far leaves it, without those who have no place yet, and what they are. */
+function seated(is: GameState): { readonly after: GameState; readonly waits: readonly string[] } {
+  if (fallOf(quiet(is))?.flags[SO_FAR] === undefined) return { after: is, waits: [] };
+  const after = cloneState(is), es = quiet(after);
+  return { after, waits: placeless(es, fallOf(es)!) };
 }
 
 /** The fight's numbers as a key leaves them, to compare two of them; `but`: a foe whose marks are left out. */
@@ -482,7 +489,7 @@ export function verdictOf(o: Outcome | null, hunter: number | null): "wins" | "d
 }
 
 /** What a key has done at once, figure by figure, read from what the run told and the two states (shape.tsx `Now`). */
-function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly after: GameState; readonly unknown: Now["unknown"] }, card: number | null): Now {
+function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly after: GameState; readonly waits: Now["waits"]; readonly unknown: Now["unknown"] }, card: number | null): Now {
   const was = quiet(inner);
   const es = quiet(a.after);
   const [s0, s1] = [fallOf(was)!, fallOf(es)!];
@@ -499,8 +506,8 @@ function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly a
     const f0 = before.get(id);
     const [sunk] = about(mine, id, FALL_EV.sink);
     const [left] = about(mine, id, FALL_EV.leave);
-    // Aboard another it is no body of its own: its host says it.
-    if (at === undefined && f0 === undefined && sunk === undefined && left === undefined) continue;
+    // Aboard another it is no body of its own: its host says it. While some wait for a place, one that would sink for the last of them is not told.
+    if (at === undefined && f0 === undefined && (a.waits.length > 0 || (sunk === undefined && left === undefined))) continue;
     const last = sunk?.was ?? left?.was ?? about(mine, id, FALL_EV.join)[0]?.was;
     const body: Body = at !== undefined ? { power: powerOf(es, s1, at), toughness: toughnessOf(es, s1, at) - at.damage } : last !== undefined ? { power: last.power, toughness: last.toughness } : f0 !== undefined ? { power: powerOf(was, s0, f0), toughness: toughnessOf(was, s0, f0) - f0.damage } : { power: 0, toughness: 0 };
     hers[id] = {
@@ -541,6 +548,7 @@ function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly a
     foes,
     hand: { in: h1.filter((c) => !h0.includes(c) && known(c)), out: h0.filter((c) => !h1.includes(c) && c !== card) },
     plays: es.enc.piles.hand.flatMap((h) => (known(h.uid as number) && fallCanPlay(es, s1, h.uid) === null ? [h.uid as number] : [])),
+    waits: a.waits,
     unknown: a.unknown,
     won: es.enc.outcome === "victory",
   };

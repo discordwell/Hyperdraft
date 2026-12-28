@@ -1,20 +1,22 @@
 // What the page of a fight says before a press, held against what the press does.
 
 import { expect, it } from "vitest";
-import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { lanternOf } from "../../mechanics/wick.ts";
-import { enc, fight, legal, page, play, withEnergy } from "../../test/table.ts";
+import { lanternOf, wickOf } from "../../mechanics/wick.ts";
+import { begin, enc, fight, legal, page, play, withEnergy } from "../../test/table.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import type { Shape } from "../engine.tsx";
+import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { On } from "./on-page.tsx";
-import { flat } from "../turn-end.ts";
+import { outcomeOf } from "../outcome.tsx";
+import { flat, turnEndOf } from "../turn-end.ts";
 import { FORMS, onPage } from "./on-page.tsx";
 
 const text = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -120,6 +122,18 @@ it.each(FORMS)("on a %s, in every room, a card held says what playing it does, a
   expect(wrong).toEqual([]);
   expect(plays).toBeGreaterThan(2 * ROOMS.length);
   for (const words of ["N health", "No damage", "You will fall", "You win"]) expect([...told].join("; ")).toContain(words);
+});
+
+// KEEP 43 (2026-12-28): a win that leaves the lantern dark did not say what the next fight pays for it.
+it("a win says beforehand whether the dark after it costs something, by a card and by the turn's end", () => {
+  for (const [room, next] of [["1_deep", "1_beacon"], ["2_mast", "2_beacon"], ["1_beacon", "2_mast"]] as const) for (const key of ["play:1:e1", "endTurn:"]) {
+    const state = withEnergy(fight(["firefly", "fold", "fold", "fold", "fold"], { room, lit: 1 }), 3), foes = enc(state).enemies;
+    foes.splice(1);
+    Object.assign(foes[0]!, { hp: 1, block: 0 }).statuses["bleeding"] = 5;
+    const says = key === "endTurn:" ? turnEndOf(state)?.wins?.lantern : outcomeOf(engine.observe(state), key)?.won, after = done(state, key).after;
+    after.run.act = Number(next[0]) as ActNo;
+    expect(says?.costs ?? false, `${room}, ${key}`).toBe(wickOf(page(begin(after, next)))!.dark);
+  }
 });
 
 // KEEP 36 (2026-12-24): the Choir Gull showed 13 and hit for 22, the last card having been an attack.

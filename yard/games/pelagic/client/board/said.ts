@@ -74,6 +74,9 @@ function turnSaid(f: Fish, b: Board, name: Names): string | null {
   return `${capital(does.join(", then "))}${comes === null ? "" : `${/, /.test(does.at(-1)!) ? "," : ""} and ${comes}`}.`;
 }
 
+/** Of one that would strike more often if it were still her biggest when the strikes come (Rent Book). */
+const FEWER = "Another is your biggest by then, so it strikes once less.";
+
 /** Whether a tired one may still stand before a strike: no order but that is open to it. */
 export type May = { readonly guard: boolean };
 
@@ -82,7 +85,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
   const ends = f.dies !== null || f.eaten !== null || f.goes === "in";
   const sting = f.stings === null || ends ? null : f.stings.sinks ? `its Sting takes ${f.stings.n} as your next turn starts, and it sinks` : `its Sting takes ${f.stings.n} as your next turn starts`;
   const next = sting === null ? (f.crowded && !ends ? `it ${NO_PLACE}` : null) : sting;
-  if (turn !== null) return said(turn, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
+  if (turn !== null) return said(turn, next === null && f.order.kind === "s" && f.dies === null && f.times < f.view.strikes ? FEWER : null, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
   const { view: v } = f;
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
   const serve = f.lent.filter((g) => !g.comes).map((g) => g.name);

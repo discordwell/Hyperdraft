@@ -189,7 +189,8 @@ export type GameEvent =
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. `onward`: the fight it leads on to with nothing paid (content CaseDef `leadsOn`), which begins at once, or where `asks` once he has said that he goes. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number; readonly onward?: CaseId; readonly asks?: true }
   // The run
-  | { readonly e: "gold"; readonly delta: number; readonly after: number }
+  /** `usual`: a fight's pay before the things held changed it, and which they are; absent where none did. */
+  | { readonly e: "gold"; readonly delta: number; readonly after: number; readonly usual?: { readonly gold: number; readonly by: readonly RelicId[] } }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId; /** Drawn as the case closed, not named and not chosen (rule 43). */ readonly drawn?: true }
   /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */

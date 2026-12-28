@@ -248,20 +248,26 @@ export function italicRuns(line: string): { readonly text: string; readonly ital
 export const plainStory = (line: string): string => line.replace(/\*/g, "");
 
 /**
- * The arrivals' presses in the office: two that share a place (two leads by the telephone, or at the window) split it side
- * by side, and on a phone one that runs past the picture's foot is lifted into it. Regressions (unit hermark-phone, mend
- * r1): a second lead at the window lay over the first, and a prop's arrival at 750 by 340 ran past the window's foot;
- * (2026-12-24) on a desk the second still lay over the first, whose card could not be taken up at the telephone.
+ * The arrivals' presses in the office, each round the middle of its own thing, a tap wide and tall at least, and inside the
+ * picture. Two that share a place (two leads by the telephone, or at the window) split it side by side, and two small ones
+ * beside each other part in the middle between them. Regressions (unit hermark-phone, mend r1): a second lead at the window
+ * lay over the first; (2026-12-24) on a desk its card could not be taken up at the telephone; (2026-12-28, a first player by
+ * thumb) a small thing's press grew to its right only, and its frame stood on the desk beside the note.
  */
-export function arrivalPresses(rects: readonly Rect[], pic: Rect, phone: boolean): Rect[] {
+export function arrivalPresses(rects: readonly Rect[], pic: Rect): Rect[] {
   const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-  return rects.map((r, i) => {
+  const grown = rects.map((r, i) => {
     const group = rects.flatMap((o, j) => (same(o, r) ? [j] : []));
-    const w = r.w / group.length;
-    const x = r.x + group.indexOf(i) * w;
-    if (!phone) return { x, y: r.y, w, h: r.h };
-    const h = Math.min(r.h, pic.h);
-    // A press is drawn a tap tall at least (theme/css.ts --tap-min): that is what must stand inside the picture.
-    return { x, y: Math.max(0, Math.min(r.y, pic.h - Math.max(h, PHONE.tap))), w, h };
+    const part = r.w / group.length;
+    const w = Math.max(part, PHONE.tap);
+    const h = Math.min(Math.max(r.h, PHONE.tap), pic.h);
+    const within = (v: number, most: number): number => Math.max(0, Math.min(v, most));
+    return { x: within(r.x + (group.indexOf(i) + 0.5) * part - w / 2, pic.w - w), y: within(r.y + (r.h - h) / 2, pic.h - h), w, h };
+  });
+  return grown.map((r) => {
+    const beside = grown.filter((o) => o !== r && o.x !== r.x && o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
+    const from = Math.max(r.x, ...beside.filter((o) => o.x < r.x).map((o) => (o.x + o.w + r.x) / 2));
+    const to = Math.min(r.x + r.w, ...beside.filter((o) => o.x > r.x).map((o) => (r.x + r.w + o.x) / 2));
+    return { ...r, x: from, w: to - from };
   });
 }

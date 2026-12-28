@@ -496,6 +496,40 @@ describe("the hand's row", () => {
     expect(page).toContain('class="card-text"');
   });
 
+  /** A card's tab on a phone's page, and by what signs it says its numbers. */
+  const tabOf = (page: string, uid: unknown): string => page.split('data-peg=""')[0]!.split(/(?=<[^>]* data-tab="")/).find((x) => x.includes(`data-hand-card="${uid}"`))!;
+  const signsOn = (tab: string): readonly (string | undefined)[] => [...tab.matchAll(/data-card-number="([^"]*)"/g)].map((x) => x[1]);
+
+  // B7. Regression (a player, 2026-12-28): with eight cards in the hand Last to Leave showed its die and not its bars, with room for both.
+  it("shows on a phone both numbers of a card with eight in the hand, as with seven", () => {
+    const numbers = (n: number): readonly (string | undefined)[] => {
+      const f = foeFight(["moth", "moth"], ["last_to_leave", ...Array.from({ length: n - 1 }, () => "duck" as const)]), page = pageOf(storeAt(f.s), "phone", BOX.phone);
+      return signsOn(tabOf(page, f.hand[0]));
+    };
+    expect(numbers(7)).toHaveLength(2);
+    expect(numbers(8)).toEqual(numbers(7));
+  });
+
+  // B7. Regression (a player, 2026-12-28): the sign that a card frightens SCP-079 three times over took the place of its Fright, just as he had to
+  // choose which card to give it to.
+  it("shows on a phone what a card frightens beside the sign that it does so three times over", () => {
+    const f = foeFight(["scp_079"], ["surprise", ...Array.from({ length: 13 }, () => "duck" as const)]), full = f.hand.slice(1, 4).reduce((s, uid) => press(s, `play:${uid}`), f.s as BeastState);
+    const tab = tabOf(pageOf(storeAt(full), "phone", BOX.phone), f.hand[0]);
+    expect([tab.includes("data-too-many"), signsOn(tab)]).toEqual([true, ["scare"]]);
+  });
+
+  // Regression (a player, 2026-12-28): of eleven cards on a phone the last was cut in two, and nothing said that the row goes on.
+  it("says on a phone at each end how many cards are not whole in sight there", async () => {
+    const said = async (n: number, along: number): Promise<readonly unknown[]> => {
+      Object.assign(Knot.prototype, { scrollLeft: along });
+      const page = await stand(storeAt(foeFight(["moth"], Array.from({ length: n }, () => ["lights_low", 1] as const)).s), BOX.phone);
+      return ["left", "right"].map((side) => page.having("data-hand-more", side).map((k) => k.attrs.get("aria-label")));
+    };
+    expect(await said(7, 0)).toEqual([[], []]);
+    expect(await said(11, 0)).toEqual([[], ["1 more card to the right"]]);
+    expect(await said(11, 60)).toEqual([["1 more card to the left"], []]);
+  });
+
   // As asked, 2026-12-23. Regression (LN400, 2026-12-17): a new session on the same room and turn kept the places of the last one.
   it("has a card drawn at its end and one taken back where it was, nobody else changes places, and a new session lays it afresh", () => {
     const key = placesKey(1, "beast_rats", 1);
@@ -523,6 +557,21 @@ describe("the hand's row", () => {
       await page.after(() => clock.advance(20));
     }
     expect([short, seen.has(0), seen.has(2), Math.max(...seen) > 5]).toEqual([[], true, true, true]);
+  });
+});
+
+describe("what a hand is read at", () => {
+  // B7, B12. Regression (a player, 2026-12-28): in a window 1500 wide Encore+ had its picture and its Loud in a hand of seven, and lost both as another was played.
+  it("lets a card keep its picture and its Loud as the others are played", async () => {
+    const f = foeFight(["moth"], [["encore", 1], "duck", "duck", "duck", "duck", "duck", "duck"]), store = storeAt(f.s), page = await stand(store, boxAt("desk", { w: 1500, h: 811 }));
+    const encore = (): readonly unknown[] => (({ face, w, h, reads }) => [w, (reads as Sizes).words, pictureHigh(saidBy(face), w, h, (reads as Sizes).words, (reads as Sizes).name)! > 0])((drawn as Drawn[]).findLast((c) => c.zone === "hand" && c.face.title.startsWith("Encore"))!);
+    const seven = encore();
+    expect(seven[2]).toBe(true);
+    for (const uid of f.hand.slice(1, 4)) {
+      await page.after(() => store.send({ kind: "act", key: `play:${uid}` as ActionKey }));
+      await page.after(() => store.settleNow());
+      expect(encore()).toEqual(seven);
+    }
   });
 });
 

@@ -37,7 +37,7 @@ export function StillLook(props: { readonly moves: boolean }) {
   const moves = `[data-next-still] { transition: transform 140ms ease-out, filter 140ms ease-out; } [data-taking] [data-next-still] { transition: none; }
 ${on} { transform: translateY(-8px) scale(1.04); }
 ${on} [data-next-still-bar] > span { width: 100%; transition: width ${PLAYS_MS}ms linear; }
-${on} .card-window > * { animation: beast-still-plays ${PLAYS_MS}ms ease-in-out infinite alternate; }
+${on} .card-window > :not(.card-over) { animation: beast-still-plays ${PLAYS_MS}ms ease-in-out infinite alternate; }
 @keyframes beast-still-plays { from { scale: 1; } to { scale: 1.14; translate: 2% -2%; } }`;
   return <style>{`[data-next-still] { filter: brightness(0.94); } ${on} { filter: none; z-index: 4; box-shadow: 0 0 0 3px ${PALETTE.paper}, 0 22px 40px rgb(0 0 0 / 0.7) !important; }\n${props.moves ? moves : ""}`}</style>;
 }
