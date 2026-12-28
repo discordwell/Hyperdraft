@@ -617,9 +617,10 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
           const never = covered.filter((b) => b.who === it.who || !room.others!.some(asTall) || (at >= 0.45 && at <= 0.55 && !asTall(b)));
           if (never.length > 0) wrong.push(`${says}: before ${never.map((b) => `${b.who ?? "one in the cage"} ${b.from.toFixed(2)}..${b.to.toFixed(2)}`).join(" and ")} at ${at}, x ${head.x.toFixed(2)}`);
           // By the thing on the blow, unless the dark is his: then he may light it from his own place. A little further off beside
-          // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then).
+          // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then), and further off again since the
+          // researcher and the prisoners are photographs, who take more room as they strike (2026-12-27; 1.4 until then).
           const past = [...out].sort((a, b) => a.to - b.to).at(-1)!, row1 = actNamed(name)!, goal = (row1.stand ?? MOTIONS[row1.motion].stand) === "end" ? past : it;
-          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.4) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
+          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.5) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
         }
       }
     }

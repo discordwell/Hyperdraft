@@ -13,8 +13,11 @@ import { keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { ROLE_ART, figureFeet, look } from "../art.tsx";
 import { lies } from "../skin/big/scp_2006.ts";
 import { packed } from "../skin/big/sheet_2006.ts";
-import { makeCast } from "../skin/cast.ts";
+import { shotsOf } from "../skin/body/film-files.ts";
+import { foeOf } from "../skin/body/foes.ts";
+import { figureOf, makeCast } from "../skin/cast.ts";
 import { DOORMAN_READY, READY, type Stance, stanced } from "../skin/foe-acts.ts";
+import { OUTLINES } from "../skin/outlines.ts";
 import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
 import { wearBodies } from "./body-files.ts";
 import { UNIT, drawnOf } from "./drawn.ts";
@@ -91,7 +94,8 @@ function writeDrawn(): void {
 
 async function writeOutlines(): Promise<void> {
   await wearBodies();
-  const lines = KEYS.map((key) => { const [frame, box, path] = outlineOf(makeCast(key)); return `  "${key}": [[${frame.join(", ")}], [${box.join(", ")}], "${path}"],\n`; });
+  // One who is photographed is a sheet with his picture on it: his outline would be the sheet's, so he keeps the one he had.
+  const lines = KEYS.map((key) => { const had = OUTLINES[key], [frame, box, path] = had !== undefined && shotsOf(foeOf(figureOf(key) ?? "") ?? figureOf(key) ?? "", 0) !== null ? had : outlineOf(makeCast(key)); return `  "${key}": [[${frame.join(", ")}], [${box.join(", ")}], "${path}"],\n`; });
   writeFileSync(join(SKIN, "outlines.ts"), `// Never by hand. After a figure has changed or a new one has come, from yard/: ${COMMAND}
 //
 // The dark outline of every figure of the 3D cast, as the stage stands it, at rest: what stands in its place until its
