@@ -1912,5 +1912,546 @@
    ],
    "tall": 640
   }
+ },
+ "scp_096": {
+  "high": 1.0,
+  "stands": {
+   "file": "scp_096_1",
+   "size": [
+    411,
+    341
+   ],
+   "foot": [
+    216,
+    337
+   ],
+   "tall": 832,
+   "flip": true
+  },
+  "strikes": {
+   "file": "scp_096_2",
+   "size": [
+    632,
+    383
+   ],
+   "foot": [
+    328,
+    380
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "scp_096_3",
+   "size": [
+    229,
+    645
+   ],
+   "foot": [
+    144,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "scp_1048": {
+  "high": 1.0,
+  "stands": {
+   "file": "scp_1048_1",
+   "size": [
+    301,
+    645
+   ],
+   "foot": [
+    195,
+    642
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "scp_1048_2",
+   "size": [
+    604,
+    484
+   ],
+   "foot": [
+    395,
+    480
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "scp_1048_3",
+   "size": [
+    568,
+    275
+   ],
+   "foot": [
+    225,
+    271
+   ],
+   "tall": 640
+  }
+ },
+ "grey": {
+  "high": 1.0,
+  "stands": {
+   "file": "grey_1",
+   "size": [
+    231,
+    645
+   ],
+   "foot": [
+    64,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "grey_2",
+   "size": [
+    388,
+    646
+   ],
+   "foot": [
+    211,
+    642
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "grey_1",
+   "size": [
+    231,
+    645
+   ],
+   "foot": [
+    64,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "scp_939": {
+  "high": 1.0,
+  "stands": {
+   "file": "scp_939_1",
+   "size": [
+    739,
+    644
+   ],
+   "foot": [
+    431,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "scp_939_2",
+   "size": [
+    735,
+    456
+   ],
+   "foot": [
+    340,
+    453
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "scp_939_3",
+   "size": [
+    703,
+    419
+   ],
+   "foot": [
+    346,
+    415
+   ],
+   "tall": 640
+  }
+ },
+ "a3_gate_one": {
+  "high": 1.0,
+  "stands": {
+   "file": "gate_1",
+   "size": [
+    398,
+    644
+   ],
+   "foot": [
+    292,
+    641
+   ],
+   "tall": 640,
+   "through": [
+    [
+     52,
+     161
+    ],
+    [
+     302,
+     140
+    ],
+    [
+     282,
+     472
+    ],
+    [
+     25,
+     446
+    ]
+   ],
+   "behind": [
+    "coat-shut",
+    "coat-open"
+   ]
+  },
+  "strikes": {
+   "file": "gate_2",
+   "size": [
+    278,
+    644
+   ],
+   "foot": [
+    192,
+    640
+   ],
+   "tall": 640,
+   "through": [
+    [
+     11,
+     137
+    ],
+    [
+     176,
+     136
+    ],
+    [
+     159,
+     466
+    ],
+    [
+     9,
+     467
+    ]
+   ],
+   "behind": [
+    "coat-shut",
+    "coat-open"
+   ]
+  },
+  "frightened": {
+   "file": "gate_3",
+   "size": [
+    219,
+    637
+   ],
+   "foot": [
+    94,
+    634
+   ],
+   "tall": 640
+  }
+ },
+ "a3_gate_two": {
+  "high": 1.0,
+  "stands": {
+   "file": "gate_two_1",
+   "size": [
+    684,
+    644
+   ],
+   "foot": [
+    337,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "gate_two_2",
+   "size": [
+    689,
+    661
+   ],
+   "foot": [
+    344,
+    658
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "gate_two_1",
+   "size": [
+    684,
+    644
+   ],
+   "foot": [
+    337,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "scp_2006": {
+  "high": 1.0,
+  "stands": {
+   "file": "scp_2006_1",
+   "size": [
+    618,
+    645
+   ],
+   "foot": [
+    216,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "scp_2006_2",
+   "size": [
+    674,
+    638
+   ],
+   "foot": [
+    280,
+    635
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "scp_2006_3",
+   "size": [
+    427,
+    488
+   ],
+   "foot": [
+    143,
+    485
+   ],
+   "tall": 640
+  },
+  "more": [
+   {
+    "file": "scp_2006_4",
+    "size": [
+     543,
+     644
+    ],
+    "foot": [
+     183,
+     641
+    ],
+    "tall": 640
+   }
+  ]
+ },
+ "a2_scp_1471": {
+  "high": 1.0,
+  "stands": {
+   "file": "a2_scp_1471_1",
+   "size": [
+    365,
+    644
+   ],
+   "foot": [
+    176,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "a2_scp_1471_2",
+   "size": [
+    548,
+    646
+   ],
+   "foot": [
+    370,
+    643
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "a2_scp_1471_1",
+   "size": [
+    365,
+    644
+   ],
+   "foot": [
+    176,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "a2_scp_3199": {
+  "high": 1.0,
+  "stands": {
+   "file": "a2_scp_3199_1",
+   "size": [
+    439,
+    645
+   ],
+   "foot": [
+    262,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "a2_scp_3199_2",
+   "size": [
+    708,
+    506
+   ],
+   "foot": [
+    573,
+    503
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "a2_scp_3199_3",
+   "size": [
+    513,
+    435
+   ],
+   "foot": [
+    359,
+    432
+   ],
+   "tall": 640
+  },
+  "more": [
+   {
+    "file": "egg_1",
+    "size": [
+     474,
+     629
+    ],
+    "foot": [
+     234,
+     626
+    ],
+    "tall": 1216
+   }
+  ]
+ },
+ "monitor": {
+  "high": 1.0,
+  "stands": {
+   "file": "monitor_1",
+   "size": [
+    429,
+    644
+   ],
+   "foot": [
+    308,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "monitor_2",
+   "size": [
+    588,
+    636
+   ],
+   "foot": [
+    479,
+    633
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "monitor_1",
+   "size": [
+    429,
+    644
+   ],
+   "foot": [
+    308,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "eyes": {
+  "high": 1.0,
+  "stands": {
+   "file": "eyes_1",
+   "size": [
+    409,
+    645
+   ],
+   "foot": [
+    206,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "eyes_2",
+   "size": [
+    544,
+    644
+   ],
+   "foot": [
+    346,
+    640
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "eyes_1",
+   "size": [
+    409,
+    645
+   ],
+   "foot": [
+    206,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "old_wing": {
+  "high": 1.0,
+  "stands": {
+   "file": "old_wing_1",
+   "size": [
+    526,
+    644
+   ],
+   "foot": [
+    285,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "old_wing_2",
+   "size": [
+    623,
+    489
+   ],
+   "foot": [
+    384,
+    485
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "old_wing_1",
+   "size": [
+    526,
+    644
+   ],
+   "foot": [
+    285,
+    641
+   ],
+   "tall": 640
+  }
  }
 }
