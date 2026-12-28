@@ -4,8 +4,8 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, relicText, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drawWeighted, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicText, relicWeight, removableAt, restHealOf, rngKeys, roadRelics, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -100,6 +100,12 @@ export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed
 
 /** Whom at most a run meets again in one act. */
 const RETURNS = 2;
+type Done = Road["done"][number];
+/** The answers of this run a choice waited for, the last first. */
+const earning = (c: Choice, done: readonly Done[]): readonly Done[] => done.filter(d => c.after?.[d.choice]?.includes(d.answer) === true).reverse();
+/** Whether the page said in words that it would come (`later`). */
+const promised = (c: Choice, done: readonly Done[]): boolean =>
+  earning(c, done).some(d => choices.find(of => of.id === d.choice)!.answers.find(a => a.id === d.answer)!.does.some(change => change.do === "later"));
 
 /**
  * The choice at a stop of the chart; null at a stop that asks nothing. What this run has earned by an answer in an act before (`Choice.after`) comes first: it
@@ -113,13 +119,15 @@ export function choiceAt(run: Pick<RunState, "map" | "deal">, r: Json | null, st
   if (stop.kind === "wreck") return wreck;
   if (stop.kind !== "dark") return null;
   const { done } = roadIn(r), here = done.filter(d => d.act === map.act);
-  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act));
+  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act))
+    .map(c => { const by = earning(c, done).find(d => c.told?.[d.choice] !== undefined); return by === undefined ? c : { ...c, line: c.told![by.choice]! }; });
   const asked = here.find(d => d.stop === stop.id), was = asked === undefined ? undefined : all.find(c => c.id === asked.choice);
   if (was !== undefined) return was;
   const met = run.deal?.places[map.act]?.asks ?? [];
   const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col), rows = [...new Set(dark.map(s => s.row))], row = rows.indexOf(stop.row);
-  const back = all.filter(c => Object.entries(c.after ?? {}).some(([of, answers]) => done.some(d => d.choice === of && answers.includes(d.answer))))
-    .sort((a, b) => met.indexOf(a.id) - met.indexOf(b.id)).slice(0, RETURNS);
+  // Who was promised in words comes before the others. Regression (a player's look, 2026-12-28): "Her answer waits in Act 3", and with two others to come back it was on no way at all of 145 charts in 400.
+  const back = all.filter(c => earning(c, done).length > 0)
+    .sort((a, b) => Number(promised(b, done)) - Number(promised(a, done)) || met.indexOf(a.id) - met.indexOf(b.id)).slice(0, RETURNS);
   const waits = back.find(c => !here.some(d => d.choice === c.id));
   if (waits !== undefined && row <= back.length) return waits;
   const dealt = all.filter(c => c.after === undefined), fresh = dealt.filter(c => !met.includes(c.id)), old = met.flatMap(id => dealt.filter(c => c.id === id));
@@ -179,13 +187,18 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
 
 /**
  * The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. Regression (a guest, 2026-12-23,
- * who had steered for it): a Firefly Jar shown on day 1 was a Wind Chime on day 4, for the run had been shown others since,
- * or had its one rare of Act 1. So nothing met on the way counts here, and in Act 1 no wreck holds a rare one.
+ * who had steered for it): a Firefly Jar shown on day 1 was a Wind Chime on day 4, for the run had been shown others since.
+ * So nothing met on the way counts here.
  */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
   const { shown: _, ...unshown } = run;
-  const order = [...relicPool(game, unshown, run.act === game.content.acts[0].act ? ["common", "uncommon"] : ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
-  return order[change.pick ?? 0] ?? null;
+  // The act's find comes from the chart too: from the run's own seed, Undo on Hard took a relic the page had named for a roll.
+  const pool = roadRelics(game, { ...unshown, seed: chartSeed(run.map!) }), key = keyAt(run, stop, "relic");
+  for (let left = change.pick ?? 0; ; left--) {
+    const relic = drawWeighted(chartSeed(run.map!), key, 0, pool, id => id, id => relicWeight(game, run, id));
+    if (relic === undefined || left === 0) return relic ?? null;
+    pool.splice(pool.indexOf(relic), 1);
+  }
 }
 
 /** What the run pays to keep its lantern where an answer would put it out (Lamplighter's Fee), or null where it goes out. */
@@ -567,9 +580,9 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
 /** What the lantern does for the way ahead: how many rows it shows now; whether a relic keeps it from ever staying lit; and whether, dark, it takes a card of the next first hand. */
-export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; readonly short: boolean } {
+export function lightOf(game: Game, run: RunState, r: Json | null): { readonly reach: number; readonly never: boolean; /** The lantern holds one light and no more. */ readonly one: boolean; readonly short: boolean } {
   const boss = run.map !== undefined && stopAt(run.map)?.kind === LAST_STOP;
-  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
+  return { reach: reachOf(litIn(r)), never: heldRule(game, run, "neverLit") !== null, one: heldRule(game, run, "star") !== null, short: shortHand(game, run, roadIn(r).omens.filter((o) => o.fights !== "beacon" || boss)) };
 }
 
 /** The stops that can still be come to. */

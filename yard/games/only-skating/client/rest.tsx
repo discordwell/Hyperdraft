@@ -26,9 +26,10 @@ import { PageLife } from "./living-page.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
-import type { Shape, SkateObs } from "./shape.tsx";
+import type { Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE } from "./shape.tsx";
 import { PUMP, REST } from "./skin/hole.ts";
+import { Given } from "./given.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { STANDS } from "./ways.ts";
 
@@ -119,7 +120,7 @@ export function useKept(takes: number): number {
 }
 
 /** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
-export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; /** Who sells the gods' offer stands beside it. */ readonly sells?: boolean; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
+export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The kerb's height, under it. */ readonly foot: number; readonly band?: number; /** Who sells the gods' offer stands beside it. */ readonly sells?: boolean; readonly column?: Pick<Rect, "x" | "w">; /** The gods she pays: she sits in the pump room's picture (given.tsx). */ readonly gods?: readonly Kind[]; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
   const { things, pump, band = 0 } = props, phone = useForm() === "phone";
   const room = { w: props.room.w, h: props.room.h - props.foot }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
   const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
@@ -146,7 +147,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
       page={(look, up) => (
         <div data-region="rest" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">
-            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
+            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{pump && <Given picture={scenePictureKey("a4-rest", 1)} gods={props.gods ?? []} w={frame.w * at.k} h={frame.h * at.k} fit="fill" />}{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
           </div>
           {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.765} feet={room.h + 6} h={Math.round(340 * at.k)} />}
           {props.children}
