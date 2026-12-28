@@ -47,6 +47,8 @@ export type TurnEnd = {
   readonly still?: true;
   /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
+  /** Who stays in the cage (videos.ts), by name: `gone`, this end lets it out, for the `next` one shut in to take its place, or the `last` where the act ends with this room; `counts`, it is one more head in the cell this door shuts; `down`, this door is the one that leaves it there. Absent with nobody there. */
+  readonly sits?: { readonly name: string; readonly gone?: "next" | "last"; readonly counts?: true; readonly down?: true };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /** The Hype holding takes before any health (Crowd Barrier), and the Hype the hits after this end give him (Reaction Shot), a move hidden from him left out. */
@@ -149,11 +151,13 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const outs = mech.flatMap((e) => outIn(e) ?? []);
   // What stays in the cage whatever the door does (SCP-2317 on its chains, 2026-12-24), and what this end has it do.
   const huge = cage.things.find((x) => x.uid === cage.door.stays?.uid);
+  const sitter = cage.things.find((x) => x.sits === true), downs = mech.find((m) => m.by === CAGE && m.ev === "sitsDown")?.about?.foe as unknown as number | undefined;
+  const down = cage.things.find((x) => x.uid === downs);
   const breaksIn = mech.some((e) => signIn(e)?.kind === "breaksIn");
   const does = said(mech, CAGE, "burst").length > 0 || breaksIn ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : said(mech, CAGE, "build:waits").length > 0 ? "open" : huge !== undefined ? "holds" : "none";
   // Who is in the cage as the door is judged: what walks in by itself then too (cage/foes).
   const now = cageStateOf(state)?.inCage ?? [];
-  const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid);
+  const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid && uid !== sitter?.uid);
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const heals = HEALS_AT_DOOR.flatMap((ev) => said(mech, CAGE, ev)).reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
@@ -195,6 +199,8 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     ...(later === 0 ? {} : { later }),
     caught,
     out: does === "burst" ? inside : [],
+    ...(down === undefined ? {} : { sits: { name: down.name, down: true as const } }),
+    ...(sitter === undefined ? {} : { sits: { name: sitter.name, ...(does === "burst" ? { gone: cageStateOf(state)?.video?.final === true ? ("last" as const) : ("next" as const) } : does === "shut" && inside.some((uid) => !outs.includes(uid)) ? { counts: true as const } : {}) } }),
     walksIn: inside.filter((uid) => !now.includes(uid)),
     slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     ...(rams.length === 0 ? {} : { rams: { who: rams.map((s) => cage.things.find((x) => x.uid === s.foe)?.name ?? "It"), n: rams.reduce((n, s) => n + (s.n ?? 0), 0) } }),
@@ -208,7 +214,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     ...sinksIn(mech, cage),
     endsRun: p.falls,
-    ...(cage.things.every((x) => (x.inCage || inside.includes(x.uid) ? does === "open" || stuns || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
+    ...(cage.things.every((x) => x.sits === true || (x.inCage || inside.includes(x.uid) ? does === "open" || stuns || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
     dare,
     ...(cage.oneHand === undefined ? {} : { oneHand: { walks: cage.oneHand.walks && does === "none", pays: cage.oneHand.rungs.filter((r) => r.now === "got" || (r.now === "held" && does === "shut")) } }),
   };

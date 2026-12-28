@@ -427,7 +427,9 @@ export const engine: Engine<Shape> = {
     const said = spokenName(obs, key as string), a = obs.legal.find((l) => (l.key as string) === key)?.action;
     if (a === undefined) return said;
     if (obs.screen.view !== "encounter") return nameAtStop(obs as Tried, a, key) ?? said.replace(/^Remove (.+) for (\d+)$/, "Take out $1 for $2");
-    if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
+    const jar = a.t === "play" ? obs.screen.rack?.find((r) => r.card.uid === a.card) : undefined;
+    // Protocol's `spokenName` knows the deck's cards alone, and calls a jar "a card": Undo's list said so (a player, 2026-12-28).
+    if (jar !== undefined) return said.replace(/^Play (?:a card\b)?/, `Use ${said.startsWith("Play a card") ? jar.card.name : ""}`);
     return a.t === "doneChoosing" ? (viewOf(obs.screen)?.goIn === undefined ? "Keep the rest" : "Leave it as it is") : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   did: (_, key) => (key === MOULT_KEY ? { do: "moult", did: "moulted", done: "moulted" } : null),

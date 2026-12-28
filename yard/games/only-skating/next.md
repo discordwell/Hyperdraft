@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 03:31 UTC.
+Last changed: 28 December 2026, 03:41 UTC.
 
 ## Where it stands
 
@@ -21,8 +21,9 @@ Last changed: 28 December 2026, 03:31 UTC.
    Its rule and its moment: docs/yard/only-skating/round.md. Counted before anything was built: nothing goes round without it, no card does it alone, three finds and a deck of about nine do. It must also pay for somebody with a deck
    of twenty who never goes round; the first way of saying it did next to nothing there.
    After it: the first boss falls while he has cost two health. His blows change, not his health. Scout stays as it is: three of them from the start win 8 of 40 runs, without them 11 of 40. Mixtape is not counted yet.
-3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is, its price and what it asks
-   ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). Next: somebody new tries to break the first act.
+3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is and what it asks
+   ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). A boss's part that a deck is built round lies on a hard fight's table about once in five runs before the first boss, never in a shop. Somebody new
+   tried to break the first act with all of it and found no pair that locks runs often. Three parts help little when they come early ([later.md](../../../docs/yard/only-skating/later.md)).
 4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"). Four are chosen, each one plain sentence, being built on `skate/cream` in this order: Jammed Scoreboard,
    Hand-Me-Downs, Tow Rope, Magazine Shin Guards. (A fifth, Walk It Off, was left out: Harrow gets that idea.) The count under an offer says only which kind of card the piece's own words name
    (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one of these four goes with. Then somebody new plays with them and is asked nothing about them.
@@ -61,6 +62,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 ## What surprised us
 
+- **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
+  work: Ledge Hog+ after a full bar, Say Your Prayers+ as the first trick, Run It Back with Cannonball, Razor Tail in a thin deck. They never touched the radio, HARD, or the arrow beside UNDO.
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
   foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, Old No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.

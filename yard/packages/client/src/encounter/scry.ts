@@ -11,6 +11,7 @@ import { actionKey } from "@yard/core";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { Store } from "../shared/app/store.ts";
+import { TURNED } from "../shared/ui/card/Card.tsx";
 
 export type ScryPending = Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>;
 
@@ -262,6 +263,8 @@ const trayWith = (least: number, card: number, room: number): number => Math.max
 
 /** On a phone a card stands this wide in the row where there is room, and never less tall: its name whole, its rules under a held finger. */
 const PHONE_CARD = 84;
+/** One so narrow that its name stands on its side is at least this tall, over the foot of the case's strip: eleven had names of two letters (2026-12-28). */
+const PHONE_TURNED = 118;
 
 /**
  * The same on a phone: one row over the whole width of the stage, each card as tall as the stage lets it be and as wide as
@@ -286,7 +289,7 @@ function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom" | "health">, show
   const w = Math.floor(Math.min(PHONE_CARD, fitW(least)));
   const foot = l.bottom.y - 8;
   const round = head + 2 * pad + badge;
-  const top = Math.min(l.stage.y + 8, foot - round - PHONE_CARD);
+  const top = Math.min(l.stage.y + 8, foot - round - (w < TURNED ? PHONE_TURNED : PHONE_CARD));
   const card = { w, h: Math.floor(foot - top - round) };
   const rowX = pad + lead * (w + gap) + apart;
   const row = rowX + pad + n * w + (n - 1) * gap + aside;

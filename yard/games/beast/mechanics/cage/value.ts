@@ -51,6 +51,7 @@ import { cagePort, largestHit, riledMore, stacksOf } from "./port.ts";
 import { frightOf, headsOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
+import { videoValue } from "./videos.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
@@ -213,7 +214,7 @@ export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: num
   const es: EncSim = comes === null ? on : Object.create(on, { enc: { value: { ...on.enc, enemies: [...on.enc.enemies, comes] } } });
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
-  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0) - putOff(es, s, prize);
+  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0) - putOff(es, s, prize) + videoValue(s);
   if (es.enc.outcome !== null) return v;
 
   const port = cagePort(es, null);
