@@ -78,8 +78,8 @@ export type Bottle = {
 /** Where the cork sits. */
 export const CORK = 0.94;
 /** `old`: how much the sea has left on it, 0 as he first finds it. */
-export function bottle({ light, stuff }: Pick<Making, "light" | "stuff">, old = 0): Bottle {
-  const root = new THREE.Group(), cork = new THREE.Group(), within = new THREE.Group(), dark = { value: 0 }, curve = new THREE.CatmullRomCurve3(PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, "centripetal"), shape = new THREE.LatheGeometry(curve.getPoints(42).map((q) => new THREE.Vector2(max(0.001, q.x), q.y)), 38);
+export function bottle({ light, stuff }: Pick<Making, "light" | "stuff">, old = 0, fine = 1): Bottle {
+  const root = new THREE.Group(), cork = new THREE.Group(), within = new THREE.Group(), dark = { value: 0 }, curve = new THREE.CatmullRomCurve3(PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, "centripetal"), shape = new THREE.LatheGeometry(curve.getPoints(Math.round(42 * fine)).map((q) => new THREE.Vector2(max(0.001, q.x), q.y)), Math.round(38 * fine));
   [[THREE.BackSide, false], [THREE.BackSide, true], [THREE.FrontSide, false], [THREE.FrontSide, true]].forEach(([side, adds], i) => { const m = new THREE.Mesh(shape, pane(light, { dark, old }, side as THREE.Side, adds as boolean)); m.renderOrder = 34 + i; root.add(m); });
   const heap = new Heap();
   heap.turned({ color: old > 0 ? "#8a6a4c" : "#c08d5c", under: "#5c3c24", of: "stone", rough: 0.95 }, [[0, -0.09], [0.058, -0.088], [0.064, -0.04], [0.068, 0.03], [0.072, 0.075], [0.066, 0.088], [0, 0.092]], 0, 0, 0, 20);

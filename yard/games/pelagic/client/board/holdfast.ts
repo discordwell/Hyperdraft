@@ -5,10 +5,12 @@
 // boss.ts is; what it looks like is skin-holdfast.ts's.
 
 import type { StrikeRef } from "../../mechanics/types.ts";
+import { TEARS } from "../ends.ts";
 import { FIG } from "../shape.tsx";
 import type { Inside } from "./fate.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+import { gripOn } from "./parting.ts";
 import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { byHunter, hunterTag } from "./stand.ts";
@@ -167,6 +169,16 @@ export function stepHold(s: Scene, dt: number): void {
       follow(q, "limp", 0, 8, dt);
       continue;
     }
+    // The one with Maren's arm in it curls up with that before her, and keeps it.
+    if (q.root === now.left) {
+      const grip = gripOn("holdfast", H);
+      follow(q, "x", grip.x, 6, dt);
+      follow(q, "y", grip.y, 6, dt);
+      follow(q, "lash", 0, 6, dt);
+      follow(q, "limp", 0, 8, dt);
+      follow(q, "out", 1, 12, dt);
+      continue;
+    }
     // Stopped whole, or done with: it goes slack and slides back into her.
     follow(q, "x", root.x, 5.5, dt);
     follow(q, "y", root.y + 10, 5.5, dt);
@@ -200,7 +212,7 @@ export function lost(s: Scene, H: Actor): void {
   if (!now.let && !s.calm) now.jelly = { at: s.clock, from: lapOf(s, H) };
 }
 /** How long the arm that has not let go drags Maren down with her, and when Maren leaves her own arm in it. */
-export const DRAGS = { from: 0.34, till: 0.98 } as const;
+export const DRAGS = TEARS.held;
 /** Maren has left it: that arm goes home with what it has, and nothing more comes round her. */
 export function parted(s: Scene): void {
   const now = s.boss.hold;

@@ -54,7 +54,7 @@ import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PHONE_GHOST, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, opensInk, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -575,7 +575,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {dives && <style>{DIVES}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} then={board} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
+      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over, opens: opensInk(card, board, u, fall.ink.takes) }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />

@@ -52,16 +52,28 @@ function barePictures(on: readonly El[]): readonly string[] {
   });
 }
 
+/**
+ * The fixed cards on her board whose + lies under the sticker beside them. Regression (played by hand, 2026-12-27): only a
+ * row's last one showed it, and two fixed cards were taken for cards that still could be.
+ */
+function coveredPluses(on: readonly El[]): { readonly beside: number; readonly under: readonly string[] } {
+  const px = (e: El | undefined, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[\\d.]+)(?:px)?(?:;|$)`).exec(e?.attrs["style"] ?? "")?.[1] ?? Number.NaN);
+  const plusOf = (e: El): El | undefined => ("data-plus" in e.attrs ? e : e.kids.map(plusOf).find((x) => x !== undefined));
+  const laid = on.filter((e) => "data-stuck" in e.attrs), pairs = laid.flatMap((e, i) => { const next = laid[i + 1]; return next !== undefined && next.up === e.up && px(next, "top") === px(e, "top") && px(next, "left") > px(e, "left") ? [[e, next] as const] : []; });
+  return { beside: pairs.length, under: pairs.filter(([e, next]) => !(px(e, "left") + px(e, "width") - px(plusOf(e), "right") <= px(next, "left") + 0.2)).map(([e]) => `${e.attrs["data-stuck"]!}'s + is under the sticker beside it`) };
+}
+
 it.each(FORMS)("a fixed card bears its + wherever it stands or is spoken of: on every page, in the list of her deck and of each pile (%s)", (form) => {
   const frames = scripted().filter((f) => f.save !== null), fight = frames.find((f) => f.id === "fight-line")!, bare = new Map<string, string>(), box = boxAt(form);
-  let [names, pictures] = [0, 0];
+  let [names, pictures, beside] = [0, 0, 0];
   for (const f of [...frames, ...[DRAWER.deck, DRAWER.draw, DRAWER.discard].map((d) => ({ ...fight, id: d, tags: [...fight.tags, `drawer:${d}`] }))]) {
-    const html = whole(opened({ tags: f.tags, save: allFixed(f.save) }), box), on = elements(html);
+    const html = whole(opened({ tags: f.tags, save: allFixed(f.save) }), box), on = elements(html), board = coveredPluses(on);
     names += NAMES.filter((n) => html.includes(n)).length;
+    beside += board.beside;
     pictures += on.filter((e) => PICTURED.has(e.attrs["data-art"] ?? "")).length;
     // One of the undercity's boards is called as a card is.
-    for (const x of [...bareNames(html, on).filter((n) => !(f.id === "board-encore" && n.startsWith("Encore:"))), ...barePictures(on)]) if (!bare.has(x)) bare.set(x, f.id);
+    for (const x of [...bareNames(html, on).filter((n) => !(f.id === "board-encore" && n.startsWith("Encore:"))), ...barePictures(on), ...board.under]) if (!bare.has(x)) bare.set(x, f.id);
   }
   expect([...bare].map(([x, id]) => `${id}: ${x}`)).toEqual([]);
-  expect([names > 100, pictures > 100]).toEqual([true, true]);
+  expect([names > 100, pictures > 100, beside > 10]).toEqual([true, true, true]);
 });

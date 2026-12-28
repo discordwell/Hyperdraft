@@ -11,6 +11,8 @@ import { moreOf } from "./more.ts";
 type Mark = { readonly key: string; readonly glyph: string; readonly foes: boolean; /** The most of it, not what she has: the number stands under a line, as her most health does. */ readonly most?: boolean; readonly n: string; readonly title: string; readonly line: string; readonly lasts: Lasts };
 
 const into = (lasts: Lasts): string => (lasts === "run" ? "every fight" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
+/** The same beside a sign in an event, where one small square said nothing (a player on Hard, 2026-12-28). */
+export const forHowLong = (lasts: Lasts): string => (lasts === "run" ? "every fight" : lasts === 1 ? "next fight" : `${lasts} fights`);
 const more = (n: number): string => `${Math.abs(n)} ${n < 0 ? "less" : "more"}`;
 export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
@@ -49,7 +51,7 @@ export function Waiting(props: { readonly of: Observation; /** On a phone with l
 }
 
 /** A small square for every fight a thing still lasts; none for what lasts for good. */
-export const Lasting = ({ lasts }: { readonly lasts: Lasts }) => (lasts === "run" ? null : <i aria-hidden="true">{Array.from({ length: lasts }, (_, i) => <s key={i} />)}</i>);
+const Lasting = ({ lasts }: { readonly lasts: Lasts }) => (lasts === "run" ? null : <i aria-hidden="true">{Array.from({ length: lasts }, (_, i) => <s key={i} />)}</i>);
 
 function Waits(props: { readonly mark: Mark }) {
   const { glyph, foes, most, n, title, line, lasts } = props.mark;

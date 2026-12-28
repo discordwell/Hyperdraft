@@ -15,7 +15,7 @@ import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.t
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE, keptZone, mechOf as fallIn } from "./shape.tsx";
-import { endMs, goesOf, heardAs, heardOfHers, lesson, toldOf } from "./ends.ts";
+import { endMs, goesOf, heardAs, heardOfArm, heardOfHers, lesson, toldOf } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { LoomSound } from "../audio/cues.ts";
@@ -177,6 +177,8 @@ const LANDS_MS = 300;
 const FLIES_MS = 90;
 /** Links of a chain that play in full; each after them takes a moment, and is counted (CLIENT.md 3.8). */
 const FULL_LINKS = 5;
+/** The end of a hunt, the hunter's or hers. */
+const ends = (b: Beat): boolean => b.beat === "own" && (b.move === "fell" || b.move === "lost");
 /** Mouthfuls that come at their own pace; more than these close up, and never to less than this share of it. */
 const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
@@ -800,10 +802,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // One of its own that its hunter eats goes into its mouth.
         if (kids.slice(i).some((x) => isEv(x, FALL_EV.cannibal) && isFoe(ownOf(mechOf(x)!).who, e.enemy as number))) return [own(lv, "fed", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
         if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
-        const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
+        const key = foeKey(e.enemy as number, at) ?? "", goes = goesOf(key);
         const weight = foeWeight(e.enemy as number, at);
         const ms = lv === "off" ? MS.fell.off : endMs(weight);
-        return [{ beat: "own", move: "fell", who, ms: Math.round(lv === "off" ? ms : ms * toldOf(weight)) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
+        return [{ beat: "own", move: "fell", who, ms: Math.round(lv === "off" ? ms : ms * toldOf(weight)) }, ...[...heardAs(goes, weight, ms), ...(lv === "off" ? [] : heardOfArm(key))].map((x): Beat => ({ beat: "sound", ...x }))];
       }
       case "cardMoved": {
         // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).
@@ -1148,13 +1150,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     }
   }
 
-  // The rest, each where it was told; past the first links of a chain, only counted, a moment for each.
+  // The rest, each where it was told; past the first links of a chain, only counted, a moment for each. An end takes its time wherever it comes.
   const moments = new Set<number>();
   kids.forEach((x, i) => {
     if (isBlock(x) || told.has(i)) return;
     const beats = beside.has(i) ? beatsAt(i).map((y) => (y.beat === "own" ? { ...y, ms: 0 } : y)) : beatsAt(i);
     const { link } = chain[i]!;
-    if (link <= FULL_LINKS || beats.length === 0) return put(i, ...beats);
+    if (link <= FULL_LINKS || beats.length === 0 || beats.some(ends)) return put(i, ...beats);
     const takes = moments.has(link) ? 0 : 1;
     moments.add(link);
     put(i, ...beats.map((y, j) => counted(y, j === 0 ? takes : 0, lv)));
@@ -1259,7 +1261,7 @@ function waits(plan: Map<number, Beat[]>): Map<number, Beat[]> {
 /** The blow that fells the hunter, or Maren, holds nothing of its own: the end begins as it lands. Its kin make off within that end (board/scene.ts `felled`), not one after another once it is over. */
 function last(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   const row = [...plan].sort(([a], [b]) => a - b).flatMap(([i, beats]) => beats.map((b, j) => ({ i, j, b })));
-  const falls = row.findIndex(({ b }) => b.beat === "own" && (b.move === "fell" || b.move === "lost"));
+  const falls = row.findIndex(({ b }) => ends(b));
   const blow = row.slice(0, Math.max(0, falls)).findLast(({ b }) => b.beat === "own" && BLOWS.includes(b.move));
   if (blow !== undefined && blow.b.beat === "own") plan.get(blow.i)![blow.j] = { ...blow.b, ms: 0 };
   const fell = row[falls];

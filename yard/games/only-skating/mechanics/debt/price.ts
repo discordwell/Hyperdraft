@@ -15,7 +15,7 @@ import { MANNER } from "./manner.ts";
 import { debtTuning } from "./tuning.ts";
 
 /** A debt's price in the act it is taken in. */
-export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number }; /** What it comes to if she still owes it as the next act begins; null in the last. */ readonly later: { readonly asks: string | null; readonly hp: number } | null };
+export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number }; /** How much more he hits for with each blessing she holds already (`moreEach`); null with none. */ readonly each: string | null; /** What it comes to if she still owes it as the next act begins; null in the last. */ readonly later: { readonly asks: string | null; readonly hp: number } | null };
 
 /** The act whose one Rest is the pump room, with the last fight after it (2.10, LN614). */
 export const PUMP_ACT = 4;
@@ -45,14 +45,21 @@ export function giftPrice(game: Game, god: Kind, act: number, held: readonly { r
 export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
   const next = act + 1, ways = (a: number): string => waysToPay(god, a).map((w) => wayWords(w, god)).join(", or ");
   const later = act >= PUMP_ACT ? null : { asks: ways(next) === ways(act) ? null : ways(next), hp: bailiffFor(game, god, next, held).hp };
-  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held), later };
+  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held), each: held > 0 ? moreEach(debtTuning(game)) : null, later };
 }
 
 /** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
 export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : t.bailiff.perBlessing === 1 / 4 ? "a quarter more" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
 
-/** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
-export const hisWords = ({ god, bailiff }: Pick<DebtPrice, "god" | "bailiff">): string => (god === "spin" ? `His hit is half as hard again as another god's, and doubles every turn, up to ${bailiff.most}.` : `His hit doubles every turn, up to ${bailiff.most}. ${MANNER[god]}`);
+/**
+ * What his Bailiff does that his numbers do not show: what makes his hit what it is, how it grows, and his manner (the
+ * Carver's is the size of his hit). By hand, 2026-12-27: the Carver's first came with a 3, and the Kick's after him with a 3
+ * too, and that the second is harder for the first one held stood nowhere on the page.
+ */
+export function hisWords({ god, bailiff, each }: Pick<DebtPrice, "god" | "bailiff" | "each">): string {
+  const is = [...(god === "spin" ? ["half as hard again as another god's"] : []), ...(each === null ? [] : [`${each} for each blessing you have`])];
+  return `His hit ${is.length === 0 ? "" : `is ${is.join(", ")}, and `}doubles every turn, up to ${bailiff.most}.${god === "spin" ? "" : ` ${MANNER[god]}`}`;
+}
 
 /** What he wants and has if she still owes him in the next act, as a sentence; "" in the last. */
 export const laterWords = ({ act, later }: Pick<DebtPrice, "act" | "later">): string =>

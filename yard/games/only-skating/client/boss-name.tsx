@@ -66,9 +66,11 @@ export function BossName(props: { readonly comes: BossIn | null; readonly name: 
   if (t === null || (!still && t < there) || t >= there + comes + stands + goes) return null;
   const into = still ? 1 : clamp01((t - there) / comes), out = still ? 0 : clamp01((t - there - comes - stands) / goes);
   const { lines, size, wide } = laidName(props.name, props.his, props.size, props.from);
-  // It is cut off where he begins, so it comes out from behind him, and goes back there.
+  // It ends where he begins, so it comes out from behind him, and goes back there: into his shade, for his outline is no
+  // straight line. Regression (played by thumb, 2026-12-28): cut off sharp beside the Town Clock, it read as a name too long.
+  const shade = `linear-gradient(to left, transparent, #000 ${Math.round(size * BESIDE)}px)`;
   return (
-    <div aria-hidden="true" data-boss-name="" className="display" style={{ position: "absolute", left: 0, width: props.his, top: props.y, overflow: "hidden", padding: `${INK}px 0`, transform: "translateY(-50%)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <div aria-hidden="true" data-boss-name="" className="display" style={{ position: "absolute", left: 0, width: props.his, top: props.y, overflow: "hidden", WebkitMask: shade, mask: shade, padding: `${INK}px 0`, transform: "translateY(-50%)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       <div style={{ textAlign: "right", paddingRight: `${BESIDE}em`, fontSize: size, lineHeight: 0.98, whiteSpace: "nowrap", textTransform: "uppercase", color: "var(--paper)", textShadow: INK_EDGE, transform: `translateX(${Math.round((1 - into + out * out) * wide)}px)` }}>
         {lines.map((x) => <div key={x}>{x}</div>)}
         {props.name.way !== null && <div data-boss-way="" style={{ marginTop: `${WAY.under}em`, fontSize: `${WAY.size}em` }}>{props.name.way}</div>}

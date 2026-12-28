@@ -68,9 +68,9 @@ export const WAY = { name: "The building", runs: "up", seam: "Further up" } as c
 export const ENDINGS = { won: "Now it really is out of order", lost: "It stays here" };
 /** A key picked out of the deck: the question, what comes of it, and the button. */
 export const PICKS = {
-  remove: { ask: "Which key comes out?", gone: "Gone for the rest of the run.", take: "Take it out" },
-  upgrade: { ask: "Which key is tuned?", gone: "Better for the rest of the run.", take: "Tune it" },
-  copy: { ask: "Which one do you want two of?", gone: "One more like it in your deck.", take: "Copy it" },
+  remove: { ask: "Which key comes out?", several: (n: number) => `Which ${n} keys come out?`, gone: "Gone for the rest of the run.", take: "Take it out" },
+  upgrade: { ask: "Which key is tuned?", several: (n: number) => `Which ${n} keys are tuned?`, gone: "Better for the rest of the run.", take: "Tune it" },
+  copy: { ask: "Which one do you want two of?", several: (n: number) => `Which ${n} do you want two of?`, gone: "One more like it in your deck.", take: "Copy it" },
 };
 /** How each kind of card is played. */
 export const KINDS = { strike: "Played at one of them.", move: "Played at one end of the piano.", trick: "Played anywhere.", burden: "Takes a place in your hand and can't be played." };
