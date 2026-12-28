@@ -60,6 +60,7 @@ none of these is not kept.
 | 23 | The Belt Hook kept a card that cannot be played, and the Crusher went | cards |
 | 23 | Nothing said that the Bit of Fence halved a blow | cards |
 | 27 | The Bit of Fence did not halve a blow she brought down in her own turn | cards |
+| 28 | The Bit of Fence did not halve the shot a Master Gunner fires as it falls | foes |
 | 23 | The Dealer's Contract forced two relics on her of the three it named | road |
 | 23 | The Dowager struck for 396 and hit nothing for 90 turns, by Oiled Silk, the Pot of Axle Grease or Number Nine's Lid | cards |
 | 23 | Number Nine's Lid paid for turns in which she did nothing | cards |
