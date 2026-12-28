@@ -226,11 +226,11 @@ export function HandStamp(props: { readonly stamp: Stamp; readonly left: number;
 }
 /** A picture and what it says, on a little board. */
 function Board(props: Pick<Stamp, "glyph" | "says" | "ink" | "next"> & { readonly size: "wide" | "brief"; /** Close under the splash: off the price, where three lines of words leave the picture low. */ readonly under?: boolean }) {
-  const { glyph, says, size } = props, brief = size === "brief";
+  const { glyph, says, size } = props, brief = size === "brief", sign = <Glyph name={glyph} size={STAMP.sign[size]} />;
   return (
     <span data-stamp="" style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", ...(props.under === true ? { marginTop: -4 } : {}), ...notYet(props.next) }}>
       {props.next !== undefined && <Glyph name="turns" size={brief ? 12 : 16} />}
-      {!(brief && says !== null && !/\d/.test(says)) && <span style={{ display: "contents", ...(props.ink === undefined ? {} : { color: props.ink }) }}><Glyph name={glyph} size={STAMP.sign[size]} /></span>}
+      {!(brief && says !== null && !/\d/.test(says)) && (props.ink === undefined ? sign : <span style={{ display: "contents", color: props.ink }}>{sign}</span>)}
       {brief && says === NOTHING ? null : says}
     </span>
   );
