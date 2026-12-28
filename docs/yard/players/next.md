@@ -1,7 +1,7 @@
 # The test players: where the work stands
 
 For whoever leads the test players next. Read this first, then [README.md](README.md) (who finds out what), then
-`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 27 December 2026, 23:20 UTC.
+`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 28 December 2026, 00:10 UTC.
 
 ## What the job is
 
@@ -22,6 +22,11 @@ games well, and what such a player finds in it. A reading advises. It never hold
 - **No number of the balance moves** until the measure for "you have to earn it" is there: a great turn is to be
   had, but it has to have cost something, and no single trick may win by itself. The measure is made elsewhere and
   comes as a tool, the same for every game.
+- **A strong find may be met in Act 1** (BRIEF 5.236). Never advise keeping a card or a thing for a later act or a
+  boss's page. Where a pair wins by itself, say how rare its pieces are and what they ask.
+- **Two such tricks are known that our players have never had together:** Leave a Gap with a Sledgehammer in Delve!,
+  and three common trophies in Everybody Back In. Both stand on their pages. A count of whole runs does not find a
+  trick its player does not lay for: somebody has to look for it by hand.
 - **Players by hand** (`yard/tools/hands/`) play Hold Fast, Santa Claude and PONDEROUS, three to a game: a desk on
   Regular, a desk on Hard with the wiki, a phone. Up to the middle of Act 2 hardly any of the first six was in danger.
 - **The stories are read cold:** somebody who knows nothing of the game sees its story pages, first with the words
@@ -36,6 +41,9 @@ games well, and what such a player finds in it. A reading advises. It never hold
 3. The measure, once it is there: every game by it, beside the counts of whole runs.
 4. The games that moved since their last count, the farthest from the aim first (`hard.md`, second line).
 5. A second round of new players, on the mended builds. Two rounds with nothing wrong and nothing unclear: done.
+
+6. `hold-session` (Hold Fast by program at the interface) does not know the Swarmers of the last battle: three of the
+   nine tests in `packages/players/test/hold-session.test.ts` are red for it. Nobody plays by it today.
 
 ## How a game is counted
 
@@ -53,6 +61,9 @@ From `yard/`, a build that a branch of origin holds:
 
 By program at the interface: `play:session --game ID`; Hold Fast `hold-session`, Put It Down `put-it-down-session`,
 PONDEROUS `broadside-session`. By hand: `yard/tools/hands/README.md`.
+
+**Machines are made when they are needed and deleted after.** Ask for a worker only when this one is full, fetch
+each result as it is made, and leave nothing there that is nowhere else.
 
 ## What was tried and did not work
 

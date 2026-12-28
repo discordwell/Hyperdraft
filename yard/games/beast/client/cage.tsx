@@ -28,6 +28,9 @@ import { foePage, signThing, thingPage } from "./wiki.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
+import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { OVER_FINGER, refusals } from "../../../packages/shell/src/ui/refused.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { FigureId, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -66,6 +69,7 @@ import { NO_WIN, NoWinMark, handNoWin, noWinOf } from "./dare-no-win.tsx";
 import type { NoWin } from "./dare-no-win.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { lastPresses } from "./last-press.ts";
 import { LOUD_FS, widthOf } from "./letters.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, useRead } from "./skin.tsx";
 import { holdReads } from "./phone/press.ts";
@@ -604,10 +608,13 @@ function BreakTarget({ x, compact, lit }: { readonly x: CageThing; readonly comp
 
 type ThingPreview = Pick<ThingLineProps, "thing" | "preview">;
 
+/** Where the Fright goes that a card had to spare for a thing (`ThingAfter.spare`). */
+export const spareGoes = ({ n, to }: NonNullable<ThingAfter["spare"]>): string => `The card has ${n} Fright to spare, and ${to === null ? `nothing else loose can take ${n === 1 ? "it" : "them"}, so ${n === 1 ? "it is" : "they are"} lost` : `${to.name} gets ${n === 1 ? "it" : "them"}`}.`;
+
 /** The same outcome for the chip and the control that covers it while aiming. */
 export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming = false) {
   const told = previewSays(x, pv, calming);
-  return told === null ? null : { ...told, line: asWho(x.name, told.line) };
+  return told === null ? null : { ...told, line: `${asWho(x.name, told.line)}${pv?.spare === undefined ? "" : ` ${spareGoes(pv.spare)}`}` };
 }
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
@@ -1476,10 +1483,22 @@ const PAST = 22;
 /**
  * Round an end's key: while the price or the door under it is as the card that is up would have it (`then`), a finger's press
  * lays that card back, for the press would play none, and the next one ends the turn for what it says (ui/hand/TurnEnds.tsx).
- * A mouse needs no such press: with it on the key nothing counts a card (fight.tsx `onEnd`).
+ * A mouse needs no such press: with it on the key nothing counts a card (fight.tsx `onEnd`). Nor does a press end the turn that goes on from the
+ * page before, made where it came up (last-press.ts), while every card of the hand can still be played (`free`).
  */
-export const EndsAsSaid = ({ o, then, children }: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly children: ReactNode }) => (
+export const EndsAsSaid = ({ o, then, free = null, children }: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free?: Free | null; readonly children: ReactNode }) => (
+  <span
+    style={{ display: "contents" }}
+    onClickCapture={(e) => {
+      if (e.detail === 0 || free === null || free.n < free.of || !lastPresses.goesOnBlind()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const at = designPoint(e.clientX, e.clientY);
+      refusals.say("You haven't played a card yet. Press again to end your turn.", { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
+    }}
+  >
   <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.hype.pays !== o.hype.pays || then.does !== o.does || endWords(then) !== endWords(o) || homeKey(then) !== homeKey(o))}>{() => children}</TurnEnds>
+  </span>
 );
 
 /** An end's words where the player has them larger: as large as stand in `w`, the key's own width, and never under `px`. */
@@ -1499,7 +1518,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands besi
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <FreeCards free={props.free} />
-      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+      <EndsAsSaid o={o} then={waits ? undefined : props.then} free={props.free}>
         <ActionButton actionKey={props.disabled ? null : (o.sends ?? o.key)} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
           <EndFace size={props.disc} lit={props.lit} />
           <span {...(words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ ...LABEL, fontSize: px < LOUD_FS.lg && !larger ? px : `min(var(--fs-lg), ${wordsMost(words, px, props.w - 14)}px)`, ...(words === endWords(o) ? {} : IN_THE_AIR) }}>
