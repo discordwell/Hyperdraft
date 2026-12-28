@@ -349,7 +349,7 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
-            "workshop_after": then.seats[1 - s.active].life,
+            "workshop_after": then.seats[1 - s.active].life, "own_workshop_after": then.seats[s.active].life,
             "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True, surely=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 
 
@@ -474,6 +474,8 @@ def _told(board: dict[str, Any]) -> str:
         after, ended = fight["workshop_after"], fight["workshop_at_the_end_of_the_turn"]
         out.append(f"  the workshop attacked {_left(after)} after it" + (
             f", and {_or_less(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
+        if fight["own_workshop_after"] != board[fight["by"]]["workshop"]:
+            out.append(f"  the workshop of who attacks {_left(fight['own_workshop_after'])} after it")
     q = board["question"]
     if isinstance(q, dict) and not q.get("unsure"):
         out.append(f"{val(q['by'])} asks {'you' if q['side'] == 'you' else 'them'}: {val(q['words'])}")

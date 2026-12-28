@@ -11,14 +11,20 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E8 WRONG: in a block the forecasts lie on one another
-where: match 2, turn 7 of the other side, picture 109
-did: put Sentinel Crane before Bulwark Frame
-expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
-saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
+### X10 WRONG: the Containment Lattice came off my Vault and does not lie in the yard
+where: match 2, turn 8, pictures 126, 127, 128 and 132
+did: let the Subroutine Core knock two parts off my first Vault, then looked at the yard in my turn
+expected: three parts there, because the record says "Reactive Shielding, Containment Lattice, Heuristic Lance come off" and the wiki says "What comes off a robot falls into the yard"
+saw: only Reactive Shielding and Heuristic Lance lie there; the Lattice is nowhere on the table, not in my hand either, and their hand still counts 3
 
 
 ## CANNOT TELL
+
+### X9 CANNOT TELL: three parts came off while my Containment Sergeant fought in the same attack, and their workshop lost nothing
+where: match 2, turn 8 (their attack), pictures 126, 127, 128, 130 and 022
+did: put the Sergeant in the way of the Endurance Frame and my first Vault in the way of the Subroutine Core, and pressed "Fight it out"; they stood at 3
+expected: before the fight I had the Sergeant's sign wrongly in mind (I thought they lose 1 when it breaks). Its card says "Each time a part comes off any robot, their workshop loses 1", and the wiki says "Then every pair hits at the same moment"; by those words 3 parts would have been 3
+saw: "Containment Sergeant breaks", then "Reactive Shielding, Containment Lattice, Heuristic Lance come off", and they still stood at 3. I found no word whether a Sergeant that breaks in the same fight still counts, and the numbers shown before the fight gave no hint of it either
 
 
 ## UNFINISHED
@@ -518,6 +524,15 @@ expected: no damage to the workshop, as in turn 3, where both were blocked and i
 saw: a dashed line runs on from Embankment to my workshop, 26 to 21. I take it that what is left over after my chassis breaks (11 less its 6) goes on; no word at that place says so
 **looked up:** mended in 593fe566ec: pointing at the robots of that fight, or at the workshop, says that what is left of the hit goes on into the workshop
 
+### ~~E8 WRONG: in a block the forecasts lie on one another~~
+where: match 2, turn 7 of the other side, picture 109
+did: put Sentinel Crane before Bulwark Frame
+expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
+saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
+
+Cleared up for 7 (match 2, turn 8 of the other side, picture 119): Logic Lance says "In a fight its robot hits the chassis, past every part on it." So the 11 went past my parts onto Embankment's chassis, and what was left over went on to the workshop. The little arrow sign on the attacker is the only thing that says so while I choose; I read it one turn too late. That what is left over goes on I have not found written, I only saw it.
+**looked up:** mended in 7a5f669ffa, with a test: the two rings between a pair that fights stand beside each other
+
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
 did: read the hints
@@ -559,6 +574,7 @@ did: ended turn 1 with a fresh Bastion Frame; when turn 2 began it was grey, and
 expected: a ready robot, or a word on it why it is not: its card says "exhausted: It can neither attack nor block until its owner's next turn begins", and my turn had begun
 saw: "Exhausted" and that same sentence, nothing about how long or by what
 cleared up: "What happened" says "Ethos runs Diagnostic Sweep on Bastion Frame", and resting on their pile of used programs shows "It stays exhausted next turn". I had to look in two other places for it
+again: match 2, turn 8, pictures 122, 127 and 128: "Embankment, Vault Chassis 2 and Containment Sergeant take 1" stands in the record, while my second Vault with the Logic Buffer on it had 17 before and 17 after
 **looked up:** mended in 593fe566ec, with a test: a robot that was not readied bears the lock in its own turn too, and says "It stays exhausted this turn"
 
 ### ~~Q1 WRONG: the two deck panels lie on the lower corners of the title sign~~
