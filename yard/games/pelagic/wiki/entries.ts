@@ -165,7 +165,8 @@ const GROUPS: OwnEntries["groups"] = [
 const groupOf = (id: string): string => {
   const data = cardOf(game, id);
   if (data === null) return "bad";
-  return KIT_CARDS.has(id) ? "friends" : (data.builds[0] ?? "first");
+  // That several cards pay for a strike let through is for the player to find (the owner of his unstated combos, 2026-12-28).
+  return KIT_CARDS.has(id) ? "friends" : (data.builds.find((b) => b !== "wounds") ?? "first");
 };
 const textOf = (id: string): string => [0, 1].map((tier) => fallCardText(game, content.cards[id as never]!, tier) ?? "").join(" ");
 /** What a card does, as one looks for it. */

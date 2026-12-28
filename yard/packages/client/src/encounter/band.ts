@@ -293,7 +293,7 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   const opened = laid?.open === true ? laid : null;
   const twoWay = s.goals.length > 1 && onHim === undefined;
   const lines: string[] = [];
-  if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
+  if (s.life?.lost === true) lines.push(sentence(`${s.life.risen} got up as his`));
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);

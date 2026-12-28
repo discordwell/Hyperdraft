@@ -11,6 +11,7 @@ import type { Fight } from "../../act2/fight.ts";
 import { action, always, apply, attack, cycle, defeat, exposes, fleeAll, later, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
 import { LUND_MASKED, SAL_MASKED } from "../enemies.ts";
 import { LUND_WENT, SAL_TAKEN, PAY_BOOK } from "../flags.ts";
+import { lastWord } from "../last-word.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("pruitt_against_the_ashworth_trust");
@@ -84,5 +85,5 @@ export const courtroom: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "flats", spot: [0.26, 0.6] },
-  story: { speaker: "bust/dot", knows: [], cracked: [], hands: {} },
+  story: lastWord,
 };
