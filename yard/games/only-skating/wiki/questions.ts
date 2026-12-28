@@ -1798,6 +1798,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Why does my multiplier drop when I ride on with ${PARTS.hand_me_downs.name}?`, "Do the symbols in my hand go on the bar?", "Are the pale symbols beside my line on the bar?", "What are the pale symbols beside my line?"],
     },
   ],
+  "r:magazine_shin_guards": [
+    {
+      id: "shins-which-block",
+      q: `Which Block counts for ${PARTS.magazine_shin_guards.name}?`,
+      a: `Any that you lose and didn't spend, a point each. Block a hit eats, Block that falls off as your next turn starts and Block they take from you all go on your line. Block you spend on a card of your own doesn't.`,
+      also: ["Why are there points on my line and no card?", `Does Block I spend count for ${PARTS.magazine_shin_guards.name}?`, "Where do the points on my empty line come from?", "Does Block that falls off count?"],
+    },
+  ],
+  "r:tow_rope": [
+    {
+      id: "tow-which-hit",
+      q: `Which hit does the foe on my ${PARTS.tow_rope.name} take?`,
+      a: `The very next one, all of it, before your Block. Of a blow that hits three times it's only the first, and a closing-in hit counts too. Then he's gone, and the next foe you fell takes his place. There is never more than one.`,
+      also: [`Why did ${PARTS.tow_rope.name} only stop one hit?`, `I felled two foes, why does ${PARTS.tow_rope.name} stop one hit?`, "Whose head is that on my part?", `Does ${PARTS.tow_rope.name} work on the next fight?`],
+    },
+  ],
   "r:unbending_plate": [
     {
       id: "plate-and-takers",

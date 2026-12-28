@@ -14,6 +14,8 @@ import type { CardUid, FallenFoe } from "../../../../packages/core/src/index.ts"
 import { actionDef, addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef, loseBlock, opsIn, raiseFallen, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, FoeParts, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
+import { lineOf } from "../state.ts";
+import { lostBlock } from "./effects.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { numberWord } from "./say.ts";
@@ -146,6 +148,8 @@ export function collect(es: EncSim, by: EnemyUid): void {
   if (took <= 0) return;
   addBlock(es, { unit: "enemy", uid: by }, took);
   emitMech(es, LINE, FOE_EV.collected, took, () => `${foeName(es, by)} takes the ${took} Block you have left.`, { foe: by });
+  const s = lineOf(es);
+  if (s !== null) lostBlock(es, s, took);
 }
 
 /** The Receiver stands up out of Velvet hit at her floor, at full health, in the same fight, and she is gone (promise 31): it keeps the Block its arm took and what its hits have grown by. */
