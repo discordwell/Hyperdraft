@@ -1,19 +1,18 @@
 # What somebody new meets in Pelagic
 
-New players at the page, with a mouse at a desk (`D`) or a finger on a phone held sideways (`F`), and readers of its story (`S`). Whole runs, every press made and looked at by
+New players at the page, with a mouse at a desk (`D`) or a finger on a phone held sideways (`F`), readers of its story (`S`), and what the lead met beside them (`L`). Whole runs, every press made and looked at by
 whoever plays. Numbered for good. Under each heading the open ones come first, the worst on top. ~~Struck out~~ with its commit once mended. "Look again" means that a newer
 build has changed it and nobody has played that yet. What nobody needs to be told stands under "Stays so", with the reason. A number that is missing was praise, or something
 the player worked out a moment later.
 
 First round, from 27 December 2026: ann (knows deckbuilders, Regular, desk), cleo (phone). They began on `a31fca0b`, and most of what is mended here was mended while they
-played. Read up to D50 and F111, both in Act 2 and still playing.
+played. Read up to D63 and F126, both at the end of Act 2 and still playing. A third, who reads the wiki first and plays on Hard (`W`), began on 28 December on `7a972e01`.
 
 ## Wrong
 
 - ~~**F92** Act 2, first fight, turn 1. A Wreckfish for 3 of any colour took both Glow and left a Drift, so Whisk, who costs 1 Glow, could not be played.~~ `f16806e5` The same as D7: what is left pays for the next card.
 - ~~**F105, F106** Act 2, fight at 465 m. Turn 2: a press on the 7, to halve that strike instead of the 5, did nothing. Turn 3: while a ghost was held to the 11, the halving
   jumped there by itself.~~ `a7cbad62` A press on the other strike's number moves it, and its box says so; the star can be dragged.
-- **F93** Act 2, first fight, turn 2. A source left the hand, the other cards grew wider and moved, and the press meant for Greenland Shark played Lantern Shark.
 - ~~**F16, F61** Act 1, first fight and Tiger Shark. A fish let go with its body on a strike's shield, lit green under it, went to strike. It should guard.~~ `16e957e7` A
   phone's fish is held over the finger.
 - ~~**F82** Act 1, Man o' War, turn 3. The shield of the lowest strike lies half under the Mouth, and three of four tries to guard there struck the Mouth or went to another
@@ -26,23 +25,13 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   it.~~ `83ca7017`
 - ~~**F1** The tutorial, every page. The round speaker lay on SKIP.~~ `16e957e7` The speaker is new in the corner and the lesson's buttons did not know of it.
 - ~~**F2** The tutorial, first page. "End your turn." stood over the fish just sent up.~~ `16e957e7`
+- ~~**D64** One Body, let go on Bosun while he strikes, went into the ink as Drift. What a card of no colour may do as ink was a place in the water all along, unseen, over
+  the attack.~~ `65739f7f` A place only once the card has come to Maren, and never over one it may name.
 
 ## Nobody could tell
 
-- ~~**D38, F91, F94** Act 2, first fight, Hooded Seal. It sleeps, and no strike was shown. The first follower sent to strike woke it, and three strikes came that very turn
-  (health 77 to 52). One had read the rule as: it strikes from the next turn on.~~ `d5a8589d`
-- **D26, F45, F80** What a card can become as ink. Some offer three, some decide by themselves, and small signs over the hand say which only once a first card is in. One
-  player had counted on three Heats.
-- **D37, F90** The way into Act 2. "Act 2 needs 12 cards", and a card they had sent home was back. The page chose which, and it was the first they heard of the 12. `631a1654`
-  says it in other words and still does not ask.
-- **D6, F95** Rise. The card does not say what it does. One left Snipe Eel for that. The other took it for something every follower can do, until "No Rise: it cannot go back
-  to your hand".
 - **F14, F65** How many sources may be laid in a turn. Two went down on turn 1, later only one, and nothing had said so. At the treasure at 115 m they could not judge what
   Cairn's "one more source each turn" is worth.
-- **D40, D44** Act 2, first fight. The "+10" at the top left looked like health and is catch, paid if Bosun and Whisk do not sink. Spawn and Die sank Bosun, and neither card
-  nor ring said that the 10 goes too.
-- **F91, F103** Act 2, first fight, turn 1. "YOUR MANA STONE" over three stones, and END TURN grey. Not said: that one must be picked, for how long, and why there was none in
-  Act 1.
 - **D12, D17** Act 1, Gannets and Jelly. Whom a small one blocks. One striker fewer did 6 instead of 3, and a polyp that had blocked Rockfish let Bosun through. Look again:
   `258d3c9b` says more in the box.
 - **F94** Act 2, first fight, turn 2. Whisk and Wreckfish were sent at the two small anglerfish, and both trails ran to the hunter. The small ones wear shields, and nothing
@@ -52,10 +41,6 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 - **F21** Act 1, fight 1, turn 4. Two cards in her arms: that each card is an ink of its own was seen only with both there. Before that it looked as if two cards bought one
   ink.
 - **F44** Act 1, second fight, turn 4. Rockfish and Whisk, sent to eat on turn 3, stood at the food again as turn 4 began. Nobody had sent them and nothing said so.
-- ~~**D31** Act 1, last fight, turn 2. Two young ones dragged to the food went back without a word. "New this turn: it can guard or wait" came only on a second try, at another
-  spot, and for a moment.~~ `d95e3620` A new one let go just over the food's edge was not told.
-- **D39** Act 2, first fight, turn 3. One Body wants two followers. The drop had already picked the first, "Click where it goes." still stood there, and a click on it let it
-  go again. Nothing counts how many are picked.
 - **F55** Act 1, Thresher, turn 5. Four strikers were reckoned at 15 and the page said YOU WIN at 17. "+4", then "+5", stands at Lantern Shark, and its card speaks only of a
   fry that joins in.
 - **F59** Act 1, Tiger Shark, turn 1. The words at the hunter say that it leaves after 7 food. That each food makes it strike 1 harder is only in the boxes of two small signs.
@@ -73,6 +58,27 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   Look again: `258d3c9b`.
 - **F54** Act 1, Thresher, turn 3. The same thing was called Glow at the ink and Dazzle at the strike. Look again: `d06948ad` says "halve" at the strike.
 - **F68** Act 1, Snake Mackerel, turn 1. Whether it can be struck while it lies in the sand was not said. Look again: `e2f6d51c` says "you can strike it".
+- **F112, F113** Act 2, fight at 600 m, turn 4. With six places full the page asked whose two places the ghosts take, and had no way to say none but UNDO. A tap on the
+  oval with the two ghosts did nothing.
+- **F121** Act 2, Blackfish, turn 2. A tap on the 15 to bring the Glow there moved nothing for more than a second, and counted all the same.
+- **F119** Act 2, Blackfish, turn 1. Greenland Shark, Quick through the bell, was drawn to the strike place right after it had joined, and stayed where it was.
+- **D57** Gizzard Stone, "at least 1. Strikers gulp first.": whether strikers that have no Gulp of their own gulp now too.
+- **D51** Act 2, Daggertooth, turn 3. A ghost marked 0/3 let 3 of a 7 through, not 4. The hunter's rule takes 1 off, and the ghost wears no sign for it.
+- **W2** The wiki. "+ Hold" under a card, and nothing says what it holds or for what.
+- ~~**D38, F91, F94** Act 2, first fight, Hooded Seal. It sleeps, and no strike was shown. The first follower sent to strike woke it, and three strikes came that very turn
+  (health 77 to 52). One had read the rule as: it strikes from the next turn on.~~ `d5a8589d`
+- ~~**D26, F45, F80** What a card can become as ink. Some offer three, some decide by themselves, and small signs over the hand say which only once a first card is in. One
+  player had counted on three Heats.~~ `65739f7f` What a card may do as ink opens as it comes to Maren, each with its numbers, and small signs over the hand say it before.
+- ~~**D37, F90** The way into Act 2. "Act 2 needs 12 cards", and a card they had sent home was back. The page chose which, and it was the first they heard of the 12. `631a1654`
+  says it in other words and still does not ask.~~ `98f07af9` The note has CHOOSE, which opens her cards.
+- ~~**D40, D44** Act 2, first fight. The "+10" at the top left looked like health and is catch, paid if Bosun and Whisk do not sink. Spawn and Die sank Bosun, and neither card
+  nor ring said that the 10 goes too.~~ `c776a589` The mark of catch stands before the number.
+- ~~**F91, F103** Act 2, first fight, turn 1. "YOUR MANA STONE" over three stones, and END TURN grey. Not said: that one must be picked, for how long, and why there was none in
+  Act 1.~~ `5902609f` "PICK A MANA STONE FOR THIS FIGHT".
+- ~~**D31** Act 1, last fight, turn 2. Two young ones dragged to the food went back without a word. "New this turn: it can guard or wait" came only on a second try, at another
+  spot, and for a moment.~~ `d95e3620` A new one let go just over the food's edge was not told.
+- ~~**D39** Act 2, first fight, turn 3. One Body wants two followers. The drop had already picked the first, "Click where it goes." still stood there, and a click on it let it
+  go again. Nothing counts how many are picked.~~ `c776a589` "Pick two.", then "1 of 2. Pick one more."
 - ~~**D2** Act 1, fight 1, turn 4. Bosun's card pulled from the hand straight onto a strike, to guard it. He joined and sat down, and had to be pulled a second time.~~
   `e62d9827`
 - ~~**F24** Act 1, fight 1, turn 4. Glow as ink says "One of the hunter's strikes is halved." It took the topmost one, and nothing said that another may be picked.~~
@@ -95,14 +101,14 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 - ~~**F9** The tutorial, last page. "Strike with both fish", and one was enough.~~ `16e957e7`
 - ~~**F10** The tutorial ended without a word that it was the last page.~~ `16e957e7`
 - ~~**F3** The tutorial, first page. "It kills Maren", and nobody had said who she is.~~ `16e957e7`
+- ~~**F123, F125, F126** Act 2, The Fire Body. "AT HALF HEALTH IT BREAKS IN TWO" does not say how much each half has: they had reckoned with 102, and it was 153.~~ `d60668af`
+  "AT HALF IT BREAKS IN TWO: 51 + 51", and a finger on the boss tells its rule.
+- ~~**W3** Act 1, Unknown. "One of Glass Shrimp, Lanternfish or Firefly Squid" for 50 catch: who picks?~~ `86cbdd49` "Your pick of".
 
 ## Looks unfinished
 
-- **D41, F4, F43** Whoever eats is half covered. On a phone Maren's health bar cuts its back and the Marine Snow sign hides its head. On a desk, with three eating, the middle
-  one's numbers lie under the edge of the sand.
 - **D10, D14** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of words.
   Pointed at, they say nothing.
-- ~~**F103** Act 2, fight at 465 m, turn 1. "YOUR MANA STONE" lies over the right half of the health bar, and the Glow stone over the eating place.~~ `d95e3620`
 - **F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.
 - **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge, and the last blows (-9, -8) stood under the round buttons.
 - **F72, F89** One page fading into the next. Two UNDO buttons one above the other after PASS. After the boss a card still hung over the picture, and UNDO lay on CONTINUE.
@@ -111,6 +117,10 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   who sells here.
 - **F27** Act 1, first reward. Marine Snow's last line touches the frame of its card. A "+2" sticks out at Humboldt Squid's corner, and nothing says what it gives.
 - **F52** Act 1, Thresher, turn 3. The raised tail, which is its rule, was behind the round buttons. Look again: `e2f6d51c` brings it lower.
+- **W1** The wiki, Plan. The map opens a few px down, its first row half under the bar, when Decks had been rolled down before. The shell's own, told to yardkit.
+- ~~**D41, F4, F43** Whoever eats is half covered. On a phone Maren's health bar cuts its back and the Marine Snow sign hides its head. On a desk, with three eating, the middle
+  one's numbers lie under the edge of the sand.~~ `67e3b6cf` The numbers go over the neighbour's where there is no room under them. Seen again as D52. Maren's bar over the back of an eater on a phone is open still, as F43.
+- ~~**F103** Act 2, fight at 465 m, turn 1. "YOUR MANA STONE" lies over the right half of the health bar, and the Glow stone over the eating place.~~ `d95e3620`
 - ~~**F63, F71, F72, F88, F98, F99, F109** Reward pages on a phone. The note that Greenland Shark grew lay over the cards' words and over PASS, so they chose without reading
   two of three cards.~~ `e2f6d51c`
 - ~~**F87** Act 1, Man o' War, the last blow. The body that had fallen a turn earlier stood upright again, eye open, and sank a second time.~~ `543ded83`
@@ -123,6 +133,11 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
 - ~~**D21** The deck's page, from the shop. "Take Bristlemouth down" ran into the cost of Orange Roughy.~~ `e2f6d51c`
 - ~~**F34, F35** The shop on a phone. The rim of each stone crossed its name, and the sand with the question lay over the prices.~~ `631a1654`
 - ~~**D4** The map after fight 1. On UNDO the name "Spawning Run" ran under the small arrow in its corner.~~ `f2873fd0`
+- ~~**D55** Act 2, Swallower, end of turn 3. As it swam out, "0 -> 14 / 15" stayed behind in the open water.~~ `cdc80293`
+- ~~**D52** Act 2, Daggertooth, turn 3. A young Ocean Sunfish in one body with a fry floated loose above it.~~ `86cbdd49` It grew up at that meal, which the page took for
+  getting off.
+- ~~**F124** Act 2, The Fire Body, turn 1. Its line lay over the shark that strikes and over its trail.~~ `d60668af`
+- ~~**L1** On a phone "+0" stood at the top once both deeds were lost.~~ `86cbdd49`
 
 ## The story, read cold by somebody new (27 December, `a7cbad62`)
 
@@ -154,6 +169,11 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   is D31.
 - **F41** The sign at the top left went from +20 to +10, and what it is was learned late. A finger on it opens DEEDS, which says it.
 - **D5** Act 1, fight 2, turn 4. The three inks to pick from lie over the followers set to strike. They are gone as soon as one is picked.
+- **D6, F95** Rise. The card does not say what it does. One left Snipe Eel for that. The other took it for something every follower can do, until "No Rise: it cannot go back
+  to your hand". A card keeps its few words: the box beside it says what Rise does, on the reward page too.
+- **F93** Act 2, first fight, turn 2. A source left the hand, the other cards grew wider and moved, and the press meant for Greenland Shark played Lantern Shark. The hand closes up as in every card game; the press was aimed by an older picture.
+- **D60** Act 2, Blackfish, turn 3. Spawning Run, taken by its left edge and let go over the free place beside Maren, went into the ink. The card's own middle decides (the
+  owner's rule), and that lay on Maren.
 
 ## After each fight
 
@@ -193,6 +213,20 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   Nip (weak against so much health), Bosun (no mana), Down They Go, Punch and Pearl Octopus (a colour no other card of theirs has).
 - F, act 2, 465 m, Cookiecutters: 5 turns, 52 at its lowest. It asked for a Glow each turn to keep the small ones from biting, for what they bite off stays off. Not wanted:
   Lantern Shark (no place or mana), Rockfish (too small by now), Hatching (hardly any fry), The Feast (its colour).
+- D, act 2, stop 4, Daggertooth: 5 turns, 51 of 80 at its lowest. Every striker takes as much as there are strikers, so it asked for two or three great ones and no shoal.
+  Not wanted: Whiptail Gulper, Sea Spider (a colour not there), Spawn and Die held three turns (no free places for its fry).
+- D, act 2, stop 6, Swallower, hard fight: 5 turns, 47 at its lowest. It asked to fatten one and give it away. Not wanted: Bit of Amber, Boxer Crab, Splitting Star, One Body
+  (joined, both would have gone down its throat).
+- D, act 2, stop 8, Blackfish: 4 turns, 43 at its lowest. It asked to bear the first blow and to end it before turn 5. Not wanted: Octopus Squid (three colours for a 3/2),
+  Sinking, One Body (ink again).
+- F, act 2, 600 m, Cold Squid: 4 turns, 48 at its lowest. It asked to leave its small ones alive and to hold them still. Not wanted: Viperfish and Bosun (no mana), Handsaw
+  Fish (sinks small ones), Mantis Shrimp (its colour).
+- F, act 2, 665 m, Swallower, hard fight: 3 turns, 46 at its lowest. It asked for one follower of 15 toughness by turn 3, and for no strike at all. Not wanted: Lunch Tin.
+- F, act 2, 735 m, Daggertooth: 3 turns, 40 at its lowest. It asked to strike with one only. Not wanted: Pilotfish, Pyrosome, Moray+ (more strikers hurt each other), Nautilus,
+  Swimming Cucumber.
+- F, act 2, 865 m, Blackfish: 3 turns, 50 at its lowest. It asked to get through its strong first turns. Not wanted: Viperfish (no small ones there), Lantern Shark, Trailing
+  Threads.
+- W, act 1, stop 1, Barracudinas: 5 turns, 77 at its lowest. It asked for damage early and one guard for each strike. Not wanted: Silt (only ink), Vent Skate, Hatching.
 
 ## Great turns, what they had cost, and tricks that win by themselves
 
@@ -222,3 +256,12 @@ played. Read up to D50 and F111, both in Act 2 and still playing.
   all six strike. It ended Blue Shark and Broadbill on turn 4.
 - Trick, F: Greenland Shark+ on the floor, then Moray+. The shark bites at once with all its power, even on the turn it came in, past the small ones that block. It ended or
   decided four fights in a row, and the shark is bigger after each.
+- D, act 2, Daggertooth, turn 3: One Body joined the young Sunfish of that same turn to an older fry, the pair ate at once and went from 6/6 to 19/19 for 2 mana. Cost: One
+  Body, Orange Roughy and Brittle Star out of the hand, 11 health let through.
+- D, act 2, Swallower: feed it. A young Ocean Sunfish with 4 food goes from 1/1 to 14/14 in the turn it is swallowed. The fight ends with 51 of 65 health still on it.
+- D, act 2, Blackfish, turn 3: with Gizzard Stone a young Sunfish ate 5 food and went from 1/1 to 17/17. Turn 4: Orange Roughy with Lantern Shard, +6 on each of four strikers,
+  45 against 40. Cost: 75 catch, a treasure, the four mana of the turn.
+- F, act 2, 600 m, turn 4: 32, Moray+ having the shark bite for 20, one Glow holding all four small squid. Cost: 4 mana, three cards as ink, two young Wreckfish.
+- F, act 2, 665 m, turn 3: the hunter with 62 of 65 health swallowed Greenland Shark+ and was beaten. Cost: 4 mana on turn 2.
+- F, act 2, 865 m, turn 2: 45, Moray+ had the shark bite for 15, Octopus Garden did that again, and the shark struck. Cost: 3 mana, the source of the turn.
+- F: Moray+ with Greenland Shark+ on the floor. The shark bites at once with all it has, past small ones that block. It has ended or decided five fights.

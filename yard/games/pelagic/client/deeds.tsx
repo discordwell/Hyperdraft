@@ -1,6 +1,7 @@
 // What this fight pays beside the win, by the catch it joins: for each deed what earns it, drawn, and its +10. Regression (a
 // stranger's whole run, 2026-12-23): under the net stood "+0" and "+10" in small letters, he asked in ten fights "ten of what?",
-// and learned in the fourth that Bosun and Whisk had to stand there. A picture of what it asks stands there while it is so. By the
+// and learned in the fourth that Bosun and Whisk had to stand there. A picture of what it asks stands there while it is so, and
+// before the number the mark of catch, for two players took "+10" for health (2026-12-27). By the
 // orders as they stand (board.ts `deeds`) what this turn would lose is tipped over and in the colour of loss before END TURN;
 // what is lost sinks out of her plate, and its row is gone. As the fight is won, those done go up into the net.
 
@@ -52,7 +53,7 @@ function Row(props: { readonly it: Deed; /** Whether it is done as this turn wou
   return (
     <span {...tip} role="img" aria-label={`${DEED_NAME[it.deed]}: ${it.pays} catch more`} data-deed={it.deed} data-done="" {...(props.moves ? { "data-moves": "" } : {})} style={{ ["--up" as string]: `${-40 - props.i * DEED_ROW}px`, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, boxSizing: "border-box", pointerEvents: "auto", background: "var(--ink)", borderRadius: 9, border: `2px solid ${on}`, height: DEED_ROW - 2, padding: "0 4px 0 2px", fontSize: 16 }}>
       <Asks it={it} tall={21} tips={goes} />
-      <span style={{ fontFamily: "var(--font-display)", lineHeight: 1, color: on }}>+{it.pays}</span>
+      <span style={{ fontFamily: "var(--font-display)", lineHeight: 1, color: on, display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="catch" size={14} />+{it.pays}</span>
     </span>
   );
 }
@@ -67,7 +68,7 @@ function Few(props: { readonly deeds: readonly Deed[]; readonly then: readonly b
     <span {...tip} role="img" aria-label={`Deeds: ${now} catch more`} style={{ display: "block", height: PHONE.tap }}>
       <span style={{ display: "flex", alignItems: "center", gap: 4, height: 22, padding: "0 6px 0 5px", background: "var(--ink)", borderRadius: "0 0 9px 9px" }}>
         {deeds.map((d, i) => (lost(d) ? null : <Asks key={d.deed} it={d} tall={15} tips={d.now && then[i] === false} />))}
-        <span style={{ fontSize: 15, color: by < now ? LOSS : by > 0 ? "var(--game-glow)" : undefined, opacity: by > 0 || by < now ? 1 : 0.7 }}>+{by}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15, color: by < now ? LOSS : by > 0 ? "var(--game-glow)" : undefined, opacity: by > 0 || by < now ? 1 : 0.7 }}><Glyph name="catch" size={13} />+{by}</span>
       </span>
     </span>
   );
@@ -104,7 +105,8 @@ export function Deeds(props: { readonly deeds: readonly Deed[]; readonly then: r
   return (
     <span data-region="deeds" style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-start" }}>
       <style>{CSS}</style>
-      {phone ? <Few deeds={deeds} then={by} /> : deeds.map((d, i) => (lost(d) ? null : <Row key={d.deed} i={i} it={d} then={by[i]!} moves={level !== "off"} />))}
+      {/* With all of them lost for good there is nothing left to say, as on a desk. */}
+      {phone ? deeds.every(lost) ? null : <Few deeds={deeds} then={by} /> : deeds.map((d, i) => (lost(d) ? null : <Row key={d.deed} i={i} it={d} then={by[i]!} moves={level !== "off"} />))}
     </span>
   );
 }

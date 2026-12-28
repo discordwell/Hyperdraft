@@ -8,7 +8,7 @@ import { engine } from "../engine.tsx";
 import { cardFace, underRelics } from "../pack.tsx";
 import { useMeanings } from "../pages/meaning.tsx";
 import { encounterOf } from "../table.tsx";
-import { Tags } from "../tags.tsx";
+import { Tags, tagRows } from "../tags.tsx";
 import { withoutThem } from "../without.ts";
 import { fight, inStore, openStore } from "./page.tsx";
 
@@ -41,7 +41,7 @@ it("the meanings under a thing's words are of what they say: a foe's Shell is no
 // It opened the whole of the rules over the fight: the shell takes a thing's page from `data-thing` (23).
 it("a press on the tag of a card in play says what the card does, and leads to no page", () => {
   for (const phone of [true, false]) {
-    const row = inStore(openStore(), createElement(Tags, { faces: [{ uid: 1, id: "cuff", title: "A Slap in Passing", upgraded: false, text: "Deal 1 damage.", glyph: null } as never], most: null, fired: null, phone, style: {} }));
+    const row = inStore(openStore(), createElement(Tags, { rows: tagRows([{ uid: 1, id: "cuff", title: "A Slap in Passing", upgraded: false, text: "Deal 1 damage.", glyph: null } as never], 900, phone, (text, px) => text.length * px * 0.5), most: null, fired: null, phone, style: {} }));
     expect(row).toContain('data-tip-line="Deal 1 damage."');
     expect(row).not.toContain("data-thing");
   }
