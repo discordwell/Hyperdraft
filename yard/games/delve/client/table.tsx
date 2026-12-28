@@ -1528,6 +1528,8 @@ export type Mark = { readonly glyph: GlyphName; readonly n: number | null; reado
  * PLACE of the plain arrow ... with its number beside it".
  */
 const BLOW: ReadonlySet<string> = new Set(["hit", "batter", "reach", "behind"]);
+/** Whether a chip is a blow's, on his feet too (`onFeet`). */
+export const isBlowSign = (glyph: string): boolean => glyph === "foot" || BLOW.has(glyph);
 
 /**
  * A foe's move as its head wears it, and the rest of it, which is in the row of its moves (2026-12-23, as asked: "BODIES FIRST. Above
