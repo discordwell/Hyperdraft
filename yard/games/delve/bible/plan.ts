@@ -130,8 +130,9 @@ export const plan: Plan = {
     // ADDENDUM-12 part 2 (2026-12-19; LN538, LN546): Tansy's own cards, sold on the trader's second shelf alone and never
     // a reward (content/pool/trader.ts); each joins two roads no card of the pool joined.
     traderCards: 8,
-    // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55.
-    relics: 55,
+    // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55. 28 December 2026: Long Handle,
+    // Clay Mould, Tortoise, Straw Bale and Early Supper, 60.
+    relics: 60,
     // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
     statuses: 5,
   },

@@ -344,6 +344,12 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
+  // Finds which leave their use unsaid (as asked, 28 December 2026): what each does, and never what it goes with.
+  longhandle: NONE,
+  mould: { reads: [T.tier, T.forge] },
+  tortoise: { reads: [T.guard] },
+  bale: { makes: [T.guard], reads: [T.block] },
+  supper: NONE,
   box: { reads: [T.rise, T.cracks, T.undermined, T.blinded] },
   masongloves: { reads: [T.cairn] },
   oldapron: { reads: [T.forge, T.metal] },
