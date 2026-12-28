@@ -6,20 +6,25 @@ import type { Action, CaseTier, Game, GameState, RewardChoice, RunState } from "
 import { bossCase, createLog, initialRun, legalActions, makeMap, newRun, nextChoice, observe, relicId, relicPool, rngKeys, rollCardOffer, seed, settleRun, step } from "../../../packages/core/src/index.ts";
 import { strandedStops } from "../../../packages/lint/src/map-made.ts";
 import { actionNames, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { come } from "../client/test/stood.ts";
 import { fightId } from "../content/fights.ts";
 import { DECK_CARDS, dealing, game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
+import { FROM_THE_WHALE } from "../content/map.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import type { FallFoe } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { fresh, id, taking } from "./helpers/run.ts";
 
 const ACTS = [1, 2, 3] as const;
+/** The keepsakes that lie before her. */
+const offeredAt = (s: GameState): readonly string[] => (s.screen.screen === "reward" && s.screen.queue[0]?.choice === "prizeRelic" ? s.screen.queue[0].options : []);
 const seeds = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i + 1);
 
 /** The pack with health enough that no fight is lost, and hunters that a player who picks at random can sink: with little health, and
- *  without the rules that small strikes never get past, or that heal faster than he strikes. */
-const SHUTS: ReadonlySet<string> = new Set(["wards", "lights", "tall", "steals", "feeds"]);
+ *  without the rules that small strikes never get past, that heal faster than he strikes, or that strike harder for food: with
+ *  Chum each hurt feeds the next, and a million health is gone in thirteen turns. */
+const SHUTS: ReadonlySet<string> = new Set(["wards", "lights", "tall", "steals", "feeds", "smells"]);
 function sturdy(g: Game): Game {
   const enemies = Object.fromEntries(
     Object.entries(g.content.enemies).map(([k, e]) => {
@@ -90,6 +95,22 @@ it("every stop of a map is on a way to the boss, and another way always leads pa
     const only = map.stops.filter((s) => s.to.length > 0 && s.to.every((t) => kind.get(t) === STOP.hard));
     expect(only.map((s) => s.id), `seed ${n}, act ${act}`).toEqual([]);
   }
+});
+
+// The lead's brief, 2026-12-28: every run comes by one place early where three things out of the whale lie, so that a tenth run
+// is another game from its third stop on.
+it("comes by the whale's things on the third row of Act 1 and nowhere else, whichever way it goes: three of them, no two alike", () => {
+  const pool: readonly string[] = FROM_THE_WHALE.map((k) => relicId(idOf(k)));
+  const seen = new Set<string>();
+  for (const n of seeds(60)) {
+    const start = fresh(game, n);
+    const rows = ACTS.map((act) => makeMap(game, start.run, act).stops.flatMap((s) => (s.kind === STOP.whale || (act === 1 && s.row === 2) ? [`${s.kind} ${s.row}`] : [])));
+    expect(rows, `seed ${n}`).toEqual([[`${STOP.whale} 2`], [], []]);
+    const shown = offeredAt(come(STOP.whale, n));
+    expect([shown.length, new Set(shown).size, shown.filter((r) => !pool.includes(r))], `seed ${n}`).toEqual([3, 3, []]);
+    for (const r of shown) seen.add(r);
+  }
+  expect(seen.size).toBe(pool.length);
 });
 
 describe("what a run is offered", () => {

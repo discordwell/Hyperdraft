@@ -760,6 +760,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "nextLead") return { choice: "thing", options: leadsToCome(game, run, roll.key, roll.from).map((lead) => ({ gives: "lead", lead })) };
   if (roll.choice === "roadRelic") return { choice: "prizeRelic", options: [roll.relic] };
   if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
+  if (roll.choice === "prizeRelic" && roll.from !== undefined) return { choice: "prizeRelic", options: rollOffered(game, run, roll.key, roll.from.filter((r) => offerable(game, run, relicDef(game.content, r))), roll.count, 0) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic" && roll.of !== undefined) return { choice: "prizeRelic", options: roll.of.filter((r) => !run.relics.includes(r)) };
@@ -811,7 +812,7 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   const run = sim.state.run;
   if ((prize.gold ?? 0) > 0) gainGold(sim, prize.gold!);
   const later: RewardRoll[] = [];
-  if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
+  if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics!, ...(prize.relicsOf === undefined ? {} : { from: prize.relicsOf }) });
   if (prize.oneOf !== undefined) later.push({ choice: "thing", key: rngKeys.prize(run.act, stop, "thing"), ...prize.oneOf });
   if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
   if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards, key: rngKeys.prize(run.act, stop, "cards") });

@@ -159,6 +159,8 @@ export const marks = {
   'stop-shop': fill('M2 9Q19 -5 22 10Q23 18 15 19L11 22V15Q19 9 3 14Z' + bead(8, 10, 1.7)) +
     line('M4 10L2 4M12 6L8 2M5 17L3 20', 2.2),
   'stop-rest': fill('M1 19L4 8L12 2L20 8L23 19H18Q12 6 6 19Z' + bead(12, 18, 2.6)),
+  // The dead whale's fluke, standing up out of the sand.
+  'stop-whale': fill('M12 12Q9 4 1 3Q2 12 10 14.6Q10.6 18 9 21H15Q13.4 18 14 14.6Q22 12 23 3Q15 4 12 12Z') + line('M4 22.4H20', 2),
   'stop-treasure': line('M3 13Q12 25 21 13L18 20H6Z') + fill(bead(12, 8, 5)),
   'stop-last': fill('M1 13L7 10L13 3L14 9L18 11L23 6L21 13L23 20L17 16L12 17L11 21L8 16Z'),
   left: line('M20 3V21M14 6L5 12L14 18'),

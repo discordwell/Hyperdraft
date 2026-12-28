@@ -1,5 +1,6 @@
 // Whom each keepsake is good with: what its page in RULES shows as pictures, and what the ask box answers. Each card's own
-// words say why, so no line here does. Four at most, the plainest first. One that is as good in any deck has none.
+// words say why, so no line here does. Four at most, the plainest first. One that is as good in any deck has none, and
+// neither has one of the six out of the whale: nothing says what they go with (the lead's brief, 2026-12-28).
 
 import type { CardId, Game, RelicId } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";

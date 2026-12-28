@@ -761,7 +761,7 @@ const FIRSTS: Readonly<Record<string, (s: FallState) => boolean>> = {
   sails: (s) => Object.keys(s.flags).some((k) => k.startsWith(SAILS)),
 };
 /** Standing words that only the bot reads (content/keepsakes.ts). */
-const BOT_ONLY: ReadonlySet<string> = new Set(["dazzles_kin", "guards_bite", "coils", "rejoins"]);
+const BOT_ONLY: ReadonlySet<string> = new Set(["dazzles_kin", "guards_bite", "coils", "rejoins", "refills", "spurs", "burns", "heirs"]);
 /** Whether a keepsake does nothing more this turn: each thing it does is done once a turn or once a fight, and has been. */
 function keepsakeSpent(es: EncSim, s: FallState, id: string): boolean {
   const w = keepsakeWords(es.game, es.run).find((x) => x.key === id);

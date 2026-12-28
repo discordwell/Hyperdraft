@@ -533,7 +533,7 @@ export type PgFace = CardFace & { readonly head: CardHead | null; readonly card:
 // ---- the map ------------------------------------------------------------------------------------------------------------
 
 /** The kinds of stop (content/map.ts; core `MapRules.kinds`): each has one mark (GLYPH) and the map's own word for it. */
-export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "treasure", "last"] as const;
+export const STOP_KINDS = ["fight", "hard", "unknown", "shop", "rest", "whale", "treasure", "last"] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
 
 // ---- figures, art keys and things ---------------------------------------------------------------------------------------
