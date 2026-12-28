@@ -98,6 +98,14 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    Right that it is grey, for it is aimed, and what is aimed goes over him. It says so now, as his note and the button that calls him do (924a082704).
 106. ~~SCP-3586 in the cage: "every card you play brings one more gull", and after the third no more came (V21).~~
    Three come in a fight. Its note says "3 at most" now (a8b066a084).
+107. ~~The last fight: Echo+ said "(0 now)" with Loud 6 made, and Hello, Everybody!+ too, while the forecast over the limb had the right 27 (D21).~~
+   They were worked out on the gap in the wall, which nothing reaches. They count the limb now (9b5053469c, its test 4ddf052590).
+108. ~~Double Up with 6 bars up: "Put up 3 bars. Double your bars (9 now)", and 18 stood (V22).~~
+   The 9 was what it doubles. It says "(to 18)" now, what then stands, and Go Viral the same of Hype (ce1a5e8b90).
+109. ~~A room where everybody sleeps: the box under one of them grew to three lines and rose over the lower half of its prize, "$ 10" (H21).~~
+   The door at the end of its bar had taken a line of its own. It has its room now, and the box stays at two (44121abc0a).
+110. ~~The last fight: "-25 HEALTH" under HOLD DOOR, and its words said "You lose 26 health" (D22).~~
+   Catch and Release heals 1 as the door shuts. The words say both, and then "That is 25 health in all" (d3f2e8f32a).
 
 ## Can't tell
 
@@ -183,12 +191,12 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
 91. ~~The Doorman Unlocked, start of turn 2: the furnace held up a card nobody had played, and his page told only of the last one played (D18).~~
    Until a card that burns is played he takes the biggest number in the hand, and both pages say so now (2f81ac845a).
-92. The ending: 42 cells in the bar, 39 with somebody in them on the wall (P54).
-   Open. Counted: the three are the Doorman's, the Doorman Unlocked's and that of the first fight behind the door, who are elsewhere in the ending. What I would do: three dark cells more that say where they are (`ELSEWHERE`, client/back_in.tsx).
+92. ~~The ending: 42 cells in the bar, 39 with somebody in them on the wall (P54, D24).~~
+   The Doorman, the Doorman Unlocked and SCP-3125 are elsewhere by then. The count's words say that they got out again and three cells are empty (b0002ffe01).
 93. ~~The last page, "CAUGHT AT THE GATE: 2": which gate, and when, was not said (P55).~~
    It says that they came back in the Doorman's fight and were shut in there (1428eb74b8).
 94. ~~The page that pays a video's gold plaque said only HIGH SECURITY, and nothing that the video had earned the two trophies (V15).~~
-   The sign says VIDEO: GOLD PLAQUE (ce5d836b40). In Act 3, where a plaque pays after any fight, it is still HIGH SECURITY, for nothing on the page tells the two apart.
+   The sign says VIDEO: GOLD PLAQUE (ce5d836b40), in Act 3 too, where a plaque pays after any fight (f1c483ebef).
 95. ~~Before Act 2 the video already shot was gone from among them, and nothing said why (V16).~~
    It stands there in the dark, "Shot in act 1" (ac979fbc25).
 96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
@@ -203,6 +211,8 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    It says "(0 now: it goes over)" and "(2 now: only its noise)" (924a082704). A number with no brackets still falls without a word.
 105. ~~The last fight, turns 1 and 2: nothing says what ends it, or how long it lasts (D20).~~
    The terminal's note opens with it, and counts down: "Hold out for this turn and 5 more, and you win" (b2dbde864e). On turn 1 it is not at work yet (80).
+111. ~~The last fight, its last turn: nobody is left there, and nothing says what the turn wants (D23).~~
+   The terminal's note opens with "You win as this turn ends" (b2dbde864e). The hole in the wall still says nothing.
 
 ## Unfinished
 
