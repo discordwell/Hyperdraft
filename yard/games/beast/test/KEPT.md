@@ -79,6 +79,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 65 | The text game says of each end of the turn what comes of it, and nothing of the other's; and of SCP-3198 whom it then shoots, him or another. | 2026-12-26 | `words` "tells of each end of the turn what comes of it" |
 | 66 | The cards he chooses from are as many as the fight says before it is won, and the least and the most said of them are that kind of fight's: always three after a Hard fight or a boss. | 2026-12-26 | `stops` "the cards he chooses from are as many" |
 | 67 | A field that takes cards from his hand says what the next one costs him, also where that one is his last and brings him another. | 2026-12-26 | `last-fights` "takes one card for each he plays", "says of the last card in his hand" |
+| 68 | With Newton's Cradle and two loose things a fight goes on however much Fright is to spare: what a card would do is told, and it does it. | 2026-12-28 | `trophies` "sends any Fright on" |
 
 ## Rulings
 

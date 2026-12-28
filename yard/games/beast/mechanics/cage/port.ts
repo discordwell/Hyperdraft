@@ -285,6 +285,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     if (yes) touched = true;
   };
   const port: CagePort = {
+    answered: () => touched,
     things: real.things,
     health: real.health,
     row: real.row,
