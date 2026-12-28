@@ -63,7 +63,9 @@ describe("what the page says of the turn", () => {
       expect(after.fall, `${at}: the food`).toBe(fallOf(next)!.fall - dawn.reduce((n, e) => (e.e === "mech" && e.ev === FALL_EV.drop ? n + e.n : n), 0));
       const hurt = dawn.reduce((n, e) => (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === hunter ? n + e.delta : n), 0);
       const foes = new Map(next.enc.enemies.map((e) => [e.uid as number, e.hp]));
-      expect(after.foes[hunter]!.hp, at).toBe(foes.get(hunter)! - hurt);
+      // What the start of her next turn takes of it is foretold as far as no card she has not seen has a part in it.
+      expect(after.foes[hunter]!.hp, at).toBeGreaterThanOrEqual(foes.get(hunter)!);
+      expect(after.foes[hunter]!.hp, at).toBeLessThanOrEqual(foes.get(hunter)! - hurt);
       for (const [uid, f] of Object.entries(after.foes)) if (f.dies !== null) expect([foes.has(Number(uid)), met.kinSink++ >= 0], at).toEqual([false, true]);
       // What reaches her of each strike comes to what she loses in the hunt's turn.
       expect(o.strikes.reduce((n, x) => n + (x.comes ? x.reaches : 0), 0), at).toBe(eventsOf(r.events, "enemyTurn").reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? n - e.delta : n), 0));

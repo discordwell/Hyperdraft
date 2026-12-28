@@ -131,6 +131,17 @@ describe("a trophy", () => {
   });
 });
 
+// Regression (2026-12-28): with Newton's Cradle and Creeped Out in the ten thousands the page could no longer be read. Whether a card would do anything is
+// asked without taking anybody's nerve, so the spare Fright went back and forth between two things until the stack was full.
+it("Newton's Cradle sends any Fright on, however much is to spare", () => {
+  const played = [100, 1_000_000].map((creeped) => {
+    const f = foeFight(["monitor", "monitor"], ["pile_in"], { trophies: ["newton"], before: (es, c) => void (famOf(c, "dread").creep[String(es.enc.enemies[0]!.uid)] = { "-": creeped }) });
+    return viewOf(playIn(f, 0)).things.map((x) => [x.inCage, x.fright, x.panic]);
+  });
+  expect(played[1]).toEqual(played[0]);
+  expect(played[0]!.every(([inCage]) => inCage)).toBe(true);
+});
+
 // 2026-12-22: a trophy he had left was laid out again and again.
 describe("a trophy offered and left", () => {
   /** Every choice of a run that leaves them all: so many Hard fights' and two bosses', in order; and the run after. */

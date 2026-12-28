@@ -14,9 +14,9 @@ export type RoomLine = { readonly by: Voice; readonly text: string };
 /**
  * When an exchange is said. `in`: as the first hand is dealt. `comes`: when the thing that says its first line has come in
  * later. `shut`, `changed` and `helped`: the first door is shut on the Doorman, he has let himself out changed, and his help
- * is in. `won`: the last door is shut.
+ * is in. `won`: the last door is shut. `dark`: a boss's name has gone dark, the same in every room (`NAME_DARK`).
  */
-export type Moment = "in" | "comes" | "shut" | "changed" | "helped" | "won";
+export type Moment = "in" | "dark" | "comes" | "shut" | "changed" | "helped" | "won";
 export type RoomLines = Readonly<Partial<Record<Moment, readonly RoomLine[]>>>;
 
 const he = (text: string): RoomLine => ({ by: "player", text });
@@ -50,6 +50,9 @@ const gate = (...helped: readonly RoomLine[]): RoomLines => ({
   helped,
   won: [it(DOORMAN, "You could have left at any time, sir."), he("And lose?")],
 });
+
+/** The first time a boss's name goes dark over the door (mechanics/cage/off-air.ts), whoever it is. The coordinator's words, 2026-12-28. */
+export const NAME_DARK: readonly RoomLine[] = [he("You're off the air! Sit this one out!")];
 
 /** By a room's key, its case id without the pack's prefix. */
 export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {

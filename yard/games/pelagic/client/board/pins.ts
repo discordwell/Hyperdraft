@@ -17,7 +17,7 @@ import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
 import { swiftPins, swiftWays } from "./swift.ts";
-import { TIRED, atItsSide, byHunter, den, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
+import { TIRED, atItsSide, byHunter, den, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, clearOn, roomy, saysAt, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -156,8 +156,8 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
 }
 
 /** Where the number of a strike stands on its way: at whoever throws it; and as it comes, before the head of it, until it meets one and is what it took. */
-export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay, now: Pick<LaneNow, "came" | "stop" | "done"> | null = null): Pin {
-  const base = byHunter(w.lane.ref) ? hunterTag(b, m, w.lane) : 34;
+export function tagOf(b: Pick<Board, "hunter" | "lanes"> & Partial<Pick<Board, "kin">>, m: Measure, w: LaneWay, now: Pick<LaneNow, "came" | "stop" | "done"> | null = null): Pin {
+  const base = byHunter(w.lane.ref) ? saysAt(b, m, w) : 34;
   const at = along(w.way, now === null ? base : Math.max(base, Math.min(now.came + 64, now.stop - 10)));
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
@@ -166,17 +166,22 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
  * The numbers of the next turn's strikes. One of the kin that is not here yet comes in from the edge behind the hunter's
  * life and its words: its number stands in the hunter's own column, before them. Regression (the lead, 2026-12-24): a "2"
  * stood on "HIS PACK BITES WHOEVER BLED".
+ * One that is here says it with its own numbers, as in this turn's strikes: a second 2 lay on each crab, and touched its "2/5" (a player, 2026-12-28).
  */
-export function nextTags(b: Pick<Board, "hunter" | "next">, here: ReadonlySet<number>, m: Measure, ways: readonly LaneWay[]): ReadonlyMap<LaneWay, Pin> {
+export function nextTags(b: Pick<Board, "hunter" | "next" | "kin">, here: ReadonlySet<number>, m: Measure, all: readonly LaneWay[]): ReadonlyMap<LaneWay, Pin> {
   const from = { hunter: b.hunter, lanes: b.next };
-  const own = ways.filter((w) => byHunter(w.lane.ref)).map((w) => tagOf(from, m, w).x);
+  const ways = all.filter((w) => !here.has(w.lane.foe) || tagged(b, w.lane));
+  // His own stand where they will: before those of the kin that are here, whatever they do now.
+  const tag = (w: LaneWay): Pin => ({ ...along(w.way, clearOn(from, m, w, hunterTag(from, m, w.lane), b.kin)), fade: 1 });
+  const own = ways.filter((w) => byHunter(w.lane.ref)).map((w) => tag(w).x);
   const before = Math.min(m.hunterBar.x - 200, ...own);
   return new Map(ways.map((w) => {
+    if (byHunter(w.lane.ref)) return [w, tag(w)];
     const pin = tagOf(from, m, w);
-    if (byHunter(w.lane.ref) || here.has(w.lane.foe)) return [w, pin];
+    if (here.has(w.lane.foe)) return [w, pin];
     let s = 0;
     while (s < w.way.len && along(w.way, s).x > before) s += 8;
-    return [w, { ...pin, ...along(w.way, s) }];
+    return [w, { ...pin, ...along(w.way, clearOn(from, m, w, s, b.kin)) }];
   }));
 }
 
