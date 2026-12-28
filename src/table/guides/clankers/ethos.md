@@ -1,10 +1,10 @@
 ## The plan
 
-Early: Subroutine Core and Bulwark Frame. From about four compute on, make turns of three programs: each costs 1 less for every one before it. Run the cheap ones first and Subroutine Cascade last. Each program adds 2 to every Subroutine Core for the turn, so the turn of three programs is the turn to attack.
+Early: Subroutine Core and Maintenance Frame. From about four compute on, make turns of three programs: each costs 1 less for every one before it. Run the cheap ones first and Subroutine Cascade last. Each program adds 2 to every Subroutine Core for the turn, so the turn of three programs is the turn to attack.
 
 ## What to keep
 
-In the first hand: Scrap Salvo, Subroutine Core, Bulwark Frame, Loop Engine, Reroute Power; one Cascade, above all against Mirth; Diagnostic Sweep against all but Mirth. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
+In the first hand: Scrap Salvo, Subroutine Core, Maintenance Frame, Loop Engine, Reroute Power; one Cascade, above all against Mirth; Diagnostic Sweep against all but Mirth. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
 
 Later: two programs for the same turn instead of one now and one later.
 

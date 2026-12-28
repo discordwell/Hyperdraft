@@ -425,7 +425,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       <Sun board={board} m={m} />
       <Goes beat={beat?.kind === 'goes' ? beat : null} who={table.coming?.by ?? 'you'} ms={table.beatMs} el={play.el} stage={stage} />
 
-      {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m)} />)}
+      {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m, play.open(`place:depth_${b.depth}`))} />)}
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
@@ -480,12 +480,14 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 }
 
 /** Around a boat that can be fired at, open water means that boat and not the depth: as far as the frame takes a near miss
- * for a hit (`NEAR` in play.tsx). */
-function reach(b: Berth, m: Metrics): CSSProperties {
-  const near = m.phone ? 33 : 13;
+ * for a hit (`NEAR` in play.tsx). `shares`: what is held could go to that depth too. Then the ends of the hull and the water beside them are the
+ * depth's: who meant the shot aims again, and who meant the move has lost no torpedo. */
+function reach(b: Berth, m: Metrics, shares: boolean): CSSProperties {
+  const near = m.phone ? 33 : 13, aside = shares ? -endOf(b) : near;
   const h = tall(b, m);
-  return { left: b.x - b.grip / 2 - near, top: b.y - h / 2 - near, width: b.grip + 2 * near, height: h + 2 * near };
+  return { left: b.x - b.grip / 2 - aside, top: b.y - h / 2 - near, width: b.grip + 2 * aside, height: h + 2 * near };
 }
+const endOf = (b: Berth): number => b.grip * 0.12;
 /** What is held is shown where it would go, and nothing has happened yet: what the next tap does, for the sign that stands where it falls. */
 function secondTap({ hold, by, aim, sent, ways, fires, pointer, asked: { spots } }: P): string | null {
   if (!hold || by !== 'tap' || !aim || sent || ways || fires) return null;
@@ -613,6 +615,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
   const gives = !!hold && !mine && !spot && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
+  const shares = spot && !mine && open(`place:depth_${b.depth}`);
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
   const lit = b.depth <= (table.board?.light ?? 0);
@@ -624,11 +627,12 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
-      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined} data-lowest={b.depth === LOWEST ? '' : undefined} data-gives={gives ? '' : undefined}
+      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined} data-lowest={b.depth === LOWEST ? '' : undefined} data-gives={gives || shares ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : dark ? 11 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
-      {!gives && <i className="dp-shape" style={shape(b, h)} />}
+      {!gives && !shares && <i className="dp-shape" style={shape(b, h)} />}
+      {shares && <i className="dp-core" style={{ left: endOf(b), right: endOf(b) }} />}
       <span className="dp-tags">
         {guards !== undefined && <Guard who={later ? 'later' : !guards ? 'may' : own ? 'back' : 'can'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}

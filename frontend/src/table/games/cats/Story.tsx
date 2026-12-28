@@ -2,7 +2,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { say } from '../../audio';
 import type { Step } from '../../types';
-import { Head } from './Drawn';
+import { Head, Num } from './Drawn';
 import { deedOf, roundsOf, tellOf, turningOf, wentBy } from './rounds';
 import { Token } from './Signs';
 import type { CatsBoard } from './types';
@@ -46,6 +46,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
           >
             <Token place={r.place} size={ROUND} />
             <i />
+            {!r.swing && !deedOf(r) && <b className="cats-story-nil"><Num size={12}>0</Num></b>} {/* a round without a head was taken for one that is missing (three players, 2026-12-28) */}
             <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
           </button>
         ))}

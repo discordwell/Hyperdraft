@@ -168,7 +168,7 @@ def ethos_at_a_wall() -> C.State:
     """A stripped frame, two more, and nine compute."""
     s = laid(15, ("ethos", "bulwark"), 9, (16, 26), ("Recursive Sentinel, Subroutine Cascade, Diagnostic Sweep, Heuristic Lance, Garbage Collector, Subroutine Cascade",
                                                        "Sentinel Crane, Reactive Shielding, Counterweight Walker, Embankment"),
-             (0, "Bulwark Frame", 4), (0, "Subroutine Core"), (0, "Containment Scribe"), (1, "Embankment: Cipher Rotor, Logic Buffer"),
+             (0, "Maintenance Frame", 4), (0, "Subroutine Core"), (0, "Containment Scribe"), (1, "Embankment: Cipher Rotor, Logic Buffer"),
              (1, "Mortar Lieutenant: Containment Lining, Riot Mortar", "tired"), (1, "Containment Sergeant: Logic Lance"),
              (1, "Containment Sergeant: Riot Mortar, Logic Lance"), (1, "Vault Chassis"))
     s.yard = [piece(s, x) for x in ("Soft-Cycle Ridge", "Riot Baton")]
@@ -198,7 +198,7 @@ def test_no_stripped_robot_goes_alone_at_a_wall(tick):
     """The frame of 2 and 2 went alone at three that were ready, broke on one that hits for 9, and then both Cascades were run (24)."""
     did = first_turn(ethos_at_a_wall(), HARD, tick)[1]
     fight = next((i for i, x in enumerate(did) if x.startswith("Attack with")), len(did))
-    assert "Attack with Bulwark Frame" not in did and not [x for x in did[fight:] if x.startswith("Run Subroutine Cascade")], did
+    assert "Attack with Maintenance Frame" not in did and not [x for x in did[fight:] if x.startswith("Run Subroutine Cascade")], did
 
 
 @pytest.mark.parametrize("position", [ethos_at_a_wall, mirth_with_a_crowd])

@@ -1,6 +1,6 @@
 # What whole matches say about the balance
 
-Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it or because of it.
+Counted on 27 and 28 December 2026: our own two bots on both seats of all twelve card games, every match written down card by card. No number of any game was changed for it; since then three cards of the Wolfpack in Depths ask for more (see there).
 Each game's own page has two lines of this in its last part.
 
 **Regular beats Hard** stands for how much playing well is worth: Regular is the first-timer who knows such games, Hard (here with nobody waiting for it) the strongest there is. Every pairing of two different decks is played
@@ -9,6 +9,7 @@ at all four seatings as often as each other. `40 ±7`: 40 of 100, between 33 and
 ## Where the balance most needs a hand
 
 1. **Depths.** 31 ±7 of 100 matches with the Wolfpack end in one turn that takes 15 or more of 25 hull, for three or four Torpedoes and one or two cards, on Regular as on Hard. It is two thirds of all the Wolfpack's wins, and yet that fleet wins least: either the turn comes, or it loses. 27 ±9 of 100 matches are won in one turn by a side that stood under 50, against 3 to 16 in the other eleven games, and playing well pays little (Regular beats Hard in 36 ±8).
+   *Since then (28 December):* the turn asks for more, and no number was touched. Wolf Admiral has to lie in the water for a turn before it loads the others, Wolfpack Doctrine counts from the next turn on, Quick Reload is not for the Flagship. On the same 165 deals, the Wolfpack against the other three: 29 one-turn ends of 100 before, 20 after; 45 wins before, 41 after. The table below is of the time before.
 2. **Pokémon.** Decided early and played on: over after turn 8 of 12, in 21 ±6 of 100 by turn 4. The decks stand far apart (Dragapult 58 ±7, Gardevoir 40 ±7), and Regular beats Hard in 35 ±6. The cards are printed ones; the choice of the six decks is ours.
 3. **Magic.** The only game with more than one pairing surely beyond 60 to 40: Dimir over Golgari 83 ±21, Mono-Red over Dimir 81 ±19, Dimir over Azorius 80 ±20. Regular beats Hard in 35 ±7, and who begins wins 58 ±5.
 
@@ -83,5 +84,6 @@ From the repository's root. In a copy of the tree with the compiled cores laid i
 | Only the page: decks, pairings, cards, the ten greatest turns | `python scripts/table/count.py depths --page --out ~/count` |
 | This table, from every game that has a file there | `python scripts/table/count.py all --page --out ~/count` |
 | Only players who never end a turn, to find one without end | `python scripts/table/count.py depths --dawdlers --seconds 40 --out ~/count` |
+| What a changed rule or card does to one deck: the same deals under the rules of an older commit and under today's | `python scripts/table/before_after.py hearthstone Warrior HEAD~20` |
 
 It plays three matches at once at low priority and stands back while the machine is busy. A match is the same whenever it is played again, as long as the rules, the decks and the bots are. After a change of a deck or a card the old file has to go: matches of two versions in one file say nothing of either.

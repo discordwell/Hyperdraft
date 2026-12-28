@@ -129,6 +129,20 @@ it('a hull that cannot be fired at gives way to a depth the held boat can go to'
   await waitFor(() => expect(sent).toEqual(['dive:f0']));
 });
 
+// A boat pulled straight up to rise passed the last 8 px of a stern there, and fired: nothing had been asked, and the torpedo was gone (28).
+it.each([['the end', 206, 'rise:f0'], ['the middle', 250, 'fire:f0']])('where a boat can be fired at or gone beside, %s of its hull means what it shows', async (_, x, does) => {
+  const sea = withCards({ f1: { ...seen25, depth: 1 } });
+  Object.assign(sea.cards, { f0: { ...sea.cards.f0, aims: { f1: shot } } });
+  const sent = open(sea, [rise, move('fire', 'f0', { targets: ['f1'] })]), mine = await ready(), y = height(1);
+  box(on('f1'), 200, y - 20, 100, 40);
+  document.elementFromPoint = (at, down) => {
+    const core = on('f1').querySelector<HTMLElement>('.dp-core'), ends = core ? parseFloat(core.style.left) : 0; // depths.css lets the pointer through the rest of it
+    return Math.abs(down - y) < 20 && at >= 200 + ends && at <= 300 - ends ? core ?? on('f1') : under(at, down);
+  };
+  await pull(mine, { x, y: y + 110 }, { x, y });
+  await waitFor(() => expect(sent).toEqual([does]));
+});
+
 // A touch in the middle of a Flagship lit the shadow 34 px from it instead, and the dive that was to follow went into open water (24).
 it('a finger on a boat takes up that boat, however near a shadow lies, and two touches on a depth send it there', async () => {
   const sent = open(withCards({}, { t9: dark(9, { depth: 2 }) }), [dive, rise, move('look', null, { id: 'look:t9', targets: ['t9'] })]), mine = await ready(), y = height(2);
@@ -419,7 +433,7 @@ it('says in a sentence what your boat did without asking you, and calls a boat a
   const guards = 'Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)';
   expect(line({ kind: 'alone', label: `Your ${guards}` })).toBe('Nothing saves your Ace: it fires back for 4, which sinks Snorkel Boat');
   expect(line({ kind: 'alone', by: 'foe', label: `Their ${guards}` })).toBe(line({ kind: 'guard', by: 'foe', label: `Their ${guards}` })); // whether they could choose is theirs to know
-  expect(line({ kind: 'fire', label: 'Your Echo Repeater 4 fires at contact 3: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at contact 3');
+  expect(line({ kind: 'fire', label: 'Your Echo Repeater 4 fires at contact 3: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at a dark boat');
   expect(line({ kind: 'fire', label: 'Your Echo Repeater fires at their Triton 12: 2 damage (4 → 2)' })).toBe('You fire Echo Repeater at their Triton');
   expect(line({ kind: 'launch', label: 'Launch Wolf Cub (copy 2) at Deep' })).toBe('You launch Wolf Cub at Deep');
 });

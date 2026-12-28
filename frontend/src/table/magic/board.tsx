@@ -198,7 +198,7 @@ function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
   const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
-  if (!board[who].lands.length && !preview) return null;
+  if (!board[who].lands.length && !then?.total) return null; // before the first land there is none to count
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">
       <Stat of={`${who}.mana.total`} floats={false} />
@@ -381,7 +381,7 @@ function Stack() {
           <Thing key={it.id} id={it.id} className="t-announce-card mx-hangs" data-card={it.id} data-own-way="" data-comes-to={comesToNothing(play, it.id)} label={it.name} style={at}>
             <span className="t-announce-face"><Held id={it.id} card={face} size={read ? 'large' : 'hand'} /></span>
             {comesToNothing(play, it.id) === 'countered' && <Undone />}
-            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
+            {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} name={it.name} draw={game.signs} /></p>}
           </Thing>, frame, it.id);
       })}
       {out && top.by === 'foe' && top.text && told.current !== out && <Says of={out} text={top.text} />}
@@ -616,7 +616,8 @@ const alike = (c: Card | undefined): string | null => (c?.token ? [c.name, c.pow
 /** Who stands in a side's row, in order: creatures (tokens that are alike in a bunch), then what else stands there, then who comes with the fight. */
 interface Bunch { cards: { id: string; ghost: boolean }[]; what: 'creature' | 'other' }
 interface InRow { bunches: Bunch[]; comes: NonNullable<NonNullable<Combat['result']>['comes']>; wide: number[] }
-const WIDE = { creature: (n: number) => 0.7 + 0.3 * n, other: () => 0.7 };
+const WIDE_MORE = 0.3; // of each further one in a bunch so much is seen at least
+const WIDE = { creature: (n: number) => 1 + WIDE_MORE * (n - 1), other: () => 0.7 };
 
 function rowOf({ zone, board }: Play<MagicBoard>, who: Who, now: Combat | null, fight: Combat | null): InRow {
   const comes = fight?.result?.comes?.filter((c) => c.by === who) ?? [];
@@ -664,7 +665,8 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
       {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
     </>
   );
-  const style = ranks(row.wide);
+  const more = row.bunches.reduce((n, b) => n + b.cards.length - 1, 0);
+  const style = { ...ranks(row.wide), '--more': Math.max(1, more), '--full': row.wide.reduce((a, b) => a + b, 0) + more * (1 - WIDE_MORE) } as CSSProperties;
   return who === 'you' ? <Place name="home" label="Your creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</Place>
     : <div aria-label="Their creatures stand here" className="mx-row" data-who={who} style={style}>{cards}</div>;
 }

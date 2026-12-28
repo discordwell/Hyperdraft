@@ -4,7 +4,7 @@
  */
 import type { Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { other, type Attack, type Card, type Clankers } from './types';
+import { other, type Attack, type Card, type Clankers, type Lane } from './types';
 
 export interface Hall {
   phone: boolean;
@@ -205,10 +205,15 @@ interface Fight {
 /** Where a pair meets: `c` to the right of the middle, down to its feet; how tall the two are, and how much floor each has. */
 interface Meeting { c: number; y: number; h: number; wide: number }
 
+/** Does the one on the right hit with another power than it has? That stands in a ring on the side of the left one, whose own ring lay over it (a new player, 2026-12-28). */
+const bothRings = ({ attacker, attacker_hits_for, blocker, blocker_hits_for }: Lane, by: Who, cards: Clankers['cards']): boolean => {
+  const [id, hits] = by === 'you' ? [attacker, attacker_hits_for] : [blocker, blocker_hits_for];
+  return !!id && typeof hits === 'number' && hits !== cards[id]?.power;
+};
 /** One of a pair: it reaches just to where they meet. `dir`: to which side of it. */
-function facing(hall: Hall, { c, y, h, wide }: Meeting, dir: 1 | -1, card: Card | undefined): Spot {
+function facing(hall: Hall, { c, y, h, wide }: Meeting, dir: 1 | -1, card: Card | undefined, rings = false): Spot {
   const spot = stand(hall, hall.mid + c, y, h, wide, wide), { r } = spot, w = card ? sizeOf(card, spot).w : wide;
-  const spread = Math.max(hall.phone ? 1.16 : 1.32, Math.min(spot.spread, w / (2 * r) - 1)), numbers = (spread + (dir < 0 ? 1.9 : 1.13)) * r; // what the left one will have lost stands on the side of the other
+  const spread = Math.max(hall.phone ? 1.16 : 1.32, Math.min(spot.spread, w / (2 * r) - 1)), numbers = (spread + (dir < 0 ? 1.9 : 1.13) + (rings ? 1.1 : 0)) * r; // what the left one will have lost stands on the side of the other
   return { ...spot, spread, x: spot.x + dir * Math.max(w * 0.48, numbers) };
 }
 
@@ -239,10 +244,10 @@ function duels(hall: Hall, attack: Attack, cards: Clankers['cards'], rest: numbe
   const { lanes, by } = attack, n = lanes.length, side = by === 'you' ? 1 : -1, spots = new Map<string, Spot>(), attackers = lanes.map((lane) => lane.attacker);
   if (hall.phone) return column(hall, attack, cards, rest, from, own);
   const { at, lo, back } = meetings(n, hall.k, rest > 3), all = AT_HOME(hall), goes = nearest(attackers, at.map((m) => stand(hall, hall.mid + m.c + side * m.wide * 0.5, m.y, m.h, m.wide)), from);
-  for (const { attacker, blocker } of lanes) {
-    const { x, y } = goes.get(attacker)!, meeting = at.find((m) => m.y === y && Math.abs(hall.mid + m.c + side * m.wide * 0.5 - x) < 1)!;
-    spots.set(attacker, facing(hall, meeting, side, cards[attacker]));
-    if (blocker) spots.set(blocker, facing(hall, meeting, -side as 1 | -1, cards[blocker]));
+  for (const lane of lanes) {
+    const { attacker, blocker } = lane, rings = bothRings(lane, by, cards), { x, y } = goes.get(attacker)!, meeting = at.find((m) => m.y === y && Math.abs(hall.mid + m.c + side * m.wide * 0.5 - x) < 1)!;
+    spots.set(attacker, facing(hall, meeting, side, cards[attacker], rings));
+    if (blocker) spots.set(blocker, facing(hall, meeting, -side as 1 | -1, cards[blocker], rings));
   }
   const tall = Math.max(...at.map((m) => m.h));
   return { spots, tall, aside: [{ ...all, tall: Math.min(all.tall, tall), lo: lo * hall.k, short: { ...all.short!, lo: (back ?? lo) * hall.k } }] };
@@ -266,11 +271,12 @@ function column(hall: Hall, { lanes, by }: Attack, cards: Clankers['cards'], res
   const rows = [...alone].sort((a, b) => goes.get(a.attacker)!.y - goes.get(b.attacker)!.y), y = rows.map((lane) => goes.get(lane.attacker)!.y), step = Math.min(pairs * 1.32, m > 1 ? (low - top) / (m - 1) : 0);
   for (let i = 1; i < m; i++) y[i] = Math.max(y[i], y[i - 1] + step);
   for (let i = m - 1; i >= 0; i--) y[i] = Math.min(y[i], i === m - 1 ? low : y[i + 1] - step);
-  rows.forEach(({ attacker, blocker }, i) => {
+  rows.forEach((lane, i) => {
+    const { attacker, blocker } = lane, rings = bothRings(lane, by, cards);
     const tallest = Math.max(...[attacker, blocker].map((id) => (id && cards[id] ? bodyOf(cards[id]).k : 1))), h = i ? Math.min(pairs, (y[i] - y[i - 1] - 8) / (tallest + 0.14)) : pairs; // 0.14: the numbers of the pair behind lie at its feet
     const meeting = { c: 0, y: y[i], h, wide: 118 };
-    spots.set(attacker, facing(hall, meeting, side, cards[attacker]));
-    if (blocker) spots.set(blocker, facing(hall, meeting, -side as 1 | -1, cards[blocker]));
+    spots.set(attacker, facing(hall, meeting, side, cards[attacker], rings));
+    if (blocker) spots.set(blocker, facing(hall, meeting, -side as 1 | -1, cards[blocker], rings));
   });
   for (const { attacker, blocker } of lanes) {
     if (blocker || alone === lanes) continue;
@@ -447,8 +453,17 @@ export interface Lying {
   r: number;
 }
 
-/** The yard: what came off lies on the yellow line; during a fight it is swept up to the wall. */
-export function yardOf(hall: Hall, n: number, fight: boolean): Lying[] {
+/** The middle of a row as near to the middle of the hall as it can lie without anybody of `there` in it. */
+function besideThem(mid: number, half: number, there: readonly { from: number; to: number }[]): number {
+  const covered = (x: number) => there.reduce((sum, { from, to }) => sum + Math.max(0, Math.min(x + half, to) - Math.max(x - half, from)), 0);
+  const spots = [mid, ...there.flatMap(({ from, to }) => [from - half, to + half])].filter((x) => Math.abs(x - mid) + half < 600);
+  return spots.sort((a, b) => Math.round(covered(a)) - Math.round(covered(b)) || Math.abs(a - mid) - Math.abs(b - mid))[0] ?? mid;
+}
+
+const WALL_ROW = 306;
+/** The yard: what came off lies on the yellow line; during a fight it is swept up to the wall, beside those of `robots` who stand there (on a phone held
+ * sideways it lay on their robot, and one price on the next one's sign: 2026-12-28). */
+export function yardOf(hall: Hall, n: number, fight: boolean, robots: readonly { x: number; w: number; top: number }[] = []): Lying[] {
   if (hall.phone) {
     const top = hall.wall + (fight ? -4 : 44), low = fight ? hall.wall + 14 : hall.bench - 34, w = fight ? 38 : n > 5 ? 52 : 64;
     return Array.from({ length: n }, (_, i) => (fight
@@ -456,8 +471,9 @@ export function yardOf(hall: Hall, n: number, fight: boolean): Lying[] {
       : { x: hall.mid + (n > 5 ? (i % 2 ? 17 : -17) : 0), y: n === 1 ? (top + low) / 2 : top + ((low - top) * i) / (n - 1), w, r: 7.6 }));
   }
   if (fight) {
-    const wide = Math.min(96, 460 / Math.max(1, n));
-    return Array.from({ length: n }, (_, i) => ({ x: hall.mid + (i - (n - 1) / 2) * wide, y: 306, w: 78, r: 10.5 }));
+    const grown = hall.s < 0.6 ? 1.3 : 1, wide = Math.min(96, 460 / Math.max(1, n)) * grown;
+    const mid = besideThem(hall.mid, (n * wide) / 2, robots.filter((r) => r.top < WALL_ROW).map((r) => ({ from: r.x - r.w / 2, to: r.x + r.w / 2 })));
+    return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * wide, y: WALL_ROW, w: 78 * grown, r: 10.5 * grown }));
   }
   const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), top = rows > 3 ? 366 : 440, low = 672;
   const w = rows > 3 ? 112 : 138;

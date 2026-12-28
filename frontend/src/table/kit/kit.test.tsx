@@ -16,6 +16,7 @@ import { Pile } from './Pile';
 import { Sheet } from './Sheet';
 import { tellOf, toldAt } from './signs';
 import { Thing } from './things';
+import { termsIn } from './Words';
 
 const said: string[] = [];
 vi.mock('../audio', async (real) => ({ ...(await real<object>()), say: (voice: string) => void said.push(voice) }));
@@ -328,6 +329,13 @@ it.each<[string, () => void]>([
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(screen.getByText('Pile'));
   expect(screen.getByRole('dialog', { name: 'Your graveyard' })).toBeInTheDocument();
+});
+
+// A player, 2026-12-28: the plate of Conclave Mentor said what Mentor does, which the card does not have.
+it('a word of the game in the name of a card is no word of the game', () => {
+  const terms = { Mentor: 'When it attacks', Flying: 'Only fliers can block it' };
+  expect(termsIn('When Conclave Mentor dies, a creature gains flying.', terms, 'Conclave Mentor')).toEqual(['Flying']);
+  expect(termsIn('Conclave Mentor gains mentor.', terms, 'Conclave Mentor')).toEqual(['Mentor']);
 });
 
 // 27 December, the draft and every game: the server was started anew while a page was open. What was asked for in that second stayed a grey tile until the page was loaded anew.
