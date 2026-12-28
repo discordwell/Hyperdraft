@@ -1,10 +1,11 @@
 // The battle over the city is won, on the battle's own page (asked for so, 2026-12-27): two of three winners did not know that they had won. The ships were simply gone, the city had not changed, and a page about earlier days opened.
-// Viviston comes up from below with all its forty lamps, one after the other. Won by the lights its guns fire once more, and the flagship turns and leaves, whole, the small ones after it; won by breaking him he breaks as large as he is, and whatever is left turns and runs. Then a few large words say it.
+// Viviston comes up from below with the lamps that burn, one after the other: with the fortieth light all of them, and won by force as many as she held, for so many stand on the last page as well (2026-12-28). Won by the lights its guns fire once more, and the flagship turns and leaves, whole, the small ones after it; won by breaking him he breaks as large as he is, and whatever is left turns and runs. Then a few large words say it.
 // Told by the seconds since it began (`t`), so that it can be cut at any time. In ink and in plain light: lamps that are on, no beam and no glow.
 
 import { picture } from "../../look/art.ts";
 import { CityCanvas, OVER } from "../../look/city/canvas.ts";
 import { CITY, comes as cityComes, has as cityHas, lamp, lampOf } from "../../look/city/draw.ts";
+import { staysOf } from "../../look/city/order.ts";
 import type { Painting } from "../../look/softly.ts";
 import { INKS } from "../ink/inks.ts";
 import { sound } from "../sound/mouth.ts";
@@ -19,6 +20,7 @@ export type Freeing = {
   readonly small: readonly Portrait[];
   readonly page: { readonly w: number; readonly h: number; readonly z: number; readonly phone: boolean };
   /** Where the board breaks it: seconds until nothing of it is there any more, for no word lies on what still falls. */ readonly falls?: number;
+  /** So many lights are lit as it is won. */ readonly lights: number;
   /** Nothing moves: how it is in the end stands there at once. */ readonly calm: boolean;
   readonly words: readonly string[];
   /** He was broken in the middle of her turn: the page stays afterwards, and she goes in when she likes. */ readonly stays: boolean;
@@ -35,6 +37,11 @@ const TIMES: Readonly<Record<Freeing["why"], Times>> = {
 /** So long the city needs to come up, and so long the lamps need, all of them; a shell to its mark; a ship to turn, and until the next one does. */
 const RISES = 1.3, LAMPS = 1.35, FLIES = 0.55, BURST = 0.4, TURNS = 0.6, NEXT = 0.28, SPLITS = 0.42;
 const LIGHTS = 40, SHELLS = 13;
+/** The lamps that come on, from the left to the right, and the greatest of them, over the middle, last: those that burn on every other picture of the city with so many. */
+export function comesOn(lights: number): readonly number[] {
+  const stays = staysOf(LIGHTS), all = Array.from({ length: LIGHTS }, (_, q) => ({ q, l: lampOf("near", q) })).filter(({ q }) => stays[q]! < lights).toSorted((a, b) => a.l.x - b.l.x), great = all.toSorted((a, b) => a.l.y - b.l.y)[0];
+  return [...all.filter((x) => x !== great), ...(great === undefined ? [] : [great])].map(({ q }) => q);
+}
 /** So far up she goes, in heights of the page, and so small she is there. */
 const SMALL = { phone: { up: 0.2, k: 0.5 }, desk: { up: 0.205, k: 0.54 } } as const;
 /** The longest it waits for the comic, ms. */
@@ -115,9 +122,8 @@ export class Freed {
     const { g, o, t: at } = this, { w, h } = o.page, sky = g.createLinearGradient(0, 0, 0, h); for (const [y, ink] of SKY) sky.addColorStop(y, ink); g.globalAlpha = up; g.fillStyle = sky; g.fillRect(0, 0.6 * h, w, 0.4 * h); g.globalAlpha = 1;
     if (!cityHas("near")) return; const fine = Math.min(2, devicePixelRatio || 1); this.city.draw({ near: "near", px, fine, of: LIGHTS, drawn: 1, lit: 0, to: 0 });
     g.drawImage(this.city.canvas, mid.x - (500 + OVER) * px, mid.y - (500 * CITY + OVER) * px, (1000 + 2 * OVER) * px, (1000 * CITY + 2 * OVER) * px);
-    // One after the other from the left to the right, and the greatest, over the middle, last.
-    const all = Array.from({ length: LIGHTS }, (_, q) => ({ q, l: lampOf("near", q) })).toSorted((a, b) => a.l.x - b.l.x), great = all.toSorted((a, b) => a.l.y - b.l.y)[0]!; const row = [...all.filter((x) => x !== great), great];
-    g.save(); g.translate(mid.x - 500 * px, mid.y - 500 * CITY * px); g.scale(px, px); row.forEach(({ q }, i) => { const on = share((t - at.lamps - (LAMPS * i) / (LIGHTS - 1)) / 0.14); lamp(g, q, px, "near", on); if (i % 5 === 0 || i === LIGHTS - 1) this.says(`lamp${i}`, at.lamps + (LAMPS * i) / (LIGHTS - 1), t, () => sound.lamp({ gain: i === LIGHTS - 1 ? 2 : -3, rate: 0.9 + (0.35 * i) / LIGHTS })); }); g.restore();
+    const row = comesOn(o.lights), last = Math.max(1, row.length - 1);
+    g.save(); g.translate(mid.x - 500 * px, mid.y - 500 * CITY * px); g.scale(px, px); row.forEach((q, i) => { const on = share((t - at.lamps - (LAMPS * i) / last) / 0.14); lamp(g, q, px, "near", on); if (i % 5 === 0 || i === row.length - 1) this.says(`lamp${i}`, at.lamps + (LAMPS * i) / last, t, () => sound.lamp({ gain: i === row.length - 1 ? 2 : -3, rate: 0.9 + (0.35 * i) / LIGHTS })); }); g.restore();
   }
   /** A ship on its way: it turns about its own middle until its bow points the other way, and is gone. */
   private leaves(one: Portrait, u: number, n: number): void {

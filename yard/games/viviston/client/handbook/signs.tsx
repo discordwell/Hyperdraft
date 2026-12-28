@@ -48,7 +48,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "hull": return <b style={{ fontSize: "1.8em" }}>54</b>;
     case "ring": return <Ring size={76 * k}><b style={{ fontSize: "1.02em" }}>7/12</b></Ring>;
     case "caught": return <span style={{ color: inked ? INKS.blue : "#ffe6a3" }}><Icon id="caught" size={30 * k} /></span>;
-    case "far": return <Icon id={id} size={30 * k} />;
+    case "far": return inked ? <small>out of reach</small> : <Icon id={id} size={30 * k} />;
     case "dots": return <><Icon id="edge" size={28 * k} />{n(9)}<small>{wordOf(2)}</small></>;
     case "grip": return <>{n(3)}<PartArt id="palm" style={{ width: 58 * k, height: 62 * k }} /></>;
     case "edge": case "block": return <><Icon id={id} size={28 * k} />{n(9)}</>;

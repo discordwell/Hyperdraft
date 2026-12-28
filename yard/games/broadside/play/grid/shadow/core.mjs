@@ -187,8 +187,8 @@ export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x
 // ---------------------------------------------------------------- hits
 /** With a Range Finder: so much more this hit of hers on that one brings, by how many have reached it this turn already. */
 const spotted = (s, id, by) => { if (!has(s, 'spotter') || by === 'rubble' || /^f/.test(by ?? '') && !CARDS[by]) return 0; const k = `n ${id}`, n = s.took[k] = (s.took[k] ?? 0) + 1; return n >= PARTS.spotter.from ? PARTS.spotter.more : 0 }
-/** With a Second Watch: the orders she has not given in the turn that ends. */
-export const spared = (s) => (has(s, 'watch') ? s.orders : 0)
+/** With a Second Watch: the orders she has not given in the turn that ends, for one turn more. Those that lay there from the turn before are given first, and what is left of them is gone; so no more than her own go over. (Without an end up to eight lay there, more than a hand can use, and 8 of the 9 runs that had it were won: a saving that costs nothing. 28 December 2026.) */
+export const spared = (s) => (has(s, 'watch') ? Math.min(s.orders, s.crew) : 0)
 /** What reaches a foe in one turn is added up. Its size breaks it; less has done nothing when the turn is over. */
 export function reach(s, f, n, by, at = midOf(f)) {
   if (n <= 0 || !s.foes.includes(f)) return; n += spotted(s, fid(f), by)

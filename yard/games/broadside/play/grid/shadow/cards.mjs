@@ -114,7 +114,7 @@ export const PARTS = {
   patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out beside that bay when a fight begins. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
   escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
-  watch: {}, // what is left of her orders when a turn ends she has on top of those of the next, however many they are
+  watch: {}, // what is left of her orders when a turn ends she has on top of those of the next, and in that one only (core.mjs, spared)
   spotter: { from: 3, more: 1 }, // from the third hit of hers on one and the same foe in a turn on, each brings so much more
   arm: {}, // the second arm of a ship that has set out with one (starters.mjs): only that ship can have it
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers

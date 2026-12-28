@@ -125,7 +125,7 @@ function WholeShip({ id }: { readonly id: string }) {
       <div className="hb-two">
         {!last && <section>
           <h2>{SHIPS_SAY.stands}</h2>
-          {callers.length > 0 && <p>{SHIPS_SAY.called} {SHIPS_SAY.calls} {callers.map((f, i) => <span key={f}>{i > 0 && ", "}<To to={`e:${f}`} className="hb-word">{nameOf(f)}</To></span>)}.</p>}
+          {callers.length > 0 && <p>{mine.length === 0 && `${SHIPS_SAY.called} `}{SHIPS_SAY.calls} {callers.map((f, i) => <span key={f}>{i > 0 && ", "}<To to={`e:${f}`} className="hb-word">{nameOf(f)}</To></span>)}.</p>}
           <ul className="hb-stands">{mine.map((g) => {
             const act = groups[g]?.act ?? 1, on = waters[acts.indexOf(act)] ?? [], s = standing(on, rank, g);
             return (
