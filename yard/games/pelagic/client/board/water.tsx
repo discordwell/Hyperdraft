@@ -719,7 +719,7 @@ export function Water(props: Props) {
             {!b.playing && f.view.both && f.dies !== "now" && <Both f={f} size={Math.round(size * 0.8)} />}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
-            {f.times > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.times}</span>}
+            {f.times > 1 && f.order.kind === "s" && f.dies !== "now" && <Again f={f} size={size} />}
             <StungMark fig={f.fig} n={fishSting(f)} sinks={f.stings?.sinks === true} hers size={small} at={corner(corners.get(f.fig), small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
             {!b.playing && f.dies !== "now" && <LentRow lent={f.lent} size={small} phone={phone} />}
@@ -1190,6 +1190,21 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
         {even && f.cut === null && parts.length > 1 && <span data-parts="" style={part}>= {parts.map((x) => `${x.n}${x.word === "" ? "" : ` ${x.word}`}`).join(" + ")}</span>}
       </Tag>
     </Pinned>
+  );
+}
+
+/**
+ * That one strikes more than once, on its sign: how often, or where the first is the harder one what each of the others adds.
+ * Regression (a player on a phone, 2026-12-28): "6/6 +12 ×2" was counted as 36, and the Sword Tip's 6 of it were the first strike's alone.
+ */
+function Again(props: { readonly f: Fish; readonly size: number }) {
+  const { f, size } = props, first = f.parts.find((x) => x.by === "first")?.n ?? 0;
+  const [adds, more] = first > 0 ? [`+${f.adds - first}`, f.times - 1] : ["", f.times];
+  return (
+    <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, ...(first > 0 ? { color: "var(--game-glow)" } : { fontSize: Math.round(size * 0.86) }) }}>
+      <Glyph name="strike" size={Math.round(size * (first > 0 ? 0.85 : 0.8))} />
+      {adds}{more > 1 && `×${more}`}
+    </span>
   );
 }
 
