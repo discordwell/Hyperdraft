@@ -36,8 +36,8 @@ const TREAD = `M${Array.from({ length: 72 }, (_, i) => {
 /** Scratches along the rim, as the kerb left them. */
 const SCRATCHES = [[46.4, 40, 66], [45.6, 72, 104], [46.6, 150, 162], [46.2, 238, 262], [46.6, 330, 342]].map(([r, a, b]) => `M${at(r!, a!)}A${r} ${r} 0 0 1 ${at(r!, b!)}`).join("");
 /** So many of the kind's signs stand round its band, and how large each is, of the drawing's 28. */
-const SIGNS = 3, SIGN = 0.72;
-const BAND = { out: 44, in: 21.5 } as const;
+const SIGNS = 3, SIGN = 0.64;
+const BAND = { out: 44, in: 24.5 } as const;
 
 /** The part that turns: the tread, the band in its kind's colour, and the bearing while no number stands in it. */
 export function WheelDrawn(props: { readonly kind: Kind | null; readonly face?: RefObject<SVGSVGElement | null> }) {
@@ -59,8 +59,8 @@ export function WheelDrawn(props: { readonly kind: Kind | null; readonly face?: 
 /** Its bearing: the ring, seven balls, and the end of the axle. */
 const Bearing = () => (
   <>
-    <circle r="19.6" fill="none" stroke={STEEL} strokeWidth="3.6" />
-    {Array.from({ length: 7 }, (_, i) => <circle key={i} r="3.7" transform={`rotate(${(i * 360) / 7}) translate(0 -13)`} fill={i === 2 ? SHADE : STEEL} />)}
+    <circle r="22" fill="none" stroke={STEEL} strokeWidth="3.6" />
+    {Array.from({ length: 7 }, (_, i) => <circle key={i} r="3.7" transform={`rotate(${(i * 360) / 7}) translate(0 -14.6)`} fill={i === 2 ? SHADE : STEEL} />)}
     <circle r="7" fill="none" stroke={SHADE} strokeWidth="2.6" />
     <path d="M-4.6 0L-2.3 -4H2.3L4.6 0L2.3 4H-2.3Z" fill={STEEL} />
   </>
@@ -93,7 +93,7 @@ export function useTurns(rate: number): RefObject<SVGSVGElement | null> {
 }
 
 /** The number in its hub: as large as the hub holds, in shares of the wheel's size. */
-const hubPx = (says: string): number => Math.min(0.36, 0.4 / wideOf(says));
+const hubPx = (says: string): number => Math.min(0.42, 0.46 / wideOf(says));
 
 /** The wheel at the left end of her line, `size` high in px of the page as drawn. */
 export function WheelInLine(props: { readonly wheel: Rolls; readonly size: number; readonly style: CSSProperties }) {
