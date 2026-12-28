@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 06:10 UTC.
+Last changed: 28 December 2026, 06:24 UTC.
 
 ## Where it stands
 
@@ -22,6 +22,8 @@ Last changed: 28 December 2026, 06:10 UTC.
    words, what was counted and each picture of its show stand in [round.md](../../../docs/yard/only-skating/round.md). All of the show is built but the last step, the rising edge of the place; nobody has looked at it in a flat place yet. It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
    with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round. Not known yet: how often people who go for it have it going by the end of Act 1 (meant: at most one run in ten) and by
    the Last Park (a third to a half). Count that first, then somebody new plays with it by hand.
+   A first look on 28 December, the strongest player, forty runs on Hard (3b0e78bed5): 10 runs held it and 4 of those won, 5 of the 30 without it. That is more, and with so few runs it can still be luck (about one time in seven).
+   No turn failed to end, and the longest fight with it took 14 turns. Whether its line went round in those runs was not asked.
    After it: **the first boss falls while he has cost two health.** His blows change, not his health; chosen as the next piece on 28 December and not begun. Scout stays as it is: three of them from the start win 8 of 40 runs, without
    them 11 of 40. Mixtape is not counted yet.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is and what it asks
@@ -37,6 +39,9 @@ Last changed: 28 December 2026, 06:10 UTC.
    Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
    Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
    early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
+   The strongest on Hard, counted on 28 December (3b0e78bed5, forty runs): 9 won, 20 to 30 of 100 are meant, so nothing is turned. 4 end in Act 1, 5 in Act 2, 12 in Act 3, 10 in the Last Park, which ends 10 of the 19 who come to
+   it (they come with 46 health and lose 32). Lord Alabaster ends 8 of 27 (they come with 33 and lose 15), Old No 3, each time walked into with 26 to 35 of 70 health. This player chose its own road; the 8 of 25 December was made to
+   take the bolder one, so the two are not to be compared. Tow Rope and Magazine Shin Guards came later and are in no count.
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
 7. The painting of Hung Up, the last of the cards without one. The dust sheet at the end of Act 3's map is cut out of a story picture and wants a painting of its own, and Nibs could wait at the dome's door in the opening of Act 3.
    In the story two strangers still ask how Scuff got up onto the hanging street, and why her eyes and hands stay changed at the end; no page says it.
