@@ -812,10 +812,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
+          <WayPress way={way} className="hot hot-lit" onCard={(lead) => setCard({ lead, x: pic.x + wayAt.x + wayAt.w / 2, y: pic.y + wayAt.y + wayAt.h / 2 })} style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={nameAt}>
-              {wayLabel(way)}
+              {way.to === "case" ? way.name : wayLabel(way)}
             </span>
             {!shared && onTheDoor}
           </WayPress>

@@ -103,7 +103,8 @@ From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is sa
 - **A button does nothing while a note stands open:** Mothlight, Last Train, HOLD FAST, Moult, Delve! 26 to 28. **Made by:** a rule from the time when a note let a press through to what lay under it: the tap that shuts a note presses
   nothing. Notes take their own presses since the 19th, and the rule had stayed. **Changed on the 28th** in `ui/Tip.tsx`: a button is pressed, a thing one would take is read first.
 - **A word or a sign on a thing one can take: does a tap on it explain, or take?** Harrow, Mothlight, HOLD FAST, Moult, PONDEROUS, Delve!, Make Them Work! 26 to 28. Mothlight takes, Moult explains. **Made by:** the shared rule that a word
-  on a card or a button takes no press of its own ([shell/pointing.md](shell/pointing.md), 6), which a player on a phone does not expect of a word that is underlined. Not changed: whoever does it next does it for all games, and asks the owner first.
+  on a card or a button takes no press of its own ([shell/pointing.md](shell/pointing.md), 6), which a player on a phone does not expect of a word that is underlined. **Changed on the 28th** (`ui/asked.ts`): on what is on offer a finger's tap
+  on an underlined word explains it, and the tap that shuts it takes nothing. Harrow, which draws its own page, has no line under its words on a phone.
 - **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. Open: the list is as wide as its cards, and the room beside it belongs to nobody.
 - **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. Open.
 - **The tests of a shared rule lean on one game's cards:** core's on Harrow's, three red on the 28th as soon as its shop had finds of its own. **Changed that day:** they build the few things they need.

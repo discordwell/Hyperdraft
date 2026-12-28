@@ -4,7 +4,7 @@ One page, kept as the work goes. What the shell gives a game, field by field, st
 [LATER.md](../../../yard/packages/shell/LATER.md); the faults that come back in [AGAIN.md](../AGAIN.md); what is told to the games' leads in
 [coordinators.md](../coordinators.md), at its end. How a game is made: [HOW.md](../HOW.md); the owner's words: [BRIEF.md](../BRIEF.md).
 
-Last changed: 28 December 2026, 04:18 UTC.
+Last changed: 28 December 2026, 05:10 UTC.
 
 ## Where it stands
 
@@ -15,27 +15,38 @@ Last changed: 28 December 2026, 04:18 UTC.
   of the shell's parts (`ScrollMore.tsx`, the end of a fight), which do not follow by themselves. The twelve card games of the other half take `packages/shell/src/wiki/frame/` whole and unedited: nothing in that folder may import from outside it.
 - **What came on 27 and 28 December:** the end of a fight is seen where it happens ([ends.md](ends.md)); a number on every offer that says how many of your cards interact with it; a card's number beside
   several foes says what each takes; UNDO says where its next press leads; the arrow at a list's foot turns round at its end and leads back up; a lost run opens again from the title as "Your last run", with its answer to
-  why it was lost, and that answer comes within a minute and a half on every device; with a note open a finger's tap on a button presses it; a lost picture is asked for again.
+  why it was lost, and that answer comes within a minute and a half on every device; with a note open a finger's tap on a button presses it; on a phone a tap on an underlined word of something on offer
+  explains the word ([pointing.md](pointing.md), 6); a lost picture is asked for again.
 
 ## What is open, in this order
 
-1. **What new players stumble over in two games or more.** Every game writes it down in `yard/games/<id>/hands.md`. What stands in two of them is mended here once, with its cause, and gets its line in [AGAIN.md](../AGAIN.md). All thirteen lists were
+The first two were asked for on the owner's side on 28 December.
+
+1. **The number of how many of the deck's cards interact with an offer, in Put It Down and in Make Them Work!** (HOLD FAST draws its own page and has a builder of its own.) Both have rules of their own, and `ui/WorksWith.tsx` finds the run's cards by `kept.look`, which neither has
+   yet. That is the first half: `kept.look` says what a run holds. The second: **for Make Them Work! reading the words is not enough.** Its lead tried it on all of its cards: in "Write 6 emails", "Every morning everybody gets one can more" and "Whenever one of yours works, he also
+   writes an email" nothing is found that is brought, and "Whoever outdoes or is outdone gets 2 cans" is taken for one that brings outdoing. The game knows it better, for each of its cards says by its verbs what it makes and what it reads (`words.makes`, `words.reads`). So give `kept`
+   an optional answer of the game's own to "do these two go together", and ask it where `ui/works-with.ts` asks `goTogether`. The owner's rule on it stays: it tells how many and which, never why.
+2. **A look on a real iPhone.** Nobody here has one; a browser's phone size shows neither its bars nor its sound. What to press there first, on the owner's own:
+   1. Open a game with the phone upright, press PLAY SIDEWAYS, begin a run, then turn the phone. Does the page fill the screen, and does nothing lie under the notch or the bar at the foot?
+   2. In a fight carry a card to a foe with the thumb, and hold another one for half a second. Does the page stay where it is, with no zoom, no magnifying glass and no blue marking?
+   3. Tap a sign over a foe, and with its note open tap END TURN. Does the turn end?
+   4. On a reward tap an underlined word of a card (Mothlight has them), tap beside the note, then tap the card's picture. The first explains the word, the second only shuts the note, the third is for the card: in Mothlight it opens large, with TAKE IT beside it.
+   5. Lock the phone in the middle of a fight and open it again. Is the sound back after the first tap, does the speaker in the corner stop it, and does WHY DID I LOSE? come to an end after a lost run?
+3. **What new players stumble over in two games or more.** Every game writes it down in `yard/games/<id>/hands.md`. What stands in two of them is mended here once, with its cause, and gets its line in [AGAIN.md](../AGAIN.md). All thirteen lists were
    read on 28 December, 03:30 UTC. Of the shared page this is still open, the numbers those of the lists:
-   - **A tap on an underlined word of a thing one can take: does it explain, or take?** Seven games; Harrow 85, Mothlight 46 and HOLD FAST P35 stand open. The shared rule is that a word on a card or a button takes no press of its own
-     ([pointing.md](pointing.md), 6). A question for the owner. What speaks for explaining: a player on a phone has no other way to a word that he can see, and a second tap beside it still takes the thing.
    - **A finger that begins on the empty room beside or above a list does not roll it** (Mothlight 47, Only Skating 45): `ui/CardList.tsx`, `ui/ScrollMore.tsx`. The strip at a list's foot does since the 28th.
    - **After an upgrade the page closes at once, and nothing says which card got better** (Make Them Work! P101, Last Train P34).
    - **A kept run:** the numbered boxes under a fight are empty (Moult P52; mended in two games by themselves, "a turn that cost nothing says 0"), long names run over the frame (Moult P52), a stop on its map does not lead to that stop's fight (Put It Down 36).
-   - **The wiki:** in a picture with several foes a press on one opens its neighbour's note, for a figure's box takes in its plate's (Moult H7, `wiki/frame/pages/foes.tsx`).
    - **The large card held covers the line that says what to do next** (Make Them Work! F173, `ui/hand/Hand.tsx`).
-2. **WHY DID I LOSE? in Pelagic on a slow device.** Its player by program plays too badly with less thought (`full` in its `Rules`), so there the answer is cut by the clock after a minute and a half and not made with fewer steps. Not measured in a browser.
-3. **The number on an offer (BRIEF 5.237)** is as true as the words it is read from: the cards' and the game's own `kinds`, `goes` and `foes` in `games/<id>/wiki/terms.ts`. After a game's words have changed, read `node packages/wiki/bin/speaks.ts --game ID` through
-   once. Put It Down, HOLD FAST and Make Them Work! show none until they say what a run holds (`kept.look`); Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is not told it yet
+4. **WHY DID I LOSE? in Pelagic on a slow device.** Its player by program plays too badly with less thought (`full` in its `Rules`), so there the answer is cut by the clock after a minute and a half and not made with fewer steps. Not measured in a browser.
+5. **The number on an offer (BRIEF 5.237)** is as true as the words it is read from: the cards' and the game's own `kinds`, `goes` and `foes` in `games/<id>/wiki/terms.ts`. After a game's words have changed, read `node packages/wiki/bin/speaks.ts --game ID` through
+   once; Last Train's lead did on the 28th, and the seven kinds of sentence that were read wrongly there are read rightly in every game now. Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is not told it yet
    (`packages/players/src/words.ts`), and by the owner's rule on tests at the interface he ought to be.
-4. **A run begun on an older build than it ended on** is kept with the maps of its acts and its last deck (`kept/acts.ts`, by Santa Claude's lead), and its fights can't be told. UNDO finds its way over a new build (`session/way.ts`, `test/way-newer.test.ts`), and that could be the pattern.
-5. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
-6. **HOLD FAST's new rules are unknown to the players by program** (`packages/players/src/hold`): five of their tests are red for it since 27 December.
-7. The ideas in LATER.md. Nobody has begun one.
+6. **A run begun on an older build than it ended on** is kept with the maps of its acts and its last deck (`kept/acts.ts`, by Santa Claude's lead), and its fights can't be told. UNDO finds its way over a new build (`session/way.ts`, `test/way-newer.test.ts`), and that could be the pattern.
+7. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
+8. **HOLD FAST's new rules are unknown to the players by program** (`packages/players/src/hold`): five of their tests are red for it since 27 December.
+9. **Asked for by Moult's lead, no hurry:** the look of a kept run's page (Moult P52); the wiki's DealBook by Hard only; leaves of the hints that name jars; a boss broken in a run that is then given up.
+10. The ideas in LATER.md. Nobody has begun one.
 
 ## What was tried and did not work
 
@@ -74,8 +85,9 @@ there, `&seed=N`, `&motion=off` and `&nowebgl=1` hold it still. Put It Down, HOL
 - **A picture that fails to load tells nobody.** Its `error` event does not bubble; it is heard only at the document in the capture phase (`src/art/again.ts`).
 - **A finger's long press still ends in a click** in Chromium, 900 ms later too. Whatever is opened by a click and may lie under a resting finger has to ask how long the finger lay there.
 - **What lies in the fight's own layers outlives the fight.** A part with a `visibility: visible` of its own shows although its parent is hidden, and an animation of opacity on a `display: contents` element shows nothing at all.
-- **What a sentence names is harder to read by program than it looks.** "Wall 5" on a wall names no other wall, "7 damage past Shell" does not ask for Shell, "Rust" on you and "Rust" on a foe are two things. Eleven such pairs are the tests of
-  `packages/wiki/src/speaks.ts`, and every game's words brought two or three more to look at.
+- **What a sentence names is harder to read by program than it looks.** "Wall 5" on a wall names no other wall, "7 damage past Shell" does not ask for Shell, "Rust" on you and "Rust" on a foe are two things. Twenty such pairs are the tests of
+  `packages/wiki/src/speaks.ts`, and every game's words brought two or three more to look at. A sentence read wrongly is mended by its shape and never by a list of cards, and all games are read before and after: three
+  of the first tries for Last Train's made a sentence of another game worse.
 - **Tests that lean on a game's content break with it.** Three of core's were red as soon as Harrow's shop had finds of its own. A test of a shared rule builds the few things it needs itself.
 - **How likely a run meets each thing** took more than half of the time of Only Skating's wiki build. It is kept on disk now under what the plan says and the code that reckons it (`packages/wiki/src/plan/kept-odds.ts`).
 - **The trunk moves while one tests.** Several merges come in the time of one whole run of all tests. So a change lands when the tests of what it touches are green, and the rest runs beside it.

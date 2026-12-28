@@ -10,17 +10,15 @@ import { CORNER_CONTROL } from "../app/corner.ts";
 import type { CardFace, DesignBox, Size, Skin } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { Card } from "./card/Card.tsx";
+import { OFFERED_CARDS } from "./asked.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { besideDrawer, drawerWidth, fullOf } from "./Drawer.tsx";
 import { TIP_SPARE } from "./Tip.tsx";
 
-/** What a page offers: the cards that say so themselves (page.ts `data-card-zone`), and those in a place of its that does (`data-zone`), as the ones a page draws itself are (ui/card/page.tsx `CardOf`). */
-const OFFERS = ["reward", "offer", "shop"].flatMap((zone) => [`[${ATTR.cardZone}="${zone}"]`, `[data-zone="${zone}"] [data-card]`]).join(", ");
-
 /** The faces of the cards the page offers now, in its order; a card drawn twice (in its row, and large beside it) once. */
 export function offeredNow(root: ParentNode = document): readonly CardFace[] {
   const by = new Map<string, CardFace>();
-  for (const el of root.querySelectorAll(OFFERS)) {
+  for (const el of root.querySelectorAll(OFFERED_CARDS)) {
     const face = cardFaceOf(el)?.face;
     if (face !== undefined && !by.has(`${face.uid}`)) by.set(`${face.uid}`, face);
   }
@@ -36,7 +34,7 @@ const said = (faces: readonly CardFace[]): string => faces.map((f) => [f.uid, f.
  */
 export function covers(over: string): boolean {
   const by = document.querySelector(over)?.getBoundingClientRect();
-  return by !== undefined && [...document.querySelectorAll(OFFERS)].some((el) => {
+  return by !== undefined && [...document.querySelectorAll(OFFERED_CARDS)].some((el) => {
     const r = (el.hasAttribute("data-card-small") ? el.parentElement! : el).getBoundingClientRect(), w = Math.min(r.right, by.right) - Math.max(r.left, by.left), h = Math.min(r.bottom, by.bottom) - Math.max(r.top, by.top);
     return w > 0.1 * r.width && h > 0.1 * r.height;
   });
