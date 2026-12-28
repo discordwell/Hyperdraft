@@ -13,7 +13,7 @@ import { sized } from "./page.tsx";
 import { marksOf } from "./waiting.tsx";
 
 /** What a relic has grown to from fight to fight, by its id, as the engine tells it in a line of its own. */
-const GROWN: Readonly<Record<string, RegExp>> = { cord: /(\d+) more Might/, cover: /walks in wearing (\d+)(?=;|$)/ };
+const GROWN: Readonly<Record<string, RegExp>> = { cord: /(\d+) more Might/, laces: /(\d+) Shell still on/, cover: /walks in wearing (\d+)(?=;|$)/ };
 export const grownOf = (run: Observation["run"], relic: string): string | undefined => GROWN[relic]?.exec((run.carried ?? []).join("; "))?.[1];
 
 export function Keeps(props: Props) {

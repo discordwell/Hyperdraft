@@ -314,5 +314,5 @@ export function standsAt(t: Pick<LitThing, "parts">, page: Pick<DOMRect, "left" 
   const plate = Math.max(top, ...boxes.filter((r) => r.right - r.left >= PLATE.wide * wide).map((r) => r.top));
   const at = (r: Pick<DOMRect, "left" | "top" | "right" | "bottom">) => ({ x: (r.left - page.left) / scale, y: (r.top - page.top) / scale, w: (r.right - r.left) / scale, h: (r.bottom - r.top) / scale });
   const largest = boxes.reduce((a, b) => (area(b) > area(a) ? b : a)), signs = boxes.filter((r) => r !== largest).map(at);
-  return { ...at({ left: l, top, right: l + wide, bottom: top + high }), ...(plate - top >= PLATE.down * high ? { seam: (plate - page.top) / scale } : {}), ...(signs.length === 0 ? {} : { signs }) };
+  return { ...at({ left: l, top, right: l + wide, bottom: top + high }), ...(plate - top >= PLATE.down * high ? { seam: (plate - page.top) / scale } : {}), ...(signs.length === 0 ? {} : { signs, main: at(largest) }) };
 }

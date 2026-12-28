@@ -94,6 +94,14 @@ const FOES: OwnEntries["foes"] = {
     rule: "It takes your back carriage on turns 1, 3 and 5, and keeps each until it falls.",
     looks: "crane hook winch red",
   },
+  riverboat_queen: {
+    rule: "Each turn she bets you can't deal her a certain damage. Deal it, and she loses that much again and doesn't hit you, but the next bet is double. Fall short, and she hits you for all of it.",
+    looks: "paddle steamer steamboat boat ship river gambler cards big red hat feather boss act 1",
+  },
+  medicine_show: {
+    rule: "He hands you free bottles every turn. For each one you drink he does his act once more that turn. Each one you leave he drinks himself, and he hits harder for the rest of the fight.",
+    looks: "doctor quack wagon bottles medicine show snake oil tent boss act 1",
+  },
   model_one: {
     rule: "It does one thing: it hits you, 3 harder every turn, and later more than that.",
     looks: "robot claws boiler arms machine",

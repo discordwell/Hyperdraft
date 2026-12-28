@@ -186,7 +186,9 @@ function Stage(props: StageProps) {
       const on = groundAt(p.scene.backdrop, p.scene.rect.w, 0);
       company.sides = on.sides;
       const playing = replay.progress() !== null;
-      company.place(p.scene, time.now(), playing);
+      const back = (p.jump ?? null) !== null;
+      company.place(p.scene, time.now(), playing, back);
+      if (back) { did.put([]); spoken.say(null); }
       if (!company.won) alone.set(false);
       if (!company.lie) fell.set(false);
       if (!playing) { castNow.loses(null); castNow.is(undefined); dry.set(false); climbs.set(null); meant.set(STAND); named.set(null); }

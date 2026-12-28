@@ -36,6 +36,7 @@ import type { DelveObs, DelveState, NightWork, Shape } from "../shape.tsx";
 import { DRAWER, FRAME, KEY, VALUE, foeFigure } from "../shape.tsx";
 import { WHY, stallOf } from "../stall.tsx";
 import { courseOf, encounterOf } from "../table.tsx";
+import { runParts } from "../views.tsx";
 import { controlAt } from "./control-of.ts";
 import type { El, Form } from "./drawn.tsx";
 import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
@@ -209,6 +210,16 @@ describe("a control that refuses", () => {
     expect(said.size, [...said].join(" ")).toBeGreaterThan(3);
   });
 
+  // Regression (a player by hand, 2026-12-27): the wolf beside "Dig on" was a part of its button, and pressed to learn who he was he dug.
+  it("holds no figure with words of its own: whoever the digs feed stands beside their button, and says who he is", () => {
+    const fed = all.flatMap((d) => d.els.filter((e) => "data-waits-for" in e.attrs).map((e) => ({ d, e })));
+    expect(new Set(fed.map((x) => x.d.form)).size).toBe(2);
+    for (const { d, e } of fed) {
+      expect(around(e.parent).some((x) => x.tag === "button"), `${d.id}, ${d.form}: he stands in a button`).toBe(false);
+      expect([e.attrs["data-tip"] ?? "", e.attrs["aria-label"] ?? ""].every((x) => x !== ""), `${d.id}, ${d.form}: he says nothing`).toBe(true);
+    }
+  });
+
   // Regression (a first-time player, 2026-12-23): a card already raised was not in the night's list, and nothing said why.
   it("has every card of the deck on the night's list, each that cannot be raised with why and no control", () => {
     const base = frame(FRAME.rest), [high, highest, junk] = Object.keys(base.inner.run.deck) as [string, string, string];
@@ -223,6 +234,19 @@ describe("a control that refuses", () => {
         expect(controlAt(page, `pick-out:${uid}` as never), form).toBe(-1);
       }
     }
+  });
+
+  // Regression (a player by hand, 2026-12-27): the night's list opened with its first card framed and the raise of it beside, and
+  // a press on that raise did nothing.
+  it("has whatever is framed on the night's list picked: the raise beside the list is that card's own button, from the first look on", () => {
+    const store = storeAt(frame(FRAME.rest));
+    store.send({ kind: "local", msg: openNight("sit") });
+    const { nights } = runParts(store.getSnapshot().model!), last = nights!.cards.sit.at(-1)!;
+    const read = () => ((page, pane) => ({ of: pane.split('"')[0], raises: nights!.cards.sit.filter((p) => controlAt(pane, p.key) >= 0).map((p) => `${p.card.uid}`), framed: [...page.matchAll(/data-list-card="" style="[^"]*outline:4px[^"]*"[\s\S]*?data-night-card="(\d+)"/g)].map((m) => m[1]) }))(pageOf(store), pageOf(store).split('data-night-pane="')[1]!);
+    const first = `${nights!.cards.sit[0]!.card.uid}`;
+    expect(read()).toEqual({ of: first, raises: [first], framed: [first] });
+    store.send({ kind: "local", msg: { t: "night", open: "sit", pick: last.card.uid as unknown as number } });
+    expect(read()).toEqual({ of: `${last.card.uid}`, raises: [`${last.card.uid}`], framed: [`${last.card.uid}`] });
   });
 
   // A first player, 2026-12-22: from afar the Lampstone's words were only that she must dig to it.

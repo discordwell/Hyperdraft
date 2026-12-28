@@ -497,6 +497,14 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = at("catcher", "regular"), g = at("a3_dogs", "hard"), soon = press(g).after;
     return [[f, null, { "data-tip^Next: ": next(f), "data-coming-hit": [] }], [g, null, { "data-tip^Next: ": next(g), "data-coming-hit": [] }], [soon, null, { "data-tip^Next: ": next(soon), "data-coming-hit": [thingFigure(comingOf(storeAt(soon.s).getSnapshot().model as Model)[0]!.uid)] }], [at("moths", "regular"), null, { "data-tip^Next: ": [] }]];
   },
+  // Regression (2026-12-27): a man stood in the dark behind the first thing with no plate; as it was shut in he was the next one to fight, and 24 bars were gone.
+  "whoever waits in the dark, and that he comes in and the bars go once the last one here is in": () => {
+    const f = asFight(encounterState(game, { caseId: caseId("beast_drains"), difficulty: "regular", soured: false, deck: deckOf(...Array<KindKey>(10).fill("surprise")), relics: [], flags: [], hp: 70 }, 1)), [first] = read(f.s, game).enc.enemies, him = thingFigure(comingOf(storeAt(f.s).getSnapshot().model as Model)[0]!.uid);
+    const near = { ...f, s: edit(f.s, (es, cage) => (void (es.enc.enemies[0]!.hp = 3), void (cage.bars = 24)), game) }, shut = { ...f, s: edit(f.s, (es, cage) => (putIn(es, cage, first!.uid), void (cage.bars = 24)), game) }, { after } = press(shut), came = read(after.s, game).enc.enemies.length;
+    expect([came, viewOf(after).bars]).toEqual([1, 0]);
+    const plate = `data-thing-line^${him}`;
+    return [[f, null, { [plate]: [him], "data-comes-now": [], "data-brings": [], "data-cell-takes": [] }], [near, 0, { [plate]: [him], "data-comes-now": [will("held")] }], [shut, null, { [plate]: [him], "data-comes-now": ["comes"], "data-brings": [came], "data-cell-takes": [24] }], [after, null, { [plate]: [], "data-comes-now": [], "data-brings": [] }]];
+  },
   "the room's bonus: open, lit once he has it, and gone once he can't": () => {
     const f = asFight(encounterState(game, { caseId: fightId("chairs"), difficulty: "regular", soured: false, deck: deckOf("duck"), relics: [], flags: [], hp: 70 }, 1));
     // It asks for a Little Bear in the first cell.
@@ -526,6 +534,17 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     return [[f, 0, { "data-aim-at": f.things.map((uid) => thingFigure(uid)) }]];
   },
   "the cards Just a Rehearsal brings back": () => [[playIn(foeFight(["monitor"], ["just_a_rehearsal", "surprise"]), 1, 0), 0, { "data-aim-at": ["played"] }]],
+  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
+  "the card SCP-738 handed back, though a play of it would drive it in": () => {
+    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
+    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
+  },
+  // Regression (2026-12-27): a Surprise!+ aimed at a thing 6 short of its nerve said 7 where it says 9, and nothing said that it had 2 to spare.
+  "the Fright a card has to spare for its thing, whether another takes it or it is lost": () => {
+    const short = (key: string, by: number) => ({ key, fright: enemyDef(game.content, thingId(key)).hp - by });
+    const two = foeFight([short("eyes", 6), "monitor"], [["surprise", 1], "duck"], { bars: 40 }), one = foeFight([short("eyes", 6), { key: "monitor", in: true }], [["surprise", 1], "duck"], { bars: 40 });
+    return [[two, null, { "data-spare": [] }], [two, [0, 0], { "data-spare": [2] }], [two, [0, 1], { "data-spare": [] }], [one, null, { "data-spare": [2] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {
