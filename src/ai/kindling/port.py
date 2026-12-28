@@ -137,6 +137,8 @@ def words(st: State, m: Move) -> str:
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and {bolt} to {said[0]}" if bolt else f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
+        if m.targets == (m.source,):
+            return f"{src} comes forward by its own power"
         return f"{src}: {_done(C.traits(st, b).once[m.n].does[0].op, ' to '.join(said))}"
     line = f"Play {src}" + (f" on {' for '.join(said)}" if said else "")
     if m.form:
@@ -205,8 +207,11 @@ def action(st: State, m: Move, chance: bool) -> Action:
         placement, targets = ("front_foe", m.targets) if foe is None else (None, m.targets if apart else (foe.id, *m.targets))
     elif m.kind == "power":
         modes = (m.n,)
-        if C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op == "eat ghost":  # brought to it, as when it is fed one
+        op = C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op
+        if op == "eat ghost":  # brought to it, as when it is fed one
             source, placement, targets = m.targets[0], f"mouth_{m.source}", ()
+        elif op == "swap" and m.targets == (m.source,):  # it goes to the front itself, as when it steps there
+            placement, targets = "front", ()
     elif m.kind == "play":
         if m.form:  # a place asks for nothing either: there is one for both sides, and it hangs where it hangs
             modes = (list(BOOK.cards).index(m.form),)
