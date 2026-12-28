@@ -84,6 +84,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It finds her by that too (313119b727).
 83. ~~The last fight: Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67 (P50).~~
    They say what they do. The number was read on the gap in the wall, which no card reaches (9b5053469c).
+84. On a phone, act 3, stop 2: three signs over the narrowest line take two rows, and the upper one lies on the tag of what the thing pays, "$ 10".
+   Open. What I would do: hang the tag as much higher as the signs under it have rows (`PhoneLine` and its `CHIPS_OVER`, client/phone/play.tsx).
 
 ## Can't tell
 
