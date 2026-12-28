@@ -650,9 +650,10 @@ function LineTag(props: { readonly x: Extract<LineSign, { sign: Sign }>; readonl
 /**
  * What a phone's plate lists under its words: all that its figure's column does. Regression (every sign held by a finger,
  * 2026-12-23): the plate lies over the column and the signs on it take no press, so a finger held at her lights or at
- * what the row leaves of a foe was told the health alone.
+ * what the row leaves of a foe was told the health alone. And under a foe's own `words` (2026-12-27: a player's finger on the
+ * snap under a wolf's health opened his rule with neither its sign nor its number, and without his moves).
  */
-const plateLists = (rows: readonly Listed[]) => ({ extra: listedWords({ title: "", line: "" }, rows).extra, attrs: listsAttrs(rows) });
+const plateLists = (rows: readonly Listed[], words: TipWords = { title: "", line: "" }) => ({ extra: listedWords(words, rows).extra, attrs: listsAttrs(rows) });
 
 /**
  * The signs under a foe's feet, in its plate under its health: the one sign of its rule, what it carries now, and at the right
@@ -1838,7 +1839,7 @@ export function Fight(props: Props) {
         const grows = own?.ask === "geode" ? growsOf(m, o, e, plate.hp) : null;
         // On a phone no larger than hers: a lone foe's row was, and its foot stood under the sign of its rule (2026-12-24).
         const u = Math.min(phone === null ? 1 : PHONE.u, plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0));
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...(next !== null && cracksTake(next) > 0 ? { soon: { hp: next.hp, loses: cracksTake(next) } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...(phone === null ? {} : { tip: said.line }), ...(next !== null && cracksTake(next) > 0 ? { soon: { hp: next.hp, loses: cracksTake(next) } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows, said))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {/* Up on another's back his body has a place of its own under a finger, over that one's column (2026-12-24, as asked: "pointing at him and at the Shell are two different things, by finger too"). */}

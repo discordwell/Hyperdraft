@@ -4,7 +4,19 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
 
 ## Wrong
 
-Nothing yet.
+5. ~~Act 1, stop 12, and stop 1: Loud was said to scare everything by its number, and a Surprise!+ with Loud 1 gave the thing it was aimed at no 1 more (D4, D5, H2).~~
+   What the card itself frightens has it in the card's number already, and now the word says so wherever it is said short: after the card, everything else takes this much (ec95d635bf).
+6. ~~Act 1, stop 1, turn 1: END TURN came up where CONTINUE had been, so one tap too many on the story ended the first turn with five cards unplayed (P2).~~
+   A press that goes on from the page before, on the same spot, ends no turn while every card can still be played. It says so, and the next press ends it (cdf8def34c).
+7. ~~Act 1, stop 1, turn 2: Duck says "Calm the cage halfway", with the sign of the push on it, and took 1 off a push of 7 (P5).~~
+   It halves what the cage has over its brim. While something is in the cage the card says what comes of it: "1 less push now" (de0c19c32c).
+8. ~~The last fight at the chains: as it falls, the sign over the gate says the Doorman, and in the cage were a red rock and two small figures.~~
+   He was in there, small and low, behind the locks. He stands in front now, larger than the two he let in, his face between two bars, and SCP-2317 behind him (b138171d8d).
+9. ~~The title page: under HARD the last line lay over the one about recording runs (D1).~~
+   It has its rows clear of that line, with CONTINUE beside it too (8a58f63834).
+19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
+   Its head is "Hits later", and its line says which turn (246c29870f).
+17. Act 1, stop 2, on a phone: after a finger had rested on an open note, its cross opened the wiki. The lifted finger had closed the note, and the book lies under the cross (P8).
 
 ## Can't tell
 
@@ -14,12 +26,25 @@ Nothing yet.
    What an Unknown is, is still seen from the room before it. Its question mark turns over once in front of him, the first time he can go there, and a small one stays at the room's corner with a word on it (e22df00218).
 3. ~~Act 1, stop 6, turn 1: SCP-738 handed back the first card, a Surprise!+, and beside another Surprise!+ nothing told which of the two makes him hit 1 harder.~~
    The mark for it was there, but only while no play of the card would drive him in. Now the card he handed back has it as long as any play of it has the price, and a phone's hand has it too (6f106863e5).
-4. Act 1, stop 10, SCP-3168 and SCP-610, turn 2: after one Surprise!+ on SCP-610 the second one said "Frighten a thing 7", its 7 a little greyer, and gave 7 where the first gave 9.
-   Neither the card, its small page nor SCP-610's line said where the 2 went.
+4. ~~Act 1, stop 10, SCP-3168 and SCP-610, turn 2: after one Surprise!+ on SCP-610 the second one said "Frighten a thing 7", its 7 a little greyer, and gave 7 where the first gave 9.~~
+   The thing needed no more than that. What a card has to spare for its thing stands on the card as "2 SPARE"; pointed at, it says who takes them or that nobody can, and an arrow goes to whoever does (d18a0eb374).
+10. ~~Act 1, after stop 1: Echo's "+3 for each Loud this turn" could count the loud cards or their numbers (P7).~~
+   It says "+3 times this turn's Loud", and Wall of Sound says its bars the same way (900ab8530e).
+11. ~~Act 1, stop 11, Rest: one of two Put Up Bars was made better, and the one left bore the mark of a card that is done (D3).~~
+   The mark is there once all of them are done. Until then the card says how many are: "1 DONE, 1 LEFT" (d5bad5e281).
+12. ~~The wiki's page on Hard spoke of "the front gate" and "a room one hand long", and nothing there said what those are (H1).~~
+   It says the boss's fight at the end of Act 3, an Unknown room that is over after one turn, and who waits at the door (b08c234b16).
+13. ~~The words for what makes cards louder with Hype did not say which cards, nor by how much.~~
+   "This fight, cards that give Hype are N louder for each Hype they give" (900ab8530e).
+14. ~~After stop 2, a card to take out: Hello, Everybody!+ lay grey among the others and nothing said why (P9).~~
+   On a phone a card that stays says why in place of its words; a tap still opens it whole (d5bad5e281).
+15. Act 1, map after stop 1: three ways to the same room lie against one another, so where the middle room leads is seen only by pointing at it (H3).
+16. Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note says that it hits 2 harder once it is out again (P4).
 
 ## Unfinished
 
-Nothing yet.
+18. ~~On a phone, the note on a card one may take said its words twice, and to tap it for them (P6).~~
+   Once, and no more (d5bad5e281).
 
 ## Great turns
 

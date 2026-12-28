@@ -197,8 +197,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // An eye half shut: it is not frightened by what it has seen before.
   seen: { svg: line("M2.2 10.4h19.6", 2.6) + line("M2.8 11.4c2.5 4.6 5.6 6.8 9.2 6.8s6.7-2.2 9.2-6.8", 2) + solid("M7.6 10.8h8.8a4.4 4.4 0 0 1-8.8 0Z"), title: "It has seen this card before" },
   // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
-  // (2026-12-23; it was an hourglass, and read as a count of turns).
-  winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits next turn" },
+  // (2026-12-23; it was an hourglass, and read as a count of turns). Which turn, its line says. Regression (2026-12-27): it was "Hits next turn" over
+  // "hits for 11 the turn after next".
+  winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits later" },
   fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Gone when this turn ends" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 
