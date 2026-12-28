@@ -34,7 +34,7 @@ export function Reading({ card, why, note, at, way, told: tells, does, onClose, 
 }) {
   const words = useMemo(() => {
     const about = magic.about!(card, card.name, null as never);
-    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS)])];
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS, card.name)])];
   }, [card]);
   const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ why, text: note, means }), [why, note, means]);
   if (way === 'finger') return <Raised card={card} at={at} told={(tells && told.means.length) || why || note ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
