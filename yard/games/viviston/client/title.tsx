@@ -98,7 +98,7 @@ export function Title({ box, model, send }: Props) {
   const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, runs = over ? null : kept;
   // A lost one on Regular can be gone back into, a step before its end (asked for so, 2026-12-24).
   const lost = !import.meta.env.SSR && ended && over && kept.difficulty === "regular" && back ? kept : null;
-  const won = !import.meta.env.SSR && wins && over ? kept : null;
+  const won = !import.meta.env.SSR && wins && over ? kept : null, fell = !import.meta.env.SSR && ended && over ? kept : null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
   const waits = saved ? runs : null, which = runs === null ? "" : TITLE_WORDS.waits(by === null ? null : (book.starts[by]?.title ?? null), runs.difficulty === "hard", runs.act, runs.day);
   // The page may stand at the address of another way to set out (content/starts.ts).
@@ -134,7 +134,7 @@ export function Title({ box, model, send }: Props) {
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{/* what that far ship is was asked by three of four (2026-12-27): it says so, and without a run to speak of it is not there */ last !== null && /* a won one has a line of its own */ won === null && kept !== null && "at" in kept.page && kept.page.at === "end" && <figure className="hf-last"><img src={last} alt="" /><figcaption>{TITLE_WORDS.last(kept.page.won, kept.day)}</figcaption></figure>}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
       {shown !== null ? newBody ? told && <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
@@ -152,6 +152,7 @@ export function Title({ box, model, send }: Props) {
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
+      {fell !== null && <Lies look={last} day={fell.day} onClick={(e) => go("ended", e.currentTarget, () => null, () => withFights(() => send({ kind: "continue" })))} />}
       <KeptMarks phone={isPhone(box)} />
       <span className="hf-corner"><SoundSign model={model} send={send} /><ComicSign /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>
@@ -171,6 +172,11 @@ function ComicSign() {
 /** The way back into a lost run, or to the end of one that was won: one quiet line under her containers, on the phone, where no room is under them, after the last, and nothing else on the page moves for it (asked for so, 2026-12-24). */
 function Behind({ control, mark, words, where, onClick }: { readonly control: "lost" | "won"; readonly mark: "undo" | "go"; readonly words: { readonly title: string; readonly line: string }; readonly where: string; readonly onClick: (e: MouseEvent<HTMLElement>) => void }) {
   return <button type="button" className="hf-lost" {...useTip(words)} data-control={control} data-tip-through="" onClick={onClick}><Mark name={mark} size={16} /><span><b>{words.title}</b> <small>{where}</small></span></button>;
+}
+
+/** The ship of a run that was lost lies far off until a new one is begun, and is the way to its last page. What it is was asked by three of four (2026-12-27): it says so. `look`: her picture; whoever closed the page before the last one stood has none. */
+function Lies({ look, day, onClick }: { readonly look: string | null; readonly day: number; readonly onClick: (e: MouseEvent<HTMLElement>) => void }) {
+  return <button type="button" className="hf-last" {...useTip(TITLE_WORDS.ended)} data-control="ended" data-tip-through="" onClick={onClick}>{look !== null && <img src={look} alt="" />}<span><b>{TITLE_WORDS.last(false, day)}</b><Mark name="go" size={13} /></span></button>;
 }
 
 type Steel = "blue" | "red" | "green" | "rust";

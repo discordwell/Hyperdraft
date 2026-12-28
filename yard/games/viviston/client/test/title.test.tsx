@@ -10,6 +10,7 @@ import { KEY, namespaceOf, storageKey } from "../../../../packages/shell/src/gam
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Shelf, keptDrawer } from "../../../../packages/shell/src/kept/shelf.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
+import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Leaves } from "../at-work.tsx";
@@ -52,7 +53,7 @@ const game = {
 /** The title as this browser opens it. `kept`: what it keeps. */
 function opened(kept = memoryStore()) {
   held.pressed = null;
-  const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
+  const clock = new ManualClock(), store = new Store<Shape>({ game, clock, storage: kept, strict: true, randomSeed: () => 7, replayer: fakeReplayer, runlog: new RunLogBox({ ns: game.ns, storage: kept, url: null, transport: null, commit: null, now: () => 0, randomId: () => "0000-title-0001", enabled: true }) }), box = boxFor({ w: 1728, h: 934 }, "desk", true);
   if (!box.ok) throw new Error("no desk");
   store.setSettings({ speed: "instant" });
   let drawn = "";
@@ -66,6 +67,7 @@ function opened(kept = memoryStore()) {
     steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
     lost: () => { ways(); return drawn.includes('data-control="lost"'); },
     won: () => { ways(); return drawn.includes('data-control="won"'); },
+    ended: () => { ways(); return drawn.includes('data-control="ended"'); },
     marks: () => { ways(); return drawn.match(/data-past-run/g)?.length ?? 0; },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
@@ -108,6 +110,13 @@ describe("a run that was lost", () => {
     const t = opened(lost("regular")); expect([t.lost(), opened(lost("hard")).lost()]).toEqual([true, false]);
     t.press("lost"); await vi.waitFor(() => expect(t.run()?.page, "in the fight, and not on its last page").toMatchObject({ at: "fight" }), { timeout: 120_000 });
   });
+
+  // On Hard nothing on the title led back to it, and on Regular only the way into it again: whoever closed the page before keeping it could not keep it any more (2026-12-28).
+  it.each(["regular", "hard"] as const)("on %s stands on the title until a new one is begun, and leads to its last page, where it can be kept", async (difficulty) => {
+    const kept = lost(difficulty), t = opened(kept); expect(t.ended()).toBe(true);
+    t.press("ended"); await vi.waitFor(() => expect(t.run()?.page).toMatchObject({ at: "end", won: false }), { timeout: 60_000 });
+    const next = opened(kept); next.store.newRun("hard"); expect(opened(kept).ended()).toBe(false);
+  }, 300_000);
 
   it("is not offered where its way back leads elsewhere in this build", () => {
     const kept = lost("regular"), at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); delete save.undo.near; save.undo.keys = save.undo.keys.slice(1); kept.setItem(at, JSON.stringify(save));

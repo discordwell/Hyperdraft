@@ -1,11 +1,15 @@
 // A run that goes through releases (kept/tale.ts), in every game the shell draws. We release several times a day, and a player
-// plays on through it; a run is kept with all that happened in it, whichever build played which part of it.
+// plays on through it; a run is kept with all that happened in it, whichever build played which part of it. And one that has ended
+// can be kept until the next is begun, though its page was closed: the game's title leads back to it.
 
-import { describe, expect, it, vi } from "vitest";
+import { join } from "node:path";
+import type { Plugin } from "vite";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { readRunLog } from "../../protocol/src/runlog/format.ts";
-import { loadShellClient, shellGameIds } from "../node/load.ts";
+import { loadClientWith, shellGameIds } from "../node/load.ts";
 import { StoreContext } from "../src/app/context.tsx";
+import type { StoreDeps } from "../src/app/store.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KeepRun } from "../src/kept/Keep.tsx";
@@ -14,16 +18,20 @@ import { RunLogBox } from "../src/session/runlog.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
+import type { Front } from "./front/page.tsx";
 import { rand } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
 type Page = Store<GameShape>;
 
-/** A page of the build called `made`, whose rules are the game's as they are. */
-function pageOf(client: GameClient<GameShape>, storage: KeyValueStore, made: string): Page {
+/** What a page of the build called `made` stands on, whose rules are the game's as they are. */
+function depsOf(client: GameClient<GameShape>, storage: KeyValueStore, made: string): StoreDeps<GameShape> {
   const game: GameClient<GameShape> = { ...client, engine: { ...client.engine, contentHash: () => made, migrateSave: (s) => s as never } };
   const runlog = new RunLogBox({ ns: game.ns, storage, url: null, transport: null, commit: made, now: () => Date.parse("2026-12-28T10:00:00Z"), randomId: () => "0000-kept-0001", enabled: true });
-  const store = new Store<GameShape>({ game, clock: new ManualClock(), storage, strict: false, randomSeed: () => 1, replayer: fakeReplayer, runlog, by: made });
+  return { game, clock: new ManualClock(), storage, strict: false, randomSeed: () => 1, replayer: fakeReplayer, runlog, by: made };
+}
+function pageOf(client: GameClient<GameShape>, storage: KeyValueStore, made: string): Page {
+  const store = new Store<GameShape>(depsOf(client, storage, made));
   store.setSettings({ speed: "instant" });
   return store;
 }
@@ -67,26 +75,58 @@ async function through(client: GameClient<GameShape>, every: number) {
   return { builds, ...(await kept(page)) };
 }
 
-/** The same run in one build, by the keys that stand of it. */
-async function atOnce(client: GameClient<GameShape>, keys: readonly string[]): Promise<KeptStory> {
-  const page = pageOf(client, memoryStore(), "one build");
+/** The same run in one build, by the keys that stand of it, on its last page. */
+function atOnce(client: GameClient<GameShape>, keys: readonly string[], storage: KeyValueStore = memoryStore()): Page {
+  const page = pageOf(client, storage, "one build");
   page.newRun("regular", { seed: 1, intro: false });
   page.settleNow();
   for (const key of keys) press(page, key);
-  return (await kept(page)).story;
+  return page;
 }
 
-// Regression (players of four games, 28 December 2026): nearly every longer run went through a release,
-// and its page said "How this run went, step by step, can't be told any more." and nothing else.
-describe("a run that went through releases is kept as it was played", () => {
-  it.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", async (id) => {
+/** The buttons of a title that lead to the last page of the run that is over: the shell's, and those of a game that names them itself. */
+const BACK = ["continue", "ended", "won"];
+/** What a title leaves out as the build draws it, for it depends on what this browser holds, it shows here. */
+const inABrowser: Plugin = { name: "in-a-browser", enforce: "pre", transform: (code, file) => (file.endsWith("/title.tsx") ? code.replaceAll("!import.meta.env.SSR &&", "true &&") : null) };
+
+describe.each(shellGameIds().filter((id) => !id.startsWith("bench")))("%s", async (id) => {
+  const sees = (): void => {
     vi.stubGlobal("location", new URL("http://play.test/"));
-    const client = (await loadShellClient(readManifest(id))) as unknown as GameClient<GameShape>;
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  };
+  let client: GameClient<GameShape>, front: Front, keys: readonly string[];
+  beforeAll(async () => {
+    sees();
+    const part = await loadClientWith<Front>(readManifest(id), join(import.meta.dirname, "front/page.tsx"), undefined, [inABrowser]);
+    [client, front] = [part.client as unknown as GameClient<GameShape>, part.other];
+    // Nothing is seen or heard here as time goes on: a game that dims its music went on doing it after a test, with no page there.
+    vi.spyOn(globalThis, "setInterval").mockImplementation(() => 0 as never);
+  });
+  afterAll(() => void vi.restoreAllMocks());
+
+  // Regression (players of four games, 28 December 2026): nearly every longer run went through a release,
+  // and its page said "How this run went, step by step, can't be told any more." and nothing else.
+  it("keeps a run that went through releases as it was played", async () => {
+    sees();
     // The fight it was lost in is kept beside a run that no build can step to it from its start: "Why did I lose?" is asked about that.
-    const { builds, keys, story: { lost: _, ...story } } = await through(client, 17);
+    const { builds, story: { lost: _, ...story }, ...run } = await through(client, 17);
+    ({ keys } = run);
     expect(builds).toBeGreaterThan(2);
-    expect(story).toEqual(await atOnce(client, keys));
+    expect(story).toEqual((await kept(atOnce(client, keys))).story);
     expect(story.whole).toBe(true);
     expect(story.own ?? story.stops.length > 1).toBeTruthy();
+  });
+
+  // Regression (HOLD FAST, 28 December 2026): whoever closed the page before keeping the run found nothing of it on the title, though it
+  // lay in the save: neither one that was won nor one that was lost on Hard, and of one lost on Regular only the way back into it.
+  it.each(["lost", "won"] as const)("leads from its title to a run that was %s, until another is begun", (how) => {
+    sees();
+    const storage = memoryStore(), { engine } = client;
+    expect(over(atOnce({ ...client, engine: { ...engine, ended: (log) => (engine.ended(log) === null ? null : how) } }, keys, storage))).toBe(true);
+    const title = front.open(depsOf(client, storage, "one build"));
+    for (const form of ["desk", "phone"] as const) expect(front.buttons(title, form).filter((b) => BACK.includes(b)), form).toHaveLength(1);
+    title.send({ kind: "continue" });
+    title.settleNow();
+    expect(title.endedRun()?.run.result).toBe(how);
   });
 });

@@ -36,7 +36,9 @@ export const TITLE_WORDS = {
   lost: { title: "Go back into the run you lost", line: "You stand one step before the end of it.", where: (act: number, day: number): string => `act ${act}, day ${day}` },
   /** A run that was won, until a new one is begun: whoever closed the page after its comic could neither look at it again nor keep it (2026-12-28). */
   won: { title: "Look at the run you won", line: "Its comic and its last page. There you can keep it.", where: (day: number): string => `day ${day}` },
-  /** Under the ship that lies far off there, and behind the word of a difficulty. */
+  /** A run that was lost, by her ship that lies far off there: on Hard nothing led back to it, on Regular only the way back into it (2026-12-28). */
+  ended: { title: "Look at the run you lost", line: "Its last page. There you can keep it." },
+  /** Under that ship, and behind the word of a difficulty. */
   last: (won: boolean, day: number): string => (won ? `Your last run: there on day ${day}` : `Your last run: lost on day ${day}`), row: (n: number): string => (n === 1 ? "won" : `won ${n} in a row`),
   /** `start`: the way it set out, unless it is the usual one. */
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
