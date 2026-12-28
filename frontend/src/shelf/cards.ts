@@ -40,7 +40,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'Press a rock and walk up to it', at: '2026-12-27T23:34:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'Shadow Cats see their numbers', at: '2026-12-28T00:57:00Z' } },
+    news: { said: 'On phones, a button plays a cat', at: '2026-12-28T02:08:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Every Drone lies in open water', at: '2026-12-28T01:52:00Z' } },
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Forge gets a robot out sooner', at: '2026-12-25T02:14:45Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'A Trader stands where you put it', at: '2026-12-28T00:42:00Z' } },
+    news: { said: 'Your next turn’s Cash is shown', at: '2026-12-28T02:00:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

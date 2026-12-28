@@ -63,6 +63,7 @@
 @keyframes fi-last-rises { from { transform: translateY(38%); } }
 @keyframes fi-last-sways { from { transform: translateY(calc(-3 * var(--u))) rotate(-1.3deg); } to { transform: translateY(calc(5 * var(--u))) rotate(1.4deg); } }
 @keyframes fi-last-rings { 20% { rotate: 17deg; } 45% { rotate: -13deg; } 68% { rotate: 7deg; } 86% { rotate: -3deg; } }
+@media (min-width: 701px) and (max-height: 500px) { .fi-last-ways .t-record { --sign: 18px; margin-top: -12px; } } /* a finger's buttons are taller than their words, and the balloons hung out of the page (2026-12-28) */
 @media (prefers-reduced-motion: reduce) { .t-ending .fi-last :is(*, *::before) { animation: none !important; } .t-table:has(.fi-last) :is(.fi-trader, .fi-banner, .fi-hand, .fi-till, .fi-controls, .fi-flag-slips, .fi-their) { transition: none !important; } }
 
 /* On a phone the words stand one under the other. */

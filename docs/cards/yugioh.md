@@ -61,6 +61,10 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 - **Hard sometimes leaves its field empty although it holds a monster, and that is right.** Stealth Bird held back won 73 of 100 and laid 60, Goblin Attack Force 18 and 6 (240 matches a move). So no rule "lay one on an empty field".
 - **Judge the decks only with the table's Hard, 300 tries.** The more the computer thinks, the less Burn wins: 70 of 100 with the quick player, 64 with 60 tries, 51 with 300.
 - **There are two sets of rules files with cards of the same names.** The table runs on `yugioh_core.py` and `yugioh_strike.py` in `src/engine/`, with `core_cards.py` and `core_decks.py`. `yugioh_turn.py`, `yugioh_combat.py` and `ygo_optimized.py` serve only the old sessions: a card mended there changes nothing at the table.
+- **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/yugioh.md](hands/yugioh.md), what their six matches showed of the balance in [hands/yugioh.balance.md](hands/yugioh.balance.md). No number was changed for it.
+- **A card that has been fired still lies on the field until its chain is done** (`d.spent`). Whatever takes cards off the field has to pass it by: Raiza put a fired trap back on the deck, and it was drawn again.
+- **On a phone held sideways whatever opens ends over the buttons (`--yg-line`) and leaves both lives on the left free.** What a choice costs is written there and nowhere else.
+- **Look for a wrong press with a mouse that comes there in steps.** The strip that jumped under the pointer never showed as long as the press went straight to its target.
 
 **Tried, and did not work**
 
