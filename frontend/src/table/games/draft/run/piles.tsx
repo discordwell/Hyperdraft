@@ -74,12 +74,15 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
   );
 }
 
+/** By this a name on a line is as large as the line has room for it beside its cost (`--name` in run.css). */
+export const lengthOf = (name: string, card: PackCard): CSSProperties => ({ '--chars': name.length, '--pips': (card.cost ?? '').split('{').length - 1 }) as CSSProperties;
+
 /** Cards as lines, where a finger is to find one among forty: its name, what it costs, a strip of its painting. Under the strip lies the card itself (see `intoLine`). */
 export function Lines({ names, cards, columns, fresh = [], ghost, marks, lit = [] }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null; marks?: Record<string, Does>; lit?: readonly string[] }) {
   return (
     <div className="dr-lines" style={{ '--columns': columns, '--rows': Math.max(1, Math.ceil(names.length / columns)) } as CSSProperties}>
       {names.map((n) => (
-        <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-line" data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
+        <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-line" style={lengthOf(n, cards[n])} data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
           <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
           <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
         </div>

@@ -237,6 +237,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
   slot: (state) => <Slot state={state} />,
   locked: () => <Lock />,
   most: (n) => <Sign kind="nut" n={`≤${n}`} off />,
+  unsure: () => <Sign kind="nut" n="?" off />,
   papers: (n) => <Papers n={Number(n)} />,
   crate: (n) => <Crate n={Number(n)} />,
   hours: (n) => <Hours n={n} />,
