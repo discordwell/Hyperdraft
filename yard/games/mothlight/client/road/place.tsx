@@ -16,6 +16,7 @@ import { carries } from "../passages.ts";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
+import { PHOTO } from "./lighter.ts";
 import { livingOver } from "./living.ts";
 import { ROAD } from "./skin/look.ts";
 import type { Lives } from "./skin/pictures/lives.ts";
@@ -33,9 +34,10 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
  * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
  * one. `left`: only so much of it from its left edge, to be laid over the whole, at half its size where it is only light
  * that is another and not `fine`. `paint`: the picture
- * with the same paint, where only who stands in this one is another.
+ * with the same paint, where only who stands in this one is another. `photo`: how its photograph lies, where that is not from
+ * the left edge as those of the dark water do.
  */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly fine?: boolean; readonly paint?: Picture };
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly fine?: boolean; readonly paint?: Picture; readonly photo?: CSSProperties };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
 /** A photograph as a drawing: a place that was only ever built has no other, where a screen has no stage for it. */
@@ -44,10 +46,13 @@ async function framed(url: string): Promise<string> {
   const data = await new Promise<string>((done, failed) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.onerror = () => failed(new Error(`${url} was not read`)); r.readAsDataURL(file); });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE}" height="${HIGH}" viewBox="0 0 ${WIDE} ${HIGH}"><image href="${data}" width="${WIDE}" height="${HIGH}" preserveAspectRatio="xMidYMid slice"/></svg>`;
 }
+/** How the trading boat's photograph lies where her upper left corner is at `x`, `y` and she is drawn so large. */
+export const photoOfHer = (x: number, y: number, k: number): CSSProperties => ({ left: x + PHOTO.x * k, top: y + PHOTO.y * k, width: PHOTO.w * k, height: PHOTO.h * k, backgroundSize: "100% 100%" });
 /** `out`: its left part, with what is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
   ...(id.startsWith("lost:") ? { paint: pictureOf("lost", act) } : {}),
+  ...(id === "cove" ? { photo: { backgroundPosition: "center", backgroundSize: "cover" } } : id === "shop" ? { photo: photoOfHer(0, 0, 1) } : {}),
   ...(out ? { left: OUT_W, fine: SPOTS[id]?.within !== undefined } : {}),
   svg: async () => {
     await DRAWINGS.want();
@@ -159,21 +164,22 @@ export function Painted({ of, goes, over }: { readonly of: Picture; readonly goe
     void thins.current.finished.then(goes, () => {});
   }, [goes != null]);
   // A slow machine builds the place for seconds: its photograph then, and nothing where it is there at once. Regression (a new player, 2026-12-27): half the page stayed empty long after the choices could be read.
-  const photo = dark ? photoOf(of.key.slice(0, of.key.lastIndexOf("-"))) : undefined;
-  return <div ref={all} style={{ position: "absolute", inset: 0, ...(dark ? { background: "var(--chart-sea)" } : {}) }}>{photo !== undefined && <div className="road-photo" aria-hidden="true" style={{ backgroundImage: `url("${photo}")` }} />}{!dark && <><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</>}</div>;
+  const cut = of.key.lastIndexOf("-"), photo = dark ? photoOf(of.key.slice(0, cut), Number(of.key.slice(cut + 1))) : undefined;
+  return <div ref={all} style={{ position: "absolute", inset: 0, ...(dark ? { background: "var(--chart-sea)" } : {}) }}>{photo !== undefined && <div className="road-photo" aria-hidden="true" style={{ ...of.photo, backgroundImage: `url("${photo}")` }} />}{!dark && <><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</>}</div>;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
 
 /** `open`: it lies on the sea itself, and paints none of its own. */
-export function Place(props: { readonly open?: boolean; readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly goes?: (() => void) | null; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
+export function Place(props: { readonly open?: boolean; readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly goes?: (() => void) | null; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; /** What of the place itself can be pressed, in the window's own px, under all the page asks. */ readonly under?: ReactNode; readonly children: ReactNode }) {
   const scale = props.box.size.h / HIGH;
   const page = useTurning(props.open === true ? "open" : "covered", paceOf(useStore().getSnapshot()));
   return (
     <div ref={page} data-region={props.region} data-over-sea={props.open === true ? "" : undefined} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: props.open === true ? "none" : "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
-      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      <div className="road-page" data-over={props.under === undefined ? undefined : ""} style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      {props.under}
     </div>
   );
 }

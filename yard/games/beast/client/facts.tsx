@@ -39,7 +39,7 @@ import type { Housed } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
-import { freeNow, hypeDrawn, statusesShown } from "./cage.tsx";
+import { freeNow, harderBy, hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { counted, engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -224,9 +224,10 @@ export const facts: FactsTable<Shape> = {
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
       if (cage.nextHand !== undefined) t[VALUE.nextHand] = cage.nextHand;
+      if (cage.fewer !== undefined) t[VALUE.fewer] = cage.fewer;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
-        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
+        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: harderBy(x) });
       }
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.empty ?? d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
@@ -1177,14 +1178,14 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("burst-after", press(s, PRESS));
   });
 
-  // Give It Away: a card given away, two drawn, then a card of the hand back on top (2.2): the choice the engine waits
+  // Triple Dog Dare: three drawn, then a card of the hand back on top (2.2): the choice the engine waits
   // on, which keeps the hand drawn (L100).
   moment("a card back on top", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "give_away"] }, ["Give It Away", "Put Up Bars", "Duck"]);
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "triple_dog"] }, ["Triple Dog Dare", "Put Up Bars", "Duck"]);
     // Put Up Bars first: a card out this turn while the hand waits on the choice.
-    const asked = play(play(s, "Put Up Bars"), "Give It Away");
+    const asked = play(play(s, "Put Up Bars"), "Triple Dog Dare");
     const t = press(asked, chooseKey(asked, "Duck"));
-    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Give It Away opened no choice");
+    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Triple Dog Dare opened no choice");
     push("fight-choice", t);
   });
   // Clear the Shelves (2026-12-24): the cage's own choice from the hand, each card with what its name uses up.
@@ -1205,6 +1206,16 @@ export function script(variant: string | null = null): { readonly frames: readon
     const t = play(s, "Sneak Peek");
     if (fightOf(packObs(t))?.pending?.choice !== "scryPlace") throw new Missed("Sneak Peek opened no look");
     push("fight-look", t);
+  });
+
+  // What two cards that draw take (as asked, 2026-12-27): the draw pile says the next turn deals fewer, and whoever is
+  // loose wears the sign of a harder hit.
+  moment("what a card drawn costs", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "sneak_peek", "musical_chairs"] }, ["Sneak Peek", "Nowhere to Hide"]);
+    let t = play(play(s, "Nowhere to Hide"), "Sneak Peek");
+    if (fightOf(packObs(t))?.pending?.choice === "scryPlace") t = press(t, asKey(packObs(t).legal[0]!.key));
+    if (cageIn(t)?.fewer === undefined || cageIn(t)?.things.every((x) => x.riled === undefined) !== false) throw new Missed("neither card took anything");
+    push("fight-owes", t);
   });
 
   // A dare open (6): Last to Leave's ten bars and its bet, with its forfeit and its pay by his plate.
