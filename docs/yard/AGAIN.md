@@ -18,7 +18,7 @@ A card, a sign, a rule, a person, a sentence squeezed until it only sounds. **Sa
 
 ## 2. Not the world he named, but what comes to mind first; or the same everywhere
 Household and Victorian things in space, light out of a parcel, the generic monster, one bust sixteen times. **29 times, 20 after the rule of the 22nd,** mostly when it was painted.
-- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28.
+- **Met in:** Harrow 3, 7, 12; Delve! 10, 19; Only Skating 19, 23; the Beast 21, 24; HOLD FAST 22, 23, 26, 27; Moult 23; the monster game 24; Santa Claude 25; every game's pictures 22, 24; the Beast's rooms of act 3 28, and by our own look the same day the sixty-three of its acts 1 and 2.
 - **Made by:** our own orders: all eight for Santa Claude's hero let light come out of the parcel, and the table for a set of pictures wanted another light in every row. And a correction
   reached the thing he pointed at and no other: "Everything Victorian goes" stood in the order with nobody's name beside it, and HOLD FAST's Burning Glass came back as City Mirror. On the 28th, sixteen rooms of the Beast, and
   the same day rooms of Make Them Work!, found by its own painter: every order of the set held the same camera, the same one picture to go by and the same shabby house, with
@@ -26,7 +26,8 @@ Household and Victorian things in space, light out of a parcel, the generic mons
 - **Changed on the 27th:** the painting tool ends every order with plain light; a set may have one light. `own.md` has a line "Not in this game" that goes into every order. What does not
   belong is taken out of the whole game on the same day, by one named agent, as the kettles were on the 24th: they never came back.
 - **Changed on the 28th:** the painting tool refuses five orders or more that are the same words with another thing in them, and after a set it lays all of them small on one sheet. Before a
-  set is ordered there is a list with one line for each: what it is for in this world, what shape, what light, what colour; no two alike.
+  set is ordered there is a list with one line for each: what it is for in this world, what shape, what light, what colour; no two alike. Places are drawn as plans in a few flat colours first
+  ([`plan.py`](../../yard/tools/art/plan.py)), and what looks alike among them is seen before anything is paid for or placed.
 
 ## 3. One remark becomes a law, or a detailed order of his is carried out in parts
 **26 times, 21 after the first rule against it.**
