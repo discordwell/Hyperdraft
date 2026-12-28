@@ -41,7 +41,7 @@ The round of 27 and 28 December 2026 is over; nothing is half done. **What to do
    - Pokémon: nothing lies between Regular and Hard, and a match is decided long before it ends.
    - Magic: the three uneven pairings.
 3. **The road** (`ROAD.md`), one deck through six others, stands in Nine Fires alone, by the owner's word: the other games wait until he has said what he thinks of it. SCP's and Clankers' lie ready on `cards/road-scp` and `cards/road-clankers`. How hard it is has been counted there; on `cards/road-weaker` the first two decks one meets are weaker. That goes in when a new player loses twice before the third deck; the first one who walked it did not.
-4. **A large thing nobody has begun:** a look back at the turn that decided the match (`LATER.md`, at the top). Three menders named it, each by itself.
+4. **A large thing nobody has begun:** a look back at the turn that decided the match (`LATER.md`, at the top). Four menders named it, each by itself.
 
 Nothing is begun because there is room for it.
 <!-- /hands -->
