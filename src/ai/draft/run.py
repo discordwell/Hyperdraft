@@ -154,7 +154,8 @@ class Drafting:
             out.remove(prize)
         return out
 
-    def build(self, spells: list[str], lands: dict[str, int]) -> None:
+    def build(self, spells: list[str], lands: dict[str, int], by_hand: bool = False) -> None:
+        """``by_hand``: the person has set the lands, and no card that comes or goes changes them."""
         if self.phase != "build":
             raise Refused(NOT_NOW[self.phase])
         left = self.cards_of(0)
@@ -164,7 +165,7 @@ class Drafting:
             left.remove(name)
         if any(c not in BASICS or not 0 <= n <= 40 for c, n in lands.items()):
             raise Refused("Those are not basic lands.")
-        self.run.deck = {"spells": list(spells), "lands": {c: n for c, n in lands.items() if n}}
+        self.run.deck = {"spells": list(spells), "lands": {c: n for c, n in lands.items() if n}, **({"by_hand": True} if by_hand else {})}
 
     def size(self) -> int:
         deck = self.run.deck or {"spells": [], "lands": {}}
@@ -204,6 +205,14 @@ class Drafting:
 
     def began(self, match_id: str) -> None:
         self.run.matches.append({"foe": self.next_foe(), "match": match_id, "won": None})
+
+    @property
+    def match(self) -> str:
+        """The match that is on, or the last one: its id at the table."""
+        return self.run.matches[-1]["match"]
+
+    def called_off(self) -> None:
+        self.run.matches.pop()
 
     def ended(self, won: Optional[bool]) -> None:
         """The match that is on has been decided. The other two at the table have played theirs by then."""

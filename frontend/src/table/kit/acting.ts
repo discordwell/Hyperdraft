@@ -98,6 +98,13 @@ export function yesOf(moves: readonly Move[], ask: string | null, pass: Move | u
   return own.length === 1 && (own[0].source !== null || own[0].targets.length > 0) ? own[0] : undefined;
 }
 
+/** What the big button says that makes the move a finger's first touch has shown, by its kind. One that is not here is made by a second touch. */
+const DOES: Readonly<Record<string, string>> = {
+  play: 'Play', cast: 'Cast', land: 'Play', summon: 'Summon', call: 'Summon', set: 'Set', attack: 'Attack', strike: 'Strike', hit: 'Strike', fire: 'Fire', burn: 'Burn', launch: 'Launch',
+  weld: 'Weld', yard: 'Weld', build: 'Build', block: 'Block', energy: 'Attach', evolve: 'Evolve', craft: 'Craft', mine: 'Mine', use: 'Use', act: 'Use', ability: 'Use',
+};
+export const doesOf = (move: Move): string | undefined => (move.source === null ? undefined : DOES[move.kind]);
+
 /** Decisions that a move of the other side waits for. */
 const WAITS = /^(respond|block)$/;
 /** Whether what is taken up now answers a move of theirs that waits, and could be let be. */

@@ -62,6 +62,11 @@ def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
     return does if C.reached(st, side, a.does, C.aimed(st, side, a.aim, b)) else 0
 
 
+def _hands_over(does: Iterable[C.Do]) -> int:
+    """So many of the newest lights of the first one picked go to the second."""
+    return next((d.n for d in does if d.op == "give" and d.who == "second"), 0)
+
+
 def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
     """A card one could lay now: an attack that counts something has counted it already. ``acts_on``: whom of one's own a charm does
     something to that is let go anywhere on the table; over those the page keeps playing it apart from feeding it."""
@@ -70,6 +75,8 @@ def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
         out["acts_on"] = mine
     if gives := [d.light for p in card.powers if p.when == "laid" for d in p.does if d.op == "light" and d.who == "target" for _ in range(d.n)]:
         out["hands_on"] = gives  # as it is laid, to another one picks: a cup waits for it there
+    if n := _hands_over(card.does):
+        out["hands_over"] = n
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
@@ -131,6 +138,8 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
     }
     if not mine and (turned := words.across(form)):
         out["across"] = turned
+    if n := _hands_over(d for p in form.powers for d in p.does):
+        out["hands_over"] = n
     if grows := [_grows(st, side, b, f, mine) for f in C.forms(st, b)]:
         out["can_become"] = grows
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
@@ -317,7 +326,7 @@ class Kindling(TableGame):
     tells = True
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
+        return [Deck(d.id, d.name, d.line, art=d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "dawn", "storm"  # short, leans a little to the newcomer, and the lead changes hands in two of three

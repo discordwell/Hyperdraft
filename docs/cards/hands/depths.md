@@ -8,21 +8,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D5 WRONG: A line reads "You Your Ace guards".
-where: match 1, turn 5 (their half), pictures 071-3 and 072
-did: guarded one shot by hand; the next shot went at my Ace
-expected: a sentence, like the others in the line at the top
-saw: "You Your Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)", at the top of the page, and the same with "YOU YOUR ACE GUARDS" in "What happened". The other lines say "sinks and fires back for 3, which sinks it".
-
-### W12 WRONG: Emergency Blow says "One of your boats", but it will not take my Flagship  (also D9)
-where: match 2, round 3, picture 085 (it was grey in rounds 1 and 2 as well)
-did: rested the pointer on the grey card; my Flagship lay at Crush, I had 5 Torpedoes and it costs 1
-expected: to be able to raise my Flagship: the card says "One of your boats rises to the Surface and loads", and the wiki says the Flagship "is a boat like the others"
-saw: in red "You have no other boat that could rise or load"
-
-added to 9: Hunter-Killer also has a line the wiki's card leaves out: "Homing: its torpedo loses nothing to distance." (match 2, picture 087; wiki, picture 073)
-**looked up:** D9: the same
-
 ### P1 WRONG: the line at the top that tells what the other side does is cut off
 where: match 1, round 1, picture 006-2
 did: pressed REGULAR; the other side had the first turn
@@ -30,32 +15,28 @@ expected: to read at what depth the boat was launched, since the line starts to 
 saw: "Silent Hunter launches a boat at Per…"
 **looked up:** h-kindling mends it for all games
 
-### P15 WRONG: an enemy boat at the surface lies under the other side's counters
-where: match 2, round 2, picture 083
-did: looked at the board after the other side had launched Hunter-Killer at the surface
-expected: to see the boat and the other side's sonar and torpedo counts apart
-saw: the superstructure of the Hunter-Killer runs through the sonar 2 and the torpedo 1 at the top right
-
 ### P16 WRONG: the names of the depths lie over a boat
 where: match 2, round 2, picture 092
 did: held a Pressure Hull Veteran over Periscope at the left
 expected: to read the depth names while choosing where to let go
 saw: "SURFACE" and "PERISCOPE" run across the boat I was holding, and its numbers stand above the water, where a boat at the surface would have them
 
+### P17 WRONG: the light went two depths down where the page had announced one
+where: match 2, round 4, pictures 105 and 106
+did: ended round 3, with the sun at the surface showing 1
+expected: the light down to Periscope, since the plate of the sun says "The light goes one depth down in 3 rounds" (read in match 1, picture 007, with the sun at the same place), and Triton at Mid to stay dark for this round
+saw: "Everything down to Mid lies in the light"; Triton at Mid lies open to both sides
+
+added to 17: picture 108, the history says "Carrier plays Dawn Sortie / The light sinks to Mid". Not wrong: a card of the other side did it. On the board itself nothing told me so; I had to roll the history back twice.
+
 
 ## CANNOT TELL
 
-### D6 CANNOT TELL: For the first shot I was asked whether to guard, for the second I was not: my Ace fired back by itself.
-where: match 1, turn 5 (their half), pictures 069 to 071-4
-did: pulled Old Campaigner in front of the first shot at my Ace and let go
-expected: to be asked again when the next shot came at the same Ace; the button "LET IT HIT" had been there a moment before
-saw: Snorkel Boat fired at the Ace, the Ace guarded without a question and went down with it. Nothing said why this time there was no choice.
-
-### D7 CANNOT TELL: "What happened" calls two of the same card by different names, and I cannot match them to the boats on the water.
-where: match 1, turns 4 and 6, pictures 055 and 076
-did: read "What happened"
-expected: if two boats need telling apart, the same mark on the boat itself
-saw: "YOU FIRE ECHO REPEATER 4 AT THEIR FLAGSHIP", then "YOU FIRE ECHO REPEATER AT THEIR DIESEL WHISPER"; later "YOU LAUNCH WOLF CUB (COPY 2) AT DEEP", then "YOU LAUNCH WOLF CUB AT DEEP". 4 is also that boat's hull, so I first read it as a number of the boat's strength.
+### D10 CANNOT TELL: I tried to raise a boat that had already dived this turn, and the page answered about shooting instead.
+where: match 2, turn 3, picture 111
+did: dived the Flagship from Deep to Crush, then took hold of it again and pulled it upward to Deep
+expected: to raise it, since raising had always been free, or to be told that it had already moved
+saw: it would not come along; a label "What you see is out of its reach". Nothing about moving once a turn, which I now take to be the rule.
 
 ### W6 CANNOT TELL: a red "+ Hold" appears on the card under the pointer in a deck's list
 where: before match 1, wiki, Wolfpack deck, picture 022
@@ -86,6 +67,14 @@ where: match 2, round 5, picture 099
 did: fired Triton at their Flagship (11 hull) at the Surface; a Hunter-Killer guarded and sank
 expected: 2 damage to the Flagship: "When you fire it, every other boat at the target's depth takes 2 damage", and the boat that was hit was the Hunter-Killer
 saw: the second Hunter-Killer lost 2 (3 to 1), the Flagship stayed at 11. It may count as the target still; nothing says so
+
+### W15 CANNOT TELL: the hull my Flagship gains by diving is written in the same red as hull that is lost
+where: match 2, round 7, picture 114
+did: held my Flagship over Periscope
+expected: a gain in another colour than a loss; until then red after the arrow had always been damage
+saw: "14 ▸ 16" with the 16 in red, and at the same moment "1 ▸ 0" in red on their Flagship. I had to read the numbers to see that mine went up
+added to 11: after match 2 (won on Regular) two of these signs stand under "Again on Regular", one large and one small (picture 115), with no word. Large for a win on Hard and small for one on Regular is my guess.
+cleared up 11: on the end screen of match 2 the pointer on the signs brings "The newest at the end: won on Hard, won on Regular" (picture 116). On the first page nothing comes up on them.
 
 
 ## UNFINISHED
@@ -122,6 +111,27 @@ did: fired at their Flagship; Diesel Whisper, a dark contact, guarded and came t
 expected: their hand to go up by two, because its plate says both sentences together
 saw: their hand stayed at 2 and their deck at 22; "What happened" lists the guard and the damage and no card drawn. Perhaps showing itself is not "being found", but the plate uses the same word for both.
 **looked up:** mended in b40675c394: the plate no longer says "found" of a boat that showed itself; the wiki has the question
+
+### ~~D5 WRONG: A line reads "You Your Ace guards".~~
+where: match 1, turn 5 (their half), pictures 071-3 and 072
+did: guarded one shot by hand; the next shot went at my Ace
+expected: a sentence, like the others in the line at the top
+saw: "You Your Ace guards: it takes 5 damage (3 → 0, sinks) and fires back for 4 damage (3 → 0, sinks)", at the top of the page, and the same with "YOU YOUR ACE GUARDS" in "What happened". The other lines say "sinks and fires back for 3, which sinks it".
+**looked up:** mended in 72dc7c0826: "Nothing saves your Ace: it fires back for 4, which sinks Snorkel Boat"
+
+### ~~D6 CANNOT TELL: For the first shot I was asked whether to guard, for the second I was not: my Ace fired back by itself.~~
+where: match 1, turn 5 (their half), pictures 069 to 071-4
+did: pulled Old Campaigner in front of the first shot at my Ace and let go
+expected: to be asked again when the next shot came at the same Ace; the button "LET IT HIT" had been there a moment before
+saw: Snorkel Boat fired at the Ace, the Ace guarded without a question and went down with it. Nothing said why this time there was no choice.
+**looked up:** mended in 72dc7c0826: the same line says why nobody was asked
+
+### ~~D7 CANNOT TELL: "What happened" calls two of the same card by different names, and I cannot match them to the boats on the water.~~
+where: match 1, turns 4 and 6, pictures 055 and 076
+did: read "What happened"
+expected: if two boats need telling apart, the same mark on the boat itself
+saw: "YOU FIRE ECHO REPEATER 4 AT THEIR FLAGSHIP", then "YOU FIRE ECHO REPEATER AT THEIR DIESEL WHISPER"; later "YOU LAUNCH WOLF CUB (COPY 2) AT DEEP", then "YOU LAUNCH WOLF CUB AT DEEP". 4 is also that boat's hull, so I first read it as a number of the boat's strength.
+**looked up:** mended in 72dc7c0826: two of the same card have the same name there, as on the water; a contact keeps the number that stands on it
 
 ### ~~W1 WRONG: on the wiki's Hints page the example cards lie on one another and hide each other's words and prices~~
 where: before match 1, wiki, Hints, picture 007
@@ -183,6 +193,16 @@ did: fired the shot that won
 expected: the Flagship sinking and then who won
 saw: "MID" and "DEEP" in large letters at the left, over my Echo Repeater and my Flagship, with nothing that says what they count or mean
 **looked up:** mended in b40675c394: each depth says its name beside the wreck as it sinks past, one at a time
+
+### ~~W12 WRONG: Emergency Blow says "One of your boats", but it will not take my Flagship~~  (also D9)
+where: match 2, round 3, picture 085 (it was grey in rounds 1 and 2 as well)
+did: rested the pointer on the grey card; my Flagship lay at Crush, I had 5 Torpedoes and it costs 1
+expected: to be able to raise my Flagship: the card says "One of your boats rises to the Surface and loads", and the wiki says the Flagship "is a boat like the others"
+saw: in red "You have no other boat that could rise or load"
+
+added to 9: Hunter-Killer also has a line the wiki's card leaves out: "Homing: its torpedo loses nothing to distance." (match 2, picture 087; wiki, picture 073)
+**looked up:** mended in 72dc7c0826: the card says "not the Flagship", and so does the reason in red
+**looked up:** D9: the same
 
 ### ~~P2 CANNOT TELL: the post at the left edge (a sun with 3, one light flag, two light flags, three red flags, four blue flags) has no word on it~~
 where: match 1, round 1, picture 006
@@ -270,6 +290,13 @@ expected: a line right under the words, as under links elsewhere
 saw: two pale bars at the very bottom edge, about a line's height under the words
 **looked up:** mended in b40675c394
 
+### ~~P15 WRONG: an enemy boat at the surface lies under the other side's counters~~
+where: match 2, round 2, picture 083
+did: looked at the board after the other side had launched Hunter-Killer at the surface
+expected: to see the boat and the other side's sonar and torpedo counts apart
+saw: the superstructure of the Hunter-Killer runs through the sonar 2 and the torpedo 1 at the top right
+**looked up:** mended in 72dc7c0826: on a phone their numbers stand on a ground of their own, in front of the ships
+
 
 ## After each fight
 
@@ -299,6 +326,17 @@ saw: two pale bars at the very bottom edge, about a line's height under the word
 - Turns with nothing to decide: none; round 2 came closest (one boat launched, the rest saved).
 - My best turn, round 4: Periscope Sweep on their Flagship, Saturation Strike, three boats up to Mid, four shots (2, 3, 1, 4), Wolf Admiral, three more (2, 7, and the last for 8 on the 6 that were left). It had to have: Saturation Strike and Wolf Admiral in hand, 4 Torpedoes saved, my Flagship, Echo Repeater, Wolf Cub and one Raider alive, and their Flagship at Mid where they had raised it in round 2 to 3.
 - Their best turn, round 4: Whisper Below made the two boats I had paid 4 Sonar to find dark again, and Snorkel Boat then sank a Coastal Raider from the dark. It had to have both boats seen, and 2 Sonar.
+
+## Match 2
+- Strength: Regular. My deck: Deep Strike. The other side: Carrier. I began.
+- Won, in round 7, in my seventh turn. "The Flagship was sunk by Crush-Depth Doctrine".
+- What it asked of me: to count which of their boats was still loaded and could guard, to choose between diving (1 damage, 2 hull back, hidden) and rising to fire, and to have Torpedoes ready for the dear boats.
+- How I stood: 25 hull as it began, 14 at my lowest (round 7), 16 at the end. I lost Salvage Diver and Triton. Theirs: 25, 22 after round 1, 17 after round 2, 10 after round 5, 8 after round 6.
+- I knew how it would end from the middle of round 7 on, when Light Carrier fired back at my Flagship and so had no torpedo left to guard with: 3 and 4 from Shadow Vector and 1 for a dive made the 8 that were left. From the end of round 5, when both Hunter-Killers were sunk, I thought I would win.
+- The card I did not want by then: the second Triton. It cost 6 and I never had more than 6 Torpedoes; it lay in my hand from the first turn to the last. The two Pressure Hull Veterans were never launched either, something else was always more pressing.
+- Turns with nothing to decide: none quite; in round 1 only Crush-Depth Doctrine or Pressure Hull Veteran could be paid for.
+- My best turn, round 5: Triton fired at their Flagship (17 to 11) and took 2 off each Hunter-Killer, Emergency Blow loaded it again, its second shot sank the Hunter-Killer that guarded and left the other at 1, my Flagship sank that one, and Triton dived for 1 more. It had to have: Triton left alone for a turn, Emergency Blow in hand, all of them at the Surface.
+- Their best turn, round 5: Escort Frigate launched and sunk again at once by Ditching Run for 4 damage, which sank Triton. It had to have both cards, 3 Torpedoes, and Triton down to 2 hull and in the light.
 
 ### P
 
