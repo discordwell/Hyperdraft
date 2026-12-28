@@ -777,7 +777,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
-    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to)) ?? [],
+    // Rubble has no level, so nothing raises it.
+    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to) && game.content.cards[inner.run.deck[l.to as keyof GameState["run"]["deck"]]!.card]?.type !== "junk") ?? [],
     pairs: said?.pairs ?? [],
     blockGave: said?.blockGave ?? [],
     guards: guardsOf(said),

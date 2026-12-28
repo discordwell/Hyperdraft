@@ -12,7 +12,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
   Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before", `pages` "shows who waits with the act's boss". Before: 10 tests in 4 files.
 - **B3** A card says one level and one number wherever it stands: hand, block, offer, forge tile, raised face, under every keepsake. (2026-12-19 (LN449, LN450, LN456), 12-22, 12-23)
-  Shown by `shown-is-got` "in the hand as laid on an empty course" and "on an offer, on the forge's tile and on its raised face". Before: 22 tests in 5 files.
+  Shown by `shown-is-got` "in the hand as laid on an empty course", "behind a card that raises the next one" (12-28) and "on an offer, on the forge's tile and on its raised face". Before: 22 tests in 5 files.
 - **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446))
   Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
 - **B5** The price on a forge tile, on a tag and on the button that pays is what is then taken, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)

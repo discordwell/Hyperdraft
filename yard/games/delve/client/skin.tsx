@@ -219,9 +219,9 @@ const strapInk = (tier: number): string => (tier >= Object.keys(METAL).length - 
  * Regression (a stranger, 2026-12-24): "a red 6 or 7 on my own card, I took it for damage to me". It was the level, in the
  * last metal. Red is what hurts the player, so no strap is red.
  */
-function Notches(props: { readonly n: number; readonly h: number }) {
+function Notches(props: { readonly n: number | null; readonly h: number }) {
   const { n } = props;
-  if (!(n > 0)) return null;
+  if (n === null || n <= 0) return null;
   const { u, w, tall, out, top, line } = strapOf(n, props.h), many = n > NOTCHES;
   return (
     <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -out * u, top: top * u, pointerEvents: "none", overflow: "visible" }}>

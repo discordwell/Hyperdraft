@@ -36,7 +36,7 @@ import { faceOf, fireMarks } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { choiceLine, forgeOffers, forgeRaises } from "../views.tsx";
 import { controlAt } from "./control-of.ts";
-import { boxOf, draw, frame, pageOf, storeAt, words } from "./drawn.tsx";
+import { FORMS, boxOf, draw, frame, pageOf, storeAt, words } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
 
 const plain = (s: string): string => s.replace(/[*_[\]{}]/g, "").replace(/\s+/g, " ");
@@ -216,6 +216,21 @@ describe("a card says one level and one number wherever it stands", () => {
     }
     expect([...again]).toEqual([keepsakeId("bellows")]);
     expect([...lifted]).toEqual(expect.arrayContaining([keepsakeId("bargain"), keepsakeId("masongloves"), "a level kept", "her Rise"]));
+  });
+
+  // Regression (a player, 2026-12-28): behind a Double Shift, Rubble had the sign "+NaN" and said "This Work raises it to level 2".
+  it("behind a card that raises the next one, each card of the hand has the levels it gains there, and Rubble, which has no level, has no sign and no word of one", () => {
+    const rubble = Object.values(game.content.cards).find((c) => c.type === "junk")!.id, cards = [kindId("doubleshift"), kindId("pick"), kindId("brace"), rubble];
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const course = s.screen.enc.mech![COURSE] as unknown as CourseState, at = course.len - 3;
+    course.built = [];
+    const uid = (card: string): number => Number(Object.entries(s.run.deck).find(([, c]) => c.card === card)![0]), [shift, pick, brace, junk] = cards.map(uid) as [number, number, number, number];
+    const signs = (page: string) => [pick, brace, junk].map((x) => /data-would-gain="([^"]*)"/.exec(page.split(`data-hand-card="${x}"`)[1]!.split("data-hand-card=")[0]!)?.[1]);
+    for (const form of FORMS) expect(signs(draw({ inner: s, row: [{ uid: shift, at }] }, form)), form).toEqual(["1", "1", undefined]);
+    const row = [{ uid: shift, at }, { uid: junk, at: at + 2 }], laid = { inner: observe(game, s), row, turn: turnOf(game, s, row) } as unknown as DelveObs;
+    expect(laid.turn!.lifts, "a level given to Rubble").toEqual([]);
+    expect(rowFace(laid, junk)!.said.line).not.toMatch(/level/i);
   });
 
   it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {
