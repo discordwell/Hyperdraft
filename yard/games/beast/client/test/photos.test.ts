@@ -14,6 +14,7 @@ import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
 import { makeCast } from "../skin/cast.ts";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
+import { WHOLE } from "../script-stage.tsx";
 import { DAY_ONE } from "../whole.ts";
 import { boxAt, plain } from "./page.tsx";
 
@@ -76,10 +77,10 @@ it("gives everybody who is photographed a size, by which his small picture is ta
 });
 
 // 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
-it("has all that the last picture of a won run is drawn of on its way before the ending", () => {
+it("has SCP-3125 whole, which is seen for one second, and all that the last picture of a won run is drawn of on their way before they are seen", () => {
   const o = engine.observe(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh)) as BeastObs;
   const list = nextPictures({ ...o, run: { ...o.run, act: 3, onward: BOSSES_LATER.cases.last[0] } } as BeastObs, false);
-  for (const url of [paintingOf(DAY_ONE), ...BAYS]) expect(list).toContain(url);
+  for (const url of [paintingOf(WHOLE), paintingOf(DAY_ONE), ...BAYS]) expect(list).toContain(url);
 });
 
 it("says the opening's words and shows its painting before the script is here", () => {
