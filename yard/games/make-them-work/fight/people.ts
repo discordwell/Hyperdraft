@@ -128,7 +128,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 1, 70], first: 1 }),
   smoothie: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["morning", 1, 60], first: 1 }),
   slides: office1({ who: [["consultant", "intern"], ["hustles", "intern"]], top: ["growth", 0, 125] }),
-  kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth*2", 0, 125] }),
+  kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["chief", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
   errands: office1({ who: [["runclub", "morning"], ["partner", "intern"]], top: ["poster", 0, 125] }),
   golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
