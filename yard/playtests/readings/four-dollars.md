@@ -1,4 +1,4 @@
-# Harrow, 1931 on Hard and on Regular: first runs on Hard counted on a6822f4e38 by 04:46 UTC on 28 December 2026 (live ecfe8aaa46 has the same rules), everything else on the builds named under How
+# Harrow, 1931 on Hard and on Regular: first runs on Hard counted on a6822f4e38 by 04:46 UTC on 28 December 2026 (live 15d6fffe2a has the same rules), everything else on the builds named under How
 
 - **Hard is still too easy for good players:** the strongest won 17 of 40 and one that plays by habit 16 of 40, where 20 to 30 and 10 to 20 of 100 are the aims.
 - **A first run is where it should be.** Somebody who knows such games and has never seen this one won 2 of 40, where 2 to 8 of 100 is the aim, and 5 on the same starts on 25 December. 3 ended in Act 1, 25 in Act 2 and 10 in Act 3.
