@@ -377,7 +377,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
-        if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
+        // One who bleeds to death as he comes to move falls however the turn is ended.
+        if (e.e === "defeated" || (e.e === "stepFilled" && !enemyTurn)) changed = true;
         // Regression (somebody at Ma Mulcahy's Table on Hard, 2026-12-25): a relic's 3 to each of them was in no bar beforehand, for supper mended 8 after it.
         if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
@@ -404,7 +405,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     sim.run.maxHp += spare;
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
-    // A step filled, or a man felled, as the turn ends: with nothing spent it is a Habit's doing, however the turn is ended.
+    // A step filled as the turn ends, or a man felled: with nothing spent it is a Habit's doing, however the turn is ended.
     let changed = false;
     let mark = { events: 0, swaps: 0 };
     const watch: ActWatch = (at, actor, moment) => {

@@ -743,7 +743,9 @@ export type StaticMod =
   /** The newest card of your deck (engine/lookup.ts `newestOf`) is in your hand as a fight starts, before the first draw. */
   | { readonly mod: "newestInHand" }
   /** An enemy at half its health or less hits half as hard (engine/damage.ts `factorsOf`). */
-  | { readonly mod: "hurtHitHalf" };
+  | { readonly mod: "hurtHitHalf" }
+  /** Every two symbols you spend that the case would lose make a wild, laid on it at once (mechanics case/spend.ts `matchMisfits`). */
+  | { readonly mod: "misfitsMatch" };
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).

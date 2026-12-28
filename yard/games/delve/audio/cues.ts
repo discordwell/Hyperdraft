@@ -130,6 +130,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
