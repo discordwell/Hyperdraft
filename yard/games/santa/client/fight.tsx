@@ -255,15 +255,19 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   // plays read as five free cards (12-25). The newest page's while it stands in the turn that is presented.
   const told: Told | undefined = ((n) => (n !== null && n.turn === (v?.turn ?? enc.turn) ? (m.obs as Tried).told : undefined))(encounterOf(m.obs)) ?? (o as Tried).told;
   const inHandFace = (h: (typeof held.hand)[number]) => { const t = told?.costs[h.uid], face = faceOf(h), why = h.uid !== pointed ? [] : [...(t?.why.map(whySays) ?? []), ...(face.pin === true ? [PIN] : [])]; return { ...face, ...(t === undefined ? {} : { cost: t.own, ...(t.by === null ? {} : { paid: t.by }) }), ...(why.length > 0 ? { why } : {}) } satisfies ReturnType<typeof faceOf> & PaidFace; };
+  // A card paid in parts asks how much where it is taken up, and the numbers stand there. One that is pulled takes all there is, or, where that is enough, goes at a foe.
+  // Regression (three players, 2026-12-27): it was pulled at the foe with 5 tokens, let go over the 4 that stood before him, and 4 went in; they took the numbers for nothing they had chosen.
+  const pulled = useHandNow((n) => n !== null && n.by === "drag" && n.carried !== true), stood = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, answersAt(l, phone)), plates = pulled ? stood.filter((p) => p.is !== "put") : stood;
+  const pullsAll = (uid: number, ways: readonly Way[]): readonly Way[] => { const most = pulled ? stood.findLast((p) => p.is === "put" && p.uid === uid) : undefined, hits = ways.filter((w) => !w.at.startsWith("way:")); return most === undefined ? ways : hits.length > 0 ? hits : [TABLE, ...enemies.map((e) => enemyId(e.uid))].map((at) => ({ key: most.key, at })); };
   const cards = held.hand.map((h): HandCard => {
     if (asks !== null) { const give = mech(`${asks}:${h.uid}`); return { uid: h.uid, face: inHandFace(h), ways: [], answer: give, says: choiceSays(h.uid, give) }; }
-    const ways = choice === null ? waysOf(m.legal, h.uid) : [];
+    const ways = choice === null ? pullsAll(h.uid, waysOf(m.legal, h.uid)) : [];
     if (choice === null) return { uid: h.uid, face: inHandFace(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? sentence(h.why)), says: costSays(h.cost, ways, enc), ...(partsIn(h.uid) > 0 ? { over: (w: number) => <PartsIn n={partsIn(h.uid)} of={WHOLE} w={w} /> } : {}) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
-    return { uid: h.uid, face: inHandFace(h), ways, answer, says: choiceSays(h.uid, answer) };
+    return { uid: h.uid, face: inHandFace(h), ways, answer, says: choiceSays(h.uid, answer), ...(answer === null && choice.own?.pick === "Send cards" ? { why: "A card that asks for something itself cannot be sent." } : {}) };
   });
   const heldUid = inHand === undefined ? m.aim : inHand;
-  const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
+  const heldWays = heldUid === null ? [] : pullsAll(heldUid, waysOf(m.legal, heldUid));
   const tries = (o as Tried).tries, deeds = rule?.deeds, lit = useHandNow((n) => n?.key ?? null);
   const onNow = lit !== null && heldWays.some((w) => w.key === lit);
   // A press on a foe the card cannot get at is refused with the reason. It went to the one foe left.
@@ -272,7 +276,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   /** What becomes of one that is beaten: an icicle comes down on somebody. */
   const falls = (e: EnemyView, then: Readonly<Record<number, number>> | undefined): string => { const under = then === undefined || !e.enemy.startsWith("timeout") ? undefined : enemies.find((x) => !x.enemy.startsWith("timeout") && (then[x.uid] ?? x.hp) < x.hp); return under === undefined ? "Falls" : `Falls${phone ? "" : ` on ${under.name}`}: ${under.hp - then![under.uid]!}`; };
   const barsOf = (e: EnemyView): number => (e.enemy.startsWith("krampus_") ? (last?.bars?.of ?? 1) : 1);
-  const plates = platesOf(choice === null ? m.legal : [], o.playNames ?? {}, answersAt(l, phone)), waysUp = plates.filter((p) => p.uid === heldUid);
+  const waysUp = plates.filter((p) => p.uid === heldUid), goesIn = !pulled || heldWays.some((w) => w.at !== TABLE && w.key !== heldWays[0]!.key) ? undefined : stood.findLast((p) => p.is === "put" && p.key === heldWays[0]?.key);
   // The presented turn runs on before the page's own observation does (a turn's end is played while the page still stands in it).
   const turn = v?.turn ?? enc.turn, counted = countOf(o, "resets") ?? 3, resetsIn = turn <= enc.turn ? counted : ((((counted - 1 - (turn - enc.turn)) % 3) + 3) % 3) + 1;
   const all = v === null || v.turn === 0 ? null : v.energy, read = held.hand.find((h) => h.uid === pointed);
@@ -360,7 +364,8 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       {dealt && !phone && enemies[0]?.enemy === "legacy" && <span data-words="name" aria-hidden="true" className="display" style={{ position: "absolute", left: placed(enemyId(enemies[0].uid)).whole ?? 0, top: hero.feet.y + 14, transform: "translateX(-50%)", padding: "0 9px", height: 26, lineHeight: "26px", fontSize: 22, whiteSpace: "nowrap", background: "var(--ink)", color: "var(--paper)", pointerEvents: "none" }}>{enemies[0].name}</span>}
       <div style={{ position: "absolute", left: l.sack.x, top: l.sack.foot - l.sack.w * 0.88, ...NIGHT } as CSSProperties}><Sack n={inSack} opened={told?.sack} open={open} up={up} dry={dry} w={l.sack.w} onTake={() => setUp(true)} /><OnTheSack stake={deeds?.stake ?? 0} halves={deeds?.halves ?? 0} w={l.sack.w} phone={phone} /></div>
       {coming < sent && dealt && <Tokens n={sent} from={{ x: l.window.x, y: hero.feet.y - (phone ? 96 : 300), w: enemies[0] === undefined ? l.window.w / 2 : placed(enemyId(enemies[0].uid)).left - l.window.x, h: phone ? 50 : 130 }} to={{ x: l.limit.x, y: l.limit.y + l.limit.h / 2 }} size={phone ? 13 : 22} />}
-      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in` : null} />
+      <Plates of={waysUp} lit={lit} phone={phone} sack={inSack} title={waysUp[0]?.is === "put" ? `Put in how much? ${deeds?.parts[waysUp[0].uid] ?? 0} of ${WHOLE} are in${heldWays.some((w) => !w.at.startsWith("way:")) ? ". For all of it, choose a foe" : ""}` : null} />
+      {goesIn !== undefined && <PlaySays says={`${/\d+/.exec(goesIn.says as string)?.[0]} ${/\b1\b/.test(goesIn.says as string) ? "token goes" : "tokens go"} in`} x={l.window.x + l.window.w / 2} y={hero.feet.y - (phone ? 130 : 230)} />}
       {up && open !== null && <TakenUp last={last !== null} open={open} gives={(o as Tried).told?.present ?? null} n={sack} at={l.held} phone={phone} onOpen={() => { setHad(sack); setUp(false); }} onBack={() => setUp(false)} />}
       <LimitAt phone={phone} at={l.limit} from={last !== null && marks.length === 0 ? 8 : COOKIES} middle={marks.length === 0}>
         <LimitRow left={left} full={told?.full ?? LIMIT} back={(o as Tried).told?.back ?? LIMIT} fills={told?.sack.fills ?? LIMIT} over={(o as Tried).told?.over ?? "lost"} marks={marks} by={read === undefined ? null : (told?.costs[read.uid]?.by ?? null)} cost={read !== undefined && read.playable && typeof read.cost === "number" ? read.cost : null} turn={turn} resetsIn={resetsIn} phone={phone} h={l.limit.h} clock={last === null ? undefined : <LastClock over={(o as Tried).told?.over ?? "lost"} last={last} turn={turn} resetsIn={resetsIn} h={l.limit.h} phone={phone} />} />
