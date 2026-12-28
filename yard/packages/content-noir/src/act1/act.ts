@@ -13,11 +13,11 @@ const augie = (says: string): Line => ({ who: { by: "augie" }, says });
 // Rule 186's cutscenes between the acts (story v3 7.2 and 7.3; story-v3 BUILD 5, R1 and C11): each line 12 words or
 // fewer, a cutscene's lines with its act card 48 or fewer, speaker labels not counted.
 
-/** Closing Act 1: the book and the lighter (45 words). */
+/** Closing Act 1: the book and the lighter. */
 const act1Closing: readonly EndingSlot[] = [
   panel("a1.book"),
   panel("a1.pages"),
-  panel("a1.lighter", augie("I signed the Ragman's papers for two years and never read one.")),
+  panel("a1.lighter", augie("I burned it so nobody could collect on what I'd signed.")),
   panel("a1.hill"),
 ];
 
