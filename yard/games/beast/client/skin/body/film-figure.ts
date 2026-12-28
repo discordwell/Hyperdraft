@@ -10,10 +10,15 @@ import type { Mood } from "../kit.ts";
 import type { Man } from "../man.ts";
 import type { Picture } from "../photo.ts";
 import type { Stance } from "../foe-acts.ts";
+import { unsqueezed } from "../unsqueezed.ts";
 import type { Worn } from "./foes.ts";
 
 /** One photograph: its file, and where on it he stands, in its px: his soles' middle and row, and how high he is as he stands upright, by which all of his are one size. */
-export type Shot = { readonly file: string; readonly foot: readonly [x: number, y: number]; readonly tall: number; readonly size: readonly [w: number, h: number] };
+export type Shot = { readonly file: string; readonly foot: readonly [x: number, y: number]; readonly tall: number; readonly size: readonly [w: number, h: number];
+  /** The corners of a hole in it, from the top left round, and the two photographs of what is seen through it, with every door shut and with every door open. */
+  readonly through?: readonly (readonly [x: number, y: number])[];
+  readonly behind?: readonly [shut: string, open: string];
+};
 /** `high`: how high he stands upright of the drawn man's measure, which was taken as that one stood, with his helmet and his pole: so his health and his next move hang over his head as they did. */
 export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot; /** What else its rule has it be: `Pose` 3 and on. */ readonly more?: readonly Shot[] };
 
@@ -35,7 +40,7 @@ const BREATHES = { much: 0.0055, every: 3.7 } as const, SHIFTS = { much: 0.006, 
 const LAG = { pulls: 190, stills: 15, most: 0.09 } as const;
 
 const BENDS = `
-  uniform float breath, shift, lag, looks, bends;
+  uniform float breath, shift, lag, looks, bends, drops;
   vec3 bent(vec3 at, float up){
     if (bends >= 1.) return at;
     float over = smoothstep(max(.12, bends), 1., up), loose = bends > .12 ? smoothstep(bends, bends + .1, up) : 1.;
@@ -47,19 +52,49 @@ const BENDS = `
   }
 `;
 
+/** GLSL: the lever comes down whole on its pin, the hand on it, and the arm after them as far as the shoulder; what hangs under the arm gives way, and what is over it stays. */
+const lowered = ({ pin, knob, top, wrist, shoulder }: Lever): string => {
+  const n = (x: number): string => `float(${x.toFixed(4)})`;
+  return `
+    float arm = 1. - smoothstep(${n(wrist)}, ${n(shoulder)}, position.x), under = position.x < ${n(wrist)} ? clamp((position.y - ${n(pin)}) / ${n(knob - pin)}, 0., 1.) : smoothstep(${n(knob - 0.31)}, ${n(knob)}, position.y);
+    transformed.y -= drops * arm * under * (1. - smoothstep(${n(top)}, ${n(top + 0.06)}, position.y));`;
+};
+
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
-function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
-  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, 10, 24).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
+function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number, lever?: Lever): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
   const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(light), transparent: true, depthWrite: false, toneMapped: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / float(${high.toFixed(4)}));`);
+    shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / float(${high.toFixed(4)}));${lever === undefined ? "" : lowered(lever)}`);
   };
-  material.customProgramCacheKey = () => `film figure ${high}`;
+  material.customProgramCacheKey = () => `film figure ${high} ${JSON.stringify(lever)}`;
+  isFilm(material);
+  return Object.assign(new THREE.Mesh(plane, material), { userData: { uniforms } });
+}
+
+/** What is seen through the hole in a photograph, laid into its four corners, with as many of its doors open as `opens` says. */
+function through(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, [shut, open]: readonly [Picture, Picture], doors: NonNullable<Seen["doors"]>, opens: THREE.IUniform<number[]>, light: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null {
+  if (shot.through === undefined) return null;
+  type Corner = readonly [number, number];
+  const { foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(1, 1, 8, 12), at = plane.getAttribute("position"), uv = plane.getAttribute("uv"), [tl, tr, br, bl] = shot.through as unknown as readonly [Corner, Corner, Corner, Corner];
+  for (let i = 0; i < at.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i), mid = (k: 0 | 1): number => (1 - v) * ((1 - u) * tl[k] + u * tr[k]) + v * ((1 - u) * bl[k] + u * br[k]);
+    at.setXYZ(i, (mid(0) - x) / tall, (y - mid(1)) / tall, 0);
+  }
+  const material = new THREE.MeshBasicMaterial({ map: shut.texture, color: new THREE.Color().setScalar(light), transparent: true, depthWrite: false, toneMapped: false }), edge = 0.012;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms, { opened: { value: open.texture }, opens });
+    shader.vertexShader = BENDS + shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = bent(position, position.y / float(${high.toFixed(4)}));`);
+    const stands = doors.map(([from, to], n) => `is += opens[${n}] * smoothstep(${(from - edge).toFixed(3)}, ${(from + edge).toFixed(3)}, vMapUv.x) * (1. - smoothstep(${(to - edge).toFixed(3)}, ${(to + edge).toFixed(3)}, vMapUv.x));`).join("\n");
+    shader.fragmentShader = `uniform sampler2D opened;\nuniform float opens[${doors.length}];\n${shader.fragmentShader.replace("#include <map_fragment>", `float is = 0.;\n${stands}\ndiffuseColor *= mix(texture2D(map, vMapUv), texture2D(opened, vMapUv), clamp(is, 0., 1.));`)}`;
+  };
+  material.customProgramCacheKey = () => `film through ${high} ${doors.join()}`;
   isFilm(material);
   return new THREE.Mesh(plane, material);
 }
 
+type Lever = { readonly pin: number; readonly knob: number; readonly top: number; readonly wrist: number; readonly shoulder: number };
 /** What a thing is seen as beside its three, where a rule has more to show on it (table.tsx `stanceOf`), by its figure's kind. */
 export type Seen = {
   /** The photograph it stands in for as long as it is so. */
@@ -71,8 +106,19 @@ export type Seen = {
   readonly grown?: Partial<Record<Stance, number>>;
   /** From how high up it bends, in its own heights, for one that is not all flesh; 1 for what is of iron or of stone. */
   readonly bendsFrom?: number;
+  /** Its feet stay where they are, and it does not lean, whatever the stage does with it for a blow. */
+  readonly upright?: true;
+  /** It is round, and turns over as far as it goes. */
+  readonly rolls?: true;
   /** Nobody sees it go: it stands in one place, and then in the other (`jumping`). */
   readonly jumps?: true;
+  /**
+   * A lever in its hand that stands lower by its rule (`Worn.drops`): how far one tooth lets it down, and for each of its photographs how high its pin, the
+   * underside of its knob and the back of the hand on it are, and where across that arm begins and ends; all in its own heights, from its feet.
+   */
+  readonly lever?: { readonly tooth: number; readonly at: readonly Lever[] };
+  /** Where each door of what is seen through a hole in its photographs is, from the first to open, across the picture. */
+  readonly doors?: readonly (readonly [from: number, to: number])[];
   /** Where it is seen again behind itself, in its heights, and how much of it. */
   readonly copies?: readonly (readonly [across: number, much: number])[];
 };
@@ -93,15 +139,18 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   scp_939: { as: { springs: 1, curls: 2 } },
   // With a card it has seen before it is bored; and it strikes in its sheet or out of it, as it said it would.
   scp_2006: { as: { seen_it: 3, huddles: 2, shoves: 2 }, hits: { boos: 0 } },
-  // O5 points at whom she sends, or pulls at her lever, before she does it.
-  director: { as: { orders: 1, switches: 1 } },
+  // O5's lever is a tooth further down for each move of hers that got past his Block, by which her hits are harder (mechanics/cage/foes/director.ts),
+  // and nothing else moves it: she points and pulls only in her blow.
+  director: { lever: { tooth: 0.019, at: [{ pin: 0.275, knob: 0.592, top: 0.666, wrist: -0.1, shoulder: 0.067 }, { pin: 0.277, knob: 0.55, top: 0.625, wrist: -0.175, shoulder: 0.044 }, { pin: 0.273, knob: 0.56, top: 0.634, wrist: -0.108, shoulder: 0.067 }] } },
   a2_scp_3199: { as: { egg: 3, peers: 2 } },
   scp_096: { as: { seen: 2 } },
-  scp_173: { bendsFrom: 1 },
-  king: { bendsFrom: 1 },
+  scp_173: { bendsFrom: 1, upright: true },
+  king: { bendsFrom: 1, rolls: true },
   pin: { bendsFrom: 1 },
+  // The corridor in the Doorman's coat, a door of it open for each card at work (mechanics/cage/ring.ts), the nearest first, left and right by turns.
+  a3_gate_one: { doors: [[-0.1, 0.205], [0.795, 1.1], [0.205, 0.31], [0.69, 0.795], [0.31, 0.375], [0.632, 0.69], [0.375, 0.42]] },
   a2_brass: { bendsFrom: 1 },
-  a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1 },
+  a2_scp_914: { as: { gapes: 1 }, bendsFrom: 1, upright: true },
   a2_scp_049: { as: { writes: 2 } },
   a2_hider: { gone: { order: 0.6 } },
   a3_corgi: { grown: { grown_1: 0.06, grown_2: 0.06, grown_3: 0.06, grown_4: 0.06 } },
@@ -159,16 +208,37 @@ export type Pose = 0 | 1 | 2 | 3;
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > LEANS && mood.goes < HOME ? 1 : 0);
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [] }: Seen = {}): Worn {
-  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom } };
-  const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED);
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null): Worn {
+  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 } };
+  const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
   // Those behind him go over into the next picture as he does, and nobody measures him by them.
   const behind = copies.map(([across, much], n) => ({ much, of: each.map((shot, k) => { const one = made(shot, k); one.position.set(across, 0, -0.01 * (n + 1)); one.geometry.boundingBox = new THREE.Box3(); return one; }) }));
   group.position.y = -0.5;
+  let grew = 1;
+  // What is of iron or of stone is not squashed by the stage (big/forge.ts `upright`).
+  if (bendsFrom >= 1) {
+    const update = THREE.Object3D.prototype.updateMatrixWorld;
+    group.updateMatrixWorld = function (force) {
+      const stage = root.parent?.parent?.parent ?? null, { x, y, z } = stage?.scale ?? { x: 1, y: 1, z: 1 };
+      if (x > 0 && y > 0) {
+        const { wide, tall, up } = unsqueezed(x / z, y / z);
+        group.scale.set(wide * grew, tall * grew, 1);
+        group.position.y = up - 0.5;
+      }
+      if (upright === true) group.rotation.z = -(stage?.rotation.z ?? 0);
+      update.call(group, force);
+      group.matrixWorldNeedsUpdate = false;
+    };
+  }
   // As large as he stands, for whoever measures him: a man as the drawn one is, who is there unseen; a thing, whose drawn one is gone, as its first
   // photograph. Regression (2026-12-27): it had no size at all, and its small picture on a lost run's card, on the block and in the wiki was empty.
   all.forEach((one, k) => (him === null && k === 0 ? one.geometry.computeBoundingBox() : (one.geometry.boundingBox = new THREE.Box3())));
+  const opens = { value: doors.map(() => 0) }, holes = each.map((shot) => (inside === null ? null : through(shot, shots.high, uniforms, inside, doors, opens, him === null ? THING_EXPOSED : EXPOSED)));
+  for (const hole of holes) if (hole !== null) {
+    hole.geometry.boundingBox = new THREE.Box3();
+    group.add(hole);
+  }
   group.add(...behind.flatMap(({ of }) => of), ...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = all.map((_, k) => Number(k === 0));
@@ -177,7 +247,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
   // Two in one room do not breathe as one.
   const own = (all[0]!.id * 1.618) % 1;
-  let last = 0, was: number | null = null, speed = 0, much = 0, there = 1;
+  let turned = 0, last = 0, was: number | null = null, speed = 0, much = 0, there = 1;
   void head;
   return {
     stands(time, leans) {
@@ -191,6 +261,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         one.visible = seen[k]! > 0.01;
         one.material.opacity = seen[k]! * there;
         one.position.z = k * 0.004;
+        const hole = holes[k];
+        if (hole != null) [hole.visible, hole.material.opacity, hole.position.z] = [one.visible, one.material.opacity, one.position.z - 0.002];
         for (const { much, of } of behind) [of[k]!.visible, of[k]!.material.opacity] = [one.visible, seen[k]! * there * much];
       });
       group.position.x = goes ? reads() - rest : 0;
@@ -200,6 +272,14 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       uniforms.looks.value += (0.018 * way - uniforms.looks.value) * (still ? 1 : 1 - Math.exp(-took * 9));
       // His feet go, and the rest of him comes after.
       const here = root.getWorldPosition(head).x + group.position.x;
+      if (rolls === true) {
+        // Its middle is half its height up, and stays there: as far as it goes, so far does its rim.
+        if (still || was === null) turned = 0; else turned -= (here - was) / (0.5 * root.getWorldScale(hips).x * shots.high);
+        for (const one of all) {
+          one.rotation.z = turned;
+          one.position.set(0.5 * shots.high * Math.sin(turned), 0.5 * shots.high * (1 - Math.cos(turned)), one.position.z);
+        }
+      }
       if (still || was === null || took === 0) [uniforms.lag.value, speed] = [0, 0];
       else {
         uniforms.lag.value = Math.max(-LAG.most, Math.min(LAG.most, uniforms.lag.value - (here - was)));
@@ -208,13 +288,20 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       }
       was = here;
     },
+    drops(teeth) {
+      uniforms.drops.value = teeth * (lever?.tooth ?? 0);
+    },
+    opens(far) {
+      if (inside?.[1].here === true) opens.value.forEach((_, n) => (opens.value[n] = far[n] ?? 0));
+    },
     shows(gone, grown) {
       there = 1 - gone;
+      grew = grown;
       group.scale.setScalar(grown);
     },
     pales(to) {
       if (to === much) return;
-      for (const { material } of all) {
+      for (const { material } of [...all, ...holes.flatMap((h) => h ?? [])]) {
         if (much === 0) light.copy(material.color);
         material.color.copy(pale.copy(light).multiplyScalar(1 + 1.1 * to));
       }

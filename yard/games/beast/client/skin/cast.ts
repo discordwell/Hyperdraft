@@ -26,7 +26,7 @@ import { speaker } from './saying.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, RING, TEETH, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, FLINCH, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
@@ -496,6 +496,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     // What its rule shows on its photographs, by how far it is into being so.
     const sum = (of: Seen['gone']): number => Object.entries(of ?? {}).reduce((n, [so, much]) => { const way = ways.get(so as Stance); return n + (way === undefined ? 0 : much * into(way, time)); }, 0);
     wearing?.shows?.(sum(filmed.gone), 1 + sum(filmed.grown));
+    if (filmed.lever !== undefined) wearing?.drops?.(sum(Object.fromEntries(TEETH.map((n) => [`tooth_${n}`, 1]))));
+    if (filmed.doors !== undefined) wearing?.opens?.(RING.map((n) => sum({ [`key_${n}`]: 1 })));
     // In a move of its own that hits him it is in its blow, whether or not it leans into it (the scream of SCP-7598).
     wearing?.stands(time, own !== null && act !== null && (act.blows?.of ?? 0) > 0 && act.at < 0.85 ? 1 : leant);
     wearing?.pales(mood.pale);
@@ -611,7 +613,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       return does === 1 ? (blow ??= now(filmed.hits) ?? 1) : does || (now(filmed.as) ?? 0);
     };
     const pictures = shotsIn(shots).map((shot, k) => photograph(shot.file, k === 0));
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : poses(leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed);
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : poses(leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined, filmed, shots.stands.behind === undefined ? null : [photograph(shots.stands.behind[0], true), photograph(shots.stands.behind[1], false)]);
     waits = { comes: pictures[0]!.came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

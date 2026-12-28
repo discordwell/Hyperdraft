@@ -1480,5 +1480,278 @@
    ],
    "tall": 640
   }
+ },
+ "king": {
+  "high": 1.0,
+  "stands": {
+   "file": "king_1",
+   "size": [
+    633,
+    645
+   ],
+   "foot": [
+    314,
+    642
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "king_1",
+   "size": [
+    633,
+    645
+   ],
+   "foot": [
+    314,
+    642
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "king_1",
+   "size": [
+    633,
+    645
+   ],
+   "foot": [
+    314,
+    642
+   ],
+   "tall": 640
+  }
+ },
+ "pin-1": {
+  "high": 1.0,
+  "stands": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "pin-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "pin-2_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "pin-2_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "pin-2_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "pin-3": {
+  "high": 0.93,
+  "stands": {
+   "file": "pin-3_1",
+   "size": [
+    207,
+    644
+   ],
+   "foot": [
+    103,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "pin-3_1",
+   "size": [
+    207,
+    644
+   ],
+   "foot": [
+    103,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "pin-3_1",
+   "size": [
+    207,
+    644
+   ],
+   "foot": [
+    103,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "pin-4": {
+  "high": 1.0,
+  "stands": {
+   "file": "pin-4_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "pin-4_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "pin-4_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "scp_173": {
+  "high": 1.0,
+  "stands": {
+   "file": "scp_173_1",
+   "size": [
+    389,
+    644
+   ],
+   "foot": [
+    201,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "scp_173_1",
+   "size": [
+    389,
+    644
+   ],
+   "foot": [
+    201,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "scp_173_1",
+   "size": [
+    389,
+    644
+   ],
+   "foot": [
+    201,
+    641
+   ],
+   "tall": 640
+  }
+ },
+ "pin": {
+  "high": 1.0,
+  "stands": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "pin_1",
+   "size": [
+    209,
+    644
+   ],
+   "foot": [
+    104,
+    641
+   ],
+   "tall": 640
+  }
  }
 }
