@@ -10,8 +10,8 @@ import { act, landing } from "../../test/landing.ts";
 import { played } from "../../test/played.ts";
 
 const wants = (f: Fight, uid: string): number => f.who.find((w) => w.uid === uid)?.want ?? 0;
-/** What the sum under a number says is taken off, a strike of a hammer and what comes of one who goes home included. */
-const sum = ({ way, hit, tune, hammer = 0, after = 0 }: How): number => way.split(" + ").filter((x) => x !== "" && x !== "\u00bd").reduce((n, x) => n + x.split(" \u00d7 ").map(Number).reduce((a, b) => a * b), 0) + hit + tune + hammer + after;
+/** What the sum under a number says is taken off, a strike of a hammer and what comes of one who goes home included; less what he wants it more for being woken. */
+const sum = ({ way, hit, tune, hammer = 0, after = 0, cross = 0 }: How): number => way.split(" + ").filter((x) => x !== "" && x !== "\u00bd").reduce((n, x) => n + x.split(" \u00d7 ").map(Number).reduce((a, b) => a * b), 0) + hit + tune + hammer + after - cross;
 
 // A stranger read 88 → 84 with 4 × 4 under it, and another was shown 165 and got 153 when the turn had ended (12-24).
 test("the number over each head while a key or an end is held is what he wants once it is let go, the sum under it comes out, and what the turn's end adds stands apart", () => {
@@ -30,8 +30,8 @@ test("what a rung says of a pull to it is what comes, before anything is held", 
   for (const { says, f, keys } of played(2)) {
     const { at } = outcomesOf(f);
     for (const key of keys.filter((k) => k.startsWith("lift:"))) {
-      const then = door.step(f, door.read(f, key)!).state, left = people(f).map((w) => wants(then, w.uid)), said = at.get(key.slice(5)), off = people(f).reduce((n, w) => n + w.want, 0) - left.reduce((a, b) => a + b, 0);
-      if (f.lift === null) expect([key, said?.off ?? 0, said?.home ?? 0], says).toEqual([key, off, left.filter((n) => n === 0).length]);
+      const { state: then, events } = door.step(f, door.read(f, key)!), cross = (events as unknown as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "wakes" ? Object.values(ev.more) : [])), left = people(f).map((w) => wants(then, w.uid)), said = at.get(key.slice(5)), off = people(f).reduce((n, w) => n + w.want, 0) - left.reduce((a, b) => a + b, 0) + cross.reduce((a, b) => a + b, 0);
+      if (f.lift === null) expect([key, said?.off ?? 0, said?.home ?? 0, said?.wakes ?? 0], says).toEqual([key, off, left.filter((n) => n === 0).length, cross.length]);
       // By the lift a rung says how full it is then. One that sent home whom the lift needs stood there bare (12-24).
       else if (f.lift.here && then.lift?.gone === f.lift.gone) expect([key, said?.fills?.[0] ?? lit(f), said !== undefined || off === 0 || key.startsWith("lift:0")], says).toEqual([key, lit(then), true]);
     }
