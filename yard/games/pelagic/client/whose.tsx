@@ -4,11 +4,14 @@
 // Every ghost that has no place yet waits on the open bed, one picture each, and how many: that many of hers go. Given a
 // place it stands pale in it, over the one that sinks for it, and one fewer waits; with the last the ink is made. Played,
 // 2026-12-24: Vampire Squid doubled two Drift, "all six get a ring and nothing else: not that ghosts are coming, not how many of mine must sink".
+// Pressed, those that wait go, and their card is back in the hand: whoever would lose nobody says so there (played, 2026-12-28:
+// a circle with "1" that answered nothing, no way to say none, and one that sank where she had thought it made room).
 
 import { useLayoutEffect, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
@@ -17,13 +20,13 @@ import { letter } from "./board/measure.ts";
 import { LOSS, PLATE } from "./board/skin-paint.ts";
 import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
 import { Said, saidTall } from "./offered.tsx";
-import { givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
+import { ghostCard, givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
 import { pointing } from "./pointing.ts";
 import type { InkCard } from "./shape.tsx";
 import { ART, CONTROL } from "./shape.tsx";
 import { MARK, doneRect } from "./ways.tsx";
 
-export function Whose(props: { readonly fall: FallView; readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly arms: readonly InkCard[]; readonly pace: number; readonly onPick: (arms: readonly InkCard[]) => void }) {
+export function Whose(props: { readonly fall: FallView; readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly arms: readonly InkCard[]; readonly pace: number; readonly onPick: (arms: readonly InkCard[]) => void; /** A card in an arm goes back to the hand. */ readonly onBack: (uid: number) => void }) {
   const { fall, board, u, stage, arms } = props;
   const { given, more } = placesAsked(fall, arms);
   const [over, setOver] = useState<{ readonly id: number; readonly i: number } | null>(null);
@@ -41,8 +44,8 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   const bed = doneRect(u, stage, board.food.pays.each > 0);
   return (
     <>
-      <Waiting n={n} rect={bed} />
-      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHOSE PLACE DOES THE GHOST TAKE?" : `WHOSE ${n} PLACES DO THE GHOSTS TAKE?`}</Said>}
+      <Waiting n={n} rect={bed} onNone={() => props.onBack(ghostCard(fall, arms)!)} />
+      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHO SINKS TO LET THE GHOST IN?" : `WHICH ${n} SINK TO LET THE GHOSTS IN?`}</Said>}
       {board.fish.flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
@@ -62,23 +65,25 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   );
 }
 
-/** The ghosts that have no place yet, side by side, and how many. */
-function Waiting(props: { readonly n: number; readonly rect: Rect }) {
+/** The ghosts that have no place yet, side by side, and of several how many. Pressed, none comes. */
+function Waiting(props: { readonly n: number; readonly rect: Rect; readonly onNone: () => void }) {
   const { n, rect } = props;
+  const tip = useTip({ title: n === 1 ? "No ghost" : "No ghosts", line: "Nobody sinks, and the card goes back to your hand." });
   if (n === 0) return null;
   const one = rect.h * 0.62;
   const step = one * 0.66;
   const size = Math.max(15, Math.round(rect.w * 0.17));
   const [w, h] = [Math.max(rect.w * 0.82, step * (n - 1) + one * 1.5), rect.h * 0.82];
   return (
-    <div role="status" aria-label={n === 1 ? "One ghost wants a place." : `${n} ghosts want a place each.`} data-ghosts-wait={n} style={{ position: "absolute", left: rect.x, top: rect.y + (rect.h - h) / 2, width: w, height: h, zIndex: 6, pointerEvents: "none", boxSizing: "border-box", borderRadius: h, ...PLATE.aimed, background: PLATE.bubble, transition: "width .18s ease-out" }}>
+    <UiButton tip={tip} control="ghosts-none" label={`${n === 1 ? "One ghost wants a place." : `${n} ghosts want a place each.`} Send ${n === 1 ? "it" : "them"} away: the card goes back to the hand.`} attrs={{ "data-ghosts-wait": `${n}` }} onClick={props.onNone} style={{ position: "absolute", left: rect.x, top: rect.y + (rect.h - h) / 2, width: w, height: h, minWidth: 0, minHeight: 0, padding: 0, zIndex: 6, boxSizing: "border-box", borderRadius: h, ...PLATE.aimed, background: PLATE.bubble, transition: "width .18s ease-out" }}>
       {Array.from({ length: n }, (_, i) => (
         <span key={i} style={{ position: "absolute", left: w / 2 + (i - (n - 1) / 2) * step - one / 2, top: (h - one) / 2 - h * 0.06, opacity: 0.8, filter: "grayscale(.75) brightness(1.7)" }}>
           <Art artKey={ART.crew("ghost")} w={one} h={one} fit="contain" />
         </span>
       ))}
-      <span style={{ ...MARK, left: "50%", bottom: 0, transform: "translate(-50%, 22%)", fontSize: size, padding: "4px 11px" }}>{n}</span>
-    </div>
+      {n > 1 && <span style={{ ...MARK, left: "50%", bottom: 0, transform: "translate(-50%, 22%)", fontSize: size, padding: "4px 11px" }}>{n}</span>}
+      <span style={{ ...MARK, right: 0, top: 0, width: size * 1.7, height: size * 1.7, justifyContent: "center", fontSize: size }}>✕</span>
+    </UiButton>
   );
 }
 

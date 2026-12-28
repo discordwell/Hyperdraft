@@ -877,6 +877,8 @@ export type CardInfo = { readonly uid: number; readonly kind: string; /** Its na
  * real port over core's verbs, made for one card (the source of its Fright) or for none.
  */
 export type CagePort = {
+  /** A port that only asks whether something would change (cage/port.ts `dryPort`): it would, so nothing more has to be tried. Absent on the one that plays. */
+  readonly answered?: () => boolean;
   /** The things on the board, loose and in the cage alike, in board order. */
   readonly things: () => readonly ThingView[];
   /** Lower a thing's nerve left by n through the chassis (core `loseHp`, the card as its source), at most to 0; returns what it took. */
