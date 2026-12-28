@@ -200,7 +200,6 @@ from 02:28 on.
 - **D97, D88** Act 3, Hairy Crab and Giant Isopod, with Nine Brains. As the cards came the -1s fell over each other, and the small cards of the chain hid the hand.
 - **P11** Act 1, Tiger Shark, and Act 2, Dragonfish, phone. A striker's numbers hang far from it, among the guards. Look again: `67b602aa` gives a striker's numbers more room.
 - **P6** Act 1, stop 4, turn 3, phone. A Wreckfish let go at the left: its two choices, 4 and 1, cover the depth, the piles and the young Wreckfish that swims there.
-- **P26** Act 2, Dragonfish, turn 1, phone. The flame, one of the ink's three choices, lies on the first letters of the hunter's rule.
 - **F129** Act 2, The Fire Body, the last blow. The front half, dead for a turn, has its eye and lights again, and the back half is gone in the next picture. Look again:
   `e2699982` keeps down what is down, `8394817f` gives a late fall its full time.
 - **F132** Act 3, the map, phone. The news that two sharks grew lies over the lowest fifth and stays while one scrolls, at the end over the row that explains the signs.
@@ -214,6 +213,7 @@ from 02:28 on.
 - **F27** Act 1, first reward. Marine Snow's last line touches the frame of its card. A "+2" sticks out at Humboldt Squid's corner, and nothing says what it gives.
 - **F52** Act 1, Thresher, turn 3. The raised tail, which is its rule, was behind the round buttons. Look again: `e2f6d51c` brings it lower.
 - **W1** The wiki, Plan. The map opens a few px down, its first row half under the bar, when Decks had been rolled down before. The shell's own, told to yardkit.
+- ~~**P26** Act 2, Dragonfish, turn 1, phone. The flame, one of the ink's three choices, lies on the first letters of the hunter's rule.~~ The words give way while she picks.
 - ~~**F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.~~ `466785a1` On a phone they lie 12 px higher.
 - ~~**F72, F89, F131** One page fading into the next. Two UNDO buttons one above the other after PASS, and UNDO on CONTINUE after Act 1 and Act 2.~~ `bb6340a0` The page that
   goes takes its UNDO with it at once. The card just taken still flies to the deck over the picture.
