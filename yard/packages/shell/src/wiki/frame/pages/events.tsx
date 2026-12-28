@@ -147,7 +147,7 @@ export function EventPage(props: { readonly id: string; readonly ask: string | n
               {v.says.by !== undefined && <cite>{v.says.by}</cite>}
             </blockquote>
           )}
-          <WaysOf of={v} first={props.way ?? null} />
+          <WaysOf of={v} asked={props.way ?? null} />
           {v.note !== undefined && (
             <p className="wk-quiet wk-note">
               <Plain text={v.note} />

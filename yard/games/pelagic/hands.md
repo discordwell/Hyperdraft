@@ -2,24 +2,27 @@
 
 New players at the page, with a mouse at a desk (`D`, `W`) or a finger on a phone held sideways (`F`, `P`), readers of its story (`S`), and what the lead met beside them
 (`L`). Whole runs, every press made and looked at by whoever plays. Numbered for good. Under each heading the open ones come first, the worst on top. ~~Struck out~~ with its
-commit once mended. "(in work)" means that somebody is mending it now. "Look again" means that a newer build has changed it and nobody has played that yet. What nobody needs
-to be told stands under "Stays so", with the reason. A number that is missing was praise, or something the player worked out a moment later.
+commit once mended. "Look again" means that a newer build has changed it and nobody has played that yet. What nobody needs to be told stands under "Stays so", with the reason.
+A number that is missing was praise, or something the player worked out a moment later.
 
-First round, from 27 December 2026. Read up to D111, F197, W18 and P33.
+**The first round is over: 27 and 28 December 2026, four players, three runs won.** The next round is two or three new players on the newest build.
 
-- `D`, ann: knows deckbuilders, Regular, desk, on `a31fca0b`. Won the run, with 59 of 80 health left.
-- `F`, cleo: Regular, phone, on `a31fca0b`. Won the run after 21 fights, with 71 of 80 left.
-- `W`: read the wiki first, Hard, desk, on `7a972e01`. Still playing, at stop 3 of Act 3.
-- `P`: Regular, phone, on `b083a133`. Still playing, has beaten the boss of Act 2.
+- `D`, ann: knows deckbuilders, Regular, desk, on `a31fca0b`. WON, with 59 of 80 health left.
+- `F`, cleo: Regular, phone, on `a31fca0b`. WON after 21 fights, with 71 of 80 left.
+- `P`: Regular, phone, on `b083a133`. WON after 17 fights, with 80 of 80 left.
+- `W`: read the wiki first, Hard, desk, on `7a972e01`. LOST in Act 3, stop 4, to the Deep-Sea Lizardfish, which had 6 of 70 health left.
 
-Each has played on that one build from the first page on. What they met can have been mended in a newer one before they met it, and nobody has played the mends of 28 December
-from 02:28 on.
+Of the whale's six new keepsakes only P was offered any: Harpoon Head (left for Lantern Shard), and later Abalone and Oil Flask together. They took Oil Flask, which gave them
+20 mana as Carmine began, and never learned where it came from (P39). Nobody met Crab Pot, Glass Eye or Pocket Watch.
+
+Each played on that one build from the first page to the last, so nobody has played the mends of 28 December from 02:28 on.
 
 ## Wrong
 
-- **P32** Act 2, Daggertooth, turn 2. Two Brittle Stars went into the ink with Shape in the Ink out, for a second Moray that stays. The last card set all off at once: both
-  Morays struck and both sank. Nothing had foretold it.
-- **F173** Act 3, Hairy Crab, turn 3, one place free. Greenland Shark took the ghost's place, its twin the free one, and the ghost was gone without a word.
+- ~~**W19, P37** Act 3, Deep-Sea Lizardfish, turn 4, while the ink still asked for something. "YOU DIE" stood lit beside a health of "31 → 1", and -13 on END TURN beside "70 →
+  80" and YOU WIN.~~ `f9060345` END TURN says nothing that the water beside it denies.
+- ~~**L2** "Something went wrong", and the page was thrown out to its title, when Trickster Octopus was one of three cards to choose from on a phone. Only in two builds of 28
+  December, `1d4a169e` and `52d12128`.~~ `3b70ed16`, its test `59095d6f`
 - ~~**F149, F150, F142** Act 3, Phantom Jelly, turn 2. The page promised no loss: Glow on the 9, a ghost before it, the shark before the 10. After END TURN the Glow sat on the
   10, the 9 was whole and 5 health went. Nobody had touched anything. The 2 lost at Carrier Crab, turn 3, look like the same.~~ `2bc36a67` The turn was right and the page was
   not: it showed the Glow where a mouse lay still or a finger had been.
@@ -69,36 +72,34 @@ from 02:28 on.
   guard who sinks) for two acts, the curl (it pulls your smallest before it) till Whisk stood there.
 - **F14, F65** How many sources may be laid in a turn. Two went down on turn 1, later only one, and nothing had said so. At the treasure at 115 m they could not judge what
   Cairn's "one more source each turn" is worth.
+- ~~**P39** Carmine, before turn 1. 20 mana of any colour lay there, and neither the page nor the box said from where, nor whether it comes every turn. It was Oil Flask: food
+  nobody ate becomes mana as a turn starts, and he begins with 20 food.~~ `fa218ee3` The box says it now.
 - **D103** Carmine, turn 2. Orange Roughy, let go on a strike's sign where Alarm Jelly stood already, went in front of her and would have sunk. To stand behind another guard
   one lets go on the animal itself, and nothing says so.
+- **W22** Act 3, Deep-Sea Lizardfish, turn 5, the last. Giant Oarfish, "When it sinks, it joins again", was laid young to guard, and did not come back. Only its box says that
+  a young one has not got its words yet.
 - **D12, D17** Act 1, Gannets and Jelly. Whom a small one blocks. One striker fewer did 6 instead of 3, and a polyp that had blocked Rockfish let Bosun through. Look again:
   `258d3c9b` says more in the box.
 - **P24** Act 2, Hooded Seal, turn 3. Sword Tip makes the first strike of a turn harder, and its +6 went to a ghost of no power. Nothing in the attack shows who strikes first.
 - **W10** Act 1, Man o' War, turn 4. Cuttlefish filled four places of the ink. One press on the flame, meant for one of the four, made all four flames and sent the ink off.
 - **F155, F195** Act 3, Frozen Squid, turn 1. Twin Pearl gave the 39/41 Greenland Shark a twin of 3/5. That a twin comes in its printed size is not in its box either.
-- **D73, F174** The sign "≤ 7" by the hand. One saw it go from 8 to 7 as Act 3 began, and its box says that it is the hand's limit but not why it falls. The other took it for
-  the most mana one can have.
 - **F133** Act 3, first fight, two mana stones to pick. After the first tap all three stood there as before and END TURN stayed grey, so the tap seemed lost. Only a small sign
   at the lower left had changed.
 - **D89** Act 3, Giant Isopod, turn 2, Nine Brains with Ambergris. The chain of a card for 1 damage and 1 damage for a card ran through the discard to the last card. After the
   next ink it stopped with two still in the discard.
-- **D82, W13** Act 2, Cookiecutters, and Act 3, Frozen Squid. Ocean Sunfish strikes with "+2 SHOAL", "+4 SHOAL", and its card has no Shoal. It comes from Lantern Shard, which
-  neither the sum nor the Sunfish's box names.
-- **W15** Act 2, Daggertooth, turn 4. All followers had 1 power less than the turn before, and nothing had said that the 1 would go. It was Blue String's, for one turn after
-  one sinks.
 - **W17** Act 2, Mother Holdfast, turn 1. Spawn and Die went into the ink, pressed as a ghost, and nothing came of it. It gives Glow only, and no strike was there to halve.
 - **P10** Act 1, on a phone. The ink's sign "1/2" was read as one of two, as if two cards were needed for it, up to stop 4.
+- **W21** Act 3, Deep-Sea Lizardfish, turn 5. A strike of 19 that goes on through a guard lost his 11 toughness "and 1 more". That is the rule of every such strike, and
+  nothing says so but its own box.
 - **D94** Act 3, Hagfish Knot, turn 3, six places full. The fry that Lantern Shark brings came upside down through the water under her health, never struck, and sank as 1
   food. The sum said "fry +1" and not why.
 - **F145** Act 3, Carrier Crab, last blow. Of the two cards Whisk+ had found, Upwelling went into the hand by itself, without a question.
 - **F170** Act 3, Hairy Crab, turn 1. Moray+ joined and Bosun, the biggest there, struck at once and lost 2 of 3 to a small crab. They had expected to be asked whether he
   goes.
-- **P25** Act 2, after stop 1. The strip that asks who stays home for a new card says "Nip", and the deck has "Nip x2". After stop 6 a new card was taken, and Nip came along
-  all the same.
 - **F94** Act 2, first fight, turn 2. Whisk and Wreckfish were sent at the two small anglerfish, and both trails ran to the hunter. The small ones wear shields, and nothing
-  said how to strike them. (in work)
+  said how to strike them.
 - **F104** Act 2, fight at 465 m, turn 1. A Wreckfish let go high up asks whether to come for 4 or young for 1. Let go lower it had never asked, so for a whole act the page
-  seemed to choose the price. (in work)
+  seemed to choose the price.
 - **F21** Act 1, fight 1, turn 4. Two cards in her arms: that each card is an ink of its own was seen only with both there. Before that it looked as if two cards bought one
   ink.
 - **F44** Act 1, second fight, turn 4. Rockfish and Whisk, sent to eat on turn 3, stood at the food again as turn 4 began. Nobody had sent them and nothing said so.
@@ -118,24 +119,32 @@ from 02:28 on.
   Look again: `258d3c9b`.
 - **F54** Act 1, Thresher, turn 3. The same thing was called Glow at the ink and Dazzle at the strike. Look again: `d06948ad` says "halve" at the strike.
 - **F68** Act 1, Snake Mackerel, turn 1. Whether it can be struck while it lies in the sand was not said. Look again: `e2f6d51c` says "you can strike it".
-- **F121** Act 2, Blackfish, turn 2. A tap on the 15 to bring the Glow there moved nothing for more than a second, and counted all the same. (in work)
+- **F121** Act 2, Blackfish, turn 2. A tap on the 15 to bring the Glow there moved nothing for more than a second, and counted all the same.
 - **F119** Act 2, Blackfish, turn 1. Greenland Shark, Quick through the bell, was drawn to the strike place right after it had joined, and stayed where it was. At The Fire
   Body the same drag, half a second later, took (F124).
 - **D57** Gizzard Stone, "at least 1. Strikers gulp first.": whether strikers that have no Gulp of their own gulp now too. They do not: 30 food lay there in a later fight
   (D65).
-- **D51** Act 2, Daggertooth, turn 3. A ghost marked 0/3 let 3 of a 7 through, not 4. The hunter's rule takes 1 off, and the ghost wears no sign for it. (in work)
+- **D51** Act 2, Daggertooth, turn 3. A ghost marked 0/3 let 3 of a 7 through, not 4. The hunter's rule takes 1 off, and the ghost wears no sign for it.
 - **F140** Act 3, The Warm Water, LEAVE ONE, TAKE ONE. The three followers on offer have no names, and whether one may choose among them is not said.
 - **D100** Act 3, Sea Pigs. One of three choices pays 30 catch, and no shop is left before the end of the act. The page does not say so.
-- **F196, D110** After the run, OPEN RUN, the deck. The cards that had stayed home stand among the others with nothing to mark them.
 - **F76** The map. Nothing says what MARK IT does.
-- **D111** After the run, OPEN RUN, the acts. The small words "Out" and "Better" stand between cards, and to which card each belongs could not be told. Look again: `f46a98ed`
-  has "Now" for "Better".
 - **D109** The last page. Whisk, Bosun and others are there twice, once large and once small.
+- **P44** The last page. What KEEP RUN keeps, and where. Pressed, it only turns into OPEN RUN. The run is under "Last runs" on the title.
+- **W23** The last page of a lost run says "after 16 fights", and with the lost one it was 17.
 - **W4** Act 1, page after Tiger Shark. A grey ring with teeth lay in the water beside the three cards. It was gone when pointed at.
 - **W2** The wiki. "+ Hold" under a card, and nothing says what it holds or for what.
-- ~~**D78, D101, F136, F180** Act 3. "The First Ones There will be beside you against Carmine." Neither player knew who they are, who Carmine is, or what they had done for it.
-  In the last fight small strangers fill the places (D: all six) and nothing says who they are.~~ `ed38813d` The news has their picture and says who Carmine is and why they
-  come. `6b3c4a89` Before his first turn "They came to help you" stands over them.
+- ~~**D73, F174, P34** The sign "≤ 7" by the hand. One saw it go from 8 to 7 as Act 3 began, and its box says that it is the hand's limit but not why it falls. The other took
+  it for the most mana one can have.~~ `000d2d36` Its box says that it was 8 before Act 3.
+- ~~**D82, W13** Act 2, Cookiecutters, and Act 3, Frozen Squid. Ocean Sunfish strikes with "+2 SHOAL", "+4 SHOAL", and its card has no Shoal. It comes from Lantern Shard,
+  which neither the sum nor the Sunfish's box names.~~ `000d2d36` The box says who gives it Shoal.
+- ~~**F196, D110** After the run, OPEN RUN, the deck. The cards that had stayed home stand among the others with nothing to mark them.~~ `8d143e66`
+- ~~**D111, P45** After the run, OPEN RUN, the acts. The small words "Out" and "Better" stand between cards, and to which card each belongs could not be told.~~ `f46a98ed`,
+  `a58fc24f` It says "Now" for "Better", and what went out is dim.
+- ~~**P42** Carmine, turn 4. Jet Away+ took back Nautilus, the Sea Pigs and the First Ones, and only Nautilus came to the hand. Nothing said that the others would be gone.~~
+  `a58fc24f` Their box says: "It has no card, so off the floor it is gone."
+- ~~**D78, D101, F136, F180, P36** Act 3. "The First Ones There will be beside you against Carmine." None of three players knew who they are, who Carmine is, or what they had
+  done for it. In the last fight small strangers fill the places (D: all six) and nothing says who they are.~~ `ed38813d` The news has their picture and says who Carmine is
+  and why they come. `6b3c4a89` Before his first turn "They came to help you" stands over them.
 - ~~**D74, D84, P8** Act 3, Lizardfish and Goosebeak. Ink halved the 11 and not the 18, the 12 and not the 14. It seems to take the strike that costs the most health just
   then, so ink before guards ends otherwise than guards before ink. Nothing says so, nor that it can be moved.~~ `6e37da34` The other strikes' numbers show an empty place,
   dotted, where the Glow may go.
@@ -195,8 +204,8 @@ from 02:28 on.
 
 ## Looks unfinished
 
-- **D10, D14** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of words.
-  Look again: at `1d4a169e` they are whole and clear of the bar.
+- **D10, D14** Act 1, Gannets and Jelly. At the right edge birds and threads with numbers (4, 3, 2) are cut off, lie over the health bar or run behind the box of words. Look
+  again: at `1d4a169e` they are whole and clear of the bar.
 - **D97, D88** Act 3, Hairy Crab and Giant Isopod, with Nine Brains. As the cards came the -1s fell over each other, and the small cards of the chain hid the hand.
 - **P11** Act 1, Tiger Shark, and Act 2, Dragonfish, phone. A striker's numbers hang far from it, among the guards. Look again: `67b602aa` gives a striker's numbers more room.
 - **P6** Act 1, stop 4, turn 3, phone. A Wreckfish let go at the left: its two choices, 4 and 1, cover the depth, the piles and the young Wreckfish that swims there.
@@ -205,7 +214,6 @@ from 02:28 on.
 - **F132** Act 3, the map, phone. The news that two sharks grew lies over the lowest fifth and stays while one scrolls, at the end over the row that explains the signs.
 - **F190** Carmine, the last blow. The shark's place among the followers stayed an empty grey shadow while the shark hung in the middle of the water.
 - **F166** Act 3, page after Hagfish Knot. Three "+1" signs hung alone in the water before the cards they belong to came up.
-- **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge.
 - **F66** Act 1, treasure at 115 m. The round buttons lie over the head of the big pale octopus. Look again: at `1d4a169e` its head is clear.
 - **F111** Act 2, shop at 535 m, on a phone. The price 150 on Spiny Shell is light green on pale stone and can hardly be read. Look again: at `1d4a169e` the prices are dark.
 - **F43** On a phone Maren's health bar lies over the back of whoever eats. Look again: at `1d4a169e` it does not.
@@ -213,7 +221,9 @@ from 02:28 on.
 - **F27** Act 1, first reward. Marine Snow's last line touches the frame of its card. A "+2" sticks out at Humboldt Squid's corner, and nothing says what it gives.
 - **F52** Act 1, Thresher, turn 3. The raised tail, which is its rule, was behind the round buttons. Look again: `e2f6d51c` brings it lower.
 - **W1** The wiki, Plan. The map opens a few px down, its first row half under the bar, when Decks had been rolled down before. The shell's own, told to yardkit.
-- ~~**P26** Act 2, Dragonfish, turn 1, phone. The flame, one of the ink's three choices, lies on the first letters of the hunter's rule.~~ The words give way while she picks.
+- ~~**P35** Act 3, Hagfish Knot, turn 3, phone. The round button that confirms Jet Away+ lay on a Brittle Star one could have taken back.~~ `000d2d36`
+- ~~**P26** Act 2, Dragonfish, turn 1, phone. The flame, one of the ink's three choices, lies on the first letters of the hunter's rule.~~ `40572026` The words give way while
+  she picks.
 - ~~**F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.~~ `466785a1` On a phone they lie 12 px higher.
 - ~~**F72, F89, F131** One page fading into the next. Two UNDO buttons one above the other after PASS, and UNDO on CONTINUE after Act 1 and Act 2.~~ `bb6340a0` The page that
   goes takes its UNDO with it at once. The card just taken still flies to the deck over the picture.
@@ -239,8 +249,9 @@ from 02:28 on.
 - ~~**F179, F140, P12, P16** Phone. UNDO and her health lie on the row that explains the map's signs, and at an Unknown UNDO lies on the last choice.~~ `9801e92b`, `9f8ec164`
 - ~~**F189, P9, P19** Phone, three cards in the ink. Their signs lie over one another, and names are cut in half: "Glow Source" reads "ource / our".~~ `cf08ced2` Each shows
   its picture and its own sign.
-- ~~**F111** Act 2, shop at 535 m, phone. THE CLEANERS looks like a button beside LEAVE and only names who sells here.~~ `cc28d612`
-- ~~**P31** Act 2, Daggertooth, turn 2, phone. On a card to choose from, It Grows Back+ ended at "it stands, and".~~ `f3fc4349` The cards of such a choice are wider.
+- ~~**F111, P38** Every shop, phone. THE CLEANERS looks like a button beside LEAVE, was pressed twice, and only names who sells here.~~ `cc28d612`
+- ~~**P31** Act 2, Daggertooth, turn 2, phone. On a card to choose from, It Grows Back+ ended at "it stands, and", and against Carmine Feather Star+ at "1 for each".~~
+  `f3fc4349` The cards of such a choice are wider.
 - ~~**P14** Act 1, the map after stop 7, phone. A cave lay on the shop's fish, so nobody could tell which of the two a finger takes.~~ `b6b35892`
 - ~~**P27** Act 2, Dragonfish, turn 3, phone. The hint "Drag Nautilus down into your hand" covered the upper row of the strikers.~~ `18e413e0`
 - ~~**P13, P15** Act 1, stops 7 and 8, phone. Bosun's "2/3 +6 ×2" lay under his neighbours' numbers and on the ink's count.~~ `67b602aa`
@@ -290,6 +301,10 @@ from 02:28 on.
 
 ## Stays so
 
+- **P32** Act 2, Daggertooth, turn 2. Two Brittle Stars went into the ink with Shape in the Ink out, for a second Moray that stays. Both Morays struck and both sank. Played
+  again from the kept page: while the last card is held, both wear the ✕ and the hunter's health its loss. P let go without a look.
+- **F173** Act 3, Hairy Crab, turn 3, one place free. Greenland Shark and its twin came, and the ghost was gone. Played again: while the shark is held, the ghost lies there
+  with its ✕.
 - **S3, S4, S6** Why Old Hollis is at 4000 m, and how they all come to the whale. Nobody sees her lay the eggs. Why Gloves and Mother Holdfast do what Carmine wants. There is
   a reason for each, and it is left unsaid on purpose.
 - **S7, S9, S11** Which fish is Whisk and which is Bosun. The shadow of a shark without a name on the act's map. "YOU DIE", and then her friends pull her up. The same: there
@@ -307,14 +322,22 @@ from 02:28 on.
   Shark played Lantern Shark, and once Viperfish. The hand closes up as in every card game; the press was aimed by an older picture.
 - **D60** Act 2, Blackfish, turn 3. Spawning Run, taken by its left edge and let go over the free place beside Maren, went into the ink. The card's own middle decides (the
   owner's rule), and that lay on Maren.
-- **P3, P5** Act 1, the first two fights, phone. Bosun, let go in open water, became a guard, and a ghost let go with the finger on a shield went to strike. The middle of the
-  fish itself decides (the owner's rule), and on a phone it rides over the finger so that one sees it.
-- **D104, D88, W6, P33** Another card was played than the one meant: Sea Lily for Whisk, Nine Brains for Sea Lily. They pressed where an older picture had it, and the hand had
-  opened in between. Whoever moves a mouse there sees it open, and UNDO gives the card back.
+- **P3, P5, P40** Phone. Bosun, let go in open water, became a guard, and a ghost let go with the finger on a shield went to strike. A card let go on the old Feather Star sank
+  Maren's arm above it. The middle of the card itself decides and not the finger (the owner's rule), and a ring shows whose place it is while the card is held.
+- **D104, D88, W6, P33, P41** Another card was played than the one meant: Sea Lily for Whisk, Nine Brains for Sea Lily. They pressed where an older picture had it, and the
+  hand had opened in between or was still spreading out. Whoever moves a mouse there sees it open, and UNDO gives the card back.
 - **D81, W11, P23** "1+4" at the top was taken for a bonus or a count of strikers, for an act or longer. It is the switch that shows how each strike is made up, and the owner
   wants it there.
-- **W16** Act 2, the map. A ring of dots on the boss. A press on a stop that lies further on marks it for the way one plans, and another press takes it off.
+- **W16** Act 2, the map. A ring of dots on the boss. A press on a stop that lies further on marks it for the way one plans, and another press takes it off. W guessed so in
+  the end.
 - **P29** Act 2, stop 6. Of two arms standing at the win only one gave its 10 health back. The other was a copy, and only what she gave comes back.
+- **W15** Act 2, Daggertooth, turn 4. All followers had 1 power less than the turn before. It was Blue String's, and its words say "this turn".
+- **W20** Act 3, Deep-Sea Lizardfish, turn 3. Those that Firefly Squid brings back can't guard. Its box says that they leave as the turn ends.
+- **W24** WHY DID I LOSE? went on saying "Still looking" for two minutes and more. It goes on looking until it knows more, and its answer did change.
+- **P25** Act 2, after stop 1. The strip that asks who stays home for a new card says "Nip", and the deck has "Nip ×2". One of the two had been taken back from home, and what
+  one chose oneself is not asked for.
+- **P43** The last page. The followers lay in one heap. They were still swimming in, and a moment later stood side by side.
+- **D49** Act 2, Cold Squid, the end. The beaten one lies half beyond the right edge. It lies where it fell, and the cards have the middle.
 
 ## After each fight
 
@@ -430,6 +453,8 @@ from 02:28 on.
   to strike with everybody. Not wanted: a second and a third Drift Source, False Bottom late.
 - W, act 3, stop 1, Frozen Squid: 4 turns, 39 at its lowest. It asked for guards against five strikes, up to 18, and to save up for one great turn. Not wanted: Firefly Squid
   (no mana), Hot Seep, Flashlight Fish, Giant Larvacean.
+- W, act 3, stop 4, Deep-Sea Lizardfish: LOST on turn 5, from 61 health, with 6 of its 70 left. Only guards hurt it, so it asked for three great ones every turn, against 39 to
+  57 a turn. Not wanted: Orange Roughy, Firefly Squid and Frilled Shark (made for striking), Undertow, Black Water.
 - P, act 1, stop 1, Pack Squid: 4 turns, 72 of 80 at its lowest. It asked for guards for two or three strikes a turn, and for damage before its strikes grew. Not wanted: a
   second Glow Source.
 - P, act 1, stop 2, Gannets: 5 turns, never touched, 72. It asked for a guard for every strike and a way to kill a bird each turn. Not wanted: a third Rockfish (no place
@@ -455,6 +480,14 @@ from 02:28 on.
   Moray, who sank of his own strike with his copy.
 - P, act 2, last fight, The Flasher: 3 turns, 67 at its lowest, 10 of it for an arm. It asked for three colours of mana, and to end it on the turn after it fell under half.
   Not wanted: Moray (never mana for him).
+- P, act 3, stop 1, Hagfish Knot: 4 turns, 70 at its lowest, 10 of it for an arm. It asked for food for the slimed ones and a guard for each of four strikes. Not wanted:
+  Trickster Octopus (ink), Undertow, Sea Cucumber, Light Up.
+- P, act 3, stop 2, Deep-Sea Lizardfish: 4 turns, 70 at its lowest, 10 of it for an arm. It asked for one strong guard before each strike, without a ghost in front. Not
+  wanted: Moray (his strikes can't find it).
+- P, act 3, stop 7, Carrier Crab: 3 turns, 70 at its lowest, 10 of it for an arm. It asked to break the Sponge and to hit hard while it was gone. Not wanted: three Drift
+  Sources in the last hand, No Vacancy, Hatchetfish, Squat Lobster.
+- P, act 3, last fight, Carmine: 5 turns, 50 at its lowest, 30 of it for three arms, ended at 80 of 80, and the run was won. It asked to win the cards back out of his ink, and
+  to end it soon after his frenzy. Not wanted: Trickster Octopus.
 
 ## Great turns, and what they had cost
 
@@ -517,9 +550,6 @@ from 02:28 on.
 
 ## Found by themselves
 
-- The six things from the whale (Abalone, Crab Pot, Harpoon Head, Oil Flask, Glass Eye, Pocket Watch): nobody has played with one yet. P is the only one who came to the whale:
-  offered Harpoon Head, Diver's Weight and Lantern Shard, they took Lantern Shard and wrote no reason.
-- D, F and W made nothing of the six. Their builds are from before the whale's stop, and none of the six is named anywhere in their notes.
 - F: Greenland Shark+ (it grows with every win) on the floor, then Moray+. The shark bites at once with all it has, even on the turn it came in, past the small ones that
   block. With a Glow in the ink first, nobody can block. It decided four fights from 150 m to 465 m, and in Act 3 Frozen Squid fell in one turn and Hagfish Knot in two.
 - F, on top of that: Pilotfish on the shark, which then strikes and guards in one turn. The bell, which makes it Quick. Octopus Garden, which has it bite again. Upwelling,
@@ -536,6 +566,7 @@ from 02:28 on.
 - W: a card of two colours gives the ink both, a ghost and a flame from one King Crab. Cuttlefish as four flames did most of the work against Man o' War.
 - W: let Mother Holdfast's arms hold. Each makes one's own followers strike 1 harder too, and with everybody striking she fell on turn 5.
 - W: Cuttlefish as three dazzles, then Black Water. It carried 22 health through Daggertooth, who strikes for 27 a turn.
-- P: It Grows Back. An arm costs 10 health and stands there as a 6/6, and a win while it stands gives the 10 back. They had one out in all six fights of Act 2.
+- P: It Grows Back. An arm costs 10 health and stands there as a 6/6, and a win while it stands gives the 10 back. They had one out in every fight from Act 2 on, and three
+  against Carmine.
 - P: Shape in the Ink+, with that arm out. The ink makes a copy of the biggest, and it stays: two arms.
-- P: Jet Away against the one strike that goes through every guard.
+- P: Jet Away against the one strike that goes through every guard. Practised and played twice, it made three strikes a turn miss against Carmine, and none got through.
