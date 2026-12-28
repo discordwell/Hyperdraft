@@ -63,8 +63,9 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 } };
   const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED)), group = new THREE.Group();
   group.position.y = -0.5;
-  // As large as he stands, for whoever measures him.
-  for (const one of all) one.geometry.boundingBox = new THREE.Box3();
+  // As large as he stands, for whoever measures him: a man as the drawn one is, who is there unseen; a thing, whose drawn one is gone, as its first
+  // photograph. Regression (2026-12-27): it had no size at all, and its small picture on a lost run's card, on the block and in the wiki was empty.
+  all.forEach((one, k) => (him === null && k === 0 ? one.geometry.computeBoundingBox() : (one.geometry.boundingBox = new THREE.Box3())));
   group.add(...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = [1, 0, 0];

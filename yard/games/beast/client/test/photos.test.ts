@@ -1,6 +1,8 @@
 // What a fight is drawn with comes in its order (the site on a slow line, 2026-12-27: the first fight stood 4.5 s in a black room without the Beast).
 
+import { Box3, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
+import { game } from "../../content/index.ts";
 import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import { look, paintingOf } from "../art.tsx";
@@ -10,7 +12,8 @@ import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
-import { HIM, himself, personPhoto, photo, photosOf, roomPhoto } from "../skin/photo-files.ts";
+import { makeCast } from "../skin/cast.ts";
+import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
 import { DAY_ONE } from "../whole.ts";
 import { boxAt, plain } from "./page.tsx";
 
@@ -59,6 +62,17 @@ it("lets him have the line to himself, and asks again for a picture that did not
   waits[2]!.done();
   await room;
   vi.useRealTimers();
+});
+
+// 2026-12-27: the houses on hen's legs had no size once they were photographs, and their small pictures (a lost run's card, his block, the wiki) were empty.
+it("gives everybody who is photographed a size, by which his small picture is taken", () => {
+  const arts = [...new Set(Object.keys(game.content.enemies).map(look.figureArt))].filter((art) => shotsOf("", art.replace(/^.*beast_/, ""), 0) !== null);
+  expect(arts.length).toBeGreaterThan(0);
+  for (const art of arts) {
+    const { y } = new Box3().setFromObject(makeCast(art).root).getSize(new Vector3());
+    expect(y, art).toBeGreaterThan(0.5);
+    expect(y, art).toBeLessThan(1.6);
+  }
 });
 
 // 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
