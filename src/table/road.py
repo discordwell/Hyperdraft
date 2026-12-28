@@ -20,6 +20,9 @@ from typing import Any, Iterable, Mapping, Optional, Sequence
 from src.table.game import LEVELS, TableGame
 
 MATCHES, LOSSES, OFFERS = 6, 2, 2
+# How often whoever one meets has taken cards out of a beaten deck, at each stop. Below zero they have been robbed so often themselves.
+# The owner, 2026-12-28: "make the first two you meet weaker, not the player's cards stronger".
+TAKINGS = (-2, -1, 2, 3, 4, 5)
 UNSURE = 0.4  # of how far apart cards lie in worth: so far a deck one meets misjudges them
 
 Swap = tuple[str, str]  # the card taken, and the one given up for it
@@ -64,7 +67,7 @@ def lying(offer: Mapping[str, Any]) -> Mapping[str, Any]:
 @dataclass(kw_only=True)
 class Road:
     """``stops`` has a row for each match won and one for where the person stands: ``offers`` (deck, its cards, what it took as [card, out of
-    whose deck], and ``lies`` where another deck than itself lies open once it is beaten), ``matches`` (foe: which offer; match: its id; won; by: the card that ended it), ``swaps`` (None until they went on)."""
+    whose deck], ``lost`` where its best cards were taken from it, as [card, by whose deck], and ``lies`` where another deck than itself lies open once it is beaten), ``matches`` (foe: which offer; match: its id; won; by: the card that ended it), ``swaps`` (None until they went on)."""
 
     id: str
     seed: int
@@ -98,7 +101,7 @@ class Walk:
         if not road.stops:
             road.cards = road.cards or list(way.list_of(road.deck))
             self._offer()
-        held = {*road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in (*offer["cards"], *lying(offer)["cards"]))}
+        held = {*road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in (*offer["cards"], *lying(offer)["cards"], *(c for c, _ in offer.get("lost", ()))))}
         if gone := sorted(c for c in held if not way.most(c)):
             raise Refused(f"Not in the game any more: {', '.join(gone)}.")
 
@@ -162,14 +165,28 @@ class Walk:
         """The others whose cards it can use: all of them, or those of its side."""
         return [d for d in self._others(deck) if self.rules.seat_for(d) == self.rules.seat_for(deck)]
 
-    def _grown(self, deck: str, beaten: int, dice: random.Random) -> dict[str, Any]:
-        """A deck that has beaten that many others and taken its best out of each."""
+    def _grown(self, deck: str, stop: int, dice: random.Random) -> dict[str, Any]:
+        """A deck that has beaten as many others as ``TAKINGS`` says and taken its best out of each, or was beaten by them."""
+        beaten = TAKINGS[stop]
         cards: list[Held] = [(card, None) for card in self.way.list_of(deck)]
         others = self._beside(deck)
         dice.shuffle(others)
+        if beaten < 0:
+            left, lost = [card for card, _ in cards], []
+            for other in (others[n % len(others)] for n in range(-beaten)):
+                lost += [[card, other] for card in self._robbed(left, self.way.list_of(other), dice)]
+            return {"deck": deck, "cards": left, "took": [], "lost": lost}
         for other in (others[n % len(others)] for n in range(beaten)):  # a game with few decks: it met them twice, as the person does
             _swapped(cards, self.best([card for card, _ in cards], self.way.list_of(other), dice), other)
         return {"deck": deck, "cards": [card for card, _ in cards], "took": [list(held) for held in cards if held[1]]}
+
+    def _robbed(self, cards: list[str], by: Sequence[str], dice: random.Random) -> list[str]:
+        """``cards`` after whoever holds ``by`` beat them: their best are gone, and in their place lies the worst of the other deck. Which went."""
+        learned, gone = worths(self.rules.id), [take for take, _ in self.best(by, cards, dice)]
+        for take in gone:
+            cards.remove(take)
+            cards.append(min((c for c in by if cards.count(c) < self.way.most(c)), key=lambda c: (learned.get(c, 0.0), c)))
+        return gone
 
     def best(self, cards: Sequence[str], there: Sequence[str], dice: Optional[random.Random] = None) -> list[Swap]:
         """What whoever holds ``cards`` takes out of ``there`` when they go by worth alone: the best of theirs for the worst of its own. With
@@ -251,7 +268,7 @@ class Walk:
         stops = [{"offers": [{**offer, "best": [take for take, _ in self.best(mine, lying(offer)["cards"])]} if stop is now else offer
                              for offer in stop["offers"]],
                   "matches": stop["matches"], "swaps": stop["swaps"]} for stop in road.stops]
-        seen = {*mine, *road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in (*offer["cards"], *lying(offer)["cards"])),
+        seen = {*mine, *road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in (*offer["cards"], *lying(offer)["cards"], *(c for c, _ in offer.get("lost", ())))),
                 *(m["by"] for stop in road.stops for m in stop["matches"] if m["by"])}
         return {"id": road.id, "game": road.game, "level": road.level, "phase": self.phase, "deck": road.deck, "cards": deck, "stops": stops,
                 "record": self.record, "matches": MATCHES, "losses": LOSSES, "takes": self.way.takes,

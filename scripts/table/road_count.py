@@ -17,7 +17,7 @@ import time
 from collections import Counter, defaultdict
 from multiprocessing import Pool
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -25,22 +25,25 @@ sys.path.insert(0, str(ROOT))
 from src.ai.core import bench  # noqa: E402
 from src.ai.core.seeds import seed_for  # noqa: E402
 from src.table.game import table_game  # noqa: E402
+from src.table import road as rules_of_the_road  # noqa: E402
 from src.table.road import Road, Walk, lying  # noqa: E402
 
 
-def won(registry: Any, seed: int, level: str, decks: Any, lists: Any, me: int) -> bool:
-    """Whether the first of the two wins, who sits in seat ``me``. A match without an end counts as lost."""
+def won(registry: Any, seed: int, level: str, decks: Any, lists: Any, me: int, mine: Optional[str] = None) -> bool:
+    """Whether the first of the two wins, who sits in seat ``me`` and plays at the level ``mine`` (or as the other does). A match without an
+    end counts as lost."""
     order = (lambda pair: tuple(pair)) if me == 0 else (lambda pair: tuple(pair)[::-1])
     names, cards = order(decks), order([tuple(c) for c in lists])
-    bots = [registry.BOTS[level](seed_for(seed, "road count", seat), names[seat]) for seat in (0, 1)]
+    bots = [registry.BOTS[(mine or level) if seat == me else level](seed_for(seed, "road count", seat), names[seat]) for seat in (0, 1)]
     match = registry.build_match(seed, *names, *bots, lists=cards)
     return registry.play(match, registry.CAPS, bench.Meter("ab", defaultdict(list))).winner == me
 
 
-def road(ask: tuple[str, str, int, str, str, float]) -> str:
-    game, deck, n, level, takes, until = ask
+def road(ask: tuple[str, str, int, str, str, str, Any, float]) -> str:
+    game, deck, n, level, me, takes, takings, until = ask
     if time.time() > until:
         return ""
+    rules_of_the_road.TAKINGS = takings
     rules, registry = table_game(game), importlib.import_module(f"src.ai.{game}.registry")
     walk, rows = Walk(Road(id="0" * 16, seed=seed_for(n, "road count", deck), game=game, deck=deck), rules), []
     while walk.phase != "over":
@@ -51,16 +54,18 @@ def road(ask: tuple[str, str, int, str, str, float]) -> str:
         due = walk.next_match(random.Random(f"{n} {deck} {walk.record}").randrange(2), level)
         foe = next(i for i, offer in enumerate(walk.run.stops[-1]["offers"]) if offer["cards"] is due["lists"][1])
         walk.began(foe, "0" * 16)
-        walk.ended(won(registry, due["seed"], level, due["decks"], due["lists"], due["you"]))
+        walk.ended(won(registry, due["seed"], level, due["decks"], due["lists"], due["you"], me))
         rows.append([len(walk.run.stops), due["decks"][1], walk.run.stops[-1]["matches"][-1]["won"], due["lists"][0]])
-    return json.dumps({"deck": deck, "n": n, "level": level, "takes": takes, "won": walk.record[0], "matches": rows, "cards": walk.deck()})
+    return json.dumps({"deck": deck, "n": n, "level": level, "me": me, "takes": takes, "takings": takings, "won": walk.record[0], "matches": rows, "cards": walk.deck()})
 
 
 def walk(args: argparse.Namespace) -> None:
     out, decks = Path(args.out), [d.id for d in table_game(args.game).decks()]
     out.parent.mkdir(parents=True, exist_ok=True)
-    have = {(r["deck"], r["n"], r["level"], r["takes"]) for r in map(json.loads, out.read_text().splitlines())} if out.exists() else set()
-    due = [(args.game, d, n, args.level, args.takes, time.time() + args.seconds) for n in range(args.roads) for d in decks if (d, n, args.level, args.takes) not in have]
+    takings = [int(n) for n in args.takings.split(",")] if args.takings else list(rules_of_the_road.TAKINGS)
+    me = args.me or args.level
+    have = {(r["deck"], r["n"]) for r in map(json.loads, out.read_text().splitlines())} if out.exists() else set()
+    due = [(args.game, d, n, args.level, me, args.takes, takings, time.time() + args.seconds) for n in range(args.roads) for d in decks if (d, n) not in have]
     with Pool(args.procs) as pool, out.open("a") as file:
         for line in pool.imap_unordered(road, due):
             if line:
@@ -94,12 +99,20 @@ def strong(args: argparse.Namespace) -> None:
             print(f"{name:32} {wins / max(1, played):.2f} of {played}", flush=True)
 
 
+def margin(k: int, n: int) -> float:
+    """Of a share: 95 times of 100 it lies no further off."""
+    return 1.96 * (k / n * (1 - k / n) / n) ** 0.5
+
+
 def tell(files: list[str]) -> None:
     roads = [json.loads(line) for file in files for line in open(file)]
-    for level, takes in sorted({(r["level"], r["takes"]) for r in roads}):
-        mine = [r for r in roads if (r["level"], r["takes"]) == (level, takes)]
-        print(f"\n{level}, takes {takes}: {len(mine)} roads, {sum(r['won'] for r in mine) / len(mine):.2f} decks beaten on average; so many got to 0..6: "
+    kind = lambda r: (r["level"], r.get("me", r["level"]), r["takes"], str(r.get("takings", "[0, 1, 2, 3, 4, 5]")))
+    for level, me, takes, takings in sorted({kind(r) for r in roads}):
+        mine = [r for r in roads if kind(r) == (level, me, takes, takings)]
+        print(f"\n{me} against {level}, takes {takes}, takings of those one meets {takings}: {len(mine)} roads, {sum(r['won'] for r in mine) / len(mine):.2f} decks beaten on average; so many got to 0..6: "
               + " ".join(str(Counter(r["won"] for r in mine)[k]) for k in range(7)))
+        over, early = sum(r["won"] == 6 for r in mine), sum(r["won"] < 2 for r in mine)
+        print(f"  to the end: {over / len(mine):.3f} (+-{margin(over, len(mine)):.3f}), lost twice before the third deck: {early / len(mine):.3f} (+-{margin(early, len(mine)):.3f})")
         print("  a class:  " + ", ".join(f"{d} {sum(r['won'] for r in mine if r['deck'] == d) / max(1, sum(r['deck'] == d for r in mine)):.1f}" for d in sorted({r["deck"] for r in mine})))
         at: dict[int, list[bool]] = defaultdict(list)
         for r in mine:
@@ -134,6 +147,8 @@ if __name__ == "__main__":
     ask.add_argument("out", nargs="*")
     ask.add_argument("--roads", type=int, default=40)
     ask.add_argument("--level", default="regular")
+    ask.add_argument("--me", help="the level the person is played at, where it is another than that of those one meets")
+    ask.add_argument("--takings", help="how often those one meets have taken cards, at each stop, as in 0,1,2,3,4,5; -1: robbed once")
     ask.add_argument("--takes", choices=("best", "nothing"), default="best")
     ask.add_argument("--seconds", type=float, default=280)
     ask.add_argument("--procs", type=int, default=3)
