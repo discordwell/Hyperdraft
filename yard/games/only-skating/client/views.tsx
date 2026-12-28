@@ -587,7 +587,9 @@ export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: asItGoes(faceOf(was), face), at, tip: fixWords(was, c) };
+    if (was === undefined) return { uid: c.uid, face, at };
+    const now = faceOf(was), same = now.cost === face.cost && now.text === face.text && now.pinned === face.pinned;
+    return { uid: c.uid, face: fixedFrom(now, face), now: asItGoes(now, face), at, tip: fixWords(was, c), ...(same ? { same } : {}) };
   });
 }
 
@@ -617,7 +619,7 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}, and nothing on it changes.` };
 }
 
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */

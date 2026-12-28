@@ -166,7 +166,7 @@ export function noirManual(model: Model): Manual {
     // with them and is 6 without; at the doubled pool's 212 cards the table alone was about 6,300 words, and the manual
     // about 15,700. The card and its wiki page give both.
     cardsSection(model, " Cards are the same on Regular and Hard. Each card's text and upgrade are on the card and on its wiki page.", false),
-    relicsSection(model, " Boss relics are offered after a boss, and a few can come sooner (rule 100); shop relics are sold only at the shop."),
+    relicsSection(model, " Boss relics come from bosses, a few sooner (rule 100); shop relics only from the shop."),
     // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
     // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
     // Act 1 has twice the people it had, and with what each does the manual was 12,431 words: only the hard cases' and the

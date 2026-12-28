@@ -23,11 +23,14 @@ export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?:
   tell(es, s, FALL_EV.mana, n, { cause });
 }
 
+/** The flag for the food that became mana as this turn started (Oil Flask): put away as the next begins, for the flags of a turn go only after that. */
+export const FOOD_MANA = "foodmana";
 /** All the food on the sand turns into mana of any colour (Oil Flask): nobody has eaten it, and nobody Vents it. */
 export function foodToMana(es: EncSim, s: FallState, cause: Cause): void {
   const n = s.fall;
   if (n === 0) return;
   s.fall = 0;
+  s.flags[FOOD_MANA] = (s.flags[FOOD_MANA] ?? 0) + n;
   tell(es, s, FALL_EV.paid, n, { cause });
   gain(es, s, n, cause);
 }

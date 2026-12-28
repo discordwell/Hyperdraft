@@ -156,6 +156,10 @@ it("held over one of two foes a card says what that one loses", () => {
       return took;
     });
     expect(loses[1]!, card).toBeGreaterThan(loses[0]!);
+    // Beside two who would both lose more it says that before it is held over either.
+    enc(s).enemies[0]!.statuses.exposed = 2;
+    const both = blowSaid(inHand(s, card).text)!;
+    expect(both.n * both.times, card).toBe(loses[1]);
   }
 });
 
@@ -170,7 +174,9 @@ it("a hand reads the same whoever stands there; what counts the blow that is com
     return page(s).hand.map((c) => c.text);
   };
   const one = reads("a1_stag");
-  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a1_sextons", 2), reads("a3_table")]) expect(beside).toEqual(one);
+  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a3_table")]) expect(beside).toEqual(one);
+  // All of them Cracked, it is what any of them would lose.
+  expect(reads("a1_sextons", 2)).toEqual(reads("a1_stag", 2));
   expect(one.filter((text) => text.includes("NaN"))).toEqual([]);
   for (const room of ["a1_trapjaw", "a1_keds", "a1_sextons"]) for (const on of [{}, { wedge: 1 }, { slip: 1 }]) {
     const s = fight(room, "brace", { hard: true });
