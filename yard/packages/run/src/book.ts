@@ -72,6 +72,8 @@ type Needed<G extends Game> = {
   parted?(w: Doing<G>, card: CardInDeck): void;
   /** Comes with every fight won but the last, beside what the parts pay. */
   won?(w: Doing<G>, fight: { readonly rank: Rank; readonly group: string; readonly result: FightResult }): void;
+  /** Comes with the last fight won, which pays nothing: for what the page a run ends on tells of it. */
+  last?(w: Doing<G>, fight: { readonly group: string; readonly result: FightResult }): void;
 };
 
 /** One kind of page, for a place or for an ask: what can be done there, and what one of those acts does. */

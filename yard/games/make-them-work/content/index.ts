@@ -37,6 +37,12 @@ export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardI
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk; readonly act: GearAct | ChairsAct; readonly hands: GearHands };
 
+/** What a won fight adds to all there is to tell of the run. */
+function told(own: Own, { signed, biggest }: Signed): void {
+  own.biggest = Math.max(own.biggest, biggest);
+  own.signed.push(...signed);
+}
+
 /** What stands on the list on his fridge, line by line. */
 export { STARTER };
 
@@ -71,10 +77,10 @@ export const book: Book<Mine> = {
     if (at !== undefined && moreOf(at)?.bus === true) w.s.begins.push("bus");
   },
   parted: (w, card) => void w.s.own.crossed.push(card),
+  last: (w, { result }) => told(w.s.own, result.own as Signed),
   won(w, { rank, result }) {
-    const { signed, biggest } = result.own as Signed, from = mayCome(signed);
-    w.s.own.biggest = Math.max(w.s.own.biggest, biggest);
-    w.s.own.signed.push(...signed);
+    const from = mayCome((result.own as Signed).signed);
+    told(w.s.own, result.own as Signed);
     if (from.length > 0) w.ask({ ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },

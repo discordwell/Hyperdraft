@@ -221,6 +221,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F198. ~~"Everybody, Now" and Crate of Cans are taken while all of his sleep, and do nothing. (desk6 0446)~~ mended: crossed out, and the card says why
 - F199. The last boss goes in a second and a half: 3,753 h between two blinks, +1,950 lies over his face, and of the twelve Founders two are ever seen. (phone3 0774)
 - F200. Phone man, Accountability Partner, Senior Partner in that order with Reply All: calls times emails times steps, and all three grow. Four fights of act 4 in 2 to 4 days, 50 patience in all. (phone3 0705, 0755, 0773)
+- F201. ~~Put to sleep by A Day Off with two cans left, somebody "Sleeps today: no can was left after the night". (phone3 0669)~~ mended
+- F202. ~~The boss's noise upstairs is written over the word TOMORROW. (phone3 0440, 0489, 0535)~~ mended: as large as those words leave room for
+- F203. With 13 cards in the hand twelve are narrow strips without a name, on the turn that decided the run. (phone3 0629)
+- F204. With five things standing on the table the small icons at the left grow over the count below. (phone3 0524)
+- F205. A row that is full: whoever signs next has no desk and goes home, and nobody asks who should have the place. (desk6 0464)
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -338,6 +343,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P97. An elevator asks something and there is no answer: "I asked the man who retired at forty what comes after this, and got +9 and the map." (phone3 0471)
 - P98. The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film)
 - P99. ~~A finger that begins low on the list of cards, beside the round arrow, moves nothing. (phone6 0448, five of five)~~ mended in the kit's ScrollMore: the strip and the room over it take the list along
+- P103. ~~"In one evening they did 1,338 hours of your work" on the last page, and the last evening had done 3,753. (phone3 0777, 0784)~~ mended, with a test in packages/run: the Book hears of the last fight won too (`last`)
+- P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.
+- P105. The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)
+- P106. On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)
 - P100. The "-5" from the elevator hangs over the first letter of YOU WEAR for two seconds. (desk7 0102)
 - P101. Go over your list: the page closes at once, and nothing says which card got better. (phone6 0374)
 - P102. The page of a person opens over OVERTIME and END TURN on a phone. (phone6 0496)

@@ -466,8 +466,7 @@ export function EndPage(props: Props) {
   const page = placeOf(m, "end"), him = looksOf(m);
   if (page === null || m.obs === null || him === null) return null;
   const end = ENDINGS[page.won ? "won" : "lost"];
-  // The run's rules tell of every fight won but the last, so whoever was in the last building is told here.
-  const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
+  const mows = page.won ? m.obs.own.signed.toReversed() : [];
   // Whoever one remembers is told first: the last one at the top, the first one, and those who came along to the end.
   const top = GROUPS[m.obs.chart.boss]?.foes[0], first = m.obs.own.signed.find((who) => PEOPLE[who]?.rung === "owner");
   const named = [...new Set([...[top, first].filter((x) => x !== undefined), ...m.obs.own.along, ...mows])].filter((x) => mows.includes(x)).slice(0, NAMED[form]), more = mows.length - named.length;
