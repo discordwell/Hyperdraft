@@ -35,7 +35,7 @@ Whole runs from the title to the last page, every press made and looked at by wh
 17. ~~Four small squares, a card with 6 and a backpack with 10 at the lower right have no words.~~ Meant so: each says what it is when pressed or pointed at. (P2)
 18. ~~The "6" with teeth under a wolf's health had no line in the page its plate opened on a phone.~~ Mended (8cc2f7f56e): the plate opens the same page as the wolf, with that sign and its number. (P3)
 20. ~~"Dig on", +1 ore, and a dark wolf with a red "→ 16": is that her health, or a wolf, and when does he come?~~ Mended (e72ff71bf5): 16 stands with no arrow, he has the boss's crown, and his words say when he comes. (P5)
-25. ~~Digging on took the wolf from 16 to 28 after one fight and from 16 to 18 after the next, for the same ore.~~ Meant so: each step costs more than the one before within one stop, the next is always shown before the press, and the wiki has why. (P10)
+25. ~~Digging on took the wolf from 16 to 28 after one fight and from 16 to 18 after the next, for the same ore.~~ Meant so: the louder the fight was, the more health a dig gives him. The next step always stands there before the press, and the wiki says why. (P10)
 
 ## Unfinished
 
