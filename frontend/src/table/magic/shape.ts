@@ -127,7 +127,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; about?: string; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number; lay?: Lay } | null;
+  ask: { kind: string; prompt: string; source: string | null; about?: string; /** Looked at with the options, and not to be had. */ seen?: string[]; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number; lay?: Lay } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }

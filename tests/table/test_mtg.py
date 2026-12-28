@@ -117,6 +117,22 @@ def test_a_choice_is_told_once_and_in_its_turn():
     assert turns == sorted(turns) and turns[-1] > turns[0] and "exiled" in match.steps[there.index(False)].label
 
 
+# A player, 2026-12-28: Formidable Speaker says "reveal it", and the record said twice "chooses a card". What was shown is known, and lies face up in their hand.
+def test_a_card_that_is_shown_is_named():
+    match = table({}, {"board": ["Forest"] * 3, "hand": ["Formidable Speaker", "Shock"], "library": ["Mountain", "Bear Cub"] * 5}, active="foe",
+                  bot=lambda: Passer(["Cast Formidable Speaker", "Choose a card", "Choose a card"]))
+    said = " / ".join(s.label for s in match.steps)
+    assert "Shock discarded" in said and "Bear Cub from the library into the hand" in said, said
+    board = match.board()
+    assert ["Bear Cub"] == [board["cards"][i]["name"] for i in board["foe"]["hand"]]
+
+
+# A player, 2026-12-28: "Look at the top four cards", and three lay there.
+def test_what_is_looked_at_and_not_to_be_had_is_shown_too():
+    board = after({"board": [("Vivien Reid", {"counters": {"loyalty": 5}})], "library": ["Shock", "Forest", "Bear Cub", "Shock"] * 3}, {}, "Vivien Reid: +1").board()
+    assert [board["cards"][i]["name"] for i in board["ask"]["seen"]] == ["Shock", "Shock"] and len(board["ask"]["options"]) == 2
+
+
 # Reported 2026-12-24: the box asked where Promising Vein goes, and showed the Greenshell.
 def test_a_question_says_which_card_it_is_about():
     board = after({"board": ["Forest"] * 6, "hand": ["Fecund Greenshell"], "library": ["Promising Vein"] * 8}, {}, "Cast Fecund Greenshell").board()

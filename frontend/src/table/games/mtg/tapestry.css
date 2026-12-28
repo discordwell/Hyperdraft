@@ -253,6 +253,7 @@
 .ty-rows { max-width: calc(var(--row) + var(--u) * 20); max-height: 60dvh; padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 8); overflow: hidden auto; } .ty-laid { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); } .ty-laid + .ty-laid { margin-top: calc(var(--u) * 6); }
 .ty-whose { flex: 0 0 100%; margin: 0 0 calc(var(--u) * -8); color: #2c6b3f; font: 700 calc(var(--u) * 21)/1.15 Grenze, serif; } .ty-whose[data-who=foe] { color: var(--down); }
 .t-table .ty-offer .t-choice-one { position: relative; width: var(--one); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
+.ty-seen { width: var(--one); opacity: .5; filter: saturate(.3); } .ty-seen > * { width: 100%; } /* looked at with them, and not to be had */
 @media (min-width: 701px) { .ty-ask:not([data-stands=middle]) .ty-offer { left: auto; right: calc(var(--u) * 14); top: calc(var(--u) * 14); max-width: calc(100% - var(--free) - var(--u) * 14); transform: none; } }
 /* Cards in a graveyard to be aimed at. */
 .ty .mx-buried { left: var(--free); right: calc(var(--u) * 14); top: calc(var(--u) * 10); width: auto; height: calc(100% - var(--u) * 190); }

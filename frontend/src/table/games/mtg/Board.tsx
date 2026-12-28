@@ -556,7 +556,7 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
   const small = l.u < 0.5 && !l.phone; // a phone on its side
   const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, small ? 110 : 50] : small ? [1500, l.H * 0.42, 230, 130] : [1240, l.H * 0.6, 172, 90];
-  const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
+  const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length + (g.who ? 0 : board.ask?.seen?.length ?? 0)), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
   const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (
     <div className="ty-offer" role="dialog" aria-label={prompt} style={{ '--one': u(one), '--row': u(across * (one + gap)), '--gap': u(gap) } as CSSProperties}>
@@ -566,6 +566,7 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
           <div key={who ?? ''} className="ty-laid">
             {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
             {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} again="Press again" autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
+            {who === undefined && board.ask?.seen?.map((id) => <span key={id} className="ty-seen" data-look={id}><Face id={id} card={card(id)} size="hand" /></span>)}
           </div>
         ))}
       </div>
