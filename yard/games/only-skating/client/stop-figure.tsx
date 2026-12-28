@@ -42,7 +42,7 @@ const SHADE = "brightness(0)";
 export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number }; readonly edge?: number }): ReactNode {
   const { who: { art, dark }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
   if (url === null) return null;
-  return (
+  const figure = (
     <img
       src={url}
       alt=""
@@ -53,6 +53,8 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", ...(dark === true ? { filter: SHADE, opacity: 0.86 } : {}) }}
     />
   );
+  // Regression (played by thumb, 2026-12-28): eight black soldiers, and nothing on the page said that they are whoever.
+  return dark !== true ? figure : <>{figure}<span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, top: -tall * 0.62, translate: "-50% -50%", fontSize: Math.round(tall * 0.4), lineHeight: 1, color: "var(--game-bone)", pointerEvents: "none" }}>?</span></>;
 }
 
 /** A foe as a sign beside a number: his head in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */

@@ -46,6 +46,8 @@ function raisedBy(o: DelveObs, hand: readonly number[], late: () => boolean): Ra
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     if (card === undefined) continue;
     const plain = faceOf(card, uid, o.inner, o.turn?.widths[uid], undefined, o.turn?.counted[uid]).face, own = tierPinned(plain.pinned);
+    // Regression (a player, 2026-12-28): Rubble, which has no level, had "+NaN" over it, and said a Work raised it.
+    if (own === null) continue;
     let most: { readonly face: CardFace; readonly levels: number } | null = null;
     for (const then of laid(o, uid, late)) {
       if (then === null) return null;
