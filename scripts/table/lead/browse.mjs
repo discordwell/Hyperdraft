@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_FROM ?? process.cwd(), 'x.js'))('playwright')
-export const SIZES = { desk: { width: 1728, height: 934 }, laptop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 }, side: { width: 844, height: 390 } }
+export const SIZES = { seat: { width: 1500, height: 811 }, desk: { width: 1728, height: 934 }, laptop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 }, side: { width: 844, height: 390 } }
 
 export async function open({ size = 'desk', delay = 60, dir = './shots' } = {}) {
   const browser = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] })

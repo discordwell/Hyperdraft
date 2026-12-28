@@ -6,7 +6,7 @@ Fire in this order: boats without Pack first, Wolf Cubs and Flagship Fenris afte
 
 ## What to keep
 
-Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired. Wolf Admiral for a turn when everybody has fired: launch it then, they all fire again, and it fires last itself, with everything the two volleys gave it. Kill the guards with the first volley, even with bad shots, and hit the Flagship with the second.
+Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired; it does not load the Flagship. Wolf Admiral goes into the water a turn ahead, dark and out of the way of their loaded boats. In the turn you strike fire everybody, then the Admiral: that loads all the others, and they fire again, with everything the first volley gave them. Kill the guards with the first volley, even with bad shots, and hit the Flagship with the second.
 
 ## Lines
 
@@ -20,7 +20,7 @@ Hammerhead at a 1 hull boat sends the rest of its damage into the Flagship, wher
 
 Coastal Raider hits for 4 from the Surface, and is seen there. Rise, fire, and dive again next turn.
 
-Wolfpack Doctrine comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay its 3 Torpedoes.
+Wolfpack Doctrine counts from your next turn on, so play it a turn before you strike. It comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay its 3 Torpedoes.
 
 ## Traps
 
