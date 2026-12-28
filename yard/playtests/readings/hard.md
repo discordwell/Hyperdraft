@@ -1,10 +1,10 @@
 # How hard is Hard
 
-Whole runs on Hard, 28 December 2026, 03:08 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 28 December 2026, 03:12 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 63 and 30, Harrow 42 and 40, Pelagic 60 and 12, Everybody Back In 60 and 10, Last Train 32 and 30, Delve! 20 and 32, PONDEROUS 40 and 22, Mothlight 38 and 22. There already: Only Skating 20 and 18, Put It Down 27 and 19, Moult 18 and 0. Santa Claude: strongest 68, first run 10, on Regular 48.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 63 and 30, Harrow 42 and 40, Pelagic 60 and 12, Everybody Back In 60 and 10, Last Train 32 and 30, Delve! 20 and 32, PONDEROUS 40 and 22, Mothlight 38 and 22. There already: Only Skating 20 and 18, Put It Down 21 and 19, Moult 18 and 0. Santa Claude: strongest 68, first run 10, on Regular 48.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 7 of 40, Pelagic 6 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 13 of 40, Hold Fast 56 of 96, PONDEROUS 16 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
 
@@ -19,7 +19,7 @@ Whole runs on Hard, 28 December 2026, 03:08 UTC. Renewed whenever a game is coun
 | Delve! | 4 of 20 (0 / 9 / 7) \* | 13 of 40 (0 / 15 / 12) | 0 of 40 (4 / 31 / 5) | 1 of 40 (13 / 25 / 1) | `4b6991940` (strongest, first run), 26 Dec; `9aa85a4b8` (by habit, beginner), 25 Dec |
 | Hold Fast | 242 of 384 (0 / 19 / 123) | 29 of 96 (0 / 9 / 58) | 13 of 200 (5 / 121 / 61) | 0 of 96 (56 / 40 / 0) | `7957bc957` (strongest, by habit), 27 Dec; `a6889f29b` (first run), 28 Dec; `a99a79c2b` (beginner), 25 Dec |
 | PONDEROUS | 16 of 40 (5 / 6 / 13) | 9 of 40 (5 / 9 / 17) | 1 of 40 (12 / 18 / 9) | 3 of 40 (16 / 16 / 5) | `a959c927b` (strongest, first run), 25 Dec; `d1f34ca14` (by habit), 24 Dec; `d750b09e9` (beginner), 25 Dec |
-| Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549` (strongest, by habit, beginner), 25 Dec; `0c2510e2e` (first run), 25 Dec |
+| Put It Down | 19 of 90 (67 / 4) \* | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 14 of 200 (184 / 2) \* | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `8853192147` (strongest, first run), 28 Dec; `18d396549` (by habit, beginner), 25 Dec |
 | Moult | 4 of 22 (0 / 3 / 15) \* | 0 of 40 (5 / 17 / 18) \* | 0 of 40 (8 / 20 / 12) \* | 0 of 72 (69 / 3 / 0) | `3e3b1730d` (strongest, by habit), 28 Dec; `8ef3b4a4e` (first run), 28 Dec; `0574a5107a` (beginner), 25 Dec |
 | Santa Claude | 27 of 40 (0 / 0 / 6 / 7) | 2 of 40 (10 / 18 / 10) | 4 of 40 (5 / 15 / 11 / 5) | not yet | `71f4e4038` (strongest, first run), 27 Dec; `4089847a0` (by habit), 25 Dec |
 
@@ -30,6 +30,8 @@ Whole runs on Hard, 28 December 2026, 03:08 UTC. Renewed whenever a game is coun
 - **Mothlight, by habit:** its lead played 96 starts of its own with this player: 18 won.
 - **Everybody Back In, strongest:** 26 of 40 on 93da6247f. Since 25 December it looks to the end of the fight; without that it won 12 on the same forty starts
 - **Delve!, strongest:** 15 of 40 on 9aa85a4b8, before three rooms of Act 2 were made kinder.
+- **Put It Down, strongest:** counted by the game's lead with its own players, two acts, and worked back from hundredths
+- **Put It Down, first run:** counted by the game's lead with its own players, two acts, and worked back from hundredths
 - **Moult, strongest:** counted by its lead with its own player; ours won 14 of 40 on 2492a99ef.
 - **Moult, by habit:** counted by its lead with its own player; ours won 3 of 37 on 2492a99ef.
 - **Moult, first run:** 0 of 40 on 7df92b09c and on 3e3b1730d too.
@@ -47,7 +49,7 @@ Whole runs on Hard, 28 December 2026, 03:08 UTC. Renewed whenever a game is coun
 | Delve! | 24 of 40 (2 / 6 / 8) \* | 0 of 40 (4 / 31 / 5) | `9aa85a4b8` (Regular), `4b6991940` (Hard) |
 | Hold Fast | 62 of 200 (0 / 80 / 58) | 13 of 200 (5 / 121 / 61) | `a6889f29b` |
 | PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 1 of 40 (12 / 18 / 9) | `d750b09e9` (Regular), `a959c927b` (Hard) |
-| Put It Down | 92 of 200 (floors 9 to 11: 77, floor 13: 31) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | `d6a683698` (Regular), `0c2510e2e` (Hard) |
+| Put It Down | 103 of 240 (125 / 12) \* | 14 of 200 (184 / 2) \* | `8853192147` |
 | Moult | 7 of 39 (2 / 11 / 19) \* | 0 of 40 (8 / 20 / 12) \* | `8ef3b4a4e` |
 | Santa Claude | 19 of 40 (4 / 8 / 6 / 3) | 4 of 40 (5 / 15 / 11 / 5) | `71f4e4038` |
 

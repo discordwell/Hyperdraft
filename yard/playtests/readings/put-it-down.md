@@ -1,9 +1,9 @@
-# Put It Down: whole runs (18d396549; the first runs on 0c2510e2e, live by 06:58), read by 07:07 UTC on 25 December 2026
+# Put It Down with its second act (live 8853192147 since 02:39 UTC on 28 December 2026; its rules are those of 35538cea22), counted by its own lead on 28 December 2026
 
-- **Hard is where it should be.** Our player that thinks this turn through and one more won 26 of 96, and the one that thinks no further than this turn 18. On the build before it was 28 and 17, on the same starts.
-- **It can be lost on the way up.** 30 and 29 of the 96 runs end on floors nine to eleven, two in three of them on the eleventh. No run of theirs ended below the ninth.
-- **The newcomer still wins none.** 56 of its runs come to the ninth floor or further, as before, and four to the last floor, where none came before.
-- **The last floor is still where most good runs end.** With all 16 rungs left the two players won 18 of 36 there, with fewer than eleven 9 of 50.
-- **A first run on Hard wins 12 of 200.** This is somebody who has played ten games of this kind and has never seen this one. 12 of the runs end on floors six and seven, 58 on nine and ten, 55 on the eleventh and 63 on the last. Nothing needs to change on Hard.
-- **On Regular the same player wins 180 of 200,** and none of its runs ends below the ninth floor. Regular asks almost nothing of a first run. What to change first: let floors nine to eleven hold more on Regular.
-- How: whole runs on Hard on the same 96 starts by the three players the game brings with it, and 200 on each level for the first run, on 0c2510e2e. The two good players know which key a draw will bring within the turn; without that the better one wins 33 of 96 and not 28, so it does not help them.
+- **On Hard a first run is won about seven times in 100,** by somebody who knows such games: 200 runs, 8 of 100 past the broken lift and 7 past the corner. The aim is about 4.
+- **On Regular it is 43 of 100** (240 runs), 48 of them past the lift. The aim is about 30, and anything up to 45 will do. With one act alone it was 90.
+- **The strongest wins 21 of 100 on Hard** (90 runs) and 77 on Regular (106 runs). On Hard 20 to 30 is the aim.
+- **The first act does the stopping.** Of 100 first runs on Hard 92 were lost, all by floor 13. Who gets past the lift nearly always gets round the corner too: the corner stopped none of 101 of the strongest's runs that met it.
+- **Nobody new has played floors 14 to 26 by hand.**
+- **What to change first:** nothing on Hard. In the second act the ordinary fights: six of ten cost a good deck nothing, says its lead.
+- How: whole runs by the players the game brings with it, counted by the game's own lead ([next.md](../../games/put-it-down/next.md)); we have not counted them again. The rules did not change between the count and what is live. The numbers of one act alone, from 25 December: 12 of 200 first runs on Hard, 180 of 200 on Regular.
