@@ -250,7 +250,11 @@ def only_asks(g: Game, me: int, i: int) -> bool:
 
 
 def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
-    """The Ability that this step uses, as a ``strike`` that does no harm."""
+    """The Ability that this step uses, or the attack that touches nobody of the other side, as a ``strike`` that does no harm."""
+    begun = next((b for b in after.beats if b["do"] == "attack"), None)
+    if begun is not None and (m := before.mon(begun["on"])) and any(a.name == begun["name"] and not a.harms for a in before.attacks(m)):
+        at = [before.stadium[0]] if begun["name"] == "Blazing Destruction" and before.stadium else []
+        return {"kind": "strike", "by": m.id, "name": begun["name"], "at": at, "n": 0}
     begun = next((b for b in after.beats if b["do"] == "ability"), None)
     if begun is not None:
         at = [begun["at"]] if begun["at"] and begun["name"] != "Adrena-Brain" else []  # the counters go over at its last answer
@@ -334,8 +338,8 @@ class Pokemon(TableGame):
         if a is None:
             return None
         answers = C.moves(g)
-        if g.phase == "setup" and g.seats[a.seat].bench:
-            return None  # whoever was laid on the Bench can still be taken back, and "Ready" begins the match
+        if g.phase == "setup":
+            return None  # who had one Basic found it in front and the match begun (2026-12-28): you lay it down, can take it back, and "Ready" begins the match
         if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
             return answers[0]
         if a.idle and len(a.options) == 1:
