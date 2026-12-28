@@ -68,6 +68,7 @@ export const SAYS = {
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
+  stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
   nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
   noNight: 'You can lock it up with enough heat, but not in the turn it was laid.',
@@ -80,6 +81,7 @@ export const SAYS = {
   /** `purse`: what the thieves have for it. */
   closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
   risk: (cards: string, money: string, by?: LieBy[], ends = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  night: (n: number, by: string[], hand: number) => `In their own turn the guards can burn up to ${some(n, 'card')}: ${by.join(', ')}. You have ${hand}. If one must burn and there is none, they win.`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
   unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,

@@ -5,17 +5,20 @@ export type Who = 'you' | 'foe';
 /** A value in a previewed board that something hidden decides. */
 export interface Unsure {
   unsure: true;
+  /** One of the cards of a pile that may lie there or not: how many they are is unsure too. */
+  maybe?: true;
 }
 export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
 /** The one that stands in every forecast the page is given: drawn as text it reads "?", in a board that never thought of it too. A plain
  * `{unsure: true}` drawn so made React drop the whole page, twice on one day (the draft's Jadelight Ranger, Pokemon's "Ready"; 2026-12-24). */
-const UNSURE = Object.defineProperties({ unsure: true as const }, {
+const drawn = (it: Unsure): Unsure => Object.defineProperties(it, {
   [Symbol.iterator]: { value: function* () { yield '?'; } }, // React draws what it can walk through
   toString: { value: () => '?' },
-}) satisfies Unsure;
+});
+const UNSURE = drawn({ unsure: true }), MAYBE = drawn({ unsure: true, maybe: true });
 /** A forecast fresh from the server, with that one in every place where something hidden decides. */
 export function drawable<T>(told: T): T {
-  if (isUnsure(told)) return UNSURE as T;
+  if (isUnsure(told)) return (told.maybe ? MAYBE : UNSURE) as T;
   if (typeof told === 'object' && told !== null) for (const [key, value] of Object.entries(told)) if (typeof value === 'object') (told as Record<string, unknown>)[key] = drawable(value);
   return told;
 }
@@ -41,6 +44,8 @@ export interface Move {
   x: number | null;
   /** Why it cannot be made now; null when it can. */
   why_not: string | null;
+  /** Set by a game's own `moves`: only a pull finds it. Its thing has no light for it, and a press there reads the thing as before. */
+  pulled?: boolean;
   /** It turns something up: it cannot be taken back, and its preview has `Unsure` parts. */
   chance: boolean;
   attackers: string[];
@@ -100,6 +105,8 @@ export interface Deck {
   id: string;
   name: string;
   line?: string;
+  /** The same to whoever plays against it: "Put out their torches" stood under "Against" (27 December 2026). */
+  across?: string;
   art?: string | null;
   side?: string | null;
   /** The pictures of the five cards that make it, its face in the middle. */
@@ -168,6 +175,8 @@ export interface GameOnTable {
   decks: Deck[];
   first: Record<Who, string>;
   levels: Level[];
+  /** One deck can go through six others here, and take cards out of them (`road/`). */
+  road?: boolean;
 }
 
 export interface OpenMatch {

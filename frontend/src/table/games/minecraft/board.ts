@@ -6,6 +6,9 @@ export type Stuff = (typeof STUFFS)[number];
 export type Mats = Partial<Record<Stuff, number>>;
 export type Kind = 'folk' | 'monster' | 'block' | 'building' | 'gear' | 'event' | 'player';
 
+/** "2 stone, 1 iron". */
+export const say = (mats: object) => Object.entries(mats).filter(([, k]) => k).map(([m, k]) => `${k} ${m}`).join(', ') || 'nothing';
+
 export interface McCard {
   name: string;
   kind: Kind;
@@ -23,6 +26,8 @@ export interface McCard {
   guards?: boolean;
   hidden?: boolean;
   inside?: boolean;
+  /** Inside a base: what of that side it can strike there. Its player it can always strike. */
+  beside?: string[];
   mines?: Mats | null;
   lane?: string | null;
   square?: number;
@@ -42,6 +47,8 @@ export interface Ground {
   gives: Mats;
   gives_deeper: Mats | null;
   mined: boolean;
+  /** It is this side's turn, and nobody is left who can mine it: the player has acted, and no worker can. */
+  idle?: boolean;
   mobs: string[];
 }
 

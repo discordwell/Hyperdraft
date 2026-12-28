@@ -1,6 +1,6 @@
 {
  "keywords": {
-  "Worker": "Mines the ground of its lane instead of striking.",
+  "Worker": "Mines the ground of its lane, instead of striking or stepping to another lane.",
   "Quick": "May act the turn it comes.",
   "Ranged": "Takes no hit back when it strikes.",
   "Reach": "Can guard against flying mobs.",
@@ -13,14 +13,14 @@
   "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up."
  },
  "spoken": {
-  "Worker": "A mob that can mine the ground of its lane instead of striking.",
+  "Worker": "A mob that can mine the ground of its lane, instead of striking or stepping to another lane.",
   "Oil": "At 8 oil a player is compleated and loses, Bed or no Bed.",
   "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.",
   "Folk": "Come into lit lanes only.",
   "Monster": "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.",
   "Mob": "Folk or a monster.",
   "Guard": "While it is not tired, enemies must strike it before anything else in its lane.",
-  "Tired": "It does nothing more, and guards nothing, until its owner's next turn.",
+  "Tired": "It does nothing more, and guards nothing, until its owner's next turn. Whoever strikes it is still hit back.",
   "Frozen": "Tired, and still tired through its owner's next turn.",
   "Dark": "The cave, and everything at night, where no torch shines.",
   "Block": "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.",

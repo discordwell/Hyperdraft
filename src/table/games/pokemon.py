@@ -296,7 +296,7 @@ class Pokemon(TableGame):
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
+        return [Deck(key, key, LINES[key], art=picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
         return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
@@ -327,6 +327,8 @@ class Pokemon(TableGame):
         if a is None:
             return None
         answers = C.moves(g)
+        if g.phase == "setup" and g.seats[a.seat].bench:
+            return None  # whoever was laid on the Bench can still be taken back, and "Ready" begins the match
         if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
             return answers[0]
         if a.idle and len(a.options) == 1:
@@ -347,6 +349,8 @@ class Pokemon(TableGame):
         the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
         me, out, fell = SEATS.index(seat), [], down(before)
         spread = before.asked if theirs_to_spread(before, me) else None
+        drawn = [b for b in after.beats if b["do"] == "draw"]
+        no_basic = [b for b in after.beats if b["do"] == "mulligan" and len(drawn) > 2 and b["seat"] != drawn[2]["seat"]]  # and past both first hands a card for each
         if spread is not None and action.kind == "pick":
             for mid, n in Counter((*spread.data[1], last := action.id.split("|")[1])).items():
                 left = before.left(before.mon(mid)) - (10 if mid == last else 0)
@@ -378,6 +382,8 @@ class Pokemon(TableGame):
                          "names": [after.cards[c].name for c in shown or ()]}
                 if before.asked is not None and before.asked.source and what != "draw":
                     beat["asked_by"] = before.asked.source  # the card or Ability it is thrown away for, or taken with
+                if no_basic and b is no_basic[-1]:
+                    beat["more"] = drawn[2]["n"]
                 if out and out[-1]["kind"] == what and out[-1]["seat"] == beat["seat"] and what != "mulligan":
                     last = out[-1]
                     out[-1] = {**last, **{k: last[k] + beat[k] for k in ("n", "arts", "names")}}
@@ -553,6 +559,9 @@ class Pokemon(TableGame):
             cards[m.id]["ability_finds"] = True
         if whose == me == g.mover and ability is not None and ability.takes is not None:
             cards[m.id]["attaches"] = ability.takes(g, me)
+        if whose == me == g.mover and ability is not None and ability.use is not None and (
+                why := C.why_ability(g, me, m) or ("Nothing to use it on" if ability.aims is not None and not ability.aims(g, me, m) else None)):
+            cards[m.id]["ability_not"] = why  # while a question is open too, when no move says it
         if m.id in down(g):
             cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:

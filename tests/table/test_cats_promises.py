@@ -31,8 +31,8 @@ def differs(shown, is_, path="") -> list[str]:
         return []
     if isinstance(shown, dict) and isinstance(is_, dict):
         return [d for k in shown if k in is_ and k != "bets" for d in differs(shown[k], is_[k], f"{path}.{k}")]
-    if isinstance(shown, list) and isinstance(is_, list) and {"unsure": True} in shown:  # who may come as well makes it longer: who is named in it is there
-        return [f"{path}: {one} is not in {is_}" for one in shown if one != {"unsure": True} and one not in is_]
+    if isinstance(shown, list) and isinstance(is_, list) and any(isinstance(one, dict) and one.get("unsure") for one in shown):  # who may come as well makes it longer: who is named in it is there
+        return [f"{path}: {one} is not in {is_}" for one in shown if not (isinstance(one, dict) and one.get("unsure")) and one not in is_]
     if isinstance(shown, list) and isinstance(is_, list) and len(shown) == len(is_):
         return [d for i, v in enumerate(shown) for d in differs(v, is_[i], f"{path}.{i}")]
     return [] if shown == is_ else [f"{path}: {shown} is {is_}"]

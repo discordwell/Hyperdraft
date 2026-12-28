@@ -103,7 +103,7 @@ class About(Question):
     """What people ask about one card, or about two together, that its words leave open (`src/wiki/about`)."""
 
     card: str = Field(min_length=1)
-    """The name on its face, where the question stands; or `#` and the id of a chapter of the manual."""
+    """The name on its face, where the question stands; or `#` and the id of a chapter of the manual, or `d:` and the id of a deck."""
 
 
 class ManualSection(_Model):
