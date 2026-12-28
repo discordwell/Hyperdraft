@@ -100,7 +100,7 @@ export function onHardOf(foe: string, act?: number): string | null {
 }
 export const sameSize = (a: Sheet, b: Sheet): boolean => a.hull === b.hull && a.pull === b.pull;
 /** Its rule in one line, and after it what is otherwise on Hard. */
-const ruleOf = (foe: string): string => [sheetOf(foe).rule, onHardOf(foe)].filter((x) => x !== null).join(" ");
+const ruleOf = (foe: string): string => { const hard = onHardOf(foe), { rule } = sheetOf(foe); return hard === null ? rule : `${SHIPS_SAY.on.regular}: ${rule} ${hard}`; };
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
   const sheets = [sheetOf(foe), hardSheetOf(foe)].filter((s) => s !== null), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
