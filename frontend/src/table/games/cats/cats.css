@@ -254,6 +254,7 @@
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 max(12px, calc(19px * var(--k)))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
+.cats:not([data-phone]) .cats-tools:not([data-picks]) .t-end { margin-inline: -12px; white-space: nowrap; } /* "Take nobody" on a phone held sideways: its first word lay on the clock */
 /* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), where the clock was, which goes as long: half under it, it looked like a mistake (a player, 2026-12-27). */
 .cats-tools:is([data-picks], :has(.t-yes)) .cats-clock-at { opacity: 0; }
 .cats-clock-at { transition: opacity .16s; }

@@ -18,6 +18,8 @@ import { useOpens } from '../../kit/opens';
 import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useRefuses, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
 import { Rises } from '../../magic/rises';
+import { unsaid } from '../../magic/rules';
+import { hangsOnBlocks } from '../../magic/says';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
@@ -332,14 +334,14 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
     <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} broken={broken} />
-      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
+      <span className="ty-num" data-meant="" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
         <b>{life > 0 ? life : <Skull />}</b>
         {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
       </span>
       {then !== null && unsure && <em className="ty-if">if nobody blocks</em>}
     </Thing>
     {/* No part of the flag: what is said of it lies beside it and not over the life. */}
-    {!!speed && <span className="ty-speed" role="img" aria-label={`Speed ${speed}`} data-say={speedSays(speed, who)} style={{ left: u(x + 35 * s), top: u(y - (l.phone ? 3 : 4)) }}>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= speed ? '' : undefined} />)}</span>}
+    {!!speed && <span className="ty-speed" role="img" aria-label={`Speed ${speed}`} data-say={speedSays(speed, who)} style={{ left: u(x + 35 * s), top: u(y - (l.phone ? 3 : 4)) }}>{[1, 2, 3, 4].map((n) => <i key={n} data-on={n <= speed ? '' : undefined} />)}<b>{speed}</b></span>}
   </>);
 }
 
@@ -513,7 +515,7 @@ function Buttons({ phone, side }: { phone: boolean; side: boolean }) {
       <div ref={turn} className="ty-turn" data-large={side || phone ? '' : undefined} data-open={cord && hold ? '' : undefined}>{(phone || side) && <p>{told ?? <>Where you stop <b>in your turn</b> <b data-foe="">in theirs</b></>}</p>}<Cord tells={phone || side ? setTold : undefined} />{(phone || side) && always}</div>
       <div className="ty-buttons">
         <div className="ty-beside">
-          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
+          {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className={`ty-small ${unsaid(m, main) ? 'mx-unsaid' : ''}`}>{WORDS[m.kind]}</MoveButton>)}
           {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ty-opens ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => opens(!cord)}><Flag /></button> : !side && always}
         </div>
@@ -562,7 +564,7 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
         {groups.map(({ who, moves }) => (
           <div key={who ?? ''} className="ty-laid">
             {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
-            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
+            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} again="Press again" autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
           </div>
         ))}
       </div>
@@ -650,7 +652,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {undone.map((who) => <Bare key={who} l={l} who={who} />)}
           {flown && <Banners lanes={lanes} fight={flown} shown={(fight && shown) || flown} short={mode === 'short'} full={full} bare={mode === 'short' && (!l.phone || stands.some((s) => s.spot.close)) /* what gets through is what stands on its plate, and the flag says the whole */} />}
-          <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
+          <Life who="foe" l={l} name={foeName} after={after('foe')} fight={shown?.result ? shown : null} unsure={now === 'short' && hangsOnBlocks(fight!, board.foe.life)} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (

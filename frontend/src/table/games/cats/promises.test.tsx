@@ -159,7 +159,7 @@ it('names the round that decided the match', () => {
   expect([named(0, 2, 0, -3, -11, -17, -17, -17, -20, -29), named(2, 0, 4, 3, 1, 5, 7, 9, -1, -2), named(-8, -6, 1, 3, 0, 2, -4, -6, -7, -9), named(4, 0, 2, 0, 1, 0, 2, 3, 1, 0)]).toEqual([5, 9, 7, null]);
 });
 
-const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime', kevin: 'Loud Kevin', hairball: 'Hairball', cinnamon: 'Cinnamon Bun', inkblot: 'Madam Inkblot', whiskers: 'Mister Whiskers', bartholomew: 'Bartholomew' } as Record<string, string>;
+const NAMES = { carnage: 'Maximum Carnage', landlord: 'The Landlord', mayhem: 'Princess Mayhem', mittens: 'Mittens', doctor: 'Doctor Naptime', kevin: 'Loud Kevin', hairball: 'Hairball', cinnamon: 'Cinnamon Bun', inkblot: 'Madam Inkblot', whiskers: 'Mister Whiskers', bartholomew: 'Bartholomew', snuggles: 'Sergeant Snuggles', dinners: 'Two Dinners' } as Record<string, string>;
 const card = (id: string) => (NAMES[id] ? ({ key: id, name: NAMES[id] } as CatCard) : undefined);
 const at = (more: object): House => ({ ...empty, counts: { couch: 0, sunbeam: 0, bowl: 0 }, points: { couch: 0, sunbeam: 0, bowl: 0, more: 0 }, sun_each: 2, bowl_each: 3, ...more }) as unknown as House;
 
@@ -214,8 +214,10 @@ it('the line of a round says who did it, in whose house, and whose way it went',
   expect(told('bowl', 'foe', ['carnage', 'hairball'], [full, {}], { is: [ill, {}], without: { sick: { you: 3 } }, beats: [{ kind: 'fills', cat: 'hairball', side: 'you' }] })).toMatch(/Hairball .*your bowl.* sick.* 5 points their way/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [ill, {}], without: { sick: { you: 3 } } })).toMatch(/: everybody .*your bowl is sick/);
   expect(told('couch', 'foe', ['carnage', 'mittens'], [{ ...ill, score: 0 }, {}], { is: [{ score: 12 }, {}], without: { sick: { you: -1 } } })).toMatch(/nobody .*your bowl.* sick.* your way/);
+  // 28: "Sergeant Snuggles makes room for two more at your bowl. 22 points their way": what a cat did for your house until then is no reason why the round went theirs
+  expect(told('bowl', 'you', ['doctor', 'dinners'], [{ bowl: [...three, 'snuggles'], score: 22 }, {}], { is: [{ sunbeam: [...three, 'snuggles'] }, { score: 2 }], without: { cats: { snuggles: 4 } }, beats: goes('doctor', 'you', 'bowl', 'you', 'sunbeam') })).toMatch(/Doctor Naptime .*your bowl .*your sunbeam.* 24 points their way/);
   // the winner had something more to choose: both together
-  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, { bowl: ['landlord'] }], { is: [{ score: 2 }, { bowl: ['landlord'] }], without: { cats: { landlord: -9 } } }, { is: [{ score: 6 }, { bowl: ['landlord'] }] })).toMatch(/The Landlord, who .* 6 points your way/);
+  expect(told('couch', 'you', ['inkblot', 'landlord'], [{}, {}], { is: [{ score: 2, bowl: ['landlord'] }, {}], without: { cats: { landlord: -9 } } }, { is: [{ score: 6, bowl: ['landlord'] }, {}] })).toMatch(/The Landlord, who .* 6 points your way/);
 });
 
 // 24: the Doctor sent ten cats away, and another cat looked down on it; and Princess Mayhem traded a couch of three away in round 2 and Mittens ran off in round

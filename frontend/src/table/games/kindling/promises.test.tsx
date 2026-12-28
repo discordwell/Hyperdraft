@@ -338,11 +338,11 @@ it('the last page counts the candles of two creatures of one name together', () 
   const board = (front: string, left: number) => ({ you: half(front, 3), foe: half('y', left), cards: { [front]: { name: 'Highsun', form: 'highsun', kind: 'creature' } } });
   const blow = (n: number, front: string, out: number, left: number) => ({ n, by: 'you', kind: 'attack', source: front, targets: [], placement: null, undoes: null, board: board(front, left), beats: [{ kind: 'candles', who: 'foe', n: out, left }] });
   const steps = [{ n: 0, by: null, kind: 'deal', source: null, targets: [], undoes: null, beats: [], board: board('a', 6) }, blow(1, 'a', 2, 4), blow(2, 'a', 2, 2), blow(3, 'b', 0, 2), blow(4, 'b', 2, 0)];
-  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6 });
+  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6, of: 2 });
   // One is lit again and another creature puts it out: "six" and the last by somebody else made seven of six (2026-12-28).
   const lit = { ...blow(3, 'a', 0, 2), by: 'foe', kind: 'play', beats: [{ kind: 'relight', who: 'foe', left: 2 }] }, last = blow(4, 'c', 2, 0);
   last.board.cards.c = { name: 'Furnace Wyrm', form: 'furnace', kind: 'creature' };
-  expect(candlesOf([...steps.slice(0, 2), blow(2, 'a', 3, 1), lit, last] as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 4 });
+  expect(candlesOf([...steps.slice(0, 2), blow(2, 'a', 3, 1), lit, last] as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 4, of: 1 });
 });
 
 // Their creature said "your deck" and meant theirs (2026-12-23).
