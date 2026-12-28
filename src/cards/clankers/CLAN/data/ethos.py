@@ -126,13 +126,13 @@ CARDS = (
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand, if this part stays on.", on={"takes_parts": True}),
     # armour and gadgets
     armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
-           "attack or block.", on={"shuts": True}, keeps="gone"),
+           "attack or block. It can still shoot.", on={"shuts": True}, keeps="gone"),
     armour("Soft-Cycle Ridge", 2, 0, 6, "When it comes off, draw a card.",
            on={"comes_off": lambda s, i, r, p, by: C.draw(s, i, 1)}),
     gadget("Logic Buffer", 2, 0, 4, "The first hit on its robot each turn does nothing.", on={"ignores_first": True}),
     # programs
     program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop, number=_loops),
-    program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
+    program("Reroute Power", 1, "This turn a robot of yours is ready, has +2 power, and may attack even if you just built it.", _may_attack,
             my_robots),
     program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
     program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
