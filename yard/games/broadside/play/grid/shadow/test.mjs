@@ -26,7 +26,7 @@ const TURNS = [], LAID = new Set(), ABOARD = new Set(), ALL = Object.keys(CARDS)
 {
   const cards = shoe(ALL), parts = shoe(Object.keys(PARTS)), deals = () => [...ALL.filter((id) => !LAID.has(id)).slice(0, 4), ...cards(8)] // what nobody could lay yet comes again
   for (const [n, id] of Object.keys(rules.FOES_OF).entries()) {
-    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60 }); for (const p of has) ABOARD.add(p)
+    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60, ...(n % 3 === 1 && { ship: 'rake' }) /* some in a ship one can set out in: what its arm does is told and comes like all else */ }); for (const p of has) ABOARD.add(p)
     for (let turn = 1; turn < 10 && !over(s);) {
       if (s.waits) { s = press(s, his(s)); continue }
       const keys = legal(s), idOf = (k) => s.hand.find((c) => c.uid === k.card)?.id, fresh = keys.filter((k) => k.kind === 'card' && !LAID.has(idOf(k))), k = fresh.length ? pick(fresh) : ofAKind(keys)
@@ -95,7 +95,7 @@ test('what an order is said to do to one of his before it is given is what it do
     if (sends.length) {
       const { key, ship, to: { id } } = pick(sends), told = rules.does(s, key), { state, events } = step(press(s, key), 'end'), gone = events.filter((e) => e.t === 'gone'), why = gone.find((e) => e.id === ship)?.why ?? null; breaks += told.breaks.length
       if (id === 'him' || [...v.foes, ...v.ships].some((q) => q.id === id)) assert.equal(sum(told.work.filter((w) => w.to === id), (w) => w.lands ?? 0), brought(hitsOn(events, id).filter((e) => e.by === ship)), `${at}, ${key}: what comes to him`)
-      assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`)
+      if (state.over !== 'lost') assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`) // in the turn that ends her it is told as if she came through
       if (state.over !== 'lost' || why) assert.equal(told.ends, why === 'destroyed' ? 'lost' : why, `${at}, ${key}: how it ends`)
     }
     for (const [side, q] of Object.entries(rules.brings(s) ?? {}).filter(([, q]) => q.can.length).slice(0, 1)) { // everything that could be brought to a side of his

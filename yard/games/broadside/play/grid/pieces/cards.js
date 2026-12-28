@@ -17,7 +17,7 @@ const SHOULDER = [-0.50, 0.72, 0.48]
 const CARD = { at: [0.5, 0.5], wide: 0.76, high: 0.66 }
 
 /** draw(id, w, h, later): a canvas with the picture on it, w by h points, or null; its `none`: nothing came of it, and it is not to be kept. later: a promise of it, and the page does not wait for the graphics card meanwhile. ids(): the pictures there are. above(list, w, h, upright): herself with her parts */
-export function makeCards({ R }) {
+export function makeCards({ R, her }) {
   let set = null
   const stage = () => {
     const scene = new T.Scene(), sun = new T.DirectionalLight('#ffffff', 1), light = new Light({ glows: 60, streaks: 120, marks: 1, bits: 1 }), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4000)
@@ -65,7 +65,7 @@ export function makeCards({ R }) {
   const draw = (id, w, h, later) => picture(PICTURES[id], w, h, CARD, false, later)
   /** She herself from above, as she is now: list: her parts, [{ id, bay }]. Bow to the right, or upright: ahead. She fills the picture */
   const above = (list, w, h, upright = false) => {
-    const turn = upright ? -PI / 2 : 0, cv = picture([0, 72, (a) => a.her({ parts: list, turn })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 }, true)
+    const turn = upright ? -PI / 2 : 0, cv = picture([0, 72, (a) => a.her({ parts: list, turn, ...(her?.()?.build && { build: her().build, arms: her().arms.filter((m) => m.off === null).map((m) => m.geometry) }) })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 }, true)
     cv.bays = BAYS.map(({ x, s }) => { const p = V(x, 12, s * 36).applyAxisAngle(V(0, 1, 0), -turn).project(set.cam); return [(1 + p.x) / 2, (1 - p.y) / 2] }); return cv // where on the picture each bay lies, in parts of its width and height: her page puts names and presses there
   }
   /** The thing alone, as it stands on a lift, w by h points, or null. tube: it stands in one with its nose up, and the picture ends at the rim; else its foot stands so far down in the picture. turns: it stands on a round mount, left of the middle. up: from how high it is looked at. */

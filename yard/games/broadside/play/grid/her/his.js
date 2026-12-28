@@ -1,7 +1,7 @@
 // his.js: what he is built of. As long and as wide as she is, with his bays at the same places, and by other hands: plum iron, a long low spine of four sloping planes, and six bays that hang on it like buckles.
 // From above one tells him from her by the holes in him: she is one mass, he is a frame. In front two thick plates to a side, swept back; behind them nothing is covered, and at his stern his engines hang in the open.
 import * as T from 'three'
-import { barrel, bake, bell, cut, hue, joined, KIND, mirror, plate, rail, rect } from './build.js'
+import { barrel, bake, bell, cut, hue, inTint, joined, KIND, mirror, plate, rail, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { BAYS, HIS, MOUTH } from './line.js'
 import { plated } from './bow.js'
@@ -60,7 +60,7 @@ const lid = (g) => { for (let i = 0; i < 4; i++) { hue(g, i % 2 ? O.slab : O.dec
 const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).box((i - 0.5) * 22, -14, 0, 21.6, 14, 2.8, { bev: 0.5 }) }
 
 const ENGINES = [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]]
-let same = null // what moves is the same on all of them
+let same = null // what moves is the same on all of them, but for one that is painted in her colors
 const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side, tube: { wide: 10.5, cheek: O.slab, ring: O.pale, leaf: O.deep, edge: INK.himEdge, dark: INK.himDark } }, DIM = { ...INKS, slab: O.slab, edge: O.deep, wall: O.deep, rib: INK.himDark, dark: INK.space, tube: { ...INKS.tube, edge: O.deep } }, COLD_DIM = { ...DIM, slab: O.deep, tube: { ...DIM.tube, cheek: O.deep } }
 /** a hull with what lies loose on it, as one shape; and the same without it, for the hour when it leaves him */
 const carries = (bare, sets) => { const loose = sets.map(({ shape, at }) => ({ shape: bake(shape, 8, 1), at })), O = new T.Object3D(); return { loose: { bare, sets: loose }, hull: joined([bare, ...loose.flatMap(({ shape, at }) => at.filter((q) => q[5] == null /* whoever is out is not on him */).map(([x, y, z, k, turn = 0]) => { O.position.set(x, y, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(k); O.updateMatrix(); return shape.clone().applyMatrix4(O.matrix) }))]) } }
@@ -68,7 +68,7 @@ const carries = (bare, sets) => { const loose = sets.map(({ shape, at }) => ({ s
 /** last: how he goes under, if it is not as everybody does (last.js) */
 export const built = (hull, engines = ENGINES, bow = { line: [[180, 0], [180, 14], [120, 57]] }, last = null, special = {}) => { let made = null; return {
   last,
-  side: HIS.side, shapes: () => { if (made) return made; const all = bake(hull, 13, 1.3); const plated1 = plated(all, bow, bow.cold ? COLD_DIM : bow.dim ? DIM : INKS); const common = same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }; return made = { ...plated1, ...common, ...(special.lid ? { lid: bake(special.lid, 8, 1) } : {}), ...(last?.cargo && carries(plated1.hull, last.cargo.sets)) } },
+  side: HIS.side, shapes: () => { if (made && !inTint()) return made; const all = bake(hull, 13, 1.3); const plated1 = plated(all, bow, bow.cold ? COLD_DIM : bow.dim ? DIM : INKS); const moves = () => ({ lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }), common = inTint() ? moves() : same ??= moves(), all1 = { ...plated1, ...common, ...(special.lid ? { lid: bake(special.lid, 8, 1) } : {}), ...(last?.cargo && carries(plated1.hull, last.cargo.sets)) }; if (!inTint()) made = all1; return all1 },
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -20, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -3, up: DECK - 1.2 }, besides: null, great: GREAT,
   muzzles: GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 0.8]),
   engines, jets: [[126, 2, 50], [-140, -2, 55]], edge: INK.himEdge, burns: [INK.foe, INK.fire]

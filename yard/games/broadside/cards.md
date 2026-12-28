@@ -85,4 +85,4 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
 | Bulkheads | One turn costs her at most 4 hull, whatever strikes (5 at first: taken 0 of 5 times; 3 for a day: the strongest part in any deck, 2.5 hull a match with guns): shots, torpedoes, mines or a ram. Dead Stop has it (the lead, 23 December) | Nothing | 1 |
 
-Cards from act 2 on: Hit and Run, Again, Recall, Destroyer, Loose Cannon, Sidestep. Of the parts Second Hangar and Throttle (Held Fire gives his own in act 1). Everything else from act 1.
+Everything can be met from act 1 on, and how rare it is, is its price (the owner, 27 December 2026: "it's totally fine to allow a skilled player to just get lucky!"). Only the Throttle waits for act 2, for it does nothing in a small deck; Held Fire gives his own in act 1. Until that day Hit and Run, Again, Recall, Destroyer, Loose Cannon, Sidestep and the Second Hangar were held back too.

@@ -28,6 +28,7 @@ export const WORDS = {
   cards, parts: given.parts,
   /** A part where it hangs: what works on its own bay says which one that is. (The lead, 2026-12-23.) */
   hung(id, bay) { const w = this.parts[id], at = (t) => t?.replace('the bay it hangs at', `her ${BAYS[bay]} bay`); return w && { ...w, text: at(w.text), brief: at(w.brief) } },
+  ships: given.ships, // the ships one can set out in, hers first: name, line (the plate on which one is chosen), text (its box in a fight)
   ground: given.ground, // ground: of each act, in a sentence
   /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, while one points at him (in the last three turns the sign on End turn says it unasked). gone: what End turn says on the last turn. alone: none of his ships is out, and he breaks at the wall (duel.mjs).
    *  soon: the sign that stands on End turn in the two before it, the turn as it would leave him, and in how many turns (../board/icons.js). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
@@ -42,7 +43,7 @@ export const WORDS = {
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He leaves, beaten', away: 'He gets away' }, // "breaks off" stood beside "breaks" and was read as the same, or as something to press (a fresh player, 2026-12-24): whoever goes leaves, whoever is destroyed breaks
   ran: (q) => (q.length === 1 ? `the ${q[0].name} leaves: you win` : 'they leave: you win'),
-  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, theirMine: given.things.theirMine /* what a Minelayer leaves: a captain lays the card */, kinds: {
+  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, reap: { name: 'Arm' } /* of a ship one has set out in */, theirMine: given.things.theirMine /* what a Minelayer leaves: a captain lays the card */, kinds: {
     her: { name: 'She', text: 'Three bays on each side, and a tube at her bow for torpedoes.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
     ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),

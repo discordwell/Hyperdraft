@@ -5,6 +5,7 @@ import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell,
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, scraps, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
+import { reaps } from './arms.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
 const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound', 'call', 'wait', 'salvo']
@@ -161,6 +162,7 @@ function go(s) {
     chairs((_, i) => { if (by[i] && !k) s.helm = s.helm.then ?? null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); flanks(s, B.nums(her(s))); wake(s, was[i]) } })
     if (was[1]) rule(s).went?.(s, was[1], w[1].by ?? 0)
+    chairs((_, i) => { if (was[i] && !w[i].side) reaps(s, w[i].by ?? 0) })
     if (on >= 0) { if (!hit(1 - on, () => pushed(s, w[on].way, ram === 'both', pushes++))) stands[on] = true; else hit(on, () => { const was = B.nums(her(s)), { at } = B.goes(her(s)); if (meet(B.nums({ ...her(s), at }), B.nums(her(s.him)))) return; [s.x, s.y] = at; say({ t: 'go', id: 'me', at: [s.x, s.y] }); along(s); under(s, B.nums(her(s)), dark[on]); wake(s, was) }) }
     else if (off >= 0) stands[off] = !hit(off, () => presses(s, dark[off]))
     else if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => loses(s, costs(s))); say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }

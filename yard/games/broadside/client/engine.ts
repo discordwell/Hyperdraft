@@ -23,7 +23,8 @@ export type Said =
 export type Act = { readonly key: string; readonly kind: string };
 export type Model = { readonly run: Run | null; readonly shell: ShellState };
 /** What a run leaves to the next one: the ship that was lost last, which The Other One may have (../play/run/road.mjs `start`). */
-export type Profile = { readonly lost: Ship | null };
+/** ships: those of the captains beaten at the end of an act, in which one can set out. */
+export type Profile = { readonly lost: Ship | null; readonly ships: readonly string[] };
 export type Shape = {
   readonly state: Run;
   readonly obs: Run;
@@ -60,6 +61,10 @@ const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "
 const named = undoNames(run, WORDS, fight.ROAD.bays);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
 
+/** Whether a new run offers the ships of the captains one has beaten (../play/grid/shadow/starters.mjs). Off until the owner has played one, and each is counted against hers; till then they are played beside the game, `?trial&start=ships`, on Regular `?trial&start=ships-regular`, all of them open and the saved run left alone. */
+const SHIPS = false;
+const SETS_OUT = { ships: "hard", "ships-regular": "regular" } as const;
+
 export const engine: Engine<Shape> = {
   schema: 1,
   contentHash: (variant) => (variant === null ? CONTENT : null),
@@ -69,10 +74,10 @@ export const engine: Engine<Shape> = {
   },
   variants: [],
   variantOf: () => null,
-  newRun: ({ seed, difficulty }, { lost }) => run.start(seed, difficulty, lost),
+  newRun: ({ seed, difficulty }, { lost, ships }) => run.start(seed, difficulty, lost, SHIPS ? ships : []),
   // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
   // what a real run had when it came to him, another one each time.
-  starts: Object.fromEntries(DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const))),
+  starts: Object.fromEntries(DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const)).concat(Object.entries(SETS_OUT).map(([name, hard]) => [name, (seed: number) => run.start(seed, hard, null, Object.keys(run.starters))] as const))),
   observe: (s) => s,
   // Without what is chosen already: the page goes on at a press on it and gives no order (road.js `act`), and whoever plays by this list pressed the same card six times.
   legal: (s) => run.legal(s, false).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
@@ -126,9 +131,10 @@ export const engine: Engine<Shape> = {
     }),
   seedIfOver: (s) => (s.end === null ? null : s.seed),
   profiles: {
-    fresh: { lost: null },
-    parse: (raw) => ({ lost: ship((raw as Partial<Profile> | null)?.lost) }),
+    fresh: { lost: null, ships: [] },
+    parse: (raw) => ({ lost: ship((raw as Partial<Profile> | null)?.lost), ships: ((q) => (Array.isArray(q) ? q.filter((id): id is string => id in run.starters) : []))((raw as Partial<Profile> | null)?.ships) }),
     started: (p) => p,
-    afterRun: (p, { deck, parts }, result) => (result === "lost" ? { lost: { deck, parts } } : p),
+    // Whoever is beaten at the end of an act leaves his ship: from the next run on one can set out in it, as small as it was before him.
+    afterRun: (p, { deck, parts, log }, result) => ({ lost: result === "lost" ? { deck, parts } : p.lost, ships: Object.keys(run.starters).filter((id) => p.ships.includes(id) || log.some((q) => q.kind === "end" && q.id !== undefined && q.left > 0 && !q.away && q.id === run.starters[id]!.beaten)) }),
   },
 };

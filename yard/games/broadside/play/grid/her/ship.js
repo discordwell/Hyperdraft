@@ -14,6 +14,7 @@ import { fresh, openFrom, placed, put as wounds, torn, sized } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
 import { CAPTAINS } from './captains.js'
+import { STARTERS } from './starters.js'
 import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
@@ -31,6 +32,14 @@ const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his
 /** half: which half of him it is, when he has broken in two (../shadow/ends/halves.mjs) */
 export const shipOf = (id, half = null) => { const k = half ? `${id}.${half}` : id; return Object.hasOwn(CAPTAINS, k ?? '') ? `his.${k}` : 'his' }
 export const has = (kind) => Object.hasOwn(GREATS, kind)
+/** The ship one has set out in: the hull of a captain in her colors (starters.js), or null for hers. From then on that is `her`. p: she herself, if she stands there: she stays who she is and has another hull. Whether that is news. */
+export function sails(p, id = null) {
+  const build = STARTERS[id] ?? slabs; if (GREATS.her.build === build && (!p || p.build === build)) return false
+  GREATS.her.build = build; if (!p) return true
+  const q = make('her', { side: p.side, square: p.square }), was = p.at0; ships.delete(q); fit(p, []); p.remove(p.sway); for (const m of [...Object.values(p.moves), ...p.arms]) m.geometry.dispose()
+  p.add(q.sway); for (const k of ['sway', 'hull', 'bare', 'moves', 'arms', 'build', 'uni', 'loose', 'part', 'bow', 'tube', 'slabs', 'slots', 'bays', 'more', 'u']) p[k] = q[k]
+  Object.assign(p, { under: null, rolls: null, holes: [], asked: new Map(), locked: new Set(), dark: [], has: '', whole: null }); p.scale.copy(q.scale); pose(p, was); return true
+}
 /** the great ships that are there, hers first */
 export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.kind === 'her' ? 1 : 0))
 
@@ -222,7 +231,7 @@ export function make(kind, { side: whose = 'you', square = S } = {}) {
   uni.uCold.value = build.cold ? 1 : 0
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves)); for (const k in p.moves) if (/slab|bare|leaf/.test(k)) for (let i = 0; i < 6; i++) p.moves[k].setMatrixAt(i, NIL) // there is one of each
-  p.arms = (build.arms?.() ?? []).map((geo) => { const heat = { value: 0 }, m = new T.Mesh(geo, steel({ ...uni, uArm: heat }, build)); m.heat = heat; m.castShadow = true; m.frustumCulled = false; m.off = null; p.sway.add(m); return m })
+  p.arms = (build.arms?.() ?? []).map((geo) => { const heat = { value: 0 }, m = new T.Mesh(geo, steel({ ...uni, uArm: heat }, build)); m.heat = heat; m.over = true; m.castShadow = true; m.frustumCulled = false; m.off = null; p.sway.add(m); return m })
   Object.assign(p, { kind, build, uni, loose, part, bow, tube: { ...tube, open: 0, has: null, what: null, came: -9, left: -9 }, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S * (holds(kind) ? LAST.by : 1), bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, aim: { from: LIES, to: LIES, t0: 0 }, holds: 0, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], holes: [], asked: new Map(), locked: new Set(), fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.set(p.u, p.u * (holds(kind) ? LAST.high : 1), p.u); ships.add(p); return p
 }

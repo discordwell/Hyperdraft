@@ -96,6 +96,7 @@ function ahead(t, f) {
   ice(t, was.rubble, me)
   // where she lies one turn later still: always told, hollow like all that is not of this turn. Straight on it is her bow alone, for the rest of that hull lies over the pale one. (What she does after this turn stood nowhere: 15 times "straight on, always a guess"; and a swung outline beside a pale ship ahead was two futures at once. 24 December 2026)
   const then = next.over ? null : f.turns[1]?.after.me; if (!then || String(then.at) === String(after.at) && then.face === after.face) return
+  const arm = next.after.me.arms; if (arm && then.face !== after.face) for (const c of arm.sweeps) t.scene.low.poly(t.scene.poly(c, 0.9), EDGE, 0.11, 0.8) // what her arm comes over as she swings then: a swing is ordered a turn before, and it is the arm that one orders it for
   if (then.face !== after.face) { hull(t, then, EDGE, 1); hull(t, then, EDGE, 0.4, 2.4, t.scene.high) /* and faintly over the bodies: most of it lay hidden under her and under the rubble */; turns(t, after, then.face, EDGE) } else nose(t, then, after, EDGE)
   // no word stands there: two newcomers foretold her place 38 times of 38 without it, and one took "next turn" for the fuel can beside it (25 December 2026)
 }
@@ -746,6 +747,6 @@ function must(t, f) { if (!f?.turns.length) return () => false; const { heat } =
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */
-const hers = (s) => (s && !s.end ? { deck: s.deck, parts: s.parts, sits: s.sits, lights: Math.max(1, s.fight ? rules.see(s.fight).me.hull : s.hull), of: s.of } : undefined)
+const hers = (s) => (s && !s.end ? { deck: s.deck, parts: s.parts, sits: s.sits, lights: Math.max(1, s.fight ? rules.see(s.fight).me.hull : s.hull), of: s.of, ship: s.ship } : undefined)
 /** In the shell the first page comes first, whatever was pressed on it meanwhile: the picture that stood there until now is this one, and she goes from it into the run. */
 if (host) setTimeout(() => table.front(rules.start(2, 'match.other', 'hard', hers(host.saved?.())) /* The Other One stands near on the title page */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(host.tutorial() ? options.refresher : null) }; host.stands(); if (!host.front()) table.goesOn() }))
