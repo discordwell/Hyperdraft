@@ -34,10 +34,10 @@ class Deck:
     name: str
     line: str = ""
     _: KW_ONLY
-    across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
     art: Optional[str] = None
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
     makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
+    across: str = ""  # the same sentence to whoever plays against it, where "you" and "they" change places
 
 
 @dataclass(frozen=True)

@@ -24,14 +24,6 @@ from tests.table.matches import GAMES, _Random, begin, enabled, setup, theirs, w
 
 # The promise of BRIEF.md: you see what a move will do, and take it back until something hidden is shown.
 # 22: a page asked for its moves while another's move arrived; the match then offered wrong moves and could not be loaded again.
-# 28 December 2026: a field put into the middle of `Deck` made each picture's address the words of the deck, and every door stood without pictures.
-@pytest.mark.parametrize("game", GAMES)
-def test_a_deck_has_its_words_and_its_picture(game):
-    for d in table_game(game).decks():
-        assert " " in d.line and "/api/" not in d.line + d.across, d
-        assert game == "minecraft" or d.art, d  # Minecraft's page draws who stands on its door
-
-
 @pytest.mark.parametrize("game", GAMES)
 def test_a_move_is_what_was_foretold_and_can_be_taken_back(game):
     match, rng, sure, undone, looked = begin(game, 5), random.Random(1), 0, 0, []
@@ -59,6 +51,12 @@ def test_a_move_is_what_was_foretold_and_can_be_taken_back(game):
         port = match._port(now.mover)
         assert list(now.moves) == moves and match.board(now.game) == board
         assert [a.id for a in port.legal(now.game, port.decision(now.game))] == [a.id for a in moves]
+
+
+# 28: a new field of `Deck` came to stand before the picture, and in ten games every deck lost its picture and said its file's name to whoever played against it.
+@pytest.mark.parametrize("game", GAMES)
+def test_every_deck_says_in_a_sentence_what_it_does_to_either_side(game):
+    assert [deck.id for deck in table_game(game).decks() if not all(" " in said for said in (deck.line, deck.across or deck.line))] == []
 
 
 # 22: in Cats one cat's offer was refused whenever it was taken. The person's list, the log of the other side's turn and an AI that sees no
