@@ -114,6 +114,9 @@ describe("an act shot as a video", () => {
     const wish = playIn(foeFight(["gold"], ["duck"], marked), 0);
     expect(wish.signs.map((x) => x.kind)).toEqual(["handsBack"]);
     expect(wish.s.screen.screen === "encounter" && wish.s.screen.enc.piles.hand.map((h) => h.uid)).toEqual(wish.hand);
+    // Its second half drives him in, and from in there he hands nothing back: the card said he would.
+    const caged = playIn(foeFight([{ key: "gold", fright: 5 }], ["surprise"], marked), 0, 0);
+    expect([lineOf(caged, 0).inCage, caged.signs.map((x) => x.kind)]).toEqual([true, []]);
   });
 
   it("is asked for before anything else, by a run begun with the videos and by no other", () => {
