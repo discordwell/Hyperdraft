@@ -12,6 +12,8 @@ export interface Laid {
   /** The hand it comes from, null for what stands on the table or lies below it, in the graveyard; and its own place there. */
   hand: Box | null;
   rests?: Box | null;
+  /** Who stands on the table besides it. */
+  others?: readonly Box[];
   /** Your row on the table. */
   row: Box | null;
   /** It can go up into the fight from where it stands. */
@@ -21,7 +23,7 @@ export interface Laid {
   window: { width: number; height: number };
 }
 
-export function standsBeside({ card, label, hand, rests, row, fights, buttons, window: { width, height } }: Laid): { left: number; top: number } {
+export function standsBeside({ card, label, hand, rests, others = [], row, fights, buttons, window: { width, height } }: Laid): { left: number; top: number } {
   const middle = card.left + card.width / 2 - label.width / 2, held = (left: number, right = width) => Math.max(EDGE, Math.min(left, right - label.width - EDGE));
   const above = { left: held(middle), top: Math.max(EDGE, card.top - label.height - OFF) };
   const under = (top: number) => {
@@ -29,7 +31,9 @@ export function standsBeside({ card, label, hand, rests, row, fights, buttons, w
     return top + label.height + EDGE <= height && !low && label.width + 2 * EDGE <= right ? { left: held(middle, right), top } : null;
   };
   const free = row ? foot(row) + EDGE : 0, buried = !hand && row !== null && card.top >= foot(row);
-  if (!hand && !buried) return (fights && under(foot(card) + OFF / 2)) || above;
+  /** On a phone held sideways the rows stand so close that over a card of yours is one of theirs ("Crew", 2026-12-28). */
+  const covers = others.some((b) => above.left < b.left + b.width && above.left + label.width > b.left && foot(b) - above.top > OFF && b.top < above.top + label.height);
+  if (!hand && !buried) return ((fights || covers) && under(foot(card) + OFF / 2)) || above;
   /** At that side of the card where there is more room, up to the buttons (2026-12-25: on a phone on its side it lay over Undo and over the middle of the big one). */
   const next = (to: Box, off: number, top: number) => {
     const end = to.left + to.width, level = buttons.filter((b) => b.top < top + label.height + EDGE && foot(b) > top - EDGE);
