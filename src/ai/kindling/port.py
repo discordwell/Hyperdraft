@@ -280,7 +280,7 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
         if d.op in ("draw", "refill", "seek", "gulp") and not side.deck:
             return "Your deck is empty"
         if d.op == "refill" and side.deck:
-            return f"You hold {d.n} cards without it"
+            return f"You hold {len(side.hand) - 1} cards without it"
         if d.op == "gather":
             return "None on your bench holds a light" if side.front is not None else "Your front is empty"
         if d.op == "back" and len(side.bench) >= C.BENCH:

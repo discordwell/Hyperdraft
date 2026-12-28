@@ -56,7 +56,7 @@ MANUAL = (
          "what is the red number", "what is the blue number", "the two numbers on a robot", "what do the colors mean", "red number", "what does the red number mean", "number turned red", "why is the cost red", "the number on the card is red", "what does the color of the card mean", "why are cards different colors", "why is this card blue", "color of the frame", "what do the different borders mean", "how strong is my robot", "what are the numbers on my robot"),
     ), "test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once"),
     ("hits", "A hit", (
-        "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last.",
+        "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last. The body of the outermost part has a yellow rim.",
         "Damage stays. A part with no body left comes off, and its power goes with it. When the chassis has none left, the robot breaks.",
         "What is left of an attack goes on into the workshop, blocked or not.",
     ), (
