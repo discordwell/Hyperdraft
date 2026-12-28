@@ -23,6 +23,9 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
 - A first run by somebody who knows such games, Hard, 40 runs: 5 won on cd6ac15413, 7 before the finds were opened, which is within chance. Nobody ended in Act 1, 12 in
   Act 2, 23 in Act 3. Of those that met them, The Two Choirs ended 5 of 13, The Light That Walks all 5, The Whale 3 of 6, The Last Beacon 2 of 4. Nine of the forty
   found one of the seven strong things on the way, five of them in Act 1; two of the nine won. 39 of 112 plain fights of Act 1 cost nothing.
+- The same forty starts with the four new finds (8853192147): 5 won, and the same five. 16 ended in Act 2, 19 in Act 3, again within chance. The Harbour Wall came into 2 of the
+  forty runs, the Snuffer into 6, the Cork into 7, the Bag into 5; one win each with the last three says nothing about how strong one of them is. **The Light That Walks
+  ended all six that came to it.**
 - The same on Regular: 18 of 40 (6d988b6c3).
 - The strongest program, Hard, 120 seeds: 22 won before the finds were opened (83ae6f013e), 12 with all of them open (68e2b1a1b4), 21 with the cards alone and
   21 with the things alone. Opening them made nobody's run easier.
@@ -32,15 +35,11 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
 ## What is open, in this order
 
 1. **New players** for the last fight, and one on Hard who reads the wiki first.
-2. **How Pip gets into The Whale and out of it.** In still pictures one sees ribs round the fight and then the rock at the landing, and nothing between them. Film
-   it, and look first whether the page has it and only the pictures missed it.
-3. **The third beacon.** The first two are seen burning on a page of their own as they are lit; of the third a reader of the pictures saw nothing before the last page.
-   "You lit the last beacon." comes up as the Eclipse falls: look whether the light itself is seen there.
-4. **The second six meetings,** by the same rule as the first (`after` in `content/road.ts`): the camp one robbed has found Pip (`falselight`, Act 2); the candle in a
+2. **The second six meetings,** by the same rule as the first (`after` in `content/road.ts`): the camp one robbed has found Pip (`falselight`, Act 2); the candle in a
    window again (`candle`, Act 3); one's own flame, sold, burns in somebody else's lamp (`oil`); a crab in the shell one gave away (`hermit`); the choir one let down
    (`loft`).
-5. What is open in `hands.md`: 41 and 43 first (what counts, and when, if a foe falls only after End turn), then 15, 39 and 45 to 47.
-6. `later.md`, none of it begun.
+3. What is open in `hands.md`: 41 and 43 first (what counts, and when, if a foe falls only after End turn), then 15, 39 and 45 to 47.
+4. `later.md`, none of it begun.
 
 ## What is weak
 
@@ -56,7 +55,9 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
   and the words where one points.
 - Counting how hard it is from a run played by mouse. It says nothing; programs count, players say what is wrong and what they cannot tell.
 - A sentence for what a still picture cannot show. The second guard is Mother of Bells on the chart and Mother's Great Bell in the last part of her fight, and the last
-  one is the Eclipse and its Whale: a reader of the pictures alone took each for two. The fight shows it, so the names stay.
+  one is the Eclipse and its Whale: a reader of the pictures alone took each for two. The fight shows it, so the names stay. The same reader missed how Pip gets into the whale
+  and out, and the third beacon as it is lit. Filmed on 28 December, the page has all three: the whale's baleen comes down over the sea, only the lantern is left in the
+  dark, and the ribs light up; then the dark again, and Pip stands on the sea before a beacon that takes fire while the moon leaves the sun.
 
 ## Counting and playing it by program
 
