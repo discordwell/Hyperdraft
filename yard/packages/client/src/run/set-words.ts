@@ -177,67 +177,52 @@ function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad
   return [at(-w / 2, -h / 2), at(w / 2, -h / 2), at(w / 2, h / 2), at(-w / 2, h / 2)];
 }
 
+/**
+ * Ida's paper: one lilac sheet in three folds, a line to each, in one violet hand wherever it is read (bible, `hook`). The
+ * last line's blank waits for the policeman until he has signed it (`signed`).
+ */
+function paper(on: { readonly debt: Omit<Place, "lines">; readonly mark: Omit<Place, "lines">; readonly witness: Omit<Place, "lines"> & { readonly signed: boolean } }): WordBlock[] {
+  const line = (text: string, at: Omit<Place, "lines">) => laid({ text, ink: "carbon" }, [{ ...at, lines: [text.split(" ").length] }]);
+  return [...line("One girl, on account", on.debt), ...line("X Ida Pruitt", on.mark), ...line(on.witness.signed ? "Witness: A. Sloane" : "Witness:", on.witness)];
+}
+
 /** Every painting with words set on it, by its art key (or its art key and the one place it carries them: `wordsKey`). */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
-  // Panel 2: what she asks him to read, in the carbon's ink, few words and large, for on a phone the painting stands at
-  // less than a third of its size; a line to each third of the paper between its folds. The witness's line is not on it:
-  // "I read her all of it but my name" (panel 4). Measured on the painting: the paper's top edge runs from (800, 476) to
+  // Panel 2: what she asks him to read, large, for on a phone the painting stands at less than a third of its size; a line
+  // to each third of the paper between its folds. Measured on the painting: the paper's top edge runs from (800, 476) to
   // (1065, 463), its folds from (653, 579) to (1072, 558) and from (642, 702) to (1089, 680), and the handkerchief lies
   // over its left side above the first fold and along its foot.
   "panel/intro/desk": {
     size: PAINTING,
-    blocks: [
-      { ...quadBox([[775, 484], [1060, 470], [1066, 554], [762, 569]]), lines: [[{ text: "One girl,", ink: "carbon" }]], hand: 64, print: 64, align: "middle" },
-      { ...quadBox([[660, 584], [1071, 563], [1078, 677], [653, 697]]), lines: [[{ text: "on account", ink: "carbon" }]], hand: 74, print: 74, align: "middle" },
-      { ...quadBox([[651, 707], [1083, 685], [1061, 773], [651, 777]]), lines: [[{ text: "X", ink: "carbon", size: 70 }, { text: " Ida Pruitt", ink: "carbon" }]], hand: 60, print: 60, align: "middle" },
-    ],
+    blocks: paper({
+      debt: { at: [[762, 508], [1066, 492], [1068, 555], [744, 571]], size: 38 },
+      mark: { at: [[660, 584], [1071, 563], [1078, 677], [653, 697]], size: 70 },
+      witness: { at: [[651, 707], [1083, 685], [1061, 768], [660, 777]], size: 52, signed: true },
+    }),
   },
 
-  // Panel 4 (story v3 7.1; first-run.new.md screen 8), the 1921 note's foot as it was signed on the stove, large enough
-  // to read at a glance: the date, Ida's X in the pen's ink with «Ida Pruitt, her mark» written for her, and the
-  // patrolman's witness line just signed. Measured on the kept painting at 4x (W11, 2026-12-09): the clean paper runs
-  // x 772-1012 between the left hand's fingertip (x 712) and shadow (x 640-765, y 610-675) and the glove's fingers and
-  // shadow (x 930 on, above y 497; x 1017 on, y 560-637), y 500-686 under the pen's nib (y 468) and the glove's lowest
-  // finger, above the bottom border (y 688 at x 780). Five lines, each 37 px of it; at a 1024-wide window the panel
-  // shows at 0.49, so the hand's 28 px stands at about 14 px on screen, the X at 21 and the print at 16.
+  // Panel 4: the same paper on the stove, before it was ever folded, while the pen is held out to the policeman: Ida's X is
+  // on it, and nobody has signed as witness yet. Measured on the painting: the clean paper runs between the left hand's
+  // fingertips (x 712 and less, above y 540) with their shadow (x 765 and less, y 555 to 680) and the glove with its shadow
+  // (x 1000 and more, above y 645), falling 4.6 degrees to the left.
   "panel/intro/stove": {
     size: PAINTING,
-    blocks: [
-      {
-        box: [772, 500, 240, 186],
-        lines: [
-          [{ text: "OCT. 1921", ink: "pen" }],
-          [{ text: "X", ink: "pen", size: 44 }],
-          [{ text: "Ida Pruitt, her mark", ink: "pen" }],
-          ...laid({ text: "Witness: A. Sloane, Fourth Pct.", ink: "print" }, [{ at: [772, 500, 240, 186], lines: [3, 2], size: 32 }])[0]!.lines,
-        ],
-        hand: 28,
-        print: 32,
-        align: "middle",
-      },
-    ],
+    blocks: paper({
+      debt: { at: turned(872, 535, 270, 50, -4.6), size: 34 },
+      mark: { at: turned(886, 620, 330, 70, -4.6), size: 58 },
+      witness: { at: turned(830, 709, 560, 56, -4.6), size: 48, signed: false, align: "start" },
+    }),
   },
   "panel/a1.pages": { size: PAINTING, blocks: witnessColumn() },
-  // Story v3 7.3, panel 2: Ida's carbon unfolded on the blotter under Dot's hand, its middle third between the folds, the
-  // paper turned about 7.4 degrees (its folds fall 0.13 px a pixel to the right: the upper from (800, 305) to (1500,
-  // 396), the lower from (800, 583) to (1500, 672)). The block is 640 by 220 about (1160, 490), clear of both folds by
-  // 25 px or more and of Dot's fingertips (x 790 and less), measured on the kept painting (final/B, 2026-12-09).
+  // Act 3's opening, panel 2: Ida's paper unfolded on the blotter under Dot's hand (x 790 and less), its three thirds
+  // measured on the painting: the folds run from (782, 316) to (1559, 415) and from (812, 588) to (1507, 672).
   "panel/a3.carbon": {
     size: PAINTING,
-    blocks: [
-      {
-        box: [840, 380, 640, 220],
-        lines: [
-          [{ text: "One girl, on account", ink: "carbon" }],
-          [{ text: "X Ida Pruitt", ink: "carbon" }],
-          [{ text: "Witness: A. Sloane, Fourth Pct.", ink: "carbon" }],
-        ],
-        hand: 40,
-        print: 36,
-        align: "middle",
-        turn: 7.4,
-      },
-    ],
+    blocks: paper({
+      debt: { at: [[866, 150], [1600, 236], [1566, 330], [842, 242]], size: 68 },
+      mark: { at: [[830, 400], [1530, 488], [1512, 590], [822, 502]], size: 92 },
+      witness: { at: [[790, 690], [1470, 768], [1446, 862], [762, 784]], size: 68, signed: true },
+    }),
   },
 
   // Act 2's opening, panel 3: the colliery's headframe sign and the mayor's poster (words-art-check-2.md).
