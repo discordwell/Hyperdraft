@@ -1,10 +1,14 @@
 // What she gets and pays, as the page has it (KEPT.md B19, B20, R6, R11, R15): at an event, after a fight, at the trader's, at a
 // forge and overnight, each thing once and with what it is.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { rngKeys } from "../../../../packages/core/src/index.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { EVENTS, betOf } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import { KIT_DOES, pieceOf } from "../../content/kit.ts";
@@ -17,10 +21,10 @@ import type { Gave } from "../event.ts";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { nightsAt } from "../bunk.tsx";
-import { forgeOffers } from "../views.tsx";
+import { forgeOffers, oreGains } from "../views.tsx";
 import { payOf } from "../won.tsx";
 import { goodsOf } from "./control-of.ts";
-import { FORMS, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
+import { FORMS, boxOf, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
 import type { Form } from "./drawn.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
 import { lastWork, walked } from "./walked.ts";
@@ -144,6 +148,13 @@ describe("what a won fight gives", () => {
   });
 
   // Regression (a first-time player, 2026-12-23): he took his card, and to dig on was gone with the page. Nothing had said so.
+  // Regression (a player on a phone, 2026-12-28): 9 ore dug, 1 more, and the page said "+16": the 6 the fight had paid stood nowhere but in the words of the mark.
+  it("tells what the fight paid apart from what was dug, in one mark that comes to the sum", () => {
+    const store = storeAt(null) as unknown as Store<GameShape>;
+    const says = (n: number, paid: number, narrow: boolean): string[] => words(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(BoxContext.Provider, { value: boxOf("phone") }, oreGains([{ metal: 4, n, paid }], "16px", narrow))))).match(/\+\d+/g) ?? [];
+    for (const narrow of [false, true]) expect([says(16, 6, narrow), says(16, 0, narrow), says(6, 6, narrow)]).toEqual([["+10", "+6"], ["+16"], ["+6"]]);
+  });
+
   it("says at Skip that it leaves the seam, exactly where to skip then does and there is more to dig", () => {
     const s = frame("reward"), { screen } = s.inner, then = (q: DelveState, key: string): DelveState => {
       const r = engine.step(q, key as ActionKey);

@@ -72,7 +72,7 @@ import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { RunCorner, SoundStone } from "./frame/corner.tsx";
-import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, OreTag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, useHillCell } from "./hillmap.tsx";
@@ -475,21 +475,24 @@ const oreWonWords = ({ n, metal, paid }: OreWon): string => {
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
  */
-export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string; readonly quiet?: boolean }) {
-  const tip = useTip(props.says);
+export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string; readonly quiet?: boolean; /** What came of `n` from elsewhere, as a tag beside the rest of it. */ readonly of?: { readonly n: number; readonly tag: ReactNode } | undefined; /** A phone's box, a finger wide: what is longer than its line stands under the glyph. */ readonly narrow?: boolean }) {
+  const tip = useTip(props.says), says = `+${props.n - (props.of?.n ?? 0)}`;
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} aria-hidden={props.quiet === true || undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }}>
-      <Glyph name={props.glyph} size={props.size} />
-      <span>{`+${props.n}`}</span>
+    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} aria-hidden={props.quiet === true || undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill, ...(props.narrow === true && (props.of !== undefined || says.length > 3) ? { flexDirection: "column", justifyContent: "center", gap: 1, lineHeight: 1 } : {}), ...(props.quiet === true ? { pointerEvents: "none" } : {}) }}>
+      {props.of === undefined ? <Glyph name={props.glyph} size={props.size} /> : <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name={props.glyph} size={props.size} />{says}</span>}
+      {props.of === undefined ? <span>{says}</span> : props.of.tag}
     </span>
   );
 }
 
-/** The ore a won fight put in the run, a mark a metal. */
-export const oreGains = (won: readonly OreWon[], font: string) =>
-  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
+/**
+ * The ore a won fight put in the run, a mark a metal. What the fight paid on top of what was dug has the tag its stop wore on the map. Regression (a player
+ * on a phone, 2026-12-28): the belt said "+9", 1 more was dug, and the page said "+16"; the 6 were in the words of the mark alone.
+ */
+export const oreGains = (won: readonly OreWon[], font: string, narrow = false) =>
+  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} narrow={narrow} of={x.paid > 0 && x.paid < x.n ? { n: x.paid, tag: <OreTag pay={{ n: x.paid, metal: x.metal, says: "" }} /> } : undefined} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
 
 /** The reward's line for the fight its choice opens at once, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
