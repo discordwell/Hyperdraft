@@ -30,8 +30,9 @@ export function straysOf({ game, own, draws }: Pick<EntriesFrom, "game" | "own" 
     shows: [...words(Object.keys(own.shows ?? {})), ...Object.values(own.shows ?? {})],
     questionsOn: Object.values(own.questionsOn ?? {}).flatMap((to) => to ?? []),
   };
-  // A game's table of pictures may also refuse a key it does not know.
+  // A game's table of pictures may also refuse a key it does not know. The wiki's frame has its own signs in every game.
   const drawn = (p: Pic): boolean => {
+    if (p.startsWith("frame:")) return true;
     try {
       return own.drawn?.includes(p) === true || draws?.(p) !== false;
     } catch {

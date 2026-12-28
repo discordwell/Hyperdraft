@@ -210,7 +210,7 @@ They keep their strength. Seeing Stars and Juggling Act are rare cards already: 
 
 Parts are dealt by how rare they are: a common one three times as often as a rare one, an uncommon one twice as often (`relicOdds` in `content/index.ts`). A boss's part that a deck can be built round has `found` in its row in `content/parts.ts`; `finds` in `content/index.ts` says how often one lies on the road and what a shop asks for it. The other boss's parts (Trench Wheels, Thin Soles, Loose Trucks, The Strongbox) are good in any deck or are a price, and stay with the boss.
 
-On the Nose is the one card Act 1 does not offer, because it counts whoever is next in, and hardly a fight there has anybody next in.
+On the Nose is the one card Act 1 does not offer, because it keeps out whoever is next in, and nobody is on that road.
 
 Whole roads dealt with every fight closed as won, for somebody who takes and buys whatever is half of one of twenty-five strong pairs (`players/early.ts --hold`, 2,000 runs, 28 December 2026). She cannot die and does nothing else, so she holds them sooner than a person does:
 
