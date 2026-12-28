@@ -295,7 +295,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   const then = preview && preview.move === meant.current ? (preview.board as PokemonBoard).cards[id] : undefined;
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
   const over = !!table.over && !table.lookingBack, stood = useMemo(() => (over ? stoodWith(table.steps, id) : undefined), [over, table.steps, id]);
-  const shown = later ?? (stood ? { ...card, attacks: stood } : card), at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
+  const shown = later ?? (stood ? { ...card, attacks: stood.map((a) => ({ ...a, knocks_out: undefined })) } : card), at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
   return (
     <>
       <Ground card={card}><Scan card={card} width={FRONT} /></Ground>

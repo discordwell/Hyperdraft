@@ -99,6 +99,7 @@ export default defineGame<McBoard>({
     { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
+  again: (id) => id === 'sword', // it goes nowhere: a wooden sign that lay over materials and hand asked for it, and did not look like a button (28 December 2026)
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
   // A pile that is pressed: you go and mine there, or if you cannot, a worker who stands there.

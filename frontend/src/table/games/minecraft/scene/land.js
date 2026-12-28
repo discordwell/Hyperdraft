@@ -21,6 +21,7 @@ export function layoutOf(kind) {
   const phone = kind === 'phone', out = kind === 'wide' ? 80 : 0, L = phone
     ? { kind, phone, out, mx: 5, tile: 9, lane: 74, W: [22, 22, 22], H: [47, 40, 32], back: 14, floor: 32, sky: 50, right: 14 }
     : { kind, phone, out, mx: 24 + out, tile: 18, lane: 108, W: [22, 22, 23], H: [78, 61, 42], back: 40, floor: 42, sky: 48, right: 0 };
+  L.edge = phone ? 0 : L.mx; // so far the land goes on beside a base
   L.w = L.mx * 2 + L.tile * 6 + L.lane + (phone ? 5 : 0); L.d = L.back + L.W[0] + L.W[1] + L.W[2] + L.right; L.h = L.H[0] + L.sky;
   L.z = [L.back, L.back + L.W[0], L.back + L.W[0] + L.W[1]]; L.x0 = L.mx + L.tile * 3; L.x1 = L.x0 + L.lane; L.cx = (L.x0 + L.x1) / 2;
   /** A place in cells to a place in blocks. */
@@ -33,13 +34,13 @@ export function layoutOf(kind) {
   return L;
 }
 
-/** Beyond the bases in a wide window the three terraces go on as meadows, a little uneven, higher the further out. */
-const meadow = (L, x, z) => { const far = Math.max(L.out - x, x - (L.w - 1 - L.out)); return Math.round(Math.max(0, smooth(x / 12, z / 9, 4) * 5 - 2 + Math.min(4, far * .07)) * Math.min(1, far / 8)); };
+/** Beyond the bases in a window the three terraces go on as meadows, a little uneven, higher the further out. */
+const meadow = (L, x, z) => { const far = Math.max(L.edge - x, x - (L.w - 1 - L.edge)); return Math.round(Math.max(0, smooth(x / 12, z / 9, 4) * 5 - 2 + Math.min(4, far * .07)) * Math.min(1, far / 8)); };
 
 export function buildLand(L) {
   const v = new Vox(L.w, L.h, L.d), { H, z: Z, W, x0, x1, cx } = L, stoneAt = rock(COL.stone), deepAt = rock(COL.deep);
   const laneOf = (z) => (z < Z[0] ? -1 : z < Z[1] ? 0 : z < Z[2] ? 1 : 2), beyond = L.phone ? L.mx + L.tile * 6 + L.lane + 3 : 1e9;
-  const mine = (x) => x < cx, inBase = (x) => x < x0 || x >= x1, outside = (x) => x < L.out || x >= L.w - L.out;
+  const mine = (x) => x < cx, inBase = (x) => x < x0 || x >= x1, outside = (x) => x < L.edge || x >= L.w - L.edge;
   const wob = (z) => Math.round(Math.sin(z * .19) * 1.6 + Math.sin(z * .07 + 1) * 1.4);
   const stream = (x, z) => Math.abs(x + .5 - cx - wob(z)) < 5.2 - (hash(z >> 1, 3) > .6 ? .8 : 0);
   // the ground, column by column
@@ -73,7 +74,7 @@ export function buildLand(L) {
     }
   };
   cliff(0, x0, x1); cliff(1, x0, x1);
-  if (L.out) for (const lane of [0, 1]) { cliff(lane, 0, L.out); cliff(lane, L.w - L.out, L.w); }
+  if (L.edge) for (const lane of [0, 1]) { cliff(lane, 0, L.edge); cliff(lane, L.w - L.edge, L.w); }
   const vein = (kind, x, y, z, n, s) => { // a cluster of ore cells on a face looking to the front
     for (let k = 0; k < n; k++) {
       const X = x + Math.floor((hash(k, s, 1) - .5) * 11), Y = y + Math.floor((hash(k, s, 2) - .5) * 9), w = 1 + (hash(k, s, 3) > .45), hh = 1 + (hash(k, s, 4) > .6);
@@ -144,14 +145,15 @@ function growth(L, v, { stream, mine }) {
     ]) tree(Math.round(x), z, t, r, h, c, b);
   }
   if (L.phone) for (const [x, z, r, h, c] of [[beyondAt + 1, 3, 7, 6, OAK], [beyondAt + 1, 90, 8, 6, RED], [x0 + 12, 3, 6, 5, CHERRY], [cx + 16, 3, 6, 5, BIRCH], [x1 + 14, 3, 7, 6, RED], [10, 4, 7, 6, OAK]]) { v.box(x - 2, H[0] - 4, z - 2, 4, 14, 4, (a, b, q) => pal([0x7a5240, 0x6a4637], a, b >> 2, q)); crown(x, H[0] + 12 + h * .4, z, r, h, c); }
+  const on = (x, z) => H[z < Z[1] ? 0 : z < Z[2] ? 1 : 2] + (z < Z[0] ? Math.round((Z[0] - z) * .16) : meadow(L, x, z));
   if (L.out) {
-    const end = L.w - 1, on = (x, z) => H[z < Z[1] ? 0 : z < Z[2] ? 1 : 2] + (z < Z[0] ? Math.round((Z[0] - z) * .16) : meadow(L, x, z));
+    const end = L.w - 1;
     for (const [x, z, t, r, h, c, b] of [
       [70, 15, 7, 9, 8, OAK], [46, 24, 5, 8, 7, CHERRY, [0x5f4247, 0x6c4b4f]], [24, 12, 8, 10, 9, OAK], [8, 26, 6, 8, 7, BIRCH, [0xe9e2d3, 0xd6cdbd]], [62, 51, 5, 7, 6, BIRCH, [0xe9e2d3, 0xd6cdbd]], [30, 48, 7, 9, 8, OAK], [6, 55, 5, 8, 7, OAK], [44, 73, 5, 7, 6, OAK], [14, 76, 6, 8, 7, CHERRY, [0x5f4247, 0x6c4b4f]], [58, 96, 4, 6, 6, OAK], [26, 99, 5, 7, 6, BIRCH, [0xe9e2d3, 0xd6cdbd]],
       [end - 68, 13, 8, 9, 9, PINE], [end - 45, 25, 5, 8, 7, RED, [0x4a3540, 0x3e2c37]], [end - 24, 11, 8, 9, 10, PINE], [end - 7, 25, 6, 9, 8, RED, [0x4a3540, 0x3e2c37]], [end - 60, 50, 6, 7, 8, PINE], [end - 32, 53, 5, 8, 7, RED, [0x4a3540, 0x3e2c37]], [end - 8, 48, 8, 9, 9, PINE], [end - 46, 75, 6, 7, 8, PINE], [end - 15, 73, 5, 8, 7, RED, [0x4a3540, 0x3e2c37]], [end - 57, 97, 4, 6, 6, RED, [0x4a3540, 0x3e2c37]], [end - 24, 98, 6, 7, 8, PINE],
     ]) tree(x, z, t, r, h, c, b, on(x, z));
-    for (const [from, to] of [[0, L.out - 1], [L.w - L.out + 1, L.w]]) for (let x = from; x < to; x++) for (let z = Z[0] + 1; z < L.d - 1; z++) sprout(x, z, on(x, z), hash(x, z, z < Z[1] ? 0 : z < Z[2] ? 1 : 2, 40));
   }
+  if (L.edge) for (const [from, to] of [[0, L.edge - 1], [L.w - L.edge + 1, L.w]]) for (let x = from; x < to; x++) for (let z = Z[0] + 1; z < L.d - 1; z++) sprout(x, z, on(x, z), hash(x, z, z < Z[1] ? 0 : z < Z[2] ? 1 : 2, 40));
   // small plants on the grass, thick at the back of a lane, none on the ways
   for (const lane of [0, 1]) for (let x = x0 + 2; x < x1 - 2; x++) for (let z = Z[lane] + 1; z < Z[lane + 1] - 1; z++) {
     const back = (z - Z[lane]) / W[lane], r = hash(x, z, lane, 40), y = H[lane];
@@ -180,7 +182,7 @@ function house(L, v, side) {
     ? { floor0: [0x7a4a50, 0x6d4148, 0x84535a], floor1: [0x57505f, 0x4d4756, 0x625a6b], floor2: [0x4a4358, 0x40394d, 0x544c63], wall: [0x6b6272, 0x5e5666, 0x776d7e], beam: 0x3a2d38, trim: 0xb42b43, light: 0xffb45a, joint: 0x2d2632 }
     : { floor0: [0xc79660, 0xba8953, 0xd2a36c], floor1: [0xe0d3ba, 0xd4c6ab, 0xeadfc9], floor2: [0xb98f7c, 0xab8170, 0xc49c89], wall: [0xf1e6cf, 0xe8dcc3, 0xf7eedb], beam: 0x7d5238, trim: 0x2f7fc6, light: 0xffd98a, joint: 0x8a6a52 };
   // Beside a base lies the land and no floor: in a window a fourth square in every row looked like one to build on, and "Your base is full" was not believed (28 December 2026).
-  const x0 = mx, from = L.phone ? L.out : mx;
+  const x0 = mx, from = L.edge;
   // floors, with a joint round every square
   for (const c of [0, 1, 2]) {
     const F = [C.floor0, C.floor1, C.floor2][c], y = H[c] - 1;

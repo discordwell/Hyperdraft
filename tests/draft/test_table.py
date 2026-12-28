@@ -370,3 +370,13 @@ def test_a_card_that_is_played_from_elsewhere_shows_what_it_costs_from_there():
     s = Scene(mine=["Fallen Shinobi"], lands=0)
     s.g.obj[s.g.lib[1][0]].card = D.card_named("Attended Knight")
     assert shown(Table(s.attack("Fallen Shinobi")), "Attended Knight") == ("{0}", "{2}{W}")
+
+
+# Reported by three players, 2026-12-28: the card won for a match was thrown away at the end of turn 1, and nothing had said so.
+def test_the_board_says_how_many_cards_the_end_of_the_turn_takes():
+    t = Table(Scene(hand=["Vorstclaw"] * 8 + ["Forest"], lands=0))
+    assert t.board["you"]["throws"] == 2
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named("Forest")))
+    assert t.board["you"]["throws"] == 1 and "throws" not in t.board["foe"]
+    t.do("go:end")
+    assert len(t.game.g.hand[0]) == 8 and t.game.g.ask.of == 1

@@ -107,15 +107,17 @@ def test_hard_gives_nothing_away():
 
 
 def test_with_next_to_no_time_hard_is_no_worse_than_regular():
-    """On a full machine Hard's clock was over as soon as it was looked at, and it played the first thing that came (24th)."""
+    """On a full machine Hard's clock was over as soon as it was looked at, and it played the first thing that came (24th).
+    And neither ends its turn with a blow standing there that costs nothing: Regular did, 5 times of 20 (a new player, 28th)."""
     r = random.Random(17)
     st, until = new_game((r.choice(list(DECKS)), r.choice(list(DECKS))), 17).st, r.randrange(4, 9)
     while st.turn < until or C.to_move(st)[1] != "main":
         C.do(st, pick(st, r))
-    fares = {}
-    for effort in (REGULAR, HARD):
-        bot = Bot("p1", effort, random.Random(3))
+    fares = dict.fromkeys((REGULAR, HARD), 0.0)
+    for effort, seed in itertools.product(fares, (3, 4, 5, 6)):
+        bot = Bot("p1", effort, random.Random(seed))
         bot.clock = itertools.count(step=99).__next__
         line = (bot.move(st), *bot._line)
-        fares[effort] = sum(bot._fares(st, C.to_move(st)[0], line, deal) for deal in range(60)) / 60  # what comes of it, in many deals
-    assert fares[HARD] > fares[REGULAR] - 0.03 and (line[-1].kind != "end" or not moves(st, "attack"))
+        fares[effort] += sum(bot._fares(st, C.to_move(st)[0], line, deal) for deal in range(60)) / 240  # what comes of it, in many deals
+        assert line[-1].kind != "end" or not moves(st, "attack")
+    assert fares[HARD] > fares[REGULAR] - 0.03

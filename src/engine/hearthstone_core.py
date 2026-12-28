@@ -205,7 +205,7 @@ class Side:
         self.burned = 0  # cards burned this turn
         self.spells = 0  # spells cast this turn
         self.taken = 0  # cards taken back this match
-        self.melted = 0  # stones melted this match
+        self.melted = 0  # stones it has melted this match, whosever they were
         self.melts = 0  # and this turn
         self.dim = 0  # stones that give nothing next turn
         self.dimmed = 0  # stones that give nothing this turn
@@ -686,18 +686,18 @@ class Game:
             if card.less < d.cost and only in (0, card.id):
                 hearth[i] = stone._replace(card=card._replace(less=min(card.less + (d.mellow if n is None else n), d.cost)))
 
-    def melt(self, seat: int, id: int) -> Optional[Card]:
-        """A stone of ``seat``'s is gone: its card goes to the graveyard."""
-        s = self.sides[seat]
+    def melt(self, seat: int, id: int, by: Optional[int] = None) -> Optional[Card]:
+        """A stone of ``seat``'s is gone: its card goes to the graveyard. ``by`` has melted it, or they have themselves."""
+        s, who = self.sides[seat], seat if by is None else by
         for stone in s.hearth:
             if stone.card.id == id:
                 s.hearth.remove(stone)
                 s.mana = min(s.mana, FIRE + len(s.hearth))
-                s.melted += 1
-                s.melts += 1
+                self.sides[who].melted += 1
+                self.sides[who].melts += 1
                 s.grave.append(stone.card)
                 self.note("melt", card=id, seat=seat)
-                self.fire("melted", seat, card=stone.card)
+                self.fire("melted", who, card=stone.card)
                 return stone.card
         return None
 

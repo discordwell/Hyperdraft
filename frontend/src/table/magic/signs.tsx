@@ -65,3 +65,6 @@ export function Signs({ card, waits = false }: { card?: Card; waits?: boolean })
   // On a card a word that is explained is only named: the card tells what it means, once.
   return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
 }
+
+/** On "End turn": so many cards go out of the hand. */
+export const throwsSign = (n: number) => <span className="mx-throws"><svg viewBox="0 0 14 18" aria-hidden><rect x="1.500" y="1.500" width="11" height="15" rx="2" /></svg>−{n}</span>;

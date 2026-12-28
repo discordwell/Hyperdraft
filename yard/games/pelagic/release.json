@@ -1,14 +1,14 @@
 {
- "commit": "1130bf396dcc2c647f7d368b5152f9d1bf74778f",
+ "commit": "32de3eeb6d4304efc8c468d1e4e3f193b54f5cd5",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-28T00:41:01Z",
+ "moved": "2026-12-28T01:39:31Z",
  "news": {
-  "said": "The map shows what heals you",
-  "at": "2026-12-28T00:41:01Z"
+  "said": "Every boss falls in full view",
+  "at": "2026-12-28T01:39:31Z"
  }
 }

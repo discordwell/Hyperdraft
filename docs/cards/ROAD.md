@@ -28,10 +28,11 @@ one of the person's own side that it has robbed. That one lies open.
 
 ## The page
 
-There is nothing to write: once `way` is set, the door has its button and every page of the road stands. Look at these, since your game's
+There is nothing to write as a rule: once `way` is set, the door has its button and every page of the road stands. Look at these, since your game's
 own styles reach them:
 
 - The door has one button more, and "Continue the road". Regular, Hard, Road and Tutorial stand whole at every size.
+- Decks without a painting (`art`): give your module `RoadDeck`, which draws one small in a circle and large behind the words.
 - `Face` is drawn with no match around it (`useHere()` gives null), in the sizes `hand` and smaller, down to 34 px wide.
 - Pointing at a card or holding it shows its words, without a match.
 
@@ -41,3 +42,28 @@ own styles reach them:
 - Walk one in a browser at 1728x934, 1500x811, 390x844 and 844x390: the door, whom to meet, taking by presses and by pulling, the end.
 - `python scripts/table/road_count.py walk GAME out.jsonl`, then `tell out.jsonl`: how far a simple taker gets, and whether a card wins by
   itself. Nine Fires on Regular: 1.9 decks beaten on average, 30 of 360 roads to the end. The count advises; it blocks nothing.
+
+## The other games
+
+As of 28 December 2026. "Takes" is a proposal and not tried out. "Learning" is the time 20,000 matches of Regular against Regular take with
+three processes.
+
+| Game | Single cards? | Takes | What is to be done, what stands in the way | Learning |
+|---|---|---|---|---|
+| Kindling | yes | 4 of 40 | Its forms are never in the deck, so no line can be torn apart. `new_state` takes card ids already, and `printed` is the face. Up to 4 of a card. | 34 min |
+| Clankers | yes | 4 of 40 | The core stays the deck's. `clankers_core.new_game` reads the cards from the deck by its name and needs the lists handed in. Only 3 other decks: each is met twice, with other cards the second time. | 13 min |
+| SCP | yes | 3 of 30 | Two sides, which the common piece knows. Tried out with a small `Way`, by program and in a browser. On its door "Regular" is a little too wide for its button on a phone. `--bot quick` learns far faster than Regular. | 103 min |
+| Finance | yes | 3 of 30 | `new_floor` takes the cards already, and `_printed` is the face. Its decks have no painting: `RoadDeck`. | 24 min |
+| Minecraft | yes | 3 of 30 | `new_world` takes names already. The face lies inside `board()` and has to come out. No paintings: `RoadDeck`. | 12 min |
+| Cats | yes | 1 of 14 | The head of the house stays. No cat twice, so `most` is 1. The face lies inside `board()`. No paintings: `RoadDeck`. | 5 min |
+| Yu-Gi-Oh! | yes | 4 of 40 | `most` is the most any of its decks holds, which keeps the limits of 2005. Metamorphosis is worth nothing without an extra deck: on a road every deck has that of Goat Control. | 10 min |
+| Depths | yes | 3 of 30 | The flagship stays: a `Fleet` with another `list`. Only 3 other decks, as in Clankers. | 115 min |
+| Pokémon | no | 1 block | Charizard without Charmander and Fire Energy is a dead card, and the trainer cards are nearly the same in every deck. It needs blocks (below). | 32 min |
+| Magic | no | none | Colours and lands. The draft is its road already: a deck of one's own out of others' cards, three rounds long. | not measured |
+
+Kindling, Clankers and SCP come first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
+
+**Blocks, for Pokémon.** To the road an id is only a name, so it can stand for a block of cards. A deck of 60 is then ten blocks of six:
+Charizard with its whole line, six Fire Energy. One taking is one block for one block, so a deck keeps its size and a line stays whole.
+`build_match` unfolds the blocks. The common piece needs one thing more, which is not begun: reading a block shows the cards in it. The
+decks have to be cut into blocks by hand, sixty in all.
