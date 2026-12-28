@@ -501,8 +501,8 @@ export class Tips {
    * - On open ground nothing: it is swallowed, its click too (touch rule 1).
    * - On another anchor that only explains it opens that one's words: reading the statuses of a row is a tap each.
    * - On a button it is the button's, and so is a hold (UNDO's opens its list).
-   * - On a thing that a press takes, buys or enters (`THING`) it opens that one's words, and the next one takes it: nothing
-   *   is taken unread. One whose press can be taken back a page marks `data-tip-through` (a card of the hand, which a tap
+   * - On a thing that a press takes, buys or enters (`THING`) it opens that one's words, if it has any, and the next one takes
+   *   it: nothing is taken unread. One whose press can be taken back a page marks `data-tip-through` (a card of the hand, which a tap
    *   only picks up), and it is pressed at once; so is one whose own words these were.
    *
    * Regression (players of five games by finger, 2026-12-26 to 28): a tap on any control only closed the words, so END TURN, a
@@ -532,7 +532,7 @@ export class Tips {
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     // The words of the very control under the finger: it has read what the control does, and presses it.
     if (!mouse && again && actsOf(anchor)) return;
-    const control = mouse || again ? null : (t?.closest(ACTING) ?? null), thing = control !== null && isThing(control);
+    const control = mouse || again ? null : (t?.closest(ACTING) ?? null), thing = control !== null && anchor !== null && control.contains(anchor) && isThing(control);
     if (control !== null && !thing && actsOf(control)) return;
     e.preventDefault();
     e.stopPropagation();

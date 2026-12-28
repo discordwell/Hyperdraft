@@ -177,15 +177,15 @@ describe("a press with words open", () => {
   // Players of five games by finger, 2026-12-26 to 28: with a sign's words open the tap on END TURN only shut them, and one on a
   // ware or on a stop of the map did too, and said nothing of it. 2026-12-24: so did a hold on any of them, UNDO's own with it.
   it("on a button is the button's; on a thing one takes it reads that, and the next one takes it", () => {
-    /** Two taps on a control of a page where a sign's words are open, or a hold and a tap: what is open after each, and how often it was pressed by then. */
-    const twice = (thing: boolean, ms = 0) => {
+    /** Two taps on a control of a page where a sign's words are open, or a hold and a tap: what is open after each, and how often it was pressed by then. `mute`: it has no words. */
+    const twice = (thing: boolean, ms = 0, mute = false) => {
       const p = page(), on = p.thing("Buy", true, { matches: (sel: string) => thing || sel.startsWith("button"), querySelector: () => null });
       p.tap(p.thing("Weak", false));
       return [ms, 0].map((held) => {
         p.send(p.win, "pointerdown");
         p.tips.fingerOver(on.press, SPOT.pointerId);
         p.tips.pressed({ ...SPOT, pointerType: "touch", target: on.el, timeStamp: performance.now() });
-        const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" || sel.startsWith("button") ? on.el : null) } });
+        const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => ((sel === "[data-tip]" && !mute) || sel.startsWith("button") ? on.el : null) } });
         if (!e.defaultPrevented) p.tips.touchDown(on.press, { ...SPOT, timeStamp: performance.now() });
         vi.advanceTimersByTime(held);
         p.up();
@@ -193,7 +193,7 @@ describe("a press with words open", () => {
         return [p.open(), on.said.presses];
       });
     };
-    expect(twice(false)).toEqual([[null, 1], [null, 2]]);
+    for (const pressed of [twice(false), twice(true, 0, true)]) expect(pressed).toEqual([[null, 1], [null, 2]]);
     expect(twice(true)).toEqual([["Buy", 0], [null, 1]]);
     for (const thing of [false, true]) expect(twice(thing, TIP_PRESS_MS + 1)).toEqual([["Buy", 0], [null, 1]]);
   });
