@@ -53,6 +53,8 @@ export const rngKeys = {
   bonus: (enc: EncounterKey, n: number) => key(`bonus/${enc}/${n}`),
   /** The boss relic choice (rule 101). */
   bossRelics: (act: ActNo) => key(`bossRelics/a${act}`),
+  /** Which boss's relic is the act's find (content `Economy.finds`). */
+  find: (act: ActNo) => key(`find/a${act}`),
   /** An elite's relic (rule 100). */
   relic: (enc: EncounterKey) => key(`relic/${enc}`),
   /** The Fence's stock on a visit (rule 126). */
