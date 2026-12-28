@@ -57,7 +57,7 @@ if (!bear) {
   const door = await g.of(() => window.__hill.s.rooms.find((r) => r.band === 0 && r.kind === "fight").cells[1]);
   for (let n = 0; n < 6 && (await g.done()) === 0; n++) { await g.tap(...(await g.cell(door))); await g.p.waitForTimeout(150); await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 30000 }); }
   // The hill is on its way to the next layer or has only just come to rest there: what is pressed now was meant for what lay here before.
-  // On a slow machine the press may come after the half second, and then it counts, so the page itself takes the time of both.
+  // On a slow machine the press may come after that moment, and then it counts, so the page itself takes the time of both.
   const inside = await g.done(), swings = await g.swings();
   await g.of(() => {
     const t = (window.__times = { rest: performance.now(), down: null }), frame = () => { if (window.__hill.v.moves()) t.rest = performance.now(); if (t.down === null) requestAnimationFrame(frame); };
@@ -65,11 +65,14 @@ if (!bear) {
     frame();
   });
   await g.p.waitForFunction(() => !window.__hill.v.moves());
-  await g.tap(422, 250);
-  await g.p.waitForTimeout(1200);
+  const block = await g.cell(await g.of(() => { const { s, Q } = window.__hill; return Q.targets(s).find((i) => i > 10 * 15) ?? 10 * 15; }));
+  await g.tap(...block);
+  await g.p.waitForTimeout(300);
+  const looks = await g.of(() => document.getElementById("tip").offsetWidth > 0);
+  await g.p.waitForTimeout(2100);
   await g.still();
-  const after = await g.of(() => window.__times.down - window.__times.rest), late = after > 450, more = await g.swings();
-  holds(`a press as the hill comes to rest does nothing${late ? " (not tried, this machine is too slow)" : ""}`, inside === 1 && (late || more === swings), `${Math.round(after)} ms after it, rooms ${inside}, swings ${swings} and then ${more}`);
+  const after = await g.of(() => window.__times.down - window.__times.rest), late = after > 850, more = await g.swings();
+  holds(`a press as the hill comes to rest shows what lies there and digs nothing${late ? " (not tried, this machine is too slow)" : ""}`, inside === 1 && (late || (looks && more === swings)), `${Math.round(after)} ms after it, words ${looks}, rooms ${inside}, swings ${swings} and then ${more}`);
   if (more > swings) { await g.p.tap("#undo"); await g.p.waitForTimeout(300); }
   await g.p.tap("#undo");
   await g.p.waitForTimeout(300);
@@ -113,6 +116,33 @@ if (!bear) {
     await g.p.context().close();
   }
   holds(`no word lies over what is to be read or pressed (${read} words)`, bad.length === 0 && read > 200, `${bad.length}, first ${bad[0]}`);
+}
+if (!bear) {
+  // The ore of a hill has one colour, in the cart and in the words for a glint.
+  const bad = [];
+  for (const act of [0, 1, 2]) {
+    const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0");
+    await g.p.evaluate((n) => { window.__act = n; }, act);
+    await g.of(() => { const { s, put } = window.__hill; put({ ...s, act: window.__act, ore: 3 }, s.at); });
+    await g.p.waitForTimeout(300);
+    const i = await g.of(() => { const { s, Q } = window.__hill; return s.seen.findIndex((n, j) => n === 1 && Q.glint(s, j) === "blue"); });
+    await g.p.mouse.move(...(await g.cell(i)));
+    await g.p.waitForTimeout(150);
+    const [said, is] = await g.of(async () => {
+      const [a, b] = [true, false].map((full) => { const c = document.createElement("canvas"), x = c.getContext("2d"), p = document.querySelector("#cart img"); c.width = p.naturalWidth; c.height = p.naturalHeight; if (full) x.drawImage(p, 0, 0); return [...x.getImageData(0, 0, c.width, c.height).data]; }), n = { red: 0, green: 0, blue: 0 };
+      // The strong colours of the ore on the cart: the cart itself is brown and grey.
+      for (let q = 0; q < a.length; q += 4) { const [r, h, l] = a.slice(q, q + 3), top = Math.max(r, h, l), low = Math.min(r, h, l); if (a[q + 3] < 200 || b[q + 3] > 0 || top < 150 || (top - low) / top < 0.42) continue; n[top === r ? "red" : top === h ? "green" : "blue"]++; }
+      return [document.getElementById("tip").textContent, Object.entries(n).sort((p, q) => q[1] - p[1])[0][0]];
+    });
+    if (!said.includes(`Something ${is}`)) bad.push(`act ${act}: the ore is ${is}, and it says ${said}`);
+    // Pieces of what breaks at the edge stay in the hill.
+    await g.of(() => { const { s, put, v } = window.__hill, rock = s.rock.map((k, j) => (Math.floor(j / 15) >= 2 && Math.floor(j / 15) <= 4 ? 0 : k)); put({ ...s, rock }, s.at); for (let n = 0; n < 8; n++) for (const x of [30, 44]) v.crumbs(x, ["#ffffff"], 20, 2.5); });
+    await g.p.waitForTimeout(1500);
+    const outside = await g.of(() => window.__hill.v.bits.filter((q) => q.x < 0 || q.x > 15).length);
+    if (outside > 0) bad.push(`act ${act}: ${outside} pieces beside the hill`);
+    await g.p.context().close();
+  }
+  holds("a glint is called by the colour of the ore, and no piece flies out of the hill", bad.length === 0, bad.join("; "));
 }
 {
   // What the page says of a way with the bear in it is what the way then does. The whole hill is lit, so nothing is hidden from what is

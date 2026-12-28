@@ -101,7 +101,9 @@ export const open = (place: PlaceName, band: number, left: RockName | null, belo
 // ---- what lies in the rock ---------------------------------------------------------------------------------------------
 
 type Draws = (r: Raster, place: PlaceName, seed: number) => void;
-const oreInk = (place: PlaceName): string => (place === "fell" ? METAL.bluesilver : place === "salt" ? METAL["lake-iron"] : METAL["roots-metal"]);
+/** The ink of a place's ore, and what one calls it. */
+export const ORE_IS: Record<PlaceName, string> = { fell: "blue", salt: "green", hall: "red" };
+export const oreInk = (place: PlaceName): string => (place === "fell" ? METAL.bluesilver : place === "salt" ? METAL["lake-iron"] : METAL["roots-metal"]);
 const shard = (r: Raster, x: number, y: number, w: number, h: number, ink: string, seed: number, out = 3) => { r.box(x, y, -out, w, h, out + 1, ink, "glass", 0, seed); r.fill(x + 1, y + h - 1, Math.max(1, w - 2), 1, I.rime); };
 
 function cartBody(r: Raster, place: PlaceName) {

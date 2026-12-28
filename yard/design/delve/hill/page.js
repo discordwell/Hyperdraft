@@ -152,7 +152,7 @@ function draw() {
   const full = `${v.place}${n.ore > 0}`, per = Q.NUM[s.hard ? "hard" : "regular"];
   if (el("cart").dataset.full !== full) { el("cart").dataset.full = full; el("cart").firstElementChild.src = url(A.cartOf(v.place, n.ore > 0)); }
   el("cart").dataset.says = `Her ore: ${n.ore}. ${Q.forgeAt} of it make a level at the next anvil, and every room has one`;
-  el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight and ${per.bossPer} off the hall.${lowered(1) === 0 ? " The hall takes its least already" : ""}${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
+  el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight, down to 1, and ${per.bossPer} off the hall, down to ${per.least}.${lowered(1) === 0 ? " The hall takes its least already" : ""}${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
   el("den").dataset.says = bearSays();
   el("ahead").innerHTML = Array.from({ length: n.ahead }, () => `<span data-says="Awake, and waiting in her next fight">${img(A.dozer(2, 0).img)}</span>`).join("");
   el("kept").innerHTML = [...n.kept.map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
@@ -907,12 +907,12 @@ const lowered = (levels) => Q.forecast(s).boss - Q.forecast({ ...s, level: s.lev
 function saysOf(i) {
   // A seam lies there for everybody to see.
   if (s.has[i] === HAS.SEAM) return "A thick seam. Three ore at once";
-  if (s.seen[i] < 2) return s.seen[i] === 1 ? GLINTS[Q.glint(s, i)] : null;
+  if (s.seen[i] < 2) { const what = s.seen[i] === 1 ? Q.glint(s, i) : null; return what === "blue" ? `Something ${A.ORE_IS[v.place]}: ore, one or more` : GLINTS[what] ?? null; }
   const what = named(s, i);
   if (what === "sleeper" && s.has[i] === HAS.SLEEPER) return s.kept.includes("boots") ? "The stone man. He does not hear felt boots" : `The stone man, asleep. ${noises(s.left[i])} more near him, and he is up and in her next fight`;
   return what === "chest" ? `A box. ${SAYS[boxed()]}` : TELLS[what];
 }
-const GLINTS = { blue: "Something blue: ore, one or more", gold: "Something golden: coins, or a box", eyes: "Two eyes. Whoever it is, awake he is in her next fight", odd: "Something white. She can't tell from here" };
+const GLINTS = { gold: "Something golden: coins, or a box", eyes: "Two eyes. Whoever it is, awake he is in her next fight", odd: "Something white. She can't tell from here" };
 /** What a block that her lamp has lit holds, by the name of the find. */
 const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "water", [R.LOOSE]: "loose", [R.CART]: "rail" }[k.rock[i]] ?? { [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "heap", [HAS.GOLD]: "gold", [HAS.SLEEPER]: "sleeper", [HAS.MINER]: "gallery" }[k.has[i]] ?? null);
 /** Each find's one rule, in one breath. */
@@ -985,9 +985,21 @@ function carry() {
  */
 const READS = 280, PULLS = 9;
 let finger = null;
-/** When the hill came to rest. A press that began before that, or within `SETTLES` of it, was meant for what lay there before, and does nothing (2026-12-28, as asked). */
-let rested = -1e9;
-const SETTLES = 500;
+/**
+ * When the hill came to rest. A press that began before that, or within `SETTLES` of it, was meant for what lay there before, and digs
+ * nothing (2026-12-28, as asked). It shows what lies there now, as a first look would.
+ */
+let rested = -1e9, glance = null;
+const SETTLES = 900;
+/** What lies under a press that came too early, for a while. */
+function glances(x, y) {
+  pointer = { x, y, touch: pointer?.touch ?? matchMedia("(pointer: coarse)").matches };
+  look(true);
+  if (!pointer.touch) return;
+  const mine = pointer;
+  clearTimeout(glance);
+  glance = setTimeout(() => { if (pointer === mine) { pointer = null; hint(null); } }, 1800);
+}
 const hill = el("hill");
 const seen = (e) => { pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; };
 /** What a press on a block does, by whatever it is pressed; `began` is when. */
@@ -995,7 +1007,8 @@ function does(x, y, began) {
   const i = v.cellAt(x, y);
   if (v.wholeGoal === 1) { whole(false, i === null ? null : Math.floor(i / W)); return; }
   // Where somebody has turned the hill himself he presses what he sees (2026-12-28: such a press did nothing, and nothing said why).
-  if (over || v.room !== null || (!v.byHand && (v.moves() || began < rested + SETTLES))) return;
+  if (over || v.room !== null) return;
+  if (!v.byHand && (v.moves() || began < rested + SETTLES)) { glances(x, y); return; }
   if (digging) { ask(i); return; }
   const w = wayTo(i);
   if (w !== null) go(w.blocks);

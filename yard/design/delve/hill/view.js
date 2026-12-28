@@ -251,6 +251,7 @@ export function makeView(canvas) {
     bear(now, dt);
     her(now);
     shade(K);
+    if (v.whole > 0.4) known(K);
     if (v.rim && now < v.rim.till) rimmed(v.rim.cells, A.I.flame, 0.14);
     for (const i of v.hear) rimmed(new Set(Q.round(i, Q.NEAR)), A.I.lamp, 0.07);
     way(now);
@@ -387,6 +388,17 @@ export function makeView(canvas) {
     g.imageSmoothingEnabled = was;
   }
 
+  /** In the view of the whole hill a block is small: what is known in the dark and matters from afar stands there larger than its block, as itself. */
+  function known(K) {
+    const s = v.s, z = 1.7 * S * K, e = 1.5 * K;
+    s.rock.forEach((k, i) => {
+      const name = s.seen[i] === 2 ? { [R.KEG]: "keg", [R.SPRING]: "spring", [R.LOOSE]: "loose" }[k] : undefined;
+      if (name === undefined) return;
+      const [a, b] = v.on((i % W) + 0.5, Math.floor(i / W) + 0.5);
+      g.fillStyle = A.I.key; g.fillRect(a - z / 2 - e, b - z / 2 - e, z + 2 * e, z + 2 * e);
+      g.drawImage(A.thing(name, v.place, 0), a - z / 2, b - z / 2, z, z);
+    });
+  }
   /** What only glints: two or four cells of light that come and go. */
   function glints(now) {
     const s = v.s, K = k();
@@ -394,7 +406,8 @@ export function makeView(canvas) {
       const what = Q.glint(s, i);
       if (what === null) continue;
       const [a, b] = v.on(i % W, Math.floor(i / W)), t = (now / 1000 + (hash(i) % 100) / 37) % 2.6, on = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) : 0;
-      g.fillStyle = GLINT[what];
+      // Ore glints in its own colour (2026-12-28: it glinted blue in a hill whose ore is green).
+      g.fillStyle = what === "blue" ? A.tone(A.oreInk(v.place), v.place === "fell" ? 0 : 2) : GLINT[what];
       if (what === "eyes") { if (t > 0.25) for (const x of [7, 14]) g.fillRect(a + x * K, b + 11 * K, 3 * K, 2 * K); continue; }
       const arm = Math.round(1 + on * 4), cx = a + (9 + (hash(i) % 6)) * K, cy = b + (9 + (hash(i * 3) % 6)) * K;
       g.globalAlpha = 0.55 + 0.45 * on;
@@ -456,9 +469,11 @@ export function makeView(canvas) {
       b.age += dt;
       if (!b.rests) {
         b.vy += dt * 0.00006;
-        const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, cell = Math.floor(ny) * W + Math.floor(nx);
-        if (ny >= H || s.rock[cell] === undefined) return false;
-        if (isOpen(cell)) { b.x = nx; b.y = ny; }
+        const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, cell = Math.floor(ny) * W + Math.floor(nx), out = nx < 0 || nx + b.w / S > W;
+        if (ny >= H || s.rock[cell] === undefined || b.x < 0 || b.x >= W) return false;
+        // The hill's two sides are walls: beyond them the next number is a cell of another row (2026-12-28: pieces hung in the dark beside it).
+        if (out) b.vx *= -0.4;
+        else if (isOpen(cell)) { b.x = nx; b.y = ny; }
         else if (b.vy > 0 && isOpen(Math.floor(b.y) * W + Math.floor(b.x)) && Math.floor(ny) > Math.floor(b.y)) { b.y = Math.floor(ny) - 0.04 - (b.h / S) * 0.5; if (Math.abs(b.vy) < 0.0035) b.rests = true; b.vy *= -0.32; b.vx *= 0.55; }
         else b.vx *= -0.4;
       } else {
@@ -676,8 +691,9 @@ export function makeView(canvas) {
       if (b > -60 && b < v.h + 60) board(a, b, u, [["heart", text]], "#FFDCC8", 1);
     }
     for (const r of v.s.rooms) if (!r.open && !(r.kind === "den" && v.s.bear.up)) {
+      // The den's board stands over its bear, and in the whole hill under it, where the room is too low for both.
       // A room her way opens says what it will take when she gets there, with the ore she takes on the way; and what was there before her.
-      const n = v.s.rooms.indexOf(r), now = Q.sign(v.known, r), o = { ...now, ...v.way?.rooms.find((x) => x.room === n) }, [a, b] = v.on(r.x + 1.5, r.y + (r.kind === "den" && !small ? 0.34 : 1.02)), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
+      const n = v.s.rooms.indexOf(r), now = Q.sign(v.known, r), o = { ...now, ...v.way?.rooms.find((x) => x.room === n) }, [a, b] = v.on(r.x + 1.5, r.y + (r.kind !== "den" ? 1.02 : small ? 2.9 : 0.34)), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
       // A stall she can't pay, and a bed she has no need of, are pale.
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
