@@ -24,13 +24,14 @@ async function open(size, at) {
   await p.goto(url + at);
   await p.waitForFunction(() => window.__hill?.s !== undefined);
   await p.waitForTimeout(700);
-  const line = await ctx.newCDPSession(p), touch = (type, x, y) => line.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-  const of = (what) => p.evaluate(what), still = () => p.waitForFunction(() => !window.__hill.busy && !window.__hill.v.moves(), null, { timeout: 30000 });
+  const line = await ctx.newCDPSession(p), touch = (type, x, y, timestamp) => line.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }], ...(timestamp ? { timestamp } : {}) });
+  const of = (what, arg) => p.evaluate(what, arg), still = () => p.waitForFunction(() => !window.__hill.busy && !window.__hill.v.moves(), null, { timeout: 30000 });
   return { p, touch, of, still, cell: (i) => p.evaluate((n) => window.__hill.at(n), i), swings: () => of(() => window.__hill.s.swings), done: () => of(() => window.__hill.s.rooms.filter((r) => r.done).length), tap: async (x, y) => { await touch("touchStart", x, y); await touch("touchEnd"); } };
 }
 
 if (!bear) {
-  const g = await open({ width: 844, height: 390 }, "&seed=1"), [x, y] = await g.cell(7 + 2 * W);
+  const g = await open({ width: 844, height: 390 }, "&seed=1");
+  let [x, y] = await g.cell(7 + 2 * W);
   await g.touch("touchStart", x, y);
   const reads = await g.p.waitForFunction(() => document.getElementById("tip").offsetWidth > 0, null, { timeout: 4000 }).then(() => true, () => false);
   await g.touch("touchEnd");
@@ -52,6 +53,25 @@ if (!bear) {
   await g.p.tap("#undo");
   await g.p.waitForTimeout(200);
   holds("a tap digs, and UNDO takes it back", dug === 2 && (await g.swings()) === 0, `${dug}, then ${await g.swings()}`);
+  // A page that is slow sees a quick finger lift late. Its own time says that it was quick.
+  const down = Date.now() / 1000;
+  [x, y] = await g.cell(7 + 2 * W);
+  await g.touch("touchStart", x, y, down);
+  await g.p.waitForTimeout(600);
+  await g.touch("touchEnd", 0, 0, down + 0.1);
+  await g.p.waitForTimeout(200); await g.still();
+  const quick = await g.swings();
+  await g.p.tap("#undo");
+  await g.p.waitForTimeout(200);
+  // The same on a button. The browser itself takes a finger that lies there for half a second for a long press, so it lifts before that.
+  const sound = () => g.of(() => document.querySelector("#corner button:nth-child(2)").dataset.says), was = await sound(), box = await g.p.locator("#corner button:nth-child(2)").boundingBox();
+  const since = Date.now() / 1000, on = g.touch("touchStart", box.x + box.width / 2, box.y + box.height / 2, since);
+  await new Promise((r) => setTimeout(r, 340));
+  await Promise.all([on, g.touch("touchEnd", 0, 0, since + 0.1)]);
+  await g.p.waitForTimeout(700);
+  holds("a quick tap counts on a slow page too", quick === 2 && (await sound()) !== was, `${quick} swings, ${was}, then ${await sound()}`);
+  await g.p.tap("#corner button:nth-child(2)");
+  await g.p.waitForTimeout(200);
   // To a room in as many taps as it takes; she may stop on the way.
   const door = await g.of(() => window.__hill.s.rooms.find((r) => r.band === 0 && r.kind === "fight").cells[1]);
   for (let n = 0; n < 6 && (await g.done()) === 0; n++) { await g.tap(...(await g.cell(door))); await g.p.waitForTimeout(150); await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 30000 }); }
@@ -82,6 +102,7 @@ if (!bear) {
   await g.p.tap("#menu button:nth-of-type(2)");
   await g.p.waitForTimeout(300);
   holds("Hard sets the next hill and leaves this one alone", under[0] === false && (await g.of(() => window.__hill.s.hard)) === true, JSON.stringify(under));
+  await g.p.context().close();
 }
 if (!bear) {
   // Every block of the first layers and every plate, each with its words: none of them on a plate, a button or a card, or off the page.
@@ -187,6 +208,9 @@ if (!bear) {
   const missing = Object.keys(KINDS).filter((k) => !found.has(k)), bad = [];
   let told = 0;
   const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0&pace=0.3");
+  // Every tag that comes up, and whom the page names for what hits the bear.
+  const WHO = { stone: /stone (over its den )?falls on (it|the bear)/, bang: /keg hits (it|the bear)/, cart: /cart hits (it|the bear)/ };
+  await g.of(() => { window.__tags = []; new MutationObserver((all) => { for (const m of all) for (const e of m.addedNodes) if (e.classList?.contains("tag")) window.__tags.push(e.textContent); }).observe(document.body, { childList: true }); });
   const numbers = () => g.of(() => { const t = (at) => { const e = document.querySelector(at); return e.offsetWidth > 0 ? e.textContent : ""; }; return { hall: t("#ends .nums span:last-child"), left: t("#breath > :last-child"), icon: document.querySelector("#breath .pic").dataset.is, takes: t("#takes .n") }; });
   for (const [name, o] of found) {
     await g.p.mouse.move(60, 400);
@@ -197,7 +221,8 @@ if (!bear) {
     await g.p.waitForTimeout(120);
     const w = await g.p.evaluate((i) => { const x = window.__hill.wayTo(i); return x === null ? null : { after: x.after, blocks: x.blocks }; }, o.i);
     if (w === null) { bad.push(`${name}, seed ${o.seed}: no way is shown`); continue; }
-    const before = await numbers();
+    const before = await numbers(), hits = o.said.events.filter((e) => e.e === "struck"), words = await g.of(() => { window.__tags = []; return document.getElementById("tip").textContent; });
+    for (const e of hits) if (!WHO[e.by].test(words)) bad.push(`${name}, seed ${o.seed}: hit by a ${e.by}, and the words are ${words}`);
     await g.p.mouse.down(); await g.p.mouse.up();
     await g.p.mouse.move(60, 400);
     await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 60000 });
@@ -206,10 +231,14 @@ if (!bear) {
     told++;
     if (pick(is) !== pick(w.after)) bad.push(`${name}, seed ${o.seed}, swings ${o.s.swings} to ${is.swings} and not ${w.after.swings}, blocks ${w.blocks.map((i) => is.rock[i])}: told ${pick(w.after)}, is ${pick(is)}`);
     else if (health !== is.health) bad.push(`${name}, seed ${o.seed}: health ${is.health}, and the page says ${health}`);
+    // What the tag of a hit ends with is what the bear's window says from then on (2026-12-28: a stone had been counted twice).
+    const tag = (await g.of(() => window.__tags)).filter((x) => x.includes("→")).at(-1);
+    if (hits.length > 0 && is.bear.up && !is.bear.hers && !is.end && tag?.match(/→ (−\d+)/)?.[1] !== after.takes) bad.push(`${name}, seed ${o.seed}: the tag says ${tag}, and the window ${after.takes}`);
     // Once a hill is over, the bear's window keeps what it showed last.
     else if (!is.end && JSON.stringify(before) !== JSON.stringify(after)) bad.push(`${name}, seed ${o.seed}: the page said ${JSON.stringify(before)}, and then ${JSON.stringify(after)}`);
   }
   holds(`what is foretold of the bear is what comes (${told} ways of ${Object.keys(KINDS).length} kinds)`, bad.length === 0 && missing.length === 0, [...bad, missing.length > 0 ? `not found: ${missing.join(", ")}` : ""].filter(Boolean).join("\n         "));
+  await g.p.context().close();
 }
 if (!bear) {
   // The last page names the hill that comes, and it is that one that comes, of another kind each time. The first hill of all has no name. A lost hill shows no way through.
@@ -223,6 +252,8 @@ if (!bear) {
       put({ ...s, rock, level: falls ? 0 : 30, health: falls ? 1 : 40, rooms: s.rooms.map((r) => (r.cells.includes(at) ? { ...r, open: true, done: true } : r)) }, at);
       v.roll(Q.HALL_Y - 3, true);
     }, lost);
+    // As long as a new hill is being shown a press only hurries that, and on a slow machine it is shown for longer.
+    await g.p.waitForFunction(() => !window.__hill.v.shut, null, { timeout: 30000 });
     await g.p.waitForTimeout(1200);
     await g.tap(...(await g.cell(await g.of(() => window.__hill.Q.HALL_Y * window.__hill.Q.W + 7))));
     await g.p.waitForFunction(() => document.getElementById("end").style.display === "grid", null, { timeout: 30000 });
@@ -308,7 +339,7 @@ if (!bear) {
   if (!water[2] || !before.said.includes("it hears nothing any more") || before.is !== "deaf" || before.left !== "") wet.push(`before the press: ${JSON.stringify(before)}`);
   if (down.is !== "deaf" || down.left !== "" || !down.says.endsWith("Beside running water it hears nothing. Only what hits it wakes it")) wet.push(`after it: ${JSON.stringify(down)}`);
   const bang = await points(water[1]);
-  if (!bang.said.includes("It hits the bear and wakes it") || !/is with her after \d+ noises?\. It takes \d+/.test(bang.said) || bang.is !== "paw") wet.push(`at the keg: ${JSON.stringify(bang)}`);
+  if (!bang.said.includes("The keg hits the bear and wakes it") || !/is with her after \d+ noises?\. It takes \d+/.test(bang.said) || bang.is !== "paw") wet.push(`at the keg: ${JSON.stringify(bang)}`);
   const hit = await press(water[1]);
   if (down.breath !== 21 || !hit.up || hit.left !== bang.left) wet.push(`after the bang: ${JSON.stringify(hit)}`);
   holds("beside running water the bear hears nothing, and what hits it wakes it", wet.length === 0, wet.join("\n         "));
@@ -318,6 +349,106 @@ if (!bear) {
   // A stone man has no ore and one of the King's men has: two pictures, two words.
   const men = await g.of(() => { const { s, put } = window.__hill; put({ ...s, ahead: 2, carried: 3 }, s.at); return [...document.querySelectorAll("#ahead span")].map((e) => [e.dataset.says, e.firstElementChild.src]); });
   holds("a stone man and one of the King's men are told apart", men.length === 2 && men[0][0].includes("three ore") && men[1][0].includes("no ore") && men[0][1] !== men[1][1], JSON.stringify(men.map((m) => m[0])));
+  await g.p.context().close();
+}
+if (!bear) {
+  // The last page counts the noises as the tags did: none that a bear beside running water has slept through.
+  const g = await open({ width: 1500, height: 811 }, "&seed=7&hard=0"), press = async (i) => { await g.p.mouse.click(...(await g.cell(i))); await g.p.waitForTimeout(300); await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 30000 }); };
+  const [near, hall] = await g.of(() => {
+    const { put, Q } = window.__hill, s = Q.start({ seed: 7 }), at = (Q.HALL_Y - 1) * Q.W + 7;
+    s.wet[s.bear.at] = 1; s.rock[at] = Q.R.OPEN;
+    put({ ...s, level: 30, breath: 34, act: 1, rooms: s.rooms.map((r) => (r.cells.includes(at) ? { ...r, open: true, done: true } : r)) }, s.at);
+    return [s.at + Q.W, at + Q.W];
+  });
+  await g.p.waitForTimeout(400);
+  await press(near);
+  const swings = await g.swings();
+  await g.p.evaluate(() => window.__hill.v.roll(window.__hill.Q.HALL_Y - 4, true));
+  await g.p.waitForTimeout(700);
+  await press(hall);
+  await g.p.waitForFunction(() => document.getElementById("end").style.display === "grid", null, { timeout: 30000 });
+  const [ear, tells] = await g.of(() => [document.querySelectorAll("#end .sums > span")[1].textContent, document.getElementById("end").textContent]);
+  holds("the last page counts no noise that nobody heard", swings > 0 && ear === "0" && tells.includes("34 noises to spare"), `${swings} swings, ${ear} heard: ${tells}`);
+  await g.p.context().close();
+}
+if (!bear) {
+  // What the second pair of players could not tell from the words (2026-12-28).
+  const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0"), bad = [];
+  await g.of(() => { window.__tags = []; new MutationObserver((all) => { for (const m of all) for (const e of m.addedNodes) if (e.classList?.contains("tag")) window.__tags.push(e.textContent); }).observe(document.body, { childList: true }); });
+  const says = async (i) => { await g.p.mouse.move(700, 5); await g.p.mouse.move(...(await g.cell(i))); await g.p.waitForTimeout(250); return g.of(() => (document.getElementById("tip").offsetWidth > 0 ? document.getElementById("tip").innerText.replace(/\s+/g, " ").trim() : "")); };
+  // The bear gets up out from under the stones on its den, which lie far from where she digs. On Hard at level 12 it takes 88 less two a level.
+  for (const [stones, tags] of [[1, ["−64 → −43"]], [2, ["−64 → −43", "−43 → −29"]]]) {
+    const i = await g.of((n) => {
+      const { put, Q } = window.__hill, s = Q.start({ seed: 1, hard: true }), den = s.rooms.find((r) => r.kind === "den");
+      for (let x = 0; x < 3; x++) for (let j = den.cells[x] - Q.W; j >= Q.W && j > den.cells[x] - 4 * Q.W; j -= Q.W) { s.rock[j] = j > den.cells[x] - 2 * Q.W && x < n ? Q.R.LOOSE : Q.R.EARTH; s.has[j] = 0; s.seen[j] = 2; s.left[j] = 1; }
+      put({ ...s, level: 12, breath: 0, act: 1 }, s.at);
+      window.__tags = [];
+      return s.at + Q.W;
+    }, stones);
+    await g.p.waitForTimeout(500);
+    const told = await says(i);
+    if (!told.includes(stones === 1 ? "The bear wakes, and the stone over its den falls on it" : "The bear wakes, and 2 stones over its den fall on it")) bad.push(`${stones} over the den: ${told}`);
+    await g.p.mouse.click(...(await g.cell(i)));
+    await g.p.mouse.move(700, 5);
+    // Once it is up her steps bring it too, and it is said as it gets up.
+    const up = await g.p.waitForFunction(() => { const e = document.getElementById("great"); return e.offsetWidth > 0 && e.textContent; }, null, { timeout: 20000 }).then((h) => h.jsonValue(), () => "nothing");
+    if (!up.includes("two steps of hers")) bad.push(`as it gets up: ${up}`);
+    await g.still();
+    await g.p.waitForTimeout(400);
+    const note = await g.of(() => window.__hill.says());
+    if (!note.includes("It sits there") || !note.includes("Two steps of hers are as good as a noise")) bad.push(`as it sits: ${note}`);
+    const [all, takes] = await g.of(() => [window.__tags.filter((x) => x.includes("→")), document.getElementById("takes").textContent]), numbers = all.map((x) => x.match(/^−\d+ → −\d+/)?.[0]);
+    if (JSON.stringify(numbers) !== JSON.stringify(tags) || takes !== tags.at(-1).split(" → ")[1] || !all[0].includes("The bear wakes, and the stone over its den falls on it")) bad.push(`${stones} over the den: ${all.join(" / ")}, and the window says ${takes}`);
+  }
+  holds("who hits the bear is named, and its tag ends with what the window says", bad.length === 0, bad.join("\n         "));
+  // A keg beside her with ore in its blast that is lit, ore that only glints, and gold.
+  const brings = [], near = (gold) => g.of((gold) => {
+    const { put, Q } = window.__hill, s = Q.start({ seed: 1 }), keg = s.at + Q.W;
+    for (let i = Q.W; i < 6 * Q.W; i++) if (s.rock[i] !== Q.R.OPEN) { s.rock[i] = Q.R.EARTH; s.left[i] = 1; s.has[i] = 0; s.seen[i] = 1; }
+    s.rock[keg] = Q.R.KEG; s.seen[keg] = 2; s.has[keg + 1] = Q.HAS.ORE; s.seen[keg + 1] = 2; s.has[keg + Q.W] = s.has[keg - 1] = Q.HAS.ORE;
+    if (gold) s.has[keg + 2] = Q.HAS.GOLD;
+    put({ ...s, act: 0 }, s.at);
+    return keg;
+  }, gold);
+  for (const [gold, tag] of [[false, /\+3 A keg/], [true, /\+3 and more A keg/]]) { const keg = await near(gold), told = await says(keg); if (!tag.test(told)) brings.push(`the keg${gold ? " with gold" : ""}: ${told}`); }
+  const plain = await says((await near(false)) - 1);
+  if (!/\+1 Something/.test(plain)) brings.push(`ore that glints: ${plain}`);
+  // A fight pays ore and coins, and only if she wins it.
+  for (const [health, pays] of [[50, true], [1, false]]) {
+    const i = await g.of((health) => {
+      const { put, Q, v } = window.__hill, s = Q.start({ seed: 2 }), r = s.rooms.find((x) => x.kind === "fight" && x.band === 0);
+      put({ ...s, has: s.has.map((h, j) => (s.rock[j] === Q.R.ROOM ? h : 0)), health, act: 2 }, s.at); v.roll(0, true);
+      return r.cells[1];
+    }, health);
+    const told = await says(i);
+    if (/\+1 \+1 A fight/.test(told) !== pays) brings.push(`a fight she ${pays ? "wins" : "falls in"}: ${told}`);
+  }
+  holds("the tag of a way names all that it brings, coins too, and what only glints", brings.length === 0, brings.join("\n         "));
+  // The stall she has been in, with new coins.
+  const stall = await g.of(() => {
+    const { put, Q, v } = window.__hill, all = Array.from({ length: 40 }, (_, n) => Q.start({ seed: n + 2 })), s = all.find((x) => x.rooms.some((o) => o.kind === "stall")), r = s.rooms.find((x) => x.kind === "stall");
+    for (const i of r.cells) s.rock[i] = Q.R.OPEN;
+    r.open = r.done = true;
+    put({ ...s, gold: 5, act: 2 }, r.cells[0]); v.roll(r.y - 3, true);
+    return r.cells[4];
+  });
+  await g.p.waitForTimeout(300);
+  const sells = await says(stall);
+  holds("a stall she has been in says that it sells once", sells.includes("sells once"), sells);
+  // No sign lies on another, near or in the whole hill. These two have the widest ones side by side.
+  const lie = [];
+  for (const whole of [0, 1]) for (const seed of [3, 37]) lie.push(...(await g.of(async ([seed, whole]) => {
+    const { put, Q, v } = window.__hill, s = Q.start({ seed, hard: true }), out = [];
+    put({ ...s, ahead: 2, carried: 3, gold: 8, act: 0 }, s.at); v.wholeGoal = v.whole = whole;
+    for (let row = 0; row < (whole ? 1 : 35); row += 5) {
+      v.roll(row, true);
+      await new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)));
+      v.boards.forEach((a, n) => { for (const b of v.boards.slice(n + 1)) if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) out.push(`hill ${seed}, ${whole ? "whole" : `row ${row}`}`); });
+    }
+    v.wholeGoal = v.whole = 0;
+    return out;
+  }, [seed, whole])));
+  holds("no sign lies on another", lie.length === 0, lie.join("; "));
   await g.p.context().close();
 }
 holds("no error on the page", errors.length === 0, errors[0]);

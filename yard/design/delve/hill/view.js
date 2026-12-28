@@ -697,16 +697,19 @@ export function makeView(canvas) {
       if (b < -60 || b > v.h + 60) continue;
       // A stall she can't pay, and a bed she has no need of, are pale.
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
-      const parts = r.kind === "den" ? [[(v.way?.lulled ?? Q.lulled(v.known)) ? "deaf" : "paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
+      const parts = r.kind === "den" ? [[(v.way?.lulled ?? Q.lulled(v.known)) ? "deaf" : "paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`], ["coin", `+${o.gold}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) { if (r.kind === "den") parts.shift(); parts.length = 1; }
-      board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
+      board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19, 4 * S * K);
     }
   }
-  function board(a, b, u, parts, ink, strong, size = 19) {
-      const px = Math.round(size * u);
+  /** Rooms are four blocks apart at the least: a sign that is wider than `most` would lie on the next one. It is drawn a little smaller, and leaves out what it names last where that is not enough. */
+  function board(a, b, u, parts, ink, strong, size = 19, most = Infinity) {
+      const px = Math.round(size * u), gap = (parts.length > 3 ? 6 : 9) * u;
       g.font = `900 ${px}px "Delve Names", sans-serif`; g.textBaseline = "middle"; g.textAlign = "left";
-      const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * 9 * u, x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
+      const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * gap;
+      if (parts.length > 1 && all + 18 * u > most) { const fits = (0.99 * u * most) / (all + 18 * u); return fits >= 0.74 * v.dpr ? board(a, b, fits, parts, ink, strong, size, most) : board(a, b, u, parts.slice(0, -1), ink, strong, size, most); }
+      const x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
       v.boards.push([x0, y0, x0 + all + 14 * u, y0 + 28 * u]);
       g.fillStyle = A.I.key; g.fillRect(x0 - 2 * u, y0 - 2 * u, all + 18 * u, 32 * u);
       g.fillStyle = ink; g.fillRect(x0, y0, all + 14 * u, 28 * u);
@@ -715,7 +718,7 @@ export function makeView(canvas) {
       parts.forEach(([pic, text], n) => {
         if (pic) { const p = SIGN[pic](v.place), z = Math.min((17 * u) / p.width, (20 * u) / p.height); g.drawImage(p, Math.round(x), Math.round(y0 + 14 * u - (p.height * z) / 2), p.width * z, p.height * z); }
         g.fillStyle = A.I.text; g.fillText(text, x + (pic ? 20 * u : 0), y0 + 15 * u);
-        x += wide[n] + 9 * u;
+        x += wide[n] + gap;
       });
       g.globalAlpha = 1;
   }
