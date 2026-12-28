@@ -33,7 +33,6 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { newOn } from "../shared/wiki/pages.ts";
 import { useTerms } from "../shared/wiki/terms.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
@@ -341,11 +340,9 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
-          <Find rarity={props.face.rarity}>
-            <span className="flies" data-flies={`card:${props.face.card}`}>
-              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
-            </span>
-          </Find>
+          <span className="flies" data-flies={`card:${props.face.card}`}>
+            <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
+          </span>
         </TurnUp>
       </ActionButton>
     </div>
