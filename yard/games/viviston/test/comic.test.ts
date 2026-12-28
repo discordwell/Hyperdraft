@@ -1,6 +1,7 @@
 // The comic of a run: it tells what happened and nothing that was taken back, every run has its pages, and what stands on them can be read.
 // From yard/: node_modules/.bin/vitest run --project game games/viviston/test/comic.test.ts
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { boxOf, lay } from "../client/comic/draw.ts";
 import { LETTER } from "../client/comic/letter.ts";
@@ -11,7 +12,8 @@ import { lastPage } from "../story/comic/pages/last.ts";
 import { bledOf } from "../client/say.ts";
 import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log.ts";
 import { inTurn, pagesOf, sheetsOf } from "../client/comic/saga/pages.ts";
-import { shotOf } from "../client/comic/saga/shot.ts";
+import { coarse, hullOf, shotOf } from "../client/comic/saga/shot.ts";
+import { aboutIn, hidden, panelOf } from "../client/comic/saga/direct.ts";
 import { stands } from "../client/comic/chapter/figures.ts";
 import type { Page, Panel } from "../client/comic/page.ts";
 import { leftOf, nth, spell } from "../client/comic/saga/names.ts";
@@ -206,9 +208,24 @@ describe("the comic of a run", () => {
       return storyOf(read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [{ n: "begun", group: "lanesReceipt", rank: "fight", day: 4, blood: 40, max: 70 }, turn(1, 40, 12), { n: "act", did: [["c:greatArm", "broke", 1]], broke: [broke], ends: [[broke, "c:greatArm"]] }, turn(2, 12, 0), { n: "lost", day: 4 }] }] }), engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), STARTER, null).scenes; };
     for (const [broke, open] of [["bouncer", 20], ["picket", 0]] as const) { const scenes = died(broke, broke, open); expect(scenes.at(-2)).toMatchObject({ s: "breaks", kind: broke, by: "c:greatArm" }); expect(scenes.at(-1)).toMatchObject({ s: "blow", kind: broke, took: true }); }
     expect(died("picket", "bouncer", 0).at(-1)).toMatchObject({ s: "blow", kind: "bouncer" }); expect(died("picket", "bouncer", 0).at(-1)).not.toHaveProperty("took");
-    const shown = (id: string, people: readonly string[]): number => { const scene: Scene = { s: "event", day: 5, id, room: "tanks", people }; return pagesOf({ act: 2, shape: "fair", seed: 3, day: 9, scenes: [scene, { s: "cabin", how: "calm" }] }).flatMap((p) => p.panels).find((p) => p.picture.of.startsWith("room"))!.picture.lays?.length ?? 0; };
-    expect(ofOthers("nadiaBack.city")).toBe(true); expect(shown("nadiaBack.city", ["breshka"])).toBe(0); expect(shown("harvest.city", ["breshka"])).toBe(1);
+    // And a pilot was told of, and there stood two of the crew: whoever the words are about, and is not aboard, is in the picture (2026-12-28).
+    const signals = new Set(allLines().filter((x) => x.slot === "event" && ofOthers(x.key)).map((x) => x.key)); expect(signals.size).toBeGreaterThan(50);
+    for (const id of signals) for (const room of [[1104, 430], [470, 560]] as const) { const scene: Scene = { s: "event", day: 5, id, room: "tanks", people: ["breshka", "ulla"] }, { picture } = panelOf({ scene, id: "x", box: [48, 48, ...room], nth: 0 }, { act: 2, shape: "fair", seed: 3, day: 9, scenes: [scene] }, ["A line of the length that such a line has, said of somebody."]), lays = (picture.lays ?? []).map((l) => String("put" in l ? l.put : "")), shot = shotOf(picture.of);
+      if (shot === null ? !lays.some((x) => x.startsWith("print:") || (x.startsWith("person:") && !["person:breshka", "person:ulla"].includes(x))) : shot.things.length === 0) wrong.push(`${id}: it shows ${lays.join() || "nobody"}`); }
+    expect(wrong).toEqual([]);
   }, 300_000);
+
+  // The Auditor's lines were steps: it was drawn five times as high as it is painted, and so were Absolute and Appeal, from the first day on; and the words lay on the forehead of the Ram Head that "put its forehead down" (a player by hand, 2026-12-28).
+  it("draws every ship in the proportions of its picture and no coarser than it can be seen, and keeps the words off the hand that they are about", () => {
+    const wrong: string[] = [], art = new URL("../look/art/", import.meta.url), sizeOf = (file: string): readonly [number, number] => { const b = readFileSync(new URL(file, art)), at = b.indexOf("VP8 "), kind = b.toString("latin1", 12, 16); return kind === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === "VP8L" ? [1 + (b.readUInt32LE(21) & 0x3fff), 1 + ((b.readUInt32LE(21) >> 14) & 0x3fff)] : [b.readUInt16LE(at + 14) & 0x3fff, b.readUInt16LE(at + 16) & 0x3fff]; };
+    const kinds = Object.keys(book.foes); for (const kind of kinds) for (const as of [undefined, "strikes", "bow", "stern"] as const) { const it = hullOf(kind, as); if (it === null) continue; const [w, h] = sizeOf(`${it.name}.webp`), off = it.h / it.w / (h / w); if (off > 1.1 || off < 0.9) wrong.push(`${kind} ${as ?? ""}: ${off.toFixed(2)} times as high as it is painted`); }
+    const turn = (kind: string) => ({ n: 1, was: 60, blood: 40, max: 70, open: [0, 6, 0, 0, 0], cut: [0, 14, 0, 0, 0], foes: [["f1", kind, 40, 80]], hands: [["bootScraper", "f1"]], boxes: [0, 4], hits: [[kind, 1, 14, 0]], cost: [[kind, 20, 1]], due: 0 }), words = ["A Raider had finished its run-up, and we were at the end of it, but our Ram Head put its forehead down and…", "…did not look up again until it was on the other side of the ship."];
+    for (const kind of kinds) for (const scene of [{ s: "earns", day: 2, who: "c:bootScraper", kind, turn: turn(kind), act: 2 }, { s: "spared", day: 2, group: kind, foes: [kind], kind, due: 20, by: "c:bootScraper", turn: turn(kind) }, { s: "spared", day: 2, group: kind, foes: [kind], kind, due: 20, by: "broke", broke: ["c:bootScraper", 1], turn: turn(kind) }, { s: "breaks", kind, by: "c:bootScraper", boxes: 0, many: false, act: 2 }, { s: "boss", day: 2, kind, group: kind, cost: 4, by: "c:bootScraper", box: false, boxes: 0, turn: turn(kind) }] as unknown as readonly Scene[]) for (const size of [[1104, 430], [1104, 300], [560, 440], [440, 480]] as const) {
+      const { picture, says = [] } = panelOf({ scene, id: "x", box: [48, 48, ...size], nth: 0 }, { act: 2, shape: "fair", seed: 4, day: 3, scenes: [scene] }, words), shot = shotOf(picture.of)!, about = aboutIn(scene, shot), at = `${scene.s}, ${kind}, ${size.join("x")}`; if (about === undefined) { wrong.push(`${at}: the hand is not in it`); continue; }
+      const under = hidden(shot, about, says.map((b) => { const [x, y, w, h] = boxOf(lay(b)); return [x - 48, y - 48, w, h]; })); if (under > 0.4) wrong.push(`${at}: ${Math.round(100 * under)} of 100 of the hand are not seen`); if (coarse(shot) > 1.65) wrong.push(`${at}: a dot is ${coarse(shot).toFixed(1)} units`);
+    }
+    expect(wrong).toEqual([]);
+  }, 120_000);
 
   // "They insisted on paying for their passage", and the hold was full: "as far as I can count I got nothing" (a reader, 2026-12-27).
   it("does not thank anybody for what found no room aboard", () => {
