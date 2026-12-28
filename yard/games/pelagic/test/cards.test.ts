@@ -192,7 +192,7 @@ describe("keepsakes", () => {
     expect([nextMana(w), nextMana(w)]).toEqual([[1, 1], [2, 2]]);
   });
   it("the Oil Flask turns the food that is left into mana before any more drops", () => {
-    const w = at({ food: 3, keepsakes: ["oil-flask", "ash-tray"] });
+    const w = at({ food: 3, keepsakes: ["ash-tray", "oil-flask"] });
     expect([nextMana(w), w.food]).toEqual([[3, 3], 2]);
   });
   it("the Glass Eye lets the first to strike guard too, and nobody after it", () => {
