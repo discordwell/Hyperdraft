@@ -28,7 +28,7 @@ import { Cord } from './Cord';
 import { Face } from './Face';
 import { Needle } from './Needle';
 import { bake } from './cloth/bake';
-import { Called, Chosen, Figure, figureOf, Plate, tagOf, tuftOf, type Fall } from './Figure';
+import { Called, Chosen, Figure, figureOf, Plate, saysOf, tagOf, tuftOf, type Fall } from './Figure';
 import { Back, Blade, Blossom, DoesSign, Flag, Palm, Standard, doesSays } from './Signs';
 import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
@@ -114,7 +114,7 @@ interface Stand {
 
 const bodyOf = (id: string, card: Card | undefined, l: Layout, mine: boolean): Body => {
   const { w, h } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
-  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78 };
+  return { ids: [id], w, h: h + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, says: saysOf(card, l.phone) };
 };
 /** Tokens of one kind stand one behind the other. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
@@ -239,7 +239,7 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode, at: Homes, base:
 /** While they hold a card up nobody stands under it. */
 function useStandsClear(own: { current: HTMLElement | null }, l: Layout, fight: Combat | null, mode: Mode): ReturnType<typeof useStands> {
   const { card } = usePlay<MagicBoard>(), over = useHeldUp(), box = over && own.current?.getBoundingClientRect(), at = useHomes(l), stood = useStands(l, fight, mode, at, l);
-  const headsOf = (who: Who) => stood.stands.filter((s) => s.who === who).reduce((least, { id, spot: { x, y, k } }) => ({ left: Math.min(least.left, x - Math.max(44, (sizeOf(card(id)).w * k) / 2)), top: Math.min(least.top, y - sizeOf(card(id)).h * k) }), { left: Infinity, top: Infinity });
+  const headsOf = (who: Who) => stood.stands.filter((s) => s.who === who).reduce((least, { id, spot: { x, y, k } }) => ({ left: Math.min(least.left, x - Math.max(44, (sizeOf(card(id)).w * k) / 2)), right: Math.max(least.right, x + Math.max(44, (sizeOf(card(id)).w * k) / 2)), top: Math.min(least.top, y - sizeOf(card(id)).h * k) }), { left: Infinity, right: -Infinity, top: Infinity });
   const by = (px: number, from: number) => (px - from) / l.u;
   const room = over && box ? under(l, { left: by(over.left, box.left), right: by(over.left + over.width, box.left), top: by(over.top, box.top), foot: by(over.top + over.height, box.top) }, { you: headsOf('you'), foe: headsOf('foe') }) : l;
   const clear = useStands(room, fight, mode, at, l);
@@ -350,9 +350,10 @@ function Piles({ who, l }: { who: Who; l: Layout }) {
   const whose = who === 'you' ? 'Your' : 'Their', { y, w } = l.piles[who], low = board[who].library <= 6, { exile, exile_face_down: down = 0 } = board[who];
   return (
     <div className="ty-piles" data-who={who} style={{ top: u(y), '--w': u(w) } as CSSProperties}>
+      {/* First, for it comes last: the two others stay where they were. */}
+      {exile.length + down > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={outOfIt(down)} down={down} className="ty-exile">{exile.length ? undefined : <Back />}</Pile>}
       <Pile of={`${who}.library`} label={knownBy(board, who, `${whose} library`)} className={`ty-library ${low ? 'ty-low' : ''}`}><Back /><Known who={who} /></Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="ty-grave" />
-      {exile.length + down > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={outOfIt(down)} down={down} className="ty-exile">{exile.length ? undefined : <Back />}</Pile>}
     </div>
   );
 }
@@ -537,7 +538,7 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 export function Ask({ l, at, free }: { l: Layout; at: ReturnType<typeof askedAt>; free: number }) {
   const play = usePlay<MagicBoard>(), { foe, you } = l.row;
   return useStays(play.table.yours && play.board.ask && (
-    <Question at={at} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
+    <Question key={play.board.ask.about /* of the next card it turns up the same is asked in a new window */} at={at} between={(foe.y + 50 + you.y - (you.tall ?? 0)) / 2}>{asks(play, l, at !== 'middle', free)}</Question>
   ));
 }
 
