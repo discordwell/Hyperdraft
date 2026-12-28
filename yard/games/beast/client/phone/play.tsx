@@ -753,8 +753,8 @@ function discardWords(out: readonly string[], used: number, opens: boolean, word
   return listedWords({ title: words.title, line: `${words.line}${opens ? ` ${PILE_OPENS}` : ""}` }, rows, "discard");
 }
 
-/** A pile in the fight's bar: its count, a tap opens its cards (the discard pile's: the cards played this turn and used up too). The
- * discard pile is as wide before its first card out as with it, so the draw pile beside it stays where it is. */
+/** A pile in the fight's bar: its count, a tap opens its cards (the discard pile's: the cards played this turn and used up too, whose
+ * number stands on its corner. Regression (a player, 2026-12-28): a dare's card lay in no pile he could see). The discard pile is as wide before its first card out as with it, so the draw pile beside it stays where it is. */
 function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: TipWords; readonly usedWords?: TipWords; readonly n: number | undefined; readonly open: () => void; readonly out?: readonly string[]; readonly used?: number; readonly style?: CSSProperties; readonly over?: ReactNode }) {
   const { words } = props;
   const out = props.out ?? [];
@@ -769,6 +769,12 @@ function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: Ti
       {props.pile === "discard" && out.length > 0 && (
         <span data-value-of={VALUE.played} style={{ fontSize: 12, opacity: 0.85 }}>
           +{out.length}
+        </span>
+      )}
+      {used > 0 && (
+        <span className="display" style={{ position: "absolute", right: -8, bottom: "calc(100% - 9px)", display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", fontSize: 13, lineHeight: "17px", color: PALETTE.ink, background: PALETTE.paper, borderRadius: 3 }}>
+          <Glyph name="exhausted" size={13} />
+          <span data-value-of={VALUE.exhausted}>{used}</span>
         </span>
       )}
     </button>
