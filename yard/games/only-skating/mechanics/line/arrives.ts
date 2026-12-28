@@ -1,7 +1,8 @@
 // What whoever steps into a cleared room does as he comes (spot-verbs.ts `arrives`): most of it in Act 3. A landing clears
 // a room, so a strong line meets nobody's own move; what it does meet is this. It asks for no health: it goes after her hand,
 // her line, her Block, her coin or her jacket, by the words his kind has for it (foes.ts), and no Block stops it. It is done
-// once the others have had their turn, so it is there in her next one. The sign of who is next in and the landing's words say
+// once the others have had their turn, so it is there in her next one; coin, where her turn goes on after the landing, as
+// they step in (spots.ts `spotTakesCoin`). The sign of who is next in and the landing's words say
 // it from the same answer that does it (docs/yard/only-skating/level.md).
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";

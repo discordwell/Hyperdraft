@@ -10,6 +10,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useGround } from "../../../packages/shell/src/art/use-again.ts";
 import type { BillPart } from "./bill.ts";
 import { PicturePlus } from "./card-plus.tsx";
 import type { Comes, Seen, SeenPart } from "./costs.ts";
@@ -131,10 +132,7 @@ export function Deed(props: { readonly children: ReactNode; readonly h?: number;
 export const DeedSign = (props: { readonly name: string; readonly px?: number }) => <Glyph name={props.name} style={{ width: props.px === undefined ? "1em" : u(props.px), height: props.px === undefined ? "1em" : u(props.px) }} />;
 
 /** The address of one of the look's things, for a ground. */
-export const useThing = (name: string): string => {
-  const url = useStore().game.art.picture(`thing/${name}`);
-  return url === null ? "none" : `url("${url}")`;
-};
+export const useThing = (name: string): string => useGround(useStore().game.art.picture(`thing/${name}`));
 
 /** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
 export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;

@@ -12,7 +12,7 @@ import type { RunLogBox } from "../session/runlog.ts";
 import type { RecordLine } from "../session/record.ts";
 import type { KeptRun } from "../kept/shelf.ts";
 import { keptDrawer, keptRunOf, Shelf } from "../kept/shelf.ts";
-import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
+import type { Beater, GivenUp, Past, PastRun, RunEnd, RunKept, RunSaid } from "../session/past.ts";
 import type { HardNow, HardRule, LevelKept } from "../session/harder.ts";
 import { hardNow, hardWon, levelKept } from "../session/harder.ts";
 import { calledNow, levelName, withRun, withoutRun } from "../session/past.ts";
@@ -178,7 +178,7 @@ const MARK_STANDS = 420;
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
 
 /** A run that has ended, as it is kept: what the index says of it, and its lines. */
-export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RecordLine[] };
+export type EndedRun = { readonly run: KeptRun; readonly lines: readonly RecordLine[]; /** The maps of the acts before its last (kept/acts.ts). */ readonly acts?: RunKept["acts"] };
 
 export class Store<G extends GameShape> {
   readonly game: GameClient<G>;
@@ -456,7 +456,7 @@ export class Store<G extends GameShape> {
     if (s === null || s.mode !== "run" || !s.over()) return null;
     const lines = s.recordLines(), end = lines?.at(-1);
     if (lines === null || end?.t !== "end") return null;
-    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run: keptRunOf(lines)!, lines };
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run: keptRunOf(lines)!, lines, acts: s.runKept()?.acts };
     return this.endedNow;
   }
 

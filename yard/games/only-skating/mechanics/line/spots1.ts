@@ -12,7 +12,7 @@ import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
 import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, noTrick, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
-import { GOLDER } from "./effects.ts";
+import { GOLDER, inAPile } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -248,7 +248,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const him = now.n as EnemyUid;
       if (did.step === true) {
         // Out of whichever pile it lies in, and his until he falls (foes.ts `letGo`).
-        if (es.enc.piles.hand.some((h) => h.uid === uid) || es.enc.piles.discard.includes(uid)) toExhausted(es, uid);
+        if (es.enc.piles.hand.some((h) => h.uid === uid) || inAPile(es)(uid)) toExhausted(es, uid);
         s.seized.push({ by: him as number, uid: uid as number });
         now.on = [uid as number, 1];
         emitMech(es, LINE, FOE_EV.seized, uid as number, () => `${foeName(es, him)} takes ${cardName(es, uid as number)} until it falls.`);
