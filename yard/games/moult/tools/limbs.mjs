@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { ANSWERED } from "../client/pages/answered.ts";
 import { LIVES } from "../client/pages/lives.ts";
 
-const W = 2000, GROWS = 5, SLACK = 1.6, SCRAP = 0.02;
+const W = 2000, GROWS = 5, SLACK = 1.6, SCRAP = 0.02, THIN = 0.0035, WISP = 0.15;
 const file = (of) => fileURLToPath(new URL(`../client/pages/pictures/${of}.webp`, import.meta.url));
 const convert = (...args) => execFileSync("convert", args, { maxBuffer: 1 << 28 });
 
@@ -36,6 +36,11 @@ function pieces(on, w, h) {
   return all.sort((a, b) => b.length - a.length);
 }
 const grown = (m, w, h, n, bars) => { let now = m; for (let k = 0; k < n; k++) { const next = now.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (now[i] || bars[i]) continue; if ((x > 0 && now[i - 1]) || (x < w - 1 && now[i + 1]) || (y > 0 && now[i - w]) || (y < h - 1 && now[i + w])) next[i] = 1; } now = next; } return now; };
+/** What of `on` is nowhere wider than twice `n`: a hair of the outline of what was cut out beside it. */
+function thin(on, w, h, n) {
+  const off = on.map((v) => 1 - v), kept = grown(off, w, h, n, new Uint8Array(w * h)).map((v) => 1 - v), full = grown(kept, w, h, n + 2, off);
+  return on.map((v, i) => v & (1 - full[i]));
+}
 /** Round the outside of it, along the edges of its pixels. */
 function edge(m, w, h) {
   const is = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] === 1, s = m.indexOf(1), x0 = s % w, y0 = (s - x0) / w, out = [];
@@ -67,9 +72,13 @@ for (const [of, limbs] of all) {
   const taken = new Uint8Array(w * h);
   for (const [id, limb] of Object.entries(limbs).sort(([, a], [, b]) => (b.margin === undefined ? 0 : 1) - (a.margin === undefined ? 0 : 1))) {
     const rough = inside(limb.cut.map(([x, y]) => [x * k, y * k]), w, h), its = painted.map((p, i) => p & rough[i] & (1 - taken[i])), size = its.reduce((n, x) => n + x, 0);
-    let rest = painted.map((p, i) => (p && (!rough[i] || taken[i]) ? 1 : 0));
-    const near = grown(its, w, h, 2, new Uint8Array(w * h)); let scraps = 0;
-    for (const got of pieces(rest, w, h)) if (got.length < SCRAP * size && got.some((i) => near[i])) { scraps++; for (const i of got) { its[i] = 1; rest[i] = 0; } }
+    const rest = painted.map((p, i) => (p && (!rough[i] || taken[i]) ? 1 : 0));
+    let scraps = 0;
+    // And the hairs that still hang on what stays, and what is loose once those are gone: they stood in the air where the limb had been (2026-12-28).
+    for (const [of, most] of [[() => rest, SCRAP], [() => thin(rest, w, h, Math.max(2, Math.round(THIN * w))), WISP], [() => rest, 3 * SCRAP]]) {
+      const near = grown(its, w, h, 2, new Uint8Array(w * h));
+      for (const got of pieces(of(), w, h)) if (got.length < most * size && got.some((i) => near[i])) { scraps++; for (const i of got) { its[i] = 1; rest[i] = 0; } }
+    }
     if (limb.margin !== undefined) { const wide = grown(its, w, h, limb.margin, new Uint8Array(w * h)); for (let i = 0; i < w * h; i++) if (wide[i] && painted[i] && !taken[i]) { its[i] = 1; rest[i] = 0; } }
     const g = grown(its, w, h, GROWS, rest), [most] = pieces(g, w, h), one = new Uint8Array(w * h);
     for (const i of most) one[i] = 1;
