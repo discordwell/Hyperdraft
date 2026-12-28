@@ -49,7 +49,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
   useOpens(own, () => pile() ?? (opened ? document.querySelector(`.t-strip [data-opens="${opened}"]`) : null), from ? 'draw' : undefined);
 
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    const before = document.activeElement as HTMLElement | null, byKey = !!before?.matches?.(':focus-visible'); // who opened it with the mouse and closes it with Escape finds no frame about the button (Finance, 2026-12-28)
     own.current?.querySelector<HTMLElement>('[autofocus], .t-close')?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || live.current.reading || isAside()) return; // first the card held up over it is put away
@@ -60,7 +60,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
     window.addEventListener('keydown', key, true);
     return () => {
       window.removeEventListener('keydown', key, true);
-      before?.focus?.({ preventScroll: true });
+      if (byKey) before?.focus?.({ preventScroll: true });
     };
   }, []);
   const beside = () => {
