@@ -136,15 +136,16 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
-  shoes: { gone: { unseen: 0.86 } },
-  moth: { winds: true },
+  shoes: { winds: true, gone: { unseen: 0.86 } },
+  // The people, and what else is flesh or as soft.
+  moth: { winds: true }, guard: { winds: true }, chair: { winds: true }, hands: { winds: true }, third_chair: { winds: true }, captain: { winds: true }, a2_security: { winds: true }, penguin: { winds: true },
   lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
   // He of SCP-738 over his desk; the jeeps; and the door SCP-303 leans out of, which stands in two places at once.
   gold: { bendsFrom: 0.55, jumps: true },
   scout: { as: { sleeps: 3 }, bendsFrom: 1 },
   // Asleep in a room one hand long, as SCP-9192, SCP-4743 and the jeeps are.
-  gorilla: { as: { sleeps: 3 } },
-  bear: { as: { sleeps: 3 } },
+  gorilla: { winds: true, as: { sleeps: 3 } },
+  bear: { winds: true, as: { sleeps: 3 } },
   hut: { as: { sleeps: 3 } },
   twin: { bendsFrom: 1, jumps: true },
   // The bosses. The Grey Man's hand is out while the next card costs one of the hand, and the same exposure caught him twice before.
@@ -211,26 +212,33 @@ export function jumping(): { readonly goes: (at: Spot, took: number, leans: numb
 }
 /**
  * Flesh before its blow: it draws its weight back where it stands and is held there for a moment, while the stage has it on its way already, and is
- * at him with the blow in the time that is left, so no turn is longer for it. `much`: how far it is drawn back, 1 all the way, and thrown forward under 0.
+ * at him with the blow in the time that is left, so no turn is longer for it. Not who shoots or strikes from his place: he is in his blow for less time
+ * than he would be held. `much`: how far it is drawn back, 1 all the way, and thrown forward under 0.
  */
 export function winding(): { readonly goes: (at: Spot, took: number, leans: number) => Spot; readonly much: () => number; readonly holds: () => boolean } {
-  let home: Spot = [0, 0], since: number | null = null;
+  let home: Spot = [0, 0], was: Spot = home, since: number | null = null, off = false, stays = false;
   const ease = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
   return {
     // Asked while it is in its blow, and in the first moment before `goes` knows of that.
-    holds: () => since === null || since < WINDS.holds,
-    much: () => (since === null ? 0 : since < WINDS.holds ? ease(since / WINDS.back) : since < WINDS.holds + WINDS.goes ? 1 - 1.5 * ease((since - WINDS.holds) / WINDS.goes) : -0.5 * (1 - ease((since - WINDS.holds - WINDS.goes) / WINDS.rests))),
+    holds: () => !stays && (since === null || since < WINDS.holds),
+    much: () => (since === null || stays ? 0 : since < WINDS.holds ? ease(since / WINDS.back) : since < WINDS.holds + WINDS.goes ? 1 - 1.5 * ease((since - WINDS.holds) / WINDS.goes) : -0.5 * (1 - ease((since - WINDS.holds - WINDS.goes) / WINDS.rests))),
     goes(at, took, leans) {
       if (leans <= LEANS) {
-        [since, home] = [null, at];
+        [since, home, was, off, stays] = [null, at, at, false, false];
         return [0, 0];
       }
+      if (took > 0) off ||= Math.hypot(at[0] - was[0], at[1] - was[1]) / took > SETS_OFF.speed;
+      was = at;
       since = since === null ? 0 : since + Math.max(0, took);
+      if (!off && since > SETS_OFF.within) stays = true;
+      if (stays) return [0, 0];
       const there = Math.min(1, Math.max(0, (since - WINDS.holds) / WINDS.goes)) ** 2;
       return [(home[0] - at[0]) * (1 - there), (home[1] - at[1]) * (1 - there)];
     },
   };
 }
+/** Whoever goes over is off at this speed at the least, in his heights a second, within so many seconds; a lunge on the spot is slower. */
+const SETS_OFF = { speed: 3, within: 0.04 } as const;
 /** So long, in seconds, it takes to draw back; until it is let go; to be at him, which the stage is a quarter of a second after it set off; and to come to rest. */
 const WINDS = { back: 0.075, holds: 0.13, goes: 0.095, rests: 0.25 } as const;
 /** How far, in its heights, it lunges at the least, and in how many seconds after it drew back. */
