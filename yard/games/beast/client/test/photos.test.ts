@@ -3,6 +3,7 @@
 import { Box3, type BufferGeometry, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { game } from "../../content/index.ts";
+import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { storyOf } from "../../../../packages/shell/src/app/early-draw.tsx";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { BOSSES_LATER } from "../acts.ts";
@@ -149,6 +150,15 @@ it("has Ruth, photographed, come out of the hatch small, stop beside the machine
   expect(sits.x).toBeGreaterThan(stops.x + 0.5);
   expect([hatch.sheet, stops.sheet, sits.sheet].map((k) => [stands, stands, stands, ...(more ?? [])][k]!.file)).toEqual(["ruth-1", "ruth-3", "ruth-sits"]);
 });
+
+// 2026-12-28: in rooms one hand long the photographed gorilla sat up with its arms before its face under its "z z z", and the balloon beast balanced its ball.
+it("has a photograph of its own for whatever is asleep in a room one hand long", () => {
+  const awake = Object.values(game.content.cases).flatMap((c) => (oneHandOf(game, c.id) === null ? [] : c.enemies.slice(oneHandOf(game, c.id)!.inside ?? 0).map(({ enemy }) => ({ room: c.id, kind: look.figureArt(enemy).replace(/^.*beast_/, "") }))))
+    .filter(({ kind }) => shotsOf("", kind, 0) !== null && !LIES_DOWN.includes(kind) && shotsOf("", kind, 0)!.more?.some(({ file }) => file.endsWith("_sleeps")) !== true);
+  expect(awake).toEqual([]);
+});
+/** Whose third photograph has it curled up on the floor with its eyes shut. */
+const LIES_DOWN = ["lizard", "tapper"];
 
 // 2026-12-28: the front Site Security's line to the cage's door went to where his drawn pole had its hook, and hung in the air before four of his photographs.
 it("knows in each photograph of Site Security where the line to the cage's door is in his hand", () => {

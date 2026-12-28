@@ -574,8 +574,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
   }
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
-  // Of her finger on ENTER (enter_key.ts) there is no photograph yet: it is her drawn hand, never all of her.
-  const foe = foeOf(kind), shots = hero !== null || kind === 'a3_enter' ? null : shotsOf(foe ?? kind, whoOf(key), small);
+  const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
   if (shots !== null) {
     // A thing that is no man is taken off the stage whole, measured as it is by now, and its photographs go where it goes (`carried`).
     const him = foe === null ? null : (trained as Trained | null);
