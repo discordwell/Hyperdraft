@@ -116,7 +116,11 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-function costSaid(end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } {
+const costSaid = (end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } => {
+  const said = lossSaid(end, hp, unknown, quiet);
+  return end.guards === undefined ? said : { ...said, line: `${said.line} You gain ${end.guards} Block first.` };
+};
+function lossSaid(end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } {
   const lost = Math.max(0, end.lost);
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";

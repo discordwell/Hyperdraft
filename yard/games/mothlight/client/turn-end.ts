@@ -11,6 +11,8 @@ export type TurnEnd = {
   readonly lost: number; readonly falls: boolean; readonly hits: number; readonly bleeds: number;
   /** Ending it wins the fight, the last foe going under before the next turn: what the lantern is left with, or null in it where that is never lit. */
   readonly wins?: { readonly lantern: WickView["won"] };
+  /** The Block that comes to you before the first blow does, by what you hold: 39 against 15 was read as a mistake where 4 got through (a new player, 2026-12-28). */
+  readonly guards?: number;
   /** The cards of the hand that foes take as it ends, and how: they are marked while there is still time to play them (marked.tsx). */
   readonly takes?: readonly Took[];
 };
@@ -55,5 +57,6 @@ export function turnEndOf(state: GameState): TurnEnd | null {
   const end = events.findIndex(unseen), sure = end < 0 ? events : events.slice(0, end);
   const wins = sure.some((e) => e.e === "encounterEnded" && e.result === "victory");
   const takes = sure.flatMap((e) => (e.e === "mech" && e.by === "foes" && (e.ev === "steals" || e.ev === "buries") && e.about?.card !== undefined ? [{ card: e.about.card as unknown as number, by: e.ev === "steals" ? "foe-thief" as const : "foe-buries" as const }] : [])).filter(({ card }) => hand.includes(card));
-  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: wonOf(g, state, r!.state, events) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
+  const blow = sure.findIndex((e) => e.e === "hit" && e.target.unit === "player"), guards = sure.slice(0, Math.max(0, blow)).reduce((n, e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
+  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: wonOf(g, state, r!.state, events) } } : {}), ...(guards > 0 ? { guards } : {}), ...(takes.length === 0 ? {} : { takes }) };
 }
