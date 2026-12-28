@@ -25,11 +25,13 @@ import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { atAct, BOSSES_LATER, packRun } from "../acts.ts";
 import { audio } from "../audio.ts";
+import { PhoneBackIn } from "../back_in.tsx";
 import { TERMS } from "../deals.tsx";
 import { beatsOf, CAPTION_LINES, CARRIED, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { lostAtGate } from "../facts.tsx";
+import { cellTip, LOCKED_UP } from "../grid.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import { phoneTitleLayout } from "../phone/pages.tsx";
 import { TAP, wrap } from "../phone/rect.tsx";
@@ -45,7 +47,7 @@ import { AGAIN_WORDS, atTheScene, ENDING_TIPS, endingPagesOf, scenesNow, usePurs
 import { boxAt, type Form, FORMS, inPage, local, pageOf, plain, storeAt, tagged, words } from "./page.tsx";
 import { caught, inRoom } from "./rooms.ts";
 import { finished } from "./scripted.ts";
-import { stand } from "./stand.tsx";
+import { finger, layOut, stand } from "./stand.tsx";
 
 type Seen = TutorialSeen<Shape>;
 /** A page in a browser that keeps what `storage` holds. */
@@ -462,6 +464,21 @@ describe("a won run's last page", () => {
     expect([tips("again").includes(`data-tip="${AGAIN_WORDS.won}"`), tips(CONTROL.toTitle).includes(`data-tip-line="${ENDING_TIPS.title.line}"`)]).toEqual([true, true]);
     expect([controls(card).includes("new-hard"), controls(card).includes("ending-continue"), tagged(card, "data-block-cell").length]).toEqual([true, false, BLOCK.length]);
     expect(card).toContain(`data-value-of="cell-days:1">${BLOCK[1]!.days}<`);
+  });
+
+  // Regression (a player on a phone, 2026-12-28): a finger on any cell opened one list of all, which ends before the later ones.
+  it("on a phone says of the cell a finger is on who is in it, and beside them all lists every cell", async () => {
+    const at = { w: 480, h: 320 }, lit = { n: BLOCK.length, line: true, moves: false } as never;
+    const t = await stand(store, boxAt("phone"), <PhoneBackIn block={BLOCK} game={game} at={at} lit={lit} />);
+    layOut();
+    const wall = () => t.having("data-block-read")[0]!, middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    for (const [i, cell] of BLOCK.entries()) {
+      await t.press("data-block-read", "", finger(middle(t.having("data-block-cell", String(i))[0]!.getBoundingClientRect() as DOMRect), { down: true }));
+      expect([wall().attrs.get("data-tip"), wall().attrs.get("data-tip-line")]).toEqual([cellTip(cell, game).title, cellTip(cell, game).line]);
+    }
+    await t.press("data-block-read", "", finger({ x: -5, y: -5 }, { down: true }));
+    expect(wall().attrs.get("data-tip")).toBe(LOCKED_UP.title);
+    vi.restoreAllMocks();
   });
 
   // Regression (2026-12-17): the mark drew nothing, and no page of a won run ever showed them.
