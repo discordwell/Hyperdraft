@@ -159,19 +159,19 @@ it("held over one of two foes a card says what that one loses", () => {
   }
 });
 
-// 23: Cut read 10 against one foe and 6 against two, and "Deal 0 damage" beside a Corpse-carrier; "(NaN hits)" across from the Taster. 23: Brace
+// 23: Cut read 10 against one foe and 6 against two, and "Deal 0 damage" beside a Corpse-carrier; "(NaN hits)" across from the Taster. 28: with Gin Trap on, "twice" was gone beside the Taster. 23: Brace
 // read 29 where the blow was halved to 14, and with the next hits sure to miss.
 it("a hand reads the same whoever stands there; what counts the blow that is coming reads that", () => {
   const all = of("attack", "skill", "habit").filter((c) => !["brace", "chin+", "comeon+"].includes(c));
   const reads = (room: string, exposed = 0): readonly string[] => {
-    const s = fight(room, all.join(" "), { hard: true, relics: ["sinkers"], shell: 24, might: 3 });
+    const s = fight(room, all.join(" "), { hard: true, relics: ["sinkers", "trap"], shell: 24, might: 3 });
     enc(s).player.statuses.shaken = 1;
     for (const e of enc(s).enemies) e.statuses.exposed = exposed;
     return page(s).hand.map((c) => c.text);
   };
   const one = reads("a1_stag");
-  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a1_sextons", 2)]) expect(beside).toEqual(one);
-  expect([...one, ...reads("a3_table")].filter((text) => text.includes("NaN"))).toEqual([]);
+  for (const beside of [reads("a1_sextons"), reads("a1_heap"), reads("a1_sextons", 2), reads("a3_table")]) expect(beside).toEqual(one);
+  expect(one.filter((text) => text.includes("NaN"))).toEqual([]);
   for (const room of ["a1_trapjaw", "a1_keds", "a1_sextons"]) for (const on of [{}, { wedge: 1 }, { slip: 1 }]) {
     const s = fight(room, "brace", { hard: true });
     Object.assign(her(s), on);
