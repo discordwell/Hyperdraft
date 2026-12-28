@@ -233,6 +233,10 @@ describe("each laid card's face", () => {
     }
     expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
     expect(refused.length, `never laid there: ${refused}`).toBeLessThan(POOL.length / 10);
+    // One spent on a stone before that blow had its turn: it is struck through, and has no flag.
+    const f = foeFight([{ key: "wolf", hp: 1, full: 9000 }], ["brace", "chisel", "pick"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as number }) });
+    const x = told("a Brace on a stone before the last blow", f.s, observe(game, f.s), f.payload);
+    expect([x.turn.idle, stoppedOn(x.o, f.uids[0]!)]).toEqual([[{ at: 2, uid: f.uids[2], why: "unfired" }], "all"]);
     const stands = foeFight([{ key: "wolf", hp: 9000, full: 9000 }], ["chisel", "hammer", "pick"]);
     for (const form of FORMS) expect(draw({ inner: stands.s, row: [...rowOf(stands.payload)!] }, form), form).not.toContain("data-late");
   });

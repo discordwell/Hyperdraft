@@ -9,7 +9,7 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, heldData, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
+import { foesTurn, idleIn, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
 import { KEEP, keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/course/row.ts";
@@ -183,8 +183,6 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[], row: re
   }
   return out;
 }
-
-type Forecast = ReturnType<typeof forecastWork>;
 
 /**
  * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
@@ -381,10 +379,11 @@ const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number)
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Once
  * More and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
  * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
- * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it). And
+ * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it): the
+ * Work's own count of them, which one spent on a stone before that blow is not in (28 December 2026). And
  * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Throw Ore).
  */
-export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
+export function idleOf(f: Preview | null, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
   const paid = new Set<number>();
@@ -399,7 +398,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     const at = { at: fire.at, uid: fire.uid };
     out.push(e.ev === "alone" ? { ...at, why: "alone", right: e.n } : e.ev === "short" ? { ...at, why: "short", held: e.n } : { ...at, why: "nothing" });
   }
-  for (const l of row) if (tooLate(f, fires, l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
+  for (const l of row) if (f.late.includes(l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
