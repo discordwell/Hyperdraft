@@ -3301,7 +3301,7 @@ export class Stage {
   /** Everybody lets go, what is left of the ships is taken over as it hangs there, and nothing speaks of them any more. */
   private endsIt(why: "lit" | "broken", crown: ConstructorParameters<typeof Freed>[1]["crown"], others: readonly string[], falls?: number): void {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
-    v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
+    v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); /* and what drifts, or was in a hand, is gone with them: half a container hung in the sky over the city that was free (a player, 2026-12-28) */ v.things = v.things.filter((q) => q.home !== null); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
     this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, hers);
   }
@@ -4316,7 +4316,7 @@ export class Stage {
   /** Where the number of what lies there or is held was written last. */
   private readonly tallies = new Map<string, readonly Mark[]>();
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
-    this.tallies.delete(q.id); /* what is in a hollow has no number on that stone */ if (this.nested.has(q.id)) return;
+    this.tallies.delete(q.id); /* what is in a hollow has no number on that stone */ if (this.nested.has(q.id)) return; /* nor is a piece of the flagship seen that comes off as it breaks: it breaks there as large as it is */ if (this.victory !== null && q.home === null) return;
     if (isFruit(q)) return this.fruit(g, t, q, alpha);
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null && q.id !== this.gripped, flies = this.flights.has(q.id), drifts = !held && !flies && q.left !== null && (q.land === undefined || q.land === null);
     const home = this.homing(q.id);

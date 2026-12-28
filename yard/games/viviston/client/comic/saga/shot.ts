@@ -12,11 +12,11 @@ import { painted } from "../../art.ts";
 import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { SKIES } from "../../ink/skies.ts";
 import { CITY, cityOf } from "../chapter/city.ts";
-import { type Art, INK, shaken } from "../draw.ts";
+import { type Art, INK, contoured, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 
 /** `act1` to `act3` the painted sky of that act; the others one flat passage from one colour to another: `warm` it gets serious, `hot` it gets bad, `red` the worst of it, `pale` it is over, `night` nobody moves. */
-export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "dawn" | "none";
+export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "dawn" | "none" | /** Nothing at all: it is laid into a painting. */ "clear";
 const FLAT: Partial<Readonly<Record<Sky, readonly [string, string]>>> = { warm: ["#f0a765", "#f8d08c"], hot: ["#cf5a3c", "#ee9258"], red: ["#4d1019", "#a92b27"], pale: ["#e9dfc8", "#f7efdd"], night: ["#3f4470", "#7a7ba6"], /* as the last page has it */ dawn: ["#c3a8d8", "#fbd0a6"], none: ["#f5efe1", "#f5efe1"] };
 
 export type Hand = { readonly part: string; readonly from: Point; readonly bend?: Point; readonly to: Point; readonly turn: number; readonly size: number; readonly flip?: true };
@@ -41,6 +41,8 @@ export type Thing =
   /** A flat field of colour behind, or a band. */
   | { readonly t: "field"; readonly points: readonly Point[]; readonly fill: string; readonly line?: true }
   /** Something moved fast from here to there: a few thin lines. */
+  /** One of the game's own cut-outs in the clear line, by the name of its file: its middle, and how wide it is. */
+  | { readonly t: "piece"; readonly name: string; readonly at: Point; readonly wide: number; readonly turn?: number; readonly flip?: true }
   | { readonly t: "goes"; readonly from: Point; readonly to: Point; readonly wide: number; readonly n: number };
 
 export type Shot = {
@@ -63,6 +65,9 @@ const PIECES = { hers: ["#8a94ac", "#e3a297", "#fff0d6", "#5c6576", "#8a94ac"], 
 /** The game's six colours of containers (`racks.ts`), by their number, as they are in `PAINT`. */
 const OURS = [2, 0, 1, 4, 5, 3] as const;
 const PAINT = ["#7e8a4a", "#c4474e", "#4a6db0", "#e0b13e", "#ea8a4a", "#5b9ccf"] as const;
+/** Of a container as `log.ts` writes it down (`Stood`), or by its number alone (`numbered`); less than 100: of a run that an older build wrote down. */
+const paintOf = (c: number): number => (c < 100 ? c % 6 : (OURS[paintNumber(boxPaint(Math.floor(c / 100) - 1))] ?? 0));
+export const numbered = (no: number): number => 100 * (no + 1);
 /** Her eye in her picture: the middle of its glass and how wide that is. */
 const EYE = { at: [1360.5, 333], r: 30.5 } as const;
 
@@ -80,22 +85,34 @@ const WHOLE: Readonly<Record<string, readonly [name: string, w: number, h: numbe
 export function shapeOf(kind: string): { readonly bow: Point; readonly high: number } | null {
   const s = FLEET[kind], it = hullOf(kind, undefined); return it === null ? null : s === undefined ? { bow: [-0.42, 0.1], high: it.h / it.w } : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
 }
+/** The Court's rows say no height, and the width was taken for it: Absolute stood there five times as high as it is painted, the Auditor and Appeal more than four times, and their lines were steps (a player, 2026-12-28). These are the measures of their pictures. */
+const PAGES: Readonly<Record<string, readonly [w: number, h: number]>> = { everythingInItsPlace: [1200, 233], appeal: [1200, 275], thankYouForWaiting: [1049, 222], wipeYourFeet: [1162, 247], duellist: [1020, 344], monitor: [964, 470], blockship: [964, 508], hospital: [997, 624], lightsOutAtNine: [907, 571], relief: [840, 626], oyster: [544, 633], weDontDoThatHere: [341, 765], station: [336, 440] };
 /** The picture of a ship that is asked for: its name and its measure, and where its middle is in it. */
-function hullOf(kind: string, as: Extract<Thing, { t: "ship" }>["as"]): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
+export function hullOf(kind: string, as: Extract<Thing, { t: "ship" }>["as"]): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
   const one = WHOLE[kind]; if (one !== undefined) { const part = as === "bow" || as === "stern" ? one[3]?.[as] : undefined; return part === undefined ? { name: one[0], w: one[1], h: one[2], mid: [one[1] / 2, one[2] / 2], whole: one[1] } : { name: part[0], w: part[1], h: part[2], mid: [part[1] / 2, part[2] / 2], whole: 1.6 * part[1] }; }
   const s = FLEET[kind]; if (s === undefined) return null;
   if (as === "open" && kind === "everythingInItsPlace") return { name: "absolute-ink-open", w: 1200, h: 233, mid: [600, 116], whole: 1200 };
-  const { made, left } = s, w = s.w, h = s.high;
+  const { made, left } = s, w = s.w, h = ((of) => (of === undefined ? (s.high ?? 2 * s.mid[1]) : (w * of[1]) / of[0]))(PAGES[kind]);
   if ((as === "bow" || as === "stern") && typeof left === "object") {
     const both = "painted" in left && typeof left.painted === "object" ? left.painted[as] : undefined;
     if (both !== undefined) return { name: both[0], w: both[3], h: both[4], mid: [both[3] / 2, both[4] / 2], whole: w };
-    if ("bowAt" in left) { const name = as === "bow" ? left.bow : left.hull; return { name, w: left.size[0], h: left.size[1], mid: [left.size[0] / 2, left.size[1] / 2], whole: w }; }
+    if ("bowAt" in left) { const name = as === "bow" ? left.bow : left.hull; const [bw, bh] = as === "bow" ? left.size : [w - left.hullAt[0], h - left.hullAt[1]]; return { name, w: bw, h: bh, mid: [bw / 2, bh / 2], whole: w }; }
   }
   // The Shieldwall is one frame, and its nine bows are another picture, that has the frame in it.
   const page = "page" in made && typeof made.page === "string" ? made.page : made.t === "panes" ? made.glass : null, rest = "rest" in made && typeof made.rest === "string" ? made.rest : page, strikes = "strikes" in made && typeof made.strikes === "string" ? made.strikes : null;
   const name = as === "strikes" && strikes !== null ? strikes : (page ?? rest);
-  return name === null || !has(name) ? null : { name, w, h: h ?? w, mid: [w / 2, (h ?? w) / 2], whole: w };
+  return name === null || !has(name) ? null : { name, w, h, mid: [w / 2, h / 2], whole: w };
 }
+/** Where something of a shot is on its panel, as some thirty points of it: a hand from the wrist to the tips, a ship over all its length. */
+export function lies({ w, h, at, k, turn = 0, mirror }: Shot, q: Thing): readonly Point[] {
+  const a = (turn * Math.PI) / 180, on = ([x, y]: Point): Point => { const u = (x - at[0]) * (mirror === true ? -k : k), v = (y - at[1]) * k; return [w / 2 + u * Math.cos(a) - v * Math.sin(a), h / 2 + u * Math.sin(a) + v * Math.cos(a)]; };
+  const over = ([x, y]: Point, deg: number, [l, r]: Point, [t, b]: Point): readonly Point[] => { const c = (deg * Math.PI) / 180; return [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1, 2, 3, 4].map((j) => { const u = l + ((r - l) * i) / 5, v = t + ((b - t) * j) / 4; return on([x + u * Math.cos(c) - v * Math.sin(c), y + u * Math.sin(c) + v * Math.cos(c)]); })); };
+  if (q.t === "hand") { const s = q.size / HAND.knuckles; return over(q.to, q.turn, [30 * s, 440 * s], [-125 * s, 125 * s]); }
+  if (q.t === "ship") { const high = (shapeOf(q.kind)?.high ?? 0.6) * q.long; return over(q.at, q.turn ?? 0, [-0.46 * q.long, 0.46 * q.long], [-0.42 * high, 0.42 * high]); }
+  return [];
+}
+/** The most units of the page that one dot of a ship is drawn, here. */
+export const coarse = ({ k, things }: Shot): number => Math.max(0, ...things.map((q) => { const it = q.t === "ship" ? hullOf(q.kind, q.as) : null; return it === null || q.t !== "ship" ? 0 : (k * q.long) / it.whole / (q.as === "bow" || q.as === "stern" ? 1 : Math.max(1, (PAGES[q.kind]?.[0] ?? 0) / it.w)); }));
 /** Everything a shot is made of that has to be fetched. */
 export function filesOfShot({ sky, things }: Shot): readonly string[] {
   const act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
@@ -105,6 +122,7 @@ export function filesOfShot({ sky, things }: Shot): readonly string[] {
     if (q.t === "ship") { const it = hullOf(q.kind, q.as); return it === null ? [] : [url(it.name)]; }
     if (q.t === "person") { const src = painted(`whole/${q.id}`); return src === null ? [] : [src]; }
     if (q.t === "hand") { const name = handPicture(q.part); return name === null ? [] : [url(name)]; }
+    if (q.t === "piece") return [url(q.name)];
     return [];
   })])];
 }
@@ -127,7 +145,7 @@ function her({ at = [0, 0], k: s = 1, turn = 0, boxes = [], wounds = [], shut, l
   const k = d.k * s, { w, h } = FLANK, all: string[] = arms.map((a) => hand(a, { ...d, k }, "post"));
   if (FLANK.inside !== undefined) all.push(image(url(FLANK.inside), 0, 0, w, h));
   // Each container has the colour that it has in the game, wherever it stands (`log.ts` Stood).
-  for (const c of boxes) { const room = FLANK.bays!.cubicles[c % 100]; if (room !== undefined) all.push(crate(c < 100 ? c % 6 : (OURS[paintNumber(boxPaint(Math.floor(c / 100) - 1))] ?? 0), room.x, room.y + 1, 70, 72, k)); }
+  for (const c of boxes) { const room = FLANK.bays!.cubicles[c % 100]; if (room !== undefined) all.push(crate(paintOf(c), room.x, room.y + 1, 70, 72, k)); }
   all.push(image(url(FLANK.picture), 0, 0, w, h), image(url(FLANK.moments![shut === true ? 0 : 3]!), 0, 0, w, h));
   FLANK.wounds.forEach(({ x, y }, i) => { const deep = wounds[i] ?? 0; if (deep > 0) all.push(tear(x, y, deep, k, `${d.uid}w${i}`)); });
   if (lid !== undefined) {
@@ -143,8 +161,10 @@ function crate(paint: number, x: number, y: number, w: number, h: number, k: num
   return `<rect x="${n(l)}" y="${n(t)}" width="${n(w)}" height="${n(h)}" fill="${fill}" stroke="${INK}" stroke-width="${n(PEN / k)}"/>${[1, 2, 3, 4, 5].map((i) => `<path d="M${n(l + (w * i) / 6)} ${n(t + h * 0.09)}V${n(t + h * 0.91)}" stroke="${INK}" stroke-width="${n((PEN * 0.6) / k)}" opacity=".75"/>`).join("")}<path d="M${n(l)} ${n(t + h * 0.09)}H${n(l + w)}M${n(l)} ${n(t + h * 0.91)}H${n(l + w)}" stroke="${INK}" stroke-width="${n((PEN * 0.6) / k)}"/>`;
 }
 
-function ship({ kind, at: [x, y], long, turn = 0, flip, as, dark }: Extract<Thing, { t: "ship" }>): string {
-  const it = hullOf(kind, as); if (it === null) return "";
+function ship({ kind, at: [x, y], long, turn = 0, flip, as, dark }: Extract<Thing, { t: "ship" }>, d: Draws): string {
+  const own_ = hullOf(kind, as); if (own_ === null) return "";
+  // Never in other proportions than it was painted in, whatever its row says.
+  const real = d.size(url(own_.name)), high = real === null ? own_.h : (own_.w * real.h) / real.w, it = { ...own_, h: high, mid: [own_.mid[0], (own_.mid[1] * high) / own_.h] as Point };
   const s = long / it.whole;
   if (as === "left" || as === "right") {
     // A crack from top to foot, the same on both sides of it.
@@ -154,9 +174,13 @@ function ship({ kind, at: [x, y], long, turn = 0, flip, as, dark }: Extract<Thin
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${flip === true ? -s : s} ${s})"${dark === true ? ' filter="url(#hf-dark)"' : ""}>${image(url(it.name), -it.mid[0], -it.mid[1], it.w, it.h)}</g>`;
 }
 
+function piece({ name, at: [x, y], wide, turn = 0, flip }: Extract<Thing, { t: "piece" }>, d: Draws): string {
+  const src = url(name), own = d.size(src); if (own === null) return ""; const high = (wide * own.h) / own.w;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)})${flip === true ? " scale(-1 1)" : ""}">${image(src, -wide / 2, -high / 2, wide, high)}</g>`;
+}
 function person({ id, at: [x, y], high, flip }: Extract<Thing, { t: "person" }>, d: Draws): string {
   const src = painted(`whole/${id}`), own = src === null ? null : d.size(src); if (src === null || own === null) return "";
-  const s = high / own.h; return `<g transform="translate(${n(x)} ${n(y)}) scale(${flip === true ? -1 : 1} 1)">${image(src, (-own.w * s) / 2, -high, own.w * s, high)}</g>`;
+  const s = high / own.h; return `<g transform="translate(${n(x)} ${n(y)}) scale(${flip === true ? -1 : 1} 1)">${contoured(image(src, (-own.w * s) / 2, -high, own.w * s, high), PEN / d.k)}</g>`;
 }
 
 /** A length of her arm: two edges, a flat shade along the one that is away from the light. */
@@ -208,6 +232,6 @@ export function shotArt(shot: Shot, size: Size): Art | null {
   const uid = `sh${[...JSON.stringify(shot)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)}`, d: Draws = { size, k, uid }, flat = FLAT[sky], act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   // The painted sky fills the panel, and what lies below in it stays below.
   const wide = Math.max(w, (h * 1672) / 941), high = (wide * 941) / 1672, ground = flat !== undefined ? `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${flat[0]}"/><stop offset="1" stop-color="${flat[1]}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${uid}g)"/>` : act === undefined ? "" : `<image href="${act}" x="${n(w - wide)}" y="${n(h - high)}" width="${n(wide)}" height="${n(high)}" preserveAspectRatio="none"/>`;
-  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "shells": return shells(q, one); case "city": { const it = cityOf(q.lights, TOWN), k_ = q.wide / it.w; return !("svg" in it) ? "" : `<g transform="translate(${n(q.at[0] - q.wide / 2)} ${n(q.at[1] - it.h * k_)}) scale(${k_})">${it.svg}</g>`; } case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
+  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q, one); case "piece": return piece(q, one); case "shells": return shells(q, one); case "city": { const it = cityOf(q.lights, TOWN), k_ = q.wide / it.w; return !("svg" in it) ? "" : `<g transform="translate(${n(q.at[0] - q.wide / 2)} ${n(q.at[1] - it.h * k_)}) scale(${k_})">${it.svg}</g>`; } case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(paintOf(q.n), 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
   return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(mirror === true ? -k : k)} ${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
 }
