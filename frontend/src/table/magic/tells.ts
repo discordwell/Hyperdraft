@@ -54,11 +54,12 @@ export function lastSaid(steps: readonly Step<MagicBoard>[], won: boolean | null
   let at = steps.length - 1;
   while (at > 0 && steps[at - 1].board[out].life <= steps[at].board[out].life) at--;
   if (steps[at].kind !== 'damage') return null;
-  const hits: Hit[] = [], names = steps[at].board.cards;
+  const hits: Hit[] = [], last = at;
   for (; at > 0 && !/^(attack|turn)$/.test(steps[at].kind); at--) for (const beat of steps[at].beats) hits.push(...((beat as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === end[out].id));
+  const name = (id: string) => steps.slice(at, last + 1).map((s) => s.board.cards[id]?.name).find(Boolean) ?? '?'; // a token that died in it is on no board after it
   const by = new Map<string, number>();
   for (const [from, , n] of hits) by.set(from, (by.get(from) ?? 0) + n);
-  const who = [...by].sort((a, b) => b[1] - a[1]).map(([id]) => names[id]?.name ?? '?'), kinds = [...new Set(who)], told = kinds.length > FEW ? kinds.slice(0, FEW - 1) : kinds;
-  const more = who.filter((name) => !told.includes(name)).length, all = together(who.filter((name) => told.includes(name)), more);
+  const who = [...by].sort((a, b) => b[1] - a[1]).map(([id]) => name(id)), kinds = [...new Set(who)], told = kinds.length > FEW ? kinds.slice(0, FEW - 1) : kinds;
+  const more = who.filter((n) => !told.includes(n)).length, all = together(who.filter((n) => told.includes(n)), more);
   return who.length ? `${upper(all)} ${who.length === 1 ? 'hits' : 'hit'} ${won ? 'them' : 'you'} for ${hits.reduce((sum, [, , n]) => sum + n, 0)}` : null;
 }

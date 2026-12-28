@@ -11,14 +11,20 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E8 WRONG: in a block the forecasts lie on one another
-where: match 2, turn 7 of the other side, picture 109
-did: put Sentinel Crane before Bulwark Frame
-expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
-saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
-
 
 ## CANNOT TELL
+
+### E9 CANNOT TELL: the page told me "down to 15 or less", and I was at 0 one turn later
+where: match 2, turns 8 and 9, pictures 129, 130 and 132
+did: before my attack rested on the sign at my workshop, read it, and sent both robots
+expected: to be left with roughly 15: "If all of them attack next turn and your ready robots block, this workshop is down to 15 or less."
+saw: they welded Containment Lattice on my only ready robot, so nothing could block, raised two robots to 13 and 9, and took all 21. "or less" covers it, but I had read the 15 as what to reckon with; that it leaves out whatever they play first is not said there
+
+### E10 CANNOT TELL: the line at the top says "Sentinel Crane 2", nothing on the floor is numbered
+where: match 2, turn 9 of the other side, pictures 132-3 and 133
+did: watched their turn, then opened "Look back"
+expected: to see on the robots which one is 1 and which is 2
+saw: "Ethos welds Containment Lattice on Sentinel Crane 2", "Sentinel Crane 1 takes 2"; both Cranes stand there without a number, I had to find out by where the Lattice hung
 
 
 ## UNFINISHED
@@ -518,6 +524,15 @@ expected: no damage to the workshop, as in turn 3, where both were blocked and i
 saw: a dashed line runs on from Embankment to my workshop, 26 to 21. I take it that what is left over after my chassis breaks (11 less its 6) goes on; no word at that place says so
 **looked up:** mended in 593fe566ec: pointing at the robots of that fight, or at the workshop, says that what is left of the hit goes on into the workshop
 
+### ~~E8 WRONG: in a block the forecasts lie on one another~~
+where: match 2, turn 7 of the other side, picture 109
+did: put Sentinel Crane before Bulwark Frame
+expected: to read what power my Crane is left with, as the white circle beside a red number shows it elsewhere
+saw: the broken blue sign of their Frame covers the circle with my Crane's new power; only a red edge of it shows
+
+Cleared up for 7 (match 2, turn 8 of the other side, picture 119): Logic Lance says "In a fight its robot hits the chassis, past every part on it." So the 11 went past my parts onto Embankment's chassis, and what was left over went on to the workshop. The little arrow sign on the attacker is the only thing that says so while I choose; I read it one turn too late. That what is left over goes on I have not found written, I only saw it.
+**looked up:** mended in 7a5f669ffa, with a test: the two rings between a pair that fights stand beside each other
+
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
 did: read the hints
@@ -559,7 +574,23 @@ did: ended turn 1 with a fresh Bastion Frame; when turn 2 began it was grey, and
 expected: a ready robot, or a word on it why it is not: its card says "exhausted: It can neither attack nor block until its owner's next turn begins", and my turn had begun
 saw: "Exhausted" and that same sentence, nothing about how long or by what
 cleared up: "What happened" says "Ethos runs Diagnostic Sweep on Bastion Frame", and resting on their pile of used programs shows "It stays exhausted next turn". I had to look in two other places for it
+again: match 2, turn 8, pictures 122, 127 and 128: "Embankment, Vault Chassis 2 and Containment Sergeant take 1" stands in the record, while my second Vault with the Logic Buffer on it had 17 before and 17 after
 **looked up:** mended in 593fe566ec, with a test: a robot that was not readied bears the lock in its own turn too, and says "It stays exhausted this turn"
+
+### ~~X9 CANNOT TELL: three parts came off while my Containment Sergeant fought in the same attack, and their workshop lost nothing~~
+where: match 2, turn 8 (their attack), pictures 126, 127, 128, 130 and 022
+did: put the Sergeant in the way of the Endurance Frame and my first Vault in the way of the Subroutine Core, and pressed "Fight it out"; they stood at 3
+expected: before the fight I had the Sergeant's sign wrongly in mind (I thought they lose 1 when it breaks). Its card says "Each time a part comes off any robot, their workshop loses 1", and the wiki says "Then every pair hits at the same moment"; by those words 3 parts would have been 3
+saw: "Containment Sergeant breaks", then "Reactive Shielding, Containment Lattice, Heuristic Lance come off", and they still stood at 3. I found no word whether a Sergeant that breaks in the same fight still counts, and the numbers shown before the fight gave no hint of it either
+**looked up:** mended in e552b749dd, with tests: before the fight the workshop of who attacks has its ring too (a block with another robot would have won that match), and the wiki says that who breaks in the fight counts no more
+
+### ~~X10 WRONG: the Containment Lattice came off my Vault and does not lie in the yard~~
+where: match 2, turn 8, pictures 126, 127, 128 and 132
+did: let the Subroutine Core knock two parts off my first Vault, then looked at the yard in my turn
+expected: three parts there, because the record says "Reactive Shielding, Containment Lattice, Heuristic Lance come off" and the wiki says "What comes off a robot falls into the yard"
+saw: only Reactive Shielding and Heuristic Lance lie there; the Lattice is nowhere on the table, not in my hand either, and their hand still counts 3
+looked further: the wiki's "7 more" questions about the yard (pictures 133 and 134) say "Every part that comes off lies there, whole again", and nothing about a Lattice
+**looked up:** mended in e552b749dd, with a test: the card says that it is gone when it comes off, and so does the wiki's "Where did my part go?"
 
 ### ~~Q1 WRONG: the two deck panels lie on the lower corners of the title sign~~
 where: first page, picture 006
@@ -719,6 +750,16 @@ saw: the Logic Buffer lies on the Bastion Frame, just above the Containment Latt
 - Turns with nothing to decide: turn 1 (one program I could pay for) and turn 2 (one robot I could pay for).
 - My best turn: turn 7. Heuristic Loop, then the Loop Engine ran Reroute Power again on the Bulwark Frame (11, 13, 17 power), and the two Lattices exhausted Embankment and the Sergeant. Nobody could stand in the way, and 20 came against 16. For it there had to be: two lances and the Logic Buffer on the Frame since turn 5, the Loop Engine alive since turn 6, Reroute Power among the used programs, both Lattices in hand, 8 to pay with, and their Walker and Lieutenant exhausted from their own turn.
 - Their best turn: turn 6. Riot Mortar, Reactive Shielding and Coolant Cradle on the Counterweight Walker built the turn before, which then attacked with 16 power and 24 hull at once. It broke my second Frame and took 10 off my workshop. For it there had to be: the Walker left alone for one turn with its three mounts free, and three parts in hand.
+
+## Match 2: Regular, my Bulwark against Ethos, won in turn 8 (the number on the table; they went first)
+
+- What it asked of me: keeping my robots ready and undamaged at the end of each turn so that they shoot, instead of attacking (I never attacked), and getting two mortar robots back to work when a program or a Lattice stopped them.
+- How I stood: 40 to 40 at the beginning. My lowest was 23, from their attack in turn 8, and I ended there. They stood at the start of my turns at 39 (turn 2), 38 (3), 34 (4), 27 (5), 22 (6), 14 (7), 3 (8), and then 0.
+- When I knew: at the end of turn 7, when 11 went in at once and left them at 3 with three mortars on my side. In their attack in turn 8 only 21 could come through against my 29.
+- The card I did not want by then: Repair Subroutine, the second one. Nothing of mine was damaged in turn 7 and it could not be run ("No robot of yours is damaged"); in turn 8 it was no longer needed. The two robots for 4 that lay in my hand in turns 7 and 8 were never built either.
+- Turns with nothing to decide: turn 2 (4 to pay with, one robot asleep, the Vault for 4) and my last turn, 8 (I only ended it). In turn 1 there were two robots for 3 to choose from.
+- My best turn: turn 6. Containment Recall sent their Bulwark Frame with three parts back to their hand, I welded its Riot Mortar and Logic Buffer from the yard on my second Vault for 1 each, and Repair Subroutine made the Bastion whole. 8 went into their workshop at the end of it, and 11 in the turn after. For it there had to be: the Recall kept since turn 3, all three of their good parts on one robot, two free mounts on the Vault, and 7 to pay with.
+- Their best turn: turn 5. One Garbage Collector took the Riot Baton off my first Vault, so that their Lattice held it again, a second one took the Riot Mortar off my Bastion, and they welded that Baton on their own Bulwark Frame at once (the mortar followed in turn 6). With Reroute Power as the third program the Subroutine Core grew from 3 to 9 power, and 9 went into my workshop. For it there had to be: the Core built the turn before and left alone, both Garbage Collectors and Reroute Power in hand, my two good parts lying outermost, and 6 to pay with.
 
 ### Q
 

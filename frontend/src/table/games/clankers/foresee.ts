@@ -87,5 +87,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
     if (back > 0 && typeof board.foe.new_robots_attack_at_once_by === 'string') [shop.you, conditions.you] = [{ unsure: true }, 'dash'];
     else if (back < board.you.workshop) [shop.you, conditions.you] = [back, 'back'];
   }
+  // Three parts came off, and nothing said beforehand whether that takes anything off the workshop of who attacked (a new player, 2026-12-28).
+  if (attack && shop[attack.by] === undefined && typeof attack.own_workshop_after === 'number' && attack.own_workshop_after !== board[attack.by].workshop) shop[attack.by] = attack.own_workshop_after;
   return { body, power, part, lost, shop, water: new Map(Object.entries(attack?.water_after ?? {})), attack, if: conditions };
 }
