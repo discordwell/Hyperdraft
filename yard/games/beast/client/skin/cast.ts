@@ -514,7 +514,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       const [across, up] = middleOf(pose);
       root.position.x += across;
       root.position.y += up;
-      root.rotation.y += pose.spin ?? 0;
+      // A photograph has no back: whoever turns round is turned round in it.
+      if (wearing?.shows === undefined) root.rotation.y += pose.spin ?? 0;
       root.rotation.z += pose.tip ?? 0;
       // Out of a painting he is a man of flesh and bone, whom nothing flattens or blows up.
       if (wearing === null) {
@@ -584,7 +585,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     root.add(carried);
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
-    filmed = SEEN_AS[foe ?? kind] ?? {};
+    filmed = SEEN_AS[foe ?? Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind] ?? {};
     if (filmed.jumps === true && !small) {
       jumps = jumping();
       // Nor does it tip over as it strikes. The stage tips and moves whoever strikes once it has asked how he stands, so this is worked out as it is drawn.

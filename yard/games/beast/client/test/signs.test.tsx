@@ -33,7 +33,7 @@ import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { act, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import { BEARS_LET_OUT, type FoeFight, foeFight, keyBy, lineOf, MOTH_SLIPS, plain as asksNothing, playIn, press, thingId, viewOf } from "../../test/helpers/foe-fight.ts";
 import { BOSSES_LATER } from "../acts.ts";
-import { look, stage } from "../art.tsx";
+import { look } from "../art.tsx";
 import { asksOf, frightLine, pushOfLine } from "../cage.tsx";
 import { SHARED } from "../credits.ts";
 import { DRESS } from "../dress.tsx";
@@ -863,7 +863,7 @@ it("says in the credits on a share-alike source's own line that what the game ma
 });
 
 // BRIEF 5.157.
-it("stands SCP-3125 in one drawn room in both its fights, and not at the gate", () => {
-  const [inside, again] = BOSSES_LATER.cases.last.map((c) => look.backdrop(c)) as [string, string], room = stage.backdrop(inside);
-  expect([again, look.backdrop(BOSSES_LATER.cases.gate) === inside, "drawn" in room]).toEqual([inside, false, true]);
+it("stands SCP-3125 in one room in both its fights, and not at the gate", () => {
+  const [inside, again] = BOSSES_LATER.cases.last.map((c) => look.backdrop(c)) as [string, string];
+  expect([again, look.backdrop(BOSSES_LATER.cases.gate) === inside]).toEqual([inside, false]);
 });

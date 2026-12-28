@@ -1,7 +1,7 @@
 // The room of SCP-3125 gives way (2026-12-25, as asked, BRIEF 5.168: “for the rest of the fight the world will occasionally
 // flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda
 // like that!”). From its second fight's beginning on, at uneven moments and always as a limb comes or strikes, the walls are
-// gone for a fifth to half a second: there is its own place, all of it, and its eye on him (skin/own-place.ts). As in the Grey
+// gone for a fifth to half a second: there is its own place, a hand he stands on (skin/own-place.ts). As in the Grey
 // Man's dark one figure is left, he; and what hangs from it. Everybody and everything else is gone, his cage first of all, and
 // so is every sound of the room. What the player reads stays as it is: plates, signs, cards, END TURN.
 //
@@ -74,7 +74,7 @@ export function GivesWay(props: { readonly m: Model; readonly l: Pick<FightLayou
     const by = desk === undefined ? 0 : (0.92 * desk.height) / (DESK_ROOM.high[1] - DESK_ROOM.low[1]), middle = (DESK_ROOM.high[1] + DESK_ROOM.low[1]) / 2;
     const hatch = desk === undefined ? null : { x: (desk.feet.x + RUTH_AT.hatch.x * by - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - desk.feet.y + 0.53 * desk.height + (RUTH_AT.hatch.y + HATCH.up - middle) * by) * u, w: HATCH.w * by * u, h: HATCH.h * by * u };
     // Once her finger has been on the key its eye is out, and one is no longer sure that there is anything behind the gap.
-    roomIs({ hatch, seen: again && !(gate.turn > 7 && closing(m) === null), again, him: { x: (him.feet.x - l.stage.x - l.stage.w / 2) * u, y: (l.stage.y + l.stage.h / 2 - him.feet.y + 0.72 * him.height) * u, h: him.height * u } });
+    roomIs({ hatch, seen: again && !(gate.turn > 7 && closing(m) === null), again });
   }
   const now = useRef({ m, off, pace });
   now.current = { m, off, pace };
