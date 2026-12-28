@@ -32,6 +32,9 @@ and four of Act 2, Carmine at the end of every run.
 | `genre`, a first run by somebody who knows such games | 2 of 20 won | 11 of 20 |
 | `strongest` | 10 of 19 | 3 of 4 |
 
+- The lead `players` counted the same night on `32de3eeb`, Hard, forty first runs by somebody who knows such games and not this one: 9 won, and 9 of the same forty on the build before the five strong
+  keepsakes came to Act 1 (`be7c50d6`). So those five make a first run no easier, and nothing is taken back. None ends in Act 1, 11 in Act 2, 20 in Act 3; Carmine ends 9 of the 18 that reach him. Every number:
+  [`playtests/readings/pelagic.md`](../../playtests/readings/pelagic.md). **Whoever goes on with the balance begins with Carmine.**
 - The aims the owner's agent wrote down: Regular 25 to 45 of 100; on Hard 10 to 20 for one who goes by habit and 20 to 30 for the strongest. So Hard is right for the first and open for the second.
 - Over before they ask anything: the ordinary fights of Act 1 on Regular, 101 of 114 without a scratch. On Hard half of them.
 - On 25 December (`b946005ba7`) the strongest won 14 of 40 on Hard and one who goes by habit 5 of 40. Since then only the Rattails were made harder.
