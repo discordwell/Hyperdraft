@@ -43,6 +43,8 @@ export type Listed = {
   readonly tip?: TipWords;
   /** What lies on it as on one of her hand. */
   readonly stamp?: Stamp;
+  /** What it becomes is what it is. Regression (played by thumb, 2026-12-28): Ollie+ beside what Razor Tail had made of her Ollie already, with nothing to say that the fix would be for nothing. */
+  readonly same?: true;
 };
 
 /** What two cards alike share: every word and number of them, as they are and as they become. */
@@ -94,7 +96,8 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
   const show = () => props.onShow(c.uid);
   const face = (
     <>
-      <ListFace face={c.face} zone={props.zone} at={at} />
+      {c.same === true ? <span style={{ display: "block", opacity: 0.5 }}><ListFace face={c.face} zone={props.zone} at={at} /></span> : <ListFace face={c.face} zone={props.zone} at={at} />}
+      {c.same === true && <span data-same="" className="display" style={{ position: "absolute", left: at.w / 2, bottom: 12, translate: "-50% 0", padding: "3px 10px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>NO CHANGE</span>}
       {c.stamp !== undefined && <HandStamp stamp={c.stamp} left={-2} top={at.h - tallIn(at.h, c.face.cost) + 4} />}
     </>
   );

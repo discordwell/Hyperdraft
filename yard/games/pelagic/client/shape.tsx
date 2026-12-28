@@ -187,6 +187,8 @@ export type StrikeAhead = {
   readonly bites: number | null;
   readonly guards: readonly { readonly follower: number; readonly takes: number }[];
   readonly answers: readonly Answer[];
+  /** Cards she draws because it reaches her (Remora). */
+  readonly brings: number;
   /** A Dazzle lies on it: `amount` is what that leaves. */
   readonly lit: boolean;
 };
@@ -250,7 +252,7 @@ export type FoeAfter = {
 export type Answer = { readonly follower: number; readonly does: "strikes" | "hit"; readonly n: number };
 
 /** A strike at Maren in the hunt's turn: which of those shown it is, how hard it comes, what reaches her health, whom it bites in her stead, and who guards and takes what. */
-export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly bites: number | null; readonly guards: readonly { readonly follower: number; readonly takes: number }[]; readonly answers: readonly Answer[] };
+export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly bites: number | null; readonly guards: readonly { readonly follower: number; readonly takes: number }[]; readonly answers: readonly Answer[]; /** Cards she draws because it has reached her. */ readonly brings: number };
 
 /** A way a follower may act: the order, its key where it may take it now, and the module's why where it may not. */
 export type Way = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };
@@ -740,7 +742,7 @@ export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies", "round",
+  "strike", "guard", "eat", "act", "rise", "wait", "fall", "draws", "ink", "dies", "round",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
   "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "dark", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
   // what else a hunter's own rule is made of (board/signs.ts)

@@ -121,6 +121,7 @@ function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Chan
  */
 export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, asks: Asks): Promise<void> {
   const say = lines(r), turns = turnsOf(r, fight), last = turns?.at(-1);
+  if (fight.keys.length === 0 && leftOf(r, fight.base).lost) return asks.tell({ lines: [say.atOnce, ...onTheWay(say, fight)], end: "nothing" });
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return asks.tell({ lines: [say.cannot], end: "cannot" });
   let done = false, late: Told | null = null;
   const tell = (told: Told): void => {
@@ -133,6 +134,12 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   if (late !== null) tell(late);
 }
 
+/** Which fight before this one cost the most health; nothing where none cost any. */
+function onTheWay<G extends GameShape>(say: Lines<G>, fight: FightKept<G>): readonly string[] {
+  const most = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
+  return most === undefined || most.cost <= 0 ? [] : [say.cost(most)];
+}
+
 /** `late`: is given the last word as it would be now, each time more is known. */
 async function thinks<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, turns: readonly Turn<G>[], say: Lines<G>, { ask, tell, now, workers }: Asks, late: (told: Told) => void): Promise<void> {
   const began = now();
@@ -140,9 +147,8 @@ async function thinks<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, tur
   const shuffles = (n: number, from = 0): readonly number[] => Array.from({ length: n }, (_, k) => from + k);
   const counted = (cs: readonly Came[]): Count => ({ won: wins(cs), of: cs.length });
 
-  const costly = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
   /** The end where nothing is found that wins: what is known, and `why` it is no more; or that, and where the health went. */
-  const ends = (known: readonly string[], why: string): Told => ({ lines: known.length > 0 ? [...known, why] : [why, ...(costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)])], end: "nothing" });
+  const ends = (known: readonly string[], why: string): Told => ({ lines: known.length > 0 ? [...known, why] : [why, ...onTheWay(say, fight)], end: "nothing" });
   /** What is known so far, and what the last word says is `missing` should the time be over before there is more. */
   const soFar = (known: readonly string[], missing: string): void => {
     late(ends(known, missing));
