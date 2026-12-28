@@ -148,29 +148,29 @@ These fights are against foes with about a boss's health for the time (three tim
 
 | | Together | Each alone | Beyond the two | First half | Second half |
 |---|---|---|---|---|---|
-| 1. **Flat Bar** + Triple Flip | 28 | -4, -7 | 28 ± 8 | a boss, or seldom a shop or a hard fight | a rare card |
-| 2. **Flat Bar** + Impossible | 33 | -4, 6 | 27 ± 7 | a boss, or seldom a shop or a hard fight | a rare card |
-| 3. **Flat Bar** + 900 | 26 | -4, -5 | 26 ± 8 | a boss, or seldom a shop or a hard fight | a rare card |
-| 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | a boss, or seldom a shop or a hard fight | a rare card |
+| 1. **Flat Bar** + Triple Flip | 28 | -4, -7 | 28 ± 8 | a boss, or seldom a hard fight | a rare card |
+| 2. **Flat Bar** + Impossible | 33 | -4, 6 | 27 ± 7 | a boss, or seldom a hard fight | a rare card |
+| 3. **Flat Bar** + 900 | 26 | -4, -5 | 26 ± 8 | a boss, or seldom a hard fight | a rare card |
+| 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | a boss, or seldom a hard fight | a rare card |
 | 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight | a common card |
 | 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight | a rare card |
 | 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | a shop or a hard fight; its own hard fight in Act 2 | a rare card |
 | 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight | an uncommon card |
 | 9. **Sawdust** + All In | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight | a common card |
 | 10. **Pay to Play** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
-| 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | a boss, or seldom a shop or a hard fight | an uncommon card |
+| 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | a boss, or seldom a hard fight | an uncommon card |
 | 12. **Pro Model** + Who's Next? | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight | an uncommon card |
-| 13. **Double Set** + Broken Record | 35 | -8, 24 | 12 ± 3 | a boss, or seldom a shop or a hard fight | a rare card |
+| 13. **Double Set** + Broken Record | 35 | -8, 24 | 12 ± 3 | a boss, or seldom a hard fight | a rare card |
 | 14. **Organ Trucks** + Dead Weight | 24 | 6, 6 | 12 ± 4 | a shop or a hard fight; the Walking Cathedral's own, a hard fight of Act 1 | an uncommon card |
-| 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | a boss, or seldom a shop or a hard fight | an uncommon card |
+| 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | a boss, or seldom a hard fight | an uncommon card |
 | 16. **Pro Model** + Kinetic | 25 | 5, 10 | 11 ± 2 | a shop or a hard fight | a rare card |
-| 17. **Double Set** + Bolts | 43 | -8, 33 | 11 ± 2 | a boss, or seldom a shop or a hard fight | a shop or a hard fight |
+| 17. **Double Set** + Bolts | 43 | -8, 33 | 11 ± 2 | a boss, or seldom a hard fight | a shop or a hard fight |
 | 18. **Bald Grip Tape** + White Knuckles | 27, now 30 | 8, 9, now 13, 9 | 10 ± 3, now 8 | the first Stash | a common card |
 | 19. **Patchwork Deck** + Kitchen Sink | 34 | 12, 13 | 8 ± 4 | a shop or a hard fight | an uncommon card |
 | 20. **Swellbow** + Loose Trucks | 26, now 29 | 9, 9, now 20, 9 | 8 ± 3, now 1 | a shop or a hard fight | any boss |
 | 21. **Kicker** + The More the Merrier | 25 | 17, -30 | 8 ± 9 | a shop or a hard fight | an uncommon card |
 | 22. **Heavy Wheels** + Run It Back | 22, now 29 | 15, 0, now 25, 0 | 7 ± 4, now 5 | the first Stash | a rare card |
-| 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | a boss, or seldom a shop or a hard fight |
+| 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | a boss, or seldom a hard fight |
 | 24. **Pro Model** + Hangtime | 24 | 5, 12 | 7 ± 3 | a shop or a hard fight | a rare card |
 | 25. **Cracked Deck** + Up the Sleeve | 29 | 2, 22 | 6 ± 2 | a shop or a hard fight | the gods, from the first Stash on |
 | 26. **Again** + Triple Flip | 34 | 28, -1 | 6 ± 6 | the gods, from the first Stash on | a rare card |
@@ -205,10 +205,10 @@ They keep their strength. Seeing Stars and Juggling Act are rare cards already: 
 | **Patchwork Deck** | a rare part: any shop or hard fight | Kitchen Sink |
 | **Marble Bearings** | an uncommon part: any shop or hard fight | an Ultimate |
 | **Wood Chipper** | a rare part: any shop or hard fight, and always at its own hard fight in Act 2; never in the first Stash | a 900, and any 540 or 720 |
-| **Flat Bar, Blood Tape, Double Set** and seven more of a boss's | a boss, or once in a while a shop or a hard fight: at most one of the ten an act, for 300 coin in a shop | a card that costs 2 or 3; Broken Record, Bolts |
+| **Flat Bar, Blood Tape, Double Set** and seven more of a boss's | a boss, or once in a while a hard fight: at most one of the ten an act | a card that costs 2 or 3; Broken Record, Bolts |
 | **Primo** | a rare card | Take the Hit |
 
-Parts are dealt by how rare they are: a common one three times as often as a rare one, an uncommon one twice as often (`relicOdds` in `content/index.ts`). A boss's part that a deck can be built round has `found` in its row in `content/parts.ts`; `finds` in `content/index.ts` says how often one lies on the road and what a shop asks for it. The other boss's parts (Trench Wheels, Thin Soles, Loose Trucks, The Strongbox) are good in any deck or are a price, and stay with the boss.
+Parts are dealt by how rare they are: a common one three times as often as a rare one, an uncommon one twice as often (`relicOdds` in `content/index.ts`). A boss's part that a deck can be built round has `found` in its row in `content/parts.ts`; `finds` in `content/index.ts` says how often one lies on a hard fight's table. The other boss's parts (Trench Wheels, Thin Soles, Loose Trucks, The Strongbox) are good in any deck or are a price, and stay with the boss.
 
 On the Nose is the one card Act 1 does not offer, because it keeps out whoever is next in, and nobody is on that road.
 
