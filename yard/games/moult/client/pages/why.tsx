@@ -22,13 +22,19 @@ export function ShowMe(props: { readonly lost: LostFight }) {
   return show === undefined ? null : <button type="button" data-control="why-lost-show" className="m-way" onClick={() => showMe(store as never, show)}>Show me</button>;
 }
 
+const atEnd = (lines: Element): boolean => lines.scrollTop + lines.clientHeight >= lines.scrollHeight - 2;
+const rolled = (lines: HTMLElement): void => { lines.nextElementSibling!.firstElementChild!.toggleAttribute("data-up", atEnd(lines)); };
+const goesOn = (foot: HTMLElement): void => { const lines = foot.parentElement!.previousElementSibling!; lines.scrollTo({ top: atEnd(lines) ? 0 : lines.scrollTop + lines.clientHeight }); };
+
 export function Why(props: { readonly lost: LostFight; readonly children?: ReactNode }) {
   const { thinking, told, failed } = props.lost.answer;
   return (
     <section className="m-why" data-region="why" data-end={told?.end ?? undefined}>
-      <div aria-live="polite">
+      <div aria-live="polite" data-lines-of="why" onScroll={(e) => rolled(e.currentTarget)}>
         {(failed ? ["That did not work this time."] : (told?.lines ?? [])).map((line) => <p key={line}>{line}</p>)}
       </div>
+      {/* Where they are more than there is room for (fits.ts): the foot of the lists of cards (foot.ts), which goes on to the end of them and back up. */}
+      <div data-scroll-more="why"><button type="button" data-control="scroll-more" tabIndex={-1} aria-label="More below" onClick={(e) => goesOn(e.currentTarget)} /></div>
       {thinking !== null && (
         <p className="m-why-now">
           {thinking.of === 0 ? thinking.doing : `${thinking.doing}, ${Math.min(thinking.n + 1, thinking.of)} of ${thinking.of}`}
