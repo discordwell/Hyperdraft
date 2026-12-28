@@ -457,7 +457,8 @@ describe("a phone", () => {
           expect([page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)], `${at(s)}: ${cards} cards in sight`).toEqual(bonus === 0 ? [false, true] : [page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)]);
           if (bonus === 0) continue;
           const { r } = page.parts.find((x) => x.name === "bonus 1")!, room = r.w - BONUS_REST;
-          expect(r.h).toBe(TAP);
+          // Regression (a player, 2026-12-28): two lines of its name and one of its price stood in 44 px, from edge to edge.
+          expect(r.h, at(s)).toBeGreaterThanOrEqual(2 * 1.1 * BONUS_PX + 1.15 * 11 + 2 * 6);
           for (const name of BONUSES) expect([name, wrap(name, BONUS_PX, room).fits, wrap(name, BONUS_PX, room).lines <= 2], at(s)).toEqual([name, true, true]);
           expect(wrap("For 16 prize money", 11, room - 16).lines, at(s)).toBe(1);
         }
