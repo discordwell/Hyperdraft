@@ -1,14 +1,14 @@
 {
- "commit": "799e01b420b33074f4cea5f11134d953a1f71ae7",
+ "commit": "0fe40ec41eb733907a6dd365b07669dc8f1293df",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-28T09:47:13Z",
+ "moved": "2026-12-28T10:09:31Z",
  "news": {
-  "said": "Second Watch now keeps your unused orders for one more turn, and a foe outside the picture shows you who it is and where.",
-  "at": "2026-12-28T09:47:13Z"
+  "said": "On a phone your bow bays stay clear, and a finger gets the ship it is on.",
+  "at": "2026-12-28T10:09:31Z"
  }
 }
