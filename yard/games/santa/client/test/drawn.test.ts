@@ -28,7 +28,7 @@ function cameHome(relics: readonly string[]): GameState {
   let s = into("boardroom", ["fan", "fix", "fix", "fix", "check"], relics);
   const [foe] = enc(s).enemies, at = (card: string): Action => legal(s).find((a) => a.t === "play" && a.card === held(s, card) && a.target === foe!.uid)!;
   s = after(s, at("fan"));
-  for (let i = 0; i < 2; i++) s = after(s, legal(s).find((a) => a.t === "chooseCard" && a.card === held(s, "fix"))!);
+  for (let i = 0; i < 2; i++) s = after(s, legal(s).find((a) => a.t === "chooseCard" && s.run.deck[a.card]!.card === "fix")!);
   if (enc(s).pending !== null) s = after(s, legal(s).find((a) => a.t === "doneChoosing")!);
   enc(s).enemies[0]!.hp = 1;
   return after(s, at("fix"), END);

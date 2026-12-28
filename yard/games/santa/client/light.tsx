@@ -1,8 +1,10 @@
 // The tokens: a row of round chips, one for each, that go out one after another as cards are paid for and come on in a row at a reset. The same strip stands over the hand, on a card's cost, on the sleeper's screen and at the end of the game. Drawn in the skin's own
 // colours by name, so that the skin can draw a cost with it.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
+import type { CardMark } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 
 const LIMIT = 10, WINDOW = 3;
 const c = (name: string): string => `var(--game-${name})`;
@@ -55,15 +57,17 @@ export const Mark = ({ by, h, is = "on" }: { readonly by: Payer; readonly h: num
 export type PaidFace = { readonly paid?: Payer; /** It stays in the hand from turn to turn. */ readonly pin?: true; /** Why it costs what it does and until when, while it is pointed at. */ readonly why?: readonly string[] };
 
 /** A card's cost: the number and as many tokens, dark where the card cannot be played (the shell marks the face; skin.tsx). `paid`: the mark that would go to it hangs under it. */
-export function Cost({ n, paid, pin }: { readonly n: number | string | null; readonly paid?: Payer | undefined; readonly pin?: true | undefined }) {
+export function Cost({ n, paid, pin, gives = null }: { readonly n: number | string | null; readonly paid?: Payer | undefined; readonly pin?: true | undefined; /** Under it (`Gives`). */ readonly gives?: ReactNode }) {
   if (n === null) return null;
-  const lights = typeof n === "number" ? Math.min(n, 5) : 0;
+  // As many tokens as the number says, or one that says what it counts: twelve were five (a player, 2026-12-27).
+  const lights = typeof n === "number" ? (n > 5 ? 1 : n) : 0;
   return (
     <span className="santa-cost display" style={{ position: "relative", flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 27, padding: "0 5px", background: c("ink"), color: n === 0 ? c("snow") : c("light"), fontSize: 25, lineHeight: 1 }}>
       {n}
       {lights > 0 && <span aria-hidden="true" style={{ display: "grid", gridTemplateRows: "8px 8px", gridAutoFlow: "column", alignItems: "center", gap: 2 }}>{Array.from({ length: lights }, (_, i) => <i key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: "currentColor", ...(lights === 1 ? { gridRow: "span 2" } : {}) }} />)}</span>}
       {pin === true && <svg role="img" aria-label="stays in your hand" width="12" height="19" viewBox="0 0 12 19" style={{ flex: "none" }}><path d="M2 1H10L9 7L11.500 11H0.500L3 7Z" fill={c("snow")} /><path d="M6 11V19" stroke={c("snow")} strokeWidth="2" /></svg>}
       {paid !== undefined && <span role="img" aria-label="costs 0 now" style={{ position: "absolute", left: 2, top: 30, zIndex: 2 }}><Mark by={paid} h={20} /></span>}
+      {gives}
     </span>
   );
 }
@@ -72,6 +76,13 @@ export function Cost({ n, paid, pin }: { readonly n: number | string | null; rea
 export const WhyCost = ({ why }: { readonly why: readonly string[] }) => (
   <span data-region="why-cost" style={{ position: "absolute", left: 0, right: 0, bottom: 0, minHeight: "100%", boxSizing: "border-box", display: "grid", alignContent: "center", padding: "1px 6px 2px", background: c("shade"), borderTop: `2px solid ${c("ink")}`, color: c("ink"), fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 13, lineHeight: 1.05, letterSpacing: 0, textTransform: "none", textAlign: "center", whiteSpace: "normal" }}>{why.map((w) => <span key={w}>{w}</span>)}</span>
 );
+
+/** What a card gives, on its picture where its words have no room (a newcomer, 2026-12-27: "a line or a number on each card"). */
+export const Gives = ({ rows, beside }: { readonly rows: readonly (readonly CardMark[])[]; /** The mark of what pays for it hangs there too. */ readonly beside: boolean }) => (rows.length === 0 ? null : (
+  <span aria-hidden="true" className="santa-gives display" style={{ position: "absolute", left: beside ? 26 : 0, top: 30, gap: 6, alignItems: "center", padding: "0 4px 1px", background: c("snow"), color: c("ink"), border: `2px solid ${c("ink")}`, fontSize: 16, lineHeight: 1.05, whiteSpace: "nowrap" }}>
+    {rows.flat().slice(0, 2).map((m, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(m.glyph === "hit" ? { color: c("redDark") } : {}) }}><Glyph name={m.glyph ?? "act"} size={13} />{m.text}</span>)}
+  </span>
+));
 
 /** The clock: three strokes, the full turn at the top, the middle and the dry one. What is gone of it is dark; the hand only ever goes on. */
 export function Clock({ turn, left, size }: { readonly turn: number; readonly left: number; readonly size: number }) {

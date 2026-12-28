@@ -71,7 +71,7 @@ export const coached: Coached<Shape> = {
     },
     {
       id: "block",
-      says: (s) => { const left = hits(s.obs, 0) - fight(s.obs)!.block; return left === hits(s.obs, 0) ? `Your tokens did not come back. Block its ${left} with what you have left.` : `Block ${left} more.`; },
+      says: (s) => { const left = hits(s.obs, 0) - fight(s.obs)!.block; return left === hits(s.obs, 0) ? `Your tokens did not come back. It hits for ${left} now, so play ${forBlock(left)} Double-Checks.` : `Block ${left} more.`; },
       at: (s) => at(s.obs, "check"),
       done: (s) => fight(s.obs)?.turn === 2 && fight(s.obs)!.block >= hits(s.obs, 0),
       missed: (s) => won(s) || fight(s.obs)!.turn > 2 || fight(s.obs)!.block + BLOCKS * Math.min(tokens(s.obs), inHand(s.obs, "check").length) < hits(s.obs, 0),

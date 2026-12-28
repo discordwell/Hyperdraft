@@ -16,6 +16,7 @@ import { doors } from "../content/doors.ts";
 import { opened } from "../content/tells.ts";
 import { game } from "../content/index.ts";
 import { lastOf } from "./last.ts";
+import { binned } from "../content/green.ts";
 import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullIn, leftOver, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type LeftOver, type Pays } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
@@ -109,7 +110,7 @@ export type Mark = { readonly by: Pays; readonly n: number; readonly of: number 
  * The tokens as the page tells them. `full`: the whole bar; `back`: what the clock's next reset gives; `sack`: what a present would. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
-export type Told = { readonly full: number; readonly back: number; readonly sack: ReturnType<typeof opened>; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null };
+export type Told = { readonly full: number; readonly back: number; readonly sack: ReturnType<typeof opened>; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null; /** The cards a Garbage Collector takes as the turn ends, as the hand is now. */ readonly binned: readonly number[] };
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
@@ -134,7 +135,7 @@ function toldOf(state: GameState): Pick<Tried, "told"> {
   if (state.screen.screen !== "encounter") return {};
   const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === "open");
   const r = open === undefined ? null : step(g, state, open.action), then = r?.ok === true && r.state.screen.screen === "encounter" ? r.state.screen.enc : null, held = state.screen.enc.piles.hand;
-  return { told: { next: nextCost(g, state), full: fullIn(es), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullIn(es), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
+  return { told: { next: nextCost(g, state), binned: binned(es).map((b) => b.card), full: fullIn(es), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullIn(es), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }
 
 function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings" | "improves" | "called" | "names"> {

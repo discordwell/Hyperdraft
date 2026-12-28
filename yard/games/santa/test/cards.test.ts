@@ -13,7 +13,10 @@ const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...
 /** On to the first turn that has these cards in the hand. */
 const until = (s: GameState, ...cards: readonly string[]): GameState => (cards.every((c) => held(s, c) !== undefined) ? s : until(after(s, END), ...cards));
 const health = (s: GameState): number => enc(s).enemies.reduce((n, e) => n + e.hp, 0);
-const choose = (s: GameState, card: string): GameState => after(s, { t: "chooseCard", card: held(s, card) } as Action);
+const DONE = { t: "doneChoosing" } as Action;
+/** Marks these for the card that asks, the same name twice for two of them. */
+const mark = (s: GameState, ...cards: readonly string[]): GameState => cards.reduce((x, card, i) => after(x, { t: "chooseCard", card: hand(x).filter((u) => x.run.deck[u as never]!.card === card)[cards.slice(0, i).filter((c) => c === card).length] } as Action), s);
+const choose = (s: GameState, ...cards: readonly string[]): GameState => after(mark(s, ...cards), DONE);
 
 describe("whoever is sent", () => {
   it.each(["1", "2"])("is home on the turn that was told, and only then: %s", (how) => {
@@ -68,7 +71,7 @@ describe("whoever is sent", () => {
     ["delegate", (s: GameState) => play(s, "delegate", "1"), 1],
     ["night", (s: GameState) => play(s, "night"), 2],
     ["allhands", (s: GameState) => { enc(s).player.energy = 3; return play(s, "allhands"); }, 3],
-    ["fan", (s: GameState) => after(choose(choose(play(s, "fan"), "fix"), "fix"), { t: "doneChoosing" } as Action), 2],
+    ["fan", (s: GameState) => choose(play(s, "fan"), "fix", "fix"), 2],
     ["review", (s: GameState) => play(s, "review"), 0],
     ["walkie", (s: GameState) => after(s, OPEN), 1],
   ] as const)("whoever is sent is a subagent for all that speaks of them: %s", (card, sends, hits) => {
@@ -80,14 +83,14 @@ describe("whoever is sent", () => {
   });
 
   it("brings the card back played, for nothing", () => {
-    const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, { t: "doneChoosing" } as Action, END);
+    const s = choose(play(into("clock", fill(5, "fan", "think")), "fan"), "think"), home = after(s, END);
     expect(health(home)).toBeLessThan(health(s));
     expect(left(home)).toBe(left(s));
   });
 
   // Regression (an agent's random fights, 25 December 2026): with the first card chosen the page could not be drawn.
   it("can be chosen one after the other, with the next turn told in between", () => {
-    const s = choose(play(into("clock", fill(5, "fan", "think", "check")), "fan"), "think");
+    const s = mark(play(into("clock", fill(5, "fan", "think", "check")), "fan"), "think");
     expect(observe(game, s).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(s, "check"))).toBe(true);
     expect(ahead(game, s)).toHaveLength(3);
   });
@@ -98,6 +101,23 @@ describe("whoever is sent", () => {
     expect(may).toContain(held(s, "check"));
     expect(may).not.toContain(held(s, "warning"));
   });
+});
+
+// Regression (a player by hand, 27 December 2026): asked for up to 3 to discard they pressed three places in one go. Each press threw its card away at once and the
+// hand closed up, so the third met another card than they meant, and new ones had come before DONE.
+it("a card that asks for cards of the hand takes none before he is done, and gives back what is pressed again", () => {
+  const all = into("clock", fill(10, "triage", "crunch", "check", "friday")), { piles } = enc(all), of = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen].sort((a, b) => a - b);
+  Object.assign(piles, { hand: of.slice(0, 5).map((uid) => ({ uid, paired: false })), window: [], unseen: of.slice(5) });
+  const s = play(all, "triage"), asks = (x: GameState) => (observe(game, x).screen as unknown as { pending: { marked?: readonly number[]; remaining: number } | null }).pending;
+  const three = mark(s, "check", "friday", "crunch"), kept = mark(three, "crunch");
+  expect([hand(three), asks(three)!.marked!.length]).toEqual([hand(s), 3]);
+  expect(observe(game, three).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(three, "fix"))).toBe(false);
+  expect(asks(kept)!.marked!.map((u) => s.run.deck[u]!.card)).toEqual(["check", "friday"]);
+  const then = after(kept, DONE);
+  expect([enc(then).pending, enc(then).piles.discard.filter((u) => ["check", "friday"].includes(s.run.deck[u]!.card)).length, held(then, "crunch")]).toEqual([null, 2, held(s, "crunch")]);
+  // One that has to be chosen is chosen before he is done, and another press chooses another.
+  const one = play(into("clock", fill(5, "stash", "crunch", "check")), "stash"), done = (x: GameState): boolean => observe(game, x).legal.some((l) => l.action.t === "doneChoosing"), other = mark(mark(one, "crunch"), "check");
+  expect([done(one), done(other), asks(other)!.marked]).toEqual([false, true, [held(one, "check")]]);
 });
 
 describe("a card at cost 0 until the reset", () => {
@@ -399,6 +419,18 @@ describe("a card of the second half", () => {
         expect([text, was, tier, said === null ? null : [Number(said[1]) * times, Number(said[2] ?? said[1]) * times]]).toEqual([text, was, tier, [Math.min(...deals), Math.max(...deals)]]);
       }
     });
+  });
+
+  // Regression (a player by hand, 27 December 2026): Quick Fix said 12 to the one foe there, which takes nothing from the card that won the first fight.
+  it.each([["cuckoo", []], ["cuckoo", ["duck"]], ["cuckoo", ["duck", "oksana"]], ["reception", []], ["reception", ["duck"]]] as const)("says that a card deals nothing to a foe that remembers it: %s %j", (room, relics) => {
+    for (const card of ["fix", "refactor", "followup", "commit", "quit", "again"]) {
+      const s = into(room, fill(5, card, card), relics), uid = held(s, card)!;
+      Object.assign(nightOf(s.run)!, { bested: uid });
+      const { text } = (observe(game, s).screen as unknown as { hand: readonly { uid: number; text: string }[] }).hand.find((h) => h.uid === uid)!, foes = enc(s).enemies;
+      const deals = foes.map((e) => { const way = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.card === uid && (l.action.target === null || l.action.target === e.uid))!; return e.hp - (enc(after(s, way.action)).enemies.find((x) => x.uid === e.uid)?.hp ?? 0); });
+      const said = /[Dd]eals? (\d+)(?: to (\d+))? damage(?: (\d+) times)?/.exec(text)!, times = Number(said[3] ?? 1);
+      expect([card, text, Number(said[1]) * times, Number(said[2] ?? said[1]) * times]).toEqual([card, text, Math.min(...deals), Math.max(...deals)]);
+    }
   });
 
   // Regression (a check of what trying an act says, 26 December 2026): it said 4 for as it is thrown away, however hard his attacks hit.

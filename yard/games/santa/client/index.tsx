@@ -84,6 +84,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf,
   wiki: { cardFace, cardPicture, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   coached,
+  stopGlyphs: () => ({ fight: "house", hard: "tall", rest: "office", shop: "machine", event: "skylight", last: "last" }),
   goesOn: (o) => `Act ${o.run.act}, ${o.run.hp} health`,
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
@@ -103,7 +104,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     // A card that is to stay goes to Fable's place, and back into the row. A present is taken up first; a card for the dog is asked for by its button.
     if (a.t === "mech" && a.payload.startsWith("hold:")) return ((uid) => ({ kind: "drag" as const, from: `[data-card-uid="${uid}"]`, to: (obs as Tried).rule?.holds === uid ? '[data-zone="hand"]' : `[data-drop="${KEEPS}"]` }))(Number(a.payload.slice(5)));
     const asks = a.t === "mech" ? ({ open: "present", feed: "feed", up: "up" } as const)[a.payload.split(":")[0]!] : undefined;
-    if (asks !== undefined) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-control="${asks}"]`] };
+    if (asks !== undefined) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-control="${asks}"]`, ...(asks === "present" ? [] : [`[data-hand-card="${`${l.key}`.slice(`${l.key}`.lastIndexOf(":") + 1)}"] [data-control="pick"]`])] };
     // Goods are taken up first, and the button beside them pays.
     if (a.t === "buyCard" || a.t === "buyRelic") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-goods="${l.key}"]`] };
     // A card of a list is picked, and the button by the large one does it.

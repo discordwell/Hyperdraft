@@ -41,6 +41,6 @@ export function roads(game: Game, run: RunState): readonly string[] {
     ...together(houses.filter(({ s }) => can.has(s.id)).map(({ s, sign }) => [s.id, said(sign)])).map(([words, at]) => `${at.join(" ")} ${words}`),
     ...together(houses.filter(({ s }) => been(s)).map(({ s, sign }) => [`${s.id} ${sign.title}`, sign.line])).map(([words, at]) => `${at.join(", ")}: ${words}`),
     ...(run.act === LAST_ACT ? [] : [said({ title: "Krampus", line: krampusTold({ brings: brought(game, run), left: passedBy(night).length, gave: night.gave.length }) })]),
-    said(sackTold(sackOnMap(run, night))),
+    said(sackTold(sackOnMap(run, night), run.act < LAST_ACT - 1)),
   ];
 }

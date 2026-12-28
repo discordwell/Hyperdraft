@@ -34,12 +34,21 @@ export function beginHandChoice(es: EncSim, choice: HandChoice, n: number): void
 
 /**
  * The exhaust's pause asked by a module's word: up to n cards of the hand, each handed to the module as it is chosen
- * (mechanic.ts `handChoice`), which moves it where the word says; it may stop early. `cards`: one of these only.
+ * (mechanic.ts `handChoice`), which moves it where the word says; it may stop early. `cards`: one of these only. `marks`: a card
+ * chosen is only marked, and all that are marked are taken as the player is done.
+ * Regression (a player of Santa Claude, 2026-12-27): "discard up to 3" took each card as it was pressed and the hand closed up,
+ * so the next press threw away one they had not meant, and new cards had come before they were done.
  */
-export function beginModuleChoice(es: EncSim, by: ModuleWord, n: number, must = false, cards?: readonly CardUid[]): void {
+export function beginModuleChoice(es: EncSim, by: ModuleWord, n: number, must = false, cards?: readonly CardUid[], marks = false): void {
   const remaining = Math.min(n, (cards ?? es.enc.piles.hand).length);
   if (remaining <= 0) return;
-  pause(es, { choice: "exhaustFromHand", remaining, by, ...(must ? { must: true as const } : {}), ...(cards === undefined ? {} : { cards }) });
+  pause(es, { choice: "exhaustFromHand", remaining, by, ...(must ? { must: true as const } : {}), ...(cards === undefined ? {} : { cards }), ...(marks ? { marked: [] } : {}) });
+}
+
+/** The cards marked for the open choice, in the order they were; null for a choice that takes each as it is chosen. */
+export function markedNow(enc: EncounterState): readonly CardUid[] | null {
+  const choice = enc.pending?.choice;
+  return choice?.choice === "exhaustFromHand" ? (choice.marked ?? null) : null;
 }
 
 /** The same pause for symbols off the case: `steps` names a step once for each that can be taken off it, and it may stop at any time. */
@@ -67,6 +76,12 @@ export function handChoiceOptions(es: EncSim): Action[] {
   const choice = enc.pending?.choice;
   if (choice === undefined || choice.choice === "scryPlace") return [];
   if (choice.choice === "fromList") return [...listTakes(es).map((card): Action => ({ t: "chooseCard", card })), { t: "doneChoosing" }];
+  if (choice.choice === "exhaustFromHand" && choice.marked !== undefined) {
+    // Of one alone another takes the place. A marked one is taken back by the same press, and comes last: whoever takes the first thing offered comes to an end.
+    const { marked } = choice, full = marked.length >= choice.remaining, free = full && choice.remaining > 1 ? [] : choosable(enc).filter((uid) => !marked.includes(uid));
+    const done: Action[] = choice.must === true && !full ? [] : [{ t: "doneChoosing" }], more = free.map((card): Action => ({ t: "chooseCard", card }));
+    return [...(full ? done : more), ...(full ? more : done), ...marked.map((card): Action => ({ t: "chooseCard", card }))];
+  }
   const out: Action[] = choosable(enc).map((card) => ({ t: "chooseCard", card }));
   for (const step of choosableSteps(enc)) out.push({ t: "chooseStep", step });
   if (choice.choice === "exhaustFromHand" && choice.must !== true) out.push({ t: "doneChoosing" });
@@ -74,7 +89,11 @@ export function handChoiceOptions(es: EncSim): Action[] {
 }
 
 /** The same for whoever tries them all: leaving a list whose card is not played yet does nothing, and would be tried for ever. */
-export const answersToTry = (es: EncSim): Action[] => handChoiceOptions(es).filter((a) => a.t !== "doneChoosing" || !leavesUnplayed(es.enc));
+export function answersToTry(es: EncSim): Action[] {
+  const choice = es.enc.pending?.choice, marked = markedNow(es.enc), full = marked !== null && choice?.choice === "exhaustFromHand" && marked.length >= choice.remaining;
+  // Nor is a card marked and taken back, or changed for another.
+  return handChoiceOptions(es).filter((a) => (a.t === "doneChoosing" ? !leavesUnplayed(es.enc) : a.t !== "chooseCard" || marked === null || (!full && !marked.includes(a.card))));
+}
 
 /**
  * Takes one card of the hand: on top of the draw pile, so the last one chosen is drawn
@@ -88,6 +107,12 @@ export function chooseCard(es: EncSim, uid: CardUid, on?: StepKey, to?: EnemyUid
   if (pending === null || pending.choice.choice === "scryPlace" || pending.choice.choice === "fromList") throw new Error("chooseCard: no hand choice is pending");
   if (!choosable(enc).includes(uid)) throw new Error(`chooseCard: card ${uid} is not one to choose`);
   const choice = pending.choice;
+  if (choice.choice === "exhaustFromHand" && choice.marked !== undefined) {
+    const { marked } = choice, full = marked.length >= choice.remaining;
+    if (full && !marked.includes(uid) && choice.remaining > 1) throw new Error(`chooseCard: ${choice.remaining} are marked already`);
+    enc.pending = { ...pending, choice: { ...choice, marked: marked.includes(uid) ? marked.filter((x) => x !== uid) : full ? [uid] : [...marked, uid] } };
+    return;
+  }
   // What the module does with the card happens whole before the next is asked for, so nothing waits for an answer while it does.
   enc.pending = null;
   if (choice.choice === "topdeck") toDrawTop(es, uid);
@@ -116,7 +141,17 @@ export function chooseStep(es: EncSim, step: StepKey): void {
 export function doneChoosing(es: EncSim): void {
   if (listOpen(es.enc) !== null) return leaveList(es);
   const pending = es.enc.pending;
-  if (pending?.choice.choice !== "exhaustFromHand" || pending.choice.must === true) throw new Error("doneChoosing: no exhaust choice is pending");
+  const choice = pending?.choice;
+  if (pending == null || choice?.choice !== "exhaustFromHand" || (choice.must === true && (choice.marked?.length ?? 0) < choice.remaining)) throw new Error("doneChoosing: no exhaust choice is pending");
+  if (choice.marked !== undefined && choice.by !== undefined) {
+    es.enc.pending = null;
+    for (const uid of choice.marked) {
+      if (es.enc.outcome !== null || !es.enc.piles.hand.some((h) => h.uid === uid)) continue;
+      mechTakeChosen(es, choice.by, uid);
+      drive(es);
+    }
+    es.enc.pending = pending;
+  }
   resume(es);
 }
 

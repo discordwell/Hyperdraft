@@ -286,7 +286,7 @@ const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.
 
 /** What a card's control says it can do, or why it can do nothing. */
 function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): string {
-  if (card.answer !== undefined) return card.answer === null ? (card.why ?? "It can't be chosen now.") : isUp ? "Press it again to play it." : "Press it to choose it.";
+  if (card.answer !== undefined) return card.answer === null ? (card.why ?? "It can't be chosen now.") : isUp ? "Press it again to play it." : card.picked === true ? "Press it to take it back." : "Press it to choose it.";
   if (!lifts(card)) return cantSay(card);
   const only = card.any === undefined ? onlySaid(spotsOf(card, places)) : null;
   if (card.why !== undefined && !isUp) return `${card.why} ${only === null ? "Press it to see where else it can go." : `It can still go to ${only}: drag it there, or press it and then ${only}.`}`;
@@ -334,6 +334,12 @@ function CardControl(props: { readonly card: HandCard; readonly how: string; rea
   const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up, and the raised card has the keys' ring.
   const face: CSSProperties = { ...BARE, ...props.box, ...(props.ringed ? {} : { outline: "none" }) };
+  if (card.picks !== undefined && card.answer != null)
+    return (
+      <UiButton control="pick" label={card.face.title} selected={card.picked === true} onClick={card.picks} style={face} attrs={{ ...attrs, "aria-pressed": card.picked === true ? "true" : "false" }} tip={quiet}>
+        {props.children}
+      </UiButton>
+    );
   if (card.answer !== undefined)
     return (
       <ActionButton actionKey={card.answer} control="answer" tip={card.tip === undefined && !props.looked ? undefined : quiet} style={face} attrs={card.picked === undefined ? attrs : { ...attrs, "aria-pressed": card.picked ? "true" : "false" }}>

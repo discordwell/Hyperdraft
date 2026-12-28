@@ -9,6 +9,15 @@ import { END, OPEN, after, enc, game, hand, into, left, play } from "./fight.ts"
 const press = (payload: string): Action => ({ t: "mech", id: "limit", payload }) as Action;
 const checks = Array.from({ length: 10 }, () => "check");
 
+// Regression (a player, 27 December 2026): the turn more forgot whose rule had held the foe back, so nothing he played in it let it go, and it did nothing at all.
+it("lets a foe go in the second turn of Double Shift that held back in the first", () => {
+  const waits = (s: GameState): boolean | undefined => enc(s).enemies[0]!.intent?.hesitate, s = play(into("corridor", [...checks.slice(0, 5), "shift"], []), "shift");
+  const more = after(s, END), then = play(more, "check");
+  expect([waits(s), waits(more), waits(then)]).toEqual([true, true, false]);
+  const has = (s: GameState): number => s.run.hp + enc(s).player.block;
+  expect(has(after(then, END))).toBeLessThan(has(then));
+});
+
 describe("on call", () => {
   it("a robot that was there in the middle of a turn does not come again as it ends", () => {
     let s = into("socket", checks);

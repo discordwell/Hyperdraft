@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { LAST_STOP, createLog, ensureMap, newRun, seed } from "../../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../test/fight.ts";
+import client from "../index.tsx";
 import type { Box } from "../board.ts";
 import { boardOf, boxOf, windowOn } from "../board.ts";
 
@@ -36,4 +37,10 @@ it("two floors are a hard fight, no house stands beside its twin, and every wind
     }
   }
   expect(worst).toBeLessThan(0.2);
+});
+
+// Regression (two players, 27 December 2026): on the page of a kept run a house, a hacker house and a vending machine were the same empty dashed square.
+it("has a sign for every kind of stop on the map", () => {
+  const signs = client.stopGlyphs!(), kinds = [...Object.keys(game.content.map!.kinds), LAST_STOP];
+  expect(kinds.filter((kind) => client.glyphs[signs[kind] ?? ""] === undefined)).toEqual([]);
 });

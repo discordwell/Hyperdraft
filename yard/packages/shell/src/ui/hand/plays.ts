@@ -101,8 +101,10 @@ export type HandCard = {
   readonly side?: string;
   /** While a question is asked of the hand ("discard one"): the key that answers with this card, null for one it cannot take. */
   readonly answer?: ActionKey | null;
-  /** Where the question takes several cards: whether this one is among the picked. */
+  /** Where the question takes several cards, or a button beside the hand sends the answer: whether this one is among the picked. */
   readonly picked?: boolean;
+  /** The page keeps itself that this one is picked: a press on it says so to the page and sends nothing. `answer` is then what the page's own button sends. */
+  readonly picks?: () => void;
   /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
   readonly rule?: string;
   /**

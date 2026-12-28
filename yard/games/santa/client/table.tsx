@@ -53,7 +53,7 @@ export type Layout = {
 
 /** What a card gives, as its words say it, for a hand too large for the words. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+(?: to \d+)?) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => ((n) => (m[2] === undefined ? n : `${n}×${m[2]}`))(m[1]!.replace(" to ", "-")) },
+  { find: /deals? (\d+(?: to \d+)?) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => ((n) => (m[2] === undefined ? n : `${m[2]}×${n}`))(m[1]!.replace(" to ", "-")) },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) (?:more )?card/i, glyph: "draw" },
   { find: /gain (\d+) tokens?/i, glyph: "energy" },
@@ -204,7 +204,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: `${comersOf(p.arrivals)}.` };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1, tip: `${comersOf(p.arrivals)}.` };
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("leaves the fight") };
     case "heal":

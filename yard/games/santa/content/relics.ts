@@ -30,7 +30,7 @@ const DEER = {
   haiku: ["Haiku", "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."],
   sonnet: ["Sonnet", "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."],
   // (the owner, 2026-12-25) The second time is whole, not at half strength.
-  opus: ["Opus", "After each clock reset, the first card you pay 3 or more tokens for works a second time."],
+  opus: ["Opus", "After each clock reset, the first card you pay 3 or more tokens for works a second time. Cards that stay in play are not counted."],
   fable: ["Fable", "Put a card in Fable's place to keep it. It costs 1 less next turn."],
 } as const;
 export type Deer = keyof typeof DEER;

@@ -37,7 +37,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: p.status, n: p.stacks, times: 1 };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1 };
     case "flees":
       return { glyph: "flee", n: null, times: 1 };
     case "heal":

@@ -92,7 +92,7 @@ function List({ last, name, box, phone, most, torn = false }: { /** Every name i
   const { title, line } = onHisList(last), tip = useTip({ title, line: phone && last.names.length > 0 ? `${line} ${last.names.map(name).join(", ")}.` : line });
   return (
     <div {...tip} data-region="his-list" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, boxSizing: "border-box", padding: phone ? "2px 6px 5px" : "8px 12px 14px", background: c("snow"), color: c("ink"), border: `3px solid ${c("ink")}`, borderTopWidth: 6, boxShadow: `4px 5px 0 ${c("ink")}`, transform: "rotate(-1.4deg)" }}>
-      <div className="display" style={{ display: "flex", justifyContent: "space-between", fontSize: phone ? 17 : 27, lineHeight: 1 }}><span>NAUGHTY</span><span style={{ color: c("red") }}>{torn ? 0 : last.names.length}</span></div>
+      <div className="display" style={{ display: "flex", justifyContent: "space-between", fontSize: phone ? 17 : 27, lineHeight: 1 }}><span>HIS LIST</span><span style={{ color: c("red") }}>{torn ? 0 : last.names.length}</span></div>
       {more > 0 && !phone && <div style={{ fontSize: 14, lineHeight: "18px", color: c("mid") }}>and {more} before</div>}
       {shown.map((r) => <div key={r.uid} className="last-new" style={{ fontSize: phone ? 12 : 16, lineHeight: phone ? "15px" : "21px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...(r.struck ? { color: c("grey"), textDecoration: `line-through ${c("red")} 2.5px` } : {}) }}>{name(r.uid)}</div>)}
       {!phone && Array.from({ length: Math.max(0, 3 - shown.length) }, (_, i) => <i key={i} style={{ display: "block", width: `${74 - i * 16}%`, height: 3, margin: "9px 0", background: c("shade") }} />)}

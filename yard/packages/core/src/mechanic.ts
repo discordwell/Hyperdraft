@@ -943,7 +943,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, none that is marked, or null to stop. Where a card goes on
    * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
    * not told, the module says.
    */

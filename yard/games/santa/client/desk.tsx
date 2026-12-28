@@ -167,7 +167,7 @@ export const TakeIt = () => <span className="i-takes display">Take it</span>;
 /** The sack as it is now: a parcel for each he can still give, and the one at the bottom with a name on it. */
 export function SackRow(props: { readonly n: number; readonly s: number }) {
   const { n, s } = props, tip = useTip(n === 0 ? NOT_HERE : presentsLeft(n), { page: "t:present" });
-  if (n === 0) return <span {...tip} role="img" aria-label={`${NOT_HERE.title}. ${NOT_HERE.line}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 12 * s, flex: "none", cursor: "help" }}><Parcel w={52 * s} /><Tag w={30 * s} /></span>;
+  if (n === 0) return <span {...tip} role="img" aria-label={`${NOT_HERE.title}. ${NOT_HERE.line}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 12 * s, flex: "none", cursor: "help" }}><Parcel w={52 * s} /><Tag w={30 * s} /><span className="d-words" style={{ fontSize: s < 0.8 ? "var(--fs-sm)" : "var(--fs-md)", fontWeight: 700, lineHeight: 1.1, alignSelf: "center" }}>For another house</span></span>;
   return <span {...tip} role="img" aria-label={n === 1 ? "1 present left" : `${n} presents left`} style={{ display: "inline-flex", gap: 7 * s, flex: "none" }}>{Array.from({ length: n }, (_, i) => <Parcel key={i} w={52 * s} />)}</span>;
 }
 

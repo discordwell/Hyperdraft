@@ -2,7 +2,7 @@
 
 import type { ActNo, ActionDef, ActionId, CaseDef, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, FoeTrait, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { actionDef, actionId, addEnemy, arrivalOrigin, caseId, coreOps, enemyDef, enemyId, hesitate, resume, showMove } from "../../../packages/core/src/index.ts";
-import { TURNS, now, set, turnNext, turnNow, type Kept, type Turn } from "./night.ts";
+import { TURNS, now, set, turnNext, turnNow, type Fight, type Kept, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
 
 // ---- its moves -----------------------------------------------------------------------------------------------------------
@@ -144,6 +144,8 @@ export function holdBack(es: EncSim, uid: EnemyUid, on: boolean): void {
   if (on && hesitate(es, uid)) keep(es, uid, { held: true });
   if (!on && keptOf(es, uid).held === true) { resume(es, uid); const { held: _, ...k } = keptOf(es, uid); set(es, { kept: { ...now(es).kept, [uid]: k } }); }
 }
+/** Those whose own rule holds them back, in a turn more that he takes before they act: his next card can still let them go. Regression (a player, 2026-12-27): with Double Shift the Printer that waited on a dear card did nothing at all. */
+export const stillHeld = (es: EncSim): Fight["kept"] => Object.fromEntries(es.enc.enemies.flatMap((e) => (keptOf(es, e.uid).held === true ? [[e.uid, { held: true as const }]] : [])));
 /** Its move for this of the three turns. */
 export const byClock = (es: EncSim, e: Pick<EnemyState, "enemy">, turn: Turn): ActionId => { const { order } = enemyDef(es.game.content, e.enemy).pattern.then as { readonly order: readonly ActionId[] }; return order[TURNS.indexOf(turn)]!; };
 export const goesByClock = (es: EncSim, e: Pick<EnemyState, "enemy">): boolean => (enemyDef(es.game.content, e.enemy).mech?.["limit"] as { readonly clock?: boolean } | undefined)?.clock === true;

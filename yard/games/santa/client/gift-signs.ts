@@ -27,7 +27,7 @@ export function giftSigns(l: Board, stops: readonly string[], of: ReadonlyMap<st
   const flags = [...houses.values()].map((b): Box => ({ x: b.x + b.w * 0.05 - 12 * u, y: b.y + b.h - 56 * u, w: 52 * u, h: 74 * u })), walls = [...houses.values(), ...men, ...flags, ...kept];
   const lines = [...l.streets.values()].map((s) => ({ points: s.points, x0: Math.min(...s.points.map((p) => p[0])) - near, x1: Math.max(...s.points.map((p) => p[0])) + near, y0: Math.min(...s.points.map((p) => p[1])) - near, y1: Math.max(...s.points.map((p) => p[1])) + near }));
   const onStreet = (b: Box): boolean => lines.some((s) => b.x < s.x1 && b.x + b.w > s.x0 && b.y < s.y1 && b.y + b.h > s.y0 && s.points.some((p, i) => { const q = s.points[i + 1] ?? p, n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (6 * u))); for (let k = 0; k < n; k++) { const x = p[0] + ((q[0] - p[0]) * k) / n, y = p[1] + ((q[1] - p[1]) * k) / n; if (Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)) < near) return true; } return false; }));
-  const free = (id: string, b: Box, any: boolean): boolean => b.x > 3 && b.y > top + 2 && b.x + b.w < w - 3 && b.y + b.h < h - 2 && !walls.some((o) => meet(b, o, 1)) && ![...out.values()].some((o) => meet(b, o, 2)) && !onStreet(b)
+  const free = (id: string, b: Box, any: boolean, own = false): boolean => b.x > 3 && b.y > top + 2 && b.x + b.w < w - 3 && b.y + b.h < h - 2 && !walls.some((o) => meet(b, o, 1) && !(own && o === houses.get(id))) && ![...out.values()].some((o) => meet(b, o, 2)) && (own || !onStreet(b))
     // Nobody takes it for another house's.
     && (any || [...houses].every(([other, o]) => other === id || between(b, o) > between(b, houses.get(id)!) + 2));
   const sizes = (name: string): readonly Omit<GiftSign, "x" | "y">[] => {
@@ -36,8 +36,9 @@ export function giftSigns(l: Board, stops: readonly string[], of: ReadonlyMap<st
   };
   // Those with the least room first: the tall houses, then from the middle of the page.
   const order = [...of].filter(([id]) => lots.has(id));
-  // First every name there is room for, then the pictures alone, and at the last wherever there is room at all.
-  for (const [alone, any] of [[false, false], [true, false], [true, true]] as const) for (const [id, name] of order) {
+  // First every name there is room for beside its house, then on its own roof, then the pictures alone, and at the last wherever there is room at all.
+  // Regression (a player at a desk, 2026-12-27): of one house in seven the sign was a small picture and no word, and he could not make it out.
+  for (const [alone, any, own] of [[false, false, false], [false, false, true], [true, false, false], [true, true, false]] as const) for (const [id, name] of order) {
     if (out.has(id)) continue;
     const b = houses.get(id)!, x0 = b.x + b.w / 2, man = l.snowman(id) === null ? 0 : 10 * u;
     let best: GiftSign | null = null, least = Infinity;
@@ -47,7 +48,8 @@ export function giftSigns(l: Board, stops: readonly string[], of: ReadonlyMap<st
       for (let up = 0; up <= 4; up++) for (let dx = -8; dx <= 8; dx++) tries.push([x0 + dx * 7 * u - s.w / 2, b.y - 2 - s.h - up * 7 * u, Math.abs(dx) + up * 3]);
       for (let down = 0; down <= 6; down++) for (const gap of [3, 10, 18]) tries.push([b.x + b.w + man + gap * u, b.y + (down / 6) * (b.h - s.h), 14 + gap * 0.3 + down], [b.x - gap * u - s.w, b.y + (down / 6) * (b.h - s.h), 15 + gap * 0.3 + down]);
       for (let dx = -3; dx <= 3; dx++) tries.push([x0 + dx * 8 * u - s.w / 2, b.y + b.h + 18 * u + near + 3 * u, 22 + Math.abs(dx)]);
-      for (const [x, y, far] of tries) { const bad = far + n * 4; if (bad >= least) continue; const at = { x, y, w: s.w, h: s.h }; if (free(id, at, any)) { least = bad; best = { ...s, x, y }; } }
+      if (own) for (let down = -2; down <= 3; down++) for (let dx = -8; dx <= 8; dx++) tries.push([x0 + dx * 6 * u - s.w / 2, b.y + down * b.h * 0.1, 30 + Math.abs(dx) + down + 2]);
+      for (const [x, y, far] of tries) { const bad = far + n * 4; if (bad >= least) continue; const at = { x, y, w: s.w, h: s.h }; if (free(id, at, any, own)) { least = bad; best = { ...s, x, y }; } }
     });
     if (best !== null) out.set(id, best);
   }
