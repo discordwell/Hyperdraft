@@ -840,7 +840,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each limb's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling, furnace, gapAt } = lastRoom(i, win.x + w * ACROSS.things + further + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, furnace, gapAt } = lastRoom(i, win.x + w * ACROSS.things + further + asideW, edge, stage.y + head, ground, heroH, 86 + GAP, 0, stage);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -1559,7 +1559,7 @@ export function signNow(m: Pick<Model, "obs" | "shown" | "view" | "told">, kase:
   return !unlit(m) && here.includes(GREY_MAN) ? HIS_SIGN : nameOver(m, kase, here);
 }
 
-/** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
+/** Where the sign of SCP-3125's field stands: over the tear its limbs come out of (skin/whole-now.ts `THE_TEAR`). */
 export const overItsEye = (stage: Rect): Point => ({ x: stage.x + stage.w / 2, y: stage.y + stage.h * 0.165 });
 
 /** One the card held would let in, dark where it will stand: a figure of its own, so that whoever then comes walks in from the side everybody comes in from. */

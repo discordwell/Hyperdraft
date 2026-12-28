@@ -31,8 +31,8 @@ const stoolSeen = (() => {
  */
 export const RUTH = { lets: 320, open: 780, out: 700, walks: 860, there: 2460, up: 2360, ms: 3500, turns: 260, back: 1560, seats: 1500, sat: 2350, keys: 2300, sitting: 2600, wakes: 2380 } as const;
 /** Where her feet are, from the middle of the computer, in the units the two are drawn in, and how large she is: in the hatch, which is far off, where she stops, and at the stool. */
-export const RUTH_AT = { hatch: { x: 25, y: 32, size: 0.5 }, stops: { x: -104, y: -29, size: 1 }, stool: { x: stoolSeen.x, y: stoolSeen.y, size: 1 } } as const;
-/** Where she sits at the machine as she is filmed, between her feet and her chair's. */
+export const RUTH_AT = { hatch: { x: -91, y: 52.5, size: 0.58 }, stops: { x: -104, y: -29, size: 1 }, stool: { x: stoolSeen.x, y: stoolSeen.y, size: 1 } } as const;
+/** Where she sits at the machine in the room's photograph (machine.ts), between her feet and her chair's. */
 export const SITS_AT = 50;
 /** The middle of her chair there, with nobody on it. */
 export const CHAIR_AT = 70;

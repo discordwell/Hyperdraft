@@ -1,6 +1,7 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FigureSize, LayoutInput, Stand } from "./table.tsx";
 import { thingFigure } from "./shape.tsx";
+import { machineAt } from "./skin/machine.ts";
 
 // How a row's room is shared among its figures: pure, read by the desk's layout (table.tsx) and the phone's
 // (phone/fight.tsx) alike.
@@ -134,7 +135,7 @@ export const behindThem = (row: readonly number[], furnace: Rect | null, size: F
 /** Where he stands then, `half` of him to each side: over his plate at `x`, but clear of the cage, whose room ends at `from`. His arms go behind the furnace's open door. */
 export const standsBehind = (x: number, half: number, from: number, furnace: Rect | null): number => (furnace !== null ? x : Math.max(x, from + half));
 
-export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0) {
+export function lastRoom(i: LayoutInput, left: number, right: number, top: number, ground: number, heroH: number, lineShare: number, tap = 0, stage: Rect | null = null) {
   const spots = new Map<number, Stand>();
   const place = (uid: number, x: number, y: number, height: number) => {
     spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
@@ -155,9 +156,11 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const spare = w - gap - stood * lineShare;
   const share = tap && portal !== undefined && terminal !== undefined ? width(terminal) / (width(terminal) + width(portal) * 1.1) : 1;
   const placeWidth = Math.max(w * .16, Math.min(w * (tap ? .35 : .3), spare - tear, spare * share));
-  const desk = terminal === undefined ? 0 : Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .58);
-  const edge = right - (terminal === undefined ? 0 : width(terminal) * desk + gap);
-  if (terminal !== undefined) place(terminal, right - desk * width(terminal) / 2, ground, desk);
+  // The computer is in the room's picture, and stands where that has it.
+  const machine = terminal === undefined || stage === null ? null : machineAt(stage);
+  const desk = terminal === undefined ? 0 : machine?.height ?? Math.min(Math.max(48, heroH * i.sizes.get(terminal)!.scale), placeWidth / width(terminal), h * .58);
+  const edge = machine === null ? right - (terminal === undefined ? 0 : width(terminal) * desk + gap) : Math.min(right, machine.x - (width(terminal!) * desk) / 2);
+  if (terminal !== undefined) place(terminal, machine?.x ?? right - desk * width(terminal) / 2, machine?.y ?? ground, desk);
   const margin = portal === undefined ? 0 : Math.min(.25 * w, Math.max(tear, edge - left - stood * lineShare));
   if (portal !== undefined) {
     // They come out of it: over the wall behind their middle, and on a phone past the last of them, a clear tap beside its sign.

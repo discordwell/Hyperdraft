@@ -3,7 +3,7 @@ import type { Build, Kit } from '../kit.ts';
 import { PREY } from '../foe-acts.ts';
 import { trip } from '../foe-pose.ts';
 import { room } from '../fodder/coats.ts';
-import { OUT_OF_SIGHT, hangsFrom, thereNow } from '../whole-now.ts';
+import { handFrom, hangsFrom, thereNow } from '../whole-now.ts';
 import { type Cut, type Hangs, type V3, along, clamp, dice, eases, frameOn, keeps, lay, mix, shaped, step, ticks } from './flesh.ts';
 import { BONE, type Girth, OWN_UV, bones, limb } from './five.ts';
 
@@ -135,7 +135,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
   function hangs(): void {
     const on = onStage();
     if (on !== null) {
-      const [x, y] = kind.one ? OUT_OF_SIGHT : hangsFrom(kit.who);
+      const [x, y] = kind.one ? handFrom() : hangsFrom(kit.who);
       f.root.updateMatrix();
       f.root.matrixWorld.multiplyMatrices(f.root.parent!.matrixWorld, f.root.matrix);
       R.set(x, y, on.getWorldPosition(q).z - .35).applyMatrix4(basis.copy(f.root.matrixWorld).invert());
@@ -143,18 +143,20 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     // Shut in, it is let go of: the hand and what is under the elbow stay, and the rest is drawn up.
     lean.set(now[6]!, 1, now[7]!).normalize();
     q.subVectors(R, W).normalize();
-    lean.multiplyScalar(1 - .42 * (1 - let_go)).addScaledVector(q, .42 * (1 - let_go)).normalize();
+    // The shorter its way to the tear, the straighter it goes there, or its elbow would show the end of the arm.
+    const near = on === null ? 0 : clamp(1.35 - R.distanceTo(W) / (kind.fore + UPPER), 0, 1), turned = (.42 + .5 * near) * (1 - let_go);
+    lean.multiplyScalar(1 - turned).addScaledVector(q, turned).normalize();
     // As it is measured, and in a small picture of it, it ends where its own room does.
     const small = fresh || on === null;
     skin.ends.value = Number(on === null);
-    E.copy(W).addScaledVector(lean, small ? min(kind.fore, (kind.high[1] - 8 - W.y) / lean.y) : kind.fore);
+    E.copy(W).addScaledVector(lean, small ? min(kind.fore, (kind.high[1] - 8 - W.y) / lean.y) : min(kind.fore, .52 * R.distanceTo(W)));
     side.set(1, 0, 0);
     lay(fore, E, W, side, kind.fore);
     for (const b of [bend, wrist]) { b.position.copy(W); b.quaternion.copy(fore.quaternion).slerp(hand.quaternion, .5); }
     if (small || let_go >= 1) { upper.position.copy(W); upper.scale.setScalar(.001); return; }
     // The arm bows out a little on its way up, away from the middle of the room.
     q.copy(E).lerp(R, let_go);
-    q.y += 14 * sin(PI * let_go);
+    q.y += 14 * (1 - near) * sin(PI * let_go);
     lay(upper, R, q, side, UPPER);
     upper.scale.x = upper.scale.z = clamp(R.distanceTo(q) / UPPER, .6, 1.12);
   }
