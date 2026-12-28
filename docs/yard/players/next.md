@@ -28,7 +28,7 @@ games well, and what such a player finds in it. A reading advises. It never hold
   Pelagic (9 and 9 of 40), Mothlight (7 and 5) and Last Train (3 and 4). So never advise keeping a card or a thing for a
   later act or a boss's page (BRIEF 5.236). Where a pair wins by itself, say how rare its pieces are and what they ask.
 - **A strong find that everybody gets does make it easier.** Pelagic's stop at the whale lays three of twelve before every
-  run, and first runs on Hard went from 9 to 19 of 39 on the same starts.
+  run, and first runs on Hard went from 9 to 20 of 40 on the same starts.
 - **Hold Fast's Regular,** first runs on starts 1 to 200: 62 won live, 79 where every ship comes down to Hard's blows in
   all three acts, 92 with the rare loot made rarer as well. The rule behind the 79 is on its stage, the rarer loot on a branch.
 - **No number of the balance moves** until the measure for "you have to earn it" is there: a great turn is to be had, but

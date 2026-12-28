@@ -207,15 +207,15 @@
   },
   "genre": {
    "build": "b083a1337b",
-   "won": 19,
-   "n": 39,
+   "won": 20,
+   "n": 40,
    "lost": [
     0,
     5,
     15
    ],
-   "note": "the fortieth start came to no end within an hour; 9 of the same 39 on f1f7caa1de, before the stop at the whale",
-   "counted": "2026-12-28 06:20"
+   "note": "9 of the same forty on f1f7caa1de, before the stop at the whale",
+   "counted": "2026-12-28 06:26"
   }
  },
  "mothlight": {
