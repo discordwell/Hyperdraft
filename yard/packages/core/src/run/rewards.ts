@@ -17,7 +17,7 @@ import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
+import { changedBy, economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { clamp, idiv } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -63,10 +63,10 @@ export function healRun(sim: Sim, n: number): number {
 }
 
 /** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
-export function gainGold(sim: Sim, delta: number): void {
+export function gainGold(sim: Sim, delta: number, usual?: { readonly gold: number; readonly by: readonly RelicId[] }): void {
   const run = sim.state.run;
   run.gold += delta;
-  sim.log.emit({ e: "gold", delta, after: run.gold });
+  sim.log.emit({ e: "gold", delta, after: run.gold, ...(usual === undefined ? {} : { usual }) });
   inPurse(sim);
   if (delta > 0) mechEarned(sim, delta);
 }
@@ -230,12 +230,12 @@ export function ofUse(game: Game, deck: readonly { readonly card: string }[], la
 /**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
- * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is in it.
+ * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is `paidGold`'s.
  */
 export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
   if (way?.upFront === true) return 0;
   const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : wayGold(run, way);
-  return paidGold(game, run, max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1));
+  return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
 }
 
 /** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
@@ -554,7 +554,9 @@ export function closeCase(es: EncSim): void {
   // kit leaves behind for an elite's is the first thing chosen.
   const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
+  const usual = caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold);
+  const paid = paidGold(game, run, usual);
+  gainGold(es, paid, paid === usual ? undefined : { gold: usual, by: changedBy(game, run, "goldTimes") });
   wearRelics(es, def.tier);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
