@@ -26,14 +26,16 @@ export const BEADS: readonly Bead[] = [
   { step: 'end', with: 'cleanup', large: true, name: 'End of turn', sign: MOON },
 ];
 
-export function Cord() {
+/** `still`: only to look at. `tells`: hears what a flag that was pressed does from now on. */
+export function Cord({ still = false, tells }: { still?: boolean; tells?: (words: string) => void }) {
   const { board, table } = usePlay<MagicBoard>();
-  const stops = new Map(table.moves.filter((m) => m.kind === 'stop').map((m) => [m.placement, m]));
+  const stops = new Map(still ? [] : table.moves.filter((m) => m.kind === 'stop').map((m) => [m.placement, m]));
   const flag = (who: Who, bead: Bead, move: Move | undefined) => {
     const up = board.stops?.[who].includes(bead.step);
     const words = `${up ? 'You stop here' : 'Stop here'} in ${who === 'you' ? 'your' : 'their'} turn`;
     if (!move) return up ? <i className="mg-flag" data-who={who} data-up="" title={words} /> : null;
-    return <MoveButton key={who} move={move} className="mg-flag"><span title={words} data-who={who} data-up={up ? '' : undefined} aria-label={words} /></MoveButton>;
+    const button = <MoveButton key={who} move={move} className="mg-flag"><span title={words} data-who={who} data-up={up ? '' : undefined} aria-label={words} /></MoveButton>;
+    return tells ? <span key={who} className="mg-mast" data-who={who} onClick={() => tells(`${bead.name}: you ${up ? 'do not stop' : 'stop'} there in ${who === 'you' ? 'your' : 'their'} turn`)}>{button}</span> : button;
   };
   return (
     <div className="mg-cord" data-who={board.active} role="group" aria-label="The steps of the turn, and where you stop" onClick={(e) => (e.target as Element).closest('.mg-flag') && setSeasoned('mtg', true)}>

@@ -225,6 +225,19 @@ def test_what_is_still_open_in_a_fight_is_shown_as_open():
     assert all("most" not in lane for lane in t.fight["lanes"]) and t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
 
 
+# A player, 2026-12-27: Ragavan, who only goes away when the fight is over, came torn in two as one that dies of it.
+def test_a_token_that_goes_away_after_the_fight_does_not_die_in_it():
+    t = Table(Scene(theirs=["Kari Zev, Skyship Raider"], mine=["Llanowar Elves"], colours="G"), attacks="Kari Zev, Skyship Raider")
+    assert len(t.fight["lanes"]) == 2 and not any(lane["dies"] for lane in t.fight["lanes"]) and t.fight["result"]["dies"] == []
+
+
+# A player, 2026-12-27: while Restoration Angel asked whom to send out, the life that only the best answer leaves was promised.
+def test_while_you_choose_the_life_you_will_have_is_as_open_as_the_choice():
+    t = Table(Scene(hand=["Restoration Angel"], mine=["Reflector Mage"], theirs=["Vorstclaw"], colours="WU"), attacks="Vorstclaw")
+    t.do("Cast Restoration Angel")
+    assert t.game.g.ask.seat == 0 and t.fight["result"]["between"] == {"you": [13, 20]}
+
+
 # A critic, 2026-12-24: on an attacker for whom she gave up three others stood 7, 0, 8, 0, 9.
 def test_while_they_choose_whom_to_give_up_no_number_stands_for_how_the_fight_ends():
     t = Table(Scene(theirs=["Carrion Feeder", "Attended Knight"], mine=["Vorstclaw"]), attacks="Carrion Feeder")

@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a setting, on and off), and each takes its time
 LOSES_IN = 8  # deals in which a move has to lose the match before whoever makes it is warned
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
+MAYBE = {**UNSURE, "maybe": True}  # a card that lies there in some of the deals only: so many more there may be
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
 PLACE = ("moves", "ids", "mover", "ended", "position", "digest")  # of what is written down, what says where a match stands
 
@@ -794,5 +795,6 @@ def agreed(boards: list[Any], cards: Optional[set[str]] = None) -> Any:
             return [agreed([b[i] for b in boards], cards) for i in range(len(first))]
         if all(isinstance(x, str) and x in cards for b in boards for x in b):  # a zone: a card that is there in every deal surely stays
             stay = [x for x in first if all(x in b for b in boards)]
-            return stay + [dict(UNSURE) for _ in range(max(map(len, boards)) - len(stay))]
+            fewest, most = min(map(len, boards)), max(map(len, boards))
+            return stay + [dict(UNSURE) for _ in range(fewest - len(stay))] + [dict(MAYBE) for _ in range(most - fewest)]
     return dict(UNSURE)

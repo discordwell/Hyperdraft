@@ -321,7 +321,8 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
             lane["open"] = sum(combat.may_block(b, a) for b in able) > bool(a.f & combat.MENACE)
         if able:
             ends = ends + endings(g, me, tuple(attackers), _most_stopped) + endings(g, me, tuple(attackers), _best_blocks)
-    span = {who: sorted({e.g.life[s] for e in ends if e.meant}) for who, s in (("you", me), ("foe", 1 - me))}
+    asked = mine and g.ask.kind not in ("main", "respond", "attack", "block")     # what they are choosing now is still open: none of its answers is taken for theirs
+    span = {who: sorted({e.g.life[s] for e in ends if e.meant or asked}) for who, s in (("you", me), ("foe", 1 - me))}
     if spans := {who: [n[0], n[-1]] for who, n in span.items() if len(n) > 1}:
         out["result"]["between"] = spans
     if placing or (stage == "attacked" and g.active != me):
@@ -464,7 +465,7 @@ def _meant(g: D.Game, a: D.Ask) -> list[Any]:
 
 def died(g: D.Game, h: D.Game, oid: str) -> bool:
     """Whether a permanent of ``g`` has gone to a graveyard in ``h``, though it may stand there again (undying). One that
-    was sent out and came back has not."""
+    was sent out and came back has not, nor has a token that is sent away."""
     was, now = g.obj[oid], h.obj[oid]
     return now.zone in ("grave", "gone") or now.zone == "bf" and now.stamp != was.stamp and now.plus > 0 and D.has(g, oid, "undying")
 

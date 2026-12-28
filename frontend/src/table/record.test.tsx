@@ -43,16 +43,20 @@ it('a draft counts as one, however often its end is seen, and the best of them s
   expect(recordOf('draft').runs.regular).toMatchObject({ played: 3, won: 1, streak: 1, top: [3, 0] });
 });
 
-it('each sign says what it came to, under a finger too until that touches elsewhere; who has no record is shown none', () => {
+it('each sign says what it came to, under a mouse, and under a finger until that touches elsewhere; who has no record is shown none', () => {
   const strip = () => render(<YourRecord game="cats" />).container;
   expect(strip()).toBeEmptyDOMElement();
   play(true, false);
-  const el = strip(), told = () => el.querySelector('.t-record-told')?.textContent;
-  expect([...el.querySelectorAll('i[title]')].map((sign) => sign.getAttribute('title')!.split(' ')[0])).toEqual(['Won', 'Lost']);
+  const el = strip(), told = () => document.querySelector('.t-record-told')?.textContent, signs = [...el.querySelectorAll('.t-record-last > i')];
   const touch = (on: Element) => fireEvent(on, new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
   touch([...el.querySelectorAll('i svg')].pop()!);
   expect(told()).toMatch(/^Lost on Hard/);
   touch(document.body);
+  expect(told()).toBeUndefined();
+  // A mouse that pointed at it, and pressed it, was told nothing (2026-12-27).
+  const mouse = (what: string, on: Element) => fireEvent(on, new PointerEvent(what, { bubbles: true, pointerType: 'mouse' }));
+  expect(signs.map((sign) => { mouse('pointerover', sign.querySelector('svg')!); return told()?.split(' ')[0]; })).toEqual(['Won', 'Lost']);
+  mouse('pointerout', signs[1]);
   expect(told()).toBeUndefined();
 });
 

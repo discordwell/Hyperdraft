@@ -128,7 +128,7 @@ class Hearthstone(TableGame):
                 if c.key in COUNTS and (now := _comes_to(g, i, c)) is not None:
                     if isinstance(now, tuple):
                         cards[id].update(attack=now[0], health=now[1])
-                        now = now[0] if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
+                        now = f"{now[0]} Attack" if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
                     cards[id]["now"] = now
                 return id
 
@@ -341,8 +341,9 @@ class Hearthstone(TableGame):
                      good=False, by=by, says=f"has no card left to draw: \u2212{e['n']}")
             elif what == "full" and e["seat"] == me:
                 first(i)
-                show("full", i, targets=[str(e["at"].sides[me].hero_id)], words="Hand is full", good=False, by="you",
-                     says="has a full hand, and the card is lost")
+                lost = next(c.d.name for c in e["at"].sides[me].grave if c.id == e["card"])
+                show("full", i, source=str(e["card"]), shows=str(e["card"]), words="Hand is full", good=False, by="you",
+                     says=f"has a full hand: {lost} is lost")
         if out:
             first(len(log))
         for beat in out:
