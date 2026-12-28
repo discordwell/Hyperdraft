@@ -59,7 +59,7 @@ export function Rows({ robot }: { robot: Robot }) {
         <li key={r.id} data-first={i === 0 ? '' : undefined}>
           <span>{r.does}{r.name}</span>
           <Sign kind="blade" n={r.power ?? 0} />
-          <Sign kind="nut" n={r.body ?? 0} />
+          <Sign kind="nut" n={r.body ?? 0} first={i === 0 && rows.length > 1} />
           <small>{r.full !== undefined && r.full !== r.body ? `of ${r.full}` : ''}</small>
         </li>
       ))}

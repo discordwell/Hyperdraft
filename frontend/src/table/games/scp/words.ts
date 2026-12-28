@@ -68,6 +68,7 @@ export const SAYS = {
   cameBack: "It went back to the guards' hand.",
   empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
   way: 'Up to 3 doors can stand here.',
+  stays: 'It stays open: the guards can close no more doors in this break-in.',
   lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
   nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
   noNight: 'You can lock it up with enough heat, but not in the turn it was laid.',

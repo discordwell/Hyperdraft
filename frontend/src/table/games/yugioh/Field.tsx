@@ -333,7 +333,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
           {up && !!card.charge && <Chip className="yg-charge"><Sign name="charge" /><b>{card.charge}</b></Chip>}
           {up && !!card.count && <Chip className="yg-charge"><Sign name="clock" /><b>{card.count}</b></Chip>}
         </span>
-        <Passed card={card} />
+        {side === 'foe' && <Passed card={card} />}
       </div>
     </Thing>
   );
@@ -365,12 +365,12 @@ function usePads(): Pads | null {
 
 /** A piece of the floor to put a card on, with what it means there. */
 function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: number }) {
-  const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', costs = useEnds(way), late = !costs && way === 'atk' && !!board.no_attack?.includes(hold?.source ?? '');
+  const court = useCourt(), { aim, board, hold } = usePlay<DuelBoard>(), monster = card.kind === 'monster', costs = useEnds(way), late = costs || way !== 'atk' ? undefined : board.no_attack?.[hold?.source ?? ''];
   const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
   const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
   const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'waits';
   const own = {
-    className: 'yg-pad', 'data-say': costs ?? undefined, 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
+    className: 'yg-pad', 'data-say': costs ?? (late && `${late}.`), 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
     style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
   };
   const top = (
