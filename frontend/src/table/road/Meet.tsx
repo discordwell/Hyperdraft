@@ -14,13 +14,14 @@ const LEVELS = Object.keys(LEVEL_WORDS) as Level[];
 export function Meet({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: (more: ReactNode) => ReactNode; opening: Opening }) {
   const { offers, matches } = road.stops[road.stops.length - 1];
   const took = useMemo(() => offers.map((offer, i) => pilesOf(`took/${i}`, offer.took, road.faces)), [offers, road.faces]);
+  const gone = useMemo(() => offers.map((offer, i) => pilesOf(`lost/${i}`, (offer.lost ?? []).map((c) => [c, null] as const), road.faces)), [offers, road.faces]);
   const mine = useMemo(() => pilesOf('mine', road.cards, road.faces), [road.cards, road.faces]);
   const best = useMemo(() => offers.map((offer, i) => pilesOf(`best/${i}`, (offer.best ?? []).map((c) => [c, null] as const), road.faces)), [offers, road.faces]);
   const cards = useMemo(() => {
     const out: Board['cards'] = {};
-    for (const { id, card } of [...best, ...took, mine].flat()) out[id] = road.faces[card];
+    for (const { id, card } of [...best, ...took, ...gone, mine].flat()) out[id] = road.faces[card];
     return out;
-  }, [best, took, mine, road.faces]);
+  }, [best, took, gone, mine, road.faces]);
   const [first] = useState(neverWalked);
   const [seen, setSeen] = useState(false), you = road.decks[road.deck];
   const yours = (
@@ -41,6 +42,7 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
               <div className="rd-offer-cards">
                 {!!best[i].length && <div className="rd-best"><h3>Worth taking</h3><div>{best[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={offer.lies && road.decks[offer.lies.deck]} />)}</div></div>}
                 {!!took[i].length && <div className="rd-took" data-many={took[i].length > 6 ? '' : undefined}><h3>It took</h3><div>{took[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={road.decks[p.whose!]} />)}</div></div>}
+                {!!gone[i].length && <div className="rd-took rd-gone"><h3>Weaker without these</h3><div>{gone[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} />)}</div></div>}
               </div>
               <div className="t-ways">
                 {road.level

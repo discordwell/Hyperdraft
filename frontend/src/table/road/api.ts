@@ -9,6 +9,8 @@ export interface Offer {
   cards: string[];
   /** What it took out of decks it has beaten: the card, and whose it was. */
   took: [card: string, whose: string][];
+  /** The best of its cards, where it was beaten itself and they are gone: the first two one meets. */
+  lost?: string[];
   /** What lies open once it is beaten, where that is not itself: a deck of your own side that it carries (SCP). */
   lies?: { deck: string; cards: string[] };
   /** What is most worth taking out of it for your deck; only where you are to choose. */

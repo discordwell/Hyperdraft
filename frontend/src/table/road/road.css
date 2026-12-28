@@ -73,6 +73,7 @@
 .rd-best { flex: none; --w: min(126px, 8vw, 15vh); }
 .rd-took { min-width: 0; --w: min(76px, 5vw, 9vh); } .rd-took .rd-whose { left: auto; right: -5px; top: 34%; margin: 0; }
 .rd-took[data-many] { --w: min(60px, 3.7vw, 7vh); }
+.rd-gone .rd-face { opacity: .55; }
 .rd-best > div, .rd-took > div { display: flex; flex-wrap: wrap; gap: calc(var(--w) * .16); }
 
 .rd-yours-way { gap: 8px; min-height: 32px; padding: 2px 12px 2px 4px; } .rd-yours-way .rd-portrait { width: 26px; height: 26px; box-shadow: none; }
