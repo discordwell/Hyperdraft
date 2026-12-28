@@ -95,11 +95,11 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | No. | Name | Act | What is seen there |
 |---|---|---|---|
 | 60, done | `dayton/street` Dayton, Ohio | 1 | A wing sticks out of a neighbour's garage. |
-| 61 | `madison/street` Madison, Wisconsin | 1 | A plastic flamingo in your grass. Only the head shows. |
-| 62 | `muncie/street` Muncie, Indiana | 1 | A man with a notebook on the sidewalk, looking from Bryce to you. |
-| 63 | `akron/street` Akron, Ohio | 1 | Bryce mows the devil strip too. |
-| 64 | `duluth/street` Duluth, Minnesota | 1 | The bridge is up. Bryce runs on the spot in front of it. |
-| 65 | `syracuse/street` Syracuse, New York | 1 | A traffic light with the green on top. |
+| 61, done | `madison/street` Madison, Wisconsin | 1 | A plastic flamingo in your grass. Only the head shows. |
+| 62, done | `muncie/street` Muncie, Indiana | 1 | A man with a notebook on the sidewalk, looking from Bryce to you. |
+| 63, done | `akron/street` Akron, Ohio | 1 | Bryce mows the devil strip too. |
+| 64, done | `duluth/street` Duluth, Minnesota | 1 | The bridge is up. Bryce runs on the spot in front of it. |
+| 65, done | `syracuse/street` Syracuse, New York | 1 | A traffic light with the green on top. |
 | 66 | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
 | 67 | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
 | 68 | `lincoln/street` Lincoln, Nebraska | 1 | The lunch board of the diner: chili with a cinnamon roll. |
@@ -108,11 +108,11 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | 71 | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
 | 72 | `saltlake/street` Salt Lake City | 2 | Somebody walks down the corridor in ski boots. |
 | 73 | `raleigh/street` Raleigh | 2 | Somebody is defending his doctorate to the ice machine. |
-| 74 | `pittsburgh/street` Pittsburgh | 2 | Six alarms next door, four minutes apart. |
-| 75 | `austin/street` Austin | 3 | A man screams in an ice bath. Then he does it again for the camera. |
+| 74, done | `pittsburgh/street` Pittsburgh | 2 | Six alarms next door, four minutes apart. |
+| 75, done | `austin/street` Austin | 3 | A man screams in an ice bath. Then he does it again for the camera. |
 | 76 | `boston/street` Boston | 3 | Rowers on the river, and somebody small with a megaphone. |
 | 77 | `washington/street` Washington | 3 | Through the wall: "Let's circle back." |
-| 78 | `newyork/street` New York | 4 | A mower, far above you. |
+| 78, done | `newyork/street` New York | 4 | A mower, far above you. |
 | 79 | `sanfrancisco/street` San Francisco | 4 | A calm voice through the wall, all night. |
 
 ## 4. The elevators (12, and what comes of each choice)
@@ -125,14 +125,14 @@ At the left third of the page on a desk: **the middle 202 x 255 dots are seen**,
 | 81 | `elevator/mirror` The Mirrored Elevator | All four walls are mirrors. Somebody has left a coat bag on the rail. | `bag`: It is a vest. In the mirrors, four of you try it on.<br>`speech`: Four of you say "sure". One of them means it. |
 | 82, done | `elevator/movers` Forty Boxes | A woman is taking forty boxes down by herself. This is the second. | `carry`: "Keep the jacket," she says. "It was in box nine."<br>`sort`: She tapes it shut and writes MISC on it. |
 | 83, done | `elevator/clipboard` The Girl with the Clipboard | It is Bring Your Daughter to Work Day. She is nine, she has a clipboard, and she runs the elevator. | `form`: She reads it twice. Then she gives you her pen.<br>`rules`: "Everybody does one thing," she says. "At the same time. I say when." |
-| 84 | `elevator/voice` The Voice in the Elevator | "Somebody will be with you in two hours," says the voice. A courier on the floor says that it said so two hours ago. | `sleep`: It was for somebody on the ninth floor. It is very good.<br>`climb`: Up there are cables, and somebody's driving gloves. |
-| 85 | `elevator/pitch` The Elevator Pitch | He has until the top floor to explain his company. The elevator stops, and he starts again from the beginning. | `hear`: "So, are you in?" he asks. You get it in writing.<br>`what`: He crosses out one line after the other. One of them is yours. |
-| 86 | `elevator/leaving` Somebody's Last Day | There is a cake on the floor, and a card that everybody has signed. Nobody can say who is leaving. | `slice`: It said GOOD LUCK and a name. You have eaten the name.<br>`you`: Everybody claps. There is an envelope, and you have to say a few words. |
-| 87 | `elevator/alarms` Six Alarms | A doctor in training has sat down for a moment and is asleep. Six alarms are set, four minutes apart. | `off`: It is quiet all the way up. Somebody else takes the shift.<br>`take`: The one for 4:55. Nobody will miss it. |
-| 88 | `elevator/retired` Retired at Forty | He retired at forty, and he has a schedule for it. Now is when he stretches. | `join`: He writes down eleven minutes for you. You are ahead of the plan.<br>`after`: He looks at the schedule for a long time. Then he lies down on the floor. |
-| 89 | `elevator/sleep` The Woman Who Sells Sleep | She sells an app for falling asleep. She has been up with it for two nights. | `buy`: It is rain on a tent. You are gone before the tent is up.<br>`show`: You shut your eyes. She writes down: "No app?" |
-| 90 | `elevator/bet` The Bet | He runs in the elevator, so as not to lose the time. He has bet that you get out first. | `stay`: On the ninth floor he is out of breath, and you are still standing there. He pays.<br>`plug`: The belt stops. "Keep it," he says. "I have one on every floor." |
-| 91 | `elevator/club` Have You Two Met? | He owns a club, and looks past you for somebody better. There is nobody else in the elevator. | `past`: He turns round to see who it is. It takes him four floors.<br>`know`: He gives you the plan of the tables. You may sit where you like. |
+| 84, done | `elevator/voice` The Voice in the Elevator | "Somebody will be with you in two hours," says the voice. A courier on the floor says that it said so two hours ago. | `sleep`: It was for somebody on the ninth floor. It is very good.<br>`climb`: Up there are cables, and somebody's driving gloves. |
+| 85, done | `elevator/pitch` The Elevator Pitch | He has until the top floor to explain his company. The elevator stops, and he starts again from the beginning. | `hear`: "So, are you in?" he asks. You get it in writing.<br>`what`: He crosses out one line after the other. One of them is yours. |
+| 86, done | `elevator/leaving` Somebody's Last Day | There is a cake on the floor, and a card that everybody has signed. Nobody can say who is leaving. | `slice`: It said GOOD LUCK and a name. You have eaten the name.<br>`you`: Everybody claps. There is an envelope, and you have to say a few words. |
+| 87, done | `elevator/alarms` Six Alarms | A doctor in training has sat down for a moment and is asleep. Six alarms are set, four minutes apart. | `off`: It is quiet all the way up. Somebody else takes the shift.<br>`take`: The one for 4:55. Nobody will miss it. |
+| 88, done | `elevator/retired` Retired at Forty | He retired at forty, and he has a schedule for it. Now is when he stretches. | `join`: He writes down eleven minutes for you. You are ahead of the plan.<br>`after`: He looks at the schedule for a long time. Then he lies down on the floor. |
+| 89, done | `elevator/sleep` The Woman Who Sells Sleep | She sells an app for falling asleep. She has been up with it for two nights. | `buy`: It is rain on a tent. You are gone before the tent is up.<br>`show`: You shut your eyes. She writes down: "No app?" |
+| 90, done | `elevator/bet` The Bet | He runs in the elevator, so as not to lose the time. He has bet that you get out first. | `stay`: On the ninth floor he is out of breath, and you are still standing there. He pays.<br>`plug`: The belt stops. "Keep it," he says. "I have one on every floor." |
+| 91, done | `elevator/club` Have You Two Met? | He owns a club, and looks past you for somebody better. There is nobody else in the elevator. | `past`: He turns round to see who it is. It takes him four floors.<br>`know`: He gives you the plan of the tables. You may sit where you like. |
 
 ## 5. The beds (20)
 
@@ -142,12 +142,12 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 |---|---|---|
 | 92, done | `<town>/bed`, one for all twelve towns of act 1 | a hammock between two trees in a neighbour's yard; the town's thing stands beside it |
 | 93 | `saltlake/bed` Salt Lake City | a motel room, narrow, the town's thing has come in with him |
-| 94 | `raleigh/bed` Raleigh | a motel room, narrow, the town's thing has come in with him |
+| 94, done | `raleigh/bed` Raleigh | a motel room, narrow, the town's thing has come in with him |
 | 95 | `pittsburgh/bed` Pittsburgh | a motel room, narrow, the town's thing has come in with him |
 | 96 | `austin/bed` Austin | a good hotel |
 | 97 | `boston/bed` Boston | a good hotel |
 | 98 | `washington/bed` Washington | a good hotel |
-| 99 | `newyork/bed` New York | a bed so wide that two never meet in it, and the whole city in the window |
+| 99, done | `newyork/bed` New York | a bed so wide that two never meet in it, and the whole city in the window |
 | 100 | `sanfrancisco/bed` San Francisco | a bed so wide that two never meet in it, and the whole city in the window |
 
 ## 6. Pages that come once or often
@@ -162,7 +162,7 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 | 105 | `bushome` | the same by night, nobody at the stop | the end | 844 x 360 |
 | 106 | `givenin`, acts 2, 3 and 4 | five in the morning, he is up; whoever beat him is glad for him outside the window | a lost run | whole |
 | 107 | `calendar` | the ground under the map: streets, blocks, water, for each of the 20 cities | every choice of a way | today drawn from lines in client/plans.ts, 5 dots a cell; can stay |
-| 108 | `cover` | the picture of the game outside it: he in bed and laughing, they mow | the page of all games | 1280 x 720, and a square of 512 |
+| 108, done | `cover` | the picture of the game outside it: he in bed and laughing, they mow | the page of all games | 1280 x 720, and a square of 512 |
 
 ## 7. The cards (66)
 

@@ -453,9 +453,9 @@ function outside(p: Pen, t: number, good: boolean, beaten: string): void {
   p.box(x - 40, y + 6, 80, 40, G.near, G.line);
 }
 /** He gave in: he is up at five beside his bed, with a green smoothie and the app, and his sign leans on the wall. */
-function isUp(p: Pen, t: number, at: Scenery, him: Today): void {
-  const [bx, w] = bedOf(at.act), x = at.act === 4 ? 222 : 240;
-  p.text("5:00", bx + w + 14, HIGH - 5, G.lit);
+function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void {
+  const x = at.act === 4 ? 222 : 240;
+  bedside(p, at, "5:00", painted);
   signDown(p, 100, 212, him.far);
   p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, zoom: 1.35, pose: "phone", t: 1 + (t % 3), sign: false, slippers: him.slippers }), x, 222);
   p.box(x + 11, 163, 9, 13, "#8fb552", G.line);
@@ -463,14 +463,21 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today): void {
   p.box(x + 10, 160, 11, 3, "#cfe0d8", G.line);
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
-function inBed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
+/** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139] };
+function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
+  const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
+  if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
+  p.text(says, x - Math.ceil(wide(says) / 2), foot - 8, G.lit);
+}
+function inBed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, painted = false): void {
   const he = { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, sign: false, slippers: him.slippers } as const, [x, w] = bedOf(at.act), hour = at.hour ?? "";
   if (lying) p.put(person("doug", { ...he, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5) }), at.act === 1 ? 194 : x + 92, at.act === 1 ? 160 : HIGH + 7);
   if (at.act === 1) {
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
     hers(p, 128, 137);
-  } else (hers(p, x + 16, HIGH - 10), p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), HIGH - 5, G.lit));
+  } else (hers(p, x + 16, HIGH - 10), bedside(p, at, hour, painted));
   if (!lying) p.put(person("doug", { ...he, pose: "stand", t: 1 + (t % 6) }), 222, 205);
 }
 
@@ -516,7 +523,7 @@ export function paintInGivesIn(canvas: HTMLCanvasElement, t: number, w: number, 
   p.to.clip();
   outside(p, t, at.act === 4, beaten);
   p.to.restore();
-  isUp(p, t, at, him);
+  isUp(p, t, at, him, true);
 }
 export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
@@ -542,7 +549,7 @@ export function paintInBed(canvas: HTMLCanvasElement, t: number, w: number, h: n
   if (!stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) return;
   const p = sheet(canvas, w, h, PLACE);
   p.to.clearRect(0, 0, w, h);
-  inBed(p, at, t, him, lies);
+  inBed(p, at, t, him, lies, true);
 }
 export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
   if (!stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) return;

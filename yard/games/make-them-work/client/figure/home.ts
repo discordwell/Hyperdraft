@@ -170,17 +170,17 @@ export function paintInWindow(canvas: HTMLCanvasElement, t: number, w: number, h
   const p = sheet(canvas, w, h, WINDOW);
   p.to.clearRect(0, 0, w, h);
   if (t >= AWAKE && asleep.complete) p.to.drawImage(asleep, Math.round((w - asleep.naturalWidth) / 2), Math.round((h - asleep.naturalHeight) / 2));
-  holds(p, t, nth, taken);
+  holds(p, t, nth, taken, 12);
 }
-/** What moves at the window: the curtain, what stands on the sill, the arm with the list, and the bird. */
-function holds(p: Pen, t: number, nth: number, taken: number | null): void {
+/** What moves at the window: the curtain, what stands on the sill, the arm with the list, and the bird. `higher`: so much higher the painted pane is. */
+function holds(p: Pen, t: number, nth: number, taken: number | null, higher = 0): void {
   const [x, y] = AT, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
   const shut = taken === null ? 0 : Math.min(1, taken / DRAWS), out = taken === null, sways = Math.floor(t * 1.5) % 2;
   // The curtain, two halves.
   const half = 9 + Math.round(shut * 34), turns = shut === 1 && t % 5 < 0.5 ? 1 : 0;
-  for (let i = 0; i < half; i++) ((ink) => (p.rect(x + i, y, 1, 74, ink), p.rect(x + 85 - i, y, 1, 74, ink)))(["#a7a3a0", "#a7a3a0", "#b8b4b0", "#8f8b89"][(i + turns) % 4]!);
-  p.rect(x + half, y, 1, 74, LINE);
-  p.rect(x + 85 - half, y, 1, 74, LINE);
+  for (let i = 0; i < half; i++) ((ink) => (p.rect(x + i, y - higher, 1, 74 + higher, ink), p.rect(x + 85 - i, y - higher, 1, 74 + higher, ink)))(["#a7a3a0", "#a7a3a0", "#b8b4b0", "#8f8b89"][(i + turns) % 4]!);
+  p.rect(x + half, y - higher, 1, 74 + higher, LINE);
+  p.rect(x + 85 - half, y - higher, 1, 74 + higher, LINE);
   p.box(x - 8, y + 79, 102, 5, "#e2e0d8", LINE);
   ON_SILL[nth % ON_SILL.length]!(p, x + 80, y + 79, t);
   // The arm out of the window, and the list: afterwards it hangs from the sill.
