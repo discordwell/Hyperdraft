@@ -364,7 +364,9 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
  * ADDENDUM-16 item 1 (2026-12-20): read off the fight after the Work. A Work Wren goes down in says its unfired cards as the
  * fight closes (course/port.ts), which the forecast's turn end does not reach.
  */
-const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number): boolean => f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null && !fires.some((x) => x.uid === uid);
+const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number): boolean => isOver(f) && !fires.some((x) => x.uid === uid);
+/** Whether the fight is over in this Work. */
+const isOver = (f: Pick<Preview, "after">): boolean => f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
 
 /**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
@@ -444,7 +446,7 @@ function stillOf(game: Game, inner: GameState, p: Preview | null, row: readonly 
   const still = new Set(idleIn(game, inner, payloadOf(row), p));
   return row.filter((l) => still.has(l.uid) && !told.some((x) => x.uid === l.uid)).map(({ uid, at }) => {
     const data = cardData(game, inner.run.deck[uid as keyof GameState["run"]["deck"]]!.card)!;
-    return { at, uid, why: !walledIn(game, p) && data.ops.some(ofWalls) ? "wants" : "still" };
+    return !walledIn(game, p) && data.ops.some(ofWalls) ? { at, uid, why: "wants" } : { at, uid, why: "still", over: isOver(p) };
   });
 }
 const OF_WALLS: ReadonlySet<CourseOp["op"]> = new Set(["mendWalls", "robWalls", "stagger", "packWalls", "lampWalls"]);
@@ -602,13 +604,17 @@ function holdersOf(game: Game, inner: GameState, row: readonly Laid[], hand: rea
   return out;
 }
 
-/** The empty blocks a laid card counts to its right (Leave a Gap), each with its uid, as the Work itself says them (`gapped`). */
-function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Record<number, number> {
-  const out: Record<number, number> = {};
+/**
+ * The empty blocks a laid card counts to its right (Leave a Gap), as the Work itself says them (`gapped`). The card past them
+ * activates once by itself and then once a block, left to right, so where the fight ends on the way the last blocks give nothing.
+ */
+function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>, fires: readonly Fire[]): CourseTurn["gaps"] {
+  const out: Record<number, CourseTurn["gaps"][number]> = {};
   for (const e of f === null ? [] : flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE || e.ev !== "gapped" || e.about?.card === undefined || e.about.block === undefined) continue;
     const first = e.about.block + (widths[e.about.card] ?? 1);
-    for (let k = 0; k < e.n; k++) out[first + k] = e.about.card;
+    const came = fires.filter((x) => x.at === first + e.n && x.guards !== true && x.after !== true).length - 1;
+    for (let k = 0; k < e.n; k++) out[first + k] = { by: e.about.card, late: isOver(f!) && k >= came };
   }
   return out;
 }
@@ -784,7 +790,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     named: namedOf(game, inner, row, said),
     left: leftOf(game, inner, said),
     leftIf: leftIfOf(game, inner, row, spots),
-    gaps: gapsOf(said, widths),
+    gaps: gapsOf(said, widths, fires),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark), and so her health as her
     // next turn starts (ADDENDUM-13 item 1).
