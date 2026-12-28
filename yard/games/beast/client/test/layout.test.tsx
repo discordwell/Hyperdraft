@@ -483,6 +483,8 @@ describe("a phone", () => {
           const said = miniName(name, shop.thing.w);
           expect([name, setW(said) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h, said.px >= (s.w >= 844 ? 11 : 8)], at(s)).toEqual([name, true, true, true]);
         }
+        // Regression (a player, 2026-12-28): the page had room to spare under a tray, and the card with the most words had no picture for want of it.
+        expect(room.y + room.h - (a.y + a.h), at(s)).toBeLessThan(12);
         expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y, a.w >= 136], at(s)).toEqual(Array(6).fill(true));
         for (const n of [0, 5, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
         const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });

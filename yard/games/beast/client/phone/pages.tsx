@@ -318,7 +318,8 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
  */
 export function phoneTraySheet(room: Rect, things: number): { readonly faces: readonly Rect[]; readonly close: Rect; readonly act: Rect } {
   const act: Rect = { x: room.x + room.w - SIDE - COL_W, y: room.y + room.h - FOOT - TAP - 8, w: COL_W, h: TAP + 8 };
-  const h = Math.min(250, room.h - FOOT - 10);
+  // As tall as the page. Regression (2026-12-28): at 250 of the 328 there are, Triple Dog Dare's words took its picture's place.
+  const h = room.h - FOOT - 10;
   const across = act.x - 2 * GAP - (room.x + SIDE) - (things - 1) * GAP;
   const w = Math.min(Math.floor(across / Math.max(1, things)), Math.round(h / 1.2));
   const x0 = room.x + SIDE + Math.max(0, Math.floor((across + (things - 1) * GAP - things * w - (things - 1) * GAP) / 2));
