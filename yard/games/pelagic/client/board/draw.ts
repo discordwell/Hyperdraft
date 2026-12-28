@@ -11,7 +11,7 @@ import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat, eyeMark } from "./cast.ts";
 import type { Laid } from "./end.ts";
-import { flashOf, laidAt } from "./end.ts";
+import { SLACK, flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
 import { LAPS, type Out } from "./limbs.ts";
@@ -51,7 +51,7 @@ function motionOf(a: Actor, calm: boolean, end: Laid | null): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   if (end !== null) return { t, breath: calm ? 0 : Math.sin(t * 1.74) * end.beat, strike: end.strike, coil: 0, recoil: end.recoil, sink: end.sink, leave: end.leave, held: 0, ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: a.side === "hunt" ? 0.85 * clamp(a.doze) : 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
+  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: a.side === "hunt" ? SLACK * clamp(a.doze) : 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {

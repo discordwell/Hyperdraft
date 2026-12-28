@@ -534,6 +534,17 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     return [[f, 0, { "data-aim-at": f.things.map((uid) => thingFigure(uid)) }]];
   },
   "the cards Just a Rehearsal brings back": () => [[playIn(foeFight(["monitor"], ["just_a_rehearsal", "surprise"]), 1, 0), 0, { "data-aim-at": ["played"] }]],
+  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
+  "the card SCP-738 handed back, though a play of it would drive it in": () => {
+    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
+    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
+  },
+  // Regression (2026-12-27): a Surprise!+ aimed at a thing 6 short of its nerve said 7 where it says 9, and nothing said that it had 2 to spare.
+  "the Fright a card has to spare for its thing, whether another takes it or it is lost": () => {
+    const short = (key: string, by: number) => ({ key, fright: enemyDef(game.content, thingId(key)).hp - by });
+    const two = foeFight([short("eyes", 6), "monitor"], [["surprise", 1], "duck"], { bars: 40 }), one = foeFight([short("eyes", 6), { key: "monitor", in: true }], [["surprise", 1], "duck"], { bars: 40 });
+    return [[two, null, { "data-spare": [] }], [two, [0, 0], { "data-spare": [2] }], [two, [0, 1], { "data-spare": [] }], [one, null, { "data-spare": [2] }]];
+  },
 };
 /** And those that have one on a desk alone: a phone says them in the thing's own line. */
 const ON_A_DESK: typeof RULES = {
@@ -552,11 +563,6 @@ const ON_A_DESK: typeof RULES = {
   "how much harder SCP-738 hits for the card he plays again": () => {
     const g = playIn(foeFight(["gold", "monitor"], ["surprise", "duck"], { bars: 14, hard: true }), 1), hits = (f: FoeFight) => turnOf(f.game, f.s)!.ends[0]!.hits.total;
     return [[g, null, { "data-harder-n": [] }], [g, 1, { "data-harder-on": [will(g.things[0]!)], "data-harder-n": [will(hits(playIn(g, 1)) - hits(g))] }]];
-  },
-  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
-  "the card SCP-738 handed back, though a play of it would drive it in": () => {
-    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
-    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
   },
   "SCP-079's memory, full for the card held": () => {
     const f = foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"], { bars: 14 }), full = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), f);

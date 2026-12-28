@@ -76,8 +76,8 @@ export type Layout = {
   readonly written?: ReadonlyMap<FigureId, Written>;
 };
 
-/** How what is on one stands at its feet: how large its signs are and how far apart, and whether its name is there. `rows`: on a place of its own, how many rows they take there. */
-export type Written = { readonly sign: number; readonly apart: number; readonly named: boolean; readonly rows?: number };
+/** How what is on one stands at its feet: how large its signs are and how far apart, and whether its name is there (`under`: before its signs). `rows`: on a place of its own, how many rows they take there. */
+export type Written = { readonly sign: number; readonly apart: number; readonly named: boolean; readonly under?: boolean; readonly rows?: number };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;
@@ -260,9 +260,9 @@ export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `$
 const tellsOf = (c: StatusChip) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip });
 export const toldOf = (p: PlateModel) => [...signsOn(p), ...p.statuses.filter(rests)].map(tellsOf);
 
-/** How wide it says how much of somebody is left: the health and what it is out of, or a suit's sign and its Shell, which ran into the next one's name on a phone while its health was measured. */
+/** How wide it says how much of somebody is left: the health and what it is out of, or a suit's sign and its Shell, which ran into the next one's name on a phone while its health was measured; one that nothing hurts says nothing. */
 const lifeOf = ({ hp, maxHp, instead }: PlateModel, by: Letters, measure: Measure): number =>
-  instead !== undefined && instead.bar !== true ? SUIT_SIGN + 4 + measure(instead.said.replace(/\D/g, ""), by.health, "pen") : measure(`${hp}`, by.health, "pen") + measure(`/${maxHp}`, by.most, "pen");
+  instead?.drawn === null ? 0 : instead !== undefined && instead.bar !== true ? SUIT_SIGN + 4 + measure(instead.said.replace(/\D/g, ""), by.health, "pen") : measure(`${hp}`, by.health, "pen") + measure(`/${maxHp}`, by.most, "pen");
 /** How large the sign of a suit's Shell is, that stands in its health's place. */
 const SUIT_SIGN = 24;
 /** The layout with what stands at everybody's feet. */
@@ -616,8 +616,10 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const next = e.intent === null ? "" : hidden ? "Its next move is hidden." : e.intent.parts.length === 0 ? "It makes no move." : allOf(lands?.chips ?? []);
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
+  // One that nothing hurts has no health to show: a card was aimed at a headless one's "1/46", and went to the other (a player, 2026-12-27).
+  const unhurt = !suit && beastsIn(enc)?.unhurt.includes(e.uid) === true;
   const long = beastsIn(enc)?.drags[e.uid];
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(enc)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: lands, tip: next };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(enc)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), ...(unhurt ? { instead: { drawn: null, said: "nothing hurts it" } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: lands, tip: next };
 }
 
 /** The plate of a foe as the page shows it: as the replay has told it, and while the moult is pointed at as it will be after that. The Second in the Queue stood at 51 of 74, and is whole then (a player, 2026-12-24). */

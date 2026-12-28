@@ -10,7 +10,7 @@ import { late } from "./skin-paint.ts";
 
 export type Stand = Pt & { readonly rot: number };
 /** `at`: the blow, on the stage's clock; `hold`: how long all stands still for it; `secs`: from the blow till it is on the bed; `rest`: how long it takes to lie still there. `long`: its length in the stage's units; `each`: how far every one of many has to turn to lie flat. */
-export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; /** From its middle to its nose. */ readonly nose: number; readonly each?: number; /** How dark its water was already. */ readonly dark?: number; /** Where the middle of what is seen of it is, once it is on the bed, from where it is drawn from. */ middle?: number; readonly seed: number; /** It is Maren's own. */ readonly hers?: true };
+export type End = { readonly goes: Goes; readonly at: number; readonly hold: number; readonly secs: number; readonly rest: number; readonly from: Stand; readonly to: Stand; readonly long: number; /** From its middle to its nose. */ readonly nose: number; readonly each?: number; /** How dark its water was already. */ readonly dark?: number; /** Where the middle of what is seen of it is, once it is on the bed, from where it is drawn from. */ middle?: number; readonly seed: number; /** It is Maren's own. */ readonly hers?: true; /** Its own body was down before the last blow, which fell there, on another of its bodies: it goes down as it lay (by hand, 2026-12-27: it sat up for the blow and sank again). */ readonly limp?: Pt };
 /** How it holds itself: what is the body's own (skin/poses.ts), how far its parts are from one another, its lids, and how much of its light and its colour is left. */
 export type Laid = Stand & { readonly roll: number; readonly recoil: number; readonly sink: number; readonly leave: number; readonly strike: number; readonly apart: number; readonly lids: number; readonly pale: number; readonly light: number; /** How fast it still beats, 1 to 0. */ readonly beat: number };
 
@@ -28,8 +28,15 @@ const DIVES = -0.52;
 /** How much of its way along the bed it has done as its head comes down there. */
 export const BEFORE = 0.28;
 
+/** How far a body that is down hangs, alive or not (draw.ts `motionOf`). */
+export const SLACK = 0.85;
+
 /** Where its body is and how it lies, at `clock`. */
 export function laidAt(e: End, clock: number): Laid {
+  const l = goesDown(e, clock);
+  return e.limp === undefined ? l : { ...l, recoil: 0, strike: 0, sink: Math.max(l.sink, SLACK), lids: 1 };
+}
+function goesDown(e: End, clock: number): Laid {
   const t = clock - e.at;
   const { from, to } = e;
   // While it is held it is only struck: drawn back on itself, and white (`flashOf`).
@@ -108,7 +115,7 @@ export function lampOf(e: End, clock: number): { readonly lamp: number; readonly
 export const darkOf = (e: End | null, clock: number): number => (e?.hers === true ? smooth(e.hold, e.hold + 0.45 * e.secs, clock - e.at) : 0);
 
 /** How white it is with the blow: all of it as it lands, and gone with the hold. */
-export const flashOf = (e: End, clock: number): number => 1 - smooth(e.hold * 0.55, e.hold + 0.07, clock - e.at);
+export const flashOf = (e: End, clock: number): number => e.limp !== undefined ? 0 : 1 - smooth(e.hold * 0.55, e.hold + 0.07, clock - e.at);
 
 /**
  * Where a part of what comes apart is by now, `k` of the way: how far from its own place, across and down, how far it has

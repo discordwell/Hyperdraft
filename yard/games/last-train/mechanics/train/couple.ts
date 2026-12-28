@@ -7,7 +7,7 @@ import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
-import { climb, fireCar, flatcarOf, leave } from "./run.ts";
+import { climb, fireCar, flatcarOf, leave, newChain } from "./run.ts";
 import { emptyPlaces, isEmpty } from "./places.ts";
 import { isBoxcar, sideOf } from "./side.ts";
 import { coupledFlatcars } from "./who.ts";
@@ -46,6 +46,7 @@ export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
   const waiting = s.cab;
   s.cab = 0;
   climb(ctx, lay.flatcar, waiting);
+  happens(ctx, "stands", { card: lay.card, flatcar: lay.flatcar }, newChain("hand"));
 }
 
 /**
