@@ -544,5 +544,434 @@
    ],
    "tall": 640
   }
+ },
+ "bear": {
+  "high": 1.0,
+  "stands": {
+   "file": "bear_1",
+   "size": [
+    561,
+    644
+   ],
+   "foot": [
+    314,
+    640
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "bear_2",
+   "size": [
+    670,
+    635
+   ],
+   "foot": [
+    395,
+    631
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "bear_3",
+   "size": [
+    680,
+    289
+   ],
+   "foot": [
+    292,
+    285
+   ],
+   "tall": 640
+  }
+ },
+ "balloons-1": {
+  "high": 0.9,
+  "stands": {
+   "file": "balloons-1_1",
+   "size": [
+    837,
+    645
+   ],
+   "foot": [
+    377,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "balloons-1_2",
+   "size": [
+    859,
+    103
+   ],
+   "foot": [
+    433,
+    100
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "balloons-1_3",
+   "size": [
+    750,
+    501
+   ],
+   "foot": [
+    438,
+    497
+   ],
+   "tall": 640
+  }
+ },
+ "balloons-2": {
+  "high": 0.8,
+  "stands": {
+   "file": "balloons-2_1",
+   "size": [
+    767,
+    645
+   ],
+   "foot": [
+    385,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "balloons-2_2",
+   "size": [
+    778,
+    288
+   ],
+   "foot": [
+    389,
+    285
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "balloons-2_3",
+   "size": [
+    694,
+    555
+   ],
+   "foot": [
+    345,
+    552
+   ],
+   "tall": 640
+  }
+ },
+ "balloons-3": {
+  "high": 0.82,
+  "stands": {
+   "file": "balloons-3_1",
+   "size": [
+    860,
+    633
+   ],
+   "foot": [
+    521,
+    630
+   ],
+   "tall": 628
+  },
+  "strikes": {
+   "file": "balloons-3_2",
+   "size": [
+    830,
+    793
+   ],
+   "foot": [
+    533,
+    790
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "balloons-3_3",
+   "size": [
+    592,
+    605
+   ],
+   "foot": [
+    330,
+    602
+   ],
+   "tall": 640
+  }
+ },
+ "penguin": {
+  "high": 1.0,
+  "stands": {
+   "file": "penguin_1",
+   "size": [
+    412,
+    645
+   ],
+   "foot": [
+    250,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "penguin_2",
+   "size": [
+    627,
+    542
+   ],
+   "foot": [
+    393,
+    539
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "penguin_3",
+   "size": [
+    274,
+    626
+   ],
+   "foot": [
+    115,
+    623
+   ],
+   "tall": 640
+  }
+ },
+ "scout-1": {
+  "high": 0.96,
+  "stands": {
+   "file": "scout-1_1",
+   "size": [
+    860,
+    526
+   ],
+   "foot": [
+    410,
+    522
+   ],
+   "tall": 521
+  },
+  "strikes": {
+   "file": "scout-1_2",
+   "size": [
+    860,
+    524
+   ],
+   "foot": [
+    412,
+    520
+   ],
+   "tall": 518
+  },
+  "frightened": {
+   "file": "scout-1_3",
+   "size": [
+    860,
+    540
+   ],
+   "foot": [
+    403,
+    537
+   ],
+   "tall": 516
+  }
+ },
+ "moth": {
+  "high": 1.05,
+  "stands": {
+   "file": "dclass-4417-1",
+   "size": [
+    299,
+    614
+   ],
+   "foot": [
+    159,
+    610
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "dclass-4417-2",
+   "size": [
+    521,
+    519
+   ],
+   "foot": [
+    178,
+    516
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "dclass-4417-3",
+   "size": [
+    251,
+    315
+   ],
+   "foot": [
+    122,
+    312
+   ],
+   "tall": 640
+  }
+ },
+ "hut": {
+  "high": 0.95,
+  "stands": {
+   "file": "hut-1_1",
+   "size": [
+    700,
+    645
+   ],
+   "foot": [
+    338,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "hut-1_2",
+   "size": [
+    706,
+    614
+   ],
+   "foot": [
+    332,
+    611
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "hut-1_3",
+   "size": [
+    698,
+    591
+   ],
+   "foot": [
+    333,
+    588
+   ],
+   "tall": 640
+  }
+ },
+ "gorilla": {
+  "high": 1.0,
+  "stands": {
+   "file": "gorilla-1_1",
+   "size": [
+    579,
+    645
+   ],
+   "foot": [
+    298,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "gorilla-1_2",
+   "size": [
+    749,
+    591
+   ],
+   "foot": [
+    510,
+    588
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "gorilla-1_3",
+   "size": [
+    564,
+    579
+   ],
+   "foot": [
+    212,
+    576
+   ],
+   "tall": 640
+  }
+ },
+ "balloons": {
+  "high": 0.9,
+  "stands": {
+   "file": "balloons-1_1",
+   "size": [
+    837,
+    645
+   ],
+   "foot": [
+    377,
+    641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "balloons-1_2",
+   "size": [
+    859,
+    103
+   ],
+   "foot": [
+    433,
+    100
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "balloons-1_3",
+   "size": [
+    750,
+    501
+   ],
+   "foot": [
+    438,
+    497
+   ],
+   "tall": 640
+  }
+ },
+ "scout": {
+  "high": 0.96,
+  "stands": {
+   "file": "scout-1_1",
+   "size": [
+    860,
+    526
+   ],
+   "foot": [
+    410,
+    522
+   ],
+   "tall": 521
+  },
+  "strikes": {
+   "file": "scout-1_2",
+   "size": [
+    860,
+    524
+   ],
+   "foot": [
+    412,
+    520
+   ],
+   "tall": 518
+  },
+  "frightened": {
+   "file": "scout-1_3",
+   "size": [
+    860,
+    540
+   ],
+   "foot": [
+    403,
+    537
+   ],
+   "tall": 516
+  }
  }
 }

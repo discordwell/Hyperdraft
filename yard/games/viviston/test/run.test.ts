@@ -8,7 +8,7 @@ import { book, run } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
 import { CARRIES, PLACED, rests } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
-import { grafted, groupOn } from "../rules/reckon.ts";
+import { grafted, groupOn, standsIn } from "../rules/reckon.ts";
 import { stopOf } from "../rules/chart.ts";
 import { costless, layWrecks } from "../rules/stock.ts";
 import type { Group, Place, RunState } from "../rules/types.ts";
@@ -157,15 +157,16 @@ describe("what a fight pays", () => {
   });
 
   // Two Clerks, or two Porters, always showed the very same two parts. And the owner, 2026-12-28: "Maybe it's a part from a list and then parts from sort of a random list."
-  test("each wreck shows a part of its ship's own and others, two of one kind show nothing twice, and what a ship shows beside its own is not always the same", () => {
+  test("each wreck shows a part of its ship's own and others, no part twice, two of one kind have not the same own one where there is another that is not rare, and what a ship shows beside its own is not always the same", () => {
     const s = begin(1);
     for (const [foe, { parts }] of Object.entries(book.foes)) for (const rank of ["fight", "hard", "boss"] as const) {
-      if (parts.length === 0) continue;
+      // Where such a ship is met, or called.
+      const stands = Object.values(book.groups).filter((g) => standsIn(g, foe)); if (parts.length === 0 || !(stands.length === 0 ? rank === "fight" : stands.some((g) => g.rank === rank))) continue;
       const others = new Set<string>();
       for (const seed of seeds(6)) {
         const [one, two] = layWrecks(book, { ...structuredClone(s), dice: { ...s.dice, seed, rolled: { ...s.dice.rolled } } }, [foe, foe].map((id) => ({ foe: id, parts })), rank, 0).map((w) => w.parts.map((c) => c.id)) as [string[], string[]];
         for (const w of [one, two]) { expect(parts, foe).toContain(w[0]); expect(w.length, foe).toBeGreaterThan(1); }
-        expect(new Set([...one, ...two]).size, `${foe}: ${one.join()} then ${two.join()}`).toBe(one.length + two.length);
+        const common = parts.filter((id) => book.cards[id]?.rarity !== "rare").length, twice = one[0] === two[0] && common < 2; expect(new Set([...one, ...two]).size, `${foe}: ${one.join()} then ${two.join()}`).toBe(one.length + two.length - Number(twice));
         for (const id of [...one.slice(1), ...two.slice(1)]) others.add(id);
       }
       expect(others.size, foe).toBeGreaterThan(3);

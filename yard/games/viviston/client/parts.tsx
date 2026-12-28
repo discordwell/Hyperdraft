@@ -444,7 +444,7 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} data-costs={(phone && will !== null && Object.keys(will).length > 0) || undefined} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} quay={quayOf(obs.racks.all, phone, box.size.w, "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined)} />
+      <Racks obs={obs} has={purse.containers} paints={/* After the fight her bays have the colours of their cubicles, and the bar still had the fight's: the orange one was gone here and stood there (a player, 2026-12-28). */ "at" in obs.page && obs.page.at === "fight" ? purse.paints : undefined} will={will} small={phone} quay={quayOf(obs.racks.all, phone, box.size.w, "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

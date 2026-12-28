@@ -3,15 +3,30 @@ import type { Kit } from '../kit.ts';
 import { coated, lumps, painted } from '../fodder/coats.ts';
 import { type Cut, type Hangs, type V3, along, clamp, dice, mix, step } from './flesh.ts';
 
-// What SCP-3125 and the pieces of it have in common (2026-12-24): bones with a thin pale skin drawn tight over them, hands
-// with five fingers, and the red opening with five sides that goes in and in.
+// What SCP-3125 and the pieces of it have in common (2026-12-24): one old pale skin, hands with five fingers, and the opening with five
+// sides that goes in and in (the one on the sleeping computer's screen: ../scp_3125.ts).
 const { sin, cos, abs, max, min, exp, PI } = Math;
 export const FIFTH = 2 * PI / 5;
 
-/** Ivory where the skin lies on the bone, and what shows in its hollows. */
-const IVORY = [.95, .90, .82] as const, HOLLOW = [.50, .415, .37] as const, VEIN = [.60, .62, .68] as const;
+/** Its skin until the photograph of it is here: where it lies on the bone, and what shows in its hollows. */
+const IVORY = [.66, .575, .50] as const, HOLLOW = [.36, .29, .24] as const, VEIN = [.42, .43, .46] as const;
 /** How the bones take the light: a little of their own, and less of the cold rim than the kit gives, which is white on them. */
 export const BONE: V3 = [0, .07, -.55];
+/** Which piece of it a place is, by where its picture is laid on it: over the arm's own the hand's, the fingers' and their nails'. */
+export const OWN_UV = { hand: 1.86, finger: 2, nail: 3 } as const;
+const FLESH = Object.values(import.meta.glob<string>("./skin_3125.webp", { query: "?inline", import: "default", eager: true }))[0];
+let worn: { readonly map: THREE.Texture; readonly here: { value: number } } | null = null;
+/** Its skin as it was filmed, which joins itself round a limb and along it; it comes with the page's code, and is here some frames after it is asked for. */
+function fleshOf(): NonNullable<typeof worn> {
+  if (worn !== null) return worn;
+  const map = Object.assign(new THREE.Texture(), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.SRGBColorSpace, anisotropy: 4 }), here = { value: 0 };
+  if (FLESH !== undefined && typeof Image !== "undefined") {
+    const image = new Image();
+    image.onload = () => { map.image = image; map.needsUpdate = true; here.value = 1; };
+    image.src = FLESH;
+  }
+  return (worn = { map, here });
+}
 let drawn: THREE.DataTexture | null = null;
 /** The skin of a limb, once round it across and once along it: grain that runs the way the bone does, stains, a few veins. Its last tenth is a hand's. */
 function skin(): THREE.DataTexture {
@@ -40,7 +55,7 @@ function skin(): THREE.DataTexture {
 /** What a coat is told every frame, beside its light. */
 export type Torn = { /** How much of its picture is gone, 0 to 1. */ readonly gone: { value: number }; /** Which bands of it are, another number for others. */ readonly beat: { value: number }; /** How dark a limb is toward its root, 0 to 1: it hangs from somewhere no lamp reaches (limb.ts). */ readonly hides: { value: number }; /** How much of its colour is gone, 0 to 1: bone, in a place with no lamps (own-place.ts). */ readonly drains: { value: number } };
 /**
- * The coat of the bones: dull porcelain, and torn across as a bad picture is where some of it is gone (the script's last turn;
+ * Its skin, torn across as a bad picture is where some of it is gone (the script's last turn;
  * `goesOut`): bands as wide as they like, and what is left of them ends in flecks.
  */
 export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
@@ -49,8 +64,8 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
   material.customProgramCacheKey = () => 'five bones';
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat, rootHides: hides, boneDrains: drains });
-    shader.fragmentShader = `uniform float tornGone, tornBeat, rootHides, boneDrains;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
+    Object.assign(shader.uniforms, { tornGone: gone, tornBeat: beat, rootHides: hides, boneDrains: drains, flesh: { value: fleshOf().map }, fleshHere: fleshOf().here });
+    shader.fragmentShader = `uniform float tornGone, tornBeat, rootHides, boneDrains, fleshHere;\n uniform sampler2D flesh;\n float tornDice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n${shader.fragmentShader}`
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (tornGone > 0.) {
           float band = tornDice(vec2(floor(gl_FragCoord.y / 9.), tornBeat)) * .7 + tornDice(vec2(floor(gl_FragCoord.y / 31.), tornBeat + 3.)) * .3;
@@ -58,20 +73,20 @@ export function bones(kit: Kit): Torn & { readonly material: THREE.Material } {
         }
         // Its root goes over into the dark, and has no end there.
         if (rootHides > .5 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.035, .19, vMapUv.y)) discard;`)
-      // It is no one bone but bundles of them, grown together along the limb: a ridge to each, a dark line between two. Regression (judged, 2026-12-25): smooth and
-      // glossy, with a ball at each joint, it was a doll's hand to be put together.
+      // Its skin is the skin of the whole of it, as it was filmed (art-runs' `whole.scene.a3-whole`, tools: skin_3125.webp): wrinkles across it, and they are deep.
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        {
-          float along_ = vMapUv.y * 46., x = vMapUv.x * 13. + 1.1 * sin(along_ * .45 + vMapUv.x * 7.) + .5 * sin(along_ * 1.1 + vMapUv.x * 17.), y_ = vMapUv.x * 37. + 1.6 * sin(along_ * .7 + vMapUv.x * 23.) + .8 * sin(along_ * 1.7);
-          // Some of them stand out more than others, and here and there the bone is bare.
-          float strong = smoothstep(.12, .75, .5 + .5 * sin(x * 1.7 + along_ * .3) * cos(along_ * .23 + vMapUv.x * 11.)), wide_ = fwidth(x), seen_ = (1. - smoothstep(.2, .6, wide_)) * strong, small_ = (1. - smoothstep(.2, .55, fwidth(y_))) * (.35 + .65 * strong);
-          vec3 at_ = -vViewPosition, sx = dFdx(at_), sy = dFdy(at_), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-          vec3 to_ = sign(det) * (dFdx(x) * r1 + dFdy(x) * r2), to2 = sign(det) * (dFdx(y_) * r1 + dFdy(y_) * r2);
-          normal = normalize(normal - .52 * seen_ * sin(6.28318 * x) * to_ / max(1e-6, length(to_)) - .26 * small_ * sin(6.28318 * y_) * to2 / max(1e-6, length(to2)));
-          diffuseColor.rgb *= mix(1., mix(.58, 1.05, smoothstep(.0, .55, .5 + .5 * cos(6.28318 * (x - .5)))), seen_) * mix(1., .86 + .18 * (.5 + .5 * cos(6.28318 * (y_ - .5))), small_);
+        if (fleshHere > .5 && vMapUv.y < ${OWN_UV.nail.toFixed(1)}) {
+          float part = floor(vMapUv.y);
+          vec2 at_ = part < .5 ? vec2(vMapUv.x, vMapUv.y * 3.7) : part < 1.5 ? vec2(vMapUv.x * 2., (vMapUv.y - ${OWN_UV.hand.toFixed(2)}) / .08 * .75) : vec2(vMapUv.x, (vMapUv.y - ${OWN_UV.finger.toFixed(1)}) / .09 * 1.7);
+          at_.x += .5;
+          vec2 dx_ = dFdx(at_), dy_ = dFdy(at_);
+          vec3 photo = texture2D(flesh, at_).rgb, weighs = vec3(.3, .5, .2);
+          float high = dot(photo, weighs), hx = dot(texture2D(flesh, at_ + dx_).rgb, weighs) - high, hy = dot(texture2D(flesh, at_ + dy_).rgb, weighs) - high;
+          diffuseColor.rgb = photo * vColor.rgb;
+          vec3 p_ = -vViewPosition, sx = dFdx(p_), sy = dFdy(p_), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - .07 * sign(det) * (hx * r1 + hy * r2));
         }`)
-      // Light comes through the thin skin where it turns away from him.
-      .replace('outgoingLight *= diffuse;', 'outgoingLight += diffuseColor.rgb * vec3(.34,.10,.10) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.0) * .55;\n outgoingLight *= diffuse;\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
+      .replace('outgoingLight *= diffuse;', 'outgoingLight *= diffuse;\n outgoingLight *= mix(vec3(1.0), mix(vec3(.17, .10, .09), vec3(1.0), smoothstep(.08, .36, vMapUv.y)), rootHides);\n outgoingLight = mix(outgoingLight, vec3(.92, .95, 1.0) * dot(outgoingLight, vec3(.26, .55, .19)) * 1.15 + vec3(.10, .004, .0) * outgoingLight.r, boneDrains);');
   };
   return { material, gone, beat, hides, drains };
 }
@@ -99,7 +114,7 @@ export function limb(cut: Cut, long: number, girths: readonly Girth[], joints: r
     for (const [k, j] of joints.entries()) { const d = (down - j) / (long * .028); near = max(near, exp(-d * d)); if (down > j) seg = k + 1; }
     const shaft = 1 - near;
     // Three-sided in the shaft with its edge in front; two heads and a kneecap at a joint, a hollow behind it.
-    const crest = 1 + shaft * .13 * cos(3 * a) + near * (.12 * abs(s) ** 2 + .26 * max(0, c) ** 2 - .16 * max(0, -c) ** 2) + .07 * (lumps(v * 5, down * .32 + salt, 5) - .5);
+    const crest = 1 + shaft * .05 * cos(3 * a) + near * (.05 * abs(s) ** 2 + .11 * max(0, c) ** 2 - .06 * max(0, -c) ** 2) + .07 * (lumps(v * 5, down * .32 + salt, 5) - .5);
     // Each bone is bowed a little its own way.
     const from = seg === 0 ? 0 : joints[seg - 1]!, to = seg < joints.length ? joints[seg]! : long, t = clamp((down - from) / max(.01, to - from)), bends = bow * sin(PI * t) * (seg % 2 === 0 ? 1 : -.8);
     const end = u === 0 || u === 1 ? 0 : 1;

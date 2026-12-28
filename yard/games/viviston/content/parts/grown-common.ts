@@ -163,7 +163,7 @@ export const everybodyPull = part({
   // Which hands it means is said by one of them (asked for so, 2026-12-24).
   text: "+{each} grip for each other hand that holds without taking a place, like a Slender Hand. It still lets go when its own grip runs out.",
   job: "the hand that is worth what hangs beside the others", about: PLACELESS,
-  now: { text: "+{sum} now.", n: (c, a, n) => (hasPlaceless(c, a) || beside(c, a, n) > 0 ? { sum: beside(c, a, n) } : null), or: "+0 with your hands." },
+  now: { text: "+{sum} now.", n: (c, a, n) => (hasPlaceless(c, a) || beside(c, a, n) > 0 ? { sum: beside(c, a, n) } : null), or: "You have no such hand." },
   on: { power: (c, a, n, g) => g + beside(c, a, n) },
   own: {
     name: "Paired Tendon", text: "+{same} grip for each other hand on what this one holds, too.",

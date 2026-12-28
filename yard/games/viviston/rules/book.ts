@@ -28,6 +28,8 @@ export type Numbers = {
   readonly extra: readonly Exclude<StopKind, "gate" | "boss">[];
   /** Parts a wreck shows, the first of them one of the ship's own. */
   readonly shows: Readonly<Record<Rank, number>>;
+  /** How rare a rare is on a wreck: how often that first one is it after a plain fight, where the ship has one among its own; and what it weighs among the others, for far more of those are drawn in a run than at docks or in fields, where `weight` holds. */
+  readonly rareAt: { readonly own: number; readonly beside: number };
   /** How often each of the others is a stolen one. */
   readonly stolen: number;
   /** What eating a wreck gives, by act. */

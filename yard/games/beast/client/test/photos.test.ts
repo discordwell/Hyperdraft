@@ -12,7 +12,9 @@ import { INTRO } from "../intro.tsx";
 import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
+import { fights } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
+import type { Mood } from "../skin/kit.ts";
 import { HIM, himself, personPhoto, photo, photosOf, roomPhoto, shotsOf } from "../skin/photo-files.ts";
 import { WHOLE } from "../script-stage.tsx";
 import { DAY_ONE } from "../whole.ts";
@@ -74,6 +76,12 @@ it("gives everybody who is photographed a size, by which his small picture is ta
     expect(y, art).toBeGreaterThan(0.5);
     expect(y, art).toBeLessThan(1.6);
   }
+});
+
+// 2026-12-28, filmed: whoever strikes from where it stands goes a seventh of the way, and SCP-3092 shot without ever being seen to.
+it("shows somebody in his blow however little he leans into it, and as he stands on his way home", () => {
+  const calm = { eyes: 1, down: 0, flees: 0, pale: 0, goes: 0 } as Mood;
+  expect([fights(calm, 0), fights(calm, 0.14), fights({ ...calm, goes: 1 }, 0.14), fights({ ...calm, down: 1 }, 0.14)]).toEqual([0, 1, 0, 2]);
 });
 
 // 2026-12-27: his cell and the doors round it were asked for only as the page stood, and for five seconds a won run ended on a black wall.
