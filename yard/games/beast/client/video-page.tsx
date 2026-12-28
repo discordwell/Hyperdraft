@@ -57,13 +57,13 @@ export function PlaqueSign(props: { readonly of: Plaque; readonly h: number; rea
 export const givenWhen = (o: Filmed): string => (o.run.act === lastActOf(gameAt(o)) ? "as soon as you reach it" : "as this act's boss falls");
 const GIFT: Readonly<Record<Plaque, { readonly glyph: string; readonly n: string; readonly says: string }>> = {
   silver: { glyph: "prize", n: String(GIFTS.silver.money), says: `${GIFTS.silver.money} prize money` },
-  gold: { glyph: "trophy", n: `1 of ${GIFTS.gold.trophies}`, says: `You pick one of ${GIFTS.gold.trophies} trophies` },
-  diamond: { glyph: "deck", n: `1 of ${GIFTS.diamond.cards}`, says: `You pick one of ${GIFTS.diamond.cards} rare cards` },
+  gold: { glyph: "trophy", n: `1 of ${GIFTS.gold.trophies}`, says: `You also pick one of ${GIFTS.gold.trophies} trophies` },
+  diamond: { glyph: "deck", n: `1 of ${GIFTS.diamond.cards}`, says: `You also pick one of ${GIFTS.diamond.cards} rare cards` },
 };
 export const plaqueTip = (id: string, p: Plaque, o: Filmed): TipWords => ({ title: `${PLAQUE_NAME[p]}: ${COUNTS_TO[id]![p]}`, line: `${GIFT[p].says} ${givenWhen(o)}.` });
 
 /** The same in one sentence, for the count that goes on. */
-export const plaqueNext = (id: string, p: Plaque, o: Filmed): string => `At ${COUNTS_TO[id]![p]}: ${GIFT[p].says.replace("You pick", "you pick")} ${givenWhen(o)}.`;
+export const plaqueNext = (id: string, p: Plaque, o: Filmed): string => `At ${COUNTS_TO[id]![p]}: ${GIFT[p].says.replace("You also", "you also")} ${givenWhen(o)}.`;
 
 /** A plaque with the count it stands at, and under it its gift. */
 function PlaqueOffer(props: { readonly id: string; readonly p: Plaque; readonly o: BeastObs; readonly px: number }) {
@@ -99,10 +99,10 @@ const CSS = `
 `;
 
 function Offer(props: { readonly offer: VideoOffer; readonly o: BeastObs; readonly w: number; readonly s: (typeof SIZES)[keyof typeof SIZES] }) {
-  const { offer: { id, k }, o, w, s } = props, video = VIDEOS[id]!, textPx = useTextPx();
+  const { offer: { id, k }, o, w, s } = props, video = VIDEOS[id]!, textPx = useTextPx(), tip = useTip({ title: video.name, line: video.note });
   return (
     <div data-video-offer={id} style={{ width: w, flex: "none", display: "flex", flexDirection: "column", gap: s.part }}>
-      <ActionButton actionKey={k} tip={null} label={`${video.name}. ${video.rule}`} control={`video-${id}`} moveOn="video" attrs={{ "data-offer": `video/${id}` }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, color: "inherit", display: "flex", flexDirection: "column", gap: s.part, textAlign: "left", ...HOLDS, whiteSpace: "normal" }}>
+      <ActionButton actionKey={k} tip={tip} label={`${video.name}. ${video.rule}`} control={`video-${id}`} moveOn="video" attrs={{ "data-offer": `video/${id}` }} style={{ flex: "1 0 auto", padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, color: "inherit", display: "flex", flexDirection: "column", justifyContent: "flex-start", gap: s.part, textAlign: "left", ...HOLDS, whiteSpace: "normal" }}>
         <Thumb id={id} act={o.run.act} w={w} />
         <span data-words="rules" style={{ fontSize: textPx(s.rule), lineHeight: 1.32, fontWeight: "normal" }}>
           <RulesText text={video.rule} size={textPx(s.rule)} tips />
@@ -118,12 +118,12 @@ function Offer(props: { readonly offer: VideoOffer; readonly o: BeastObs; readon
   );
 }
 
-/** Those offered side by side in the room `w` by `h`; as wide as three stand, however many there are. */
+/** Those offered side by side in the room `w` by `h`; as wide as three stand, however many there are, and the plaques of all on one line, however long a rule is. */
 export function VideoPick(props: { readonly offers: readonly VideoOffer[]; readonly o: BeastObs; readonly w: number; readonly h: number }): ReactNode {
   const s = SIZES[useForm() === "phone" ? "phone" : "desk"], n = Math.max(LEAST_OF, props.offers.length);
   const w = Math.floor(Math.min((props.w - (n - 1) * s.gap) / n, (props.h * THUMB_MOST * 16) / 9));
   return (
-    <div data-region="videos" role="group" aria-label={`Pick a video for Act ${props.o.run.act}`} style={{ display: "flex", justifyContent: "center", alignItems: "flex-start", gap: s.gap, color: "var(--on-back)" }}>
+    <div data-region="videos" role="group" aria-label={`Pick a video for Act ${props.o.run.act}`} style={{ display: "flex", justifyContent: "center", gap: s.gap, color: "var(--on-back)" }}>
       <style>{CSS}</style>
       {props.offers.map((offer) => (
         <Offer key={offer.id} offer={offer} o={props.o} w={w} s={s} />

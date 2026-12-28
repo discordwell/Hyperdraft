@@ -12,7 +12,7 @@ const comes = (from: string): CSSProperties => ({ animation: "beast-viewers-mark
 
 /** What pointing at it says; `goes`: another card is held, and playing that one uses this one up. */
 const says = (name: string, goes: boolean): { readonly title: string; readonly line: string } =>
-  goes ? { title: "It's used up", line: `Your viewers picked ${name}. Play another card first and it's used up for this fight.` } : { title: "It works twice", line: `Your viewers picked ${name}. Play it first this turn and it does all it says twice. Play another card first and it's used up.` };
+  goes ? { title: "It's used up", line: `Your viewers picked ${name}. Play another card first and ${name} is used up for this fight.` } : { title: "It works twice", line: `Your viewers picked ${name}. Play it first this turn and it does all it says twice. Play another card first and ${name} is used up. Play none and nothing happens to it.` };
 
 /** On a card of the hand, at its upper edge, first in the row its slips lie in (signs.tsx `slipsOnCard`): as low as they are, so the plates above cut nothing off one held up. */
 export function Marked(props: { readonly name: string; readonly goes: boolean }) {
