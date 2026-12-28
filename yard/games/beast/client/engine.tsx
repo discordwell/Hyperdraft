@@ -258,14 +258,16 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   pointed.set(o, known);
   let then = known.get(on);
   if (then === undefined) {
-    const there = numbersIn(state, on), numbers = { ...o.numbers };
+    const there = numbersIn(state, on), numbers = { ...o.numbers }, onThis: string[] = [];
     for (const { action: a } of o.legal) {
       if (a.t !== "play" || (a.target as unknown) !== on) continue;
       const uid = String(a.card);
       delete numbers[uid];
       if (there[uid] !== undefined) numbers[uid] = there[uid]!;
+      if (JSON.stringify(there[uid]) !== JSON.stringify(o.numbers?.[uid])) onThis.push(uid);
     }
-    then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
+    const page = { ...o, numbers, onThis };
+    then = { ...page, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(page, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
     known.set(on, then);
   }
   return then;
