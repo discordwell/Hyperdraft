@@ -153,7 +153,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, meant, who, struck
           <span className="clk-chassis" style={{ fontSize: does, bottom: lifts }}>
             {wards && <Wards />}
             <Does card={robot} />
-            {(robot.stays_exhausted_next_turn || (robot.held_by && !marked)) && <Lock />}
+            {(robot.stays_exhausted_next_turn || robot.stays_exhausted_this_turn || (robot.held_by && !marked)) && <Lock />}
           </span>
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
         </span>
