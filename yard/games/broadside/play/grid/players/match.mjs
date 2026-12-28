@@ -59,6 +59,8 @@ function posture(M, a, b, T) {
 const swept = (M, a, b, id) => [-1, 1].some((by) => M.sweeps(a, by, M.CARDS[id]).some(([x, y]) => M.on(b, x, y)))
 /** He swings to h: what comes of a side that she has named, Called It (../shadow/duel.mjs, calls). */
 const named = (M, s, h) => { const { call } = s; if (!h || s.over || !call || call.right !== undefined) return; const right = call.by === h; s.call = { by: call.by, right }; if (right) { M.him(s).orders = 0; if (call.more) s.orders += s.crew } }
+/** So many orders: to wake a bay is none, and is given for what it brings. */
+const given = (keys) => keys.reduce((n, k) => n + !k.startsWith('wake:'), 0)
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
@@ -120,7 +122,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   const faces = T.side ? M.faces(root) : null, elsewhere = (k) => { const at = /^send:\w+:him:(\w+)/.exec(k); return !!at && M.sideOf(at[1]) !== faces.side }
   const more = (p, keys) => { if (faces && keys.some(elsewhere)) return null; const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
   const none = { keys: [], said: [], mid: root }, beside = T.side && !faces?.abreast && M.turnsIn(root), start = (beside && more(none, [`wheel:${beside}`])) || none // whoever fights with a long side begins every plan with the swing that lays him beside her
-  const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + p.keys.length * T.does; return p }
+  const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + given(p.keys) * T.does; return p }
   // 1. plans
   const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
   all.push(weigh(start)); const engines = M.helms(root).filter((k) => /^(ring|tugs)/.test(k)) // the two parts that move the whole ship: one more order beside the wheel
@@ -154,7 +156,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
   for (const p of list.slice(0, 4)) for (const c of p.mid.hand) if (M.plain(c.id) === 'call') for (const keys of M.lays(p.mid, c)) { const q = more(p, keys); if (q) list.push(weigh(q)) } // Called It: which side it is to be only the rows below say
-  const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b + p.keys.length * T.does }) }
+  const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b + given(p.keys) * T.does }) }
   for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
   // 3. deeper
