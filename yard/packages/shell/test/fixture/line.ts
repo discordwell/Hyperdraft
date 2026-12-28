@@ -28,14 +28,20 @@ export function layLine() {
     onerror: (() => void) | null = null;
     naturalWidth = 0;
     naturalHeight = 0;
+    isConnected = true;
     private here: Promise<boolean> = Promise.resolve(false);
+    private url = "";
     get width(): number {
       return this.naturalWidth;
     }
     get height(): number {
       return this.naturalHeight;
     }
+    get src(): string {
+      return this.url;
+    }
     set src(url: string) {
+      this.url = url;
       if (!held(url)) line.asked.push({ url, at: Date.now() - from });
       const lost = line.down && !held(url);
       this.here = new Promise((come) => {

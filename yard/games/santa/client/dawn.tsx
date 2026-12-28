@@ -20,7 +20,7 @@ const LOST_X = 638;
 /** What the end says, by how many got one, and whether the offer still runs. */
 function lines(won: boolean, n: number, over: boolean): { readonly title: string; readonly line: string } {
   // Won, the last one counts too, whose desk he has just been at (a reader, 2026-12-27: "a third person, who has no window").
-  const all = won ? n + 1 : n, found = all === 0 ? "Nobody found a present on the keyboard." : `${all} found a present on the keyboard.`;
+  const all = won ? n + 1 : n, found = all === 0 ? "Nobody found a present on their desk." : `${all} found a present on their desk.`;
   return won ? { title: found, line: "The others think it was three o'clock." } : { title: "Dawn. Limit reached.", line: `${over ? "Normal limits are back." : "The promotion is still on."} ${found}` };
 }
 
@@ -54,6 +54,8 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
         <image href={LAST_HOUSE.lit} x={LAST.x} y={LAST.y} width={LAST.w} height={(LAST.w * LAST_HOUSE.h) / LAST_HOUSE.w} />
         {rows > 0 && <><Fir x={566} y={770} s={210} row={3} seed="d1" /><Fir x={1420} y={780} s={260} row={3} seed="d2" /></>}
       </Scene>}
+      {/* The bar his buttons stand on, as on every other page (a player, 2026-12-27: they hung over the chimney). */}
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: phone ? 48 : 36, background: "var(--k)" }} />
       <div className="i-note" style={{ position: "absolute", left: won ? (phone ? 12 : 48) : over(size).at(LOST_X, 0).left, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : won ? 470 : 470 * Math.min(1, over(size).k), maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>
         {!won && <LimitStrip left={0} h={phone ? 18 : 30} label="0 tokens" style={{ marginBottom: phone ? 8 : 18 }} />}
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 27 : 52, lineHeight: 1 }}>{said.title}</h1>

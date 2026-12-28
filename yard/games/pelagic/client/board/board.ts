@@ -382,7 +382,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       return struck === undefined ? ends : ends !== null && x!.strikes.some((l) => l.bites === f.id) ? { power: struck.power, toughness: ends.toughness } : struck;
     };
     const mine = key?.hers[f.id];
-    const body = bodyIn(out);
+    // What the slime leaves of it is what the turn makes of it. Regression (a player, 2026-12-28): what it struck with stood between, and as they struck "2/5 → 3/5 → 2/5" meant nothing.
+    const slimes = (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null;
+    const body = ((b) => (b === null || slimes === null || a?.dies != null ? b : { ...b, power: slimes }))(bodyIn(out));
     const planned: OrderChoice = draft === null ? { kind: "w" } : orderOf(draft, f.id);
     const left = next === null || planned.guards === undefined || (mine !== undefined && mine.fate !== "stays") ? planned : orderOf(next, f.id);
     const order = left.guards === undefined ? left : planned;
@@ -420,7 +422,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       cut: cut ? throws : null,
       lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       feeds: (out?.told ?? []).some((x) => x.ev === FALL_EV.feeds && isOf(x, f.id)),
-      slimes: (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null,
+      slimes,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
       adds: (out?.strikers[f.id]?.parts ?? []).reduce((n, x) => n + (x.by === "power" ? 0 : x.n), 0),

@@ -423,6 +423,7 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "santa.rest": { url: new URL("./painted/santa.rest.webp", import.meta.url).href, w: 411, h: 691, foot: 0.495 },
   "santa.swing": { url: new URL("./painted/santa.swing.webp", import.meta.url).href, w: 782, h: 537, foot: 0.298 },
   "saved": { url: new URL("./painted/saved.webp", import.meta.url).href, w: 1672, h: 941 },
+  "saved.back": { url: new URL("./painted/saved.back.webp", import.meta.url).href, w: 1672, h: 941 },
   "shoot.blow": { url: new URL("./painted/shoot.blow.webp", import.meta.url).href, w: 884, h: 567, foot: 0.532 },
   "shoot.hit": { url: new URL("./painted/shoot.hit.webp", import.meta.url).href, w: 478, h: 706, foot: 0.501 },
   "shoot.rest": { url: new URL("./painted/shoot.rest.webp", import.meta.url).href, w: 444, h: 742, foot: 0.541 },

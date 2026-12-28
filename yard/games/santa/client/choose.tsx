@@ -90,9 +90,20 @@ export function TakeOne(props: { readonly list: ListView; readonly words: { read
   );
 }
 
+/** What the button beside the hand does with the cards that are marked. Nothing goes before it is pressed (a player, 2026-12-27: three presses threw three cards away, and one of them was another than they meant). */
+export function doneSays(ev: string, n: number): string {
+  const cards = n === 1 ? "1 card" : `${n} cards`;
+  switch (ev) {
+    case "triage": return n === 0 ? "Discard none" : `Discard ${cards}`;
+    case "fan": return n === 0 ? "Send none" : `Send ${cards}`;
+    case "stash": return "Put it aside";
+    default: return "Choose it";
+  }
+}
+
 /** What a choice from the hand asks, in the module's words where it has some. */
-export function askOf(choice: { readonly choice: string; readonly remaining: number; readonly own?: { readonly pick: string } }, inHand: number): string {
-  const n = Math.min(choice.remaining, inHand);
+export function askOf(choice: { readonly choice: string; readonly remaining: number; readonly marked?: readonly unknown[]; readonly own?: { readonly pick: string } }, inHand: number): string {
+  const n = choice.marked === undefined ? Math.min(choice.remaining, inHand) : choice.remaining;
   if (choice.own !== undefined) return n > 1 ? `${choice.own.pick}: up to ${n}` : choice.own.pick;
   const cards = n === 1 ? "a card" : `${n} cards`;
   return choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : `Exhaust ${cards}`;

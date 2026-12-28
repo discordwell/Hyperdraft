@@ -274,8 +274,8 @@ export function tag(g: G, act: Act, c: Colour, at: Pt, r: number, says: string, 
   g.textAlign = "left";
   g.textBaseline = "middle";
   // As wide as the widest of them, so that three stand as a column.
-  const w = g.measureText("0/0").width;
-  const all = 2 * r + w + px * 0.42;
+  const w = says === "" ? 0 : g.measureText("0/0").width;
+  const all = says === "" ? 1.72 * r : 2 * r + w + px * 0.42;
   const left = at.x - all / 2;
   g.globalAlpha = alpha;
   g.beginPath();

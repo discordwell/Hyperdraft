@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 02:09 UTC.
+Last changed: 28 December 2026, 02:42 UTC.
 
 ## Where it stands
 
@@ -23,9 +23,9 @@ Last changed: 28 December 2026, 02:09 UTC.
    After it: the first boss falls while he has cost two health. His blows change, not his health. Scout and Mixtape stay as they are until they are counted.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"). Built and up: what keeps a strong part seldom is how rare it is, its price and what it asks
    ([pairs.md](../../../docs/yard/only-skating/pairs.md), "Where each half lies"). Next: somebody new tries to break the first act.
-4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"). Five are chosen, each one plain sentence, being built on `skate/cream` in this order: Jammed Scoreboard,
-   Hand-Me-Downs, Tow Rope, Magazine Shin Guards, Walk It Off. The line that names the cards of your deck a piece works with says only what the piece says itself, and nothing on any page, the wiki's included, gives away what one of
-   these five goes with. Then somebody new plays with them and is asked nothing about them.
+4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"). Four are chosen, each one plain sentence, being built on `skate/cream` in this order: Jammed Scoreboard,
+   Hand-Me-Downs, Tow Rope, Magazine Shin Guards. (A fifth, Walk It Off, was left out: Harrow gets that idea.) The count under an offer says only which kind of card the piece's own words name
+   (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one of these four goes with. Then somebody new plays with them and is asked nothing about them.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.

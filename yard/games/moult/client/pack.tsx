@@ -7,13 +7,30 @@ import { game } from "../content/index.ts";
 import { ONCE } from "../mechanics/things.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
-import { terms as own } from "../wiki/terms.ts";
+import type { ShellId } from "../mechanics/shells.ts";
+import { kindBy } from "../mechanics/shells.ts";
+import { terms as own, termsIn } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
 /** Them made ready to find. The shell's own are without a word that is the game's title, and so a card that begins with "Moult" had nothing said of it (2026-12-24). */
 export const RULES = compileTerms(terms);
+
+type Said = { readonly terms: typeof terms; readonly rules: typeof RULES };
+const OWN: Said = { terms, rules: RULES }, saidIn = new Map<string, Said>();
+let said = OWN;
+/** The page is drawn of a run in this shell, or of none: every note on a word from here on is true in it. The kit asks `words.terms` anew for each it opens, and hands no run with the question. */
+export function wornNow(shell: ShellId | null): void {
+  if (shell === null) { said = OWN; return; }
+  let now = saidIn.get(shell);
+  if (now === undefined) {
+    const all = termsOf(game, termsIn(kindBy(shell)));
+    saidIn.set(shell, (now = { terms: all, rules: compileTerms(all) }));
+  }
+  said = now;
+}
+export const termsNow = (): Said => said;
 
 const cards = game.content.cards as Readonly<Record<string, CardDef>>;
 

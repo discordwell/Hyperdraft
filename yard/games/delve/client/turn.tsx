@@ -281,8 +281,12 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number) || (e.intent?.nothing ?? null) !== null;
-    const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone"), ...hitsBy(e.uid as number, "rest")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), ...((rests) => (rests.length === 0 ? {} : { rests }))(hitsBy(e.uid as number, "rest")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
+    const bite = then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0), left = ran.get(e.uid as number);
+    // Whom the row fells, or his Cracks before he moves, does not act: over his head his move is crossed out. Regression (a player by hand,
+    // 2026-12-28): the blow stood there as it had, over a health of 0, and where he counts her row it was the count with nothing laid.
+    const falls = left === undefined && (down || (bite > 0 && bite >= now.hp)) && (e.intent?.hesitate ?? true) === false;
+    const planned = lost || e.justIn === true ? undefined : falls ? { ...e.intent!, nothing: "falls" as const } : !counts || down ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...left, ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone"), ...hitsBy(e.uid as number, "rest")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite, ...((split) => (split === undefined ? {} : { splits: { n: split.n, last: split.last } }))(then.splits.find((b) => b.foe === (e.uid as number))) };
   });
   // What a Lake Eel's Shock hits for goes by the row she lays next, so it has no number yet.
   const blowOf = (uid: number): number | null => {
@@ -789,7 +793,8 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     carried: dealtOf(said, "carried"),
     strewn: said?.strewn ?? [],
     heals: healsOf(said),
-    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to)) ?? [],
+    // Rubble has no level, so nothing raises it.
+    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to) && game.content.cards[inner.run.deck[l.to as keyof GameState["run"]["deck"]]!.card]?.type !== "junk") ?? [],
     pairs: said?.pairs ?? [],
     blockGave: said?.blockGave ?? [],
     guards: guardsOf(said),
