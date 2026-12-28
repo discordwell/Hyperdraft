@@ -44,7 +44,7 @@ export const markGlyph = (m: SpotMark): GlyphName | ThingGlyph => (m.does === "f
 /** What a mark means as it is read after its number. */
 const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: LEFT_ALONE };
 /** With a 0 beside it the trick may be done, and scores nothing. */
-export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
+export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? (m.rides === true ? "of your line hits him as you ride on" : "of your landing, on them") : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 
 /** A pay as its pictures and its number: on the place's sign, on the map's stop, and as it goes where it goes. */
 export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; readonly n: string } {
