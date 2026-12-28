@@ -14,6 +14,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | What a rung says of a pull to it is what comes, on the two last floors too; the number on a key is what it takes; whoever slides is one whose sign says so | `client/foretold` |
 | A run, a deck and a profile saved by an older build open, with keys that are no more as well | `piano`, `stays` |
 | Every trade can be made by whoever has its price, and gives what its key says | `places` |
+| Whoever sleeps is woken by a slide and not by music; on wet stairs everybody lets go one rung sooner; at the corner it comes round when both ends have been at their mark, over as many turns as it takes | `afternoon` |
 | Every stop, every control and whoever a key can be let go on is as large as a finger, on the page, and lies on no other | `reach`, `client/board` |
 | The settings on the piano's front have all that the shell's have | `client/pages` |
 
@@ -43,6 +44,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | Two stood on one place at a shut end; one put into the middle showed a weight he did not put on an end | `promises` |
 | Words said one thing and rules another: whoever a key has moved, the Goldfish Bowl, what adds to a crate's hit, whom the music sends home, who hangs over the lift | `piano` |
 | 88 became 84 with 4 × 4 under it; 165 was shown, and 153 came; a push down to an end on the floor said half of what it took | `client/foretold` |
+| A fight that waited at the lift was begun again by the next build | `piano` |
 | A trade said more rungs than are broken | `places` |
 | AND AGAIN counted slides nobody could tell apart, and nothing after a push that a key gave | `piano` |
 | The last floor before the lift had nothing to do on it for who had no minutes left; a morning spent up between the fights made nobody late | `places` |
@@ -58,4 +60,4 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | The runs before said nothing, and people pressed the words | `client/pages` |
 | The two on the map were back on the floor they had come from; a kept run's page was empty; 4.75 s without music after a fight | `client/whole-run` |
 | Somebody sprang to another place or size, or stood still as he was hit; the knees of the two sprang straight, and under a piano that comes down still on the 25th | `client/meets` |
-| Two of the players by whom runs are counted played wrong, and every count was too low | `players` |
+| Three of the players by whom runs are counted played wrong, and every count was too low | `players` |

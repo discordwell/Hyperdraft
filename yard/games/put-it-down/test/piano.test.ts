@@ -111,6 +111,20 @@ test("a fight that waits is opened by the next build as it was left, whoever has
   expect(looked).toBe(12);
 });
 
+// The next build took the fight at the lift for one a floor higher, in the afternoon, found that the saved one had another form, and began it again (12-28).
+test("a last fight that waits is opened as it was left too, and so is one on every floor whose stairs have a rule", () => {
+  for (const id of ["lift", "step", "winks", "washing", "corner"]) for (const difficulty of ["regular", "hard"] as const) {
+    let s: ReturnType<typeof engine.newRun> = { ...engine.starts![id]!(3), difficulty };
+    for (let n = 0; n < 4; n++) {
+      const acts = engine.legal(engine.observe(s)), done = engine.step(s, (acts.find((a) => a.key === "f:end") ?? acts[0]!).key);
+      if (!done.ok) throw new Error(done.reason);
+      s = done.state;
+      if (s.place.at !== "fight") break;
+      expect(engine.migrateSave!(JSON.parse(JSON.stringify(s)), "", ""), `${id}, ${difficulty}, act ${n + 1}`).toEqual(JSON.parse(JSON.stringify(s)));
+    }
+  }
+});
+
 // A saved run opens and goes on, whatever has been built since.
 test("a fight and a deck that were saved before newer keys came, or with keys that are no more, go on where they stood", () => {
   const f = landing([7, 7], [["sitter", 1, LOTS]], ["brace"]), { far, straps, tune } = f.stay, { soft, quiet, one } = f.just;

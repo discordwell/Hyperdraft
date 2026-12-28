@@ -73,7 +73,8 @@ export const book: Book<Mine> = {
   // Nobody gets married above the seventh floor: from there on the wedding counts as met. And so do the people of an act's first floor from its second on.
   hands(w) {
     const { groups } = w.s.shown;
-    w.s.own.floor = floorsUp(w.s);
+    // In a fight the floor it is on counts as come to, and none of it lies behind them yet: the next build begins it anew to compare it with the one that was saved.
+    w.s.own.floor = floorsUp(w.s) - (w.s.place.at === "fight" ? 1 : 0);
     // Read as it is, before anything is done: minutes spent at the open door or on the stairs did not make anybody late (12-24).
     w.s.own.late = w.s.gold === 0;
     if (w.s.path.length > 0) groups.unshift(...SOFT.filter((id) => !groups.includes(id)));
