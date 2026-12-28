@@ -732,6 +732,8 @@ export function PhoneStudy(props: Dressed) {
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
+          // Regression (a player, 2026-12-28): over TAKE A SECOND stood the card and the card made better, and nothing said which one he gets.
+          asItIs={work !== "upgrade"}
           close={() => setSheet(null)}
           act={
             <SheetAct pays k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>
