@@ -1,6 +1,6 @@
 import { p } from '../palette.ts'
 import { path } from '../sea.ts'
-import { at, body, cord, flat, glint, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
 
 // What she had swallowed, or carried in her, and what fell out of her as she went down.
 
@@ -15,16 +15,15 @@ function abalone() {
     [[-19.5,28,2.6],[-25,16,3.2],[-27.5,3,3.8],[-25.5,-10.5,4.2],[-19,-24,4.6]].map(([x,y,r]) => spot(x!,y!,r!,p.ink)).join('') + ridge('M6 -40Q20 -39 28 -27',p.foam,4)
 }
 
-// Net over bent withies, roped to a hoop: in by the funnel, and out by the door in its back, which hangs open. Nobody is in it.
+// Withies over bent hoops, net at the end: in by the funnel, and out by the door in the top, which stands open. Nobody is in it.
 function pot() {
-  const dome = 'M-41 34C-45 -8 -25 -30 -3 -30C21 -30 41 -8 38 34Z', [x,y] = [-11,11], cone = Array.from({ length: 8 },(_,i) => { const a = i*Math.PI/4+.2, [c,s] = [Math.cos(a),Math.sin(a)]; return `M${(x+19*c).toFixed(1)} ${(y+19*s).toFixed(1)}L${(x+3+6*c).toFixed(1)} ${(y+1+6*s).toFixed(1)}` }).join('')
-  const mesh = [-5,-4,-3,-2,-1,0,1,2,3,4,5].map(i => `M${i*13-24} 40L${i*13+20} -34M${i*13+20} 40L${i*13-24} -34`).join('')
-  return `<clipPath id="dome"><path d="${dome}"/></clipPath>` + flat(dome,p.deep) + `<g clip-path="url(#dome)">${ridge(mesh,p.ink,5) + ridge(mesh,p.cream,2.2)}</g>` +
-    flat('M12 -27L34 -2L23 7L4 -17Z',p.ink,2) +
-    cord('M-40 34C-44 -8 -25 -29 -3 -29C21 -29 40 -8 37 34','url(#nacre)',6) +
-    flat(ring(x,y,20),p.deep,3) + ridge(cone,p.cream,2.6) + flat(ring(x+3,y+1,6),p.ink,0) + cord(ring(x,y,20),p.iris,5) +
-    rope('M-41 35Q0 45 39 35',p.cream,8) +
-    at(17,-24,flat('M0 0L18 17L28 -2L12 -18Z',p.deep,3) + ridge('M4 -6L21 10M8 -12L25 4M6 6L18 -12M12 12L23 -7',p.cream,2) + cord('M0 0L18 17L28 -2L12 -18Z',p.iris,3.5))
+  const end = 'M-46 37V10C-46 -29 12 -29 12 10V37Z', [x,y] = [-15,14]
+  const slats = ['M-14 -19L20 -29','M4 -13L36 -22','M11 2L44 -7','M12 19L44 10','M12 35L44 25']
+  const net = [0,1,2,3,4,5,6,7,8].map(i => { const a = i*2*Math.PI/9+.17, [c,s] = [Math.cos(a),Math.sin(a)]; return `M${(x+7*c).toFixed(1)} ${(y+7*s).toFixed(1)}L${(-17+46*c).toFixed(1)} ${(8+46*s).toFixed(1)}` }).join('')
+  return at(5,-23,flat('M0 0L24 -7L38 -23L13 -21Z',p.deep,3) + ridge('M8 -9L30 -13M10 -1L24 -21',p.cream,2.4) + cord('M0 0L24 -7L38 -23L13 -21Z',p.iris,4)) +
+    flat('M-17 -20L18 -29C38 -29 45 -12 45 -2V26L12 37Z',p.ink) + slats.map(d => cord(d,'url(#nacre)',5.5)).join('') + cord('M19 -29C38 -29 44 -12 44 -2V26','url(#nacre)',5) +
+    `<clipPath id="end"><path d="${end}"/></clipPath>` + flat(end,p.deep) + `<g clip-path="url(#end)">${ridge(net,p.cream,2.6) + ridge(ring(x,y,15.5),p.cream,2.6)}</g>` +
+    rope(end,p.cream,5) + flat(ring(x,y,7.5),p.ink,2) + ridge(ring(x,y,7.5),p.iris,3.5)
 }
 
 // The iron that is thrown at whales: its head turns on a pin once it is in, and does not come out again.
@@ -58,7 +57,7 @@ function watch() {
 
 export const ofTheWhale: Treasures = {
   abalone: { tint: p.pink, shade: p.rose, angle: 16, art: abalone() },
-  crab_pot: { tint: p.iris, shade: p.grouper, art: at(0,1,pot(),0,.95) },
+  crab_pot: { tint: p.iris, shade: p.grouper, art: at(0,2,pot(),0,.97) },
   harpoon_head: { tint: '#c2c9cc', shade: '#5d6772', trim: p.dusk, angle: 18, art: at(1,1,harpoon + line + at(15,7,barnacle,10,.86),0,1.06) },
   oil_flask: { tint: p.glass, trim: p.cream, angle: 12, art: flask },
   glass_eye: { tint: p.foam, shade: p.lilac, art: eye },
