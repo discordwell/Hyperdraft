@@ -27,6 +27,9 @@ export const SIZE = { desk: { r: 38, off: 124, goes: 26, first: -24, low: 72 }, 
 const EDGE = 6, /** The first of them (`first`) lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left; and where they have to lie at the left, all lie so much lower (`low`). So far it is from one to the next: the number of each stands clear of the one over it. */ STEP = 46, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, /** So far beside the way to a ring it is still on its way there. */ WAY = 36;
 const rad = (deg: number): number => (deg * Math.PI) / 180, dir = (a: Spot, b: Spot): number => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180), far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** How far beside the way from one place to another this is. */
+const aside = (p: Spot, a: Spot, b: Spot): number => { const x = b.x - a.x, y = b.y - a.y, u = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(p.x - a.x - u * x, p.y - a.y - u * y); };
+
 /** Each at the place its act always has; where two would have one, the later goes on to the next that is free. */
 export function seated(all: readonly Omit<Choice, "slot">[], slots: readonly number[]): readonly Choice[] {
   const had = new Set<number>(); return all.map((c, i) => { let slot = slots[i]!; while (had.has(slot)) slot++; had.add(slot); return { ...c, slot }; });
@@ -42,8 +45,8 @@ export function meant({ from, rings, near, now }: Popped, p: Spot, hand: Spot): 
   if (far(p, from) < near || far(p, hand) < SIZE.phone.goes) return now; const on = rings.findIndex((q) => far(p, q) <= q.r + 4); if (on >= 0) return on;
   const way = dir(from, p), all = rings.map((q, i) => ({ i, off: apart(way, dir(from, q)) })).toSorted((a, b) => a.off - b.off)[0]; return all === undefined || all.off > WIDE ? now : all.i;
 }
-/** Whether they stay: as long as the pointer is on what they came out of, on one of them, or on the way from the one to the other. Gone anywhere else it is out of them at once: they held on for 210 px, and a hand on its way over a wreck to a ship took the wreck (three players, 2026-12-27). */
-export function stands({ at, hand, from, rings, near }: Popped, p: Spot): boolean {
+/** Whether they stay: as long as the pointer is on what they came out of, on one of them, or on the way from the one to the other. Gone anywhere else, or on to something else behind them, it is out of them at once: they held on for 210 px, and a hand on its way over a wreck to a ship took the wreck (three players, 2026-12-27). */
+export function stands({ at, hand, from, rings, near }: Popped, p: Spot, /** Nothing else is seen there that this could go to. */ bare: boolean): boolean {
   if (far(p, from) < 1.6 * near || far(p, hand) < 1.6 * near || rings.some((q) => far(p, q) <= q.r + 14)) return true;
-  return rings.some((q) => far(p, at) <= far(q, at) + q.r && apart(dir(at, p), dir(at, q)) <= WAY);
+  /* it begins where the pointer was as they came, at the palm or on the arm, and nobody pulls quite straight; pulled that way and a little too far, over nothing, it is still that ring */ return rings.some((q) => [at, from].some((a) => aside(p, a, q) <= q.r || (far(p, a) <= (bare ? 1.65 * far(q, a) : far(q, a) + q.r) && apart(dir(a, p), dir(a, q)) <= WAY)));
 }

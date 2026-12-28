@@ -1947,12 +1947,12 @@ export class Stage {
   /** All of them, as they are drawn. */
   private get areas(): readonly Area[] { const q = this.ground; if (q === null || this.grounds === null) return []; const its = this.grounds; if (its.areas === null || (its.of !== its.g && this.now - its.at > 0.12)) { its.areas = areas(its.g, its.up, this.bar, this.phone ? 5 : 8); its.of = its.g; } return its.areas; }
   /** What has come out beside the thing under the pointer, where more than one act is to be had there. */
-  private pop: Popped | null = null; private popsAt: { readonly of: string; readonly since: number; readonly at: Spot; seen: number } | null = null; /** Since when the pointer rests on something else while they are out. */ private popElse: number | null = null;
+  private pop: Popped | null = null; private popsAt: { readonly of: string; readonly since: number; readonly at: Spot; seen: number } | null = null; /** Since when the pointer rests on something else while they are out. */ private popElse: { readonly since: number; readonly at: Spot } | null = null;
   private leftOwn = false;
   /** Which of them is meant; -1: none, and nothing is done here; ELSE: none, for the pointer is right on something else, and that is it. */
   private chosen(out: Popped): number {
-    const { mouse } = this, i = meant(out, mouse, this.drawn.get(out.of)?.palm ?? out.hand), v = this.asSeen, it = this.right, off = Math.min(...out.rings.map((q) => (Math.hypot(q.x - mouse.x, q.y - mouse.y) <= q.r + 4 ? Math.hypot(q.x - mouse.x, q.y - mouse.y) : Infinity)));
-    if (it === null || it.id === out.of || it.off >= off) return i; const own = out.choices.findIndex((c) => c.of === it.id || c.move.to === it.id);
+    const { mouse } = this, i = meant(out, mouse, this.drawn.get(out.of)?.palm ?? out.hand), v = this.asSeen, it = this.right;
+    /* a ring lies over all else, and on it it is that */ if (it === null || it.id === out.of || out.rings.some((q) => Math.hypot(q.x - mouse.x, q.y - mouse.y) <= q.r + 4)) return i; const own = out.choices.findIndex((c) => c.of === it.id || c.move.to === it.id);
     // Of a wound and the container over it the one that the pointer is on is meant. Beside a hand the way leads over the ship it holds, and there the direction says it.
     if (own >= 0) return handOf(v, out.of) !== undefined || foeOf(v, out.of) !== undefined ? i : own;
     const f = foeOf(v, it.id); return f !== undefined && it.off > 0.5 * this.radius(f.id) ? i : ELSE;
@@ -1966,7 +1966,7 @@ export class Stage {
   private pops(): void {
     const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { if (this.pop !== null) { this.popWent = { pop: this.pop, since: this.now, by: NaN }; stepsBack([]); } this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
-    if (this.pop !== null) { if (this.chosen(this.pop) !== ELSE) this.popElse = null; else this.popElse ??= this.now; if (this.outStays(this.pop) && (this.popElse === null || this.now - this.popElse < OPENS)) { this.popsAt = null; return; } this.popElse = null; this.popWent = { pop: this.pop, since: this.now, by: grab.since }; this.pop = null; stepsBack([]); }
+    if (this.pop !== null) { /* on the way to one of them it crosses other things, and loses none of them; at rest on one of those it is that */ if (this.chosen(this.pop) !== ELSE) this.popElse = null; else if (this.popElse === null || Math.hypot(mouse.x - this.popElse.at.x, mouse.y - this.popElse.at.y) > (this.phone ? 0.6 : 1) * PASSES) this.popElse = { since: this.now, at: mouse }; if (this.outStays(this.pop) && (this.popElse === null || this.now - this.popElse.since < 4 * OPENS)) { this.popsAt = null; return; } this.popElse = null; this.popWent = { pop: this.pop, since: this.now, by: grab.since }; this.pop = null; stepsBack([]); }
     const it = this.several(); if (it === null || it.choices.length < 2 || (it.of === this.popWent?.pop.of && this.popWent.by === grab.since && this.now - this.popWent.since < RESTS)) { this.popsAt = null; return; }
     if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > PASSES) this.popsAt = { of: it.of, since: this.now, at: mouse, seen: 0 };
     /* a machine that draws ten pictures in a second had them out for whoever only came by */ this.popsAt.seen++; if (this.now - this.popsAt.since < (early ? RESTED : OPENS) || this.popsAt.seen < 4) return;
@@ -1974,7 +1974,7 @@ export class Stage {
     this.pop = { of: it.of, at, hand: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: /* where nothing is usual, as on its own ship, nothing is done by the way: only at a ring */ it.now < 0 ? size.off - size.r : size.goes }; this.popSince = this.now; this.popWent = null; this.popsAt = null; stepsBack(rings.flatMap((q, i) => [{ x: q.x, y: q.y - 6, w: 2 * q.r, h: 2 * q.r + 14 }, this.wordRoom(q, side, it.choices[i]!)])); this.o.say({ t: "over" });
   }
   /** The room that the words beside a ring take. */ private wordRoom(q: Ring, side: 1 | -1, c: Choice): Box { const { lines, wide } = this.popWords(c); return { x: q.x + side * (q.r + 7 + wide / 2), y: q.y, w: wide, h: lines.length * 1.02 * this.popPx }; }
-  private outStays(out: Popped): boolean { return stands(out, this.mouse); }
+  private outStays(out: Popped): boolean { return stands(out, this.mouse, this.right === null); }
   /** What stands beside one of them: its name in lines, and under it what comes of it, where that is no number for the gap of its ring. */
   private popWords(c: Choice): { readonly lines: readonly string[]; readonly wide: number; readonly under: boolean } {
     const { t } = this, px = this.popPx; t.save(); t.font = font(px); const under = c.says.length > 6, lines = [...fold(t, c.title, this.phone ? 96 : 118, px), ...(under ? fold(t, c.says, this.phone ? 96 : 118, px) : [])], wide = Math.max(...lines.map((q) => t.measureText(q).width)); t.restore(); return { lines, wide, under };
