@@ -168,6 +168,17 @@ export function arrivalSpec(m: EncounterModel, content: Content, a: Arriving, fi
   return standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(content, a.arrival.enemy), arrivalW(chips, a.justIn));
 }
 
+/** The one door for all of them, where their rows have no room (WayChips.tsx): over their figures, else at the way they come by. */
+export function comersSpec(m: EncounterModel, content: Content, comes: readonly Arriving[], figures: readonly (Extra | undefined)[], faces: number): WaySpec {
+  return standSpec(m, figures.filter((f) => f !== undefined), comes[0]!.arrival.from, Math.max(...comes.map((a) => enemyShare(content, a.arrival.enemy))), doorW(faces, true, false));
+}
+
+/** Whether two of these rows, or one of them and what is drawn already, lie on one another. */
+export const crowdedAt = (m: EncounterModel, slots: readonly WaySlot[], drawn: readonly Rect[]): boolean => {
+  const at = slots.map((s) => rowRect(s, m.layout.u));
+  return at.some((r, i) => [...at.slice(i + 1), ...drawn].some((o) => overlaps(r, o)));
+};
+
 /** How many chips the move of one who comes in takes: his face alone where it is not picked yet, none where he shows nothing. */
 export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor): number {
   const move: IntentView | null = a.unknown ? null : plannedIntent(plan, a);
