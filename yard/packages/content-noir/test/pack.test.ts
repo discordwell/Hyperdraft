@@ -68,6 +68,14 @@ describe("the pack hangs together", () => {
     }
   });
 
+  // Regression (a stranger, 27 December 2026): a candle "fills 1 circle of Doc Hennessy", whom his run had never met and who was no step to him.
+  it("a step that a thing you carry fills has more than somebody's name for its own, and the thing says that it is a step", () => {
+    const people = new Set([...Object.values(content.people), ...Object.values(content.enemies)].map((p) => p.name));
+    const steps = cases.flatMap((c) => c.beats.flatMap((b) => b.steps).filter((s) => (s.startFrom ?? []).some((f) => "piece" in f)).map((s) => s.name));
+    expect(steps.filter((s) => people.has(s))).toEqual([]);
+    expect(pieceUseSaid({ own: false, starts: [{ step: "Wake Doc Hennessy", n: 1 }], swaps: [] })).toContain('the step "Wake Doc Hennessy"');
+  });
+
   // The owner (BRIEF 5.14): the last ritual is built from what the run gathered.
   it("each piece of the kit is of use at every boss who may stand at the end", () => {
     const last = content.acts.at(-1)!, run = initialRun(noir, { seed: seed(4), difficulty: "regular", forced: {}, flags: [] });
