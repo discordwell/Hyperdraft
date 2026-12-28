@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 28 December 2026, 02:12 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 28 December 2026, 02:15 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs. **Santa Claude has aims of its own,** being a game for a few days: on Hard the strongest wins about half and a first run 5 to 10 of 100, on Regular a first run 35 to 40.
 
