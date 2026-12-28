@@ -173,6 +173,45 @@ def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it()
     assert told(s)["you"][STRIKE_BACK] == their_turn(s) <= before - C.card("Forge-Cannon").power
 
 
+def test_no_more_is_left_at_the_end_of_their_turn_than_was_told_when_one_of_them_shoots_first():
+    """"14 or less" stood at the workshop and 15 were left: a Mortar Lieutenant had shot at a robot, and did not fire at the end (a new player, 2026-12-28)."""
+    s = floor()
+    s.seats[0].core = C.card("BULWARK-9")
+    walker, shooter, _ = (stand(s, 0, name) for name in ("Counterweight Walker", "Mortar Lieutenant", "Embankment"))
+    guard = stand(s, 1, "Maintenance Frame")
+    C.do(s, ("send", walker.id))
+    foretold = told(s, "p2")["attack"]["workshop_at_the_end_of_the_turn"]
+    C.do(s, ("fight",)), C.do(s, ("hold",))
+    after = s.seats[1].life
+    C.do(s, next(m for m in C.moves(s) if m[:2] == ("act", shooter.id) and m[3] == guard.id)), C.do(s, ("end",))
+    assert s.seats[1].life <= foretold < after
+
+
+def test_a_hit_is_told_by_what_arrives():
+    """What happened said "takes 3" of a robot whose Logic Buffer had stopped the shot (a new player, 2026-12-28)."""
+    s = floor()
+    guard, lined = stand(s, 1, "Maintenance Frame", "Logic Buffer"), stand(s, 1, "Bastion Frame", "Containment Lining")
+    s.log = []
+    for robot in (guard, guard, lined):
+        C.strike(s, 1, robot, 3)
+    assert [(e["arrives"], e["stops"]) for e in s.log if e["what"] == "hit"] == [(0, "Logic Buffer"), (3, None), (1, None)]
+
+
+def test_a_robot_that_was_not_readied_says_so_in_its_own_turn():
+    """Its turn had begun and it was grey without a word why (a new player, 2026-12-28)."""
+    s = floor()
+    kept, readied = stand(s, 1, "Bastion Frame"), stand(s, 1, "Maintenance Frame")
+    kept.ready, kept.stuck, readied.ready = False, True, False
+
+    def says() -> list[bool]:
+        return [told(s, "p2")["cards"][r.id]["stays_exhausted_this_turn"] for r in (kept, readied)]
+    assert says() == [False, False]
+    C.do(s, ("end",))
+    assert s.active == 1 and says() == [True, False]
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert s.active == 1 and says() == [False, False]
+
+
 def test_no_number_is_told_where_a_robot_they_build_attacks_at_once():
     """The number said 5; a robot was built beside Quickforge Drudge, attacked at once, and the match was lost (24). Every card is laid over there."""
     woke = 0

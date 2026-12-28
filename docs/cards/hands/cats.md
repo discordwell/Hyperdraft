@@ -421,6 +421,13 @@ expected: a pale picture of her in my hand, because every other cat shows pale w
 saw: only the other cat going to their couch, "+1"; her two signs below lay grey, as if her power were off. After letting go she did come back to my hand
 **looked up:** mended in 05404bb62e: held over a round she loses, The Alley Phantom stands pale in your hand, and her signs stay lit
 
+### ~~E4 CANNOT TELL: I believed all through match 1 that whoever loses a round leads the next~~
+where: match 1, all rounds; match 2, round 2, picture 075
+did: led The Yowling Stranger in order to lose him to them and expected to lead again
+expected: to lead round 2, because in match 1 I led after every round I lost and they after every round I won
+saw: they led. The book says "You take turns at it" (picture 082), and only Greg, the other side's house in match 1, has "After you lose a round you lead the next". During match 1 his sign stood on their wall, but I took what he did for the rule. "Then the other one leads" in How to play (picture 081) can be read either way
+**looked up:** mended in 723472641e: the sign between the houses said "Whoever loses leads the next round" where Greg's rule did it; now "By the rule of Greg, they lead the next round too if they lose", his frame shines while it works, and the book says "the other one leads, whoever won"
+
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
 did: read "How to play" from top to bottom
@@ -622,6 +629,7 @@ added under 10: pressing the paw says "Won on Regular." (picture 067). Cleared u
 - Also: round 10, Midnight Pancake beat Loud Kevin, he drove three cats to the bowl, five there, sick; she woke one, 9 to 14.
 - Their best turn: round 1, The Brigadier led for the couch with 11, my powers off, nothing of mine could win.
 - In round 10 I let go of The Cat Burglar where I only meant to look; Undo took it back.
+- Afterwards, from match 2: that the loser leads is not the rule, you take turns. In match 1 it only looked like it. My "lose a round on purpose so that I lead the next" rested on a wrong belief.
 
 ### X
 

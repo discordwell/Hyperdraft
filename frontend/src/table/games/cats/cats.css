@@ -180,6 +180,10 @@
 
 /* ---- the signs of the rules, as they lie on the blanket, stand under the sill, hang on a wall and stand in a sentence */
 .cats-marks { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+/* Greg has lost, and leads again: his rule shines as it works (a player took it for the rule of the game, 2026-12-28). */
+.cats-frame[data-works] { position: relative; }
+.cats-frame[data-works]::after { content: ''; opacity: .7; position: absolute; inset: calc(-7px * var(--k)); border-radius: calc(14px * var(--k)); box-shadow: 0 0 0 calc(3px * var(--k)) #ffe08a, 0 0 calc(26px * var(--k)) calc(6px * var(--k)) rgb(255 214 96 / .85); pointer-events: none; animation: cats-works 1.5s ease-out; }
+@keyframes cats-works { 0% { opacity: 0; scale: .9; } 25%, 60% { opacity: 1; scale: 1.1; } }
 .cats-mark { position: relative; display: inline-block; flex: none; pointer-events: none; }
 .cats-mark + .cats-mark { margin-left: .05em; }
 .cats-marks[data-idle] { opacity: .86; filter: saturate(.12) brightness(.86); } /* it will not come true in this trick */
