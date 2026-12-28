@@ -9,6 +9,7 @@ import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import shownOf from '../../recorded/scp-shown.json';
 import type { Move, Page, Step } from '../../types';
+import { useArrived } from './Climb';
 import { Ending } from './Ending';
 import { closeFore, openFore } from './fore';
 import { DoorPicture } from './Front';
@@ -361,4 +362,22 @@ it('the page survives a curtain out of sight and a thing made anew at every draw
   expect(result.current.shown).toEqual({ rungs: 1 });
   act(() => void vi.advanceTimersByTime(500));
   expect(result.current.shown).toBeNull();
+});
+
+// 28: The Counterfeit Oracle sent the crew in, and the guards were asked "Choose one" on a plate of the frame's, over a corridor that was not there yet.
+it('a card that sends the crew in has them there when the guards are asked, as a break-in has', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const before = { ...board([]), you: side('guards'), foe: side('thieves') } as unknown as Scp, run = { place: 'cell/1', door: 'd' } as unknown as Scp['run'], table = { lookingBack: false, pace: 1000, beats: [], beat: null };
+  for (const [kind, placement] of [['run', 'cell/1'], ['play', 'cell/1']]) {
+    const coming = step({ ...before, run }, [{ what: 'run', place: 'cell/1' }], { kind, placement });
+    const at = (now: Scp, tells: Step<Scp> | null) => ({ board: now, table: { ...table, coming: tells }, sent: null }) as unknown as Play;
+    let play = at(before, coming);
+    const { result, rerender, unmount } = renderHook(() => useArrived((play.board as Scp).run, play.table as never), { wrapper: ({ children }) => <Here.Provider value={play}>{children}</Here.Provider> });
+    act(() => void vi.advanceTimersByTime(900)); // the card is shown, or they are seen to climb
+    play = at({ ...before, run } as Scp, null);
+    rerender();
+    act(() => void vi.advanceTimersByTime(50));
+    expect([kind, result.current]).toEqual([kind, run]);
+    unmount();
+  }
 });

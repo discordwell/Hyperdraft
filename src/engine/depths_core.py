@@ -124,7 +124,7 @@ class Boat:
     """A boat, a mine or a decoy in the water."""
 
     __slots__ = ("id", "card", "side", "depth", "damage", "found", "known", "loaded", "fresh", "moved", "extra",
-                 "since", "contact")
+                 "since", "contact", "called")
 
     def __init__(self, id: str = "", card: Optional[Card] = None, side: int = 0, depth: int = 0, contact: int = 0, since: int = 0):
         if card is None:  # a copy about to be filled
@@ -138,12 +138,14 @@ class Boat:
         self.moved = False
         self.extra = 0       # power for good
         self.since = since   # the turn it was launched
+        self.called = False  # it has loaded the others this turn
 
     def copy(self) -> "Boat":
         new = Boat()
         new.id, new.card, new.side, new.depth, new.contact = self.id, self.card, self.side, self.depth, self.contact
         new.damage, new.found, new.known, new.loaded = self.damage, self.found, self.known, self.loaded
         new.fresh, new.moved, new.extra, new.since = self.fresh, self.moved, self.extra, self.since
+        new.called = self.called
         return new
 
     @property
@@ -161,12 +163,13 @@ class Boat:
 class Side:
     """What one side has outside the water."""
 
-    __slots__ = ("torpedoes", "sonar", "hand", "library", "wreck", "standing", "shots", "unanswerable", "contacts")
+    __slots__ = ("torpedoes", "sonar", "hand", "library", "wreck", "standing", "shots", "unanswerable", "contacts", "pending")
 
     def __init__(self, new: bool = True) -> None:
         if not new:  # a copy about to be filled
             return
         self.torpedoes = self.sonar = self.shots = self.contacts = 0
+        self.pending = 0  # Wolfpack Doctrines played this turn: they count from the next one on
         self.unanswerable = False  # this turn, nobody can guard against its shots
         self.hand: list[Held] = []
         self.library: list[Held] = []  # the next card is the last
@@ -176,7 +179,7 @@ class Side:
     def copy(self) -> "Side":
         new = Side(False)
         new.torpedoes, new.sonar, new.shots, new.contacts = self.torpedoes, self.sonar, self.shots, self.contacts
-        new.unanswerable = self.unanswerable
+        new.unanswerable, new.pending = self.unanswerable, self.pending
         new.hand, new.library = self.hand[:], self.library[:]
         new.wreck, new.standing = self.wreck[:], self.standing[:]
         return new
@@ -257,7 +260,7 @@ class Sea:
             if "aircraft" in keys:
                 power -= sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side != boat.side)
         if side.shots and boat.side == self.active:
-            power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack"))
+            power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack") - side.pending)
         for owner, source, aura in self.auras:
             if owner == boat.side and source != boat.id:
                 power += aura(self, self.boats.get(source), boat)
@@ -316,7 +319,7 @@ class Sea:
         if aim == "seen enemy":
             return [(b.id,) for b in theirs if self.seen(b)]
         if aim == "own empty boat":
-            return [(b.id,) for b in mine if not b.loaded]
+            return [(b.id,) for b in mine if not b.loaded and not b.is_flag]
         if aim == "own boat below or empty":
             return [(b.id,) for b in mine if not b.is_flag and (not b.loaded or b.depth > SURFACE and self.has_room(side, SURFACE))]
         if aim == "own boat at Crush":
@@ -486,7 +489,7 @@ class Sea:
         self.relight()
         for boat in self.boats.values():
             if boat.side == me:
-                boat.loaded, boat.fresh, boat.moved = True, False, False
+                boat.loaded, boat.fresh, boat.moved, boat.called = True, False, False, False
         self.gain(me, TORPEDOES, SONAR)
         self.draw(me)
         self._each("start", me)
@@ -503,7 +506,7 @@ class Sea:
     def _end(self) -> None:
         self._each("end", self.active)
         side = self.sides[self.active]
-        side.shots, side.unanswerable = 0, False
+        side.shots, side.unanswerable, side.pending = 0, False, 0
         if self.winner is None:
             self.active, self.turn = 1 - self.active, self.turn + 1
             self.begin()
