@@ -10,6 +10,7 @@ import type { Figure } from "./cast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
+import { animal } from "./stand.ts";
 
 /** How a hunt is named at whose end she loses it: any of the four who may sit at the foot of Act 2. */
 export const costsArm = (hunt: string): boolean => /^(?:hunter_)?boss[-_]2/.test(hunt);
@@ -33,12 +34,12 @@ const GRIPS: Readonly<Record<string, Pt & { readonly rot: number }>> = {
   glim: { x: -0.24, y: 0.19, rot: 0.34 },
   holdfast: { x: -0.2, y: 0.2, rot: 0.9 },
   flasher: { x: -0.3, y: 0.1, rot: -0.3 },
-  fire_body: { x: -0.4, y: 0.34, rot: 0.3 },
+  fire_body: { x: -0.48, y: 0.3, rot: 0.3 },
 };
 export type Grip = Pt & { readonly rot: number };
 /** Where the arm is in the one with this drawing, as it hangs or lies there. */
 export function gripOn(art: string, a: Pick<Actor, "x" | "y" | "w" | "h" | "rot">): Grip {
-  const g = GRIPS[art] ?? GRIPS["glim"]!, [x, y] = [g.x * a.w, g.y * a.h], [c, s] = [Math.cos(a.rot), Math.sin(a.rot)];
+  const g = GRIPS[animal(art)] ?? GRIPS["glim"]!, [x, y] = [g.x * a.w, g.y * a.h], [c, s] = [Math.cos(a.rot), Math.sin(a.rot)];
   return { x: a.x + x * c - y * s, y: a.y + x * s + y * c, rot: g.rot + a.rot };
 }
 

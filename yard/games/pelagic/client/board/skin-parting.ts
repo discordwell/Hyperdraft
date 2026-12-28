@@ -14,6 +14,7 @@ import type { Scene } from "./scene.ts";
 import { heldBy } from "./skin-holdfast.ts";
 import type { G } from "./skin-paint.ts";
 import { outOf, unrolled } from "./skin-works.ts";
+import { animal } from "./stand.ts";
 import { armRoot } from "./works.ts";
 
 const N = 46;
@@ -37,7 +38,7 @@ function cut(g: G, act: Act, pts: readonly Pt[]): void {
 
 /** Where it stays, held by the one with this drawing: Mother Holdfast has an arm of hers round it. */
 export function paintKept(g: G, act: Act, art: string, grip: Grip, clock: number, calm: boolean): void {
-  if (art === "holdfast") return heldBy(g, grip, grip.rot, calm ? null : clock, outline[act], 1);
+  if (animal(art) === "holdfast") return heldBy(g, grip, grip.rot, calm ? null : clock, outline[act], 1);
   const pts = restsIn(grip, calm ? 0 : clock, N);
   limb(g, act, pts, { up: 1, clock: calm ? 0 : clock, side: 1, thick: THICK });
   cut(g, act, pts);
