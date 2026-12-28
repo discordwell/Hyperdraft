@@ -157,11 +157,11 @@ function Guests({ people, phone, most, rows, wide: line, room }: { readonly peop
   return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${one ? n : Math.min(n, named ? most : rows > 1 ? 4 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
-/** The city she has come to, behind her and her arms: its quarters come on one after another, the harbour first, and all of them, for it is free (the page of the victory has said so just before; 2026-12-28). */
+/** The city she has come to, behind her and her arms: its quarters come on one after another, the harbour first, and as many as she held: with 30 it was as bright as with 40 (2026-12-28). The page of the victory and the comic have the same number. */
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
   useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
-  return createPortal(<Quarters s={s} near="near" of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': true, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
+  return createPortal(<Quarters s={s} near="near" of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
 /** Where it says that the browser has no room for this run, with the button that saves it as a file: in the foot, in its place among the buttons. */

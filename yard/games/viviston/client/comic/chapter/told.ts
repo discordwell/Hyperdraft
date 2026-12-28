@@ -26,7 +26,7 @@ export function actEnds({ log, end }: Act): readonly Page[] {
 /** The last page: how it ended, as she stands on the page of the end. */
 function endOf(obs: Observation, said: ReadonlySet<string>, log: Log): Page | null {
   if (!("at" in obs.page) || obs.page.at !== "end") return null;
-  if (obs.page.won) return lastPage({ how: "won", lights: obs.lightsMax, arms: armsOf(obs, foughtIn(log.steps, log.act).at(-1)?.hands ?? null), ...(obs.last === null ? {} : { flagship: obs.last }) });
+  if (obs.page.won) return lastPage({ how: "won", /* as many as she held, as on the page of the victory and on the last one (2026-12-28) */ lights: Math.max(0, obs.lights), arms: armsOf(obs, foughtIn(log.steps, log.act).at(-1)?.hands ?? null), ...(obs.last === null ? {} : { flagship: obs.last }) });
   const all = [...log.past, ...foughtIn(log.steps, log.act)], did = (id: string): number => all.reduce((n, f) => n + doneBy(f.did, `p:${id}`), 0);
   const group = obs.tally.lostTo, stop = obs.chart.stops.find((s) => s.group === group), first = stop?.foes[0]?.id;
   // Of a gang it is one that is named, of a ship with a name of its own that.
