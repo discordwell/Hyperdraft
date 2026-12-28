@@ -4,10 +4,10 @@ Whole runs from the title to the last page, every press made and looked at by wh
 
 ## Wrong
 
-65. "Why did I lose?" is an empty box for minutes, then says "Turn 2 decided this fight." and "Still looking" without end. Open, not this game's files: the plays that look for the turn keep to no limit (`look.ts`, where `IN_ALL` holds only for the trying of changes); stopped at the 90 s asked for, it would keep its line. (H22)
-66. A box of "Why did I lose?" with its first line was empty after a look at the kept run. Open, not this game's files: `stop()` in the shell's `lookback/asking.ts` throws away an answer that is not whole as the last reader leaves; it should keep what it has. (H22)
 67. The page of a kept run puts a card raised before the first stop under the fight after it, as "Better" and with no price. Open, not this game's files: the shell's `kept/tell.ts` and the `Offer` of `kept/Kept.tsx`. (P40, H8)
 36. The ore sign over a laid card, pressed to learn what it says, takes the card back into the hand. Open: I would have a tap on the sign itself read the sign; a tap on the card goes on taking it back, as asked on 23 December. Held, the card says each sign over it today. (P18)
+65. ~~"Why did I lose?" is an empty box for minutes, then says "Turn 2 decided this fight." and "Still looking" without end.~~ Mended for every game (aee6d53fb7): it ends within the minute and a half asked for, with what is known by then and a line on what was not found. (H22)
+66. ~~A box of "Why did I lose?" with its first line was empty after a look at the kept run.~~ Mended for every game (aee6d53fb7): what was found stays, and the looking goes on from there. (H22)
 64. ~~Ore that a Pick Strap shakes loose with the first dig is not in the sign before the press: "+7", and 9 came.~~ Mended (bf547495d9): the sign says "+9", and its words who gives the 2. (P28)
 34. ~~The shock's red sign with its number lies over the green "+1" of a card in the hand.~~ Mended (26c82cef5b): on a phone the number at a block's foot ends above the signs of the hand. (P14)
 38. ~~A phone, two standing walls with four or five signs over them: the walls and what they still hold can't be seen.~~ Mended (5d83991301): a standing wall on a phone has one sign, what it is and what it will be, "1→9". (P21)
