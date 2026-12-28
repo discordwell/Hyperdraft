@@ -13,6 +13,7 @@ import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { game } from "../content/index.ts";
+import { part } from "../content/keys.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
@@ -23,7 +24,8 @@ import { litBy } from "./boss-comes.ts";
 import { PACE } from "./pace.ts";
 import { DEALT_AFTER, HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
-import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
+import { ROUNDS, firstRound, roundMs } from "./rounds.ts";
+import { SLAM_LANDS, isRound, trickFor } from "./skin/plays.ts";
 import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
 import { THROWN } from "./blows.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
@@ -164,21 +166,24 @@ const RISES = [["land.rise.3", 510], ["land.rise.2", 400], ["land.rise.1", 290]]
 /** Her poses in one cue: a landing's line and its blow, or a trick by itself. `strikes`: a landing worth nothing comes down on the stone and on nobody. `four`: it is an Ultimate. `lands`: when the blow falls. */
 function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, four = false, lands = 0): readonly Ask[] {
   const out: Ask[] = [];
-  const line = poses.filter((p) => p.pose.startsWith("line/"));
+  // A landing that went round is counted by its rounds: she rides each of them again, and the wheel is heard with its note.
+  const falls = poses.some((p) => p.pose.startsWith("slam")), again = (p: BeatOf<"pose">): boolean => falls && isRound(p.pose);
+  const line = poses.filter((p) => p.pose.startsWith("line/") || again(p));
   const last = lineAt(at.before) ?? { tricks: line.length, times: 1 };
   if (line.length > 0) out.push({ sound: "land.breath", after: line[0]!.after ?? 0 });
   line.forEach((p, i) => {
     // The last of them stands where its trick stood as it went on the line; the multiplier grows to what it lands with.
     const n = Math.max(1, Math.min(SCALE.length, Math.max(last.tricks, line.length)) - (line.length - 1 - i));
-    out.push(...againAsks(trickFor(p.pose), n, 1 + (last.times - 1) * ((i + 1) / line.length), p.after ?? 0));
+    const times = 1 + (last.times - 1) * ((i + 1) / line.length), after = p.after ?? 0;
+    out.push(...(again(p) ? [...noteOf(n, times, after, 1), { sound: "wheel.on", rate: Math.min(1.7, 1 + 0.08 * i), after, gain: 3 }] : againAsks(trickFor(p.pose), n, times, after)));
   });
   for (const p of poses) {
-    if (p.pose.startsWith("line/")) continue;
+    if (p.pose.startsWith("line/") || again(p)) continue;
     // A boss who goes over by himself is heard as he goes (`defeatAsks`).
     if (p.pose === DIE && goesOver(foeAt(at, p.who))) out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
-      const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
+      const breath = breathOf(line.length, line.filter(again).length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
       // It begins as the count's breath is over and never in it: a short way up is the quicker one.
       const rate = Math.min(1.7, Math.max(1, rise[1] / (wind * pace)));
       if (!strikes) {
@@ -432,6 +437,11 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       const own = crowdSound(e) ?? debtSound(e);
       if (own !== null) return [{ sound: own }];
       if (e.by === LINE && e.ev === LINE_EV.rode) return closeIn(cue, beats);
+      // A round: the first of a fight is told by the wheel alone, and then she comes past.
+      if (e.by === LINE && e.ev === LINE_EV.round) {
+        const first = firstRound(e, at.before), breath = at.level !== "off" && first ? ROUNDS.breath : 0;
+        return [...(breath === 0 ? [] : [{ sound: "wheel.on", rate: 0.8, gain: -3 } satisfies Ask, ...hushed(0, breath)]), { sound: "wheel.round", after: breath, rate: Math.min(1.8, (ROUNDS.ms[0] / roundMs(e, first)) ** 0.7), dip: 6 }];
+      }
       if (e.by === LINE && (e.ev === LINE_EV.decayed || e.ev === FOE_EV.polished)) return [{ sound: "line.fall" }];
       return e.by === DEBT && e.ev === DEBT_EV.letGo ? [{ sound: "debt.goes", dip: 8 }] : [];
     }
@@ -448,7 +458,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       return fight ? [] : [{ sound: coinSound(e.delta) }];
     // A page that shows a thing on its way to her holds for it: it is heard as it is there.
     case "relic":
-      return [{ sound: "part.on", after: Math.max(0, heldFor(beats) - 285) }, ...(at.before?.screen.view === "reward" ? dealtAsks(at, heldFor(beats)) : [])];
+      return [{ sound: "part.on", after: Math.max(0, heldFor(beats) - 285) }, ...(e.relic === part("no_brakes") && heldFor(beats) > 0 ? [{ sound: "board.down", after: HOLDS.wheel * 0.2, gain: -6 }, { sound: "wheel.round", after: HOLDS.wheel * 0.24, rate: 1.1, gain: -3 }] : []), ...(at.before?.screen.view === "reward" ? dealtAsks(at, heldFor(beats)) : [])];
     case "cardGained": {
       if (fight) return [];
       const way = heldFor(beats);

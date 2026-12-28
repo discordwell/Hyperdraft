@@ -63,6 +63,7 @@ import { Brings } from "../brings.tsx";
 import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers, goesOut } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
+import { NoBrakes } from "../brakes.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "../spot-board.tsx";
 import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
@@ -551,7 +552,7 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
+      {mech !== null && <Line phone line={mech.line} lies={l.line} k={l.u} up={peek} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} counted={counted} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={bare} at={{ left: beside.x, bottom: box.size.h - l.kerb.y + 3, flexWrap: "wrap", maxWidth: Math.min(beside.w, clearOfChalk(chalked, beside.x, l.kerb.y - OWES_HIGH, l.kerb.y) - beside.x) }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
@@ -571,7 +572,7 @@ export function PhoneFight(props: Props) {
       {counted.thing !== null && <Pours landed={counted.landed} paid={m.paid ?? null} at={counted.thing} unit={PHONE_UNIT} />}
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={asTheyStand(l, m)} falls={falls} />
-      <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
+      <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} landed={counted.landed} obs={o} />
       <WillHit hits={hits} />
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
@@ -589,6 +590,7 @@ export function PhoneFight(props: Props) {
       {(m.ends ?? null) === null && <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, true, looseEnd(trick, l.stage))} phone />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       <LetOff said={m.said} on="phone" stage={l.stage} wide={box.size.w} top={0.3} />
+      <NoBrakes round={m.round} stage={l.stage} wide={0.66} top={0.24} />
       {speaks && (
         <SaidBeside chalked={chalked} name={(m.comes ?? null) === null ? Infinity : bossAt - laidName(boss, bossAt, NAME_HIGH, nameFrom).wide} under={trick === null ? 0 : Math.max(fresh ? saidOn(trick, box, l).foot : 0, hungFoot(trick, l))} then={m.said != null ? saidThen(m.said, "phone") : saidAsHeStands(presented)} lines={saidNow} theirs={saidBy(saidNow, enc.enemies) === null ? null : Math.min(...[...does.values()].map((d) => d.x - d.wide / 2))} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}

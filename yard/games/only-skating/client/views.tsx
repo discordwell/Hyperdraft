@@ -27,6 +27,8 @@ import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
+import type { Rounds } from "./counted.ts";
+import { whole } from "./sum.tsx";
 import { Coins, kerbH } from "./kerb.tsx";
 import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
@@ -301,7 +303,7 @@ function Reward(props: Props) {
   );
   // The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
   // looker-screen 10: a hard fight's part page had no heading).
-  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} gods={o === null ? [] : godsHeld(o.gods)} boss={m.beaten ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
+  const boss = m.beaten != null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} gods={o === null ? [] : godsHeld(o.gods)} boss={m.beaten ?? null} rounds={m.rounds ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
   const paid = !boss && won({ left: 0, width: boardX, top: boardTop + (boardW * BOARD_HIGH) / 2, translate: "0 -50%" });
   if (choice?.choice === "card" && run !== undefined) {
     const n = choice.options.length, widest = Math.min(HANGS.w * k, (w - 2 * HANGS.edge * k - (n - 1) * HANGS.least * k) / n);
@@ -439,7 +441,7 @@ function Felled(props: { readonly enemy: string; readonly gods: readonly Kind[] 
  * The coin a fight paid, and which boss is beaten with his picture beside it. A fight that was no boss's says no more: its
  * words are there for who hears the page. `at`: where between two stickers it stands on the wall, in px from the page's body.
  */
-export function FightWon(props: { readonly coin: number; /** The gods she pays: she is in the picture of a beaten boss (given.tsx); a phone shows none. */ readonly gods?: readonly Kind[]; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
+export function FightWon(props: { readonly coin: number; /** The gods she pays: she is in the picture of a beaten boss (given.tsx); a phone shows none. */ readonly gods?: readonly Kind[]; /** Where on the wall it stands by itself, and not in a row over what is offered. */ readonly at?: CSSProperties; readonly boss?: Beaten | null; /** The rounds of the landing that won it (No Brakes). */ readonly rounds?: Rounds | null; /** What its place paid for the trick, in the stamp every pay of a trick wears; alone, where this page is there for it. */ readonly paid?: PlacePaid | null; readonly phone?: boolean }) {
   const boss = props.boss ?? null, paid = props.paid ?? null, large = props.at !== undefined;
   const coin = useTip({ title: `+${props.coin} coin`, line: "You got it for this fight." }, { focusable: false, page: `t:${TERM.coin}` });
   const glyph = props.phone === true ? (large ? 24 : 20) : large ? 34 : 24;
@@ -458,6 +460,8 @@ export function FightWon(props: { readonly coin: number; /** The gods she pays: 
           <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
+      {/* 2026-12-28, the round's plan (round.md): "4 rounds, 3,420", chalked beside the coin. */}
+      {props.rounds != null && <span data-rounds={props.rounds.n} className="display" style={{ rotate: "-4deg", whiteSpace: "nowrap", fontSize: glyph * (props.phone === true ? 0.8 : 0.95), lineHeight: 1, color: "var(--paper)", opacity: 0.85, ...(large ? { position: "absolute", left: "50%", top: "100%", translate: "-50% 10px" } : {}) }}>{props.rounds.n} {props.rounds.n === 1 ? "round" : "rounds"}, {whole(props.rounds.sum)}</span>}
       {paid !== null && <PlacePays paid={paid} narrow={large} phone={props.phone === true} />}
     </h2>
   );

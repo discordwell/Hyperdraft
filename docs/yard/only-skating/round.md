@@ -107,6 +107,15 @@ There is no new act: every play is an ordinary one, so UNDO and every foe's rule
 - **A round is told as its card is played**, before the trick itself, and a landing counts every round that lies in its line, those of her last turns on it too.
 - **A long line is reckoned quicker.** The Prizefighter's blow no longer goes through a whole play-back of her landing. In processor time on a busy machine, one look at the fight (`observe`) takes about 25 ms at ten cards. At a hundred it takes 30 to 115, by who stands there, and at two hundred 65 to 240. A play and the end of a turn take a few ms each. A state, of which Undo keeps one a play, is 40 KB at two hundred cards.
 
+What one sees, as it was built (`client/brakes.tsx`, `client/rounds.ts`):
+
+- **The ring is drawn standing up.** The stage is seen from straight in front, so a ring lying on its ground is a line edge on. It is an ellipse as low as a shadow (`client/skin/ring.ts`), it goes round whoever stands there, and where they stand lower than she does it goes down to them, and so does she.
+- **A later turn's first round is no slower than the second of the first turn,** and is told without the breath and the words: the run's diary knows whether she has gone round in this fight.
+- **The part's plaque over the stage is left out** ("Counts ×4"): the wheel in her line has just turned on and says it, and no part lights up for it.
+- **In the landing a round is one step of the count,** from the trick that closed the one before to the one that closes it, and she rides each again. What she laid after the last round comes in trick by trick, up to three. The tally's steps carry `round` for it (`TallyStep`), as the line's cards do.
+- **The most rounds in a turn** are in the run's diary, not in its state: a run saved before knows of none.
+- **Offered, the wheel is one seen from its side,** `thing.wheel`, sculpted (`client/skin/frameshots.ts`) until the painter's comes: a wheel at an angle can't turn in a flat picture.
+
 ## What was counted once it stood
 
 On 28 December 2026, with the rule as it is in the game, Hard throughout.

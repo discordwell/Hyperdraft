@@ -202,7 +202,7 @@ function stuckLay(t: LineChip, w: number, text = 1) {
   const fixed = t.fixed === true, after = fixed && t.loses === undefined && wide(8) + PLUS.after <= inside(w);
   sign = Math.min(Math.round(13 * text), h - foot - 1 - (waits ? ASKS.least + 1 : fixed && !after ? PLUS.least : 0));
   while (sign > 8 && wide(sign) > (after ? inside(w) - PLUS.after : room)) sign--;
-  const size = after ? PLUS.after : Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), plus = { size, left: after || counted(t) !== undefined ? inside(w) - size : 0 };
+  const size = after ? PLUS.after : Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), plus = { size, left: after || plusRight(t) ? inside(w) - size : 0 };
   return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1, ...(fixed ? { plus } : {}) };
 }
 /** How large that + is after the signs, and at the least over them. */
@@ -211,6 +211,8 @@ const PLUS = { after: 11, least: 8 } as const;
 const ASKS = { most: 14, least: 11 } as const;
 /** What is counted on it of what it waits for (`Asks`), where nothing else stands in that corner. */
 const counted = (t: LineChip): LineChip["asks"] => (t.loses === undefined && t.had === undefined ? t.asks : undefined);
+/** The + of a fixed card lies at the right of what is seen of it, on every card of the line, but where something else of it stands there: what it loses, or its closing hit. */
+const plusRight = (t: LineChip): boolean => counted(t) !== undefined || (t.loses === undefined && t.closes === undefined);
 
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
@@ -270,7 +272,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number; 
   return (
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
-      {t.fixed === true && <PicturePlus h={CARD.h} {...(plus !== undefined ? { style: { right: "auto", left: plus.left, width: plus.size, height: plus.size } } : t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", ...(waits === undefined ? { left: 0 } : { left: seen - PLUS.after, width: PLUS.after, height: PLUS.after }) } })} />}
+      {t.fixed === true && <PicturePlus h={CARD.h} {...(plus !== undefined ? { style: { right: "auto", left: plus.left, width: plus.size, height: plus.size } } : !plusRight(t) ? { style: { right: "auto", left: 0 } } : waits !== undefined ? { style: { right: "auto", left: seen - PLUS.after, width: PLUS.after, height: PLUS.after } } : room === CARD.w ? {} : { style: { right: CARD.w - seen } })} />}
       {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
@@ -585,7 +587,7 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  * Her line. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere else springs back.
  * With nothing open to land it on, it is not lifted. `cards`: as she looks at a card, with that card on it.
  */
-export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
+export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** The landing under way, by which her wheel stands and goes on (brakes.tsx). */ readonly counted: Parameters<typeof WheelInLine>[0]["counted"]; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
   const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], as = useTextPx();
   // The wheel that never stopped lies before its first card, as high as one, and keeps its place however close they lie.
@@ -653,7 +655,6 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         aria-label={words.title}
         style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
-        {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} style={{ position: "absolute", left: 0, bottom: u(below) }} />}
         <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
           {lay.loose.held && (
             <Told off={phone} words={{ title: "On the bar", line: [...(Object.keys(loose).length === 0 ? [] : [`${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.`]), ...(held ? [`${PARTS.hand_me_downs.name}: ${kindsSaid(hand, "a")} in your hand, counted as you land.`] : [])].join(" ") }} attrs={{ "data-loose": "" }} style={place(0)}>
@@ -674,6 +675,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(end), transition: "none", pointerEvents: "none" }} />}
           {gets !== null && props.takes != null && <TakesSlot place={ZONE.line} takes={props.takes} phone={phone} style={{ ...place(end), transition: "none", zIndex: n + 2 }} />}
         </span>
+        {/* Over the box her cards lie in, which reaches to the left end: pointed at or tapped, it says its own words and not the line's. */}
+        {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} counted={props.counted} style={{ position: "absolute", left: 0, bottom: u(below) }} />}
         {props.dealt && (
           <span {...{ [ON_HEAD]: hop }} style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, translate: hopped(hop), ...(lifted ? LIFTED : LIES_THERE), zIndex: 40 }}>
             {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} stars={stars} plate={plate} /> : (
