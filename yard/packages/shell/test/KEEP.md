@@ -56,11 +56,11 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
-- A tap closes open words and presses nothing under them (END TURN, 2026-12-19): tip-touch, gfx/tip.touch
+- With words open a tap on open ground only shuts them, on a button it presses, on a thing one takes it reads (five games, 2026-12-28): tip-touch, gfx/tip.touch
 - A hold reads and never presses, whoever sends the click (2026-12-20, 24): tip-touch
 - ... a card that lies in a slot too, which its hold took back unread (2026-12-24): tip-touch
 - A tap on a word of a card in an opened deck picks the card (the Beast's shop, 2026-12-22): tip-touch
-- UNDO's hold opens its list though other words are open, and LAND's look ends with its words (2026-12-24): tip-touch
+- LAND's look ends with its words (2026-12-24): tip-touch
 - A tap on a busy page is still a tap (2026-12-20, 23): tip-touch, click-guard
 - A tap in the foe's turn ends the replay and goes on to its control, never ends the next turn (three games, 2026-12-19 to 23): replay-tap, gfx/replay-tap
 - END TURN pressed twice does not run the foes' turn past him unseen (2026-12-23): replay-tap

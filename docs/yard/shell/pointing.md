@@ -14,7 +14,9 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
    at a time, with a way back.
 4. **Wiki.** A click inside a held explanation opens the page of what it explains, inside the game. Every level has a Wiki
    control too, and that is the way by finger.
-5. **Close.** A press outside, or Escape, closes all of it and does nothing else.
+5. **Close.** A press outside, or Escape, closes all of it and does nothing else. By finger a tap on a button is the button's all
+   the same, and one on a thing that a tap takes, buys or enters shows that thing's explanation: the next tap takes it. A game
+   writes nothing for it. `data-tip-through` is for a thing whose press can be taken back, a card of the hand.
 6. **Outside a held explanation a click does what the thing does.** A word on a card or a button takes no press of its own. A
    word or a thing that does nothing else opens its page.
 7. **A card's held explanation shows its upgrades,** each as the card it becomes, as large as the card pressed and in its
