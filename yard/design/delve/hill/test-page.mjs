@@ -124,6 +124,8 @@ if (!bear) {
     "its waking": (o) => has("hears", (e) => e.rises)(o) && !has("meets")(o),
     "its coming": (o) => up(o) && o.said.events.filter((e) => e.e === "comes").length > 3 && !has("meets")(o) && !has("struck")(o),
     "a meeting in the rock": (o) => up(o) && has("meets")(o) && !o.said.state.end && o.blocks[0] !== "b",
+    "its coming while she walks": (o) => up(o) && o.said.events[0].e === "comes" && has("swing")(o) && !has("meets")(o),
+    "a meeting before she has swung": (o) => up(o) && o.blocks[0] !== "b" && has("meets")(o) && !has("swing")(o) && !o.said.state.end,
     "a fall in the rock": (o) => up(o) && has("over", (e) => e.where === "bear")(o),
     "her going for it": (o) => o.blocks[0] === "b" && !o.said.state.end,
     "a stone on it": (o) => up(o) && has("struck", (e) => e.by === "stone")(o),
@@ -135,7 +137,7 @@ if (!bear) {
     "the hall with it": (o) => o.s.bear.hers && o.s.rock[o.i] === R.HALL && o.said.state.end === "won",
   };
   const found = new Map();
-  for (let seed = 2; seed < 400 && found.size < Object.keys(KINDS).length; seed++) {
+  for (let seed = 2; seed < 600 && found.size < Object.keys(KINDS).length; seed++) {
     let s = { ...start({ seed }), breath: seed % 3 === 0 ? 40 : 5 };
     s = { ...s, seen: s.seen.map(() => 2), level: seed % 4 === 0 ? 0 : 6 };
     const d = dice(seed);

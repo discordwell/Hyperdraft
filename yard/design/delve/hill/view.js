@@ -32,7 +32,7 @@ export function makeView(canvas) {
     s: null, place: "fell", canvas, g, dpr: 1, w: 0, h: 0, k: 3, left: 0, cam: 0, camGoal: 0, whole: 0, wholeGoal: 0,
     lum: new Float32Array(W * H), goal: new Float32Array(W * H),
     her: { x: 7, y: 1, right: true, pose: "rest", t: 0, from: null }, bits: [], rings: [], flies: [], says: [], glows: [], shake: 0,
-    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, /** A room to look at, and until when. */ rim: null, den: { ear: 0, eye: 0, jolt: 0 }, /** Where the bear is and how it holds itself. */ bear: null, /** Its way to her, `{ comes, cost, stands }`, once it is up. */ trail: null, /** Whether it lies beside running water. */ deaf: false, claws: [], room: null, time: 0, still: false,
+    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, /** A room to look at, and until when. */ rim: null, den: { ear: 0, eye: 0, jolt: 0 }, /** Where the bear is and how it holds itself. */ bear: null, /** Its way to her, `{ comes, cost, stands }`, once it is up. */ trail: null, /** Whether it lies beside running water. */ deaf: false, claws: [], /** Where the signs stand in this frame, in points of the canvas. */ boards: [], room: null, time: 0, still: false,
   };
 
   // ---- the rock ---------------------------------------------------------------------------------------------------------
@@ -227,7 +227,7 @@ export function makeView(canvas) {
   v.foot = () => H + 0.15 - (v.h / (S * v.k)) * 0.58;
 
   v.frame = (now, dt) => {
-    v.time = now;
+    v.time = now; v.boards = [];
     const u = v.still ? 1 : 1 - Math.exp(-dt / 130), quick = v.still ? 1 : 1 - Math.exp(-dt / 90);
     v.cam = lerp(v.cam, v.camGoal, v.still ? 1 : 1 - Math.exp(-dt / 240));
     v.whole = Math.abs(v.whole - v.wholeGoal) < 0.002 ? v.wholeGoal : lerp(v.whole, v.wholeGoal, u);
@@ -514,7 +514,7 @@ export function makeView(canvas) {
   // ---- the bear, and the boss in the hall -----------------------------------------------------------------------------------
 
   /** What the bear is about: asleep, on its way, sitting there after a blow, without a sound of her beside water, or hers. */
-  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? "dazed" : v.trail?.comes === Infinity && v.trail.stands.length === 0 ? "deaf" : "comes"; };
+  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? (b.deaf ? "deaf" : "dazed") : "comes"; };
   const boss = () => put(A.foe(v.bossKey(), v.bossPose ?? "idle", 70), 10.6, H - 0.35);
   /** How large it is in the hill beside her, and when it stands up. */
   const BODY = 0.7, REARS = 1.15;
@@ -579,7 +579,7 @@ export function makeView(canvas) {
    * What waits for it on its way has a sign there: what hits it with what it would take after that, and the water where it loses her.
    */
   function prints(from, o, last, strong) {
-    const K = k(), p = A.paw(A.I.rose), { stands } = o, lost = o.comes === Infinity ? stands.at(-1) : -1, u = Math.max(v.dpr * (v.whole > 0.4 ? 0.55 : 0.85), K / 4);
+    const K = k(), p = A.paw(A.I.rose), { stands } = o, u = Math.max(v.dpr * (v.whole > 0.4 ? 0.55 : 0.85), K / 4);
     let was = from;
     stands.forEach((i, n) => {
       const dx = (i % W) - (was % W), dy = Math.floor(i / W) - Math.floor(was / W);
@@ -594,7 +594,7 @@ export function makeView(canvas) {
     const at = (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5);
     let cost = o.cost;
     for (const i of o.hits) { cost = Math.ceil(cost / 2); board(...at(i), u, [[v.known.rock[i] === R.KEG ? "keg" : "loose", ""], ["heart", `−${cost}`]], "#DDF3D2", 1); }
-    if (lost >= 0) board(...at(lost), u, [["spring", ""], ["ear", "0"]], "#D5F0FA", 1);
+    for (const i of o.wets) board(...at(i), u, [["spring", ""], ["ear", "0"]], "#D5F0FA", 1);
   }
   /** Its way to her, once it is up; and while a way of hers is thought of, what it will have dug by then, and where it will be. */
   function comes(now) {
@@ -689,6 +689,7 @@ export function makeView(canvas) {
       const px = Math.round(size * u);
       g.font = `900 ${px}px "Delve Names", sans-serif`; g.textBaseline = "middle"; g.textAlign = "left";
       const wide = parts.map(([pic, text]) => (pic ? 17 * u : 0) + g.measureText(text).width + (pic && text ? 3 * u : 0)), all = wide.reduce((n, w) => n + w, 0) + (parts.length - 1) * 9 * u, x0 = Math.round(a - all / 2 - 7 * u), y0 = Math.round(b - 14 * u);
+      v.boards.push([x0, y0, x0 + all + 14 * u, y0 + 28 * u]);
       g.fillStyle = A.I.key; g.fillRect(x0 - 2 * u, y0 - 2 * u, all + 18 * u, 32 * u);
       g.fillStyle = ink; g.fillRect(x0, y0, all + 14 * u, 28 * u);
       let x = x0 + 7 * u;

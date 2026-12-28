@@ -93,14 +93,19 @@ function dress() {
 /** What the sides show. It follows the rules' state, but each number changes as what changed it is seen. */
 let shown = {};
 /** The way of the bear to her in a state, once it is up: in how many noises it is there, what it takes, and where it stands after each of them. */
-const trailOf = (k) => (k.bear.up && !k.bear.hers && !k.end ? Q.bearSign(k) : null);
+function trailOf(k) {
+  if (!k.bear.up || k.bear.hers || k.end) return null;
+  const o = Q.bearSign(k), wet = (i) => Q.byWater(k, i), last = o.path.length - 1;
+  // Where it comes beside running water it loses her for a while.
+  return { ...o, wets: o.path.filter((i, n) => n < last && wet(i) && !wet(n === 0 ? k.bear.at : o.path[n - 1])) };
+}
 /** What the bear is about in a state, in two numbers: how many noises are left, of its sleep or of its way, and what it would take. */
 function bearIn(k) {
   const b = k.bear;
   if (b.hers) return { icon: "hers", left: "", cost: 0, up: false };
   if (!b.up) return { icon: "z", left: `${k.breath}`, cost: 0, up: false };
   const o = trailOf(k) ?? { comes: Infinity, cost: 0 };
-  return { icon: o.comes === Infinity ? "deaf" : "paw", left: o.comes === Infinity ? "" : o.comes === 0 ? "!" : `${o.comes}`, cost: o.cost, up: true };
+  return { icon: b.deaf || o.comes === Infinity ? "deaf" : "paw", left: o.comes === Infinity ? "" : o.comes === 0 ? "!" : `${o.comes}`, cost: o.cost, up: true };
 }
 /** The window of the bear: its number as it is, and with a way in sight what it will be. */
 function bearBox() {
@@ -157,9 +162,9 @@ function bearSays() {
   if (b.hers) return "Her bear. It goes through any rock, slate too, and nobody hears her any more";
   if (!b.up) return s.breath > 0 ? `The bear, in its den. It sleeps through ${noises(s.breath)} more, and the next one wakes it` : "The bear, in its den. The next noise wakes it";
   if (o === null) return "The bear";
-  if (b.daze > 0) return `The bear is hit, and only half as strong. It sits there for ${noises(b.daze)}`;
-  if (o.comes === Infinity) return o.stands.length === 0 ? "The bear hears nothing beside running water. It has lost her" : "The bear. Its way goes past running water, and there it loses her";
-  return `The bear. ${o.comes === 0 ? "The next noise, and it is on her" : `${noises(o.comes)} more, and it is with her`}. It takes ${o.cost}`;
+  if (b.daze > 0) return `${b.deaf ? "The bear has lost her beside running water" : "The bear is hit, and only half as strong"}. It sits there for ${noises(b.daze)}`;
+  if (o.comes === Infinity) return "The bear has no way to her";
+  return `The bear. ${o.comes === 0 ? "The next noise, and it is on her" : `${noises(o.comes)} more, and it is with her`}. ${Q.NUM.steps === 2 ? "Two" : Q.NUM.steps} steps of hers are as good as a noise. It takes ${o.cost}`;
 }
 const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: A.boots, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
 const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: no stone man hears her", wool: `Wool: the bear sleeps for ${Q.NUM.wool} noises more`, bread: `Bread: ${Q.NUM.bread} health back` };
@@ -204,11 +209,8 @@ function walkTo(goals) {
   }
   return [from];
 }
-/** Where she stands to strike a block: beside it, on the same cell as in the rules, since the bear comes to that one. */
-function stance(i) {
-  const near = Q.sides(i), mine = Q.ground(s);
-  return walkTo(near.includes(s.at) ? [s.at] : [near.find((j) => mine[j])]);
-}
+/** Where she stands to strike a block: beside it, on the nearest of her ground, as in the rules. */
+const stance = (i) => { const mine = Q.ground(s); return walkTo(Q.sides(i).filter((j) => mine[j])); };
 async function walk(path, fast = 1) {
   const step = Math.max(26, Math.min(72, 420 / path.length)) * fast, b = v.bear;
   for (const j of path.slice(1)) {
@@ -254,8 +256,16 @@ async function charges() {
 async function swing(i) {
   if (i === "b") return charges();
   const before = s, r = Q.step(s, `d${i}`), ev = inOrder(r.events), after = r.state;
-  await walk(stance(i));
+  // Once it is up the bear comes on while she walks, and may be there before she has swung at all.
+  const blow = ev.findIndex((e) => e.e === "swing"), way = stance(i), early = blow === -1 ? ev : ev.slice(0, blow), met = early.findIndex((e) => e.e === "meets"), told = { after, before, light: () => reveal(after), quiet: null };
   s = after;
+  await Promise.all([walk(way), (async () => { for (const e of met === -1 ? early : early.slice(0, met)) await SEEN[e.e]?.(e, told); })()]);
+  if (blow === -1) {
+    for (const e of met === -1 ? [] : early.slice(met)) await SEEN[e.e]?.(e, told);
+    sync(after);
+    note(ev);
+    return ev;
+  }
   const h = v.her, dx = (i % W) - Math.round(h.x), dy = Math.floor(i / W) - Math.round(h.y);
   if (dx !== 0) h.right = dx > 0;
   h.blow = dy > 0 ? "down" : dy < 0 ? "up" : "side";
@@ -271,7 +281,7 @@ async function swing(i) {
   let lit = false;
   const light = () => { if (lit) return; lit = true; reveal(after); };
   let noted = false;
-  for (const e of ev) {
+  for (const e of ev.slice(blow)) {
     // A bang may have opened a room too: what it did is looked at before she goes in.
     if (e.e === "room" && ev.some((o) => o.e === "bang")) { note(ev); noted = true; await later(Q.isGreat(ev) ? 2600 : 1000); }
     await SEEN[e.e]?.(e, { after, before, light, quiet });
@@ -381,7 +391,7 @@ const SEEN = {
     await later(620);
     b.pose = "stand";
   },
-  deaf({ at }) { tag([at], "<small>Beside water it hears nothing</small>", 2600); sound("turns"); return later(200); },
+  deaf({ at }, { after }) { v.s.bear.deaf = true; tag([at], `<small>${after.bear.up ? `Beside water it has lost her. It sits for ${noises(Q.NUM.daze)}` : "Beside water it hears nothing"}</small>`, 2600); sound("turns"); return later(200); },
   /** They meet, wherever that is: it rears up, and they strike. */
   async meets({ cost }) {
     const b = v.bear, h = v.her;
@@ -920,7 +930,7 @@ const solids = (but) => [...document.querySelectorAll("#has > .row, #kept .pic, 
 function place(e, at, soft = []) {
   const w = e.offsetWidth, h = e.offsetHeight, [l, t, r, b] = at, mx = (l + r - w) / 2, my = (t + b - h) / 2, gap = 8, grid = 10;
   const hand = pointer?.touch ? [[pointer.x - 34, pointer.y - 34, pointer.x + 34, innerHeight]] : [], hard = [...solids(e), at.map((n, i) => n + (i < 2 ? -gap : gap) * 0.9), ...hand];
-  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60]), [boxOf([Q.HALL_Y * W + 6, Q.HALL_Y * W + 8]), 60], ...s.has.flatMap((h, i) => (h > 0 && s.seen[i] === 2 ? [[boxOf([i]), h === HAS.SLEEPER || h === HAS.MINER ? 70 : 40]] : []))];
+  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...v.boards.map((x) => [x.map((n) => n / v.dpr), 260]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60]), [boxOf([Q.HALL_Y * W + 6, Q.HALL_Y * W + 8]), 60], ...s.has.flatMap((h, i) => (h > 0 && s.seen[i] === 2 ? [[boxOf([i]), h === HAS.SLEEPER || h === HAS.MINER ? 70 : 40]] : []))];
   const over = ([p, q, x, y], a, d) => a < x && a + w > p && d < y && d + h > q;
   // Lines that go through where it would stand best: over it, beside it, under it.
   const line = (mid, ends, size, all) => { const out = ends.filter((n) => n >= 6 && n <= all - size - 6); for (let n = mid - Math.floor((mid - 6) / grid) * grid; n <= all - size - 6; n += grid) if (n >= 6) out.push(n); return out.length > 0 ? out : [6]; };
@@ -1098,7 +1108,7 @@ function ending(won) {
   keep();
   const early = s.rooms.filter((r) => r.done && r.gone).length, e = el("end"), lack = s.short > 0 ? `She had ${s.short} health too little` : "She had just too little health", tells = [
     won ? "" : s.where === "bear" ? `The bear got her. ${lack} for it.` : s.fell === null ? `${lack} for the hall.` : `${lack} for the ${["first", "second", "third", "fourth", "fifth"][s.fell]} room.`,
-    way === "past" ? `The bear slept through it all, with ${noises(s.breath)} to spare.` : way === "away" ? (behind === Infinity ? "The bear had lost her beside the water." : `The bear was ${noises(behind)} behind her.`) : "",
+    way === "past" ? `The bear slept through it all, with ${noises(s.breath)} to spare.` : way === "away" ? (behind === Infinity ? "The bear had no way to her." : `The bear was ${noises(behind)} behind her.`) : "",
     early > 0 ? `${["One fight was", "Two fights were", "Three fights were"][early - 1] ?? `${early} fights were`} over before she came in.` : "",
     best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
     s.gold > 0 ? `${s.gold === 1 ? "1 coin" : `${s.gold} coins`} left over. Only a stall takes them.` : "",
