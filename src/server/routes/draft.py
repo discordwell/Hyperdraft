@@ -176,6 +176,7 @@ class Take(BaseModel):
 class Build(BaseModel):
     spells: list[str] = Field(max_length=60)
     lands: dict[str, int]
+    by_hand: bool = False
 
 
 @router.post("", dependencies=[Depends(counted)])
@@ -230,7 +231,7 @@ async def take(run_id: str, ask: Take) -> dict[str, Any]:
 async def build(run_id: str, ask: Build) -> dict[str, Any]:
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
-        await _do(drafting, drafting.build, ask.spells, ask.lands)
+        await _do(drafting, drafting.build, ask.spells, ask.lands, ask.by_hand)
         return await _page(drafting)
 
 

@@ -89,7 +89,7 @@ def test_three_matches_with_a_prize_and_a_record_whenever_the_server_starts_anew
     assert client.post(f"{address}/deck", json={"spells": ["Black Lotus"], "lands": {}}).status_code == 409
     client.post(f"{address}/deck", json={"spells": page["pool"][:20], "lands": {"W": 9}})
     assert client.post(f"{address}/play").status_code == 409, "too small"
-    client.post(f"{address}/deck", json=page["deck"])
+    client.post(f"{address}/deck", json={**page["deck"], "by_hand": True})
     for n, won in enumerate((True, False, True)):
         page = client.post(f"{address}/play").json()
         match = page["match"]
@@ -107,6 +107,7 @@ def test_three_matches_with_a_prize_and_a_record_whenever_the_server_starts_anew
             assert client.post(f"{address}/take", json={"card": "Black Lotus"}).status_code == 409
             page = client.post(f"{address}/take", json={"card": card}).json()
             assert page["prize"] == card and client.post(f"{address}/take", json={"card": card}).status_code == 409
+            assert page["deck"]["by_hand"], "lands set by hand were shared out anew after the first match (a player, 2026-12-27)"
     assert page["phase"] == "over" and page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
 
 
