@@ -32,7 +32,7 @@ export function dyeOn(shell: string | null): CSSProperties {
   return dye === null ? ({ "--m-dye": "none" } as CSSProperties) : Object.fromEntries([["--m-dye", dyeFilter(shell)], ...barOf(dye).map((c, i) => [i === 0 ? "--m-hard" : "--m-pale", c])]);
 }
 /** Her figure in it: a painting of her in that shell where one has been made, else hers in blue, which the page dyes. */
-const herIn = (shell: string | null) => (PLATES[`page/her-${shell}`] === undefined ? painted("her", "hero/idle") : painted("her", "hero/idle").map((her) => ({ ...her, url: PLATES[`page/her-${shell}`]! })));
+export const herIn = (shell: string | null) => (PLATES[`page/her-${shell}`] === undefined ? painted("her", "hero/idle") : painted("her", "hero/idle").map((her) => ({ ...her, url: PLATES[`page/her-${shell}`]! })));
 
 /** A shell of hers with nobody in it. */
 export function Empty({ shell }: { readonly shell: string | null }): ReactNode {
@@ -41,7 +41,7 @@ export function Empty({ shell }: { readonly shell: string | null }): ReactNode {
 }
 
 const Hook = (): ReactNode => <svg className="m-hook-iron" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 0V12.5C12 15 13 16 15 16.8C19 18.4 20 24 16.4 27C12.8 30 6.6 28.6 5.6 23.6" /></svg>;
-/** The hook at the frame of the title's picture, with the last shell she has won on it, or bare. */
+/** The hook at the frame of the title's picture, with the last shell she has won on it, or bare. The one she has on in the run that waits does not hang there. */
 export function OnTitle({ shell }: { readonly shell: string | null }): ReactNode {
   return <span className="m-on-title" aria-hidden="true"><Hook />{shell !== null && <Empty shell={shell} />}</span>;
 }
