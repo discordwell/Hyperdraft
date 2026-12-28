@@ -19,9 +19,6 @@ Each played on that one build from the first page to the last, so nobody has pla
 
 ## Wrong
 
-- **P32** Act 2, Daggertooth, turn 2. Two Brittle Stars went into the ink with Shape in the Ink out, for a second Moray that stays. The last card set all off at once: both
-  Morays struck and both sank. Nothing had foretold it.
-- **F173** Act 3, Hairy Crab, turn 3, one place free. Greenland Shark took the ghost's place, its twin the free one, and the ghost was gone without a word.
 - ~~**W19, P37** Act 3, Deep-Sea Lizardfish, turn 4, while the ink still asked for something. "YOU DIE" stood lit beside a health of "31 → 1", and -13 on END TURN beside "70 →
   80" and YOU WIN.~~ `f9060345` END TURN says nothing that the water beside it denies.
 - ~~**L2** "Something went wrong", and the page was thrown out to its title, when Trickster Octopus was one of three cards to choose from on a phone. Only in two builds of 28
@@ -75,8 +72,8 @@ Each played on that one build from the first page to the last, so nobody has pla
   guard who sinks) for two acts, the curl (it pulls your smallest before it) till Whisk stood there.
 - **F14, F65** How many sources may be laid in a turn. Two went down on turn 1, later only one, and nothing had said so. At the treasure at 115 m they could not judge what
   Cairn's "one more source each turn" is worth.
-- **P39** Carmine, before turn 1. 20 mana of any colour lay there, and neither the page nor the box said from where, nor whether it comes every turn. It was Oil Flask: food
-  nobody ate becomes mana as a turn starts, and he begins with 20 food.
+- ~~**P39** Carmine, before turn 1. 20 mana of any colour lay there, and neither the page nor the box said from where, nor whether it comes every turn. It was Oil Flask: food
+  nobody ate becomes mana as a turn starts, and he begins with 20 food.~~ `fa218ee3` The box says it now.
 - **D103** Carmine, turn 2. Orange Roughy, let go on a strike's sign where Alarm Jelly stood already, went in front of her and would have sunk. To stand behind another guard
   one lets go on the animal itself, and nothing says so.
 - **W22** Act 3, Deep-Sea Lizardfish, turn 5, the last. Giant Oarfish, "When it sinks, it joins again", was laid young to guard, and did not come back. Only its box says that
@@ -304,6 +301,10 @@ Each played on that one build from the first page to the last, so nobody has pla
 
 ## Stays so
 
+- **P32** Act 2, Daggertooth, turn 2. Two Brittle Stars went into the ink with Shape in the Ink out, for a second Moray that stays. Both Morays struck and both sank. Played
+  again from the kept page: while the last card is held, both wear the ✕ and the hunter's health its loss. P let go without a look.
+- **F173** Act 3, Hairy Crab, turn 3, one place free. Greenland Shark and its twin came, and the ghost was gone. Played again: while the shark is held, the ghost lies there
+  with its ✕.
 - **S3, S4, S6** Why Old Hollis is at 4000 m, and how they all come to the whale. Nobody sees her lay the eggs. Why Gloves and Mother Holdfast do what Carmine wants. There is
   a reason for each, and it is left unsaid on purpose.
 - **S7, S9, S11** Which fish is Whisk and which is Bosun. The shadow of a shark without a name on the act's map. "YOU DIE", and then her friends pull her up. The same: there
