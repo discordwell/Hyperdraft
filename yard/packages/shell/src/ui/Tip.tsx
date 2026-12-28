@@ -50,6 +50,7 @@ import { asText } from "../theme/text.ts";
 import { PAN_Y } from "../theme/touch.ts";
 import { useTextFactor, useTextPx } from "./text-px.ts";
 import { struck } from "./struck-out.tsx";
+import { WorksLine, worksOn } from "./WorksWith.tsx";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -1186,6 +1187,8 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   const by = useRef("");
   const pressOf = (from: HTMLElement): Press => ({ id: id.current, el: opts.anchor?.() ?? from, from, words: () => wordsRef.current, acts: actsOf(from, opts.acts), took: () => void (pressed.current = true), untook: () => void (pressed.current = false) });
   const held = (from: HTMLElement): Held => ({ id: id.current, words: wordsRef.current, el: opts.anchor?.() ?? from, from, page: opts.page ?? null });
+  // One with no words of its own to say when it is pointed at still says which of the player's cards it works with.
+  const silent = (el: HTMLElement): boolean => opts.hovers === false && worksOn(el) === null;
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,
@@ -1196,7 +1199,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     onPointerEnter: (e) => {
       const el = e.currentTarget;
       if (e.pointerType !== "mouse") return el.closest(EXPLANATION) === null ? tips.fingerOver(pressOf(el), e.pointerId) : undefined;
-      if (opts.hovers === false) return;
+      if (silent(el)) return;
       tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerLeave: (e) => {
@@ -1211,7 +1214,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The innermost anchor under the mouse only: an anchor inside another hears the move first.
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
-      if (opts.hovers === false) return;
+      if (silent(el)) return;
       tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerDown: (e) => {
@@ -1231,7 +1234,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
       const el = e.currentTarget;
-      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
+      if (opts.focusOpens !== false && !silent(el) && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1906,6 +1909,8 @@ function Explanation(props: {
   const toWiki = held && opensPage(page);
   const anchor = o.from ?? o.el;
   const card = depth === 1 ? cardFaceOf(anchor) : null;
+  // Of a thing on offer, which of his cards it works with (WorksWith.tsx).
+  const works = depth === 1 ? worksOn(anchor) : null;
   // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
   const cardOwn = card !== null && card.el === anchor;
   // Beside a picture the anchor's card is the page's: its words stand there, and what it becomes is not the picture's.
@@ -2038,6 +2043,7 @@ function Explanation(props: {
       {section(aside ? "words" : undefined)}
       {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
       {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+      {works !== null && <WorksLine works={works} />}
     </>
   );
   const under = (

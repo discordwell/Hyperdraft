@@ -210,3 +210,4 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn
+- A card or a thing on offer has the number of your cards its words speak of and says which they are, one your things make better names them, and one whose words name nothing you have shows none (the owner, 2026-12-28, BRIEF 5.237): `works-with.test.tsx`

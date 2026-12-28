@@ -1734,6 +1734,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
+  /** Where the number of the player's cards that one on offer works with stands on it (ui/WorksWith.tsx), for a game whose cards have something else in their upper right corner. */
+  readonly works?: CSSProperties;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
@@ -2629,6 +2631,11 @@ export type GameClient<G extends GameShape> = {
    * health.
    */
   readonly goesOn?: (obs: ObsOf<G>) => string;
+  /**
+   * A card or a thing on offer has the number of the player's cards it works with, by what stands on them (ui/WorksWith.tsx; which
+   * words count is the game's to say, packages/wiki registry.ts `GameTerms.kinds`, `goes`). "own": the game says that itself.
+   */
+  readonly worksWith?: "own";
   /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
    * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its
