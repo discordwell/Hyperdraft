@@ -11,6 +11,8 @@ export interface Card {
   kind: Kind | 'back';
   sub: string;
   text: string;
+  /** The same as you read it, of a card that speaks to the other side: its "you" is not you. */
+  told?: string;
   /** What it says instead of its printed words, on the field and with a monster that hangs on it. */
   says?: string;
   art: string;
@@ -124,8 +126,8 @@ export interface DuelBoard extends Board {
   clashes: Record<string, Record<string, Clash>>;
   /** The moves, by id, that close the battle while another monster could still attack. */
   ends_battle?: string[];
-  /** The monsters of your hand that would not attack this turn, came they now. */
-  no_attack?: string[];
+  /** The monsters of your hand that would not attack this turn, came they now, each with the reason. */
+  no_attack?: Record<string, string>;
   unseen: Unseen[];
   cards: Record<string, Card & Record<string, unknown>>;
 }

@@ -9,7 +9,7 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Monsters** come in attack, or face-down in defence. Level 5 and 6 cost a tribute, level 7 and up cost 2. A monster changes how it stands once a turn, not on the turn it came.
 - **An attack** compares ATK with ATK, or with DEF when the target stands in defence. The lower one falls. Between two in attack its side loses the difference; against defence only an attacker that is too weak costs its side. With no monster in the way the whole ATK hits the player.
 - **A face-down spell or trap works from the turn after it was set.** When a monster attacks, when one is summoned, when a card is played, when a turn ends, or when the card itself is about to be hit, its owner is asked: answer with this, with that, or let it happen. The question comes only when a card there can answer, and it holds the numbers. An answer can be answered; the last one works first.
-- **Guess.** What a face-down card has let pass is written on it for both sides to read. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500, it stays hidden, and both sides know what it is not.
+- **Guess.** What a face-down card has let pass is known to both sides: on theirs it is written, on your own it is told when you point at it. Once on your turn, also in the middle of the battle, point at one of theirs that has let an attack or a summon pass and say what it answers: an attack, a summon, or neither. Right: it is destroyed. Wrong: you lose 1500, it stays hidden, and both sides know what it is not.
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
@@ -38,12 +38,13 @@ The first match is Warriors against Dragons.
 - **The question**, at the moment it is asked: what is happening, both numbers, what falls and who loses how much if you let it, and your cards that can answer. Nothing else moves until it is settled. A card that is raised shows what comes of it when nothing more follows, also while a second could still go on top; the second, once it is raised, shows both together. (`moment`, `moment.clash`, `chain`; `foresee`)
 - **Every face-down card**: whose, whether it works yet, what it has let pass, what a wrong guess has ruled out, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `ruled_out`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
 - **Every attack before it is made**: which falls and what it costs, or a question mark when the target is face-down. (`clashes`)
-- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. Before a card is put down: that it ends the battle for those who could still attack, and that a monster comes too late to attack. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`, `ends_battle`, `no_attack`)
+- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. Before a card is put down: that it ends the battle for those who could still attack, or for one it would set free, and why a monster could not attack this turn. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`, `ends_battle`, `no_attack`)
 - **What stands to be lost in battle**: the most each side's monsters can take from the other's life as the table stands, beside that life, and before a move is made what it would become. Red with a skull when it is all of it. (`can_lose`; `src/engine/yugioh_strike.py`)
 - Where the next card from the hand will lie: face-up always left of face-down. (`next`)
 - What holds what: an equip or trap and its monster, a swallowed monster and its eater. (`held_by`, `holds`)
 - Their cards nobody has seen yet, with the signs of what they answer: what a face-down card may still be. (`unseen`)
 - Both graveyards, open at a touch: half the cards reach into them.
+- A card speaks to whoever plays it. One of theirs is told to the reader: "You gain 1000 at the start of each of your turns." (`told_across`)
 
 ## Where it lives
 
