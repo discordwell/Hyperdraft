@@ -25,7 +25,7 @@ import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
 import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
-import { FORMS, draw, valuesOf, words } from "./drawn.tsx";
+import { FORMS, draw, pageOf, storeAt, valuesOf, words } from "./drawn.tsx";
 
 const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
 /** A foe alone on `move`, lit, with nothing laid. */
@@ -227,7 +227,15 @@ it("a number at the foot of a block leaves the last line of the card laid there 
     }
   }
   expect(over).toEqual([]);
-  expect([...seen].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+  for (const kinds of [seen, onPhone]) expect([...kinds].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
+// Regression (a player on a phone, 2026-12-28): "1" and "-> 9", one sign under the other, covered a standing Rampart whole, and so with the Ring Wall beside it.
+it("a standing wall on a phone has one sign, with what it is and what it will be", () => {
+  const f = foeFight([{ key: "wolf", move: "Bite", hp: 900, full: 900 }], [{ stands: { kind: "wall", health: 9 } }, null, { stands: { kind: "fold", health: 9 } }, null], { lit: true, before: (_, c) => void ((c.built as { flat?: boolean }[])[1]!.flat = true) });
+  const page = pageOf(storeAt({ inner: f.s, row: [] }), "phone"), on = (at: number): string => page.split(`data-block="${at}"`)[1]!.split("data-block=")[0]!;
+  for (const at of [0, 2]) expect([on(at).match(/data-glyph="wall"/g)?.length, valuesOf(on(at), VALUE.wallAfter(at)).length], `block ${at + 1}`).toEqual([1, 1]);
+  expect(valuesOf(on(0), VALUE.wall(0))).toEqual(["9"]);
 });
 
 // Regression (a player by hand, 2026-12-27): what stands would have felled the foe at the next Work, so its move was crossed out over its

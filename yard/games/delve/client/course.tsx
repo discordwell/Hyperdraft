@@ -469,13 +469,18 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
   const said = props.said;
   const quietNames = useQuietNames(props.quiet);
   const after = (w: Counted | null) => w !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={w.n} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={w} />;
+  // On a phone a wall has one sign for what it is and what it will be. Regression (a player on a phone, 2026-12-28): two signs, one under the
+  // other, covered it whole, and two walls side by side could not be told from their blocks.
+  const inOne = props.quiet && said.health !== null && said.after !== null;
   return (
     <>
       <Drawing drawn={look.built(props.look, props.pl)} r={props.hole === undefined ? props.r : overHole(props.r)} />
       <div className="row" aria-hidden={props.quiet || undefined} {...quietNames} style={{ position: "absolute", left: 2, top: props.hole?.marks === false ? -20 : 2, gap: 3, zIndex: 1, ...(props.quiet || props.aimed ? { pointerEvents: "none" } : {}) }}>
-        {said.health !== null && <Chip glyph="wall" n={said.health.n} field={VALUE.wall(props.at)} tip={said.health} />}
-        {after(said.after)}
-        {said.flat !== null && <Chip glyph="wall" tip={said.flat} dashed />}
+        {inOne ? <Chip glyph="wall" lead={<><span data-value-of={VALUE.wall(props.at)}>{said.health!.n}</span><span aria-hidden="true">→</span></>} n={said.after!.n} field={VALUE.wallAfter(props.at)} u={0.7} tip={said.after!} /> : <>
+          {said.health !== null && <Chip glyph="wall" n={said.health.n} field={VALUE.wall(props.at)} tip={said.health} />}
+          {after(said.after)}
+        </>}
+        {said.flat !== null && !(props.quiet && said.flatAfter !== null) && <Chip glyph="wall" tip={said.flat} dashed />}
         {/* A4 r3 (2026-12-19; LN468, LN450: a mark a card counts is one the screen shows): the light a Lamp Niche put in
             this wall, dark while it lies flat. */}
         {said.lamp !== null && <Chip glyph="lamp" dashed={said.lamp.dark} tip={said.lamp} />}
@@ -1615,7 +1620,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} runs={signs.range.flatMap((s) => (s.kind === "stretch" ? [spanOf(s)!] : []))} />
       {lying !== undefined && <AdderRow uid={lying.uid} pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
-      <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} />
       {shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} now={burnt.closed ? "closed" : fired === 0 ? "laid" : shownTurn.fires.slice(0, fired).some((f) => shownTurn.burns!.gaps.includes(f.at)) ? "burns" : "waits"} course={l.course} phone={phone} />}
       {fired === 0 && <Rolling rolls={shownTurn?.after.rolls ?? []} held={held} course={l.course} phone={phone} />}
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}
