@@ -54,7 +54,7 @@ import { ROW, RuleSign, SignRow } from "./sign.tsx";
 import type { Sign } from "./signs.ts";
 import { beadsOf, grownSign, signOf } from "./signs.ts";
 import type { LightAt } from "./light.tsx";
-import { Aimed, Bead, aimSaid, useLights } from "./light.tsx";
+import { Aimed, Bead, BeadPlace, aimSaid, useLights } from "./light.tsx";
 import { MOVED, besides, onWater, overFinger } from "./hands.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
@@ -1124,7 +1124,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
           <Aimed of={lane.ref} light={props.light} tip={tip} reach={props.u.phone ? 9 : 5}><Tag size={big} tone="strike" takes={lane.less === true} attrs={lane.lit ? LIT : undefined}>
             {lane.hidden ? <><Glyph name="hidden" size={Math.round(big * 0.95)} /><Glyph name="dark" size={big} /></> : (
               <>
-                {lane.lit && <Bead size={big} />}
+                {lane.lit ? <Bead size={big} /> : props.light !== null && <BeadPlace size={big} />}
                 <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
                 {flags.filter((g) => g !== "dazzled").map((g) => <Mark key={g} of={g} size={Math.round(big * 0.86)} />)}
                 {harder > 0 && <span data-sleeve-of={String(lane.ref)} style={{ display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(big * 0.74), opacity: 0.94 }}><Glyph name="clasp" size={Math.round(big * 0.7)} />+{harder}</span>}
@@ -1570,7 +1570,7 @@ function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; r
   const tip = useTip({ title: "Squeeze", line: withLine(`She squeezes you for ${props.lane.amount}. No guard stops it.`, aimSaid(props.light)) }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
-      <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit && <Bead size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
+      <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit ? <Bead size={props.size} /> : props.light !== null && <BeadPlace size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
       <span style={BAIT_AT}><Bait n={props.bait} size={Math.round(props.size * 0.8)} of={String(props.lane.ref)} /></span>
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
