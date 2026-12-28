@@ -115,7 +115,13 @@ The rules run four times as fast when compiled, and Hard thinks by the clock: pl
 - happy-dom lets go of a `MutationObserver` at the next collection of memory (`frontend/src/test/setup.ts` holds them), and its pages have no layout: what is cut off is seen only in a real browser.
 - A test player that presses before the page has shown the other side's move looks like a fault of the game. Of the faults a script reports first ask whether a slow machine explains them.
 
+- Something that goes away under a finger as another thing comes up: the same touch presses the new one. A press belongs to what was there when it began (`pressedAt` in the frame), and that is tried on a phone.
+- A mend in the shared frame, tried only in the game it was made for, took the deck pictures off ten other doors for an hour. Whoever changes the frame opens all twelve doors.
+
 **The machine**
+- A Python tool without a first line `#!/usr/bin/env python3` is read by the shell, whose `import` is a program that photographs the screen: it held the screen for twenty minutes, and no new browser could draw.
+- Counting whole matches with Python's collector switched off takes gigabytes (Magic: 7.5 in one match). `src/ai/core/uncollected.py` holds it back as the site does, and a match stays under 200 MB.
+- What a waiting script takes for "live" has to be a sentence only the new build has: the page's own file also changes with the build before it, and with every other game on the site.
 - A Python file changed twice within a second runs from its old bytecode: a planted fault looks green. Give each run a fresh `PYTHONPYCACHEPREFIX`.
 - In a clone made with `--filter`, `git log -S` or `-G` fetches every file there ever was and fills the disk.
 - Two files that differ only in case are one file on a Mac: `node frontend/names.mjs` refuses them.

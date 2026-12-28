@@ -18,12 +18,6 @@ expected: an attack with Craterhoof Behemoth, which says "Haste" and "Can attack
 saw: "Craterhoof Behemoth's ability: +3/+3 for their Craterhoof Behemoth, Gene Pollinator and Llanowar Elves, trample ...", then "Simic Ouroboroid does not attack"
 **looked up:** what I found: Regular looks at its attack only as far as this turn's end, and saw no win in it; after Craterhoof Behemoth it should attack. Not mended: it is a matter of strength, see mtg.balance.md
 
-### P21 CANNOT TELL: Vivien Reid's note explains four words but not what she herself is
-where: match 2, turn 5, picture 108
-did: held the finger on Vivien Reid
-expected: what a "Planeswalker" is, what "+1", "-3", "-8" and the "5" at the corner mean
-saw: only Flying, Vigilance, Trample and Indestructible; not a word on the numbers, on how often I may use them, or on whether she can be attacked
-
 
 ## UNFINISHED
 
@@ -369,6 +363,13 @@ did: ended my turn; the other side played, my turn began
 expected: each creature stays in its place
 saw: the middle of the field empty; their three, very small, one upon another beside their piles, "2/" cut off by the next one; my two behind my piles, "1/1" over "/4"; in picture 106 all stand in the middle again
 **looked up:** mended in 97eb80432f: the row makes way to the left or right of the card that is held
+
+### ~~P21 CANNOT TELL: Vivien Reid's note explains four words but not what she herself is~~
+where: match 2, turn 5, picture 108
+did: held the finger on Vivien Reid
+expected: what a "Planeswalker" is, what "+1", "-3", "-8" and the "5" at the corner mean
+saw: only Flying, Vigilance, Trample and Indestructible; not a word on the numbers, on how often I may use them, or on whether she can be attacked
+**looked up:** mended in 08df01b1e9 and aa51c7a8ba (shared): under the card stands what a planeswalker is and what the number in its corner means; on a phone held sideways the words are set wider beside the picture
 
 ### ~~P22 WRONG: Vivien Reid stands on top of my Mightform Harmonizer~~
 where: match 2, turn 5, picture 113
