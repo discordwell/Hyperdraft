@@ -1,14 +1,14 @@
 {
- "commit": "ca751e25e7a01b4509e825e280c7e3fe716ff296",
+ "commit": "cf922a2e99a6774e5651cff26019d5f03db0a857",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T21:27:58Z",
+ "moved": "2026-12-28T21:50:43Z",
  "news": {
-  "said": "SCP-023 has its cell: a crossroads indoors, where nothing gives back a picture.",
-  "at": "2026-12-28T21:27:58Z"
+  "said": "The control hall has a lamp for every cell. Three are still on.",
+  "at": "2026-12-28T21:50:43Z"
  }
 }
