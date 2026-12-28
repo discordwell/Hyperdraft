@@ -8,7 +8,7 @@ import * as Q from "./rules.mjs";
 import * as A from "./art.ts";
 
 const { W, H, R, HAS, S = A.S } = { ...Q, S: A.S };
-const NAME = { [HAS.ORE]: "ore", [HAS.GOLD]: "gold", [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "heap" };
+const NAME = { [HAS.ORE]: "ore", [HAS.GOLD]: "gold", [HAS.GEODE]: "geode", [HAS.MOSS]: "moss", [HAS.CHEST]: "chest", [HAS.LAMP]: "lamp", [HAS.ANVIL]: "anvil", [HAS.HEAP]: "heap", [HAS.SEAM]: "seam" };
 const ROCK = { [R.EARTH]: "earth", [R.STONE]: "stone", [R.SLATE]: "slate", [R.LOOSE]: "stone", [R.SPRING]: "earth", [R.KEG]: "earth", [R.CART]: "earth", [R.ROOM]: "slate", [R.HALL]: "slate" };
 export const GLINT = { blue: A.I.bluesilver, gold: A.I.crown, eyes: A.I.litEye, odd: A.I.paper };
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -32,7 +32,7 @@ export function makeView(canvas) {
     s: null, place: "fell", canvas, g, dpr: 1, w: 0, h: 0, k: 3, left: 0, cam: 0, camGoal: 0, whole: 0, wholeGoal: 0,
     lum: new Float32Array(W * H), goal: new Float32Array(W * H),
     her: { x: 7, y: 1, right: true, pose: "rest", t: 0, from: null }, bits: [], rings: [], flies: [], says: [], glows: [], shake: 0,
-    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, /** A room to look at, and until when. */ rim: null, den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
+    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, /** A room to look at, and until when. */ rim: null, den: { ear: 0, eye: 0, jolt: 0 }, /** Where the bear is and how it holds itself. */ bear: null, /** Its way to her, `{ comes, cost, stands }`, once it is up. */ trail: null, /** Whether it lies beside running water. */ deaf: false, claws: [], room: null, time: 0, still: false,
   };
 
   // ---- the rock ---------------------------------------------------------------------------------------------------------
@@ -44,16 +44,16 @@ export function makeView(canvas) {
     if (v.s.seen[i] < 2 && k !== R.ROOM && k !== R.HALL && k !== R.SLATE && k !== R.STONE && k !== R.OPEN) return "earth";
     return ROCK[k] ?? null;
   };
-  const wall = (i) => (i < 0 || i >= W * H ? "slate" : isOpen(i) && v.s.seen[i] === 2 ? null : face(i) ?? "earth");
+  const wall = (i) => (i < 0 || i >= W * H ? "slate" : isOpen(i) && (v.s.seen[i] === 2 || v.s.rock[i] === R.OPEN) ? null : face(i) ?? "earth");
   /** On which sides of a slab the slate goes on; beyond the hill's two sides there is nothing else. */
   const goesOn = (x, y) => [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]].reduce((n, [a, b], bit) => n + (a < 0 || a >= W || v.s.rock[b * W + a] === R.SLATE ? 1 << bit : 0), 0);
   const at = (x, y) => (x < 0 || x >= W ? "slate" : wall(y * W + x));
 
   function paint(i) {
-    const x = i % W, y = Math.floor(i / W), px = x * S, py = y * S, s = v.s, k = s.rock[i], band = bandOf(y), lit = s.seen[i] === 2;
+    const x = i % W, y = Math.floor(i / W), px = x * S, py = y * S, s = v.s, k = s.rock[i], band = bandOf(y), lit = s.seen[i] === 2 || k === R.OPEN;
     if (y >= Q.HALL_Y || k === R.ROOM || v.rooms.has(i)) return;
     if (y === 0) { gg.drawImage(A.rock(v.place, "earth", 0, hash(i)), px, py); grass(px, py, i); return; }
-    if (k === R.SLATE) { gg.drawImage(A.slab(v.place, band, goesOn(x, y), hash(i)), px, py); return; }
+    if (k === R.SLATE) { gg.drawImage(A.slab(v.place, band, goesOn(x, y), hash(i)), px, py); if (s.has[i] === HAS.SEAM) gg.drawImage(A.thing("seam", v.place, hash(i)), px, py); return; }
     if (isOpen(i) && lit) gg.drawImage(A.open(v.place, band, at(x - 1, y), at(x, y + 1), at(x - 1, y + 1), hash(i)), px, py);
     else gg.drawImage(A.rock(v.place, face(i) ?? "earth", band, hash(i)), px, py);
     if (!lit) return;
@@ -77,6 +77,13 @@ export function makeView(canvas) {
     c.box(-S, -S, 0, w + 2 * S, S + 1, A.DEEP, A.inkOf(v.place, "stone", r.band), "rock", open ? 0 : -6, n);
     gg.drawImage(A.canvasOf(c), x, y);
     // Who or what is in it, a dark shape until she is.
+    // The bear lies in its den for all to see, and is drawn on every frame; what it lies on is painted here.
+    if (r.kind === "den") { gg.drawImage(A.lair(w, h), x, y); return; }
+    if (r.kind === "vault") {
+      if (!open) { gg.drawImage(A.ironDoor(v.place, w, h, Q.NUM.knocks - r.knocks), x, y); return; }
+      gg.drawImage(A.frame(w, h, false), x, y);
+      return;
+    }
     const who = r.kind === "fight" || r.kind === "hard" ? who_(r) : null;
     if (who !== null && !r.done) shape(A.foe(who, "idle", r.kind === "hard" ? 40 : 32), x + w / 2 + 4, y + h - 3, open);
     if (who !== null && r.done) felled(A.foe(who, "defeat", r.kind === "hard" ? 40 : 32), x + w - 8, y + h - 6);
@@ -113,7 +120,13 @@ export function makeView(canvas) {
     for (let i = 0; i < W * H; i++) paint(i);
     for (const r of v.s.rooms) paintRoom(r);
     gg.drawImage(A.hall(v.place, W * S, Q.HALL_H * S), 0, Q.HALL_Y * S);
+    v.settle();
     relight(true);
+  };
+  /** Puts the bear where the state has it: asleep in its den, up on its cell, or beside her. */
+  v.settle = () => {
+    const b = v.s.bear;
+    v.bear = { x: b.at % W, y: Math.floor(b.at / W), turn: 0, right: b.at % W < v.her.x, pose: !b.up && !b.hers ? "sleep" : "stand", t: v.time, scarf: b.hers, big: false };
   };
 
   // ---- light -------------------------------------------------------------------------------------------------------------
@@ -129,7 +142,7 @@ export function makeView(canvas) {
       if (v.s.rock[i] === R.SLATE) v.goal[i] = Math.max(0.46, v.goal[i]);
       if (d === 0) v.goal[i] = 0.96;
     }
-    for (const r of v.s.rooms) if (r.open) for (const i of r.cells) v.goal[i] = 1;
+    for (const r of v.s.rooms) if (r.open || r.kind === "den") for (const i of r.cells) v.goal[i] = 1;
     if (now) v.lum.set(v.goal);
   }
   v.relight = relight;
@@ -162,7 +175,7 @@ export function makeView(canvas) {
     const rows = v.h / (S * v.k), first = v.camGoal - rows * 0.42;
     // Unless somebody has turned the hill until she is out of sight.
     if (layer === v.layer && !now && y >= first - 0.5 && y < first + rows - 0.5) return;
-    v.layer = layer;
+    v.layer = layer; v.byHand = false;
     const above = layer === 0 ? -0.9 : Q.shelfAt(layer - 1) - Math.max(0.1, Math.min(0.6, (rows - 9) / 2));
     v.camGoal = Math.min(above, H + 0.15 - rows) + rows * 0.42;
     if (now) v.cam = v.camGoal;
@@ -206,6 +219,7 @@ export function makeView(canvas) {
   /** Turns the hill to a row, as far as it goes: at once under a finger, else by itself. */
   v.roll = (y, now = false) => {
     const rows = v.h / (S * v.k);
+    v.byHand = true;
     v.camGoal = clamp(y, rows * 0.42 - 0.9, v.foot());
     if (now) v.cam = v.camGoal;
   };
@@ -230,13 +244,15 @@ export function makeView(canvas) {
     hollows(now);
     struck(now);
     moving(now);
-    den(now, dt);
+    boss();
     drawBits(dt);
+    bear(now, dt);
     her(now);
     shade(K);
     if (v.rim && now < v.rim.till) rimmed(v.rim.cells, A.I.flame, 0.14);
     for (const i of v.hear) rimmed(new Set(Q.round(i, Q.NEAR)), A.I.lamp, 0.07);
     way(now);
+    comes(now);
     pips(now);
     // Over the marks of a way, since they are what is to be read.
     if (!v.shut) signs();
@@ -245,6 +261,7 @@ export function makeView(canvas) {
     rings(now);
     says(now);
     flies(now);
+    pane(now);
     g.restore();
   };
 
@@ -392,6 +409,7 @@ export function makeView(canvas) {
     if (w === null) return;
     const K = k(), c = S * K, beat = Math.floor(now / 160);
     w.blocks.forEach((i, n) => {
+      if (i === "b") return;
       const [a, b] = v.on(i % W, Math.floor(i / W));
       g.strokeStyle = w.live ? A.I.flame : A.I.moss;
       g.lineWidth = Math.max(2, 1.4 * K);
@@ -462,7 +480,11 @@ export function makeView(canvas) {
   // ---- noise -------------------------------------------------------------------------------------------------------------
 
   /** Where the one who hears it lies on the canvas. */
-  const ears = () => (v.denAt === undefined ? [v.w, v.h] : [v.denAt.x, v.denAt.y]);
+  const ears = () => {
+    const [a, b] = v.on(v.bear.x + (v.bear.pose === "sleep" ? 1 : 0.5), v.bear.y + 0.5), box = v.window;
+    // Out of sight it is heard in its window.
+    return b > -40 && b < v.h + 40 || !box ? [a, b] : [(box.x + box.w * 0.45) * v.dpr, (box.y + box.h * 0.6) * v.dpr];
+  };
   v.ring = (i, n, quiet) => { v.rings.push({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5, t: v.time, n, quiet }); };
   /** How long a noise takes to get to him. */
   v.RING = 430;
@@ -489,44 +511,129 @@ export function makeView(canvas) {
   }
   function arc(x, y, r, parts, share) { g.beginPath(); if (share === 1) g.arc(x, y, Math.max(1, r), 0, Math.PI * 2); else for (let i = 0; i < parts; i += 2) { const p = (i / parts) * Math.PI * 2; g.moveTo(x + Math.cos(p) * r, y + Math.sin(p) * r); g.arc(x, y, Math.max(1, r), p, p + (Math.PI * 2) / parts); } g.stroke(); }
 
-  // ---- the one asleep, and the boss behind him ------------------------------------------------------------------------------
+  // ---- the bear, and the boss in the hall -----------------------------------------------------------------------------------
 
-  function den(now, dt) {
-    const s = v.s, d = v.den, awake = s.over > 0;
+  /** What the bear is about: asleep, on its way, sitting there after a blow, without a sound of her beside water, or hers. */
+  v.mood = () => { const b = v.s.bear; return b.hers ? "hers" : v.bear.pose === "fallen" ? "down" : !b.up ? (v.deaf ? "deafens" : "sleeps") : b.daze > 0 ? "dazed" : v.trail?.comes === Infinity ? "deaf" : "comes"; };
+  const boss = () => put(A.foe(v.bossKey(), v.bossPose ?? "idle", 70), 10.6, H - 0.35);
+  /** How large it is in the hill beside her, and when it stands up. */
+  const BODY = 0.7, REARS = 1.15;
+  const BEATS = { stand: [2, 900], walk: [4, 62], claw: [2, 80], sit: [2, 600], shake: [2, 70] };
+  function bodyOf(now, pose, right, scale, hers) {
+    const d = v.den;
+    if (pose === "sleep" || pose === "fallen") {
+      const share = v.s.breath / (v.breathAll || 1), down = pose === "fallen";
+      return A.sleeper(down ? 0 : Math.floor(now / 850) % 2, !down && d.ear > 0 ? 1 : 0, !down && (d.eye > 0 || share < 0.12) ? 1 : 0, !down && share < 0.35 ? 1 : 0, scale);
+    }
+    const beat = BEATS[pose];
+    return A.bear(beat === undefined ? pose : `${pose}${Math.floor(now / beat[1]) % beat[0]}`, right, scale, hers);
+  }
+  /** How far under its cell the floor is: in the upper half of a room it stands on the floor of the lower one. */
+  function under(x, y) {
+    for (const r of v.s.rooms) if (r.open && x > r.x - 0.5 && x < r.x + 2.5) { if (y >= r.y && y < r.y + 1) return r.y + 1 - y; if (y > r.y - 1 && y < r.y) return y - r.y + 1; }
+    return 0;
+  }
+  function bear(now, dt) {
+    const b = v.bear, d = v.den, K = k();
     d.ear = Math.max(0, d.ear - dt / 420); d.eye = Math.max(0, d.eye - dt / 900); d.jolt = Math.max(0, d.jolt - dt / 260);
-    const size = awake ? 38 + Math.min(44, s.over * 1.5) : 0;
-    d.size = d.size === 0 || size === 0 ? size : lerp(d.size, size, 1 - Math.exp(-dt / 160));
-    const share = s.breath / (v.breathAll || 1), eye = awake ? 2 : d.eye > 0 || share < 0.12 ? 1 : 0;
-    const p = awake ? A.foe("enemy/delve_bear", d.fell ? "defeat" : d.jolt > 0.4 ? "attack" : "idle", Math.round(d.size / 2) * 2) : A.sleeper(Math.floor(now / 850) % 2, d.ear > 0 ? 1 : 0, eye, share < 0.35 ? 1 : 0);
-    // In the hall, at the foot of the hill.
-    const hx = 4.2, hy = H - 0.35;
-    const boss = A.foe(v.bossKey(), v.bossPose ?? "idle", 70);
-    put(boss, 10.6, H - 0.35, k(), false);
-    put(p, hx, hy);
-    // And in the window beside the hill, for as long as the hall is out of sight.
-    const box = v.window;
-    if (box) {
-      const [, hallY] = v.on(0, Q.HALL_Y + 1), shows = v.whole > 0.5 || hallY < v.h;
-      v.denAt = shows ? { x: v.on(hx, 0)[0], y: v.on(0, hy - 1)[1] } : { x: (box.x + box.w * 0.45) * v.dpr, y: (box.y + box.h * 0.6) * v.dpr };
-      const [x, y, w, h] = [box.x, box.y, box.w, box.h].map((n) => Math.round(n * v.dpr)), kk = Math.max(1, Math.floor(((box.h * v.dpr) / 64) * 2) / 2);
-      g.save();
-      g.beginPath(); const e = 4 * kk; g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.lineTo(x + w - e, y + e); g.lineTo(x + w, y + e); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.lineTo(x, y + e); g.lineTo(x + e, y + e); g.closePath(); g.clip();
-      g.imageSmoothingEnabled = false;
-      const back = A.hall(v.place, W * S, Q.HALL_H * S);
-      g.drawImage(back, 0, back.height - h / kk, w / kk, h / kk, x, y, w, h);
-      g.fillStyle = "rgba(10,26,42,.34)"; g.fillRect(x, y, w, h);
-      const foot = y + h - 9 * kk, bossH = boss.img.height * kk;
-      g.globalAlpha = 0.9; g.filter = "brightness(.5)";
-      g.drawImage(boss.img, x + w - boss.img.width * kk * 0.82, foot - bossH + 4 * kk, boss.img.width * kk, bossH);
-      g.filter = "none"; g.globalAlpha = 1;
-      const jump = d.jolt > 0 ? Math.round(Math.sin(d.jolt * Math.PI) * 3) * kk : 0;
-      g.drawImage(p.img, x + w * 0.42 - p.x * kk, foot - p.y * kk - jump, p.img.width * kk, p.img.height * kk);
-      if (!awake) for (let n = 0; n < 3; n++) { const q = ((now / 2600 + n / 3) % 1), zx = x + w * 0.2 + n * 3 * kk + q * 8 * kk, zy = foot - 26 * kk - q * 26 * kk, z = Math.round(3 + q * 3) * kk; g.globalAlpha = Math.sin(q * Math.PI) * 0.9; g.fillStyle = A.I.paper; g.fillRect(zx, zy, z, kk); g.fillRect(zx, zy + z, z, kk); for (let m = 0; m < z / kk; m++) g.fillRect(zx + z - kk - m * kk, zy + m * kk, kk, kk); }
-      g.globalAlpha = 1;
-      g.restore();
+    if (b.pose === "sleep") {
+      const r = v.s.rooms.find((x) => x.kind === "den");
+      put(bodyOf(now, "sleep", false, 0.8, false), r.x + 1.5, r.y + 1.9);
+      const [zx, zy] = v.on(r.x + 0.55, r.y + 1.1);
+      if (!v.deaf) zeds(zx, zy, K, now, 12);
+      return;
+    }
+    const pose = b.pose === "stand" && v.mood() === "dazed" ? "sit" : b.pose, p = bodyOf(now, pose, b.turn !== 0 ? false : b.right, b.big ? REARS : pose === "fallen" ? 0.62 : BODY, b.scarf);
+    if (b.turn !== 0) {
+      // Up or down a shaft it goes with its back to the wall.
+      const [a, c] = v.on(b.x + 0.5, b.y + 0.5);
+      g.save(); g.translate(a, c); g.rotate((b.turn * Math.PI) / 180); g.drawImage(p.img, -p.x * K, (-p.img.height * K) / 2, p.img.width * K, p.img.height * K); g.restore();
+    } else put(p, b.x + 0.5, b.y + 0.97 + under(b.x, b.y));
+    if (pose === "sit") { const [a, c] = v.on(b.x + 0.5 + (b.right ? 0.3 : -0.3), b.y - 0.15); stars(a, c, 9 * K, K, now); }
+    // Her bear strikes with her, and one sees where.
+    v.claws = v.claws.filter((o) => now - o.t < 260);
+    for (const o of v.claws) { const [a, c] = v.on(o.at % W, Math.floor(o.at / W)), u = (now - o.t) / 260; g.globalAlpha = 1 - u * u; g.fillStyle = A.I.rime; for (let n = 0; n < 3; n++) for (let m = 0; m < 14 * Math.min(1, u * 3); m++) g.fillRect(a + (4 + n * 6 + m * 0.35) * K, c + (4 + m) * K, 2 * K, K); g.globalAlpha = 1; }
+  }
+  /** The Zs over one who sleeps. */
+  function zeds(x, y, u, now, up) {
+    g.fillStyle = A.I.paper;
+    for (let n = 0; n < 3; n++) {
+      const q = (now / 2600 + n / 3) % 1, a = x + n * 3 * u + q * 8 * u, b = y - q * up * u, z = Math.round(3 + q * 3);
+      g.globalAlpha = Math.sin(q * Math.PI) * 0.9;
+      g.fillRect(a, b, z * u, u); g.fillRect(a, b + z * u, z * u, u);
+      for (let m = 0; m < z; m++) g.fillRect(a + (z - 1 - m) * u, b + m * u, u, u);
+    }
+    g.globalAlpha = 1;
+  }
+  /** What goes round a head that has been hit. */
+  function stars(x, y, r, u, now) {
+    for (let n = 0; n < 3; n++) {
+      const p = now / 420 + (n / 3) * Math.PI * 2, a = x + Math.cos(p) * r, b = y + Math.sin(p) * r * 0.34;
+      g.fillStyle = A.I.key; g.fillRect(a - 2.5 * u, b - 1.5 * u, 5 * u, 3 * u); g.fillRect(a - 1.5 * u, b - 2.5 * u, 3 * u, 5 * u);
+      g.fillStyle = A.I.flame; g.fillRect(a - 1.5 * u, b - 0.5 * u, 3 * u, u); g.fillRect(a - 0.5 * u, b - 1.5 * u, u, 3 * u);
     }
   }
 
+  /** A print of its paw where it stands after each noise, so that the prints can be counted. The nearest ones are the plainest. */
+  function prints(from, stands, last, strong) {
+    const K = k(), p = A.paw(A.I.rose);
+    let was = from;
+    stands.forEach((i, n) => {
+      const dx = (i % W) - (was % W), dy = Math.floor(i / W) - Math.floor(was / W);
+      was = i;
+      if (i === last) return;
+      const [a, b] = v.on((i % W) + 0.5, Math.floor(i / W) + 0.5), z = K * (v.whole > 0.4 ? 1.5 : 1);
+      g.save(); g.globalAlpha = strong * Math.max(0.5, 1 - n * 0.06);
+      g.translate(a, b); g.rotate(dx > 0 ? Math.PI / 2 : dx < 0 ? -Math.PI / 2 : dy > 0 ? Math.PI : 0); g.translate((n % 2 ? 3.5 : -3.5) * K, 0);
+      g.drawImage(p, (-p.width * z) / 2, (-p.height * z) / 2, p.width * z, p.height * z);
+      g.restore();
+    });
+  }
+  /** Its way to her, once it is up; and while a way of hers is thought of, what it will have dug by then, and where it will be. */
+  function comes(now) {
+    const o = v.way?.bear, K = k();
+    if (o === undefined || o === null) { if (v.trail && v.trail.stands.length > 0) prints(v.s.bear.at, v.trail.stands, v.s.at, 1); return; }
+    if (o.dug.length > 0) rimmed(new Set(o.dug), A.I.rose, 0.16 + 0.05 * Math.sin(now / 160));
+    if (o.at !== v.s.bear.at) {
+      const [x, y] = [o.at % W, Math.floor(o.at / W)];
+      g.globalAlpha = 0.62; put(bodyOf(now, "stand", o.at % W < o.her % W, BODY, false), x + 0.5, y + 0.97 + under(x, y)); g.globalAlpha = 1;
+    }
+    if (o.meets === null) prints(o.at, o.stands, o.her, 0.9);
+    // Where they meet, and what it takes from her there. In its den the den's own sign says so.
+    else if (v.way.den === undefined) { const [a, b] = v.on((o.meets.at % W) + 0.5, Math.floor(o.meets.at / W) + 0.1), u = Math.max(v.dpr * (v.whole > 0.4 ? 0.6 : 1), K / 3); board(a, b, u, [["paw", ""], ["heart", `−${o.meets.cost}`]], "#FFB9A6", 1); }
+  }
+
+  /** The window at the side: what the bear is about, wherever in the hill it is. */
+  function pane(now) {
+    const box = v.window, d = v.den, mood = v.mood();
+    if (!box) return;
+    const [x, y, w, h] = [box.x, box.y, box.w, box.h].map((n) => Math.round(n * v.dpr)), u = Math.max(1, Math.floor(((box.h * v.dpr) / 64) * 2) / 2), foot = y + h - 9 * u, e = 4 * u;
+    g.save();
+    g.beginPath(); g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.lineTo(x + w - e, y + e); g.lineTo(x + w, y + e); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.lineTo(x, y + e); g.lineTo(x + e, y + e); g.closePath(); g.clip();
+    g.imageSmoothingEnabled = false;
+    for (let a = 0; a * S * u < w; a++) for (let b = 0; b * S * u < h; b++) g.drawImage(A.open(v.place, 3, null, null, null, a + b * 3), x + a * S * u, y + b * S * u, S * u, S * u);
+    for (let a = 0; a * S * u < w; a++) g.drawImage(A.rock(v.place, "stone", 3, a), x + a * S * u, foot - 2 * u, S * u, S * u);
+    if (mood === "sleeps" || mood === "deafens" || mood === "down") {
+      const p = bodyOf(now, mood === "down" ? "fallen" : "sleep", false, 1, false), jump = d.jolt > 0 ? Math.round(Math.sin(d.jolt * Math.PI) * 3) * u : 0;
+      g.drawImage(A.lair(72, 48), x + w * 0.42 - 36 * u, foot - 46 * u, 72 * u, 48 * u);
+      g.drawImage(p.img, x + w * 0.46 - p.x * u, foot - p.y * u - jump, p.img.width * u, p.img.height * u);
+      if (mood === "sleeps") zeds(x + w * 0.2, foot - 26 * u, u, now, 26);
+      if (mood === "deafens") falls(x + w * 0.06, y, 13 * u, foot - y, u, now);
+    } else {
+      // The nearer it is the larger it stands there.
+      const near = v.trail?.comes ?? 9, size = mood === "hers" ? 1.1 : near <= 2 ? 1.35 : near <= 5 ? 1.15 : 0.95, pose = mood === "dazed" ? "sit" : v.bear.pose === "sleep" || v.bear.pose === "fallen" ? "stand" : d.jolt > 0.3 && mood === "comes" ? "claw" : ["rear", "strike", "hurt", "shake"].includes(v.bear.pose) ? v.bear.pose : "stand";
+      const p = bodyOf(now, pose, mood === "hers", size, mood === "hers"), mid = x + w * (mood === "deaf" ? 0.6 : 0.5);
+      g.drawImage(p.img, mid - p.x * u, foot - p.y * u, p.img.width * u, p.img.height * u);
+      if (mood === "dazed") stars(mid - 11 * u, foot - 34 * u, 11 * u, u, now);
+      if (mood === "deaf") falls(x + w * 0.1, y, 15 * u, foot - y, u, now);
+    }
+    g.restore();
+  }
+  /** Running water in the window: it hears nothing beside it. */
+  function falls(x, y, w, h, u, now) {
+    g.fillStyle = A.I.water; g.fillRect(x, y, w, h);
+    for (let n = 0; n < 16; n++) { g.fillStyle = n % 3 ? A.I.ice : A.I.rime; g.fillRect(x + ((A.noise(n, 9) % 12) / 12) * (w - 2 * u), y + ((A.noise(n, 4) + Math.floor(now / 22) * u) % h), 2 * u, (4 + (n % 3) * 3) * u); }
+  }
 
   /** A stone on its way down, a cart on its rail, and the flash where something blew up or showed itself. */
   function moving(now) {
@@ -556,19 +663,19 @@ export function makeView(canvas) {
   function signs() {
     const K = k(), small = v.whole > 0.4;
     {
-      const [a, b] = v.on(W / 2, Q.HALL_Y + (small ? 2 : 0.5)), f = Q.forecast(v.known), text = `−${v.way?.hall ?? f.boss + f.sleeper + f.ahead}`, u = Math.max(v.dpr * (small ? 0.7 : 1.25), K / 3);
+      const [a, b] = v.on(W / 2, Q.HALL_Y + (small ? 2 : 0.5)), f = Q.forecast(v.known), text = `−${v.way?.hall ?? f.boss + f.ahead}`, u = Math.max(v.dpr * (small ? 0.7 : 1.25), K / 3);
       if (b > -60 && b < v.h + 60) board(a, b, u, [["heart", text]], "#FFDCC8", 1);
     }
-    for (const r of v.s.rooms) if (!r.open) {
+    for (const r of v.s.rooms) if (!r.open && !(r.kind === "den" && v.s.bear.up)) {
       // A room her way opens says what it will take when she gets there, with the ore she takes on the way; and what was there before her.
-      const n = v.s.rooms.indexOf(r), now = Q.sign(v.known, r), o = { ...now, ...v.way?.rooms.find((x) => x.room === n) }, [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
+      const n = v.s.rooms.indexOf(r), now = Q.sign(v.known, r), o = { ...now, ...v.way?.rooms.find((x) => x.room === n) }, [a, b] = v.on(r.x + 1.5, r.y + (r.kind === "den" && !small ? 0.34 : 1.02)), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
       // A stall she can't pay, and a bed she has no need of, are pale.
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
-      const parts = r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
+      const parts = r.kind === "den" ? [["paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ["ear", `${Q.NUM.iron * r.knocks}`]] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) parts.length = 1;
-      board(a, b, u, parts, r.kind === "hard" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
+      board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
     }
   }
   function board(a, b, u, parts, ink, strong, size = 19) {
@@ -586,7 +693,7 @@ export function makeView(canvas) {
       });
       g.globalAlpha = 1;
   }
-  const SIGN = { keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
+  const SIGN = { paw: () => A.paw(A.I.rose), ear: () => A.ear(), keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
   // ---- numbers that fly ------------------------------------------------------------------------------------------------------
 
   /** Out from under every plate and card: down from one at the top of the page, up from one at its foot. */

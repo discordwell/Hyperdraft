@@ -8,6 +8,7 @@ import { furnish } from "../../../games/delve/client/skin/cut.ts";
 import { fir, house as drawHouse } from "../../../games/delve/client/skin/land.ts";
 import { keepsake } from "../../../games/delve/client/skin/keepsakes.ts";
 import { MOTIONS, poseAt } from "../../../games/delve/client/skin/motions.ts";
+import { about } from "../../../games/delve/client/skin/joints.ts";
 import { Model, Raster, noise } from "../../../games/delve/client/skin/voxels.ts";
 import { REST, wren, type Body } from "../../../games/delve/client/skin/wren.ts";
 
@@ -151,6 +152,12 @@ const THINGS: Record<string, Draws> = {
     r.box(5, 10, -6, 15, 6, 8, I.iron, "steel", 0, 3);
     r.box(1, 12, -5, 5, 3, 5, I.iron, "steel", 1, 4);
   },
+  // A seam: far thicker than what lies in rock, and it runs from one side of its block to the other.
+  seam: (r, place, seed) => {
+    const ink = oreInk(place);
+    r.box(-2, 5, -1, S + 4, 14, 3, I.coal, "rock", 0, 5);
+    for (const [x, y, w, h] of [[-3, 7, 10, 9], [6, 5, 9, 12], [14, 8, 8, 9], [20, 6, 8, 10], [3, 14, 7, 6], [11, 15, 8, 5], [17, 3, 6, 5]] as const) shard(r, x, y + (seed % 2), w, h, ink, seed + x, 4);
+  },
   heap: (r, place, seed) => { for (const [x, y, w, h] of [[2, 1, 7, 6], [10, 1, 8, 7], [16, 2, 6, 5], [6, 6, 7, 6], [12, 8, 6, 5]] as const) shard(r, x, y, w, h, oreInk(place), seed + x, 4); },
   loose: (r, place, seed) => {
     const ink = tone(STONE[place], 1);
@@ -283,7 +290,7 @@ export const stride = (n: number, right: boolean, scale: number): Pic => her(`s$
 
 const DOZES = { hide: I.furDeep, pale: I.furPale, dark: I.mane };
 /** The one asleep beside the boss: a great beast on its side, its snout on its paws. `breath` 0 or 1, `ear` up, `eye` 0 shut to 2 open, `uneasy` once it has little sleep left. */
-export const sleeper = (breath: number, ear: number, eye: number, uneasy: number): Pic => figureOf(`z:${breath}:${ear}:${eye}:${uneasy}`, () => {
+export const sleeper = (breath: number, ear: number, eye: number, uneasy: number, scale = 1): Pic => figureOf(`z:${breath}:${ear}:${eye}:${uneasy}:${scale}`, () => {
   const m = new Model(), b = m.add.bind(m), { hide, pale, dark } = DOZES;
   b(hide, 24, 0, 1, 34, 13 + breath, 16, "hide");
   b(hide, 28, 12 + breath, 2, 27, 6, 14, "hide", 1);
@@ -302,7 +309,96 @@ export const sleeper = (breath: number, ear: number, eye: number, uneasy: number
   });
   b(hide, 2, 0, -5, 20, 4, 6, "hide", -1);
   for (let i = 0; i < 3; i++) b(pale, -1, 0, -5 + i * 2, 4, 2, 1.4, "steel");
-  return standing(m, 30);
+  return standing(m, 30, scale);
+});
+/** How the bear holds itself: its trunk turned up about its hips, its head, how wide its jaws are, how far its legs swing, and how far its paw is out. */
+type Bears = { tilt?: number; nod?: number; jaw?: number; legs?: readonly [number, number, number, number]; low?: number; eye?: 0 | 1 | 2; paw?: number };
+const BEARS: Record<string, Bears> = {
+  stand0: {}, stand1: { nod: -4, low: 0.6 },
+  walk0: { legs: [26, -22, -20, 24], nod: 3 }, walk1: { legs: [8, -4, -6, 6], low: -1 }, walk2: { legs: [-22, 26, 24, -20], nod: -3 }, walk3: { legs: [-4, 8, 6, -6], low: -1 },
+  // One paw in the rock, and then the other.
+  claw0: { legs: [74, -10, 8, -8], nod: 8, jaw: 2, tilt: 6 }, claw1: { legs: [-14, 70, -8, 8], nod: -4, jaw: 3, tilt: 6 },
+  rear: { tilt: 62, nod: -34, jaw: 5, legs: [40, 66, 6, -6], eye: 2 }, strike: { tilt: 24, nod: -8, jaw: 4, legs: [84, 58, 8, -10], eye: 2 },
+  hurt: { tilt: 14, nod: 24, legs: [-20, 10, 10, -10], eye: 0 },
+  sit0: { tilt: 34, nod: -8, legs: [-30, -22, 62, 62], low: 5, eye: 0 }, sit1: { tilt: 34, nod: 4, legs: [-30, -22, 62, 62], low: 5, eye: 0 },
+  shake0: { nod: 12, legs: [6, -6, -6, 6], eye: 0 }, shake1: { nod: -14, legs: [-6, 6, 6, -6], eye: 0 },
+};
+/** The bear of the hill, up and about, facing left or right; `hers` once it wears her scarf. */
+export const bear = (pose: string, right: boolean, scale: number, hers = false): Pic => figureOf(`B:${pose}:${right}:${scale}:${hers}`, () => {
+  const { tilt = 0, nod = 0, jaw = 0, legs = [0, 0, 0, 0], low = 0, eye = 1 } = BEARS[pose]!, { hide, pale, dark } = DOZES;
+  const m = new Model(), b = m.add.bind(m), hip = 10 - low;
+  const leg = (x: number, z: number, deg: number, far: boolean) => about(m, x, hip, deg, () => {
+    b(hide, x - 4, hip - 7, z, 8, 9, 5, "hide", far ? -4 : 0);
+    b(hide, x - 3.5, low, z, 6.5, hip - 6 - low, 5, "hide", far ? -5 : -1);
+    b(pale, x - 5.5, low - 0.4, z - 0.4, 9, 2.6, 5.6, "hide", far ? -4 : 0);
+    for (let i = 0; i < 3; i++) b(I.rime, x - 7, low - 0.2, z + 0.2 + i * 1.8, 2, 1.6, 1.1, "steel", far ? -3 : 1);
+  });
+  leg(34, 10, legs[3], true);
+  leg(33, -1, legs[2], false);
+  b(hide, 28, hip - 3, 0, 11, 13, 15, "hide");
+  about(m, 33, hip, tilt, () => {
+    leg(13, 10, legs[1], true);
+    b(hide, 8, hip - 2, 1, 28, 14, 14, "hide");
+    b(pale, 11, hip - 3, 2, 20, 2, 11, "hide", -2);
+    b(hide, 10, hip + 11, 2, 15, 5, 12, "hide", 1);
+    b(hide, 25, hip + 11, 3, 9, 2, 10, "hide");
+    b(dark, 5, hip - 1, 0, 8, 17, 15.6, "hide");
+    if (hers) { b(I.scarf, 3.6, hip - 2, -0.8, 4.4, 17.6, 17, "weave", 1); b(I.scarf, 5, hip - 9, -1.6, 4, 9, 2, "weave", 0); }
+    leg(12, -1.4, legs[0], false);
+    m.joint(-7, hip + 1, 1, () => about(m, 8, 5, nod, () => {
+      b(hide, 0, 0, 0, 13, 12.5, 13, "hide", 1);
+      b(pale, -7, 1.4, 2, 8, 5.6, 9, "hide");
+      b(I.key, -8, 5, 3.6, 2.6, 2.8, 5.4, "hide");
+      if (jaw > 0) { b(I.wine, -5, 1.4 - jaw, 3, 6, jaw, 7, "hide", -2); for (const z of [2, 9]) b(I.rime, -6.4, 0, z, 1.4, 1.8, 1.4, "steel"); }
+      about(m, 1, 1, -jaw * 4, () => b(pale, -5.6, -1.4 - (jaw > 0 ? 1 : 0), 3, 7, 2.2, 7, "hide", -2));
+      for (const z of [-0.6, 9.6]) { b(dark, 8, 11, z, 4.6, 4.6, 4, "hide", z > 0 ? -2 : 1); }
+      if (eye === 0) b(I.key, 1.4, 7.6, -0.7, 4, 1, 1);
+      else { b(I.litEye, 1.2, 6.6, -0.8, 3.4, eye === 2 ? 3.4 : 2.6, 1, "glass"); b(I.key, 1.2, 7, -1.2, 1.5, 1.6, 1); }
+      // Its brows, down over its eyes until it is hers.
+      if (!hers && eye > 0) b(dark, 0.8, 9.4, -1, 5, 1.4, 2, "hide", -2);
+    }));
+  });
+  const s = m.stand(right, scale);
+  return { img: canvasOf(s.raster), x: s.x + (right ? -1 : 1) * 18 * scale, y: s.raster.h - s.y };
+});
+/** The print of its paw, in an ink. */
+export const paw = (ink: string): HTMLCanvasElement => once(`paw:${ink}`, () => {
+  const r = new Raster(13, 13), rows = ["....xx.......", "....xx.xx....", ".xx....xx.xx.", ".xx.......xx.", "....xxxx.....", "..xxxxxxxx...", "..xxxxxxxxx..", "..xxxxxxxxx..", "...xxx.xxx..."];
+  for (const [d, e] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") r.fill(x + d, 11 - y + e, 1, 1, I.key); }));
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") r.fill(x, 11 - y, 1, 1, ink); }));
+  return r;
+});
+/** Where it sleeps: a bed of torn turf, and what it has left of others. */
+export const lair = (w: number, h: number): HTMLCanvasElement => once(`lair:${w}:${h}`, () => {
+  const r = new Raster(w, h);
+  for (const [x, y, a, b] of [[4, 0, 18, 5], [18, 0, 22, 7], [38, 0, 20, 6], [54, 0, 14, 4]] as const) r.box(x, y, 2, a, b, 7, x % 4 ? I.peat : I.turf, "leaf", -2, x);
+  for (const [x, y, long] of [[3, 5, 9], [60, 4, 8], [50, 6, 7]] as const) { r.box(x, y, 0, long, 2, 2, I.furPale, "hide", 1, x); for (const e of [x - 1, x + long - 1]) r.box(e, y - 1, 0, 2, 4, 2, I.furPale, "hide", 2, e); }
+  return r;
+});
+/** The strongroom's door: iron, riveted, with a window behind whose bars something shines. `blows` 0 to 2: what she has done to it. */
+export const ironDoor = (place: PlaceName, w: number, h: number, blows: number): HTMLCanvasElement => once(`iron:${place}:${w}:${h}:${blows}`, () => {
+  const r = new Raster(w, h);
+  r.box(0, 0, 4, w, h, 5, I.coal, "rock", -2, 1);
+  for (const x of [22, 30, 38, 26, 34, 43]) shard(r, x, 20 + (x % 5), 7, 7, oreInk(place), x, 1);
+  // Two leaves with a barred opening through both.
+  for (const [x, a] of [[4, 32], [36, 32]] as const) {
+    r.box(x, 2, -2, a - 1, 17, 5, I.basalt, "steel", 1, x);
+    r.box(x, 32, -2, a - 1, 12, 5, I.basalt, "steel", 1, x + 1);
+    r.box(x === 4 ? 4 : 52, 19, -2, 16, 13, 5, I.basalt, "steel", 0, x + 2);
+  }
+  for (const y of [5, 36]) r.box(3, y, -4, w - 6, 4, 3, I.iron, "steel", 0, y);
+  for (const x of [22, 29, 36, 43, 49]) r.box(x, 18, -3, 2, 15, 2, I.iron, "steel", 2, x);
+  for (const x of [8, 20, 32, 40, 52, 62]) for (const y of [6, 37]) r.box(x, y, -5, 2, 2, 1, I.brass, "steel", 3, x + y);
+  r.box(31, 10, -5, 10, 7, 4, I.brass, "steel", 1, 7); r.fill(35, 12, 2, 3, I.key);
+  // Each blow leaves a dent, and the door stands further off its hinges.
+  for (const [x, y] of ([[14, 24], [54, 26]] as const).slice(0, blows)) { r.box(x - 3, y - 4, -3, 9, 9, 2, I.coal, "steel", -2, x); for (const [d, e] of [[-6, 3], [6, 5], [4, -7], [-5, -6]] as const) for (const [a, c] of line(x + 1, y, x + d, y + e)) { r.fill(a, c, 1, 1, "#FFFFFF"); r.fill(a, c - 1, 1, 1, I.coal); } }
+  return r;
+});
+/** An ear, for noise on a sign. */
+export const ear = (): HTMLCanvasElement => once("ear", () => {
+  const r = new Raster(16, 14);
+  for (const [x, y, w, h] of [[0, 5, 2, 4], [2, 4, 2, 6], [4, 2, 2, 10], [8, 5, 1, 4], [10, 4, 1, 6], [11, 3, 1, 1], [11, 10, 1, 1], [13, 2, 1, 10], [14, 1, 1, 1], [14, 12, 1, 1]] as const) r.fill(x, 13 - y - h + 1, w, h, "#183852");
+  return r;
 });
 /** A heart, for what a room takes or gives. */
 export const heart = (): HTMLCanvasElement => once("heart", () => {
@@ -328,5 +424,5 @@ export const dozer = (stirs: number, breath: number): Pic => figureOf(`y:${stirs
   return { img: canvasOf(r), x: 11, y: S - 1 };
 });
 /** A model with its feet's middle at `x`. */
-const standing = (m: Model, x: number): Pic => { const s = m.stand(false, 1); return { img: canvasOf(s.raster), x: s.x + x, y: s.raster.h - s.y + x / 4 }; };
+const standing = (m: Model, x: number, scale = 1): Pic => { const s = m.stand(false, scale); return { img: canvasOf(s.raster), x: s.x + x * scale, y: s.raster.h - s.y + (x * scale) / 4 }; };
 export { tallOf, Model, Raster, stood, figureOf };

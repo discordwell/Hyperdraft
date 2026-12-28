@@ -58,6 +58,13 @@ const SOUNDS = {
   ear(t, { near }) { rush(t, 0.2, 0.05 + 0.1 * near, { type: "bandpass", freq: 210, q: 2.4, slide: 0.7, attack: 0.05 }); },
   turns(t) { rush(t, 0.55, 0.3, { type: "bandpass", freq: 150, q: 2, slide: 1.5, attack: 0.14 }); tone(t, 74, 0.5, 0.2, { type: "sawtooth", slide: 0.8, attack: 0.12, soft: true }); },
   rises(t) { for (const [d, f] of [[0, 62], [0.02, 78], [0.05, 93]]) tone(t + d, f, 1.5, 0.45, { type: "sawtooth", slide: 1.35, attack: 0.2, soft: true }); rush(t, 1.3, 0.5, { type: "bandpass", freq: 260, q: 1.2, slide: 1.6, attack: 0.2 }); tone(t + 1.1, 60, 0.5, 0.9, { slide: 0.5 }); },
+  // It is up and comes: its paws, and its claws in the rock, louder the nearer it is.
+  paws(t, { near = 0, digs }) { const l = 0.12 + 0.6 * near; tone(t, about(66), 0.11, l, { slide: 0.6 }); if (digs) { rush(t, 0.09, l * 0.8, { type: "bandpass", freq: about(520, 0.2), q: 0.9, slide: 0.5 }); rush(t + 0.03, 0.06, l * 0.4, { type: "highpass", freq: 2200 }); } },
+  roar(t) { for (const [d, f] of [[0, 88], [0.01, 111], [0.03, 139], [0.02, 71]]) tone(t + d, f, 1.05, 0.5, { type: "sawtooth", slide: 0.62, attack: 0.07 }); rush(t, 1.0, 0.9, { type: "bandpass", freq: 700, q: 0.8, slide: 0.45, attack: 0.06 }); tone(t, 48, 0.9, 0.8, { slide: 0.8 }); },
+  // Hers: it grumbles, and shakes the dust off.
+  grumbles(t) { tone(t, 98, 0.5, 0.35, { type: "sawtooth", slide: 1.25, attack: 0.1, soft: true }); tone(t + 0.45, 123, 0.5, 0.3, { type: "sawtooth", slide: 0.85, attack: 0.1, soft: true }); for (let i = 0; i < 6; i++) rush(t + i * 0.07, 0.05, 0.22, { type: "highpass", freq: 1800 }); },
+  // Iron: the whole hill hears it.
+  iron(t) { for (const [m, l, d] of [[1, 0.5, 2.2], [1.52, 0.3, 1.8], [2.34, 0.26, 1.2], [3.7, 0.14, 0.8], [5.1, 0.1, 0.5]]) tone(t, 196 * m, d, l); rush(t, 0.05, 0.9, { freq: 2600 }); tone(t, 70, 0.4, 0.9, { slide: 0.5 }); },
   wakes(t) { tone(t, 180, 0.3, 0.3, { type: "sawtooth", slide: 1.7, soft: true, attack: 0.03 }); rush(t + 0.05, 0.25, 0.3, { type: "bandpass", freq: 380, q: 1.4 }); },
   blow(t) { rush(t, 0.12, 0.8, { freq: 1300, slide: 0.3 }); tone(t, 130, 0.2, 0.8, { slide: 0.4 }); },
   hurt(t) { tone(t, 330, 0.18, 0.22, { type: "square", slide: 0.55 }); },

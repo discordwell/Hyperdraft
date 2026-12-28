@@ -38,7 +38,8 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 #den { position: fixed; right: 13px; bottom: 124px; width: 266px; height: 196px; border-radius: 4px; box-shadow: 0 0 0 3px #13293B; }
 #den.mark { box-shadow: 0 0 0 3px #13293B, 0 0 0 8px var(--work); }
 #breath { position: absolute; left: 8px; top: 6px; display: flex; gap: 8px; align-items: center; font-size: 38px; -webkit-text-stroke: 7px #13293B; paint-order: stroke fill; }
-#breath.up { color: var(--rose); }
+#breath.up { color: var(--rose); } #breath .was { font-size: .62em; opacity: .85; color: var(--paper); } #breath .was.up { color: var(--rose); } #breath .pic { display: grid; place-items: center; line-height: 0; } #breath .pic img { image-rendering: pixelated; height: .95em; }
+#takes { position: absolute; left: 8px; bottom: 7px; display: flex; gap: 6px; align-items: center; font-size: 31px; color: var(--rose); -webkit-text-stroke: 7px #13293B; paint-order: stroke fill; } #takes .heart { width: .85em; height: .77em; } #takes svg { display: block; }
 #ahead { position: absolute; right: 8px; top: 8px; display: flex; gap: 3px; }
 #ends { position: fixed; right: 13px; bottom: 14px; width: 266px; height: 102px; background: rgba(23, 49, 66, .92); border-radius: 4px; display: grid; grid-template-columns: 66px 1fr; align-items: center; gap: 0 8px; padding: 0 10px; color: var(--health); }
 #ends .pic { width: 66px; height: 66px; display: grid; place-items: center; }
@@ -78,6 +79,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 /* It stands where UNDO does, which has nothing to do meanwhile. */
 #watch { position: fixed; right: 14px; display: none; font-size: 22px; height: 46px; }
 #great { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); display: none; pointer-events: none; z-index: 6; text-align: center; white-space: nowrap; font-size: 74px; font-weight: 900; line-height: 1; color: var(--work); -webkit-text-stroke: 12px #13293B; paint-order: stroke fill; animation: great .34s cubic-bezier(.2, 1.7, .5, 1); }
+#great.bad { color: var(--rose); }
 #great small { display: block; margin-top: 10px; font-size: 31px; color: var(--paper); -webkit-text-stroke-width: 8px; }
 @keyframes great { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
 @media (max-height: 500px) {
@@ -86,7 +88,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
   #cart { left: max(8px, env(safe-area-inset-left)); bottom: 6px; width: 84px; height: 70px; } #cart img { width: 84px; } #cart .n { font-size: 28px; bottom: 20px; -webkit-text-stroke-width: 6px; }
   #corner { right: 8px; top: 6px; gap: 5px; } #corner button { width: 40px; height: 40px; }
   #undo { right: 8px; height: 40px; font-size: 18px; padding: 4px 12px; }
-  #den { right: 8px; bottom: 70px; width: 130px; height: 104px; } #breath { font-size: 24px; left: 5px; top: 3px; -webkit-text-stroke-width: 5px; } #ahead { top: 4px; right: 4px; }
+  #den { right: 8px; bottom: 70px; width: 130px; height: 104px; } #breath { font-size: 24px; left: 5px; top: 3px; -webkit-text-stroke-width: 5px; } #ahead { top: 4px; right: 4px; } #takes { font-size: 20px; left: 5px; bottom: 4px; gap: 4px; -webkit-text-stroke-width: 5px; }
   #ends { right: 8px; bottom: 6px; width: 130px; height: 58px; grid-template-columns: 1fr; padding: 0 8px; } #ends .pic { display: none; } #ends .says { font-size: 12.5px; margin-bottom: 4px; } #ends .nums { font-size: 29px; gap: 5px; } #ends .was { font-size: 17px; } #ends .heart { width: 21px; height: 19px; }
   #tip, .tag { font-size: 21px; padding: 4px 9px; } #tip small, .tag small { font-size: 14px; max-width: 230px; } #goal { font-size: 31px; top: 20%; -webkit-text-stroke-width: 7px; } #menu small { font-size: 13px; } #end h2 { font-size: 15px; margin-bottom: -2px; }
   #menu { top: 50px; right: 8px; padding: 8px; gap: 5px; } #menu button { font-size: 17px; min-height: 40px; }
@@ -108,7 +110,7 @@ button.flat { background: var(--panel); color: var(--paper); border-bottom-color
 <div id="cart" data-says=""><img alt=""><span class="n">0</span></div>
 <div id="corner"></div>
 <button id="undo">UNDO</button>
-<div id="den" data-says=""><div id="breath"><span class="pic"></span><span class="n"></span></div><div id="ahead"></div></div>
+<div id="den" data-says=""><div id="breath"><span class="was n"></span><span class="pic"></span><span class="n"></span></div><div id="takes"><span class="heart"></span><span class="n"></span></div><div id="ahead"></div></div>
 <div id="ends" data-says="The health she would have left if she went into the hall now. At 0 she falls"><span class="pic"></span><div><span class="says"></span><div class="nums"><span class="was n"></span><span class="heart"></span><span class="n now"></span></div></div></div>
 <div id="tip"></div>
 <div id="menu" class="panel"></div>
