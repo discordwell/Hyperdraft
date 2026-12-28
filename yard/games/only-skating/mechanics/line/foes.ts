@@ -35,7 +35,7 @@ import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth } from "./effects.ts";
 import { collect } from "./park.ts";
-import { KIND_WORD } from "./say.ts";
+import { KIND_WORD, oneOf } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
@@ -181,7 +181,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "grab":
         if (by === null) return;
         s.grabbedBy = by as number;
-        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${foeName(es, by)} has you: you can land on no other foe until it falls or you tear loose.`);
+        emitMech(es, LINE, FOE_EV.grabbed, by as number, () => `${oneOf(foeName(es, by))} has you: you can land on no other foe until he falls or you tear loose.`);
         return;
       case "whistle":
         s.whistled = true;

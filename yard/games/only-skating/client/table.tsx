@@ -35,6 +35,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
+import { oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -1163,7 +1164,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const held = him ? `him${thing === undefined ? ", until he falls or" : ` or on ${thing}, until he falls, ${thing} tips or`}` : `${thing}, until it tips or`;
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${oneOf(nameIn(enc, m.grabbedBy))} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
