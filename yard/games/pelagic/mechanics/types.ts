@@ -699,8 +699,9 @@ export type NextStrike = { readonly ref: StrikeRef; readonly foe: number; readon
  * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
  * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
  * `next`: the strikes the hunt shows once that turn has started, before she has told anybody anything in it.
+ * `drops`: the food that falls as that turn starts, up to the first card nobody has seen.
  */
-export type Playing<S> = { readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
+export type Playing<S> = { readonly drops: number; readonly next: readonly NextStrike[]; readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look

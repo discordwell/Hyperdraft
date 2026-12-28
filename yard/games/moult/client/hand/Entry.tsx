@@ -31,6 +31,8 @@ export function useMeasure(): Measure {
   return useMemo(() => { forget(); return (...of) => measure(...of); }, [fonts]);
 }
 
+/** What it says, for the rule that lays it out. */
+export const wordedOf = (face: CardFace) => ({ title: nameOf(face), text: face.text, was: face.was?.text });
 /** What a card with no room for its words does first, and how much of it. A sign with no number tells her nothing, and beside a cost it can be taken for a gain. */
 export function sumOf(face: CardFace): CardMark | undefined {
   const first = face.marks?.[0]?.[0];
@@ -116,7 +118,7 @@ type Inside = {
 };
 
 function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Extract<Form, { form: "long" }>, m: Measure): Inside {
-  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m) * LINE;
+  const wide = w - WORDS_X, top = (HEAD + mini) * LINE, foot = top + linesOf(face.text, size, wide, "book", m, face.was?.text) * LINE;
   return {
     initial: HEAD * LINE - 2, figure: null, foot,
     name: { left: NAME_X, width: w - NAME_X, top: 0, height: HEAD * LINE - 2, fontSize: px(longName(name, w, m).px) },
@@ -128,7 +130,7 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 
 function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
   const initial = head.beside ? CLOSE_INITIAL : UNDER_INITIAL, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
-  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
+  const under = from + (whole ? linesOf(face.text, size, wide, "book", m, face.was?.text) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
   return {
     initial, foot: end + 6,
     name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
@@ -202,11 +204,11 @@ const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
 const kinds = (["attack", "skill", "habit", "junk"] as const).map((k) => `.h-entry[data-kind="${k}"] { --kind: ${initial[k]}; }`).join("\n");
 /** How long the paint takes to come or go. */
 const PAINTS_MS = 160;
-/** A card that has come is written in: the pen goes over it from the left, and the paint follows it. */
-const over = (left: string): string => `inset(-24px ${left} -24px -14px)`;
-const WRITTEN = `@keyframes h-pen { from { clip-path: ${over("100%")}; } to { clip-path: ${over("-14px")}; } }
+/** A card that has come is written in: the pen goes over it from the left, and the paint follows it. Its penwork stands out so far at its left, and goes with it. */
+const OUT = 14, over = (left: string): string => `inset(-24px ${left} -24px -${OUT}px)`, NONE = over(`calc(100% + ${OUT}px)`);
+const WRITTEN = `@keyframes h-pen { from { clip-path: ${NONE}; } to { clip-path: ${over("-14px")}; } }
 @keyframes h-brush { from { opacity: 0; } }
-@keyframes h-knife { from { clip-path: ${over("-14px")}; } to { clip-path: ${over("100%")}; } }
+@keyframes h-knife { from { clip-path: ${over("-14px")}; } to { clip-path: ${NONE}; } }
 [data-zone="hand"] .h-entry { animation: h-pen calc(${INTO_HAND.ms}ms * var(--pace, 1)) cubic-bezier(.4, .1, .6, 1) backwards; }
 [data-zone="hand"] [data-paint="on"] .h-paint { animation: h-brush calc(${INTO_HAND.ms - 70}ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) ease-in backwards; }
 /* The fight is won: what is left of the hand loses its paint, and is scraped off the page from its end, the last card first. */

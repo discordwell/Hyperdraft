@@ -12,7 +12,7 @@ import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { blowSaid, perCrack } from "../../mechanics/words.ts";
 import { nameOf } from "../pages/entry.tsx";
-import { Entry, EntrySlip } from "./Entry.tsx";
+import { Entry, EntrySlip, wordedOf } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
@@ -21,12 +21,22 @@ export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22;
 
+/** How far the slip over a foe is cut round its entry, and how wide what it lands for stands beside it. */
+const CUT = { side: 9, up: 8, down: 4 } as const, LANDS_W = 60;
+/** Off the signs over the foes, which it lay under with its name (a player, 2026-12-27): right over them, clear of the finger and of what is said at his feet, or where the picture ends right under them. */
+function offSigns(r: Rect, signs: readonly Rect[], top: number): Rect {
+  const on = signs.filter((s) => s.x < r.x + r.w + CUT.side + LANDS_W && r.x - CUT.side < s.x + s.w && s.y < r.y + r.h + CUT.down && r.y - CUT.up < s.y + s.h);
+  if (on.length === 0) return r;
+  const over = Math.min(...on.map((s) => s.y)) - r.h - CUT.down - 2, under = Math.max(...on.map((s) => s.y + s.h)) + CUT.up + 2;
+  return { ...r, y: over - CUT.up >= top ? over : under };
+}
+
 /** How large a jar hangs at the mouse, and over a finger. */
 const JAR = { desk: 76, phone: 58 } as const;
 
 /** A slip in the air: as large as it was raised in the row. */
 const slipFor = (card: HandCard, spot: EntrySpot, measure: Measure) => {
-  const says = { title: nameOf(card.face), text: card.face.text };
+  const says = wordedOf(card.face);
   return spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, measure);
 };
 
@@ -41,7 +51,7 @@ export function takenUp(card: HandCard, spot: EntrySpot | null, press: Point, se
   return { x: press.x - across * w, y: press.y - down * h, w, h };
 }
 
-export function Dragged(props: { readonly cards: readonly HandCard[]; /** What she carries in jars, and which picture is whose. */ readonly jars: readonly HandCard[]; readonly pictures: ReadonlyMap<number, string>; /** The places of the cards in the row. */ readonly spots: readonly EntrySpot[]; readonly phone: boolean; readonly measure: Measure }): ReactNode {
+export function Dragged(props: { readonly cards: readonly HandCard[]; /** What she carries in jars, and which picture is whose. */ readonly jars: readonly HandCard[]; readonly pictures: ReadonlyMap<number, string>; /** The places of the cards in the row. */ readonly spots: readonly EntrySpot[]; /** Where the signs over the foes stand, and where the picture begins. */ readonly clear: readonly Rect[]; readonly top: number; readonly phone: boolean; readonly measure: Measure }): ReactNode {
   const held = useSyncExternalStore(drags.subscribe, drags.get, drags.get), back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
   const uid = held?.uid ?? back?.uid, jar = props.jars.find((c) => c.uid === uid), card = jar ?? props.cards.find((c) => c.uid === uid);
   if (card === undefined || uid === undefined) return null;
@@ -51,7 +61,7 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** What s
   if (held === null) return hides;
   const laid = slipFor(card, props.spots[props.cards.indexOf(card)]!, props.measure), face = { ...card.face, uid: -1 };
   const small = held.over !== null && held.over !== TABLE, blow = small ? blowSaid(face.text) : null, foot = props.phone ? held.y - (held.at ?? held).y : 0;
-  const r = heldAt(drawnAt(held, small ? { ...OVER_A_FOE, above: OVER_A_FOE.above + foot } : laid));
+  const lies = heldAt(drawnAt(held, small ? { ...OVER_A_FOE, above: OVER_A_FOE.above + foot } : laid)), r = small ? offSigns(lies, props.clear, props.top) : lies;
   return (
     <>
       {hides}
@@ -92,7 +102,7 @@ function HeldJar(props: { readonly card: HandCard; readonly picture: string; rea
 }
 const SHORT: Form = { form: "close", px: WORDS_PX[0], head: { beside: true, lines: 2 }, whole: false };
 /** What each hit of it lands for on him: with his health alone she had to work it out (player 10, 2026-12-24). */
-const LANDS: CSSProperties = { position: "absolute", left: "100%", top: 0, bottom: 0, marginLeft: -1, padding: "0 11px", display: "flex", alignItems: "center", fontSize: 28, lineHeight: 1, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
+const LANDS: CSSProperties = { position: "absolute", left: "100%", top: -CUT.up, bottom: -CUT.down, marginLeft: CUT.side - 2, padding: "0 11px", display: "flex", alignItems: "center", fontSize: 28, lineHeight: 1, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
 const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", pointerEvents: "none" };
 /** Whatever is said of the play over him lies on it. */
 const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };

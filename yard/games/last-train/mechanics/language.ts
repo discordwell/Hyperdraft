@@ -164,7 +164,8 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  *   did, or each thing it heard and hit for. `hits`: a carriage's hit has landed, once for each hit on each foe.
  * - `spent`: Heat was spent, by a carriage or a card. `drawn`: a card was drawn, the first hand's among them. `drawnPast`:
  *   one past that hand. `cinderDrawn`: a Cinder was.
- * - `played`: a card was played from the hand, once its effect is done. `coupled`: a card has coupled. `shuffled`: the
+ * - `played`: a card was played from the hand, once its effect is done. `stands`: a card has come to stand coupled, before it does
+ *   anything; `coupled`: it has coupled, and activated if it does so then. `shuffled`: the
  *   discard pile was shuffled into the draw pile.
  * - `lost`: a carriage was destroyed, whichever way it went. `burned`: a Cinder burned, whatever burned it. `cowAboard`: a
  *   cow climbed aboard a carriage, once for each cow.
@@ -174,7 +175,7 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  */
 export type Hears =
   | "fight" | "won" | "turnStart" | "pass" | "turnEnd"
-  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "coupled" | "shuffled"
+  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "stands" | "coupled" | "shuffled"
   | "lost" | "burned" | "cowAboard" | "foeHits" | "struck" | "stopped" | "boarded" | "felled";
 
 /** What an answer may activate carriages under, each time as the root of a chain of its own. */

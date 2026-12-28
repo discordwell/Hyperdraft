@@ -183,7 +183,7 @@ function Block(props: {
   // A thing built on a block is no card a right-click opens: its words say nothing of a peek.
   const does = standing === undefined || s === null ? null : standsDo(standing, s, props.o.inner, props.firesAt);
   // The seam's ore on the face: a chip with its words. On a phone the block's list holds them, so the block itself says only where it is (as asked, 2026-12-23: said once).
-  const phone = isPhone(l), seamHere = (b.face || (seamEnd(course) === b.at && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
+  const phone = isPhone(l), seamHere = (b.face || (seamEnd(course) === b.at && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, props.floor, null, props.diggers) : null;
   const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, phone && seamHere !== null ? "" : props.diggers, takenOff(props.o, b.at));
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : rest;
@@ -297,9 +297,9 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
  * the chip is dashed and says so: the ore stays under it and nothing digs it (T7 r2 fixer, 2026-12-09, looker-rules 4:
  * a wall laid on the face said the face digs, and once it stood the seam's ore was gone from the screen).
  */
-function SeamChip(props: { readonly course: CourseView; readonly cover?: { readonly name: string; readonly now: boolean } | null; readonly unfired?: boolean; readonly floor: number | null; readonly diggers: string; readonly soft?: Soft | null }) {
+function SeamChip(props: { readonly course: CourseView; readonly cover?: { readonly name: string; readonly now: boolean } | null; readonly floor: number | null; readonly diggers: string; readonly soft?: Soft | null }) {
   const { seam } = props.course;
-  const said = seamSaid(props.course, props.cover ?? null, props.unfired === true, props.floor, props.soft ?? null, props.diggers);
+  const said = seamSaid(props.course, props.cover ?? null, props.floor, props.soft ?? null, props.diggers);
   // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
   // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
   const plate = useSnap().shell.settings.labels ? NAMED_CHIP : {};
@@ -307,15 +307,13 @@ function SeamChip(props: { readonly course: CourseView; readonly cover?: { reado
 }
 
 /**
- * The seam's chip's words, and whether it is dashed: covered by a thing that stands or a card laid there, a card laid
- * there that never fires, one too soft to dig it, or the face open to a dig.
+ * The seam's chip's words, and whether it is dashed: covered by a thing that stands or a card laid there, one too soft to
+ * dig it, or the face open to a dig.
  */
-export function seamSaid(course: CourseView, cover: { readonly name: string; readonly now: boolean } | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): { readonly title: string; readonly line: string; readonly dashed: boolean } {
+export function seamSaid(course: CourseView, cover: { readonly name: string; readonly now: boolean } | null, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): { readonly title: string; readonly line: string; readonly dashed: boolean } {
   const { seam } = course;
   const title = `${seam.ore} ${tierName(seam.metal)} ore`;
   if (cover !== null) return { title: `${title}, covered`, line: coverWords(cover.name, cover.now), dashed: true };
-  // The card laid on the face never fires when the fight ends first: the seam keeps its ore (T7 r3 fixer, 2026-12-09, looker-rules 2).
-  if (unfired) return { title, line: UNFIRED_FACE, dashed: true };
   // A digging card laid here at a tier too soft for the seam hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1).
   if (soft !== null) return { title, line: softWords(soft), dashed: true };
   return { title, line: `${diggers === "" ? "" : `${diggers} laid here digs it instead of hitting${fromLevel(floor)}. `}What you dig is yours when you win.`, dashed: false };
@@ -340,7 +338,6 @@ const fromLevel = (floor: number | null): string => (floor === null ? "" : `, if
 /** Why a digging card on the face hits instead: it fires at a tier too soft for the seam's metal. */
 const softWords = (s: Pick<Soft, "name" | "tier" | "metal" | "hitsNone">): string => `${s.name} activates at ${levelName(s.tier)}, too low to dig ${tierName(s.metal)} ore, so it ${s.hitsNone === true ? "digs nothing" : "hits instead"}.`;
 
-/** The face's words when the card laid on it never fires. */
 /**
  * What the face's covered chip says the Work does (page.ts `Says`, LN114, page.says-true): the card laid there stays on
  * its block. Said only of a thing no foe can break (a wall can fall in the foes' turn the Work's step ends with) and while
@@ -357,8 +354,6 @@ const blastWords = (by: string): string => `Half this Work's ore, rounded up, go
 
 /** The words of the ore a card shakes loose as it fires, `blast` the card whose blast takes it (table.tsx `blastName`). */
 const looseWords = (name: string, n: number, blast: string | null = null): TipWords => ({ title: "Ore shaken loose", line: `${name} shakes ${n} ore loose. ${blast === null ? "It's yours when you win the fight." : blastWords(blast)}` });
-
-const UNFIRED_FACE = "The fight is over before the card laid here activates, so nothing is dug.";
 
 /** What a thing on the last block does to the seam: it covers the face while it stands. */
 export const coverWords = (name: string, now: boolean): string =>
@@ -526,13 +521,34 @@ type StoppedAs = NonNullable<ReturnType<typeof stoppedOn>>;
 /** What says on a card what a foe strikes through on it (`STOPPED_CSS`). */
 const struckOn = (face: CardFace, stopped: StoppedAs | null) => ({ "data-stopped": stopped ?? undefined, "data-stopped-line": hitLine(face, stopped), "data-stopped-first": face.stopped === true && !/\d/.test(face.first ?? "") ? "" : undefined, style: STOPPED_INK });
 
-/** The card as it lies on its blocks: its box, its paper and what a foe strikes through on it. `children`: its face, and what a press on it does. */
-function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
+/** Whether the fight is over in the Work as laid before this card's turn comes. */
+const isLate = (o: DelveObs, uid: number): boolean => o.turn?.idle.some((x) => x.uid === uid && x.why === "unfired") === true;
+
+/**
+ * A card the fight is over before: all of it is out, and the flag of the end is on its picture. Regression (a player by hand,
+ * 2026-12-27): right of the blow that ended the fight a Pick lay on the ore as bright as any, "Hit 0 or dig 3" with the ore's 3
+ * over it, and he wrote down ore that never came.
+ */
+const LATE: CSSProperties = { filter: "grayscale(1) brightness(.55)" };
+function Late(props: { readonly r: Pick<Rect, "w" | "h">; readonly phone: boolean }) {
+  const { r, phone } = props, size = phone ? Math.round(Math.min(r.w, r.h) * 0.56) : Math.round(Math.min(44, r.h * 0.32));
+  return (
+    <span data-late="" aria-hidden="true" style={{ position: "absolute", left: (r.w - size) / 2, top: phone ? (r.h - size) / 2 : r.h * LAID_BAND - 4, width: size, height: size, display: "grid", placeItems: "center", boxSizing: "border-box", ...enamel("iron"), pointerEvents: "none" }}>
+      <Glyph name="late" size={Math.round(size * 0.74)} />
+    </span>
+  );
+}
+
+/** The card as it lies on its blocks: its box, its paper, what a foe strikes through on it, and whether it comes too `late`. `children`: its face, and what a press on it does. */
+function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly late: boolean; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
   const box = laidBox(props.r), { style, ...struck } = struckOn(props.face, props.stopped);
   return (
-    <span {...struck} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...style, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
-      {props.children}
-    </span>
+    <>
+      <span {...struck} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...style, ...(props.late ? LATE : {}), ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+        {props.children}
+      </span>
+      {props.late && <Late r={props.r} phone={false} />}
+    </>
   );
 }
 
@@ -541,7 +557,7 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
   const face = laysDown(props.o, props.face);
   return (
     <div style={{ position: "relative", width: props.w, height: props.h }}>
-      <Lying face={face} stopped={stoppedOn(props.o, face.uid)} r={props}>
+      <Lying face={face} stopped={stoppedOn(props.o, face.uid)} late={isLate(props.o, face.uid)} r={props}>
         <Card {...laidFace(face, props)} />
       </Lying>
       <HeldMark m={props.m} uid={props.face.uid} w={props.w} h={props.h} phone={false} />
@@ -551,10 +567,11 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
 
 /** The card a finger holds in the air, as the small card it is wherever it is held, struck through where a foe stops it (2026-12-24: its tile on the block was and it was not). */
 export function HeldSmall(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
-  const { w, h } = props, face = laysDown(props.o, props.face), by = smallBy(face, props, useTextFactor()), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
+  const { w, h } = props, face = laysDown(props.o, props.face), by = smallBy(face, props, useTextFactor()), late = isLate(props.o, face.uid), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
   return (
     <div {...struck} style={{ position: "relative", width: w, height: h, ...style }}>
-      <SmallCard face={face} w={w} by={by} style={{ position: "absolute", left: 0, bottom: 0 }} />
+      <SmallCard face={face} w={w} by={by} style={{ position: "absolute", left: 0, bottom: 0, ...(late ? LATE : {}) }} />
+      {late && <span style={{ position: "absolute", right: -8, top: -12, width: 34, height: 34 }}><Late r={{ w: 34, h: 34 }} phone /></span>}
       <HeldMark m={props.m} uid={face.uid} w={w} h={h} phone />
     </div>
   );
@@ -596,6 +613,7 @@ function growsBy(o: DelveObs, mark: FireMark): Grows {
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone = false, mouse = false): TipWords {
   const back = mouse ? "Click it to move it, or to take it back to your hand." : "Press it to take it back to your hand.";
   if (said === null) return { title: "A laid card", line: back };
+  if (isLate(o, uid)) return { title: said.title, line: `${IDLE_WORDS.unfired.line} ${said.line} ${back}` };
   // Laid on a thing, what comes of it there (2026-12-24).
   const on = o.turn?.laidOn.find((x) => x.uid === uid), thing = on === undefined ? null : o.turn!.course.blocks[on.at]!.stands;
   if (on !== undefined && thing !== null) return { title: said.title, line: `${isGiven(o, uid) ? "" : `${said.line} `}${laidOnNote(on, thing, said.title).line} ${back}` };
@@ -678,10 +696,10 @@ export function rowFace(o: DelveObs, uid: number): Faced | null {
   // The tier its last fire is at, as the block's mark says it.
   const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === uid).map((f) => f.tier);
   // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
-  // What a foe stops keeps its numbers: of a hit what it would have dealt, and of a card that never fires its own.
+  // What a foe stops keeps its numbers: of a hit what it would have dealt, and of a card that never fires, by a foe or by the fight's end, its own.
   const stopped = stoppedOn(o, uid);
   const covered = guardsInstead(o, uid);
-  const none = o.turn === null || stopped === "all", took = none ? 0 : (o.turn!.dug[uid] ?? []).reduce((a, n) => a + n, 0);
+  const none = o.turn === null || stopped === "all" || isLate(o, uid), took = none ? 0 : (o.turn!.dug[uid] ?? []).reduce((a, n) => a + n, 0);
   const faced = faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, none ? undefined : ((stopped === null && (o.turn!.dealt[uid] !== undefined || !splitsHim(o.turn!, uid)) ? o.turn!.dealt : o.turn!.stopped)[uid] ?? []), true, o.turn?.after.honed?.[uid], none ? undefined : (o.turn!.guards[uid] ?? []), { took, ...(covered ? { covered } : {}) });
   const face: CardFace = stopped === null || hitLine(faced.face, stopped) !== undefined ? faced.face : { ...faced.face, stopped: true };
   // What another card or thing lifts in this Work is marked against what it does alone (lifts.tsx), and so is Guard it gives in
@@ -746,8 +764,8 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? PAN_X : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
-  const stopped = stoppedOn(o, laid.uid);
-  if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
+  const stopped = stoppedOn(o, laid.uid), late = isLate(o, laid.uid);
+  if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} {...(late ? { out: { look: LATE, sign: <Late r={r} phone /> } } : {})} style={step} />;
   const box = laidBox(r), face = laysDown(o, faced.face);
   // The mouse's own click takes it along (carried.ts); a finger's tap and a key's press lift it back to the hand.
   const onClick = (e: MouseEvent<HTMLElement>): void => {
@@ -758,7 +776,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   return (
     <span data-laid={laid.uid} style={{ display: "contents" }} onClickCapture={onClick}>
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} attrs={{ "data-at-once": "" }} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
-      <Lying face={face} stopped={stopped} r={r}>
+      <Lying face={face} stopped={stopped} late={late} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
           <Card {...laidFace(face, r)} zone={ZONE.block(laid.at)} />
@@ -807,7 +825,7 @@ const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
   // As a person would say it (T7 r4 fixer, 2026-12-09, looker-rules 8).
   nothing: { title: "Changes nothing", line: "Nothing is in the next block, so what this card gives it goes to waste." },
   alone: { title: "Changes nothing", line: "Nothing is to its right, so what this card gives the cards on its right goes to waste." },
-  unfired: { title: "Never activates", line: "The fight is over before the cards to its left are done, so this card does nothing." },
+  unfired: { title: "Too late", line: "The fight is over before this card can activate." },
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F4): Burst the Vein laid with no ore dug.
   empty: { title: "Changes nothing", line: "There is nothing for it to count, so it does nothing." },
   wants: { title: "Changes nothing", line: "What it is for is not there, so it does nothing." },
@@ -865,6 +883,7 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
     const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
     return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].idle) };
   }
+  if (idle.why === "still" && idle.over) return { title: IDLE_WORDS.still.title, line: "This Work ends the fight without it too." };
   if (idle.why === "still") return { title: IDLE_WORDS.still.title, line: data?.ops.map((x) => ("count" in x ? STILL_LINES[x.count] : STILL_LINES[x.op])).find((x) => x !== undefined) ?? IDLE_WORDS.still.line };
   if (idle.why === "short") {
     const costs = spends(data);
@@ -914,19 +933,19 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
  * the dig's take and the seam's ore were drawn under the laid card, so nothing on screen said what a dig would take):
  * what the card there digs, else the seam's ore left.
  */
-function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | null; readonly cover: string | null; readonly says?: Says | null; readonly unfired: boolean; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
+function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | null; readonly cover: string | null; readonly says?: Says | null; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
   if (props.dig === null) {
-    const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
+    const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
   }
   return <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} style={oreInks(props.course.seam.metal)} />;
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
-export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
+export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: string | null, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
   const pic = <Nugget metal={course.seam.metal} size={20} />;
   if (dig === null) {
-    const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft, diggers);
+    const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, floor, soft, diggers);
     return [{ glyph: "ore", pic, n: course.seam.ore, title: seam.title, line: seam.line }];
   }
   return [{ glyph: "ore", pic, n: dig.took, ...digSaid(course, dig) }];
@@ -1344,10 +1363,12 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const marks: ReadonlyMap<number, FireMark> = new Map([...marksByBlock(fireMarks((shownTurn?.fires ?? []).filter((f) => f.guards !== true)))].filter(([, x]) => x.times > 1 && stays.has(x.uid) && !counted(x.uid)));
   const noise = noiseOf(o);
   const dig = fired === 0 ? digFires(o) : null;
-  const idle = fired === 0 ? (shownTurn?.idle ?? []) : [];
+  // What the fight is over before says so on the card itself (`Late`), and has no mark over it.
+  const idle = fired === 0 ? (shownTurn?.idle ?? []).filter((x) => x.why !== "unfired") : [];
   // The face, when a laid card covers it: its marks stand over it in the forecast's row. On a desk a card that digs says
   // there itself what it takes ("Dig 2"), and the face has none (2026-12-23, as asked: "where the card says it, the older tag goes").
-  const face = course.blocks.find((b) => b.face && course.seam.ore > 0 && under.has(b.at)) ?? null, faceSays = isPhone(l) || dig === null;
+  // Under one that comes too late no ore is counted: none is dug any more.
+  const face = course.blocks.find((b) => b.face && course.seam.ore > 0 && under.has(b.at) && !row.laid.some((x) => isLate(o, x.uid) && x.at <= b.at && b.at < x.at + (shownTurn?.widths[x.uid] ?? 1))) ?? null, faceSays = isPhone(l) || dig === null;
   // What lies on each block, and what will: over a card, a thing and a phone's block it is the first of the row's marks.
   // A stone that falls in the foes' turn where a card of hers lay is among it: the card covers its outline (signs.tsx
   // `SignGround`), and only the block's words told it (2026-12-25, the Hod-carriers of The Low Gallery on Hard).
@@ -1394,7 +1415,6 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
   const rowAt = [...new Set([...[...onBlock.keys()].filter(lyingOver), ...digsBy.keys(), ...crawlers.keys(), ...empties.keys(), ...marks.keys(), ...idle.map((x) => x.at), ...(face === null || (!faceSays && digs === 0) ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...notes.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
-  const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
   const wallLine = (wall: WallAfter & { readonly name: string }): string => {
     const toll = then === "" ? null : wallThen(wall);
     return `${wall.name} stands with ${wall.health} health.${robbedLine(wall)}${toll === null ? then : ` ${toll}`}`;
@@ -1448,8 +1468,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(loosed?.at === at ? [{ glyph: "ore", n: loosed.n, ...looseWords(loosed.name, loosed.n, loosed.blast) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
-      ...(digsBy.has(at) ? faceMarkListed(course, digsBy.get(at)!, null, false, floor, null, diggers) : []),
-      ...(face?.at === at ? faceMarkListed(course, dig, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
+      ...(digsBy.has(at) ? faceMarkListed(course, digsBy.get(at)!, null, floor, null, diggers) : []),
+      ...(face?.at === at ? faceMarkListed(course, dig, faceCover(o), floor, soft, diggers) : []),
     ];
   };
   const bareAt = (at: number): boolean => phone && bareOver(onBlock.get(at) ?? NOTHING, l.course.block / PHONE_MARKS_LEAST);
@@ -1551,10 +1571,10 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}
             {(empties.get(at) ?? []).map((c) => (
-              <Chip key={c.glyph} glyph={c.glyph} lead={<span>{c.mark}</span>} dashed u={0.7} tip={c.words} />
+              <Chip key={c.glyph} glyph={c.glyph} {...(c.mark === "" ? {} : { lead: <span>{c.mark}</span> })} dashed u={0.7} tip={c.words} />
             ))}
-            {digsBy.has(at) && <FaceMark course={course} dig={digsBy.get(at)!} cover={null} unfired={false} floor={floor} diggers={diggers} soft={null} />}
-            {face?.at === at && faceSays && <FaceMark course={course} dig={dig} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={unfiredAt(at)} floor={floor} diggers={diggers} soft={soft} />}
+            {digsBy.has(at) && <FaceMark course={course} dig={digsBy.get(at)!} cover={null} floor={floor} diggers={diggers} soft={null} />}
+            {face?.at === at && faceSays && <FaceMark course={course} dig={dig} cover={faceCover(o)} says={coverSays(o, dataOf)} floor={floor} diggers={diggers} soft={soft} />}
             {face?.at === at && <SeamTaken n={digs} />}
             {seamOver?.at === at && <SeamChip course={course} cover={seamOver.face || seamOver.stands === null ? null : { name: seamOver.stands.name, now: true }} floor={floor} diggers={diggers} />}
             {seamOver?.at === at && <SeamTaken n={digs} />}

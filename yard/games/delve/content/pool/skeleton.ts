@@ -13,7 +13,7 @@
 // Ids are a thing's role or name (A3.contract.md): never the title or the hook (The King Below; the king under the
 // ground, the night, the house). A card's id is `delve_<key>`, a keepsake's `delve_<key>`.
 
-import type { ActNo, Rarity, RelicRarity } from "../../../../packages/core/src/index.ts";
+import type { Rarity, RelicRarity } from "../../../../packages/core/src/index.ts";
 import type { KeepsakePoint } from "../../mechanics/course/keepsakes.ts";
 import type { Part } from "../../mechanics/course/ops/family.ts";
 import type { Count, CourseKind, DelveArchetype, FeedKind, OpName, StatusWord } from "../../mechanics/types.ts";
@@ -251,8 +251,6 @@ export type KeepsakeSkeleton = {
   readonly risk?: true;
   /** L28: it pushes one status. */
   readonly pushes?: StatusWord;
-  /** The acts that may offer it, where not all: its half of a pair that ends fights by itself is met there and the other earlier (2026-12-23). */
-  readonly acts?: readonly ActNo[];
   /** L28: it pays for variety. */
   readonly variety?: true;
   readonly waits?: readonly string[];
@@ -302,7 +300,7 @@ export const KEEPSAKE_POOL = {
   echostone: { name: "Echo Stone", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", risk: true, decided: "every card fires a tier higher for each time the dark has heard you this fight. 2026-12-22: and each Work that passes a mark wakes one more foe, from the first mark, in every act (the noise's side)" },
   stamp: { name: "Stamp", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", road: "edge", decided: "your Picks are worked and no longer dig (B11). A4 r2 (LN449, LN456): your Picks fire a tier higher and no longer dig." },
   dovetail: { name: "Cairn Mortar", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "every wall counts as a Cairn too (the cards round, 2026-12-22) 2026-12-23: and is built with half again the health" },
-  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, acts: [2, 3], decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays) 2026-12-23: from Act 2, since with Bag of Wedges, Loose Floorboard or Glass of Glowworms it lifts every card from the first turn" },
+  box: { name: "Tinker's Box", part: "P-keepsakes", rarity: "rare", hook: "course@workStart", variety: true, decided: "every card fires a tier higher for each different status on the front foe (L28; a bounded count, a limit that stays) with Bag of Wedges, Loose Floorboard or Glass of Glowworms it lifts every card from the first turn, and is met in every act: 2026-12-27, a great find may come early, and what it costs is how rare it is" },
   masongloves: { name: "Stonemason's Gloves", part: "P-keepsakes", rarity: "rare", hook: "course@count", decided: "Wren has Rise 1 more for each Cairn standing 2026-12-23: and Rise 1 with none" },
   oldapron: { name: "Old Apron", part: "P-keepsakes", rarity: "boss", hook: "course@forge", decided: "the forge raises a card past its ore's metal, at twice the price" },
   heavypack: { name: "Heavy Pack", part: "P-keepsakes", rarity: "boss", hook: "course@draw", decided: "two cards more each turn; a Rubble joins the deck after each fight won" },

@@ -214,7 +214,7 @@ export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "pearls",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["ground/hanger-wood", "ground/hasp-street", "ground/king-stairs"][i]! })),
-    relicHow: { common: "In hard fights, oysters and shops.", uncommon: "In hard fights, oysters and shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too.", starter: "You start with it." },
+    relicHow: { common: "In hard fights, oysters and shops.", uncommon: "In hard fights, oysters and shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Bosses leave them, and a dealer in Hanger Wood gives one for an arm. Most take something, too.", starter: "You start with it." },
     rarities: { fence: "shop" },
     helper: { name: "The bestiary", pic: "e:watchman" },
     examples: ["how do I get a limb back", "why can't I moult", "snail", "why did it attack me", "14 damage", "what is the old shell for"],

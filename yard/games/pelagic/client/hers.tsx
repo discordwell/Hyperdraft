@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { asItIs } from "./cards.tsx";
 import { DRAWERS } from "./drawers.ts";
+import { HOVER } from "./hover.ts";
 import { called } from "./meant.ts";
 import type { PgObs } from "./shape.tsx";
 import { ART, THING } from "./shape.tsx";
@@ -64,7 +65,7 @@ const DRESS = `
 [data-gang-of-hers="alive"] [data-by="turn"] { animation: hers-turn var(--swim) var(--late) step-end backwards; }
 [data-gang-of-hers="alive"] [data-by="hang"] { animation: hers-hang 3400ms var(--beat) ease-in-out infinite alternate; }
 [data-gang-of-hers] [data-by="join"], [data-region="ending"] [data-control="gang"] > * { transition: scale 160ms; }
-:is([data-gang-of-hers]:hover, [data-control="gang"]:is(:hover, :focus-visible) ~ [data-gang-of-hers]) [data-by="join"], [data-region="ending"] [data-control="gang"]:is(:hover, :focus-visible) > * { scale: 1.12; }
+:is([data-gang-of-hers]${HOVER}, [data-control="gang"]:is(${HOVER}, :focus-visible) ~ [data-gang-of-hers]) [data-by="join"], [data-region="ending"] [data-control="gang"]:is(${HOVER}, :focus-visible) > * { scale: 1.12; }
 [data-region="ending"] [data-control="gang"]:hover:not(:focus-visible) { outline: none; }
 [data-fell="alive"] [data-by="sway"] { animation: hers-sway 5200ms ease-in-out infinite alternate; }
 [data-fell="alive"] [data-region="beat-by"] { animation: hers-loom 700ms var(--comes) cubic-bezier(.16,.8,.3,1) backwards; }

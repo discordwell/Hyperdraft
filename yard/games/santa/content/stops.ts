@@ -56,7 +56,7 @@ export function krampusSoFar({ brings, left, gave }: { readonly brings: Brings; 
 }
 
 /** The sack as it is on the map. */
-export const sackTold = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The sack is empty" : n === 1 ? "1 present left" : `${n} presents left`, line: n === 0 ? "The next act begins with a full one." : `Open one in a fight, and you have ${LIMIT} tokens and ${HAND} new cards. Or give it away after a fight.` });
+export const sackTold = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "None left to give" : n === 1 ? "1 present left" : `${n} presents left`, line: n === 0 ? "The last present is for another house. The next act begins with a full sack." : `Open one in a fight, and you have ${LIMIT} tokens and ${HAND} new cards. Or give it away after a fight.` });
 
 /** The two doors of an office: some health back, or a card made better. (the owner, 2026-12-25: "you can take some time back (heal) or catch up on your backlog (upgrade)") */
 export const OFFICE = { rest: "Take some time back", study: "Catch up on your backlog" } as const;
