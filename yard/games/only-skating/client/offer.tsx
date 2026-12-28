@@ -43,6 +43,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
+import { GiftFit } from "./fit.tsx";
 import { useTermTip } from "./line.tsx";
 import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -114,7 +115,7 @@ export function Offer(props: OfferProps & { readonly k: number; /** How wide a s
     <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart), width: u(w), ...unit(props.k), ...props.style }}>
       <GodsSay gods={props.gods} act={props.act} gifts={blessings.length} />
       {blessings.map((g) => (
-        <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} w={w} k={props.k} onLook={props.onLook} />
+        <BlessingTile key={g.id} held={props.held} id={g.id} view={g.view} gods={props.gods} act={props.act} w={w} k={props.k} onLook={props.onLook} />
       ))}
     </div>
   );
@@ -239,6 +240,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
       text: gives,
       under: (
         <>
+          <GiftFit id={at.id} held={p.held} close />
           <PriceClose price={price} deck={p.deck} best={best} />
           <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
             <RulesText text={close} size={14} tips />
@@ -258,7 +260,7 @@ const CUT = "polygon(0 3%,.7% 0,99.6% 1.5%,99.4% 27%,100% 58%,99.5% 82%,99.7% 98
  * One blessing shown: the control that brings it up. What she gets and what is wanted for it stand beside one another on a
  * desk; on a phone the second is the line under the first.
  */
-function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
+function BlessingTile(props: { readonly held: OfferProps["held"]; readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
   const h = props.view, form = useForm(), text = useTextFactor(), z = GODS_SLIP[form], phone = form === "phone";
   const { def, gives, price, asWords, best } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
@@ -286,6 +288,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
               </span>{" "}
               <span data-words="rules" data-tip-clear="" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
                 <RulesText text={gives} size={z.says * props.k} tips />
+                <GiftFit id={props.id} held={props.held} phone={phone} />
               </span>
             </span>
           </span>

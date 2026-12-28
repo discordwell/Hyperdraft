@@ -121,7 +121,7 @@ export const PLAIN = "In here only its Fright and its push count.";
 /** The card a thing is behind, and the one it goes to next (cage/foes/scp_106.ts), by name. */
 const behindText = (x: Asking): readonly string[] => {
   const at = x.foe?.behind;
-  return at === undefined ? [] : [`He is behind ${at.name} now${at.next === null ? "" : `, and ${at.next.name} is next`}.`];
+  return at === undefined ? [] : [`He is behind ${at.name} now.${at.next === null ? "" : ` Play any other card, and he moves to ${at.next.name}.`}`];
 };
 
 /** What his slip asks for and how much of it is filled (cage/foes/scp_049.ts). */

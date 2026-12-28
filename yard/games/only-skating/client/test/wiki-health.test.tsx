@@ -4,8 +4,10 @@
 import { describe, expect, it } from "vitest";
 import { sameOnHard } from "../../../../packages/wiki/src/behaviour.ts";
 import { foesOf } from "../../../../packages/wiki/src/cases.ts";
+import { corePlan } from "../../../../packages/wiki/src/plan/core.ts";
 import { game } from "../../content/index.ts";
 import { wikiData } from "../../wiki/index.ts";
+import { own } from "../../wiki/plan.ts";
 import { fightOf, read } from "../../test/helpers/fight.ts";
 
 /** What the page says of one its list of foes does not have, beside them: "No Spins and No Flips: 13 health each, 20 on Hard." */
@@ -39,5 +41,13 @@ describe("what a foe does by the place it stands in", () => {
       expect(parts.flatMap((p) => p.lines).join(" ")).toMatch(does);
       expect(sameOnHard(game, foe, parts)).toBeNull();
     }
+  });
+});
+
+describe("the plan of a run", () => {
+  // Regression (2026-12-28): it could not be made, and with it went the plan's page and the file the whole wiki in the game is drawn from; a build says so in one line and goes on.
+  it("can be made, and holds every part a run can give her", () => {
+    const held = new Set(corePlan({ game, wiki: { title: "Only Skating" }, art: { card: (id) => id, relic: (id) => id } }, own).things.map((t) => t.id));
+    expect(Object.values(game.content.relics).filter((r) => !held.has(`r:${r.id}`)).map((r) => r.name)).toEqual([]);
   });
 });

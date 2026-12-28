@@ -28,12 +28,13 @@
 //   - Drive Home's hits are separate (B2): each lands on the foes its op names as they stand, so a hit that fells the
 //     front foe moves the rest on, and each draws its own snap;
 //   - a hit with `overflow` (S38) carries what it dealt past its foe's health and Guard on to the foe behind, as one more
-//     hit, that many times as hard (2026-12-22: read off what core dealt, Rise and Undermined in it).
+//     hit, that many times as hard (2026-12-22: read off what core dealt, Rise and Undermined in it). Under a Long Handle
+//     every hit does, as hard as it is.
 
 import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Dealt, FeedKind, FoeRef, InHand, LaidCard, Size, Stand, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
-import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
+import { atPoint, atWorkStart, heldInWork, openFace, startTiers } from "./keepsakes.ts";
 import { closedUp } from "./foes/gaps.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
@@ -225,12 +226,13 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   /** The foes `who` names. A hit from blocks `b` to `end` finds the front and the farthest of the line it can reach from there (2026-12-22, course/foes; -1 beside the course). */
   const foesOf = (who: Who, b = -1, end = b): FoeRef[] => {
     const found = named(who, b, end);
-    if (who !== "front" && who !== "farthest") every.add(found);
+    if (who === "farthest") last.add(found);
+    else if (who !== "front") every.add(found);
     return found;
   };
-  /** The foes found by a word for all of a kind ("every", "lit"), and not by a place in the line. */
-  const every = new WeakSet<readonly FoeRef[]>();
-  const sweep = (foes: readonly FoeRef[]): Pick<StrikeOpts, "sweeps" | "every"> => ({ sweeps: foes.length > 1, every: every.has(foes) });
+  /** The foes found by a word for all of a kind ("every", "lit"), and not by a place in the line; and those found from the end of it. */
+  const every = new WeakSet<readonly FoeRef[]>(), last = new WeakSet<readonly FoeRef[]>();
+  const sweep = (foes: readonly FoeRef[]): Pick<StrikeOpts, "sweeps" | "every" | "last"> => ({ sweeps: foes.length > 1, every: every.has(foes), last: last.has(foes) });
   const named = (who: Who, b: number, end: number): FoeRef[] => {
     const all = port.foes();
     switch (who) {
@@ -264,38 +266,56 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
    * `snaps`); the Den Mother does whatever stands (`snapsPast`). A thing that stood before this Work strikes with no snap: the snap asks for the order of the row laid, and
    * the spikes that strike every foe at every Work (Light the Room, Struck Lode) drew a snap from each foe at each Work,
    * whatever the row (T5 r3, the spikes' acts in order).
+   *
+   * S38 (A3 r1): what a hit deals past what its foe needed to fall goes on to the first foe still standing behind it in the
+   * line it came along, `overflow` times as hard, as one more hit that carries on the same way (2026-12-22: twice, so a
+   * Crowbar breaks a weak front foe into the big one behind it). Under a Long Handle every hit's does, as hard as it is.
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
     const all = sweep(foes), b = opts.block ?? -1;
-    const how: StrikeOpts = { ...opts, sweeps: all.sweeps === true || opts.sweeps === true, every: all.every === true || opts.every === true };
-    port.strikes?.(card, how.every === true, opts.sweeps === true ? foes[0] : undefined);
+    const how: StrikeOpts = { ...opts, sweeps: all.sweeps === true || opts.sweeps === true, every: all.every === true || opts.every === true, last: all.last === true || opts.last === true };
+    const times = atPoint("carries", { held: heldInWork(r), c, n: opts.overflow ?? 0 });
+    const aim = opts.aim ?? ([b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1] as const);
+    /** The line as the hit goes on through it. */
+    const along = (): readonly FoeRef[] => (how.last === true ? [...lineFrom("farthest", ...aim)].reverse() : lineFrom("front", ...aim));
+    port.strikes?.(card, how.every === true || opts.overflow !== undefined, opts.sweeps === true ? foes[0] : undefined);
     // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
     if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
       const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
       if (own > 0) port.stopped?.(card, under!, own + lifted(card, under!, opts));
     }
-    for (const f of foes) {
-      strikeOne(card, f, amount, how);
+    // What goes on is of the hit alone: it spends no status of the next foe's.
+    const { spends: _spends, ...on } = how;
+    for (const first of foes) {
+      const line = times > 0 ? along() : [];
+      let f = first, left = strikeOne(card, f, amount, how) * times;
+      while (left > 0 && !port.over()) {
+        const now = along(), n = left;
+        const next = line.slice(line.indexOf(f) + 1).find((y) => now.includes(y));
+        if (next === undefined) break;
+        if (opts.overflow === undefined) port.carries(card, b, next, n);
+        f = next;
+        left = strikeOne(card, f, () => n, on) * times;
+      }
       if (port.over()) return;
     }
   };
-  /** One hit of `strike`'s, and what it dealt; null for one not made. A foe that lies along the course has it in each piece the hit finds. */
-  const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
+  /** One hit of `strike`'s, and what is left of it where its foe fell. A foe that lies along the course has it in each piece the hit finds. */
+  const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): number => {
     const b = opts.block ?? -1;
-    let dealt: Dealt | null = null;
     for (const piece of port.foesAsk?.pieces(f, b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1, opts.every === true) ?? [undefined]) {
-      dealt = hitOne(card, f, amount, opts, piece);
-      if (port.over() || !port.foes().includes(f)) break;
+      const left = hitOne(card, f, amount, opts, piece);
+      if (port.over() || !port.foes().includes(f)) return left;
     }
-    return dealt;
+    return 0;
   };
-  const hitOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts, piece: number | undefined): Dealt | null => {
-    if (r.noHits === true || !port.foes().includes(f)) return null;
+  const hitOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts, piece: number | undefined): number => {
+    if (r.noHits === true || !port.foes().includes(f)) return 0;
     const own = amount(f);
-    if (own <= 0) return null;
+    if (own <= 0) return 0;
     // A foe may answer the blow before it lands (course/foes `swings`), and fall to its own answer.
     if ((opts.block ?? -1) >= 0) port.foesAsk?.swings({ card, block: opts.block!, width: slots[opts.block!]?.width ?? 1 });
-    if (port.over() || !port.foes().includes(f)) return null;
+    if (port.over() || !port.foes().includes(f)) return 0;
     const lift = own + lifted(card, f, opts);
     const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift, ...(opts.sweeps === true ? { sweeps: true as const } : {}), ...(piece === undefined ? {} : { piece }) };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
@@ -304,13 +324,15 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     if (most <= 0) {
       w.stopped.add(f);
       port.stopped?.(card, f, lift);
-      return null;
+      return 0;
     }
     w.stopped.delete(f);
     if (opts.spends !== undefined) port.strip(f, opts.spends);
     // A3 r1 (ops/family.ts `onHit`, `onFall`): what a falling foe held, read only while a rider of a fall stands.
     const held = c.built.some((t) => works(t) && r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
+    const need = port.toFell?.(f) ?? Infinity;
     const dealt = port.hit(card, f, n, most, piece);
+    const left = dealt === null || port.foes().includes(f) ? 0 : Math.max(0, dealt.amount - need);
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
     if (dealt !== null && dealt.lost > 0) w.lost.push({ foe: f, card, n: dealt.lost });
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
@@ -320,7 +342,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     // A foe turned to stone by the hit's own card does not snap.
     const back = opts.stoned === true || !laidNow.has(card) ? 0 : port.snaps(f);
     if (back > 0 && !port.over() && port.foes().includes(f) && (!wallStands() || port.foesAsk?.snapsPast(f) === true)) port.snap(f, back, card);
-    return dealt;
+    return left;
   };
   /** What a hit of the card in block `b` gives its foe by the card before it (`statusByNext`): the first alone spends "dealt". */
   const give = (f: FoeRef, b: number, dealt: Dealt | null): void => {
@@ -396,32 +418,6 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
         rideHit(op, sx, { card, block: opts.block ?? -1, edge: opts.edge === true, foe: f, amount: n });
         if (fell && held !== null) rideFall(op, sx, f, held);
       }
-    }
-  };
-
-  /**
-   * S38 (A3 r1): a hit with `overflow`. Each foe it names is hit as the fire hits it; when that hit fells the foe, what
-   * it dealt past what the foe needed (the port's `toFell`, read before the hit) goes on to the first foe still standing
-   * behind it, `times` as hard, as one more hit that carries on the same way (2026-12-22: twice, so a Crowbar breaks a
-   * weak front foe into the big one behind it).
-   */
-  const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, times: number): void => {
-    const toFell = port.toFell;
-    port.strikes?.(fx.s.uid, true);
-    for (const first of foes) {
-      let f: FoeRef | undefined = first;
-      let size = amount;
-      while (f !== undefined && !port.over()) {
-        const line = lineFrom("front", ...fx.aim);
-        if (!line.includes(f)) break;
-        const need = toFell?.(f) ?? Infinity;
-        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b), ...sweep(foes) });
-        if (dealt === null || port.foes().includes(f) || dealt.amount <= need) break;
-        const past = (dealt.amount - need) * times;
-        size = () => past;
-        f = line.slice(line.indexOf(f) + 1).find((y) => port.foes().includes(y));
-      }
-      if (port.over()) return;
     }
   };
 
@@ -663,7 +659,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
       fresh,
       hit: (foes, amount, how) => {
         struck.add(s.uid);
-        strike(s.uid, foes, amount, { ...how, block: b, edge: edgeAt(x, s, b) });
+        strike(s.uid, foes, amount, { ...how, block: b, edge: edgeAt(x, s, b), aim });
       },
       reach: (where, from) => (b === FROM_HAND ? [] : x.reach(where, from)),
       later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
@@ -749,8 +745,9 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
       switch (op.op) {
         case "hit": {
           const before = port.foes();
-          if (op.overflow !== undefined) overflowHit(fx, fx.foes(op.who), hitOf(op, tier), op.overflow);
-          else fx.hit(fx.foes(op.who), hitOf(op, tier));
+          const foes = fx.foes(op.who);
+          if (op.overflow === undefined) fx.hit(foes, hitOf(op, tier));
+          else strike(fx.s.uid, foes, hitOf(op, tier), { every: every.has(foes), block: b, edge: edgeAt(x, fx.s, b), aim: fx.aim, overflow: op.overflow });
           // The Hatchet (2026-12-22): once more for a foe it felled, so the chain runs until a hit fells none.
           if (op.refires === true && b >= 0 && before.some((f) => !port.foes().includes(f))) extra[b]! += 1;
           break;
@@ -824,8 +821,8 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
    * r4 looker-first-timer F9 (c): a Pick right of the killing blow never dug, and no line said why).
    */
   const unfired = (from: number): void => {
-    const left = slots.slice(from).filter((x) => x?.laid === true || x?.over !== undefined).length;
-    if (left > 0) port.emit("unfired", left);
+    const left = slots.slice(from).flatMap((x) => (x?.laid === true ? [x.uid] : x?.over !== undefined ? [x.over.uid] : []));
+    if (left.length > 0) port.unfired(left);
   };
 
   /** To a port that shows it, what a fire of `by` lifts: called once it is done, and read off `gain`, so no op has to say it. */
@@ -900,6 +897,8 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     for (let k = 0; k < times() && !port.over(); k++) if (!goes(b, s)) return;
   };
 
+  /** The Guard a block gives with nothing on it (Straw Bale). */
+  const bare = atPoint("empty", { held: heldInWork(r), c, n: 0 });
   for (let b = 0; b < len; b++) {
     if (b > 0) port.foesAsk?.passed(b - 1);
     if (port.over()) return unfired(b);
@@ -917,7 +916,10 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     }
     const s = slots[b];
     c.yet = b + (s?.width ?? 1);
-    if (s === null || s === undefined) continue;
+    if (s === null || s === undefined) {
+      if (bare > 0 && emptyBlocks(slots, len).includes(b)) port.strews(b, bare);
+      continue;
+    }
     // A stone a foe left under it (2026-12-22): a card that digs breaks it and fires, any other is spent on it.
     const stones = s.laid ? breakStones(c, b, s.width) : [];
     if (stones.length > 0) {
@@ -977,8 +979,9 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   // A3 r1 S32, Long Shift: everything standing fires once more, as one more Work of no row, for each of its fires.
   for (const more of w.again) {
     port.emit("again", c.built.length);
-    // The foes that wait at a block have struck in the Work itself.
-    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, passed: () => undefined, stilled: () => undefined } }, r, more);
+    // The foes that wait at a block have struck in the Work itself, and what stands goes again, not what is empty.
+    const round: WorkPort = { ...port, strews: () => undefined };
+    work(c, [], port.foesAsk === undefined ? round : { ...round, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, passed: () => undefined, stilled: () => undefined } }, r, more);
     if (port.over()) return;
   }
 
@@ -1070,6 +1073,9 @@ function dryPort(over: Partial<WorkPort>): WorkPort {
     snap: none,
     hit: () => null,
     guard: none,
+    carries: none,
+    strews: none,
+    unfired: none,
     stone: () => false,
     built: none,
     usedUp: none,

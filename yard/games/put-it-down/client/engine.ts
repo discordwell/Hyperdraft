@@ -11,12 +11,12 @@ import { MEETS, TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { BOOK } from "../content/house.ts";
 import { KEYS, RESTS, floorOf } from "../content/says.ts";
-import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
+import { GROUP_NAMES, rungs, stopIn, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { arrives } from "../fight/beam.ts";
 import { cardOf, door, upToDate } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
-import { GROUPS, KINDS } from "../fight/foes.ts";
+import { GROUPS, KINDS, WASHING } from "../fight/foes.ts";
 import { when } from "../fight/times.ts";
 import { did } from "./way-back.ts";
 
@@ -29,7 +29,7 @@ export type Flies = { readonly from: string; readonly what: readonly Flown[] };
 
 /** What moves while a step plays: the run bar's numbers, and the fight as the board shows it. */
 export type View = {
-  readonly health: number; readonly healthMax: number; readonly gold: number; readonly moment: Shown | null;
+  readonly health: number; readonly healthMax: number; readonly gold: number; /** Of which the minutes are. */ readonly act: number; readonly moment: Shown | null;
   /** The stop on the map the two are climbing to, or have come to while they are at it. */
   readonly climbs?: string;
   /** While a hand is dealt: how many keys it will have, so that those that lie there already keep their place. */
@@ -148,7 +148,7 @@ const sentHome = (s: RunState<Mine>): string | undefined => ((ask) => (ask !== u
 function present(s: RunState<Mine>): View {
   const f = fightIn(s), moment = f === null ? null : { fight: door.see(f) as Fight, ev: null, ms: 0 }, sent = sentHome(s), at = s.path.at(-1);
   // They stand where they have climbed to for as long as the map is still there. Regression (12-24, filmed): in the last moment before the page turned, the two were back on the floor they came from.
-  return { ...(sent === undefined ? {} : { sent }), ...((s.place.at === "chart" && s.asks.length === 0) || at === undefined ? {} : { climbs: at }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
+  return { ...(sent === undefined ? {} : { sent }), ...((s.place.at === "chart" && s.asks.length === 0) || at === undefined ? {} : { climbs: at }), health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, act: s.act, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
@@ -160,18 +160,25 @@ function climbed(s: RunState<Mine>, floors: number): readonly string[] {
 }
 /** What a run that came so far had with it (12-24): keys of three ways, and what stood on the lid. */
 const BROUGHT = { keys: ["rock", "seesaw+", "otherside", "play", "hum+", "encore", "second", "upstairs", "straps"], things: ["cage", "webbing", "bowl"], health: 13 } as const;
+/** A run as it stands with the lift behind it: on the page before the second act, or past that. */
+const beforeNoon = (seed: number): RunState<Mine> => ((s) => ({ ...s, path: [...climbed(s, 12), s.chart.stops.find((x) => x.kind === "boss")!.id], health: BROUGHT.health, gold: 60, asks: [], place: { at: "seam" } }) as RunState<Mine>)(run.newRun({ seed, difficulty: "hard" }));
+const upstairs = (seed: number): RunState<Mine> => {
+  const r = run.step(beforeNoon(seed), "on");
+  if (!r.ok) throw new Error(r.why);
+  return r.state;
+};
 /**
- * Everybody who can be met by his group's name in the page's address, `?start=step` or `?start=lift`: the map with that one floor to go to, on Hard. For looking and trying: it is no run
+ * The page between the two acts, `?start=seam`, and everybody who can be met by his group's name in the page's address, `?start=step` or `?start=corner`: the map with that one floor to go to, on Hard. For looking and trying: it is no run
  * of the player's, and nothing of it is kept.
  */
-const starts = Object.fromEntries(Object.entries(GROUPS).map(([group, { rank }]) => [group, (seed: number): RunState<Mine> => {
-  const s = run.newRun({ seed, difficulty: "hard" }), floors = rank === "boss" ? 12 : rank === "hard" ? 9 : 5, path = climbed(s, floors), next = s.chart.stops.find((x) => x.id === path.at(-1))!.next;
+const starts = { seam: beforeNoon, ...Object.fromEntries(Object.entries(GROUPS).map(([group, { act, rank }]) => [group, (seed: number): RunState<Mine> => {
+  const s = act === 1 ? run.newRun({ seed, difficulty: "hard" }) : upstairs(seed), floors = rank === "boss" ? 12 : act > 1 ? (WASHING.includes(group) ? 9 : 2) : rank === "hard" ? 9 : 5, path = climbed(s, floors), next = s.chart.stops.find((x) => x.id === path.at(-1))!.next;
   return {
     ...s, path: [...path], health: BROUGHT.health, gold: 60, boss: rank === "boss" ? group : s.boss, asks: [], place: { at: "chart" },
     chart: { ...s.chart, stops: s.chart.stops.map((x) => (rank !== "boss" && next.includes(x.id) ? { ...x, kind: rank, group } : x)) },
     deck: [...s.deck, ...BROUGHT.keys.map((id, i) => ({ uid: `c${s.deck.length + 1 + i}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }))], artifacts: BROUGHT.things.map((id) => ({ id, counts: {} })),
   } as RunState<Mine>;
-}]));
+}])) };
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
 /** What an action is called, for a reader of the screen and for a control that says nothing else. */
@@ -179,7 +186,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
   const { page } = o;
   switch (a.do) {
     case "go":
-      return STOPS[o.chart.stops.find((x) => x.id === a.stop)?.kind ?? "fight"].name;
+      return stopIn(o.chart.stops.find((x) => x.id === a.stop)?.kind ?? "fight", o.act).name;
     case "take":
       return `Take ${cardName(a.card, "ask" in page && page.ask === "offer" ? (page.cards?.find((c) => c.id === a.card)?.level ?? 0) : 0)}`;
     case "hold":

@@ -363,6 +363,10 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "tell": if (ev.crash !== undefined) return ((nth) => [{ sound: "crate.breaks", rate: 0.8, gain: Math.min(3, nth - 2), dip: 5 }, { sound: "fall", rate: 0.7, gain: -3 }, { sound: "note.3", after: at, rate: semis(degree(Math.min(14, nth - 1)) - 12), gain: Math.min(2, -4 + nth) }, { sound: "oranges", after: at + 40, rate: 1.15, gain: -4 }])(shown.fight.made.music);
       if (ev.after !== undefined) return [{ sound: "goes", after: wind - 60, rate: semis(5), gain: -4 }, ...Object.keys(ev.lost).slice(0, 4).map((_, i): SoundAsk => ({ sound: "word", after: at + 45 * i, rate: semis(-2 * i) }))];
       return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
+    // He grunts as he sits up, and more so where he was hit.
+    case "wakes": return [{ sound: "word", after: at, rate: 0.72 }, ...(Object.values(ev.more).some((n) => n > 0) ? [{ sound: "groans", after: at + 60, rate: 1.5, gain: -5 } as const] : [])];
+    // It scrapes round, and sets down.
+    case "round": return [{ sound: "groans", after: wind, rate: 0.7 }, { sound: "crate.on", after: at, rate: 0.6 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];

@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readManifest } from "../../packages/core/node/manifest.ts";
+import { filmBefore } from "../film/before.ts";
 import { filmCheck } from "../film/check.ts";
 import { filmGames } from "../film/games.ts";
 import { filmBrowser, filmNeeds } from "../film/needs.ts";
@@ -23,6 +24,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.log(await filmCheck(args[1], args[2] ?? (await serveGame(readManifest(args[1]))).url));
     return 0;
   }
+  if (args[0] === "before" && args[1] !== undefined) return filmBefore(args[1], args[2]);
   if (args[0] === "seams" && args[1] !== undefined) {
     const url = args.slice(2).find((a) => /^https?:/.test(a));
     return filmSeams(args[1], { at: url, part: args.slice(2).filter((a) => a !== url).join(" ") });

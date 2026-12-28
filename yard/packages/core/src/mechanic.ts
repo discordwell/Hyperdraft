@@ -9,7 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import { dealRule } from "./content.ts";
+import { dealRule, mayGain } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
@@ -1866,11 +1866,12 @@ export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => 
 /** How many times as likely a relic, or a card on a shop's shelf, is to be drawn for the run as it stands (`likelier`). */
 export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => game.rules.mechanics.defining.likelier?.(game, run, thing) ?? 1;
 
-/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
+/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none; never the one of a kind the run holds. */
 export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[], laid: readonly CardId[] = []): readonly C[] {
   const offers = game.rules.mechanics.defining.offersCard;
-  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id, laid));
-  return may.length > 0 ? may : pool;
+  const free = pool.every((c) => mayGain(game, run, c.id)) ? pool : pool.filter((c) => mayGain(game, run, c.id));
+  const may = offers === undefined ? free : free.filter((c) => offers(game, run, c.id, laid));
+  return may.length > 0 ? may : free;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */
