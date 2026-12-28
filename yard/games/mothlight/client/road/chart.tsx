@@ -114,7 +114,7 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "The beacon is dark.", sentence(s.says)] };
   if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: [sentence(UNSEEN), "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
-  if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
+  if (does === "either") return { title: map.kinds[s.kind]!, lines: [sentence(`${road.night > 0 ? `rest and heal up to ${road.night}, or ` : ""}${upgradeWord(game.content.economy.studyUpgrades)}`)] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Sells five cards and three relics, and takes a card out of your deck."] };
   // A fight the lantern has not shown says what would show it: a beginner sailed to hard fights with no word of who waits (2026-12-24).
   const dark = foes === undefined && s.been === undefined && does === "fight" && s.kind !== "ambush";

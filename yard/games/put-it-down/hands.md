@@ -6,8 +6,8 @@ what is mended is crossed out with its commit.
 
 Who: **L** led the round and played one run first, from own.md, Regular, a desk of 1500 by 811, build c2d73d7f02. **M** read still pictures of
 the pages, one by one, build a7cbad6292. **D** had a desk, two runs on Regular, both won. **P** had a phone held sideways (844 by 390) and one
-finger, two runs on Regular, both won. **H** read the wiki first and played on Hard: the first run lost on floor 13, the second not over
-when the round closed. D, P and H had the game of thirteen floors, before the second act was up. **Nobody new has played floors 14 to 26 yet.**
+finger, two runs on Regular, both won. **H** read the wiki first and played on Hard: the first run lost on floor 13, the second
+won. D, P and H had the game of thirteen floors, before the second act was up. **Nobody new has played floors 14 to 26 yet.**
 
 ## What is wrong
 
@@ -25,7 +25,9 @@ when the round closed. D, P and H had the game of thirteen floors, before the se
 - ~~22. (P, the rules) The black keys lay over the names of the tabs, and "How it goes" ran into the edge.~~ `c970f88d91`
 - ~~23. (H, the wiki, Ways) Three example keys lay on one another and hid each other's words.~~ `73b21153f3`
 - ~~25. (P, floor 12) The price figures in the list of keys were cut off at the top.~~ `8b7fdc65d6`
-- ~~26. (D, P, the title after a run) The line about the last run stood white on a white cloud.~~ `8b7fdc65d6`: it has a dark ground.
+- ~~26. (D, P, H, the title after a run) The line about the last run stood white on a white cloud.~~ `8b7fdc65d6`: it has a dark ground.
+- ~~57. (H, run 2, floor 13) The sign of the piano that comes down and the "−14" of the next pull lay on one another.~~ They stand side by side in the build
+  of `37914c22a9`; H had an older one.
 - ~~27. (P, floor 5, an open door) To and Fro's last line was cut: "That is 2", and "now" was missing.~~ `13438b003a`
 - ~~28. (P, floor 13) The tuner's fork covered half the price of a key paid by her.~~ `13438b003a`
 - ~~29. (D, floor 12) The large card wrote "PLAY-SOMETHING", one word broken in two.~~ `13438b003a`
@@ -154,6 +156,8 @@ Health before and after says how low it went. "Not wanted" is a key or thing tha
 - H, Hard, run 2, floor 7, a whole floor: one heavy one a turn into somebody; four turns, 11 of 14. Not wanted: Ease It Down, New Grip.
 - H, Hard, run 2, floor 9: three throws in a turn with Foot Against It and Get On Then; five turns, 11 of 16. Not wanted: the second New Grip.
 - H, Hard, run 2, floor 10, a whole floor: three throws in one turn onto the seats that count four times; four turns, 3 of 13.
+- H, Hard, run 2, floor 13, the cage: her end as deep as the cage hangs, twice in one turn with Foot Against It and Get On Then; five turns, 20 of 18
+  squares, 5 of 10. **The run was won.** Not wanted: One More Crate, Put Your Back Into It.
 
 **Seen by all three:** New Grip, Brace and Get On Then of the first ten keys are what lies there unused, once a deck has found its way. Nothing is changed for
 it before the counts are read.
