@@ -1,14 +1,14 @@
 {
- "commit": "55bc9225ab2bbbf58205498724e734f558cb4ba4",
+ "commit": "849b235889885121dc277e5af9d5236c832603ca",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-28T11:06:22Z",
+ "moved": "2026-12-28T23:09:04Z",
  "news": {
-  "said": "A run you keep now shows every stop, every fight and every turn, even if the game was updated while you were playing it.",
-  "at": "2026-12-28T11:06:22Z"
+  "said": "A finished run shows what each thing in a shop cost, and on a phone a swipe beside a list rolls it too.",
+  "at": "2026-12-28T23:09:04Z"
  }
 }
