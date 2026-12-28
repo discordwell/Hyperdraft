@@ -11,8 +11,8 @@
 //   starts (core `keepsBlock`), once however many cards say so (Take Cover).
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
 //   from the card's face: a quiet card counts twice for both.
-// - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
-//   (New Plan).
+// - `trade`: as many cards of his hand discarded as he likes; `drawTraded`: that many drawn (New Plan). `barsByTraded n`: n bars for each of them (its better face, 2026-12-27).
+// - `drawFewer n`: his next turn deals n cards fewer, once more for each time it is played (Sneak Peek's price, 2026-12-27).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
 //   held back, two copies that came round held O5 off for ever (2026-12-22).
@@ -21,13 +21,9 @@
 //   does beside its hits it still does. A noise that lands is Fright of the card's; Chills are no card's.
 // - `creepByQuiet n`: every loose thing gains Creeped Out 1, and 1 more for every n quiet cards played before it this
 //   turn, in one giving (Cold Spot). A quiet card is one that made no noise as it landed.
-// - `takeBack n`: every card played this turn that lies in his discard pile comes back to his hand, Loud
-//   n more for the rest of the fight; `takeBetter n`: the same, each made better too, which goes back as the
-//   fight closes (Just a Rehearsal; 2026-12-24). It is used up, and what is used up lies in no discard pile, so two copies
-//   give three rounds of a hand and then no more.
 
-import type { CardUid, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
-import { defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
+import type { CardUid, CaseTier, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
+import { caseDef, defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { putInBox } from "../box.ts";
@@ -60,6 +56,9 @@ export type TurnState = {
   kept: number;
   /** Cards discarded for the trade being made. */
   traded: number;
+  /** Cards fewer his next turn deals, and those this turn's deal was short by. Absent: none. */
+  fewer?: number;
+  short?: number;
 };
 
 const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep: null, coming: [0, 0], waits: 0, guards: 0, back: false, box: [], kept: 0, traded: 0 });
@@ -72,6 +71,10 @@ export const withPlays = (s: CageState, n: number): CageState => ({ ...s, fam: {
 
 /** Every bar still to come from cards played (the leaf counts them with the bars that stand). */
 export const barsComing = (s: CageState): number => peek(s).coming.reduce((a, b) => a + b, 0);
+
+/** How many cards fewer this turn deals (`Mechanic.draw`), and how many fewer the next will. */
+export const dealtShort = (s: CageState): number => peek(s).short ?? 0;
+export const fewerNext = (s: CageState): number => peek(s).fewer ?? 0;
 
 /** The Block core keeps as his turn starts (`Mechanic.keepsBlock`). */
 export const blockKept = (es: EncSim, s: CageState): number => (peek(s).keep === null ? 0 : es.enc.player.block);
@@ -132,10 +135,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "trade":
       t.traded = 0;
-      port.askHand(ev, n === 0 ? port.handSize() : n);
+      port.askHand(ev, port.handSize());
+      return;
+    case "barsByTraded":
+      return kit.addBars(n * t.traded);
+    case "drawFewer":
+      t.fewer = (t.fewer ?? 0) + n;
+      port.emit("turn:fewer", t.fewer);
       return;
     case "drawTraded":
-      kit.draw(t.traded + n);
+      kit.draw(t.traded);
       t.traded = 0;
       return;
     case "leftAlone":
@@ -154,19 +163,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "creepByQuiet":
       giveLoose(w, creepAt(t.quiet, n));
       return;
-    case "takeBack":
-    case "takeBetter": {
-      const back = port.playedOut();
-      // Made over where they lie, which sends a card to the discard pile, and taken up after.
-      for (const uid of back) {
-        port.remake(uid, "louder", n);
-        if (ev === "takeBetter") port.remake(uid, "better", 0);
-      }
-      port.emit("turn:back", back.length);
-      port.give(back);
-      if (back.length > 0) kit.gotCards();
-      return;
-    }
     default:
       throw new Error(`the Turn has no word ${String(ev)}`);
   }
@@ -255,7 +251,10 @@ const at: Points = {
       kit.addBars(t.coming[0]);
     }
     if (t.box.length > 0) port.fromBox(t.box, t.kept);
-    Object.assign(t, { ...fresh(), turn, coming: [t.coming[1], 0] } satisfies TurnState);
+    const short = t.fewer;
+    delete t.fewer;
+    delete t.short;
+    Object.assign(t, { ...fresh(), turn, coming: [t.coming[1], 0], ...(short === undefined ? {} : { short }) } satisfies TurnState);
   },
   frightened: ({ s, port, th, creeped }) => {
     if (creeped === true || port.card() === null) return;
@@ -321,9 +320,13 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "quietTwice":
       return "a quiet card counts twice";
     case "trade":
-      return k === 0 ? "discard any number of cards" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`}`;
+      return "discard any number of cards";
     case "drawTraded":
-      return `draw as many, +${num}`;
+      return "draw as many";
+    case "barsByTraded":
+      return `put up ${q(barsNoun)} for each`;
+    case "drawFewer":
+      return `next turn, draw ${num} fewer`;
     case "leftAlone":
       return "this turn, what you do not frighten does not hit you";
     case "hypeByLeft":
@@ -334,12 +337,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "keep your hand for next turn";
     case "creepByQuiet":
       return `give every loose thing 1 Chill, +1 for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
-    case "takeBack":
-      // As Turn It Up says it (a reader, 2026-12-25: his quiet cards came back loud, and the card had not said so).
-      return `take this turn's cards back from your discard pile, Loud +${num} this fight, quiet ones too`;
-    // In these words as asked, 2026-12-24: a line shorter than with the plain face's, so its picture has room in the hand.
-    case "takeBetter":
-      return `take this turn's cards back from your discard pile, upgraded and Loud +${num} this fight, quiet or not`;
     default:
       return ev;
   }
@@ -364,7 +361,10 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
     case "blockByPlays barsByPlays":
       return `${last.text.replace(` ${PLAYED}`, "")} and ${q(barsNoun)} ${PLAYED}`;
     case "trade drawTraded":
-      return `${last.text}. Draw as many, +${q(() => "")}`;
+    case "barsByTraded drawTraded":
+      return `${last.text}. Draw as many`;
+    case "trade barsByTraded":
+      return `${last.text}. Put up ${q(barsNoun)} for each`;
     case "hypeByLeft blockByLeft":
       return bothLeft(last.text, text(ev, k, q, "it", said));
     // One sentence, so it opens as no card does whose Block goes (page.look-alike).
@@ -394,10 +394,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "This turn, what you do not frighten does not hit you.";
     case "turn:boxed":
       return "A card goes in the box until your next turn.";
+    case "turn:fewer":
+      return `Your next turn deals ${n === 1 ? "1 card" : `${n} cards`} fewer.`;
     case "turn:unboxed":
       return "A card comes back out of the box.";
-    case "turn:back":
-      return `${n === 1 ? "1 card comes" : `${n} cards come`} back from your discard pile, louder.`;
     default:
       return null;
   }
@@ -408,10 +408,16 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 /**
  * The probe's fight (value.ts `A_FIGHT`), as these words meet it: turns before the one a card is played on, over a fight
  * of three; the share of times Jump Scare can go first; cards drawn after the deal; what is left of Take
- * Cover's Block once the things have moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it; cards played before one that takes them back. The
+ * Cover's Block once the things have moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it. The
  * share of fights with a next turn, and with one after that.
  */
-const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4, back: 3 } as const;
+const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4 } as const;
+/**
+ * What a card of the next turn is worth beside one of this: the share of turns that have a next one in their fight, 1,731 fights counted
+ * (2026-12-28), by the kind of room and over all of them.
+ */
+const TOMORROW: Readonly<Record<CaseTier, number>> = { normal: 0.52, elite: 0.75, boss: 0.81 };
+const TOMORROW_ANYWHERE = 0.62;
 /** A card drawn, and a point of Hype, as value.ts prices them: the starter's Surprise!, and what a deck's best reader makes of it in the share of decks and hands that hold one. */
 const CARD = 5 * 0.6;
 const HYPE = 0.45;
@@ -449,9 +455,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "quietTwice":
       return BLOCK * (MET.quiet + 1) + bars(MET.quiet + 1);
     case "trade":
-      return SWAP * (n === 0 ? MET.liked : Math.min(n, MET.traded));
-    case "drawTraded":
-      return n * CARD;
+      return SWAP * MET.liked;
+    case "barsByTraded":
+      return bars(n * MET.traded);
+    case "drawFewer":
+      return -n * CARD * TOMORROW_ANYWHERE;
     case "leftAlone":
       return BLOCK * HITS * NOT_SCARED;
     case "hypeByLeft":
@@ -462,11 +470,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return MET.over * MET.next * CARD * BOXED;
     case "creepByQuiet":
       return dread.worth("creepLoose", creepAt(MET.quiet, n), k);
-    // Each is a card drawn that he knows, and louder; made better it gains what a traded one does.
-    case "takeBack":
-      return MET.back * (CARD + fright(n));
-    case "takeBetter":
-      return MET.back * (CARD + fright(n) + SWAP);
     default:
       return 0;
   }
@@ -475,8 +478,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 function value(es: EncSim, s: CageState): number {
   const t = peek(s);
   if (es.enc.enemies.every((e) => s.inCage.includes(e.uid))) return 0;
-  const kept = blockKept(es, s);
-  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0);
+  const kept = blockKept(es, s), owed = Math.min(fewerNext(s), es.game.content.tuning.draw);
+  return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0) - CARD * TOMORROW[caseDef(es.game.content, es.enc.caseId).tier] * owed;
 }
 
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
@@ -488,12 +491,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeByLeft: "cards left in your hand",
   blockByLeft: "cards left in your hand",
   creepByQuiet: "quiet cards this turn",
-  takeBack: "cards played this turn",
-  takeBetter: "cards played this turn",
 };
-
-/** Why Just a Rehearsal is refused: nothing he has played this turn lies where it takes from. */
-const NOTHING_BACK = "no card you played this turn is in your discard pile";
 
 export const turn: Family = {
   id: "turn",
@@ -507,7 +505,6 @@ export const turn: Family = {
   now,
   grows: GROWS,
   line,
-  refuse: (ev, { port }) => ((ev === "takeBack" || ev === "takeBetter") && port.playedOut().length === 0 ? NOTHING_BACK : null),
   counts: () => [],
   value: (es, s) => value(es, s),
   at,
@@ -516,6 +513,6 @@ export const turn: Family = {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]]];
     const waits = t.waits > 0 ? [`keep your hand for next turn: ${keptPays(bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards)))}`] : [];
-    return { fight: [], turn: [...(s.leftAlone === true ? [say("leftAlone", 0)] : []), ...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
+    return { fight: [], turn: [...(s.leftAlone === true ? [say("leftAlone", 0)] : []), ...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...(fewerNext(s) > 0 ? [say("drawFewer", fewerNext(s))] : []), ...waits] };
   },
 };

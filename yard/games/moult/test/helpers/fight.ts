@@ -2,13 +2,14 @@
 // the page's own view of the fight.
 
 import type { CardId, CaseId, EnemyDef, EnemyState, GameState, LegalAction, Observation } from "../../../../packages/core/src/index.ts";
-import { createLog, indexById, legalActions, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { createLog, gameForRun, indexById, legalActions, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { narrate } from "../../../../packages/protocol/src/index.ts";
 import { beast, fight as room, leaks, move, plates, strikes } from "../../content/foes/kit.ts";
 import { game as pack } from "../../content/index.ts";
 import type { BeastsView } from "../../mechanics/beasts.ts";
 import type { S } from "../../mechanics/beasts/own.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import type { ShellId } from "../../mechanics/shells.ts";
 import { N } from "../../wiki/reads.ts";
 
 export const BLOW = 10, FLICK = 4, LEAK = 4;
@@ -22,7 +23,10 @@ const PLAIN = {
 };
 const plain: EnemyDef[] = Object.entries(PLAIN).map(([id, moves]) => beast(id, id, { hp: 400, moves }));
 /** The game, with a room for each plain foe, and one for two that stand still: `t_still`, `t_still_still`. They are of no act, so no map has them. */
-export const game: typeof pack = { ...pack, content: { ...pack.content, enemies: { ...pack.content.enemies, ...indexById(plain) }, cases: { ...pack.content.cases, ...indexById([...Object.keys(PLAIN).map((id) => [id]), ["still", "still"], ["still", "hits"]].map((ids) => room(4 as never, `t_${ids.join("_")}`, "A fight", "normal", ...ids))) } } };
+const content: typeof pack.content = { ...pack.content, enemies: { ...pack.content.enemies, ...indexById(plain) }, cases: { ...pack.content.cases, ...indexById([...Object.keys(PLAIN).map((id) => [id]), ["still", "still"], ["still", "hits"]].map((ids) => room(4 as never, `t_${ids.join("_")}`, "A fight", "normal", ...ids))) } };
+export const game: typeof pack = { ...pack, content, tunings: { ...pack.tunings!, base: content } };
+/** The game under the shell she wears in this run. */
+export const on = (s: GameState): typeof pack => gameForRun(game, s.run);
 
 export type Setup = {
   readonly hard?: boolean; readonly hp?: number; readonly shell?: number; readonly might?: number; readonly energy?: number;
@@ -31,17 +35,19 @@ export type Setup = {
   readonly draws?: string; readonly act?: number; readonly stop?: number;
   /** What each foe has left, by its place; the moves they open on, for a room that opens in two ways. */
   readonly foes?: readonly number[]; readonly shows?: string; readonly seed?: number;
+  /** The boss's shell she has on in place of her own. */
+  readonly in?: ShellId | undefined;
 };
 const words = (script: string): string[] => script.split(" ").filter(Boolean);
 
 /** This fight as it opens, with these cards in her hand (`+`: upgraded): no Shell on, energy for anything and health for a long fight, or what `setup` says. */
-export function fight(id: string, hand = "", { hard = false, hp = 900, shell = 0, might = 0, energy = 9, relics = [], jars = [], draws = "cut cut cut cut cut cut cut cut cut", act, stop, foes = [], shows, seed: at = 5 }: Setup = {}): GameState {
+export function fight(id: string, hand = "", { hard = false, hp = 900, shell = 0, might = 0, energy = 9, relics = [], jars = [], draws = "cut cut cut cut cut cut cut cut cut", act, stop, foes = [], shows, seed: at = 5, in: wears }: Setup = {}): GameState {
   const deck = words(`${hand} ${draws}`).map((c) => ({ card: c.replace("+", "") as CardId, upgraded: c.endsWith("+") })), of = pack.content.cases[id as CaseId]?.act ?? 1;
   for (let n = at; n < at + 40; n++) {
-    const state = newRun(game, { seed: seed(n), difficulty: hard ? "hard" : "regular", deck });
+    const state = newRun(game, { seed: seed(n), difficulty: hard ? "hard" : "regular", deck, ...(wears === undefined ? {} : { tuning: `deal-${wears}` }) });
     Object.assign(state.run, { act: act ?? of, hp, maxHp: Math.max(hp, state.run.maxHp), relics: [...relics], ...(jars.length === 0 ? {} : { favors: [...jars] }) });
     if (stop !== undefined) state.run.map!.at = state.run.map!.stops.find((s) => s.row === stop - 1)!.id;
-    startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
+    startEncounter({ game: on(state), state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
     const { piles, enemies, player } = enc(state), all = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen].sort((a, b) => a - b), held = words(hand).length;
     if (shows !== undefined && enemies.map((e) => e.intent!.action).join(" ") !== shows) continue;
     Object.assign(piles, { hand: all.slice(0, held).map((uid) => ({ uid, paired: false })), window: [], unseen: all.slice(held) });
@@ -81,11 +87,11 @@ export function holding(s: GameState, hand: string): GameState {
 // ---- what she does ----------------------------------------------------------------------------------------------------------
 
 type Is = (l: LegalAction) => boolean;
-export const can = (s: GameState, is: Is): boolean => legalActions(game, s).some(is);
+export const can = (s: GameState, is: Is): boolean => legalActions(on(s), s).some(is);
 export function does(s: GameState, is: Is, what = "that"): GameState {
-  const ways = legalActions(game, s), found = ways.find(is);
+  const ways = legalActions(on(s), s), found = ways.find(is);
   if (found === undefined) throw new Error(`cannot do ${what}; there is ${ways.map((l) => l.key).join(" ")}`);
-  const done = step(game, s, found.action);
+  const done = step(on(s), s, found.action);
   if (!done.ok) throw new Error(`refused: ${what}`);
   return done.state;
 }
@@ -104,9 +110,9 @@ export const go = (s: GameState, script: string): GameState => words(script).red
 export const able = (s: GameState, word: string): boolean => can(s, means(s, word));
 /** What the page reads out as she does this. */
 export function told(s: GameState, word: string): string {
-  const went = step(game, s, legalActions(game, s).find(means(s, word))!.action);
+  const went = step(on(s), s, legalActions(on(s), s).find(means(s, word))!.action);
   if (!went.ok) throw new Error(`refused: ${word}`);
-  return narrate(went.events, observe(game, s), observe(game, went.state)).join(" ");
+  return narrate(went.events, observe(on(s), s), observe(on(s), went.state)).join(" ");
 }
 export const moult = (s: GameState): GameState => go(s, "moult");
 export const end = (s: GameState): GameState => go(s, "end");
@@ -130,7 +136,7 @@ export function loyIn(shell: string, cards = "", setup: Setup = {}): GameState {
 export const foes = (s: GameState, id: string): EnemyState[] => enc(s).enemies.filter((e) => (e.enemy as string) === id);
 export const foe = (s: GameState, id: string): EnemyState => { const [e] = foes(s, id); if (e === undefined) throw new Error(`no ${id} stands there`); return e; };
 type Page = Extract<Observation["screen"], { readonly view: "encounter" }>;
-export const page = (s: GameState): Page => { const { screen } = observe(game, s); if (screen.view !== "encounter") throw new Error("no fight on the page"); return screen; };
+export const page = (s: GameState): Page => { const { screen } = observe(on(s), s); if (screen.view !== "encounter") throw new Error("no fight on the page"); return screen; };
 export const seen = (s: GameState, id: string) => page(s).enemies.find((e) => (e.enemy as string) === id);
 /** The move the page shows over this foe, or null where it makes none. */
 export const shows = (s: GameState, id: string): string | null => { const intent = seen(s, id)?.intent ?? null; return intent === null || intent.hesitate ? null : (intent.action as string); };

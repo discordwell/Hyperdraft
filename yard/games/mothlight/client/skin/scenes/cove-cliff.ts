@@ -187,8 +187,6 @@ function rocks(it: Making): void {
 
 export const cliff = (): Cove => ({
   skies: { zenith: "#05040f", upper: "#1b1138", haze: "#6a3358", moon: "#ffd3a6", at: [-3.4, 1.5], size: 0.42, shine: 0.85, deep: "#07050f", swell: 0.09, stars: 1.1, band: 1, cloud: [0.56, 0.9], fog: 0.4, shore: [0.06, 1] },
-  water: -1.06,
   moon: { color: "#e6b2d0", way: [-0.88, 0.42, -0.1], shine: 1.0 }, over: "#5a4490", under: "#120a1c", dim: 0.3, along: 1, spill: [3.6, 0.6],
-  depths: [FACE, FACE, FACE],
   pieces: [face, hollow, cotAt, fire, lamp, bench, silks, dinghy, gulls, rocks, (it) => ridges(it, [[-70, 3.2, "#3a2348", -80, -6]])],
 });

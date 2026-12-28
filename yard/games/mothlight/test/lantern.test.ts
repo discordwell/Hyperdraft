@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { goOn } from "../client/saved.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
 
@@ -71,6 +72,76 @@ it("the text says whom each blow goes to, what a win leaves on what energy, and 
     const then = page(play(s, "endTurn:")).hand.some((c) => c.uid === top);
     expect(line(s, "You draw") !== "", room).toBe(then);
   }
+});
+
+// KEEP 76 (2026-12-28).
+it("what an Oilskin Bag held at a win is drawn first in the next fight, after a save too: each card that is still in the deck, upgraded or not", () => {
+  const hand = (s: GameState) => page(begin(structuredClone(s), "1_mast")).hand.map((c) => c.uid as number), without = (s: GameState) => { const bare = structuredClone(s); bare.run.relics = []; return bare; };
+  const won = goOn(JSON.parse(JSON.stringify(play(fight(["beam", "wake", "salt", "dusk", ...FILL, ...FILL, ...FILL], { room: "1_shore", relics: ["bag"], foes: [1] }), "play:1:e1"))))!;
+  delete won.run.deck[3 as never];
+  Object.assign(won.run.deck[4 as never]!, { tier: 1 });
+  expect(hand(won).slice(0, 3)).toEqual([2, 4, 5]);
+  expect(hand(won).length).toBe(hand(without(won)).length);
+  // Won with nothing in the hand, it holds nothing, and not what it held before.
+  const next = begin(won, "1_steps", [1]), { piles } = enc(next);
+  piles.discard.push(...piles.hand.splice(0).map((h) => h.uid));
+  enc(next).enemies[0]!.statuses.bleeding = 5;
+  const again = play(next, "endTurn:");
+  expect(hand(again)).toEqual(hand(without(again)));
+});
+
+// KEEP 77 (2026-12-28).
+it("the text names the card an Old Cork brings back, and none where a Power stays, a card has burned or a foe digs it up", () => {
+  const ends = (card: string, room = "1_mast", ...relics: string[]) => {
+    const laid = withEnergy(quiet(fight([card, ...FILL, ...FILL, ...FILL], { room, relics: ["cork", ...relics] })), 9);
+    enc(laid).player.statuses.grit = 5;
+    const s = play(laid, legal(laid).find((k) => `${k}:`.startsWith("play:1:"))!), then = page(play(s, "endTurn:"));
+    return [line(s, "goes on top of your draw pile") !== "", then.hand.some((c) => c.uid as number === 1)];
+  };
+  // Drink the Lamp Dry is back in the hand by then, which the Grate burns.
+  for (const [card, ...where] of [["beam"], ["fold"], ["drink"], ["drink", "1_mast", "grate"]] as const) expect(ends(card, ...where), card).toEqual([true, true]);
+  for (const [card, ...where] of [["pilotlight"], ["firefly"], ["beam", "2_under"]] as const) expect(ends(card, ...where), card).toEqual([false, false]);
+});
+
+// KEEP 78 (2026-12-28).
+it("a Harbour Wall deals what the text says of it, to the foe it names, and nothing where the Block stays", () => {
+  const ends = (cards: readonly string[], foes: readonly number[], ...relics: string[]) => {
+    let s = withEnergy(fight([...cards, ...FILL, ...FILL], { room: "1_bar", relics: ["harbour", ...relics], foes }), 9);
+    for (const uid of cards.keys()) s = play(s, legal(s).find((k) => `${k}:`.startsWith(`play:${uid + 1}:`))!);
+    enc(s).enemies[0]!.statuses.bleeding = 2;
+    const [, to = "", n = "0"] = /hits (.+) for (\d+)\.$/.exec(line(s, "The Block you lose")) ?? [], was = page(s).enemies, then = page(play(s, "endTurn:")).enemies;
+    const lost = was.map((e) => e.hp - (then.find((x) => x.uid === e.uid)?.hp ?? 0) - (e.statuses["bleeding"] ?? 0));
+    return { said: was.map((e) => (to !== "" && (to === e.name || to === `${e.name} ${e.uid}`) ? Number(n) : 0)), lost };
+  };
+  for (const [foes, at] of [[[400, 400, 400], 0], [[1, 400, 400], 1]] as const) {
+    const { said, lost } = ends(["fold", "fold", "fold", "fold", "fold"], foes);
+    expect(said[at], `${foes}`).toBeGreaterThan(0);
+    expect(lost.slice(at), `${foes}`).toEqual(said.slice(at));
+  }
+  for (const { said, lost } of [ends(["fold", "fold", "fold", "fold", "fold"], [400, 400, 400], "chain"), ends(["fold", "fold", "fold", "fold", "raft"], [400, 400, 400])]) expect([said, lost]).toEqual([[0, 0, 0], [0, 0, 0]]);
+});
+
+// KEEP 79 (2026-12-28).
+it("a Candle Snuffer gives the Flame of a foe that falls once the card is done: the next foe takes no more for it", () => {
+  const after = (...relics: string[]) => {
+    const s = withEnergy(quiet(fight(["ripples", ...FILL], { room: "1_bar", relics, foes: [1, 400, 400] })), 9);
+    enc(s).enemies[0]!.statuses.grit = 5;
+    const was = flame(s), then = play(s, "play:1");
+    return { flame: flame(then) - was, left: page(then).enemies.map((e) => e.hp) };
+  };
+  const bare = after();
+  expect(bare.left.length).toBe(2);
+  expect(after("snuffer")).toEqual({ flame: bare.flame + 5, left: bare.left });
+  // Of the blows set for a turn each has its number on a sign: whoever the first fells makes the second no stronger.
+  const starts = (...relics: string[]) => {
+    const s = withEnergy(quiet(fight(["comet", "comet", ...FILL], { room: "1_bar", relics, foes: [1, 400, 400] })), 9);
+    enc(s).enemies[0]!.statuses.grit = 5;
+    const was = flame(s), then = play(play(play(s, "play:1"), "play:2"), "endTurn:");
+    return { flame: flame(then) - was, left: page(then).enemies.map((e) => e.hp) };
+  };
+  const without = starts();
+  expect(without.left.length).toBe(2);
+  expect(starts("snuffer")).toEqual({ flame: without.flame + 5, left: without.left });
 });
 
 // KEEP 16 (2026-12-24): "This leads to optimal play being unfun." Whoever can win does not stay for what the run keeps.

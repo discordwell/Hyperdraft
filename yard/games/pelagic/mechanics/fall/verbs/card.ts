@@ -98,6 +98,24 @@ export function askLooks(es: EncSim, s: FallState): void {
   }
 }
 const pendingOf = (es: EncSim): EncSim["enc"]["pending"] => es.enc.pending;
+
+/** Whether her hand lies empty in her turn with nothing asked of her, and there is a card she could draw. */
+const handIsEmpty = (es: EncSim, s: FallState): boolean => {
+  const { hand, window, unseen, discard } = es.enc.piles;
+  const to = s.playing?.to;
+  return es.enc.outcome === null && es.enc.pending === null && hand.length === 0 && to !== "hand" && (to === "top" || window.length + unseen.length > 0 || discard.some((uid) => es.enc.turnState.out?.includes(uid) !== true));
+};
+/**
+ * What she did is over: the look that waits is asked, and where her hand is then empty that is heard (Crab Pot), once more
+ * for as long as a card is drawn of it and is gone again.
+ */
+export function moved(es: EncSim, s: FallState): void {
+  askLooks(es, s);
+  for (let drawn = -1; handIsEmpty(es, s) && s.ledger.turn.drawn > drawn; askLooks(es, s)) {
+    ({ drawn } = s.ledger.turn);
+    happen(es, s, { what: "empties", who: null, n: 0, cause: { by: "rule", key: "empties" } });
+  }
+}
 /** How many cards the look being asked shows. */
 const SHOWN = "shown";
 
@@ -120,7 +138,7 @@ export function looked(es: EncSim, s: FallState): void {
   if (l === undefined || took === undefined) return;
   const left = shown > 1 ? piles.discard.slice(1 - shown) : [];
   oneThing(es, s, () => taken(es, s, l, took, left));
-  askLooks(es, s);
+  moved(es, s);
 }
 function taken(es: EncSim, s: FallState, l: Look, took: CardUid, left: readonly CardUid[]): void {
   countTurn(s.ledger, "looks");

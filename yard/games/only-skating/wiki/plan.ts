@@ -21,7 +21,6 @@ import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { lineOffersCard } from "../mechanics/line/data.ts";
-import { plainAtFirst } from "../mechanics/line/first-offer.ts";
 import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { debtRunOf } from "../mechanics/state.ts";
 import type { BlessingId, Kind as God } from "../mechanics/types.ts";
@@ -62,9 +61,7 @@ const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
 /** What the gods show at the pump room over many runs, for health: any that gives something else, since they draw by the fights won on the way there too. */
 const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
 
-/** The first act each is shown in, where that is not Act 1: the gods keep a few back. */
-const LATER = new Map(blessingsOf(t).flatMap((b) => (b.from > 1 ? [[blessing(b.id), ACTS.filter((a) => a >= b.from)] as const] : [])));
-const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => (LATER.has(id) ? { id, acts: LATER.get(id)! } : { id })) });
+const pool = (ids: readonly string[]): Pool => ({ holds: ids.map((id) => ({ id })) });
 const EVERY = BLESSINGS.map((b) => b.id);
 /** Every card a fight pays or a shop's shelf holds, and the acts that offer it where one of them does not (line/data.ts `lineOffersCard`). */
 const CARDS: Pool = { holds: rewardCards(game).map(({ id }) => ((acts) => ({ id: `c:${id}`, ...(acts.length === ACTS.length ? {} : { acts }) }))(ACTS.filter((act) => lineOffersCard(game, { act, relics: [], deck: {} }, id)))) };
@@ -104,9 +101,9 @@ export const own: OwnPlan = {
   signs: SIGNS,
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
-  pools: { cards: CARDS, shelf: CARDS, firstPage: { holds: rewardCards(game).filter((c) => plainAtFirst(game, c.id)).map((c) => ({ id: `c:${c.id}` })) }, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
-  // The cards after the run's very first fight (mechanics/line/first-offer.ts): every later fight's are any of the pool's.
-  page: (draws, _tier, act, stop) => (act === 1 && stop === "first" ? { draws: draws.map((d) => ({ ...d, pool: "firstPage" })), note: "These do only what your first fight shows you: they put a trick or points on the line, give Block or energy, or draw a card. Every other card comes from your second fight on." } : {}),
+  pools: { cards: CARDS, shelf: CARDS, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  // A module weighs the cards of one page alone, a newcomer's very first (mechanics/line/first-offer.ts): every page this plan speaks of is as core draws it.
+  page: () => ({}),
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: { ...Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])), ...BY_TRICK },
   stops: {

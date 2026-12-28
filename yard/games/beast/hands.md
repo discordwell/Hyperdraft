@@ -17,6 +17,7 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
 19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
    Its head is "Hits later", and its line says which turn (246c29870f).
 17. Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).
+   Open. How a note opens under a resting finger is the shell's, so it is with whoever works on the shell.
 20. ~~Between Act 1 and Act 2, "YOU HEALED BETWEEN ACTS.": a second key for the sound lay on the health bar, and round the picture stood a strip of the next room (D6).~~
    The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
 21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
@@ -25,6 +26,16 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Two signs over the narrowest line stand in one row, clear of the tag (76398493de).
 26. ~~On a phone, between Act 1 and Act 2, with Block left over: the health bar was cut off at its lower edge (P20).~~
    The page of what was healed starts under the bar's own edge (eda42531ba).
+33. ~~On a phone, act 2, stop 6, SCP-2303 and SCP-7416: what a card left in the hand does lay on the foot of every card and hid how loud it is (P25).~~
+   Those two slips have a row of their own over the foot, with ten cards in the hand too (f96b5209a3).
+34. ~~On a phone, SCP-914 after Triple Dog Dare: the dial's VERY FINE lay on "First card next turn" (P24).~~
+   The dial stands beside the machine's next move, under that line (b96f68ac65).
+35. ~~"Make 3 better": the mark on a card just made better lay on its name (H9).~~
+   It stands on the card's upper edge (e5d36ab391).
+36. ~~Act 2, asleep in the lift: The Hider's next move lay on the trophies, and under HOLD DOOR a sign of SHUT THE DOOR lay on the prize trophy (D8).~~
+   A thing's height counts what it reaches over it (89224fea3f). A trophy beside another prize is its cup alone there (5e1392dc61).
+37. The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).
+   Open. The search's answer is the shell's (`yard/packages/shell/src/wiki/frame/Found.tsx`), so it is with whoever works on the shell.
 
 ## Can't tell
 
@@ -64,6 +75,10 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    The card stands alone there, and where one is taken out (7f9e1e7ddb).
 32. ~~Under "Hype: 2" the words said "You have none yet" (H6).~~
    They meant the cards that use it, and say so: "No card of yours does yet" (ca432ae5c8).
+38. ~~The map of act 2: one fight had got a name on a slip, and nothing said why (P23).~~
+   Its words begin with "A tip gave you its name." (d6453f29e3).
+39. ~~SCP-106: "He is behind Hello, Everybody!+ now, and Star Power is next" did not say when he moves on (P26).~~
+   "Play any other card, and he moves to Star Power" (83432dbc41).
 
 ## Unfinished
 
