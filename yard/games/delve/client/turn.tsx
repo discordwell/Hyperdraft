@@ -16,6 +16,7 @@ import { payloadOf, rowName, rowOf, rowProblem, under } from "../mechanics/cours
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
 import { cairnStands, countsAs, fedCount } from "../mechanics/course/ops/counts.ts";
+import { weighingTold } from "../mechanics/course/cards-now.ts";
 import { closedUp } from "../mechanics/course/foes/gaps.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
@@ -664,7 +665,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * - Ring Wall: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
- * - Rocking Stone: the cards left and right of it as its last fire found them (`balance`, ops/row.ts).
+ * - Rocking Stone: the cards left and right of it as it fires (`balance`, ops/row.ts; `weighingTold`).
  *
  * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
  * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
@@ -710,7 +711,10 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         if (ev === "rang" && about?.card !== undefined) rang.add(about.card);
         port.emit(ev, n, about);
       },
-      weighs: (by, left, right) => void (out[by] = { op: "balance", left, right, counts: left === right }),
+      weighs: (by, l, r) => {
+        const had = out[by], [left, right] = weighingTold(had?.op === "balance" ? [had.left, had.right] : undefined, l, r);
+        out[by] = { op: "balance", left, right, counts: left === right };
+      },
       fired: (_at, uid) => {
         const s = scalers.get(uid);
         if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);

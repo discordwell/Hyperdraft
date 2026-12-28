@@ -418,6 +418,9 @@ it("the note on a Ring Wall and on a Rocking Stone that stand says what each giv
   for (const note of ring.notes) expect(note).toContain(`heals it ${before!.mends} to ${after!.mends}, and one just right of it makes that wall hit for ${before!.mends} to ${after!.mends}.`);
   const stone = both(["pick", null, { stands: "foot" }, "pick", null, null], 2, [2]);
   for (const note of stone.notes) expect(note).toContain(`hits every foe for ${stone.gives[0]!.hits[0]}`);
+  // A player, 2026-12-28: a Long Shift has it go once more, when the laid cards are gone; the note told of that, and the hit came.
+  const again = both([wall, "foot", "longshift", null, null, null], 1, [1]);
+  for (const note of again.notes) expect(note).toContain(`hits every foe for ${again.gives[0]!.hits[0]}`);
 });
 
 // Regression (a player by hand, 2026-12-27): the blow of one who wakes for a bone, which first comes a turn later, stood in the front
