@@ -2,12 +2,10 @@
 
 import { expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
-import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
+import { askedInNode } from "../../../../packages/lookback/test/in-node.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { playLesson } from "../../../../packages/shell/src/lesson/play.ts";
-import type { Told } from "../../../../packages/shell/src/lookback/talk.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
@@ -169,9 +167,7 @@ it("names a card that would have won to one who only ended turns", async () => {
     const keys = s.legal().map((l) => l.key as string);
     s.act(keys.find((k) => /^(endTurn|travel)/.test(k)) ?? keys[0]!);
   }
-  const lost = s.lostFight()!, rules = { engine, game }, turns = turnsOf(rules, lost)!, told: Told[] = [];
-  let ms = 0;
-  await lookBack(rules, lost, { now: () => ms, tell: (t) => told.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
+  const { told } = await askedInNode({ engine, game }, s.lostFight()!);
   expect(told.at(-1)!.end).toBe("found");
   // Another line says what would have carried Pip through the last turn: that is not yet the fight won.
   const { lines } = told.at(-1)!, turn = lines.find((line) => /^Turns? \d/.test(line)) ?? "";

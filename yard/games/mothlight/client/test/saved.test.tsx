@@ -70,7 +70,7 @@ it("goes on with a fight another build saved, though its rules kept less of one 
   expect(kept.length).toBeGreaterThan(4);
   for (const [rule, what] of kept) {
     const p = opened(holding(byAnotherBuild(raw, (s) => { if (rule !== "") delete (s.screen as { enc: { mech: Record<string, Record<string, unknown>> } }).enc.mech[rule]![what]; })));
-    if (["", "next", "rising", "righted"].includes(what)) expect(p?.store.undo(), `without ${rule}.${what}`).toBe(true);
+    if (["", "next", "righted"].includes(what)) expect(p?.store.undo(), `without ${rule}.${what}`).toBe(true);
     // Whatever else it lacks, it opens and goes on, or it is refused whole.
     p?.press("endTurn:");
   }

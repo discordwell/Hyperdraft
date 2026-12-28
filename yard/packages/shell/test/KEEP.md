@@ -83,7 +83,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The text at Largest reaches every page and every card (2026-12-24): text, card-larger, largest
 
 ## Cards and plates
-- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit
+- A card's words are never cut, and the fit settles (a page went blank, G2-fit-rest; the Beast, 2026-12-22): card-fit, card-fit-ends
 - A card with no words keeps its picture where the words come first (Only Skating's wiki, 2026-12-25): card-fit
 - A card's name stands whole; no word broken where it fits (shell-mend 2026-12-20, Mothlight 2026-12-25): name-phone
 - A card and a plate say what the engine says, by the page's contract: parts, controls, gfx/contract
@@ -119,6 +119,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
 - A card that was out of the last fight stands after the others in a kept run's deck, under the game's word for it (two players by hand, 2026-12-28): kept
 - What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
+- What it has found before it is whole stays when its page is left, and it goes on from there for whoever opens it again, the kept run's page and the last page alike (a player by hand, 2026-12-28): lookback. That the whole of it takes a minute and a half at most is kept in packages/lookback/test/asks.test.ts
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide

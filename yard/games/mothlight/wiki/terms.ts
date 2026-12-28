@@ -733,7 +733,6 @@ export const terms: GameTerms = {
         "It counts every card, Powers and Fireflies too. A card that happens twice counts once.",
         "It starts from 0 each turn.",
         "“The fifth card”, “every third card” and “your first card” count the one you are playing.",
-        `You can play ${eco.playsPerTurn!.limit} cards in a turn at most.`,
       ],
       rules: [],
     }),

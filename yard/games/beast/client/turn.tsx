@@ -43,7 +43,7 @@ export function waits(state: GameState): boolean {
 /** How many of each stacking mark a thing holds, by the mark's id: Jumpy and the cards' own marks. */
 export const stacksOn = (x: CageThing): Readonly<Record<string, number>> => Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n ?? 1] as const] : [])), ...x.family.map((m) => [m.id, m.n] as const)]);
 
-const NO_DARE: DareView = { open: [], due: [], mat: null };
+const NO_DARE: DareView = { open: [], due: [], mat: false };
 
 /** The cage's own state in a fight (its run-in order), or null off one. */
 function cageStateOf(state: GameState): CageState | null {
@@ -270,6 +270,9 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
   return { state, events };
 }
 
+/** Whether a state waits on which card of his hand goes back on his draw pile. */
+const putsBack = (state: GameState): boolean => state.screen.screen === "encounter" && state.screen.enc.pending?.choice.choice === "topdeck";
+
 /** Whether a state waits on the page a card opened, with nothing of the card done yet (core engine/pick.ts). */
 const opensPage = (state: GameState): boolean => state.screen.screen === "encounter" && leavesUnplayed(state.screen.enc);
 
@@ -495,7 +498,9 @@ function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[],
     const played = step(game, tried.state, l.action, { events: asks || goesOn || hat || lit.moves !== null || open.length > 0 });
     if (!played.ok) continue;
     const moves = movesIn(played.events, lit.moves);
-    const opens = opensPage(played.state), r = opens ? withOne(game, played) : played;
+    // A card he puts back on his draw pile changes nothing of what comes after the choice, so the rest of its card is done here too. Regression (a
+    // player, 2026-12-28): the cage in dashes said nothing of Triple Dog Dare's noise, which comes after it.
+    const opens = opensPage(played.state), r = opens ? withOne(game, played) : putsBack(played.state) ? chosen(game, played) : played;
     // Whoever counts his cards has counted this one once it is done, its choice made too.
     const end = !steps ? null : r.state.screen.screen === "encounter" && r.state.screen.enc.pending !== null ? chosen(game, r) : r;
     const strikes = end === null ? null : strikeIn(end.events);
@@ -572,7 +577,6 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     ends: endsOf(game, state, o, cage, now),
     comes: comesIn(game, state),
     previews: ahead ? previewsOf(game, state, o.legal, now) : {},
-    played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
     asked: askedIn(encSim({ game, state, log: createLog(false) })),
     // Ask T5-chalk-shown: the Stick of Chalk's waiting Fright, once the module's view carries it.
     chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,

@@ -40,8 +40,8 @@ function kindsOf(g: Game): ReadonlyMap<string, Kind> {
  * Site Security's words said "Your scares and your noise raise he" and "When he reaches what the thing breaks at".
  */
 const OTHER = /\b(?:adds to|cashes|fill|for|half of|none of|puts?|raises?|takes?) it\b|\bwhen it reaches what\b/gi;
-/** The words "it" is told after when something is done to it. */
-const DONE_TO = /\b(aim|around|at|behind|calms?|catch|catches|frightens?|from|gives?|hits?|holds?|hugging|in|keeps?|leaves?|makes?|on|past|reaches|runs?|shuts?|stops?|to|with|you cage) it\b/gi;
+/** The words "it" is told after when something is done to it. Regression (a player, 2026-12-28): the Doorman's words said "your dares and your cards all count he that way". */
+const DONE_TO = /\b(aim|around|at|behind|calms?|catch|catches|counts?|frightens?|from|gives?|hits?|holds?|hugging|in|keeps?|leaves?|makes?|on|past|reaches|runs?|shuts?|stops?|to|with|you cage) it\b/gi;
 
 /**
  * A line about the thing of this name, said of who it is. The names of its moves stay as they are, and so
