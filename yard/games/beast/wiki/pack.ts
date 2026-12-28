@@ -142,7 +142,7 @@ export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 
 /** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
-export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
+export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length > 1 ? `from Act ${Math.min(...r.acts)} on` : `only ${r.rarity === "boss" ? "after the boss of" : "in"} Act ${r.acts[0]}` }]));
 
 /** What the Shop asks for a card and for a trophy, the common one's price first, and how much more for a card only it sells. */
 const byRarity = (p: { readonly common: number; readonly uncommon: number; readonly rare: number }): string => listedOr([p.common, p.uncommon, p.rare].map(String));
