@@ -34,6 +34,8 @@ export const TITLE_WORDS = {
   go: { title: "Continue", line: "Go on with the run you left." },
   /** A run on Regular that is over: he stands there one step before its end (asked for so, 2026-12-24). */
   lost: { title: "Go back into the run you lost", line: "You stand one step before the end of it.", where: (act: number, day: number): string => `act ${act}, day ${day}` },
+  /** A run that was won, until a new one is begun: whoever closed the page after its comic could neither look at it again nor keep it (2026-12-28). */
+  won: { title: "Look at the run you won", line: "Its comic and its last page. There you can keep it.", where: (day: number): string => `day ${day}` },
   /** Under the ship that lies far off there, and behind the word of a difficulty. */
   last: (won: boolean, day: number): string => (won ? `Your last run: there on day ${day}` : `Your last run: lost on day ${day}`), row: (n: number): string => (n === 1 ? "won" : `won ${n} in a row`),
   /** `start`: the way it set out, unless it is the usual one. */

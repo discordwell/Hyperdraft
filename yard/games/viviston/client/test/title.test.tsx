@@ -65,6 +65,7 @@ function opened(kept = memoryStore()) {
     store, kept, ways,
     steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
     lost: () => { ways(); return drawn.includes('data-control="lost"'); },
+    won: () => { ways(); return drawn.includes('data-control="won"'); },
     marks: () => { ways(); return drawn.match(/data-past-run/g)?.length ?? 0; },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
@@ -89,6 +90,18 @@ beforeEach(async () => { vi.stubEnv("SSR", false); held.pressed = null; when = a
 
 
 // 2026-12-24: of a save that a newer build cannot go back in, the line led to the page the run had ended on, with nothing to undo there.
+// Whoever won, and closed the page after the comic and before keeping the run, found nothing of it on the title: it lay in the save, and nobody said so (2026-12-28).
+describe("a run that was won", () => {
+  /** One that ended, with its save saying that it was won. */
+  const won = () => { const { store, kept } = opened(); store.newRun("regular"); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); } const at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); save.won = true; save.state.place = { ...save.state.place, at: "end", won: true }; kept.setItem(at, JSON.stringify(save)); return kept; };
+  it("stands on the title until a new one is begun, and its line leads to its last page, where it can be kept", async () => {
+    const kept = won(), t = opened(kept); expect([t.won(), t.lost(), t.ways().some((w) => w.control === "continue")]).toEqual([true, false, false]);
+    t.press("won"); await vi.waitFor(() => expect(t.run()?.page).toMatchObject({ at: "end", won: true }), { timeout: 60_000 });
+    // Closed there once more it is still to be had, and a new run takes its place.
+    expect(opened(kept).won()).toBe(true); const next = opened(kept); next.store.newRun("hard"); expect([opened(kept).won(), opened(kept).ways().some((w) => w.control === "continue")]).toEqual([false, true]);
+  }, 300_000);
+});
+
 describe("a run that was lost", () => {
   const lost = (difficulty: "regular" | "hard") => { const { store, kept } = opened(); store.newRun(difficulty); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); store.settleNow(); } expect(store.lastStep()?.ended).toBe("lost"); return kept; };
   it("can be gone back into on Regular, and not on Hard", async () => {
