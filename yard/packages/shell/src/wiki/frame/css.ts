@@ -102,6 +102,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root .wk-lit { border-radius: 12px; }
 .wk-root .wk-lit.wk-small { border-radius: 7px; }
 .wk-root .wk-lit.wk-on { box-shadow: 0 0 0 4px var(--w-hot); }
+.wk-part { position: absolute; pointer-events: auto; } .wk-part ~ .wk-tag { pointer-events: auto; }
 .wk-tag { position: absolute; left: 0; top: 100%; padding: 4px 10px; font-size: 17px; line-height: 1; border-radius: 4px; white-space: nowrap; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lit-foe .wk-tag { font-size: 22px; padding: 5px 12px; }
 .wk-lit.wk-on .wk-tag { background: var(--w-hot); color: var(--w-hot-ink); }
