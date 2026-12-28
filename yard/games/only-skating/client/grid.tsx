@@ -14,7 +14,7 @@
 // (BRIEF 5.27, "plot your way out"), so `screen.map-shows-ahead` and `screen.harder-way` read it as they read RunMap.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, capitalize, gameForRun } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
@@ -32,6 +32,7 @@ import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { pageOf } from "../../../packages/wiki/src/registry.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
@@ -378,6 +379,40 @@ function useCourse(map: MapFacts, ahead: ReadonlySet<string>): readonly [readonl
   return [course, toggle];
 }
 
+// ---- a map laid out anew under the pointer ----------------------------------------------------------------------------------
+
+/** So long after the act is laid out anew a press may still be one on the map as it stood, in ms: the way of a hand over the page. */
+const AS_IT_STOOD = 900;
+type Laid = { readonly w: number; readonly h: number; readonly on: { readonly x: number; readonly y: number }; readonly geo: ZineGeometry };
+
+/** The stop of `ids` whose room a point of the map lies in, as the act is `laid`. */
+export const stopAt = (laid: Pick<Laid, "on" | "geo">, ids: Iterable<string>, p: { readonly x: number; readonly y: number }): string | null =>
+  [...ids].find((id) => ((q) => Math.hypot(p.x - laid.on.x - q.x, p.y - laid.on.y - q.y) <= laid.geo.press / 2)(laid.geo.at(id))) ?? null;
+
+/**
+ * Hears a press on the map before its stops do, and lets one go nowhere that was for a stop which has just gone from under it:
+ * the gods' offer under the map goes, the map grows, and another stop stands there. The next press is as any.
+ * Regression (a fight begun in haste, 2026-12-28): WALK ON, and a press where the shop had stood, was a fight with the
+ * Privateers, and nothing takes back the way into a fight.
+ */
+function useAsItStood(now: Laid, map: MapFacts, next: ReadonlySet<string>, stopUnder: (e: MouseEvent) => string | null): (e: MouseEvent) => void {
+  const act = signature(map), laid = useRef({ now, act }), stood = useRef<{ readonly was: Laid; readonly until: number } | null>(null);
+  useLayoutEffect(() => {
+    const { now: was, act: then } = laid.current;
+    if (was.w !== now.w || was.h !== now.h) stood.current = then === act ? { was, until: performance.now() + AS_IT_STOOD } : null;
+    laid.current = { now, act };
+  });
+  return (e) => {
+    const s = stood.current, is = stopUnder(e);
+    if (e.detail === 0 || s === null || is === null || performance.now() > s.until) return;
+    const p = designPoint(e.clientX, e.clientY), home = designRect(e.currentTarget), meant = stopAt(s.was, next, { x: p.x - home.x, y: p.y - home.y });
+    if (meant === null || meant === is) return;
+    stood.current = null;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+}
+
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
 /** The share of the page the place's sky takes along the top, over the stops. */
@@ -450,6 +485,7 @@ export function ZineMap(props: ZineMapProps) {
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const next = new Set(map.next ?? Object.keys(props.open));
+  const asItStood = useAsItStood({ w, h, on, geo }, map, next, stopUnder);
   const bound = props.bound ?? null;
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
   const start = map.at == null ? startOf([...next].map(geo.at), geo) : null;
@@ -478,7 +514,7 @@ export function ZineMap(props: ZineMapProps) {
   };
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
-    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...points} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
+    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...points} onClickCapture={asItStood} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
       <style>{QUIET}</style>
       {props.looked !== true && <Wall w={props.w} h={props.wall ?? props.h} />}
       <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={wide / 1728} signs={corner?.x ?? null} foot={corner?.foot ?? 0} phone={phone} />
