@@ -74,7 +74,7 @@ const find = (sel: string): Element | null => (typeof document === "undefined" ?
 
 /** How large its cards stand and where, `card` a card's size in her hand. `whole`: the words of one had no room, and they stand as wide as they can. */
 export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number, whole = false): readonly Rect[] {
-  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidTall(u.phone) - 10);
+  const h = Math.min(u.phone ? 206 : card.h, stage.h - saidTall(u.phone) - 10);
   return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h, whole }, n, u.phone ? 6 : 12);
 }
 
@@ -131,6 +131,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
 
 const CSS = `
 [data-words="prompt"] small{margin-left:.7em;font-family:var(--font-body);font-size:.8em;letter-spacing:0;text-transform:none}
+[data-form="phone"]:has([data-region="look"] [data-words="prompt"]) [data-region="own-rule"][data-words] > .display{opacity:0!important}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
 [data-looked]:is(${HOVER},:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
