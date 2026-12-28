@@ -23,6 +23,8 @@ did: rested the pointer on the sixth card, then pressed the fourth and the fifth
 expected: only the card under the pointer to stand out
 saw: the sixth card stands higher and bigger than the rest, as if it were chosen for something
 
+Cleared up for 2 (match 2, picture 072): BULWARK-9 is the deck's workshop, which has an effect of its own: "At the end of your turn, each of your robots that is ready repairs 2. One with no damage fires instead: their workshop loses 1." It can be read only by resting the pointer on the workshop; nothing stands on it.
+
 ### X4 WRONG: the wiki counts turns differently from the table
 where: match 1, turn 1 to 2, pictures 023, 035-1 and 035
 did: read "Winning, and overtime" in the wiki, then watched the number above on the left
