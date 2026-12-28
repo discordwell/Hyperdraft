@@ -990,9 +990,10 @@ function cellRows(block: readonly BlockCell[], g: Game = game): readonly Listed[
  * The run bar's count of his cells between fights (synthesis 12.3: the run line's "cells 9"), with who is in each and the
  * days on its door under the pointer (LN171, LN181); nothing before the first door shuts.
  */
-export function CellsItem(props: { readonly block: readonly BlockCell[]; readonly valueOf: string | undefined }) {
+export function CellsItem(props: { readonly block: readonly BlockCell[]; /** Whose cells stand empty again (back_in.tsx `outAgain`). */ readonly out: readonly string[]; readonly valueOf: string | undefined }) {
   const n = props.block.length;
   if (n === 0) return null;
-  const heads = props.block.reduce((a, c) => a + c.heads, 0);
-  return <BarItem glyph="cell" n={n} valueOf={props.valueOf} label={`Cells: ${n}`} tip={listedWords({ title: `${n} ${n === 1 ? "cell" : "cells"}`, line: `${heads} locked up this run. ${DAYS_SAID}` }, cellRows(props.block), "cells")} />;
+  const heads = props.block.reduce((a, c) => a + c.heads, 0), empty = props.out.length;
+  const gone = empty === 0 ? "" : ` ${list(props.out)} got out again, so ${numberWord(empty)} of the cells ${empty === 1 ? "is" : "are"} empty.`;
+  return <BarItem glyph="cell" n={n} valueOf={props.valueOf} label={`Cells: ${n}`} tip={listedWords({ title: `${n} ${n === 1 ? "cell" : "cells"}`, line: `${heads} locked up this run.${gone} ${DAYS_SAID}` }, cellRows(props.block), "cells")} />;
 }

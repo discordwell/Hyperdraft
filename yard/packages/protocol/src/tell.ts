@@ -1,7 +1,7 @@
 // The screen in words, out of a Page and nothing else: what the page's type (page.ts) does not hold cannot be told here.
 
 import { leavesTold } from "./leaves.ts";
-import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, ThingOffered, Unlisted, Word, Work } from "./page.ts";
+import type { Act, Ask, Beat, Board, Calls, Card, CardOffered, Count, Extra, Fight, Foe, HandCard, Incoming, ActMap, Move, Moves, Offer, Over, Page, Place, Reward, Road, Setting, Shop, Status, Step, Thing, ThingOffered, Unlisted, Word, Work } from "./page.ts";
 
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const unstopped = (s: string): string => s.replace(/\.$/, "");
@@ -184,7 +184,7 @@ function onceForCards<T extends { readonly line: string; readonly card?: string 
   });
 }
 
-const extraLines = (xs: readonly Extra[]): string[] => onceForCards(xs.map((x) => ({ line: `${x.says}${x.gives === undefined ? "" : `: ${x.gives}`}`, card: x.card }))).map((x) => `  ${x.line}`);
+const extraLines = (xs: readonly Extra[]): string[] => onceForCards(xs.map((x) => ({ line: `${x.says}${x.gives === undefined ? "" : `: ${x.gives}`}${x.works === undefined ? "" : `\n    ${x.works}`}`, card: x.card }))).map((x) => `  ${x.line}`);
 /** What can be done beside the choice. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33). */
 const beside = (xs: readonly Extra[] | undefined, before: string): string[] => (of(xs).length === 0 ? [] : [`${before} you can also:`, ...extraLines(xs!)]);
 const settings = (xs: readonly Setting[] | undefined): string[] => (xs === undefined ? [] : ["You can set these as often as you like, typed as each reads:", ...xs.flatMap((x) => [...(x.over === undefined ? [] : [x.over]), `  ${x.says}`])]);
@@ -258,7 +258,8 @@ function board(b: Board, { daysOff }: Page["calls"]): string[] {
 function offer(o: Offer, calls: Calls): string[] {
   const paid = o.sold ?? o.price, price = paid === undefined ? "" : `, ${paid}`;
   const line = "says" in o ? o.says : "card" in o ? `${head(o.card, calls.power)}${o.card.rarity === undefined ? "" : `, ${o.card.rarity}`}${o.onlyHere === true ? ", sold only here" : ""}${price}: ${o.card.says ?? ""}${betterSaid(o.card, calls)}` : `${o.thing.name}${price}: ${o.thing.says}`;
-  return [`  ${line}`, ...(o.with === undefined ? [] : [`    with ${offeredLine(o.with, calls)}`]), ...(o.together === undefined ? [] : [`    ${o.together}`])];
+  const goes = (x: Card | Thing | undefined): string[] => (x?.works === undefined ? [] : [`    ${x.works}`]);
+  return [`  ${line}`, ...goes("card" in o ? o.card : "thing" in o ? o.thing : undefined), ...(o.with === undefined ? [] : [`    with ${offeredLine(o.with, calls)}`, ...goes(o.with)]), ...(o.together === undefined ? [] : [`    ${o.together}`])];
 }
 
 const reward = (r: Reward, calls: Calls): string[] => [...(r.opening === undefined ? [] : [r.opening]), `${r.choose}:`, ...r.offers.flatMap((o) => offer(o, calls)), ...beside(r.extras, "Before you choose"), ...settings(r.settings)];

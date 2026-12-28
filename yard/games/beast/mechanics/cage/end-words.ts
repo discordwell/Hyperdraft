@@ -140,10 +140,11 @@ export function dareSaid(d: TurnEnd["dare"]): string[] {
 }
 
 /**
- * What both prices come to where a part of them is owed at his next fight: the one number under the control (`TurnEnd.costs`). Regression (a player,
- * 2026-12-28): "-15 HEALTH" stood under HOLD DOOR, whose words said that he loses 10, heals 2 and owes 7, and no 15.
+ * What it all comes to where a part of it is owed at his next fight, or a trophy heals some of it: the one number under the control (`TurnEnd.costs`).
+ * Regressions (players, 2026-12-28): "-15 HEALTH" stood under HOLD DOOR, whose words said that he loses 10, heals 2 and owes 7, and no 15; and
+ * "-25 HEALTH" where they said that he loses 26.
  */
-const inAllSaid = (o: TurnEnd): readonly string[] => (o.later === undefined || o.costs === o.later ? [] : [`That is ${o.costs} health in all.`]);
+const inAllSaid = (o: TurnEnd): readonly string[] => ((o.later !== undefined && o.costs !== o.later) || (o.heals !== undefined && o.costs > 0 && !mayBeMore(o)) ? [`That is ${o.costs} health in all.`] : []);
 
 /** What a burst does, in sentences: who gets out, and what comes through the bars and stays. */
 export const burstSaid = (o: Pick<TurnEnd, "out" | "stays" | "sits">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.sits?.gone === undefined ? [] : [`${o.out.length === 0 ? "The cage bursts. " : ""}${o.sits.name} gets out${o.sits.gone === "last" ? "" : ", and the next one you shut in takes its place"}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];

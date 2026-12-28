@@ -75,6 +75,8 @@ function run(n: number, ids: readonly string[]): readonly Shoot[] {
     shoot.n = kept.video!.now!.n;
     shoot.paid.silver += (kept.extra ?? []).filter((x) => x.from === "video").length;
     shoot.paid.gold += page.filter((x) => x.choice === "relicOf").length;
+    // What the sign over them goes by (client/views.tsx `ofGoldPlaque`).
+    for (const x of page) if (x.choice === "relicOf") expect(kept.video!.now!.gold, `act ${acts.length}`).toEqual(x.relics);
     shoot.paid.diamond += page.filter((x) => x.choice === "card" && "tier" in x && x.tier === "rare").length;
   }
   return acts;

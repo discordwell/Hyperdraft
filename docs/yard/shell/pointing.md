@@ -49,7 +49,8 @@ the wiki" (LN537).
 - **What a page offers**: its cards say so by their zone (`reward`, `offer`, `shop`, on the card or as `data-zone` round them); a thing or a card the game
   draws itself in another place takes `data-offer="<the key of its picture>"`. By that a finger's tap on an underlined word in it is the word's (`src/ui/asked.ts`).
 - **A word drawn by hand inside a card or a button**: `{...wordOnPage(useTip(words))}`, so that it takes no press.
-- **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button.
+- **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button. What is on offer
+  in it explains its underlined words all the same (6), small and brought up large.
 - **A named group is no button** (`data-control` on a `role="group"`): a drag may begin on it, and each thing in it keeps its own
   hover, click and right click.
 - **The words of a target while a card is held over it**: `data-tip-over` on the target, `data-tip-clear` on what the player is

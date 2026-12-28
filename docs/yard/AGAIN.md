@@ -96,8 +96,8 @@ From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is sa
   28th:** "Once upgraded" stands over it.
 - **Cards laid one over the other where they are to be read:** the wiki's hints, Santa Claude, Pelagic, Moult, Last Train 27. **Made by:** they were laid like a hand, for the look. **Changed on the 27th:** side by side.
 - **An empty line, or an empty box, under a button:** REGULAR in Santa Claude and Make Them Work! 27. **Made by:** room kept for a line that is not always there. **Changed on the 27th.**
-- **A list ends and one does not see how to get back up; a finger on its strip does nothing:** Moult, Make Them Work!, Only Skating 27. **Made by:** the arrow at the foot was made for the way down alone and took the finger. **Changed on
-  the 28th:** it turns round at the end, and the strip scrolls (`ui/ScrollMore.tsx`).
+- **A list ends and one does not see how to get back up; a finger on its strip does nothing:** Moult, Make Them Work!, Only Skating 27, Everybody Back In 28. **Made by:** the arrow at the foot was made for the way down alone and took the finger. **Changed on
+  the 28th:** it turns round at the end, and the strip scrolls (`ui/ScrollMore.tsx`); on a phone a deck to choose from has a way up beside the way down (`ScrollBack`).
 - **What a speech bubble points at, or lies on:** in Make Them Work! and Last Train it is read as the words of whoever stands under its corner 27; a sentence of the page's own in a bubble is read as a foe's. Each
   game draws its own; in both the mend was the same: the words stand on the body of the one who speaks, and the page speaks from a plate without a corner.
 - **A button does nothing while a note stands open:** Mothlight, Last Train, HOLD FAST, Moult, Delve! 26 to 28. **Made by:** a rule from the time when a note let a press through to what lay under it: the tap that shuts a note presses

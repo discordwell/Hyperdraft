@@ -42,6 +42,7 @@ import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { backIn } from "../pay.tsx";
+import { widthOf } from "../letters.ts";
 import { type PhoneFightLayout, TAB_MARKS_H } from "../phone/fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
@@ -156,6 +157,15 @@ describe("the plate under a thing", () => {
     expect(frightLine(lineOf(playIn(day, 0, 0), 0))).toContain("More Fright now is lost.");
     expect(page(day)).toContain("He breaks at 12 Fright. Fright past that is lost.");
     expect(page(foeFight(["clerk"], ["surprise"]))).toContain("Each point past that adds one to his push.");
+  });
+
+  // Regression (a player, 2026-12-28): the door went to a row of its own, and the plate rose over the prize its thing slept on.
+  it("has room on one row for its numbers, a bar that still reads and the door it runs to", () => {
+    const f = foeFight([{ key: "monitor", fright: 23 }, { key: "monitor", fright: 11 }], ["surprise"]), { els } = readOf(page({ ...f, s: edit(f.s, (es) => void (es.enc.enemies[1]!.block = 12), game) }));
+    const pills = els.filter((e) => e.attrs["data-pill"] !== undefined).map((pill, i) => ({ basis: Number(/flex:1 1 ([\d.]+)px/.exec(pill.attrs["style"] ?? "")?.[1]), needs: widthOf(`${lineOf(f, i).fright}`, 17, "loud") + widthOf(`/${lineOf(f, i).nerve}`, 16, "loud") + 5 + 30 + 5 + 20 + (i === 1 ? 30 : 0) }));
+    expect(els.filter((e) => e.tag === "span" && e.attrs["data-gate"] !== undefined)).toHaveLength(2);
+    expect(pills).toHaveLength(2);
+    for (const { basis, needs } of pills) expect(basis).toBeGreaterThanOrEqual(needs);
   });
 
   // Regression (2026-12-15): its marks could be drawn wrong or not at all and nothing said so.

@@ -164,6 +164,7 @@ describe("what stands under END TURN and HOLD DOOR", () => {
       const o = turn(s).ends.find((e) => e.payload === payload)!, says = endLine(o), [lose, heal] = [/You lose (\d+) health/, /\bheal (\d+)/].map((is) => Number(is.exec(says)?.[1] ?? 0));
       expect([payload, o.does, heal, Math.max(0, lose! - heal!), o.costs]).toEqual([payload, "shut", 2, o.costs, Math.max(0, did(s, payload).costs)]);
       expect(lose! > 0).toBe(payload === "hold");
+      expect(/That is (\d+) health in all/.exec(says)?.[1]).toBe(o.costs > 0 ? `${o.costs}` : undefined);
     }
   });
 
