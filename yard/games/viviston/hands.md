@@ -1,9 +1,9 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 98 of 151 so far.
+Crossed out is mended, with its commit. 112 of 151 so far.
 
-- D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
+- ~~D1 the ships drawn beside the first two circles on the map say nothing when I point at them~~ 1e4fe85910
 - ~~D2 the name "The Winch" runs into the edge of the planet~~ ebea3b5050
 - ~~D3 the Snatcher's hook lies over the first letter of its name~~ 1e4fe85910, the map tells how many wait and not which
 - D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
@@ -34,7 +34,7 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~D31 hands moved to a wound made a ship that was marked as broken live on~~ 05ffd4e4ca
 - ~~D32 three containers I held at the end of a fight were lost~~ 05ffd4e4ca
 - D33 Doctor Weight is see-through on the page after act 2: with the comic of the run
-- D34 the words under the city run into the frame of the map: with the new map and loot
+- ~~D34 the words under the city run into the frame of the map~~ 1e4fe85910
 - ~~D35 the last line in Absolute's box is cut by its lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D36 whether the count of my broken ships is right~~ 68319426b0
 - ~~D37 a hand let go on a shutter goes to the wreck piece hanging below it~~ 5ce194b7b8
@@ -61,7 +61,7 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~H15 words on the chart lie on a way~~ 1e4fe85910, the map writes nothing under a fight any more
 - ~~H16 the wiki says twice what the Eider does, with two different numbers~~ bf05e98712
 - ~~H17 the picture shows other ships than the words, and a ship with fewer arms than mine~~ 13afafa6e5
-- H18 the chart says another number than the ship: with the new map and loot
+- ~~H18 the chart says another number than the ship~~ 739bd94a58, the map tells how many wait and not which
 - ~~H19 no way to refuse the old part when a part gets better~~ 13afafa6e5
 - ~~H20 when a Station Keeper gives the Long Lance its second act~~ 05ffd4e4ca
 - H21 one press on "eat" did nothing, the second did it: LEFT, meant so: the wreck came under a pointer that lay still, and the first press only picks it, or a double press would eat two
@@ -84,9 +84,9 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains~~ f423278cc5
 - P4 the attacking ship is a blurred picture beside my sharply drawn one: LEFT, a machine without a graphics card
 - ~~P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull~~ f423278cc5
-- P6 the same blow is written twice, so I first counted five blows instead of three
+- ~~P6 the same blow is written twice, so I first counted five blows instead of three~~ 70af1f95f4
 - ~~P7 the small round "6 NEXT" is too small to read on the phone~~ 5ce194b7b8
-- P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"
+- ~~P8 a wreck at the right edge with a hammer, 6 and "AFTER NEXT"~~ 70af1f95f4
 - ~~P9 the thrown ship stands free again~~ f423278cc5
 - ~~P10 the help page explains keys and a pointer to somebody holding a phone~~ 5ce194b7b8
 - ~~P11 a tap on another stop only shuts the open plate~~ ebea3b5050
@@ -96,7 +96,7 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~P15 what wrecks are good for~~ 150b384b67
 - ~~P16 "Undo" lies on the words that say what will come~~ 68319426b0
 - ~~P17 that a new hand takes away a hold place is only shown, not said~~ 150b384b67
-- P18 what the round garden in the first bay is
+- P18 what the round garden in the first bay is: LEFT, it is the cubicle of the part she took: each has one of its own, and that is drawn there
 - ~~P19 the three people's plates run into one another and their pictures are cut off by the top bar~~ 13afafa6e5
 - ~~P20 a hint says "this bay" and its line ends in the open sky~~ 5ce194b7b8
 - P21 the ships at the top are cut off by the bar: LEFT, as D4
@@ -105,7 +105,7 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~P24 a hand pulled right after a throw did not go; the Snatcher's plate opened instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P25 "Only just taken, and it breaks as the turn ends."~~ 5ce194b7b8
 - ~~P27 the colours in the hold and in the bar at the top do not tell of the same containers~~ 150b384b67
-- P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge: with the new map and loot
+- ~~P28 the attacker of the prison stop lies under the line about the lights and is cut off by the edge~~ 1e4fe85910
 - ~~P29 words run onto the frames of the Drift's plates~~ d97af9c0ab
 - ~~P30 a ship flew in behind a loose wreck, and the wreck hides it~~ 5ce194b7b8
 - ~~P32 the ship can be grabbed only beside itself, in the empty sky, not where it is drawn~~ fe22cafb1f, 5008a5fcf8
@@ -114,24 +114,24 @@ Crossed out is mended, with its commit. 98 of 151 so far.
 - ~~P36 the first parts (Hand, Sling, Suture, Great Arm) are not in the list of what can be cut loose~~ d97af9c0ab
 - ~~P37 "Cut Ship Hook loose ^" does not cut it loose~~ d97af9c0ab
 - ~~P38 a tap on the arm I want seems to do nothing~~ d97af9c0ab
-- P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights: with the new map and loot
+- ~~P39 "45 blood or more." and "Up to 65 blood." on the plates of two fights~~ 739bd94a58, the map tells how many wait and not which
 - ~~P40 when hands hold a ship, a pull at the ship takes a hand off it instead~~ fe22cafb1f, 5008a5fcf8
 - ~~P42 a hand that got an order cannot be taken where it hangs; the finger takes the Command off it again~~ 68319426b0
 - ~~P43 "leave it" turns into "Eat 0"~~ d97af9c0ab
-- P44 "NEEDS HITS OF 9" is printed across the ships it is about: with the new map and loot
-- P45 "Hardly any blood." cost me 24: with the new map and loot
+- ~~P44 "NEEDS HITS OF 9" is printed across the ships it is about~~ 739bd94a58, the map tells how many wait and not which
+- ~~P45 "Hardly any blood." cost me 24~~ 739bd94a58, the map tells how many wait and not which
 - P46 the map stands too far right after a fight, words and city are cut off: LEFT, taken back by the player: the map was still coming nearer
-- P47 the fight ended without a page for the spoils and without a word why: with the new map and loot
+- ~~P47 the fight ended without a page for the spoils and without a word why~~ ed798a8fb0
 - ~~P48 the button says "Choose Or the other ->"~~ d97af9c0ab
 - P50 the caption lies over what the picture shows: with the comic of the run
 - P51 the picture about the pilot shows neither him nor who was found: with the comic of the run
 - P52 the Auditor is blown up so far that its edges are steps: with the comic of the run
-- P53 the map of act 3 comes up with a plate open that I did not ask for: with the new map and loot
-- P54 the last stops of the map are drawn over the city and hard to tell from it: with the new map and loot
+- ~~P53 the map of act 3 comes up with a plate open that I did not ask for~~ cedeed7951
+- ~~P54 the last stops of the map are drawn over the city and hard to tell from it~~ 1e4fe85910
 - ~~P55 with a hand away and a plate open, the top bar runs into itself~~ cedeed7951
-- P56 the tops of the drawings in "May carry" are cut off: with the new map and loot
+- ~~P56 the tops of the drawings in "May carry" are cut off~~ 739bd94a58, the map tells how many wait and not which
 - ~~P57 with the finger on the wound of the fourth bay the page offers the hands of the first~~ db40e2db77
-- P58 letting go of a Champion that is about to leave keeps it here
+- ~~P58 letting go of a Champion that is about to leave keeps it here~~ 70af1f95f4
 - ~~P59 what is due next is hard to read at this size~~ 5ce194b7b8, with P7
 - P60 a hand let go on the bleeding bay took the container instead of closing the wound: LEFT, meant so: the finger was on the container that stands before that wound
 - ~~P61 "It can act again", but the Ram Head cannot hit the same ship again~~ 5ce194b7b8
