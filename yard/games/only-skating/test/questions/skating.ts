@@ -649,7 +649,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "in every room with a tag on Hard a first trick of the room's kind takes nothing, a first one of another kind the answer's number past her Block, a second of that kind nothing, and the first of the next turn again; on Regular nothing",
     run: (a) => {
-      const each = Number(/any other kind costs you (\d+) health/.exec(a)![1]), one: Readonly<Record<Kind, CardKey>> = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" };
+      const each = Number(/each other kind costs you (\d+) health/.exec(a)![1]), one: Readonly<Record<Kind, CardKey>> = { spin: "three_sixty", grind: "fifty_fifty", hands: "tail_grab", flip: "kickflip" };
       const rooms = FIGHT_KEYS.filter((k) => spotSign(k, true)?.figure.priced !== undefined);
       expect(rooms.map((k) => FIGHTS[k]!.act).filter((act) => act !== 3)).toEqual([]);
       expect(rooms.length).toBeGreaterThan(0);

@@ -1584,7 +1584,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "price-tag",
       q: "What is a price tag?",
-      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. The first trick you play of any other kind costs you ${PRICE} health, each turn. A second one of that kind costs nothing, and Block doesn't stop it.`,
+      a: `It hangs in some rooms of Act 3 on Hard, and one kind of trick costs nothing there. Each turn, your first trick of each other kind costs you ${PRICE} health, so all three cost ${3 * PRICE}. A second one of a kind costs nothing, and Block doesn't stop it.`,
       also: ["Why did my trick cost me health?", "Why do I lose health when I play a trick?", "What does the tag on the map mean?", "How do I not pay a price tag?", "Which kind of trick costs nothing here?", "Does Block stop a price tag?"],
     },
   ],
