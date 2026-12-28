@@ -57,7 +57,7 @@
   [data-dress=car] .mx-player { --lamp-goes: 36px; } .dc-foe { width: 34px; } .dc-foe .dr-person { top: 1px; } [data-dress=car] .mx-player { gap: 6px; }
   [data-dress=car] .dr-die { width: 50px; } [data-dress=car] .dr-die > b { font-size: 22px; -webkit-text-stroke-width: 3px; }
   [data-dress=car] .mx-player[data-who] .mx-who, [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 146px; font-size: 17px; }
-  [data-dress=car] .mx-mana { left: 200px; font-size: 16px; }
+  [data-dress=car] .mx-mana { left: 210px; font-size: 16px; }
   [data-dress=car] .mx-far .mx-player[data-who] .mx-who, [data-dress=car] .mx-far .mx-mana { top: calc(50% - var(--sill) / 2); bottom: auto; translate: 0 -50%; }
   [data-dress=car] .mx-near .mx-player[data-who] .mx-who, [data-dress=car] .mx-near .mx-mana { top: calc(50% + var(--sill) / 2); bottom: auto; translate: 0 -50%; }
   [data-dress=car] .mx-player .dr-lamp, [data-dress=car] .mx-player[data-who=foe] .dr-lamp { width: 36px; height: 54px; }
