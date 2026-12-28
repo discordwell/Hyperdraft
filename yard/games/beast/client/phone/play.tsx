@@ -1585,7 +1585,9 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
   const hype = [...(priced.hype.pays > 0 ? [`−${priced.hype.pays}`] : []), ...(priced.hype.gets > 0 ? [`+${priced.hype.gets}`] : [])];
   const price = hitOnly(priced) ? `00${priced.costs}` : pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "";
   const rare = (priced.brings !== undefined ? 1 : 0) + (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
-  const half = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare, hype }) : null;
+  // Under a row of prizes there is room for a line of the common size and no more. Regression (a player, 2026-12-28): "-37 HEALTH" lay over HOLD DOOR's lower edge.
+  const large = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare, hype }) : null, prized = (priced.oneHand?.pays.length ?? 0) > 0;
+  const half = large === null || !prized ? large : { ...large, px: Math.min(large.px, props.px) };
   const row = half === null ? endRow(props.w, { hype, broken: breaks(priced), price, rare }, props.px) : { px: TEXT_LEAST, bars: false };
   const parts: ReactNode[] = [];
   // A room one hand long: what he takes home, and that walking on costs nothing (cage.tsx `RoomUnder`).
@@ -1610,7 +1612,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
   if (pricedEnd(priced))
     parts.push(
-      <span key="costs" data-costs={o.payload} data-takes-half={half === null ? undefined : ""} data-preview={props.then === undefined ? undefined : ""} style={{ display: "inline-flex", alignItems: "center", ...(half === null ? {} : { ...WARN, fontSize: half.px, padding: `1px ${half.side}px` }), ...(props.then === undefined ? {} : IN_THE_AIR) }}>
+      <span key="costs" data-costs={o.payload} data-takes-half={half === null ? undefined : ""} data-preview={props.then === undefined ? undefined : ""} style={{ display: "inline-flex", alignItems: "center", ...(half === null ? {} : { ...WARN, fontSize: half.px, padding: `${prized ? 0 : 1}px ${half.side}px` }), ...(props.then === undefined ? {} : IN_THE_AIR) }}>
         <EndCostWords o={priced} then={props.then !== undefined} fist={half === null ? 13 : half.px} />
       </span>,
     );
