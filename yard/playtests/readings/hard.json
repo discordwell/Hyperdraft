@@ -330,16 +330,16 @@
    "counted": "2026-12-25 07:05"
   },
   "genre": {
-   "build": "4b6991940",
+   "build": "f120b83b1e",
    "won": 0,
    "n": 40,
    "lost": [
     4,
-    31,
-    5
+    30,
+    6
    ],
    "note": "",
-   "counted": "2026-12-26 12:00"
+   "counted": "2026-12-28 03:19"
   },
   "genre-regular": {
    "build": "9aa85a4b8",
@@ -368,16 +368,16 @@
    "counted": "2026-12-27 12:00"
   },
   "habits": {
-   "build": "7957bc957",
-   "won": 29,
+   "build": "a6889f29b",
+   "won": 28,
    "n": 96,
    "lost": [
     0,
-    9,
-    58
+    21,
+    47
    ],
    "note": "",
-   "counted": "2026-12-27 12:00"
+   "counted": "2026-12-28 04:04"
   },
   "beginner": {
    "build": "a99a79c2b",
@@ -480,17 +480,15 @@
  },
  "put-it-down": {
   "strong": {
-   "build": "18d396549",
-   "won": 26,
-   "n": 96,
+   "build": "8853192147",
+   "won": 19,
+   "n": 90,
    "lost": [
-    0,
-    0,
-    70
+    67,
+    4
    ],
-   "note": "",
-   "counted": "2026-12-25 00:57",
-   "floors": "floors 9 to 11: 30, floor 13: 40"
+   "note": "counted by the game's lead with its own players, two acts, and worked back from hundredths",
+   "counted": "2026-12-28 03:12"
   },
   "habits": {
    "build": "18d396549",
@@ -519,30 +517,26 @@
    "floors": "floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4"
   },
   "genre": {
-   "build": "0c2510e2e",
-   "won": 12,
+   "build": "8853192147",
+   "won": 14,
    "n": 200,
    "lost": [
-    12,
-    113,
-    63
+    184,
+    2
    ],
-   "note": "",
-   "counted": "2026-12-25 07:07",
-   "floors": "floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63"
+   "note": "counted by the game's lead with its own players, two acts, and worked back from hundredths",
+   "counted": "2026-12-28 03:12"
   },
   "genre-regular": {
-   "build": "d6a683698",
-   "won": 92,
-   "n": 200,
+   "build": "8853192147",
+   "won": 103,
+   "n": 240,
    "lost": [
-    0,
-    77,
-    31
+    125,
+    12
    ],
-   "note": "",
-   "counted": "2026-12-25 08:26",
-   "floors": "floors 9 to 11: 77, floor 13: 31"
+   "note": "counted by the game's lead with its own players, two acts, and worked back from hundredths",
+   "counted": "2026-12-28 03:12"
   }
  },
  "only-skating": {
@@ -598,17 +592,17 @@
    "counted": "2026-12-25 12:06"
   },
   "genre": {
-   "build": "b34f8f3f6",
+   "build": "c1fbf923a9",
    "won": 5,
    "n": 40,
    "lost": [
     1,
-    17,
     11,
-    6
+    13,
+    10
    ],
    "note": "",
-   "counted": "2026-12-25 13:10"
+   "counted": "2026-12-28 04:01"
   }
  },
  "beast": {

@@ -123,7 +123,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
         </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (
-        <Shown key={`${x.look}:${x.card.uid}:${x.look === cut}`} onCut={() => phone && x.to === null && setCut(x.look)} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
+        <Shown key={`${x.look}:${x.card.uid}:${x.look === cut}`} onCut={phone && x.to === null && x.look !== cut ? () => setCut(x.look) : undefined} asks={look?.asks === true} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
       ))}
     </div>
   );
@@ -146,7 +146,7 @@ const LOST_MS = 400;
 const LAID: CSSProperties = { position: "absolute", inset: 0, display: "block" };
 
 /** One card of the look: its place takes the press from the first moment, and what is drawn in it comes, stands and goes. `to`: where it goes now, or null while she has not picked. */
-function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; readonly onCut: () => void; readonly onOver: () => void }) {
+function Shown(props: { readonly card: CardView; readonly at: Rect; readonly nth: number; readonly to: To | null; readonly asks: boolean; readonly pace: number; readonly phone: boolean; /** Its words have no room; absent, nobody asks. */ readonly onCut: (() => void) | undefined; readonly onOver: () => void }) {
   const { card, at, nth, to, asks, pace, phone } = props;
   const uid = card.uid as number;
   const face = faceOf(card, uid);
