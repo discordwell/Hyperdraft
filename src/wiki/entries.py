@@ -15,6 +15,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
+from typing import Optional
 
 from src.wiki.schema import WikiCard, WikiPayload
 
@@ -164,6 +165,19 @@ def _signs_in_words(game: str, signs: list[dict], words: list[dict]) -> list[dic
     return [*once.values()]
 
 
+def _says_no_more(sign: dict) -> bool:
+    """Whether its line only says again what stands there anyway: its heading and its name."""
+    plain = lambda said: re.sub(r"\W+", " ", said.lower()).strip()
+    return "to" not in sign and plain(sign["line"]) in (plain(sign["name"]), plain(f"{sign['under']} {sign['name']}"))
+
+
+def _pictured(wrong: str, instead: str, words: list[dict]) -> Optional[str]:
+    """What stands beside a mistake: the first card it names, else the sign or the card of the first word that has one. Ten of them had the same grey book."""
+    named = re.findall(r"\[\[([a-z]:[^|\]]+)\|", f"{wrong} {instead}")
+    of_words = {f"t:{w['id']}": w.get("shows") or (f"glyph:{w['sign']}" if "sign" in w else None) for w in words}
+    return next((to for to in named if to.startswith("c:")), None) or next((pic for to in named if (pic := of_words.get(to))), None)
+
+
 def meaning(look: str) -> str:
     """"What does the snail mean?", "What do the two arrows mean?": by the last word before "with", "on" and their like."""
     thing = re.split(r" (?:with|on|in|by|at|over|under|above|between|through|into|round|while|of)\b", look)[0]
@@ -271,7 +285,7 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
     (`questions.json`); and the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
     out = [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
            for s in wiki.manual for i, q in enumerate(s.questions)]
-    where = lambda q: f"u:{slug(q.card[1:])}" if q.card.startswith("#") else cards[q.card]
+    where = lambda q: f"u:{slug(q.card[1:])}" if q.card.startswith("#") else q.card if q.card.startswith("d:") else cards[q.card]
     out += [{"id": f"of-{slug(q.card)}-{i + 1}", "on": where(q), "q": q.ask, "a": mark(q.answer, where(q))} for i, q in enumerate(wiki.about)]
     for a, q in zip(out, [*(q for s in wiki.manual for q in s.questions), *wiki.about]):
         if q.also:
@@ -400,13 +414,14 @@ def entries(wiki: WikiPayload) -> dict:
                    "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {})}
                   for d in wiki.decks if d.id],
         "words": words,
-        "signs": listed,
+        "signs": [{**s, "line": ""} if _says_no_more(s) else s for s in listed],
         "pages": [*pages, *({"id": "credits", "name": "Credits", "text": [c]} for c in [CREDITS.get(wiki.game)] if c)],
         "asks": asks,
         "same": LOOKS.get(wiki.game, {}).get("same", {}),  # without a list of its own a game would get the roguelikes', in which a monster is a foe
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
-        "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],
+        "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead), **({"pic": pic} if (pic := _pictured(mark(wrong), mark(instead), words)) else {})}
+                     for wrong, instead in mistakes],
     }
     at = {f"{k}:{x['id']}": x for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in out[part]}
     for address, names in LOOKS.get(wiki.game, {}).get("called", {}).items():

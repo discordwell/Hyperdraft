@@ -45,7 +45,7 @@ function Card({ c, w, game, kind, art }: { c: CardEntry; w: number; game: GameMo
         {reads && words.map((t, i) => (
           <p key={i}>{runs(t).map((r, j) => <span key={j} data-wk-to={r.to}>{signs(r.text)}</span>)}</p>
         ))}
-        {reads && !!c.stats?.length && <p className="gw-stats">{c.stats.map((s) => <span key={s.label}>{s.label} <b>{s.value}</b></span>)}</p>}
+        {reads && !!c.stats?.length && <p className="gw-stats">{c.stats.map((s) => <span key={s.label}>{s.label} <b>{typeof s.value === 'string' ? signs(s.value) : s.value}</b></span>)}</p>}
       </div>
     </div>
   );

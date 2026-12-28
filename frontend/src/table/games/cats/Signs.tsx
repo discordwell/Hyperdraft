@@ -95,15 +95,24 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 const HANGS = 62;
 /** Half of the widest ticket there, "−22 … +13", and a little air. */
 const WIDE = 38;
+/** Half as wide as the ears of a cat that is carried, and how far over a finger or a mouse they reach, in the units of a wide room. */
+const EARS = { half: 38, finger: 86, mouse: 32 };
 /** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
  * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
- * always is, at the right, until she comes there. Null: where it always is. */
-function useClear(on: boolean, place: PlaceName, ends: readonly [number, number] | undefined, k: number): { own: RefObject<HTMLSpanElement>; aside: number | null } {
+ * always is, at the right, until she comes there. Null: where it always is.
+ * In a wide room it is at the upper edge of the place, `up` over its sign, and in the middle until her ears reach it (`ends`: those of the place). */
+function useClear(on: boolean, place: PlaceName, ends: readonly [number, number] | undefined, up: number | undefined, k: number): { own: RefObject<HTMLSpanElement>; aside: number | null } {
   const { pointer } = usePlay<CatsBoard>(), own = useRef<HTMLSpanElement>(null), [aside, stand] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!on || !ends) return stand(null);
     const [left, right] = ends, clear = () => {
-      const from = own.current!.getBoundingClientRect().left, x = pointer.current.x - from, by = (end: number) => Math.abs(x - end) < HANGS * k;
+      const { left: from, top } = own.current!.getBoundingClientRect(), x = pointer.current.x - from;
+      if (up !== undefined) {
+        const all = [...own.current!.querySelector('.cats-tickets')!.children].map((ticket) => ticket.getBoundingClientRect()), half = Math.max(0, ...all.map((r) => r.width)) / 2; // at the end two stand one under the other
+        const meets = Math.abs(x) < all.reduce((wide, r) => wide + r.width, 0) / 2 + EARS.half * k && pointer.current.y - (top - up) < (all[0]?.height ?? 0) + (pointer.current.touch ? EARS.finger : EARS.mouse) * k;
+        return stand(!meets ? null : x > 0 ? left + half + 8 * k : right - half - 8 * k);
+      }
+      const by = (end: number) => Math.abs(x - end) < HANGS * k;
       const whole = (end: number) => Math.max(WIDE * k - from, Math.min(innerWidth - WIDE * k - from, end)); // the ticket stands about it
       stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
     };
@@ -111,7 +120,7 @@ function useClear(on: boolean, place: PlaceName, ends: readonly [number, number]
     window.addEventListener('pointermove', clear);
     return () => window.removeEventListener('pointermove', clear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, place, ends?.[0], ends?.[1], k]);
+  }, [on, place, ends?.[0], ends?.[1], up, k]);
   return { own, aside };
 }
 
@@ -120,7 +129,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, under = o
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), open = couch && !bet ? mayBecome(betOf(board, hold, null), who) : null, blind = !!board.trick?.covered && hold !== null;
-  const said = useSaid(`${who}_${place}`), { own, aside } = useClear(under === place && by === 'drag', place, ends, k);
+  const said = useSaid(`${who}_${place}`), { own, aside } = useClear(under === place && by === 'drag', place, ends, up, k);
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
   const counted = (lead: Bet & { answered: Answered }) => {
