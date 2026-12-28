@@ -1512,7 +1512,9 @@ export function Fight(props: Props) {
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
         const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} hired={fight?.train.hired[String(x.card)]?.key ?? null} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
         const covered = f.whose === null ? 0 : signCovers(spot.chip, spot.chip.y > l.rail);
-        const signOn = (rect: Rect, acts: boolean, words?: TipWords): ReactNode => f.whose !== null && <CardSign flatcar={f.flatcar} whose={f.whose} chip={rect} inside={spot.chip.y > l.rail} acts={acts} foot={lineOf((lies ?? top)?.uid).length > 0 || gone !== null ? footTop(rect) : null} rung={m.rung?.[placeRung(f.flatcar)]} still={still} {...(words === undefined ? {} : { words })} />;
+        // It gives way to what stands at the card's foot, but not up into the mark of what holds the card back.
+        const footed = heldBy(f) === null && (gone !== null || lineOf((lies ?? top)?.uid).length > 0);
+        const signOn = (rect: Rect, acts: boolean, words?: TipWords): ReactNode => f.whose !== null && <CardSign flatcar={f.flatcar} whose={f.whose} chip={rect} inside={spot.chip.y > l.rail} acts={acts} foot={footed ? footTop(rect) : null} rung={m.rung?.[placeRung(f.flatcar)]} still={still} {...(words === undefined ? {} : { words })} />;
         const marks = (
           <>
             {signOn(raised, f.marked !== null, top === null ? undefined : { title: top.name, line: top.line })}
