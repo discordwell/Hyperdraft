@@ -116,6 +116,9 @@
 .cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
+.cats-danger { position: absolute; right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
+.cats[data-phone] .cats-danger { right: auto; left: .5em; top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
+.cats-danger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 2px var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
 .cats-torn { position: relative; z-index: 3; display: flex; }
 .cats-torn > .cats-ticket:not(:only-child) { rotate: none; }
@@ -271,7 +274,12 @@
 .cats:not([data-phone]) .cats-tools[data-picks]:has(.cats-keep) { --gap: max(8px, calc(12px * var(--k))); }
 .cats:not([data-phone]) .cats-tools:has(.cats-keep) .t-controls { gap: var(--gap, 0); }
 .cats:not([data-phone]) .cats-tools:has(.cats-keep) :is(.t-undo, .cats-yarn) { display: none; } /* nobody at all stands beside the one pointed out, each a patch of its own: under it, the two touched (a player, 2026-12-28) */
-.cats:not([data-phone]) .cats-tools .cats-keep { align-self: center; order: -1; height: auto; min-height: calc(92px * var(--k)); padding: calc(8px * var(--k)) calc(10px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #fdf6e4; color: #3a2d45; text-shadow: none; box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; }
+.cats:not([data-phone]) .cats-tools .cats-keep { order: -1; }
+.cats:not([data-phone]) .cats-tools :is(.cats-keep, .t-yes ~ .t-end) { align-self: center; margin: 0; white-space: normal; height: auto; min-height: calc(92px * var(--k)); padding: calc(8px * var(--k)) calc(10px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #fdf6e4; color: #3a2d45; text-shadow: none; box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; }
+/* A question of yes and no has a patch for each, beside the ball of Undo: the yes lay on the ball, and the no was words under it (a player, 2026-12-28). */
+.cats:not([data-phone]) .cats-tools .t-controls:has(> .t-yes) { right: calc(-1 * var(--free)); grid-template-columns: calc(84px * var(--k)) 1fr 1fr; gap: calc(9px * var(--k)); } /* into the free lap beside them: a phone held sideways has room only there */
+.cats:not([data-phone]) .cats-tools:has(.t-yes) .cats-yarn { left: calc(42px * var(--k)) !important; }
+.cats:not([data-phone]) .cats-tools .t-yes { order: 1; }
 @keyframes cats-sewn { from { scale: .6; opacity: 0; } }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
@@ -283,6 +291,8 @@
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
 .cats[data-phone] .cats-tools .t-controls:has(> .cats-keep) { grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1fr); }
+.cats[data-phone] .cats-tools .t-controls:has(> .t-yes) { grid-template-columns: 70px minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px; }
+.cats[data-phone] .cats-tools .t-controls:has(> .t-yes) .t-button { padding: 0 6px; font-size: 14.5px; line-height: 1.04; }
 .cats[data-phone] .cats-tools .cats-keep { position: static; height: 100%; line-height: 1.04; white-space: normal; }
 .cats[data-phone] .cats-tools :is(.t-yes, [data-picks] .t-end) { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
@@ -464,6 +474,9 @@
 /* What the hand still held slips under the blanket, and what one plays with is put away. */
 .cats :is(.cats-thing[data-where=hand], .cats-tools, .cats-basket) { transition: translate .3s cubic-bezier(.5, 0, .8, .5); }
 .t-table:has(.cats-end) .cats :is(.cats-thing[data-where=hand], .cats-tools) { translate: 0 150%; pointer-events: none; }
+/* The cats on the back of your couch sit up at the end, before the sign: it goes where the head of the house and its number were (a player, 2026-12-28). */
+.cats-rule { transition: translate .3s; }
+.t-table:has(.cats-end) .cats:not([data-phone]) .cats-rule:has([data-who=you]) { translate: 0 calc(-116px * var(--k)); }
 .t-table:has(.cats-end[data-phone]) .cats-basket { translate: 0 150%; }
 /* Somebody gave up in the middle of a trick: it is nobody's any more. */
 .cats :is(.cats-stake, .cats-does, .cats-rivals, .cats-under, .cats-next, .cats-leaves, .cats-thing[data-where=sill]) { transition: opacity .25s; }
