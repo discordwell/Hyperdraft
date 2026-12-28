@@ -29,7 +29,7 @@ import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { badgeSize, berth, charted, cityAt, cityRects, covers, drawnOf, endLetters, endWide, faceWide, fromAfar, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, solidsOf } from "./berths.ts";
+import { badgeSize, berth, charted, cityAt, cityRects, drawnOf, endLetters, endWide, faceWide, fromAfar, groundOf, herLong, isLight, layout, type Lying, markOf, nameAt, type Rect, signAt, signWide, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
@@ -52,7 +52,7 @@ import { floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
 import { body } from "./ship.ts";
 import type { Moored } from "./ships.ts";
-import { HULL, moor } from "./ships.ts";
+
 import { sound } from "./sound/mouth.ts";
 import { type Painted, painted, paintings, sharper } from "../look/corrigan.ts";
 import { paintBehind } from "./spine-ground.ts";
@@ -291,27 +291,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     }, 60);
     wait({ x, y });
   };
-  const goal = to === null || l.phone ? null : spot(to.id);
-  // Its name stands over a stop, or beside it where the way there comes in from above.
-  const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
-  const comes = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
-  const marks = (s: SeenStop): readonly [w: number, h: number] => markOf(s.kind, s.been ? 0 : drawnOf(s).length, false), off = (s: SeenStop, side: number): number => marks(s)[side === 0 ? 1 : 0] * 0.61 + 6, toOff = (side: number): number => {
-    const face = to === null || goal === null ? undefined : faces.get(to.id), beside = to === null ? 0 : off(to, side);
-    // Over a face that stands over the stop, and not on it.
-    return side !== 0 || face === undefined || goal === null || face.y > goal.y ? beside : Math.max(beside, goal.y - face.y + faceWide(false) / 2 + 12);
-  };
-  const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
-  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, over her or over the city, if it can be. The last ship has its name on the chart and is only told the days (asked for so, 2026-12-24).
-  const hides = (side: number): number => {
-    if (goal === null) return 0;
-    const wide = to?.kind === "boss" ? 32 : 100, x = goal.x + side * (toOff(side) + wide), y = goal.y - (side === 0 ? toOff(0) + 15 : 0);
-    const over = (p: At, w: number, h: number): boolean => Math.abs(p.x - x) < wide + w / 2 && Math.abs(p.y - y) < 15 + h / 2;
-    return stops.reduce((sum, s) => {
-      const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, [w, h] = marks(s);
-      return sum + (s.id !== to?.id && over(spot(s.id), w, h) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
-    }, (covers(here, w, { x, y, w: wide, h: 15 }) ? 2 : 0) + [...faces.values()].filter((c) => over(c, faceWide(false), faceWide(false))).length * 5 + (cityIs.some((r) => over(r, 2 * r.w, 2 * r.h)) ? 5 : 0) + (ends !== null && over(ends, 2 * ends.w, 2 * ends.h) ? 5 : 0));
-  };
-  const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
+  // Its name and the days to it. The last ship has its name on the chart, and is only told the days (asked for so, 2026-12-24).
+  const words = to === null || to.kind === "boss" ? "" : stopName(to.kind, obs.act), sign = to === null || l.phone ? null : signAt(to, signWide(words, to.days), stops, { spots, moored, ways, faces }, ends, otherWay(obs) != null, box.size, l, here);
   // She came along these.
   const { trail } = obs.chart, other = otherWay(obs);
   const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
@@ -354,7 +335,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} face={faces.get(s.id)} helps={s.kind === "quiet" ? other?.who : undefined} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} goes={seen === undefined} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
-        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}>{to.kind === "boss" ? null : <b>{stopName(to.kind, obs.act)}</b>}<Days n={to.days} /></span>}
+        {to !== null && sign !== null && <span className="pl-tag" data-sails={sails !== null} style={{ left: sign.x, top: sign.y }}>{words === "" ? null : <b>{words}</b>}<Days n={to.days} /></span>}
       </div>
       {feed !== null && sails === null && seen === undefined && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {first && to === null && sails === null && obs.containers > 0 && <Cargo box={box} n={obs.containers} />}

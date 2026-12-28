@@ -159,15 +159,29 @@ export const endLetters = (phone: boolean): number => (phone ? 14 : 20);
 export function nameAt(end: SeenStop, long: number, stops: readonly SeenStop[], { spots, moored, ways, faces }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways" | "faces">, city: readonly Rect[], size: Size, l: Layout, her: Lying | null): Rect {
   const at = spots.get(end.id) ?? { x: 0, y: 0 }, mark = markOf("boss", drawnOf(end).length, l.phone), px = endLetters(l.phone), [w, h] = [long * px * 0.28 + 4, px * 0.62], [mw, mh] = [mark[0] / 2 + 8, mark[1] / 2 + 5];
   const solids: readonly Rect[] = [...solidsOf(end.id, stops, { spots, moored, faces }, l.phone), { ...at, w: mark[0] / 2, h: mark[1] / 2 }, ...city, ...(her === null ? [] : [{ x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] }])], within = (x: number): number => Math.min(size.w - 8 - w, Math.max(8 + w, x));
-  let best: At = { x: within(at.x), y: at.y + mh + h }, least = Infinity;
-  const round = (far: number): readonly (readonly [x: number, y: number, more: number])[] => [...[0, 0.35, -0.35, 0.7, -0.7].flatMap((off) => [[at.x + off * mark[0], at.y + mh + h + far, Math.abs(off) * 2] as const, [at.x + off * mark[0], at.y - mh - h - far, 1 + Math.abs(off) * 2] as const]), [at.x - mw - w - far, at.y, 2], [at.x + mw + w + far, at.y, 2]];
-  for (const far of [0, 14, 30, 48, 70]) for (const [x, y, more] of round(far)) {
+  return { ...beside(at, [w, h], [mw, mh], within, solids, ways, (y) => y - h < l.bar + 6 || y + h > size.h - 8, 1), w, h };
+}
+/** The best place for words round something: under it or over it, whichever comes first (`first`: 1 under, -1 over), else at its side; where they cover nothing solid, and least of the ways, and near it. */
+function beside(at: At, [w, h]: readonly [number, number], [mw, mh]: readonly [number, number], within: (x: number) => number, solids: readonly Rect[], ways: readonly Laid[], out: (y: number) => boolean, first: 1 | -1): At {
+  let best: At = { x: within(at.x), y: at.y + first * (mh + h) }, least = Infinity;
+  const round = (far: number): readonly (readonly [x: number, y: number, more: number])[] => [...[0, 0.18, -0.18, 0.35, -0.35, 0.52, -0.52, 0.7, -0.7].flatMap((off) => [[at.x + off * 2 * mw, at.y + first * (mh + h + far), Math.abs(off) * 2] as const, [at.x + off * 2 * mw, at.y - first * (mh + h + far), 1 + Math.abs(off) * 2] as const]), ...[0, -1, 1].flatMap((up) => [-1, 1].map((side) => [at.x + side * (mw + w + far), at.y + up * (mh + 6), 2 + Math.abs(up) * 1.5] as const))];
+  for (const far of [0, 14, 30, 48, 70, 95, 120]) for (const [x, y, more] of round(far)) {
     const c = { x: within(x), y }, meets = (r: Rect): boolean => Math.abs(r.x - c.x) < r.w + w && Math.abs(r.y - c.y) < r.h + h;
-    const cost = more + far * 0.2 + (y - h < l.bar + 6 || y + h > size.h - 8 ? 90 : 0) + solids.filter(meets).length * 40 + ways.reduce((n, q) => n + q.fall.points.filter((p) => meets({ ...p, w: 4, h: 4 })).length * 3, 0);
+    const cost = more + far * 0.2 + (out(y) ? 900 : 0) + solids.filter(meets).length * 400 + ways.reduce((n, q) => n + q.fall.points.filter((p) => meets({ ...p, w: 4, h: 4 })).length * 3, 0);
     if (cost < least) [best, least] = [c, cost];
   }
-  return { ...best, w, h };
+  return best;
 }
+/** How broad the sign with the name of a stop and the days to it is; the last ship is only told the days. */
+export const signWide = (name: string, days: number): number => (name === "" ? 42 : 54 + 8 * name.length) + (days > 9 ? 20 : 10);
+/** Where the name of a stop that is pointed at stands, and the days to it: over it, else round it, on no other stop, no ship, no face, not on her nor on the name of the last ship, on which it lay (a player, 2026-12-28). `wide`: how broad it is; `helped`: at quiet water stands the face of whoever does something there. */
+export function signAt(stop: SeenStop, wide: number, stops: readonly SeenStop[], { spots, moored, ways, faces }: Pick<ReturnType<typeof charted>, "spots" | "moored" | "ways" | "faces">, ends: Rect | null, helped: boolean, size: Size, l: Layout, her: Lying): Rect {
+  const at = spots.get(stop.id) ?? { x: 0, y: 0 }, mark = markOf(stop.kind, drawnOf(stop).length, l.phone), [w, h] = [wide / 2 + 3, SIGN_HIGH / 2 + 2], solids = [...solidsOf(stop.id, stops, { spots, moored, faces }, l.phone), ...(ends === null ? [] : [ends]), { x: her.x, y: her.y, w: her.w * HERS[0], h: her.w * HERS[1] },
+    ...(helped ? stops.filter((s) => s.kind === "quiet" && !s.been).map((s) => { const p = spots.get(s.id) ?? at, m = markOf("quiet", 0, l.phone), half = 0.4 * faceWide(l.phone) + 2; return { x: p.x + 0.42 * m[0], y: p.y + 0.42 * m[1], w: half, h: half }; }) : [])];
+  return { ...beside(at, [w, h], [mark[0] / 2 + 4, mark[1] / 2 + 4], (x) => Math.min(size.w - 14 - w, Math.max(14 + w, x)), solids, ways, (y) => y - h < l.bar + 4 || y + h > size.h - TOLD_LOW, -1), w, h };
+}
+/** How high that sign is, and so far up from the foot of the page the lowest card of a stop reaches. */
+const SIGN_HIGH = 42, TOLD_LOW = 150;
 /** How long she is on the chart. */
 export const herLong = (phone: boolean): number => (phone ? 112 : 224);
 /** Where she can lie at all. `feed`: something is asked at the upper left of a phone; `behind`: something stands beside the name of the act. */
