@@ -22,11 +22,15 @@ export function dressedAs(key: string, n: number): string {
  * Has everybody on a stage keep who he is for as long as he is on it, and no two of a kind there be one man while there are
  * others to be: whoever comes in is the first of them that nobody else there is. Regression (seen in the Showers,
  * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room. `nths`: which of its kind each is in
- * the fight, where the page knows: the same as on his cell afterwards.
+ * the fight, where the page knows: the same as on his cell afterwards. `fight`: which fight is on.
  */
-export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[], nths?: ReadonlyMap<string, number>) => readonly F[] {
+export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[], nths?: ReadonlyMap<string, number>, fight?: string) => readonly F[] {
   const is = new Map<string, number>();
-  return (figures, nths) => {
+  let on: string | undefined;
+  return (figures, nths, fight) => {
+    // The next fight counts its things from one again: its second thing is nobody the last one's second was.
+    if (fight !== on) is.clear();
+    on = fight;
     const there = new Set(figures.map((f) => f.id));
     for (const id of is.keys()) if (!there.has(id)) is.delete(id);
     const kindOf = (art: string): string => art.split("+")[0]!;

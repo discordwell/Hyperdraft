@@ -491,7 +491,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
-    wearing?.stands(time, leant);
+    // In a move of its own that hits him it is in its blow, whether or not it leans into it (the scream of SCP-7598).
+    wearing?.stands(time, own !== null && act !== null && (act.blows?.of ?? 0) > 0 && act.at < 0.85 ? 1 : leant);
     wearing?.pales(mood.pale);
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
