@@ -28,7 +28,7 @@ import { SetWords } from "./SetWords.tsx";
  * null for one with no portrait.
  */
 function speakerBust(people: Content["people"], name: string): string | null {
-  const id = Object.values(people).find((p) => p.name === name)?.id;
+  const id = Object.values(people).find((p) => p.name === name || p.unmet?.as === name.toLowerCase())?.id;
   const key = id === undefined ? null : `bust/${id}`;
   return key !== null && catalogRow(key) !== null ? key : null;
 }

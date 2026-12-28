@@ -201,6 +201,8 @@ export type RunState = {
   rarePity: number;
   /** Fence visits this act, for its roll key. */
   fenceVisits: number;
+  /** The acts he has been in the shop of, where whoever keeps one is called by name from then on (content `Unmet.keeps`). Absent before the first, and where nobody is. */
+  shops?: ActNo[];
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
   /**

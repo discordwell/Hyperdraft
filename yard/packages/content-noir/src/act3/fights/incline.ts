@@ -1,7 +1,7 @@
 // The Midnight Incline (docs/yard/four-dollars/fights.md, 54), one of the act's last cases: Ashworth at the top of the
 // cable line with five people asleep on their feet along the wall.
-// They are people this run has met, and he lives on them: what you deal him comes out of them first, one after another,
-// unless you have woken them by their name. Hitting the big man with the big number is how you kill your friends.
+// He lives on them: what you deal him comes out of them first, one after another, unless you have woken them. Whoever of them
+// this run has met is called by his name, and the others by what they are (strangers.ts). Hitting the big man with the big number is how you kill your friends.
 
 import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, PersonId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";

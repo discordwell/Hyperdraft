@@ -40,6 +40,7 @@ import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
+import { called, strangersTo } from "./run/met.ts";
 import { eachPhrase, enemyCount } from "./text/grammar.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal", or the name a single one is shown under, "Leon Hatch". `most`: how many of them a call lets stand at once, where that decides who comes. */
@@ -347,7 +348,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "call":
       return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op) : wavesUpTo(es, op.upTo) };
     case "setFlag":
-      return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
+      return { part: "flag", flag: op.flag, meaning: called(strangersTo(es.game.content, es.run, es.enc.caseId), es.game.content.flags[op.flag]?.meaning ?? op.flag) };
     case "reward":
       return { part: "reward", grant: op.grant, says: grantText(es.game, op.grant) };
     case "changeIntent":
