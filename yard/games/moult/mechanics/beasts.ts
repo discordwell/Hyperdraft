@@ -534,6 +534,10 @@ function whose(es: EncSim, s: S, k: Answer, says: (rule: RuleOf<Rule>, r: Rule, 
 }
 /** The foe that has the next card she plays; the one that has grown into her. */
 const eater = (es: EncSim, s: S): EnemyState | null => whose(es, s, "eats", (rule, r, a) => rule.eats?.(a, r));
+/** Nobody eats the card she plays next. For its words: they say what it is, and not what becomes of it. */
+export function fed(es: EncSim, s: S, card: CardUid): void {
+  for (let by = eater(es, s); by !== null; by = eater(es, s)) { const a = at(es, s, by); ask(a, (rule, r) => rule.ate?.(a, r, card)); }
+}
 const rooted = (es: EncSim, s: S): EnemyState | null => whose(es, s, "roots", (rule, r, a) => rule.roots?.(a, r));
 const cutNow = (es: EncSim, s: S): BeastsView["cuts"] => es.enc.enemies.flatMap((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.map((r) => ((x) => (x === null ? null : { by: e.uid, ...x }))(answers(r).cuts?.(a, r) ?? null)); }).find((x) => x !== null) ?? null;
 /** Whom a foe's blow is for where its move does not tell; her cast, if that stands in front of her. */

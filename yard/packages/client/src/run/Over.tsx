@@ -123,7 +123,7 @@ function Won(props: { readonly run: RunView }) {
   // He has won on Hard before: what waits there is no news, and the run he just played is lit.
   const called = snap.past.streaks.hard.wins > 0 || snap.profile.deals?.open === true;
   const hard = <Begins key="hard" difficulty="hard" first={!called} of={<Unheard called={called} />} means="Win there and Lt. Strand calls the next witness. Each of them tells the case another way." />;
-  const regular = <Begins key="regular" difficulty="regular" first={called} />;
+  const regular = <Begins key="regular" difficulty="regular" again first={called} />;
   // The place it was won in; on a page opened again, the last case's.
   const last = lastCase(snap.journal, run.maxHp, false);
   const id = last === null ? null : caseOfDay(store.game.content, last.name);

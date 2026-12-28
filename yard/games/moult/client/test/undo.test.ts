@@ -53,17 +53,35 @@ it.each([
   if (s.legal().some((l) => l.key.startsWith("travel"))) expect(does(s, "travel")).toBe(false);
 });
 
+/** The fight's picture, with these foes in a row. */
+const scene = (fight: string, her: Readonly<Record<string, number>>, foes: readonly (readonly [id: string, foe: string, mood: Readonly<Record<string, number>>])[]): StageScene => {
+  const one = { height: 400, weight: "medium", kind: "fighter", dark: false } as const;
+  return { rect: { x: 0, y: 0, w: 1728, h: 600 }, backdrop: "king-door", acting: null, bandTop: 0, figures: [
+    { ...one, id: "player", art: "hero", faces: "right", feet: { x: 400, y: 560 }, mood: { fight: numbered(fight), full: 0.5, ...her } },
+    ...foes.map(([id, foe, mood], i) => ({ ...one, id, art: `enemy/${foe}`, faces: "left", feet: { x: 1100 + 300 * i, y: 560 }, mood })),
+  ] } as unknown as StageScene;
+};
 // The shells he had left went on standing about him, for each was made in his likeness (2026-12-23).
 it("Loy, by UNDO in his shell again, has no empty one beside him", () => {
-  const at = (foe: string, mood: Readonly<Record<string, number>>): StageScene => {
-    const one = { height: 400, weight: "medium", kind: "fighter", dark: false } as const;
-    return { rect: { x: 0, y: 0, w: 1728, h: 600 }, backdrop: "king-door", acting: null, bandTop: 0, figures: [
-      { ...one, id: "player", art: "hero", faces: "right", feet: { x: 400, y: 560 }, mood: { fight: numbered("3:1:a3_loy"), full: 0.5 } }, { ...one, id: "enemy:1", art: `enemy/${foe}`, faces: "left", feet: { x: 1100, y: 560 }, mood },
-    ] } as unknown as StageScene;
-  };
+  const at = (foe: string, mood: Readonly<Record<string, number>>): StageScene => scene("3:1:a3_loy", {}, [["enemy:1", foe, mood]]);
   const c = new Company(), shells = (): number => c.at(1000).looks.filter((l) => (l.who as string).startsWith("husk:")).length;
   c.place(at("loy_open", { stands: numbered("loy_robber"), runsFor: numbered("loy_wallfish"), left: 1 }), 0, false);
   expect(shells()).toBe(2);
   c.place(at("loy_robber", {}), 500, false);
   expect(shells()).toBe(0);
+});
+// A foe she had killed stayed gone after UNDO, with its signs over nobody; the dead beast's shell that had stood in front of her came back as one
+// of her own, and its pieces lay there still (a player, 2026-12-27).
+it("UNDO puts the picture back: who fell, the shell in front of her, and nothing left lying of the step", () => {
+  const two = [["enemy:1", "courser", {}], ["enemy:2", "courser", {}]] as const, was = scene("3:1:a3_coursers", { moults: 1, stand: 12, dead: 1 }, two);
+  const c = new Company(), seen = (t: number) => (({ looks, bursts }) => ({ looks: looks.map((l) => [l.who, l.pic, l.dark, l.s.sy.toFixed(1), l.s.rot.toFixed(1)]), lying: bursts.filter((b) => b.lies === true).length }))(c.at(t));
+  c.place(was, 0, false);
+  const before = seen(5000);
+  c.beat({ beat: "own", who: "player", move: "castBroken" } as never, 5000, 100);
+  c.beat({ beat: "defeat", who: "enemy:1" } as never, 5000, 100);
+  for (const t of [5100, 12000]) c.moving(t);
+  c.place(scene("3:1:a3_coursers", { moults: 1 }, two.slice(1)), 12000, false);
+  expect(seen(12000)).not.toEqual(before);
+  c.place(was, 13000, false, true);
+  expect(seen(13000)).toEqual(before);
 });

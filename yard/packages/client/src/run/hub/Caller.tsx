@@ -4,7 +4,7 @@
 
 import { useRef } from "react";
 import type { Action, BoardView, RunView } from "@yard/core";
-import { actionKey } from "@yard/core";
+import { actionKey, favorOnce } from "@yard/core";
 import { nameOf } from "@yard/content-noir";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
@@ -17,10 +17,11 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { pageOfCall } from "../../shared/wiki/pages.ts";
+import { InDeck, givenWith } from "../InDeck.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
-/** Whether a heading says who it is already: "Dot in the Doorway" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
+/** Whether a heading says who it is already: "Dot at Your Desk" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
 const holdsName = (heading: string, who: string): boolean => {
   const words: readonly string[] = heading.toLowerCase().match(/[a-z]+/g) ?? [];
   return who.toLowerCase().split(" ").some((w) => w !== "the" && words.includes(w));
@@ -29,11 +30,14 @@ const holdsName = (heading: string, who: string): boolean => {
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
-const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
+const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/study.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
 /** Those painted for this page: their lower third is dark for the answers already, so what he holds out stays lit. */
 const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
 /** Where a hand comes down at the left, his name and his words stand at the right. */
 const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
+
+/** Where he sits low in the picture: on a phone, where the answers are tall, it shows its foot and not its top. */
+const SITS_LOW: ReadonlySet<string> = new Set(["dayoff/study.a2"]);
 
 /** Whether an action is an answer given to whoever called (core run/callers.ts `callerAct`). */
 export const isAnswer = (a: Action): boolean => a.t === "mech" && a.payload.startsWith("caller:");
@@ -43,14 +47,16 @@ type Way = NonNullable<BoardView["caller"]>["ways"][number];
 /** What an answer costs and brings, in sentences: held, each word of it can be asked in its turn. */
 const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.gets === "" ? "" : `${capital(w.gets)}.`, w.later ?? ""].filter((s) => s !== "").join(" ");
 
-function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null }) {
-  const w = props.way;
+function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null; /** Whoever asks, by name. */ readonly from: string }) {
+  const w = props.way, given = givenWith(useStore().game.content, props.from, w.label);
   const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null } : { ...favorTip(w.owes), page: props.page });
   return (
     <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
       <b>{w.label}</b>
       {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
       {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
+      {given !== null && <InDeck piece={given} />}
+      {w.owes !== undefined && <span data-side="owes">{favorOnce(w.owes.text)}</span>}
       {w.later !== undefined && <i>{w.later}</i>}
     </ActionButton>
   );
@@ -72,7 +78,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
   return (
     <div className="hub" data-region="caller">
       <Calls by="knock" />
-      <div className="caller-room" data-there={there} aria-hidden="true">
+      <div className="caller-room" data-there={there} data-sits={at !== undefined && SITS_LOW.has(at) ? "low" : undefined} aria-hidden="true">
         {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <HisThings />
@@ -85,7 +91,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
-            <Answer key={w.label} way={w} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
+            <Answer key={w.label} way={w} from={name} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
           ))}
         </div>
       </div>

@@ -7,7 +7,7 @@ export const WRECKERS_CARDS = {
   kerosene: { name: "Kerosene", rarity: "common", cost: [0, 0], paint: "ash", played: [[{ do: "light", who: { last: 2 } }], [{ do: "light", who: { last: 3 } }]], coupled: [[{ do: "light", who: "ahead" }], [{ do: "light", who: "sides" }]] },
   cut_loose: {
     name: "Cut Loose", rarity: "uncommon", cost: [0, 0], paint: "bone", route: "works",
-    played: [[{ do: "destroy", who: "rear", to: "hand", then: [{ do: "energy", n: 1 }] }], [{ do: "destroy", who: "rear", to: "hand", then: [{ do: "energy", n: 2 }] }]],
+    played: [[{ do: "destroy", who: "rear", to: "hand", then: [{ do: "energy", n: 1, per: "tookCost" }] }], [{ do: "destroy", who: "rear", to: "hand", then: [{ do: "energy", n: 1, per: "tookCost", plus: 1 }] }]],
     coupled: [[{ do: "destroy", who: "behind", to: "hand" }], [{ do: "destroy", who: "behind", to: "hand", then: [{ do: "energy", n: 1 }] }]],
   },
   // 2026-12-13, LN217: the owner's Dead Man's Switch, its Couple side "When this carriage is destroyed, activate every other carriage."
