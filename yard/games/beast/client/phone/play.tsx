@@ -400,7 +400,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const ends = b.shownTurn === null ? [] : endsNow(b.shownTurn, m.legal);
   // What the things' rules do as the turn ends, as it stands and with the card held played.
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
-  const alone = aloneNow(b.heldPlays, b.shownTurn), doorGives = doorGivesNow(b.heldPlays, b.shownTurn);
+  const alone = aloneNow(b.heldPlays, b.shownTurn), doorGives = doorGivesNow(b.heldPlays, b.shownTurn, m.told);
   const hero = l.stands.get(HERO)!;
   const hides = b.hides && door === null, cageAt = hides ? overHim(l.cage, hero, l.stage) : l.cage;
   const large = heldFace(l), comesBy = { x: large.x + large.w + RING_ROOM + 4, y: large.y + RING_ROOM };

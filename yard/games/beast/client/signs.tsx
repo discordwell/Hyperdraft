@@ -1451,8 +1451,8 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
 /** What Monster in the Vents gives each thing as the turn ends: with the card held played where there is one way to play it, else as the turn stands. */
 export const aloneNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null): Readonly<Record<string, number>> => (held.length === 1 ? held[0] : turn)?.alone ?? {};
 
-/** The same of what Baby Monitor gives each as the door shuts (2026-12-28). */
-export const doorGivesNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null): Readonly<Record<string, number>> => (held.length === 1 ? held[0] : turn)?.doorGives ?? {};
+/** The same of what Baby Monitor gives each as the door shuts (2026-12-28), until that is told. */
+export const doorGivesNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null, told: CageTold | null): Readonly<Record<string, number>> => (told?.shut !== undefined ? null : held.length === 1 ? held[0] : turn)?.doorGives ?? {};
 
 /** The Fright a thing gets as the turn ends, left alone (`n`) and from the door that shuts on others (`door`), or nothing where it gets none. */
 export function Alone(props: { readonly uid: number; readonly n: number | undefined; readonly door: number | undefined; readonly at: Rect; readonly u: number }) {

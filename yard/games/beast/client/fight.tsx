@@ -2181,7 +2181,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
-  const alone = aloneNow(heldPlays, shownTurn), doorGives = doorGivesNow(heldPlays, shownTurn);
+  const alone = aloneNow(heldPlays, shownTurn), doorGives = doorGivesNow(heldPlays, shownTurn, m.told);
   // The Fright the turn's end gives a thing, on its bar: the Doorman's by his own doors, what is loose by the burst
   // Stampede waits for, whoever he left alone by the vents, and what is loose by Baby Monitor; with the card held that brings it, it is that card's own preview.
   const tramples = (heldPlays.length === 0 ? shownTurn : (preview ?? heldPlays[0]))?.tramples ?? {};
