@@ -305,6 +305,19 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
+  it('that goes flat out of a hand the game draws itself takes the card along', async () => {
+    plays({ Board: () => <><Thing id="imp" /><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div></> });
+    server.match = page([step(0)], [HIT, ROCK]);
+    await sit();
+    lies(hand(), 0, 300, 390, 80);
+    document.elementFromPoint = (x, y) => el(y < 300 ? 'imp' : x < 110 ? 'bolt' : 'rock');
+    point('pointerdown', el('bolt'), 50, 340, 'touch');
+    for (const [x, y] of [[80, 330], [140, 310], [200, 290], [260, 270]]) point('pointermove', window, x, y, 'touch');
+    letGo('touch', [260, 270]);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   const read = () => document.querySelector('.t-read')?.getAttribute('aria-label') ?? null;
   // 23: reading a card and playing it were two holds. 24: whoever read one card and went on along the hand to the next aimed with the first, all the way across.
   it('that reads a card and goes on along the hand reads the next, and up out of it takes that one along', async () => {
