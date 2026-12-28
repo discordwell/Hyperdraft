@@ -20,11 +20,20 @@ saw: it stands three times in Ethos, and is not in what I saw of the deck Bulwar
 (to 5: in match 2 the dial again said "next turn 3" before the first turn, the other side began, and I did get 3, pictures 069 and 071. So the number is right for whoever goes second, and in match 1, where I went first, it was not.)
 **looked up:** open: a name. Bulwark Frame is a card of Ethos; a new name touches its picture, the matches that are kept and the bots
 
-### W14 CANNOT TELL: which part of a robot is the outermost, from its picture
-where: match 2, their attack before turn 4, pictures 090 and 091
-did: put my Sentry (1 power) in the way of their Vault Chassis, which carries the Logic Lance (body 1) at the top and the Riot Baton (body 2) under it
-expected: the Lance to come off, since it sits at the top, furthest from the chassis
-saw: the ring said 8 to 7 and nothing was shown as coming off, so I took the block back; that the Baton lies outside I could only guess from the order in which they had welded
+### W15 CANNOT TELL: whether the ring over my own workshop warns me when I send all, for this time it was not there
+where: match 2, turn 5, picture 101 (compare turn 4, picture 095)
+did: pressed "Send all" with four robots, my workshop at 20, nobody left at home
+expected: a broken ring over my workshop as in turn 4 ("≤27") or a "?" as in match 1, since what their answer could cost me was larger than before
+saw: no ring and no word over my workshop; their next attack did 23 and ended the match
+
+### W16 CANNOT TELL: what "Vault Chassis did 18 damage to your workshop" counts
+where: match 2, end, picture 104
+did: ended turn 5 and lost
+expected: the blow that ended it; the last attack was the Counterweight Walker with 16 and the Vault Chassis with 7
+saw: "Vault Chassis did 18 damage to your workshop"; its power was 7. It fits only if its three attacks are added up (7, 7 and the last 4), which the line does not say
+
+(to 11: half cleared up at the end of match 2, picture 105: the gears on the result say, with the pointer on them, "The newest at the end: Won on Hard, Lost on Regular". So a yellow gear is a win. On the first page the gear gives no such word when pointed at.)
+(to 16: the history, picture 106, names the last attack: "Counterweight Walker hits your workshop for 16", "Vault Chassis hits your workshop for 7", and then again "You lost. Vault Chassis did 18 damage to your workshop".)
 
 
 ## UNFINISHED
@@ -203,6 +212,13 @@ expected: a number as before ("≤36"), or an entry for "?" among the signs in t
 saw: "?" with a small sign over it that in the wiki stands for "It can attack in the turn it is built"; the list in the wiki has no "?"
 **looked up:** mended in 86a7704ec5: the question mark is drawn in the wiki, with what it means
 
+### ~~W14 CANNOT TELL: which part of a robot is the outermost, from its picture~~
+where: match 2, their attack before turn 4, pictures 090 and 091
+did: put my Sentry (1 power) in the way of their Vault Chassis, which carries the Logic Lance (body 1) at the top and the Riot Baton (body 2) under it
+expected: the Lance to come off, since it sits at the top, furthest from the chassis
+saw: the ring said 8 to 7 and nothing was shown as coming off, so I took the block back; that the Baton lies outside I could only guess from the order in which they had welded
+**looked up:** mended in 13c0d633b7: the body of the part that is hit first has a yellow rim, and a foreseen hit shows at that part what is left of it
+
 ### ~~P1 WRONG: the small line on the first hanging sign has its words run together~~
 where: match 1, before the first turn, picture 004
 did: pressed Regular
@@ -377,6 +393,13 @@ saw: the three pictures stay up and cover the upper half of their Vault Chassis 
 (added to 26: the choice of a robot is a step of its own that comes after another press: then the pictures go, both robots are lit and a sign asks "What does the old program run on?", picture 095. My second press was only the confirming of the program; the red line in 094 had made me think I was already aiming.)
 **looked up:** mended in 9836193890: the old programs hang above the heads of all robots, and the first touch on one asks at once what it runs on
 
+### ~~P27 WRONG: the name of their program runs out of its card on the right, and lies over the Vault Chassis~~
+where: match 2, turn 6, pictures 111-1 and 111-2 (Repair Subroutine)
+did: ended my turn and looked at what they ran
+expected: the wide sign as for their other cards
+saw: a very narrow slanted card, one to three words to a line, "Subroutine" half outside it, dark letters on the dark robot; it reaches down over my own cards
+**looked up:** mended in 13c0d633b7: on a phone held sideways their program is a wide sheet, its picture beside its words
+
 
 ## After each fight
 
@@ -412,6 +435,17 @@ saw: the three pictures stay up and cover the upper half of their Vault Chassis 
 - My best turn: turn 5. Forge-Cannon on the Ironclad Foreman (2 instead of 4), Lugnut Cradle on the Smelter (0), BUZZSAW MK-III on the Smelter (2), all three robots sent: 36 power against 20, 7 absorbed by Hum-Swarm Alpha and Sparkbot. What had to be there: the Foreman built the turn before and kept out of the fight, the Smelter with two parts on it, an Anvil Drone grown twice.
 - Second to it: turn 3 of theirs and 4 of mine. I let the Drudge break against Sparkbot, their Joybuzzer fell into the yard, I shot with it (14, their Affection-Bot broke), it fell again, and Forge Stoke melted it for 2 more compute: Foreman and Foundryman in one turn.
 - Their best turn: turn 4. Hum-Swarm Alpha (+1 for all) and Scout Drone on the Linked Crawler: Crawler at 10 power through 6 other robots, it hit the workshop for 10.
+
+# Match 2: Regular, my Ethos against Bulwark. Lost after 5 turns of mine (in their turn 6), 0 to 2.
+
+- What it asked of me: to hold programs for one turn, in which each makes the next cheaper, and to weigh every robot sent forward against one left at home to block.
+- How I stood: began 40 to 40, they went first; four of six cards put back (Cascade, Logic Buffer, Containment Lattice, Diagnostic Sweep). Before my turns: 39 to 40, 36 to 40, 35 to 23, 28 to 19, 20 to 12. Lowest was the end: 0 to 2.
+- When I knew: only in their last turn. After my turn 5 (20 to 2) I held it for won: any one program with the Scribe standing would have ended it. I had reckoned their most at 18 to 23 and took the risk; it was 23.
+- What decided it: in turn 5 I sent all four robots and had nobody ready to block. In turns 4 and 5 I also let the Vault Chassis through (7 each time), though a robot of mine could have stood in the way.
+- Card I did not want by then: the second and third Bulwark Frame (2 power, 2 mounts free) and the Riot Mortar I had taken from them: at 3 it never fitted beside what I played. After turn 2 I drew no program any more, up to the end.
+- Turns with nothing to decide: none. In turn 1 the Scribe for 3 was nearly a matter of course.
+- My best turn: turn 2, with 4 compute. Bulwark Frame (2), Reroute Power on it (1), Garbage Collector (1) took their Riot Mortar, Heuristic Loop as third program (0) drew 3, second Garbage Collector (0) took the Riot Baton, two Scrap Salvo (0 each) broke the Embankment. Six programs, the Scribe took 2 workshop for each: 12, and 5 more by attacking an empty floor. 40 to 23. What had to be there: the Scribe from turn 1, one program for 1 to begin with, the Heuristic Loop held until third.
+- Their best turn: turn 6, with 7 compute. Riot Mortar (3) and Stunner Arm (2) on the Counterweight Walker, Repair Subroutine (2) on it: from 3 power to 16. With the Vault Chassis (7) 23 against my 20. What had to be there: the Walker with two mounts free, exactly these three cards, all my robots exhausted.
 
 ### P
 
