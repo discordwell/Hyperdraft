@@ -88,7 +88,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   // The keys are told to a mouse too (sheet.ts keeps the shell's keycap off these two).
   const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
   return (
-    <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
+    <div className="display" data-tip-clear="others" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
       <PaperOf />
       {phone && <style>{lookHead(props.box.size.w)}</style>}
       <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={{ ...bare(phone, s.off), ...(phone ? { flexDirection: "column" } : {}) }}>
