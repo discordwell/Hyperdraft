@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, settle, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
@@ -287,6 +287,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(e !== undefined && left > e.hp);
     },
     cage: (uids) => touch(uids.length > 0),
+    stays: () => touch(true),
     corner: (uid, stacks) => {
       const e = find(uid);
       touch(e !== undefined && Math.max(0, stacks) !== stacksOf(e, CORNERED));
@@ -459,7 +460,12 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const e = find(uid);
       if (e !== undefined && left > e.hp) healEnemy(es, asUid(uid), left - e.hp);
     },
-    cage: (uids) => void defeatEnemies(es, uids.map(asUid), "caged"),
+    // A door on whoever stays in there alone shuts nobody away, and may leave the room empty all the same.
+    cage: (uids) => void (uids.length === 0 ? settle(es) : defeatEnemies(es, uids.map(asUid), "caged")),
+    stays: (uid) => {
+      const e = find(uid);
+      if (e !== undefined) e.beside = true;
+    },
     corner: (uid, stacks) => setStacks(uid, CORNERED, Math.max(0, stacks)),
     // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Meet and Greet and counted by One More Thing; it
     // lasts until the thing is caged (content/statuses.ts: no tick, no cap).

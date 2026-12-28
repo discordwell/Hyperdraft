@@ -32,13 +32,11 @@ import { DealTag } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { struck } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
-import { look } from "./art.tsx";
 import { behindTip, lastCaseOf } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
@@ -50,9 +48,7 @@ import { corridorsOf, deskPlanGeometry, rowsOf, sheetOf } from "./plan-lies.ts";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
-import { pictureOr } from "./skin/outline.ts";
-import { dressedAs } from "./skin/prisoners.ts";
-import { stills } from "./skin/site.tsx";
+import { ThingPicture } from "./thing-picture.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
 import { PAST_PLAN_H, drawerBodyW, phonePlanGeometry } from "./phone/pages.tsx";
@@ -387,17 +383,6 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
       {v.left > 0 && <Count glyph={MARKS.left} n={v.left} chip tip={behindTip(v.left, false)} />}
     </div>
   );
-}
-
-/**
- * A thing's picture: the 3D figure its fight draws (cinema/still.ts), its outline until that is here (skin/outline.ts).
- * Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with two eyes for every thing but the
- * few with a painted picture.
- */
-export function ThingPicture(props: { readonly enemy: string; readonly size: number; /** Which of several of its kind that look different (skin/prisoners.ts), from 0. */ readonly who?: number }) {
-  const figure = look.figureArt(props.enemy);
-  const still = useStill(stills, dressedAs(figure, props.who ?? 0));
-  return <img alt="" draggable={false} {...(typeof still === "object" ? { "data-still": figure } : { "data-outline": figure })} src={pictureOr(still, figure)} style={{ width: props.size, height: props.size, flex: "none", display: "block", objectFit: "contain" }} />;
 }
 
 /** A thing's picture with its name in its tooltip. */

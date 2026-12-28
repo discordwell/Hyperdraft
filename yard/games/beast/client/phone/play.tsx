@@ -119,6 +119,7 @@ import type { Room } from "../aim.ts";
 import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { CardArrow } from "../arrow.tsx";
 import { behindCount } from "../behind.ts";
+import { VideoItem } from "../video-corner.tsx";
 import { gameAt } from "../acts.ts";
 import { GivesWay } from "../gives-way.tsx";
 import { HisLights } from "../his-lights.tsx";
@@ -686,7 +687,7 @@ function ArrowSays(props: { readonly thing: CageThing | null; readonly then: Lin
 function FightCorners(props: { readonly bits: PhoneFightBits }) {
   const { o, l, dress, send, held, come, heroModel } = props.bits;
   const unsaved = useSnap().shell.saveError !== null;
-  const bar = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved });
+  const bar = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, video: o.video !== undefined, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved });
   const n = (x: number | null) => (x === null ? undefined : x);
   const toPlay = playsLeft(gameAt(o), encounterOf(o));
   const piles = (
@@ -716,6 +717,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         held={
           <>
             <PhoneHeld o={o} />
+            <VideoItem o={o} />
             {!bar.folds.includes("behind") && <LeftBehind o={o} />}
           </>
         }

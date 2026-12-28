@@ -34,6 +34,7 @@ import type { DareView } from "../mechanics/dare/index.ts";
 import type { Opens } from "./last-opens.ts";
 import type { Awaited } from "./quiet.ts";
 import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
+import type { VideoView } from "../mechanics/cage/videos.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
@@ -245,7 +246,7 @@ export type CageTurn = {
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
-export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[] };
+export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[]; /** Who sat in the cage as it shut and counts in it, by enemy id (`Cell.with`). */ readonly with?: string };
 
 /**
  * A person fallen on a room's floor (LN203 to LN208): dress and lore, read by no rule, card, count or check of play, and
@@ -305,6 +306,8 @@ export type BeastObs = Observation & {
    * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
+  /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
+  readonly video?: VideoView;
 };
 
 /** The cards one name uses up, and the Block of them all. */
@@ -859,7 +862,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", sits: "videos", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */

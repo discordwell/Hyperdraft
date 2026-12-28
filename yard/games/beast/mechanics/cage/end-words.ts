@@ -137,7 +137,7 @@ export function dareSaid(d: TurnEnd["dare"]): string[] {
 }
 
 /** What a burst does, in sentences: who gets out, and what comes through the bars and stays. */
-export const burstSaid = (o: Pick<TurnEnd, "out" | "stays">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
+export const burstSaid = (o: Pick<TurnEnd, "out" | "stays" | "sits">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.sits?.gone === true ? [`${o.out.length === 0 ? "The cage bursts. " : ""}${o.sits.name} is gone for good, and the video is over.`] : []), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
 
 /** The hits after an end, with what comes through the bars among them, so no number is said twice; "" once the door that ends it has shut. */
 export function hitsSaid(o: TurnEnd, lead: string): string {
@@ -211,13 +211,15 @@ const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.le
 export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   if (o.oneHand !== undefined) return roomEndLine(o, held, noHold);
   const out: string[] = [];
-  if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
+  if (o.does === "none" && o.sits !== undefined) out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${o.sits.name} stays in.` : `${o.sits.name} stays in${o.barsLeft > 0 && o.hits.bars === 0 ? ", and the bars stay up" : ""}.`);
+  else if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
   else if (o.does === "open") out.push(STAYS_OPEN, WAITS_THERE, ...(o.stays === undefined ? [] : [heldIn(o)]));
   else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${heldIn(o)}` : heldIn(o));
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     const shuts = o.clears ? line : `${title}.${asItShuts(o, held)}`;
     out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
+    if (o.sits?.down === true) out.push(`${o.sits.name} stays in your cage all act.`);
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));
   }

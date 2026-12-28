@@ -11,6 +11,7 @@ import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { headsIn, headsOf, loose } from "./rules.ts";
 import { cellPay } from "./value.ts";
+import { sits, sitsHeads } from "./videos.ts";
 
 /** What a cage would pay, the least and the most where it hangs on which things run in (a guest's heads). */
 export type Pay = { readonly least: number; readonly most: number };
@@ -34,12 +35,12 @@ export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx, goneIn: (uid:
   // A one-hand room pays by its own signs (one-hand.ts).
   if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
   // Those a card of his let in bring no money, so they make no rung (FREE PIZZA!).
-  const all = port.things().filter((th) => !isLetIn(s, th.uid));
-  const free = port.things().length - all.length;
-  const inside = s.inCage.flatMap((uid) => (foeStays(s, uid) ? [] : all.filter((th) => th.uid === uid)));
+  const board = port.things().filter((th) => !sits(s, th.uid)), all = board.filter((th) => !isLetIn(s, th.uid));
+  const free = board.length - all.length;
+  const inside = s.inCage.flatMap((uid) => (foeStays(s, uid) || sits(s, uid) ? [] : all.filter((th) => th.uid === uid)));
   const rungs: Pay[] = [];
   const rung = (least: number, most: number): void => void rungs.push({ least: cellPay({ heads: least }), most: cellPay({ heads: most }) });
-  let heads = 0;
+  let heads = sitsHeads(s);
   for (const th of inside) {
     heads += headsOf(s, th, ctx);
     rung(heads, heads);
@@ -70,7 +71,7 @@ export function fullestCell(s: CageState, port: CagePort, ctx: RuleCtx): { reado
   s.cells.forEach((c, on) => {
     if (c.heads > best.heads) best = { heads: c.heads, on };
   });
-  const open = headsIn(s, port, ctx);
+  const shuts = headsIn(s, port, ctx), open = shuts === 0 ? 0 : shuts + sitsHeads(s);
   return open > best.heads ? { heads: open, on: "cage" } : best;
 }
 

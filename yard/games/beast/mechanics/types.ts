@@ -40,6 +40,7 @@ import type { VolumeState } from "./cage/ops/volume.ts";
 import type { PlainState } from "./cage/plain.ts";
 import type { TrophyState } from "./cage/trophies.ts";
 import type { DaresCageState } from "./dare/cage-side.ts";
+import type { VideoFight, VideoRun } from "./cage/videos.ts";
 
 /** The modules' ids, as the plan names them. */
 export const CAGE = "cage";
@@ -580,6 +581,8 @@ export type Cell = {
   readonly letIn?: { readonly at: readonly number[]; readonly heads: number };
   /** Which of its kind in the fight each of them was, from 0, in the order they came to it: several of a kind look different, and the prize page shows the ones he shut in. Absent in a cell saved before 2026-12-25. */
   readonly came?: readonly number[];
+  /** Who sits in the cage all act and counts in this cell, by enemy id, where one does (LAST TO LEAVE THE CAGE; cage/videos.ts); `own`: he is one of this room's, and this door was the first to shut on him. */
+  readonly with?: { readonly enemy: string; readonly own?: true };
 };
 
 /**
@@ -782,6 +785,8 @@ export type CageState = {
   better?: number;
   /** Under Shush Storage: who sleeps in the cage all fight beside the intern, by enemy id, and whether a loud card has woken them this turn (cage/deals.ts). */
   stored?: { readonly who: readonly string[]; awake: boolean };
+  /** The video this act is shot as, while its rule holds in this fight (cage/videos.ts). Absent: none. */
+  video?: VideoFight;
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
@@ -813,10 +818,12 @@ export type CageRun = {
   last?: readonly string[];
   /** Who moved out of a fight and waits for him in his next (cage/house.ts). Absent: nobody. */
   housed?: readonly Housed[];
+  /** The videos he shoots (cage/videos.ts). Absent in every run without them. */
+  video?: VideoRun;
 };
 /** One who waits for him in his next fight, by enemy id; `caged`: in the cage there, from the start (You Won a House!'s better face); `free`: it came for a pizza, and brings no prize money there either (let-in.ts). */
 export type Housed = { readonly enemy: string; readonly caged?: true; readonly free?: true };
-export type PaidExtra = { readonly from: "trophy" | "step" | "rung" | /** What the things he shut in had eaten of his, given back (cage/foes/lizard.ts). */ "back"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung" | /** The video's silver plaque (cage/videos.ts). */ "video" | /** What the things he shut in had eaten of his, given back (cage/foes/lizard.ts). */ "back"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -875,6 +882,8 @@ export type CagePort = {
   readonly restoreNerve: (uid: number, left: number) => void;
   /** Cage these things as one batch before one settle (core `defeatEnemies(es, uids, "caged")`). */
   readonly cage: (uids: readonly number[]) => void;
+  /** This one keeps the room open no longer (core `EnemyState.beside`): it sits in the cage all act. */
+  readonly stays: (uid: number) => void;
   /**
    * Add n to a thing's count (core `hitBonus` under `COUNTED`): every hit after it lands n harder. The Counting Man's
    * count, written by the cage at each turn's start (LN249), and fork left's bite.
@@ -1028,6 +1037,8 @@ export type CageEvent =
   // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
   // And a loud card has woken the ones asleep in the cage (`n` of them).
   | "back" | "gone" | "woken"
+  // The videos' (cage/videos.ts): the first thing shut in sits down in the cage for the act, and it got out for good.
+  | "sitsDown" | "sitsOut"
   // What a thing does by a rule of its own, whole in the event's `about.own` (`FoeSign`; `CagePort.sign` emits it).
   | "sign"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
@@ -1040,7 +1051,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "faced", "fell",
-  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
+  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sitsDown", "sitsOut", "sign",
 ];
 
 /**

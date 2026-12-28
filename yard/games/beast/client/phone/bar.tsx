@@ -27,6 +27,8 @@ export const BAR_ITEM = {
   deck: 72,
   bag: 90,
   trophies: 60,
+  /** The act's video: its thumbnail, its count and its plaques (video-corner.tsx). */
+  video: 94,
   behind: 48,
   owed: 56,
   watching: 62,
@@ -52,6 +54,8 @@ export type BarNeeds = {
   /** A fight's, or a page's between fights (his cells, a forfeit owed). */
   readonly fight: boolean;
   readonly trophies: number;
+  /** The act is shot as a video. Absent: it is not. */
+  readonly video?: boolean;
   /** Hard rooms walked past, a forfeit owed, his cells: drawn only while there are some. */
   readonly behind: boolean;
   readonly owed: boolean;
@@ -102,6 +106,7 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
     item("prize"),
     item(need.fight ? "deck" : "bag", "control"),
     ...(need.trophies > 0 ? [item("trophies")] : []),
+    ...(need.video === true ? [item("video")] : []),
     ...stands(need.behind, "behind"),
     ...stands(!need.fight && need.owed, "owed"),
     ...stands(true, "watching"),

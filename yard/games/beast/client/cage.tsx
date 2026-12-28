@@ -988,12 +988,15 @@ export function leftBy(o: EndOffer | null, hp: number): NonNullable<PlateModel["
 /** What an end's key says when pointed at: all it does past the door (end-words.ts `endLine`), and what the things' rules do behind that door alone (`EndOffer.own`). */
 export const endSays = (o: EndOffer, held?: DoorTrophies, noHold: string | null = null): string => [endLine(o, held, noHold), ...(o.own ?? [])].filter((x) => x !== "").join(" ");
 
+/** How many a burst lets out, whoever sat in the cage all act among them. */
+export const letsOut = (o: Pick<EndOffer, "out" | "sits">): number => o.out.length + (o.sits?.gone === true ? 1 : 0);
+
 /** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
 function doorSaid(o: EndOffer): string {
   if (o.does === "open") return `${STAYS_OPEN}${o.stays === undefined ? "" : ` ${heldIn(o)}`}`;
   if (o.stays !== undefined && o.does === "holds") return o.payload === "hold" ? "" : heldIn(o);
   if (o.stays !== undefined && o.does === "burst") return `${o.out.length === 0 ? "" : "The cage bursts and he gets out. "}${comesThrough(andHits(o).stays!)}.`;
-  if (o.does === "burst") return `The cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
+  if (o.does === "burst") return `The cage bursts and ${numberWord(letsOut(o))} ${letsOut(o) === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
   const slips = o.slips === 0 ? "" : `${o.caught.length === 0 ? ":" : ", but"} ${numberWord(o.slips)} ${o.slips === 1 ? "slips" : "slip"} out of it`;
   return `The door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}${slips}.`;
@@ -1185,7 +1188,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
       </>
     );
   const claims = props.air === true ? [] : endClaims(o);
-  if (o.does === "burst" && o.out.length === 0)
+  if (o.does === "burst" && letsOut(o) === 0)
     return (
       <>
         {breaks}
@@ -1195,7 +1198,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" {...fit} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
+        <Count glyph="burst" tone="warn" {...fit} n={letsOut(o)} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(letsOut(o)))} ${letsOut(o) === 1 ? "gets" : "get"} out`, line: o.stays === undefined && o.sits === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
         {o.tramples !== undefined && <Count glyph="scare" tone="his" {...fit} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
         {breaks}
       </Claimed>

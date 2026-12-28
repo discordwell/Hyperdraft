@@ -72,6 +72,7 @@ import type { HoldRefused } from "./rules.ts";
 import { NOBODY_TO_SHUT, handAtDoor, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, chainNext, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, hypeHeld, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, onceIn, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf, besideBars, besideOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, offerGrows, paysOf } from "./pays.ts";
+import { sits, sitsDown, sitsHeads } from "./videos.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -1094,6 +1095,10 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "allOne":
       return `What is shut in was part of ${who ?? "him"}: ${n} Fright.`;
     // The deals' (deals.ts): the line that names the card gone is said there; this is the line where it cannot be.
+    case "sitsDown":
+      return `${it} stays in the cage for the rest of the act.`;
+    case "sitsOut":
+      return `${it} is gone for good, and the video is over.`;
     case "back":
       return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
     case "gone":
@@ -1271,14 +1276,16 @@ function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast 
   const push = cagePush(s, port, ctx);
   const huge = port.things().find((th) => foeStays(s, th.uid));
   const slips = press === "none" || press === "open" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
-  const heads = press === "shut" ? inside - slips.length : inside;
+  const shuts = press === "shut" ? inside - slips.length : inside;
+  // Whoever sits in there counts in every cell, and gets out with the others (videos.ts).
+  const heads = shuts > 0 || press === "burst" ? shuts + sitsHeads(s) : shuts;
   const off = holdRefused(s, port, ctx);
   const hold = off === null ? holdPrice(s, port, ctx) : null;
   const hype = hold === null ? 0 : hypeHeld(s, port, ctx).hype;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const beside = besideBars(s, port, ctx);
-  const takes = press === "open" ? brokenOpen(s, port, ctx) : press === "holds" ? s.bars - barsLeftStanding(push, s.bars, beside) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, beside);
+  const takes = press === "open" ? brokenOpen(s, port, ctx) : press === "holds" ? (huge === undefined ? 0 : s.bars - barsLeftStanding(push, s.bars, beside)) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, beside);
   const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars, beside);
   const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
   return { heads, short: by, press, ...(ajarNow(s) ? { foot: true } : {}), ...stays, hold, ...(hype > 0 ? { hype } : {}), holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
@@ -1299,7 +1306,7 @@ export function endForecast(es: EncSim): (DoorForecast & { readonly spare: numbe
   const beside = besideBars(s, port, ctx);
   const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || beside !== besideBars(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
   const f = doorForecast(s, port, ctx);
-  const counts = caged(s, port).reduce((n, th) => n + (f.press === "shut" && f.slips?.includes(th.uid) === true ? 0 : headsOf(s, th, ctx)), 0);
+  const counts = caged(s, port).reduce((n, th) => n + (f.press === "shut" && f.slips?.includes(th.uid) === true ? 0 : headsOf(s, th, ctx)), f.heads > 0 ? sitsHeads(s) : 0);
   return { ...f, spare: Math.max(0, s.bars + beside - push), counts, ...(moved ? { then: { bars: s.bars, push, inside: s.inCage, ...besideShown(s, port, ctx) } } : {}) };
 }
 
@@ -1318,7 +1325,7 @@ export function mostAtDoor(es: EncSim): number | null {
   const brings = es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.id === CAGE && BRINGS.has(op.ev))));
   const port = cagePort(es, null), ctx = ruleCtx(es);
   if (comes || brings || port.deck().some((c) => cageOps(faceOf(es.game, es.run, c.uid as CardUid)?.effect ?? []).some((o) => o.ev === "guest"))) return null;
-  return port.things().reduce((n, th) => n + (foeStays(s, th.uid) ? 0 : headsOf(s, th, ctx)), 0);
+  return port.things().reduce((n, th) => n + (foeStays(s, th.uid) || sits(s, th.uid) ? 0 : headsOf(s, th, ctx)), sitsHeads(s));
 }
 
 /** The panic in the cage as the door at this turn's end will judge it (a dare on a clean break reads it beside the door's forecast). */
@@ -1350,6 +1357,7 @@ function doorName(payload: DoorPayload | string, f: DoorForecast | null, walks: 
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
   // As asked, 2026-12-24, in these words.
   if (f.press === "open") return "End turn: the door stays open";
+  if (f.press === "holds" && f.takes === 0) return "End turn: the bars hold";
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
   return `End turn: ${burstsName(f)}`;
@@ -1419,7 +1427,7 @@ export const REFUSED = {
  * A mark the cage keeps on a thing (not a core status; ask T4-cage-marks): its chip's name and its hover's words, and
  * `n` where the mark stacks (A3 r1, B7: Jumpy N).
  */
-export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "keys" | "stopped" | "halved" | "still" | "net" | "turn" | "paired" | "leftOver" | "moved"; readonly name: string; readonly tip: string; readonly n?: number };
+export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "keys" | "stopped" | "halved" | "still" | "net" | "turn" | "paired" | "leftOver" | "moved" | "sits"; readonly name: string; readonly tip: string; readonly n?: number };
 
 /**
  * A mark of a pool family's on a thing (A3 r1: Creeped Out, Special Guest, Jittery, On Camera): one of the family's counts
@@ -1436,7 +1444,7 @@ export type FamilyMark = {
   readonly lands?: number;
 };
 
-export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | "net"> | "hidingCaged", ThingMark>> = {
+export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | "net"> | "hidingCaged" | "sitsNext", ThingMark>> = {
   spooked: { id: "spooked", name: "Jumpy", tip: "Every Loud lands on it once more, until a door shuts on it." },
   // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
   prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
@@ -1447,6 +1455,9 @@ export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | 
   still: { id: "still", name: "No push", tip: "It does not push this turn." },
   // You Won a House! (2026-12-24): one who came along from an earlier fight.
   moved: { id: "moved", name: "Moved in", tip: "It moved out of an earlier fight and waited for you here." },
+  // LAST TO LEAVE THE CAGE (2026-12-27; videos.ts).
+  sits: { id: "sits", name: "Last to leave", tip: "It sits in your cage all act: it counts in every cell, and pushes 1 more each room. If the cage bursts, it is gone." },
+  sitsNext: { id: "sits", name: "First in", tip: "The door shuts on the others: it stays in your cage all act." },
   // A Cell for Two (2026-12-22; rules.ts `pairOf`).
   paired: { id: "paired", name: "Paired", tip: "It has someone in there with it, so only its extra push counts." },
   leftOver: { id: "leftOver", name: "Left over", tip: "It has nobody in there with it, so it pushes twice as hard, extra push too." },
@@ -1510,6 +1521,8 @@ export type CageThing = {
   readonly inCage: boolean;
   /** A card of his let it in (FREE PIZZA!; let-in.ts), so it brings no prize money. Absent for any other. */
   readonly letIn?: true;
+  /** It sits in the cage all act (LAST TO LEAVE THE CAGE; videos.ts). Absent for any other. */
+  readonly sits?: true;
   /** How many times it got out of the cage this fight (its Cornered). */
   readonly out: number;
   readonly marks: readonly ThingMark[];
@@ -1711,6 +1724,8 @@ function cageView(
     const spooked = spookedOn(s, th.uid);
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked, tip: `Every Loud lands on it ${timesWord(1 + spooked)}, until a door shuts on it.` });
     if (cameWith(s, th.uid)) marks.push(MARKS.moved);
+    if (sits(s, th.uid)) marks.push(MARKS.sits);
+    else if (sitsDown(s, s.inCage) === th.uid) marks.push(MARKS.sitsNext);
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
     if (stoppedNow(s, th.uid)) marks.push(MARKS.stopped);
     if (s.gate?.hits === true && th.uid !== doorman && !inCage(s, th.uid) && !isLetIn(s, th.uid)) marks.push(MARKS.turn);
@@ -1744,6 +1759,7 @@ function cageView(
       ...(pair === null ? {} : { pair }),
       inCage: inCage(s, th.uid),
       ...(isLetIn(s, th.uid) ? { letIn: true as const } : {}),
+      ...(sits(s, th.uid) ? { sits: true as const } : {}),
       out: s.cornered[key(th.uid)] ?? 0,
       marks,
       family: family.get(th.uid) ?? [],
@@ -1751,7 +1767,7 @@ function cageView(
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
       ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...behindSeen(s, port, th.uid), ...snapSeen(port, th, inCage(s, th.uid), ask), ...foeCounts(s, th, frightOf(s, th)), ...((shot) => (shot === null ? {} : { shoots: shot }))(foeShoots(s, port, th.uid)), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
-      ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
+      ...(wornOut(s, th.uid) && !sits(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
       ...((n) => (n === 0 ? {} : { pulls: n }))(inCage(s, th.uid) ? 0 : pullAs(s, port, ctx, th)),
@@ -1990,7 +2006,8 @@ export function cageNarrate(view: Json, words: Words, told: Told = NOTHING_MORE)
     const onChains = v.things.find((x) => x.uid === stays?.uid);
     const comes = onChains === undefined ? "" : `${onChains.name} ${stays!.hits === 0 ? `breaks ${onChains.push} ${barsNoun(onChains.push)}` : up === 0 ? `hits you for ${stays!.hits}` : `hits you for ${stays!.hits} and breaks every bar`}${(onChains.foe?.chains?.off ?? 0) < (onChains.foe?.chains?.of ?? 0) ? ", and one more chain comes off it" : ""}`;
     const freed = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(t0.cornerBps)}${comes === "" ? gone : ""}`;
-    const burst = comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
+    const last = v.things.find((x) => x.sits === true);
+    const burst = last !== undefined && one ? `the cage bursts, and ${last.name} is gone for good` : comes === "" ? freed : v.door.heads === 0 ? `the bars give: ${comes}` : `${freed}, and ${comes}`;
     const off = v.door.keepsNobody === true ? "; holding the door would keep nobody in" : v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Many-Armed Coat named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Many-Armed Coat`;

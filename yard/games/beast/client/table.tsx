@@ -2404,6 +2404,8 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
  */
 export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
   if (t === null || t.ends.length === 0) return false;
+  // Whoever sits in the cage all act (mechanics/cage/videos.ts) makes no move, in or out.
+  if (t.cage.things.some((x) => x.uid === uid && x.sits === true)) return true;
   if (t.ends.every((e) => e.does === "open")) return "waits";
   if (t.ends.every((e) => e.caught.includes(uid))) return true;
   return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || (e.stuns === true && e.out.includes(uid))) && "out";

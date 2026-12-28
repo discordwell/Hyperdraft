@@ -92,11 +92,15 @@ type HeadNeeds = {
   /** The act and its place as they stand at this width, or "" for none. */
   readonly chapter: string;
   readonly items: readonly Pick<DressItem, "n">[];
+  /** The act is shot as a video, which stands before them (video-corner.tsx). Absent: it is not. */
+  readonly video?: boolean;
   /** The run's deal by name (a tuning's reckoned the same), or null for a plain run. */
   readonly deal: string | null;
   /** The browser will not keep the save, which the second row says. */
   readonly unsaved: boolean;
 };
+/** How wide the act's video stands there with its count and its plaques, at the most. */
+const VIDEO_W = 190;
 /** What is said of a save the browser will not keep, and its size. */
 export const NOT_SAVING = "Not saving: this browser blocked storage.", UNSAVED_PX = 16;
 
@@ -109,7 +113,7 @@ export function headOf(w: number, need: HeadNeeds, n = 5, textPx: TextPx = AS_IT
   const large = textPx(ROW.chapter), small = textPx(ROW.words);
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, large);
   const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", large) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, large) : 0));
-  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n), small), 0) + (need.unsaved ? ROW.gap + widthOf(NOT_SAVING, UNSAVED_PX) * SPARE : 0);
+  const to = ROW.edge + (need.video === true ? VIDEO_W + ROW.gap : 0) + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n), small), 0) + (need.unsaved ? ROW.gap + widthOf(NOT_SAVING, UNSAVED_PX) * SPARE : 0);
   const dealNamed = first(true) <= keys;
   return { dealNamed, first: first(dealNamed), to };
 }
