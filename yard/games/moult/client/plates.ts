@@ -13,7 +13,7 @@ export type Set = { readonly sign: number; readonly apart: number; readonly betw
 /** How wide the ground and its letters are taken, px: the health's number and what it is out of, a sign's number and how far it is from its sign; the least a bar is long. */
 export type Letters = { readonly health: number; readonly most: number; readonly name: number; readonly number: number; readonly to: number; readonly bar: number; /** How far a line with its name on the second row may stand out of the middle: on a phone, as long as its owner is over it. */ readonly under: number; /** From where there is room to where there is little. */ readonly sets: readonly Set[] };
 export const DESK: Letters = { health: 22, most: 14, name: 19, number: 20, to: 3, bar: 60, under: STRAYS, sets: [{ sign: 30, apart: 13, between: 30 }, { sign: 30, apart: 9, between: 20 }, { sign: 27, apart: 7, between: 12 }] };
-export const PHONE: Letters = { health: 17, most: 14, name: 16, number: 17, to: 2, bar: 18, under: 0.5, sets: [{ sign: 26, apart: 10, between: 12 }, { sign: 26, apart: 6, between: 8 }, { sign: 24, apart: 5, between: 6 }, { sign: 24, apart: 2, between: 4 }, { sign: 24, apart: 0, between: 4 }] };
+export const PHONE: Letters = { health: 17, most: 14, name: 16, number: 17, to: 2, bar: 18, under: 0.5, sets: [{ sign: 26, apart: 10, between: 12 }, { sign: 26, apart: 6, between: 8 }, { sign: 24, apart: 5, between: 6 }, { sign: 24, apart: 2, between: 4 }, { sign: 24, apart: 0, between: 4 }, { sign: 22, apart: 0, between: 4 }] };
 
 /** What is on somebody: how wide the number beside its sign is, 0 for none. */
 export type Sign = { readonly key: string; readonly number: number };
