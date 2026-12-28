@@ -1,14 +1,14 @@
 {
- "commit": "cf922a2e99a6774e5651cff26019d5f03db0a857",
+ "commit": "8ea256b34439af91d67235886a058635e79cbaeb",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-28T21:50:43Z",
+ "moved": "2026-12-28T22:10:30Z",
  "news": {
-  "said": "The control hall has a lamp for every cell. Three are still on.",
-  "at": "2026-12-28T21:50:43Z"
+  "said": "Every room of act 3 now shows what was kept in it, and what happened there.",
+  "at": "2026-12-28T22:10:30Z"
  }
 }
