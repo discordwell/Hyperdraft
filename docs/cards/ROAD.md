@@ -45,6 +45,9 @@ own styles reach them:
 
 ## The other games
 
+**They wait for the owner's word (28 December 2026).** Nothing of a road in another game lands before it. What SCP and Clankers have of theirs
+stays on `cards/road-scp` and `cards/road-clankers`.
+
 As of 28 December 2026. "Takes" is a proposal and not tried out. "Learning" is the time 20,000 matches of Regular against Regular take with
 three processes.
 
@@ -61,7 +64,7 @@ three processes.
 | Pokémon | no | 1 block | Charizard without Charmander and Fire Energy is a dead card, and the trainer cards are nearly the same in every deck. It needs blocks (below). | 32 min |
 | Magic | no | none | Colours and lands. The draft is its road already: a deck of one's own out of others' cards, three rounds long. | not measured |
 
-Kindling, Clankers and SCP come first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
+Once it comes: Kindling, Clankers and SCP first, then Finance, Minecraft, Cats, Yu-Gi-Oh! and Depths.
 
 **Blocks, for Pokémon.** To the road an id is only a name, so it can stand for a block of cards. A deck of 60 is then ten blocks of six:
 Charizard with its whole line, six Fire Energy. One taking is one block for one block, so a deck keeps its size and a line stays whole.
