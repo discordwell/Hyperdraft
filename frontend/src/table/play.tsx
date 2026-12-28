@@ -17,11 +17,11 @@ import { overRow } from './kit/read';
 import { OWN, PRESS_MS, meantOf, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
-import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
+import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
-import { signOn, toldAt } from './kit/signs';
+import { signOn, tappedAt, toldAt } from './kit/signs';
 import { foreseen, isShown } from './trips';
 import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
@@ -467,7 +467,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
         foreseen(key);
         setPreview({
           move: aimed, from: board, board: seen.board, sure: seen.sure,
-          change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, seen.board, path)), // its skull says it all
+          change: (path) => {
+            const fate = fates.get(path.split('.')[0]);
+            return fate?.kind === 'dies' || goesHome(fate) ? null : changeAt(board, seen.board, path); // its skull, or its way home, says it all
+          },
           fate: (id) => fates.get(id) ?? null,
         });
       });
@@ -824,13 +827,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const no = refusedUnder(x, y);
       note(no?.why ?? BESIDE, no?.spot ?? POINTER);
     } else {
-      const no = refusedUnder(x, y);
-      if (s.hold || s.aim || s.mark) drop();
+      const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
+      if (!idle) drop();
       const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
+      const told = touch && idle && !why && !(id !== null && isCard(id)) && mount ? tappedAt(mount, x, y, isCard) : null; // what lies there under something else, and a sign: as a finger that rests there is told
       if (why) note(why, no?.spot ?? thing(id!));
+      else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
   const { yours, answers } = table;
