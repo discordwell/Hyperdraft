@@ -271,6 +271,10 @@ describe("words that said more or less than they did", () => {
     const why = (relic: string, first = "") => inHand(go(fight("a1_watchman", "plate", { relics: [relic], shell: 5 }), first), "plate").why ?? "";
     expect([why("rasp"), why("bed", "moult")].map((x) => x.replace(/^The /, "").split(":")[0])).toEqual(["Wallfish's Tongue", "Camp Bed"]);
   });
+  it("28: a card that would only give Shell can be fed to the Taster by whoever gains none, or has no room for any", () => {
+    const fed = (relics: string[], shell: number, first = "") => { const s = go(fight("a3_table", "plate plate", { relics, shell }), first), after = go(s, "plate"); return [able(s, "plate"), able(after, "plate")]; };
+    expect([fed(["rasp"], 5), fed(["bed"], 5, "moult"), fed([], 30)]).toEqual([[true, false], [true, false], [true, false]]);
+  });
 });
 
 describe("relics and jars", () => {

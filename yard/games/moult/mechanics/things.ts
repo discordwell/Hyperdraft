@@ -10,7 +10,8 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { BACK, keptOf, tornBy } from "./beasts.ts";
+import { BACK, eaten, keptOf, tornBy } from "./beasts.ts";
+import type { S } from "./beasts/own.ts";
 import { holdsIn, kindOf, swellsBy } from "./shells.ts";
 import { TUNING, answered, fightOf, gets, getsOf, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
@@ -359,7 +360,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** Why a card that only gives Shell cannot be played with the Wallfish's Tongue, or with the Camp Bed after a moult, where nothing answers a card like it. */
   function bared(es: EncSim, s: Json, card: CardUid, { effect }: CardFace): string | null {
     const rasps = has(es, "rasp") && !isFavor(es.run, card), left = rasps ? noShell(effect) : has(es, "bed") ? noShell(effect, abed(es, s) ? "moulted" : "bed") : effect;
-    if (effect.length === 0 || left.length > 0 || answered(es, "skill")) return null;
+    if (effect.length === 0 || left.length > 0 || answered(es, "skill") || eaten(es, s as unknown as S)) return null;
     // By its name: a player read "Gain 0 Shell" all evening and found the relic it came from after fifteen others (player 11, 2026-12-24).
     return `${relicDef(es.game.content, relicId(rasps ? "rasp" : "bed")).name}: no Shell.`;
   }
