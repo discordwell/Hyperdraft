@@ -129,6 +129,16 @@ export function giftBeats(within: Around, place: Place, log: Log<DelveEvent>): r
 /** The keepsake `relic` does something with nothing to give: it is seen to stir. */
 const stirBeat = (relic: string): Beat => ({ beat: "hold", ms: 0, gift: { relic, sign: null, to: [], ms: 0, each: 0, waits: 0 } }) as GiftBeat;
 
+/**
+ * What a keepsake gives in the row, told by an event of its own (28 December 2026): the 5 Guard of an empty block, what is left of a
+ * hit for the next foe, and what she eats. It goes from its loop to whom it is for before that is told.
+ */
+function rowGift(e: DelveEvent): Beat | null {
+  if (e.e !== "mech" || e.by !== COURSE || e.about?.relic === undefined) return null;
+  const goes = (sign: GlyphName | null, on: FigureId): Beat => ({ beat: "hold", ms: FLIES, gift: { relic: e.about!.relic!, sign, to: [{ on }], ms: FLIES, each: 0, waits: 0 } }) as GiftBeat;
+  return e.ev === "strewn" ? goes("guard", HERO) : e.ev === "carried" && e.about.foe !== undefined ? goes("hit", foeFigure(e.about.foe)) : e.ev === "fed" ? goes("health", HERO) : null;
+}
+
 /** What the log tells of the event's place in it: a foe's own act, or else whether block 1 has fired just once before in this Work; and of a hit on her that is a foe's blow and no snap, whether it goes past her walls. */
 export type Within = ({ readonly theirs: true } | { readonly theirs: false; readonly again: boolean }) & { readonly blow: { readonly past: boolean } | null };
 
@@ -150,7 +160,7 @@ export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonl
     // A mark passed lifts every card under the Echo Stone; who comes in is heavier for the Night's Bargain.
     return e.by !== NOISE ? [] : e.ev === "marked" ? ["echostone"] : e.ev === "arrived" ? ["bargain"] : [];
   })();
-  return [...(e.e === "mech" && e.about?.relic !== undefined ? [stirBeat(e.about.relic)] : []), ...parts.filter(has).map((key) => stirBeat(keepsakeId(key)))];
+  return [...(e.e === "mech" && e.about?.relic !== undefined ? [rowGift(e) ?? stirBeat(e.about.relic)] : []), ...parts.filter(has).map((key) => stirBeat(keepsakeId(key)))];
 }
 
 type Flight = { readonly key: string; readonly gift: Gift; readonly from: Rect; readonly to: readonly { readonly x: number; readonly y: number }[]; readonly ms: number; readonly each: number; readonly waits: number };
