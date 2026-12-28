@@ -19,6 +19,7 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
     said: dict[str, list[tuple[str, str]]] = {}     # what is said, of which: whose it is and its name
     left = {e.payload.get("object_id") for e in events if e.type == EventType.ZONE_CHANGE and _place(e.payload, "from") == "STACK"}
     shown = {e.payload.get("revealed") for e in events if e.type == EventType.EXPLORE}
+    went = {e.payload.get("object_id") for e in events if e.type == EventType.ZONE_CHANGE}
 
     def say(what: str, ident: Optional[str] = None, known: bool = True, whose: bool = True) -> None:
         names = said.setdefault(what, [])
@@ -64,6 +65,10 @@ def came_of(words: Words, events: Iterable[Any], own: Optional[str] = None) -> s
                 say(f"{p['keyword'].replace('_', ' ')} for {{}}", thing)
             case EventType.EXPLORE:
                 say("{} explores", thing)
+            case EventType.LIBSEARCH_REVEAL:
+                say("{} from the library into the hand" if p.get("destination", "hand") == "hand" else "{} shown", thing)
+            case EventType.DISCARD if thing and thing not in went:
+                say("{} discarded", thing)
             case EventType.ZONE_CHANGE if p.get("reason") == "no_legal_targets":
                 say("nothing left to aim at")
             case EventType.ZONE_CHANGE:

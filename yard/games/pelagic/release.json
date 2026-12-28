@@ -1,14 +1,14 @@
 {
- "commit": "1130bf396dcc2c647f7d368b5152f9d1bf74778f",
+ "commit": "b083a1337bad173f54f3fe3da63d4f9f99a452b3",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-28T00:41:01Z",
+ "moved": "2026-12-28T02:15:37Z",
  "news": {
-  "said": "The map shows what heals you",
-  "at": "2026-12-28T00:41:01Z"
+  "said": "Take one thing from the whale",
+  "at": "2026-12-28T02:15:37Z"
  }
 }

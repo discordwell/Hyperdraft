@@ -1,9 +1,11 @@
 /** Who stands where in a fight, and with which number: what one looks at moves nobody, and nothing is pressed by accident. */
 import { expect, it } from 'vitest';
-import type { Step } from '../types';
+import { answer, question, thing } from '../kit/acting';
+import type { Move, Step } from '../types';
 import { standsBeside, type Laid } from './beside';
 import { between, lays, withLaid } from './lay';
 import { standAside, widest } from './ranks';
+import { magic } from './rules';
 import { athome, fightOf, lastTold, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
@@ -61,12 +63,34 @@ it('the second way to use a card stands in the window, on no button, and never o
   const warp = (l: Laid, rests: Laid['card']): Laid => ({ ...l, card: box(20, 71, 200, 320), rests, label: { width: 121, height: 54 }, row: box(0, 422, l.window.width, l.window.height), hand: box(0, rests.top, l.window.width, l.window.height + 60), buttons: [] });
   const held = { ...warp(lying, box(370, 300, 450, 412)), label: { width: 314, height: 44 }, buttons: lying.buttons }; // 2026-12-25: on a phone on its side "Evoke" lay over Undo and over the middle of the big button
   const buried: Laid = { ...lying, card: box(18, 259, 102, 375), hand: null, label: { width: 448, height: 85 } }; // 2026-12-28: from the graveyard it lay over the creature the spell was for
+  const crew: Laid = { ...lying, card: box(498, 180, 548, 240), hand: null, others: [box(482, 90, 568, 152)], label: { width: 72, height: 44 } }; // 2026-12-28: "Crew" lay on a creature of theirs
   const free = (l: Laid, ...boxes: Laid['card'][]): [Laid, Laid['card'][]] => [l, boxes];
-  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card, ...lying.buttons), free(held, held.rests!, ...held.buttons), free(buried, buried.row!, buried.card, ...buried.buttons),
+  const laid = [...[6, 60, 115, 180, 224].map((x) => free({ ...phone, card: box(x, 420, x + 160, 643) }, box(0, 306, 390, 716), ...phone.buttons)), free(desk, desk.row!, ...desk.buttons), free(lying, lying.row!, lying.card, ...lying.buttons), free(held, held.rests!, ...held.buttons), free(buried, buried.row!, buried.card, ...buried.buttons), free(crew, crew.card, ...crew.others!, ...crew.buttons),
     ...[box(150, 680, 240, 860), box(290, 680, 380, 860)].map((rests) => free(warp(phone, rests), rests))];
   for (const [l, boxes] of laid) {
     const p = standsBeside(l), meets = (b: Laid['card']) => p.left < b.left + b.width && p.left + l.label.width > b.left && p.top < b.top + b.height && p.top + l.label.height > b.top;
     expect(p.left >= 0 && p.top >= 0 && p.left + l.label.width <= l.window.width && p.top + l.label.height <= l.window.height).toBe(true);
     expect(boxes.filter(meets)).toEqual([]);
   }
+});
+
+// Prey Upon, held over a creature of theirs, said only "Choose what it goes for, or put it back": it wanted one's own fighter first (a new player, 2026-12-28).
+it('a spell for two is given to either of them first, but where the first one gets something else than the second', () => {
+  const made = (pairs: string[][], ...spots: string[]) => {
+    const all = magic.moves!(pairs.map((targets) => ({ id: targets.join(' and '), kind: 'cast', label: '', source: 'card', placement: null, targets, modes: [], x: null, why_not: null }) as unknown as Move), {} as MagicBoard);
+    let hold = { source: 'card', picked: [] as readonly string[] };
+    for (const spot of spots) {
+      const got = answer(all, hold, thing(spot));
+      if (got?.kind !== 'more') return got?.kind === 'move' ? got.move.id : got;
+      hold = got.hold as typeof hold;
+    }
+    return [...question(all, hold).spots.keys()].sort();
+  };
+  const prey = [['mine', 'theirs'], ['other', 'theirs']], set = [['a', 'b'], ['a', 'c'], ['b', 'c']], ordered = [['a', 'b'], ['b', 'a']];
+  expect(made(prey, 'theirs')).toEqual([thing('mine'), thing('other')]);
+  expect(made(prey, 'theirs', 'other')).toBe('other and theirs');
+  expect(made(prey, 'other', 'theirs')).toBe('other and theirs');
+  expect(made(set, 'c', 'a')).toBe('a and c');
+  expect(made(ordered, 'b', 'a')).toBe('b and a');
+  expect(made([[], ['a'], ['a', 'b']])).toEqual([thing('a'), thing('b')]); // let go on the open board it goes for nobody only by its button
 });

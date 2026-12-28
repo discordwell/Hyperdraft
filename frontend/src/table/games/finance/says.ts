@@ -42,7 +42,7 @@ export const fightSays = (who: Who, purse: Purse, card: number, blocked: Blocked
 export const billSays = (who: Who, purse: Purse, n: number): string =>
   (sum(purse.bill_takes) === n ? each(purse.bill_takes, who, purse, null).join(' ') : `${ofWho(who)} next bill takes ${n}.`);
 
-/** The small number over them. Below 0 it is what is wanting. */
+/** The small number over them. It stops at 0, and here it is said what is wanting: "-8" stood over the "-14" of one attack (2026-12-28). */
 export const leftSays = (who: Who, left: number, after: { card: boolean; attack: boolean; bill: boolean }, blocked: Blocked): string => {
   const taken = [after.card && 'this move', after.attack && 'the attack', after.bill && 'the bill'].filter(Boolean) as string[];
   const all = [taken.slice(0, -1).join(', '), taken[taken.length - 1]].filter(Boolean).join(' and '), open = after.attack && blocked === 'open' ? BLOCKED.open : '';
@@ -65,7 +65,8 @@ const WHEN = ['today', 'tomorrow', 'in 2 days', 'in 3 days'];
 /** A red slip under a flag. `owes`: their Debt now; by then a card may have made it more. */
 export function slipSays(who: Who, day: Day, i: number, owes: number): string {
   const bill = num(who === 'you' ? day.your_bill : day.their_bill) ?? 0, rate = num(who === 'you' ? day.your_rate : day.their_rate) ?? 0, debt = rate ? bill / rate : 0;
-  return `${have(who)} pay ${bill} ${WHEN[i]}${Number.isInteger(debt) && debt ? `: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${rate}` : ''}.`;
+  const from = (who === 'you' ? day.your_debt_from : day.their_debt_from) ?? [], told = debt === owes + from.reduce((all, f) => all + f.n, 0); // else something has wiped some off again
+  return `${have(who)} pay ${bill} ${WHEN[i]}${Number.isInteger(debt) && debt ? `: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${rate}` : ''}.${told ? from.map((f) => ` ${f.name} gives ${f.n} of it.`).join('') : ''}`;
 }
 
 /** What one side pays for a Debt that day, where the flag says another Rate. */
