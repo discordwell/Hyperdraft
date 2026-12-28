@@ -328,7 +328,7 @@ function knocking(s) {
   holds(`how soon the bear would be with her is said before it wakes (${woke})`, woke > 60 ? bad : ["too few to say so"]);
 }
 {
-  // 2026-12-28, as asked: in a hill to be quiet in, one spring lies over the den from the first look on, and whoever digs the stone out from under it has a bear that hears nothing any more.
+  // 2026-12-28: in a hill to be quiet in, one spring lies over the den from the first look on, and whoever digs the stone out from under it has a bear that hears nothing any more.
   const bad = []; let deafened = 0;
   for (let seed = 4; seed <= 300; seed += 3) {
     let s = { ...start({ seed, hard: seed % 2 === 0 }), breath: 999, health: 999 };

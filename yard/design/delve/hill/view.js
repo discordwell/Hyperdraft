@@ -406,7 +406,7 @@ export function makeView(canvas) {
       const what = Q.glint(s, i);
       if (what === null) continue;
       const [a, b] = v.on(i % W, Math.floor(i / W)), t = (now / 1000 + (hash(i) % 100) / 37) % 2.6, on = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) : 0;
-      // Ore glints in its own colour (2026-12-28: it glinted blue in a hill whose ore is green).
+      // Ore glints in its own colour (a player, 2026-12-28: it glinted blue in a hill whose ore is green).
       g.fillStyle = what === "blue" ? A.tone(A.oreInk(v.place), v.place === "fell" ? 0 : 2) : GLINT[what];
       if (what === "eyes") { if (t > 0.25) for (const x of [7, 14]) g.fillRect(a + x * K, b + 11 * K, 3 * K, 2 * K); continue; }
       const arm = Math.round(1 + on * 4), cx = a + (9 + (hash(i) % 6)) * K, cy = b + (9 + (hash(i * 3) % 6)) * K;
@@ -471,7 +471,7 @@ export function makeView(canvas) {
         b.vy += dt * 0.00006;
         const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, cell = Math.floor(ny) * W + Math.floor(nx), out = nx < 0 || nx + b.w / S > W;
         if (ny >= H || s.rock[cell] === undefined || b.x < 0 || b.x >= W) return false;
-        // The hill's two sides are walls: beyond them the next number is a cell of another row (2026-12-28: pieces hung in the dark beside it).
+        // The hill's two sides are walls: beyond them the next number is a cell of another row (a player, 2026-12-28: pieces hung in the dark beside it).
         if (out) b.vx *= -0.4;
         else if (isOpen(cell)) { b.x = nx; b.y = ny; }
         else if (b.vy > 0 && isOpen(Math.floor(b.y) * W + Math.floor(b.x)) && Math.floor(ny) > Math.floor(b.y)) { b.y = Math.floor(ny) - 0.04 - (b.h / S) * 0.5; if (Math.abs(b.vy) < 0.0035) b.rests = true; b.vy *= -0.32; b.vx *= 0.55; }

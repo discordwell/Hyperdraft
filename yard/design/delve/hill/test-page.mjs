@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { HAS, R, W, bearSign, canMeet, dig, known, reach, start, way } from "./rules.mjs";
+import { HALL_Y, HAS, R, W, bearSign, canMeet, dig, forecast, known, reach, route, start, way, woken } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), { chromium } = createRequire(join(here, "../../../packages/shell/package.json"))("@playwright/test");
@@ -208,6 +208,46 @@ if (!bear) {
   const missing = Object.keys(KINDS).filter((k) => !found.has(k)), bad = [];
   let told = 0;
   const g = await open({ width: 1500, height: 811 }, "&seed=1&hard=0&pace=0.3");
+  // With the bear after her the plate says at rest what comes of going straight down: that it gets her or that she beats it, as while one points at
+  // the room she would go to, or at the hall from the last room; and else what the hall leaves her (two players, 2026-12-28).
+  const leaves = (s) => { const f = forecast(s); return f.health > 0 ? `Wren after the hall ${f.health}` : `Wren falls in the hall −${f.short}`; };
+  const RACES = {
+    "it gets her": (o) => o.where === "bear" && forecast(o.s).health > 0, "she beats it on the way": (o) => o.p.state.bear.hers,
+    "from the last room": (o) => o.s.rooms[o.room].band === 4 && o.where === "hall" && o.p.state.end === "won", "it sits, and she is through": (o) => o.s.bear.daze > 0 && o.s.rooms[o.room].band === 4 && o.where === "hall" && o.p.state.end === "won",
+  }, races = new Map(), plate = () => g.of(() => { const [, says, , , now] = document.querySelectorAll("#ends span"); return `${says.textContent} ${now.textContent}`; }), wrong = [];
+  for (let seed = 2; seed < 200 && races.size < 4; seed++) for (const gap of [2, 3]) for (const side of [-1, 1]) for (const daze of [0, 6]) for (let room = 0; room < 20; room++) {
+    const s = woken({ ...start({ seed }), breath: 0, level: [10, 20][seed % 2], seen: start({ seed }).seen.map(() => 2) }), r = s.rooms[room];
+    if (r === undefined || r.kind === "den" || r.kind === "vault" || s.end) continue;
+    // She stands in an open room, and the bear in the rock beside it, a few blocks from her.
+    for (const i of r.cells) { s.rock[i] = R.OPEN; s.has[i] = 0; }
+    r.open = r.done = true; s.at = r.cells[1];
+    const at = r.cells[1] - W + side * gap;
+    if (s.rock[at] !== R.EARTH && s.rock[at] !== R.STONE) continue;
+    s.rock[at] = R.OPEN; s.has[at] = 0; Object.assign(s.bear, { at, daze, stride: 0, hurt: 0, deaf: false });
+    const k = known(s), way = route(k, r.band === 4 ? Array.from({ length: W }, (_, x) => HALL_Y * W + x) : k.rooms.filter((o) => !o.open && o.band === r.band + 1 && o.kind !== "den" && o.kind !== "vault").flatMap((o) => o.cells));
+    if (way === null) continue;
+    const p = dig(k, way.blocks, false), o = { s, p, room, to: way.to, seed, where: p.events.find((e) => e.e === "over")?.where };
+    for (const [name, is] of Object.entries(RACES)) if (!races.has(name) && is(o)) races.set(name, o);
+  }
+  for (const [name, o] of races) {
+    await g.p.mouse.move(60, 400);
+    await g.p.evaluate(([s, i]) => { window.__hill.put({ ...s, act: 0 }, s.at); window.__hill.v.roll(Math.floor(i / 15) - 4, true); }, [o.s, o.to]);
+    await g.p.waitForTimeout(500);
+    const rest = await plate();
+    await g.p.mouse.move(...(await g.cell(o.to)));
+    await g.p.waitForTimeout(250);
+    const pointed = await plate();
+    if (rest !== pointed) wrong.push(`${name}, seed ${o.seed}: at rest ${rest}, and pointed at ${pointed}`);
+    if (name === "it gets her" && (!rest.startsWith("Wren falls to the bear −") || rest === leaves(o.s))) wrong.push(`${name}, seed ${o.seed}: ${rest}`);
+    // Asleep it is the hall's own number, as before.
+    await g.p.mouse.move(60, 400);
+    await g.p.evaluate((s) => window.__hill.put({ ...s, act: 0, breath: 9, bear: { ...s.bear, up: false } }, s.at), o.s);
+    await g.p.waitForTimeout(200);
+    const asleep = await plate();
+    if (asleep !== leaves({ ...o.s, bear: { ...o.s.bear, up: false } })) wrong.push(`${name}, seed ${o.seed}, asleep: ${asleep}`);
+  }
+  for (const name of Object.keys(RACES)) if (!races.has(name)) wrong.push(`${name}: not found`);
+  holds("with the bear after her the plate counts it at rest", wrong.length === 0, wrong.join("\n         "));
   // Every tag that comes up, and whom the page names for what hits the bear.
   const WHO = { stone: /stone (over its den )?falls on (it|the bear)/, bang: /keg hits (it|the bear)/, cart: /cart hits (it|the bear)/ };
   await g.of(() => { window.__tags = []; new MutationObserver((all) => { for (const m of all) for (const e of m.addedNodes) if (e.classList?.contains("tag")) window.__tags.push(e.textContent); }).observe(document.body, { childList: true }); });
@@ -349,6 +389,30 @@ if (!bear) {
   // A stone man has no ore and one of the King's men has: two pictures, two words.
   const men = await g.of(() => { const { s, put } = window.__hill; put({ ...s, ahead: 2, carried: 3 }, s.at); return [...document.querySelectorAll("#ahead span")].map((e) => [e.dataset.says, e.firstElementChild.src]); });
   holds("a stone man and one of the King's men are told apart", men.length === 2 && men[0][0].includes("three ore") && men[1][0].includes("no ore") && men[0][1] !== men[1][1], JSON.stringify(men.map((m) => m[0])));
+  await g.p.context().close();
+}
+if (!bear) {
+  // How many ways UNDO takes back stands at its corner: more with each way, one as something comes to light, none before the first.
+  const g = await open({ width: 844, height: 390 }, "&seed=1&hard=0"), many = () => g.of(() => document.querySelector("#undo b").textContent), seen = [await many()];
+  const lit = (on) => g.of((on) => {
+    const { put, Q } = window.__hill, t = Q.start({ seed: 1 });
+    for (let i = Q.W; i < 6 * Q.W; i++) if (t.rock[i] !== Q.R.OPEN) { t.rock[i] = Q.R.EARTH; t.left[i] = 1; t.has[i] = 0; }
+    t.has[t.at + 4 * Q.W] = Q.HAS.ANVIL;
+    for (let i = 0; i < t.seen.length; i++) t.seen[i] = on ? 2 : i < 5 * Q.W && i !== t.at + 4 * Q.W ? 2 : 0;
+    put({ ...t, act: 0 }, t.at);
+    return t.at;
+  }, on);
+  const press = async (i) => { await g.tap(...(await g.cell(i))); await g.p.waitForTimeout(250); await g.p.waitForFunction(() => !window.__hill.busy, null, { timeout: 30000 }); await g.p.waitForTimeout(100); seen.push(await many()); };
+  const at = await lit(true);
+  for (const i of [at + W, at + W - 1, at + W + 1]) await press(i);
+  await g.p.tap("#undo");
+  await g.p.waitForTimeout(300);
+  seen.push(await many());
+  // The same, with an anvil under her that nobody has seen yet.
+  await lit(false);
+  for (const i of [at + W - 1, at + W + 1, at + W, at + 2 * W]) await press(i);
+  const said = seen.join(","), last = seen.at(-1);
+  holds("UNDO says how many ways it takes back", said.startsWith(",1,2,3,2,1,2,") && last === "1", said);
   await g.p.context().close();
 }
 if (!bear) {

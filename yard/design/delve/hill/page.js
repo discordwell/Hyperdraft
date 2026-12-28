@@ -50,11 +50,11 @@ function begin(seed, how = {}) {
   teach.start();
   if (s.kind) lines(nameOf(s.kind), "", 2000);
 }
-/** A hill has its kind's name, which is all that is said of the kind. The first hill anybody opens is of none, and has no name (2026-12-28, as asked). */
+/** A hill has its kind's name, which is all that is said of the kind. The first hill anybody opens is of none, and has no name (2026-12-28). */
 const nameOf = (kind) => ({ powder: "Powder Hill", wet: "The Wet Hill", deep: "The Deep Hill" })[kind] ?? "", titled = () => (s.kind ? `<div class="named">${nameOf(s.kind)}</div>` : "");
 /**
  * As the page opens: the hall at the very bottom, where all of this goes, and from there up to her. It says what she is after
- * (2026-12-28, as asked: one short line as the page opens). A press hurries it, and `opening` is that press while it lasts.
+ * (2026-12-28: one short line as the page opens). A press hurries it, and `opening` is that press while it lasts.
  */
 let opening = null;
 function arrive() {
@@ -108,12 +108,12 @@ function trailOf(k) {
   return { ...o, blows, wets: o.path.filter((i, n) => n < last && wet(i) && !wet(n === 0 ? k.bear.at : o.path[n - 1])) };
 }
 /**
- * What there is to know of a bear that sleeps, before the last noise is spent (2026-12-28, as asked: the race is only a choice for somebody
+ * What there is to know of a bear that sleeps, before the last noise is spent (a player, 2026-12-28: the race is only a choice for somebody
  * who knows this in time): in how many noises it is with her once the next one has woken it, if she stays where she is, and what it takes.
  */
 function woken(k) {
   if (k.bear.up || k.end) return "";
-  // Beside running water no noise does (2026-12-28, as asked).
+  // Beside running water no noise does (2026-12-28).
   if (Q.lulled(k)) return "Beside running water it hears nothing. Only what hits it wakes it";
   const t = Q.woken(k), o = trailOf(t);
   if (o === null) return `Awake, it is with her at once, and takes ${Q.bearSign(k).cost}`;
@@ -172,9 +172,9 @@ function draw() {
   el("cart").dataset.says = `Her ore: ${n.ore}. ${Q.forgeAt} of it make a level at the next anvil, and every room has one`;
   el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight, down to 1, and ${per.bossPer} off the hall, down to ${per.least}.${lowered(1) === 0 ? " The hall takes its least already" : ""}${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
   el("den").dataset.says = bearSays();
-  // Who waits for her has his own face: the King's men bring ore, a stone man none (2026-12-28: both had looked the same, and one of them "brought no ore").
+  // Who waits for her has his own face: the King's men bring ore, a stone man none (a player, 2026-12-28: both had looked the same, and one of them "brought no ore").
   el("ahead").innerHTML = Array.from({ length: n.ahead }, (_, i) => (i < n.kings ? `<span data-says="One of the King's men, awake. He waits in her next fight, with three ore">${img(FINDPIC.gallery())}</span>` : `<span data-says="A stone man, awake. He waits in her next fight, and has no ore">${img(A.dozer(2, 0).img)}</span>`)).join("");
-  // Bread and wool are used up as they are found, so they are no longer hers to look at (2026-12-28: the loaf had stayed there to the last page).
+  // Bread and wool are used up as they are found, so they are no longer hers to look at (a player, 2026-12-28: the loaf had stayed there to the last page).
   el("kept").innerHTML = [...n.kept.filter((k) => k !== "bread" && k !== "wool").map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
   ends();
   retell();
@@ -184,7 +184,7 @@ const noises = (n) => `${n} ${n === 1 ? "noise" : "noises"}`;
 const stepsSay = `${Q.NUM.steps === 2 ? "two" : Q.NUM.steps} steps`;
 /** What there is to say of the bear as it is now. */
 function bearSays() {
-  // Said of one that sits as of one that comes (2026-12-28, as asked): somebody had read of it only once it walked.
+  // Said of one that sits as of one that comes (a player, 2026-12-28): somebody had read of it only once it walked.
   const b = s.bear, o = v.trail, steps = `${stepsSay[0].toUpperCase()}${stepsSay.slice(1)} of hers are as good as a noise`;
   if (b.hers) return "Her bear. It goes through any rock, slate too, and nobody hears her any more";
   if (!b.up) return `The bear, in its den. ${WORTH}. ${Q.lulled(s) ? "" : s.breath > 0 ? `It sleeps through ${noises(s.breath)} more, and the next one wakes it. ` : "The next noise wakes it. "}${woken(Q.known(s))}`;
@@ -195,22 +195,43 @@ function bearSays() {
 }
 const KEEP = { steel: () => A.item("pick", 1, "#FFFFFF").img, boots: A.boots, wool: () => A.item("sack", 1).img, bread: () => A.item("bread", 1).img };
 const SAYS = { steel: "Steel pick: stone breaks at the first swing", boots: "Felt boots: no stone man hears her", wool: `Wool: the bear sleeps for ${Q.NUM.wool} noises more`, bread: `Bread: ${Q.NUM.bread} health back` };
+const HALL = Array.from({ length: W }, (_, x) => Q.HALL_Y * W + x);
+/**
+ * What becomes of her if she goes straight down with the bear after her: by the quietest way she knows, from room to room and into the hall,
+ * played as a preview is. If it gets her on that way, or she beats it there, the plate says so at rest and not only while she points (two
+ * players, 2026-12-28: both had steered by a number that left the bear out). Else it is the state itself, and the hall's forecast says the
+ * rest, as it does while the bear sleeps and once it is hers: what the rooms on the way take and give is on their signs. Worked out once for a state.
+ */
+const straights = new WeakMap();
+function straight(x) {
+  if (x.end || !x.bear.up || x.bear.hers) return x;
+  if (!straights.has(x)) {
+    let k = Q.known(x), last = null, legs = 0;
+    while (k !== last && !k.end && !k.bear.hers) {
+      const under = Q.deep(k), r = Q.route(k, HALL) ?? Q.route(k, k.rooms.filter((o) => !o.open && o.band === under && o.kind !== "den" && o.kind !== "vault").flatMap((o) => o.cells));
+      last = k;
+      if (r !== null) { const to = planned(k, r.blocks).state; if (to.swings > k.swings || to.end || to.bear.hers) { k = to; legs++; } }
+    }
+    straights.set(x, k.bear.hers || k.where === "bear" || (legs === 1 && k.where === "hall") ? k : x);
+  }
+  return straights.get(x);
+}
 /**
  * How the hall would end: now, and, with a way in sight, after it. It is one number, what she has left, and below nought it is
- * what she would have needed (2026-12-28, as asked). At nought she falls, and the plate says so and shows her lying.
+ * what she would have needed (2026-12-28). At nought she falls, and the plate says so and shows her lying.
  */
 function ends() {
-  const after = preview?.after ?? null;
+  const after = preview?.after ?? null, at = after ?? s, to = straight(at);
   // Once it is over there is nothing more to foretell: the plate keeps how it went.
-  const left = (x) => { const f = x.end ? x : Q.forecast(x); return f.health > 0 ? f.health : -f.short; }, f = left(s), at = after ?? s, g = left(at), e = el("ends"), tells = (n) => (n < 0 ? `−${-n}` : `${n}`);
+  const left = (x) => { const f = x.end ? x : Q.forecast(x); return f.health > 0 ? f.health : -f.short; }, f = left(straight(s)), g = left(to), e = el("ends"), tells = (n) => (n < 0 ? `−${-n}` : `${n}`);
   const [, says, was, , now] = e.querySelectorAll("span");
-  says.textContent = g > 0 ? "Wren after the hall" : `Wren ${s.end ? "fell" : "falls"} ${at.fell === null ? "in the hall" : (after === null ? s.where : preview.events.at(-1)?.where) === "bear" ? "to the bear" : "there"}`;
-  // What is left in a room is no more or less of what is left in the hall.
-  was.textContent = f !== g && at.fell === s.fell ? `${tells(f)} →` : "";
+  says.textContent = g > 0 ? "Wren after the hall" : `Wren ${s.end ? "fell" : "falls"} ${to.fell === null ? "in the hall" : to.where === "bear" ? "to the bear" : "there"}`;
+  // What is left in a room, or in a den she goes into, is no more or less of what is left in the hall. With the bear after her both numbers have it in them.
+  was.textContent = f !== g && (at.fell === s.fell || (s.bear.up && at.where === "bear")) ? `${tells(f)} →` : "";
   was.classList.toggle("bad", f <= 0);
   now.textContent = tells(g);
   e.classList.toggle("bad", g <= 0);
-  // From falling to getting through, or back, as things are and not as they would be: it jumps once, and there is one soft tone (2026-12-28, as asked).
+  // From falling to getting through, or back, as things are and not as they would be: it jumps once, and there is one soft tone (2026-12-28).
   if (after === null && !s.end) {
     if (stood.of === round && stood.up !== f > 0) { now.classList.remove("jumps"); void now.offsetWidth; now.classList.add("jumps"); sound("turned", { up: f > 0 }); }
     stood = { of: round, up: f > 0 };
@@ -219,12 +240,14 @@ function ends() {
 }
 /** Whether she would have got through the hall when it was last looked at, and on which hill. */
 let stood = { of: -1, up: false };
-/** Whether UNDO has something to go back to; and if not, why. What she did last can always be taken back (2026-12-28, as asked), what she did before that only as long as nothing had come to light. */
+/** Whether UNDO has something to go back to; and if not, why. What she did last can always be taken back (2026-12-28), what she did before that only as long as nothing had come to light. */
 const undoable = () => past.length > 0 && watching === null && !undoing;
 function undoes() {
   const e = el("undo");
   e.classList.toggle("off", !undoable());
-  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "No further back. What has come to light stays known";
+  // How many ways it can take back stands at its corner, and drops as something comes to light (two players, 2026-12-28).
+  e.lastElementChild.textContent = undoable() ? past.length : "";
+  e.dataset.says = undoable() ? `Takes back her last way${past.length > 1 ? `. ${past.length} ways can go back` : ""}` : s.swings === 0 ? "Nothing to take back yet" : "No further back. What has come to light stays known";
   retell();
 }
 
@@ -272,7 +295,7 @@ function offDen(ev) {
   return from === -1 ? ev : ev.map((e, n) => (n > from && (on === -1 || n < on) && e.e === "struck" && e.by === "stone" ? { ...e, by: "den" } : e));
 }
 /**
- * Who hits the bear, always by name, and what comes of it (2026-12-28, as asked: "A bed, and an anvil. It hits the bear" had read as if the
+ * Who hits the bear, always by name, and what comes of it (a player, 2026-12-28: "A bed, and an anvil. It hits the bear" had read as if the
  * bed did, and a stone over its den had come down far from where she dug, and no word said why). `woke` is what gets it up on the way: a
  * noise, the bang itself, or nothing.
  */
@@ -438,7 +461,7 @@ const SEEN = {
     // What hits it in its sleep wakes it, whether it can hear or not.
     const wakes = !v.s.bear.up && after.bear.up && !after.bear.hers && !after.end;
     if (wakes) { v.s.bear.up = true; v.deaf = false; shown.bear = { ...shown.bear, icon: "paw", left: "", up: true }; bearBox(); }
-    // As strong as it is with so many hits and no stone over its den any more, so that the tag ends with what its window says (2026-12-28: the stone had been counted twice).
+    // As strong as it is with so many hits and no stone over its den any more, so that the tag ends with what its window says (a player, 2026-12-28: the stone had been counted twice).
     const cost = (n) => Q.bearSign({ ...after, bear: { ...after.bear, hurt: n } }).cost, b = v.bear, at = Math.round(b.y) * W + Math.round(b.x), c = v.cart;
     // The cart is as far as the bear, and no further.
     if (by === "cart" && c !== null) { const there = c.t + (c.ms * Math.abs(b.x - c.x)) / Math.max(1, Math.abs(c.to - c.x)); while (performance.now() < there && v.cart === c) await later(16); v.cart = null; v.crumbs(at, [A.I.iron, A.I.oak], 14, 2); }
@@ -489,7 +512,7 @@ const SEEN = {
       await later(110);
     }
   },
-  /** Beaten, and it is hers: it lies there, it gets up, it shakes itself, and it has her scarf on (2026-12-28, as asked). */
+  /** Beaten, and it is hers: it lies there, it gets up, it shakes itself, and it has her scarf on (2026-12-28). */
   async hers() {
     const b = v.bear, of = round;
     b.big = false; b.pose = "fallen"; v.shake = 16; sound("thud"); sound("fells");
@@ -702,13 +725,13 @@ async function risesUp(heard = v.RING + 60) {
   await later(heard);
   b.pose = "rear"; b.big = true; b.t = performance.now(); v.s.bear.up = true; v.shake = 16; v.den.jolt = 1; sound("rises"); sound("roar");
   shown.bear = { ...shown.bear, icon: "paw", left: "", up: true }; bearBox();
-  // That her steps bring it too is said here, where it begins (2026-12-28, as asked). That the boss is awake too stays (as asked).
+  // That her steps bring it too is said here, where it begins (a player, 2026-12-28). That the boss is awake too stays (2026-12-28).
   lines("The bear is up", `Each noise, or ${stepsSay} of hers, brings it nearer, and the boss is awake too`, 3200, true);
   await later(900);
   b.big = false; b.pose = "stand"; b.x = v.s.bear.at % W; b.y = Math.floor(v.s.bear.at / W);
 }
 
-/** So many noises of these the bear hears. Asleep beside running water it hears none, and that is said right after the noise. A way's tag and the last page both count by this (2026-12-28: the last page had counted 100 more than any tag). */
+/** So many noises of these the bear hears. Asleep beside running water it hears none, and that is said right after the noise. A way's tag and the last page both count by this (a player, 2026-12-28: the last page had counted 100 more than any tag). */
 const heardIn = (ev) => ev.reduce((sum, e, n) => (e.e === "noise" && e.quiet === null && ev.slice(n + 1).find((o) => o.e === "noise" || o.e === "hears" || o.e === "deaf")?.e !== "deaf" ? sum + e.n : sum), 0);
 /** What of all this she had never found before. */
 const FOUND = { falls: "loose", bursts: "water", bang: "keg", rolls: "rail", flees: "gallery", wakes: "sleeper" };
@@ -736,7 +759,7 @@ function further() {
 /** A block pressed while she digs is dug after this way, and never in its place (2026-12-28: a second press had dropped the last block of the first one). */
 function ask(i) { if (wayTo(i) !== null) asked = i; else sound("no"); }
 /**
- * What made her break off a way, and where that way ended. Whoever points there reads it for as long as she stands there (2026-12-28: a
+ * What made her break off a way, and where that way ended. Whoever points there reads it for as long as she stands there (a player, 2026-12-28: a
  * way of eleven noises had ended after two blocks, and the words that said why were gone after a moment).
  */
 let broke = null;
@@ -750,7 +773,7 @@ async function go(blocks) {
   undoes();
   asked = broke = null;
   while (!s.end && !undoing) {
-    if (todo.length === 0) { todo = further(); if (todo.length > 0) past.push(mark()); }
+    if (todo.length === 0) { todo = further(); if (todo.length > 0) { past.push(mark()); undoes(); } }
     if (todo.length === 0) break;
     const i = todo[0];
     if (i === "b" ? !Q.canMeet(s) : !Q.targets(s).includes(i)) { todo.shift(); continue; }
@@ -760,7 +783,7 @@ async function go(blocks) {
     v.room = null;
     if (i === "b" || s.rock[i] === R.OPEN || s.rock[i] === R.HOLLOW) todo.shift();
     // What has come to light is known for good: only the way that showed it can still be taken back.
-    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = past.slice(-1);
+    if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) { past = past.slice(-1); undoes(); }
     if (stops && !undoing) {
       const what = sees(ev), left = [...new Set([todo.at(-1), asked])].filter((j) => Number.isInteger(j) && !s.end), under = pointer === null || pointer.touch ? null : wayTo(v.cellAt(pointer.x, pointer.y));
       if (what !== "") broke = { left, what };
@@ -875,7 +898,7 @@ function wayTo(i) {
   if (k.bear.up && !k.bear.hers && i === k.bear.at) return Q.canMeet(k) ? foretold(k, i, i, ["b"]) : null;
   if (rock === R.OPEN || (rock === R.SLATE && !k.bear.hers)) return null;
   const goals = rock === R.ROOM ? s.rooms.find((x) => x.cells.includes(i)).cells
-    : rock === R.HALL ? Array.from({ length: W }, (_, x) => Q.HALL_Y * W + x)
+    : rock === R.HALL ? HALL
     : rock === R.SPRING || rock === R.HOLLOW ? Q.sides(i).filter((j) => k.rock[j] !== R.OPEN) : [i];
   const r = goals.length === 0 ? null : Q.route(k, goals);
   if (r === null || r.blocks.length === 0) return null;
@@ -885,7 +908,7 @@ function wayTo(i) {
 function planned(state, blocks) {
   const events = [];
   for (const i of blocks) while (i === "b" ? Q.canMeet(state) : Q.targets(state).includes(i)) {
-    const r = Q.step(state, i === "b" ? "b" : `d${i}`);
+    const r = done(Q.step(state, i === "b" ? "b" : `d${i}`));
     state = r.state; events.push(...r.events);
     if (r.events.some((e) => e.e === "room" || e.e === "hers")) return { state, events };
   }
@@ -906,7 +929,7 @@ function look(asked = false) {
   if (i === null || preview !== null || !asked) return;
   // Where no way goes there may still be something to say.
   // Whom one points at in open ground, and what lies under a shelf she is not through yet.
-  // A stall she has been in still lies there with its wares, and she may have coins again (2026-12-28, as asked: it had said nothing).
+  // A stall she has been in still lies there with its wares, and she may have coins again (a player, 2026-12-28: it had said nothing).
   const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, room = s.rooms.find((r) => !r.open && r.cells.includes(i)), stall = s.rooms.find((r) => r.kind === "stall" && r.done && r.cells.includes(i)), bear = s.bear.up && !s.bear.hers && i === s.bear.at;
   const what = room ? roomSays(room) + (room.kind === "den" ? `. ${woken(Q.known(s))}` : "") : i >= Q.HALL_Y * W ? hallSays() : saysOf(i) ?? "", says = bear ? bearSays() : stall ? "A stall sells once, as she comes in" : slate(i) ? (s.has[i] === HAS.SEAM ? "A thick seam, in slate. Only a bear gets through slate" : "No way through") : man ? saysOf(i) : what ? `${what}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
   if (says === null) return;
@@ -947,9 +970,9 @@ function hint(w) {
   if (beside !== undefined) beside.by ??= "keg";
   v.way = { bear: w.bear, den: s.rooms.find((r) => r.cells.includes(w.to))?.kind === "den" ? w.bear?.meets?.cost : undefined, blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, stirs, rooms, hall: hallTakes(w.after, w.events), lulled: Q.lulled(w.after), live: false };
   ends();
-  // All that the way brings: what lies on it, and what a fight she wins or the strongroom at its end pays (2026-12-28, as asked: a fight's coins had stood nowhere).
+  // All that the way brings: what lies on it, and what a fight she wins or the strongroom at its end pays (a player, 2026-12-28: a fight's coins had stood nowhere).
   const pays = (e, n) => e.e === "takes" || e.e === "vault" || (e.e === "fight" && w.events[n + 1]?.e !== "over"), sum = (what) => w.events.reduce((n, e, m) => n + (pays(e, m) ? e[what] ?? 0 : 0), 0);
-  // What only glints yet and comes to her too (2026-12-28, as asked: a keg's number had left it out). What is surely ore counts as the least
+  // What only glints yet and comes to her too (a player, 2026-12-28: a keg's number had left it out). What is surely ore counts as the least
   // it can be. Gold may be coins or a box, and of two eyes in a bang one of the King's men leaves his ore: of those she reads that there is more.
   const glints = w.events.filter((e) => e.e === "breaks" && e.how !== "bear" && w.known.has[e.at] === 0 && s.has[e.at] !== 0 && (s.seen[e.at] === 1 || s.has[e.at] === HAS.SEAM)).map((e) => ({ is: Q.glint(s, e.at), ore: s.has[e.at] === HAS.SEAM ? HEAP : 1, how: e.how }));
   const some = (what) => w.events.some((e) => e.e === what), ore = sum("ore") + glints.reduce((n, o) => n + (o.is === "blue" ? o.ore : 0), 0), gold = sum("gold"), hall = w.known.rock[w.to] === R.HALL;
@@ -981,7 +1004,7 @@ function hint(w) {
 const hallTakes = (x, events = []) => { const f = events.find((e) => e.e === "hall") ?? Q.forecast(x); return f.boss + f.ahead; };
 /** What the next box holds. She is told before she spends a noise on it. */
 const boxed = () => s.chests[s.kept.length % s.chests.length];
-/** How much less the hall takes with so many levels more. It never takes less than its least, and then more levels do nothing there (2026-12-28: two bought levels had changed nothing, and no word said why). */
+/** How much less the hall takes with so many levels more. It never takes less than its least, and then more levels do nothing there (a player, 2026-12-28: two bought levels had changed nothing, and no word said why). */
 const lowered = (levels) => Q.forecast(s).boss - Q.forecast({ ...s, level: s.level + levels }).boss;
 /** What there is to say of a block: of what glints in it, or of what her lamp has shown in it. */
 function saysOf(i) {
@@ -1002,12 +1025,12 @@ const TELLS = {
   gold: `Coins. ${Q.NUM.price} buy a level at a stall`, heap: "",
   rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };
-/** The hall, and whether its boss is awake (2026-12-28, as asked: one short line, so that one sees what getting past the bear unheard is worth). */
+/** The hall, and whether its boss is awake (2026-12-28: one short line, so that one sees what getting past the bear unheard is worth). */
 function hallSays() {
   const f = Q.forecast(s);
   return `The hall, and the end of this hill. ${f.asleep > 0 ? `Its boss sleeps, like the bear: ${f.asleep} less` : s.bear.hers ? `Her bear takes ${f.bear} of it` : "The bear woke its boss"}`;
 }
-/** What beating the bear is worth, before anybody pays for it (2026-12-28, as asked: it was said only once the bear was hers, and nobody ever went for it). */
+/** What beating the bear is worth, before anybody pays for it (2026-12-28: it was said only once the bear was hers, and nobody ever went for it). */
 const WORTH = "Beaten, it digs for her";
 const ROOMSAYS = { den: `The bear's den. She fights it there. ${WORTH}`, vault: "An iron door. Three blows open it, and the whole hill hears each", fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
 const roomSays = (r) => (r.kind === "vault" && s.bear.hers ? "An iron door. Her bear opens it" : r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? stallSays() : ROOMSAYS[r.kind]);
@@ -1024,7 +1047,7 @@ const rectOf = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.t
 /** Everything on the page that is to be read or pressed itself: no word lies on it, and none under it. */
 const solids = (but) => [...document.querySelectorAll("#has > .row, #kept .pic, #cart, #corner button, #undo, #den, #ends, #menu, #teach, #goal, #great, #watch, #end, #tip, .tag")].filter((e) => e !== but && e.offsetWidth > 0).map(rectOf);
 /**
- * The one rule for where a word stands, whatever it speaks of (2026-12-28, as asked): in the free place nearest to it, inside
+ * The one rule for where a word stands, whatever it speaks of (2026-12-28): in the free place nearest to it, inside
  * the page, on no plate, button, card or other word, away from the finger; and where there is a choice, not over her, what
  * her lamp has found, the blocks in `soft`, or a sign.
  */
@@ -1063,7 +1086,7 @@ function carry() {
 
 /**
  * A finger lifted at once presses. One that rests for `READS` reads, may slide on and read there, and does nothing when it is
- * lifted (2026-12-28, as asked). One that is pulled before that turns the hill. A mouse reads by pointing and presses by pressing.
+ * lifted (2026-12-28). One that is pulled before that turns the hill. A mouse reads by pointing and presses by pressing.
  */
 const READS = 280, PULLS = 9;
 /** Whether a finger was lifted at once, by its own time. A slow page may have begun to read before it sees it lift (2026-12-28: one tap of 24 was lost so). */
@@ -1071,7 +1094,7 @@ const brief = (up, down) => up.timeStamp - down.began < READS;
 let finger = null;
 /**
  * When the hill came to rest. A press that began before that, or within `SETTLES` of it, was meant for what lay there before, and digs
- * nothing (2026-12-28, as asked). It shows what lies there now, as a first look would.
+ * nothing (a player, 2026-12-28). It shows what lies there now, as a first look would.
  */
 let rested = -1e9, glance = null;
 const SETTLES = 900;
@@ -1090,7 +1113,7 @@ const seen = (e) => { pointer = { x: e.clientX, y: e.clientY, touch: e.pointerTy
 function does(x, y, began) {
   const i = v.cellAt(x, y);
   if (v.wholeGoal === 1) { whole(false, i === null ? null : Math.floor(i / W)); return; }
-  // Where somebody has turned the hill himself he presses what he sees (2026-12-28: such a press did nothing, and nothing said why).
+  // Where somebody has turned the hill himself he presses what he sees (a player, 2026-12-28: such a press did nothing, and nothing said why).
   if (over || v.room !== null) return;
   if (!v.byHand && (v.moves() || began < rested + SETTLES)) { glances(x, y); return; }
   if (digging) { ask(i); return; }
@@ -1202,7 +1225,7 @@ function corner() {
   b.onclick = () => { wake(); muteIt(); };
   c.onclick = () => { const m = el("menu"); m.style.display = m.style.display === "grid" ? "none" : "grid"; hush(told); menu(); };
 }
-/** Regular and Hard only set what the next hill is, and the one under way stays as it is (2026-12-28, as asked). The words say what is harder. */
+/** Regular and Hard only set what the next hill is, and the one under way stays as it is (2026-12-28). The words say what is harder. */
 function menu() {
   const [easy, hard] = [Q.NUM.regular, Q.NUM.hard], waits = kept.hard !== s.hard;
   el("menu").innerHTML = `${titled()}<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "<b>From the next hill on.</b> " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
@@ -1213,7 +1236,7 @@ function menu() {
 }
 /**
  * The hill after this one: of another kind, and its vein beside her hollow lies on another side. Whoever has had no kind yet gets Powder
- * Hill, once. It is chosen as the last page opens, whose button says its name (2026-12-28, as asked).
+ * Hill, once. It is chosen as the last page opens, whose button says its name (2026-12-28).
  */
 let coming = null;
 function another() {
@@ -1248,10 +1271,10 @@ function ending(won) {
     <p id="said">${fresh.length > 0 ? `New: ${TELLS[fresh[0]].replace(/^./, (c) => c.toLowerCase())}` : ""}</p><div class="on"><button class="next">NEXT HILL<small>${another().name}</small></button>${won ? "" : '<button class="flat again">This hill again</button>'}</div>`;
   e.style.display = "grid";
   e.querySelector(".next").onclick = next;
-  // Who has just learnt what to do wants the same one once more (2026-12-28, as asked).
+  // Who has just learnt what to do wants the same one once more (2026-12-28).
   if (!won) e.querySelector(".again").onclick = () => begin(begun.seed, begun);
 }
-/** The three ways through a hill, each a picture that stays once it has been done (2026-12-28, as asked). The page of a lost hill leaves them out: "With the bear" had stood there lit when the bear had just got her. */
+/** The three ways through a hill, each a picture that stays once it has been done (2026-12-28). The page of a lost hill leaves them out: "With the bear" had stood there lit when the bear had just got her. */
 const WAYS = [["past", "Past the bear", "Past the bear: it slept until she was through"], ["away", "Away from the bear", "Away from the bear: it was up, and she was faster"], ["with", "With the bear", "With the bear: she beat it, and it came with her"]];
 function wayPic(way) {
   const c = document.createElement("canvas"), g = c.getContext("2d"), foot = 45;
@@ -1340,4 +1363,4 @@ if (!params.has("taught")) arrive();
 document.fonts?.ready.then(() => fit());
 requestAnimationFrame(frame);
 // For whoever looks at it from outside: the state, and a way to press by block.
-window.__hill = { get s() { return s; }, get busy() { return digging; }, says: () => bearSays(), /** The last page of a hill, with what it would have to tell. */ ends(state, won, how) { s = state; found = new Set(how.found); best = how.best; kept.met = {}; ending(won); }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
+window.__hill = { get s() { return s; }, get busy() { return digging; }, says: () => bearSays(), straight, /** The last page of a hill, with what it would have to tell. */ ends(state, won, how) { s = state; found = new Set(how.found); best = how.best; kept.met = {}; ending(won); }, v, go, Q, wayTo, /** Another moment of a hill, with her on that cell. */ put(state, i) { s = state; over = false; v.bossPose = undefined; el("end").style.display = "none"; v.breathAll = Math.max(v.breathAll, s.breath); lay(); Object.assign(v.her, { x: i % W, y: Math.floor(i / W), pose: "rest" }); v.follow(v.her.y, true); past = []; undoes(); }, at: (i) => v.on((i % W) + 0.5, Math.floor(i / W) + 0.5).map((n) => n / v.dpr) };
