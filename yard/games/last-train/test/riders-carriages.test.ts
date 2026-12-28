@@ -8,7 +8,7 @@ import { NEW_PROFILE, legalAction, newRun, observe, profileAfterRun, seed, withO
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { drag, onCar, word } from "../content/foes/rows.ts";
+import { drag, hit, onCar, word } from "../content/foes/rows.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { stopNow } from "../mechanics/road/index.ts";
@@ -252,6 +252,39 @@ describe("whose a place is", () => {
     };
     // Hers was the fourth of five, and is the second.
     expect([turned(["top_pen"], 2), turned(["top_pen"], 4), turned([], 2)]).toEqual([numberOf("top_pen", "cows"), 0, 0]);
+  });
+
+  it.each([
+    ["destroyed", "end", onCar(30, "car:rear"), {}],
+    ["held until its foe falls", "end", word("hook:rear"), {}],
+    ["destroyed for a Highball", "highball", word("cut"), {}],
+    ["kicked off by the foe that stood on it", "end", word("kick", 1), { [HERS]: 0 }],
+  ] as const)("keeps its rule when the card on it is %s", (_, lever, takes, stands) => {
+    const cows = (riders: readonly RiderKey[]): readonly number[] => {
+      const s = scene({ riders, flatcars: 5, cars: ["brace", "brace", "headbutt"], hand: ["headbutt"], foes: [foe([[takes], [drag(0)]])], aboard: stands });
+      const gone = s.end({ lever });
+      expect(gone.train).toEqual(["brace", "brace"]);
+      return gone.end({ lay: { [HERS]: gone.hand.includes("headbutt") ? "headbutt" : "brace" } }).cows;
+    };
+    expect([cows(["top_pen", "old_milkers"])[HERS - 1], cows([])[HERS - 1]]).toEqual([numberOf("top_pen", "cows"), 0]);
+  });
+
+  it("does what goes on for as long as a foe stands there, and nothing as something happens", () => {
+    const o: Setting = { cars: ["brace", "brace", "headbutt"], hand: ["brace"], aboard: { [HERS]: 0 } };
+    const [saved, whole] = beside("cow_on_the_line", { ...o, foes: [hits(20)] }, (s) => s.health - s.end().health);
+    expect(whole - saved).toBe(numberOf("cow_on_the_line", "saves"));
+    expect(beside("nell", o, (s) => dealt(s.end({ lay: { 4: "brace" } })))).toEqual([0, 0]);
+  });
+
+  it("does not wait for the pass a held carriage misses", () => {
+    const held: Setting = { cars: ["brace", "brace", "headbutt"], hand: ["brace"], drag: 5 };
+    expect(beside("nell", held, (s) => dealt(s.end({ lay: { 4: "brace" } })))).toEqual([ONE, 0]);
+    expect(beside("night_shift", held, (s) => dealt(s.end()))).toEqual([ONE, 0]);
+  });
+
+  it("reaches a foe with only the front places beside him once a Highball has brought it up to him", () => {
+    const from = (n: number) => beside("nell", { cars: ["brace", "brace", "headbutt"], hand: ["brace"], foes: [foe([[hit(1)]], HP, { beside: { n } })] }, (s) => dealt(s.end({ lay: { 4: "brace" }, lever: "highball" })));
+    expect([from(HERS - 2), from(HERS - 1)]).toEqual([[0, 0], [3 * ONE, 2 * ONE]]);
   });
 
   it("is said of an empty carriage and a loaded one, on the page and in the text game", () => {
