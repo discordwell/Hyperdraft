@@ -9,7 +9,7 @@ import { words } from "../content/words.ts";
 import type { FightVerb, Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
 import type { Building, Does, Person } from "./people.ts";
-import { BUILDINGS, EMAILS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
+import { BUILDINGS, EMAILS, ME, PEOPLE, bearing, isOwner, readWho } from "./people.ts";
 
 /** Desks in his row, places in the room, rounds in a night, the highest step, and the most jobs a turn does before it is over. */
 export const DESKS = 10, PLACES = 6, NIGHT = 12, TOP = 5;
@@ -62,6 +62,8 @@ export type Fight = {
   ids: number;
   /** How many came along. */
   readonly along: number;
+  /** What each of them has cost him in patience as it began, by id; absent where they cost nothing. */
+  readonly bore?: Readonly<Record<number, number>>;
   /** Jobs done on his side this turn. */
   works: number;
   /** Hours his side has handed over this turn, and the most there were in one: for the page a run ends on. */
@@ -773,17 +775,21 @@ export type Begins = {
   readonly patience: number; readonly most: number;
   /** Who comes along, in their order; on the first step, all of them. */
   readonly along?: readonly string[];
+  /** Whether they cost him patience as the fight begins. */
+  readonly bears?: boolean;
   readonly horn?: boolean;
 };
 
-export function start({ seed, group, deck, rules, patience, most, along = [], horn = false }: Begins): Fight {
+export function start({ seed, group, deck, rules, patience, most, along = [], bears = false, horn = false }: Begins): Fight {
   const B = BUILDINGS[group]!;
-  const f: Fight = {
+  let f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
     hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], noDesk: [], horn: horn ? { left: true, now: false } : null,
   };
   f.crew.push(man(f, ME, 1, 0));
   for (const who of along) f.crew.push(man(f, who, 1, 1));
+  // Nobody gives in at the door.
+  if (bears && along.length > 0) f = { ...f, bore: Object.fromEntries(f.crew.slice(1).map((m) => [m.id, bearing(m.who)])), patience: Math.max(1, patience - along.reduce((n, who) => n + bearing(who), 0)) };
   const size = rules["size"] ?? 1;
   B.who.forEach((group, i) => {
     for (const who of shuffle(f, group.slice())) f.lift.push(man(f, ...readWho(who), (B.weeks[i] ?? 1) * size));

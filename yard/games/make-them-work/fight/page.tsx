@@ -164,6 +164,18 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     return () => clearTimeout(wait);
   }, [opening]);
 
+  // What those who came along cost him, over each of them one after the other, before anything else happens.
+  const pays = f.bore !== undefined && f.day === 1 && f.handed === 0 && !quiet && (opened || !opening);
+  useEffect(() => {
+    if (!pays) return;
+    const all = Object.entries(f.bore!).map(([id, n], i) => setTimeout(() => {
+      const spot = spotOf(f, l, Number(id));
+      flying.current?.fly("health", [l.hand.x * 0.18, l.hand.y + l.hand.h * 0.2], spot, 420);
+      flying.current?.count(Number(id), -n, [spot[0], spot[1] - l.figure * 0.5], "var(--game-red)");
+    }, 500 + i * 420));
+    return () => all.forEach(clearTimeout);
+  }, [pays]);
+
   useShown(can, send);
 
   // As many windows as people were upstairs on the first day.

@@ -12,8 +12,8 @@ export { cardOf } from "./rules.ts";
 
 /** What a step showed, for the page to play: the fight before it, what happened in order, the fight after it, and how long that takes. */
 export type Shown = { readonly was: Fight | null; readonly ev: readonly Ev[]; readonly fight: Fight; readonly ms: number };
-/** What the run keeps for the fight: who comes along, in their order. */
-export type Along = { readonly along: readonly string[] };
+/** What the run keeps for the fight: who comes along, in their order, and whether they cost him patience. */
+export type Along = { readonly along: readonly string[]; readonly bears?: boolean };
 /** What the run hears of a won fight: everybody who signed in it, in order, and the most hours that were handed over in one turn. */
 export type Signed = { readonly signed: readonly string[]; readonly biggest: number };
 
@@ -45,8 +45,8 @@ const free = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + m
 
 export const door: FightDoor<Fight> = {
   start({ seed, group, deck, health, healthMax, rules, begins, own }) {
-    const { along = [] } = (own ?? {}) as Partial<Along>;
-    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, horn: begins?.includes("bus") === true });
+    const { along = [], bears = false } = (own ?? {}) as Partial<Along>;
+    return start({ seed, group, deck, rules, patience: health, most: healthMax, along, bears, horn: begins?.includes("bus") === true });
   },
   legal: acts,
   read: (f, key) => acts(f).find((a) => a.key === key) ?? null,

@@ -30,8 +30,10 @@ export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yel
  * pieces he has and does not wear. `signed`: everybody who has signed, in order, by who they are (fight/people.ts).
  * `crossed`: the cards he got rid of, which stay on his list crossed out (letter 699). `along`: who sits on his chairs, in
  * their order (fight/along.ts). `biggest`: the most hours that were handed over in one turn of it.
+ * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). On trial since 2026-12-28, for a run
+ * that is begun with `?bears` in the address; for all of them if it is a joy by hand.
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk; readonly act: GearAct | ChairsAct; readonly hands: GearHands };
 
