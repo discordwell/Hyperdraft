@@ -1,17 +1,13 @@
 // A finger and the words of the page (ui/Tip.tsx `Tips`; the kit's touch rules, DESIGN 1.1): a tap opens the words of what only
-// explains, a hold those of what acts, and the tap that closes them presses nothing. In real browsers: gfx/input/tip.touch.spec.ts.
+// explains, a hold those of what acts, and with them open a tap is a button's, reads a thing, or shuts them. In real browsers: gfx/input/tip.touch.spec.ts.
 
-import type { ReactNode } from "react";
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { Press } from "../src/ui/Tip.tsx";
 import { LONG_TOUCH_MS, TAP_WHOLE, TIP_PRESS_MS, Tips, actsOf } from "../src/ui/Tip.tsx";
-import { ActionButton, whyLine } from "../src/ui/Button.tsx";
+import { whyLine } from "../src/ui/Button.tsx";
 import { setCardFace } from "../src/ui/card/faces.ts";
 import { swallowAgain } from "../src/ui/click.ts";
-import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
 
 const SPOT = { pointerId: 7, clientX: 100, clientY: 100 };
 
@@ -178,26 +174,28 @@ describe("a press with words open", () => {
     expect(p.send(p.win, "click").defaultPrevented).toBe(false);
   });
 
-  // By finger, 2026-12-24: with one sign's words open, a hold on another control only shut them.
-  it("held on another thing goes on to read that", () => {
-    for (const holds of [true, false]) {
-      const p = page(), lever = p.thing("End turn", true);
+  // Players of five games by finger, 2026-12-26 to 28: with a sign's words open the tap on END TURN only shut them, and one on a
+  // ware or on a stop of the map did too, and said nothing of it. 2026-12-24: so did a hold on any of them, UNDO's own with it.
+  it("on a button is the button's; on a thing one takes it reads that, and the next one takes it", () => {
+    /** Two taps on a control of a page where a sign's words are open, or a hold and a tap: what is open after each, and how often it was pressed by then. `mute`: it has no words. */
+    const twice = (thing: boolean, ms = 0, mute = false) => {
+      const p = page(), on = p.thing("Buy", true, { matches: (sel: string) => thing || sel.startsWith("button"), querySelector: () => null });
       p.tap(p.thing("Weak", false));
-      p.tips.fingerOver(lever.press, SPOT.pointerId);
-      p.tips.pressed({ ...SPOT, pointerType: "touch", target: lever.el });
-      p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" ? lever.el : null) } });
-      if (holds) vi.advanceTimersByTime(TIP_PRESS_MS + 1);
-      p.up();
-      expect(p.open()).toBe(holds ? "End turn" : null);
-    }
-  });
-
-  // By finger, 2026-12-24: UNDO held with other words open only shut them, and its own list did not come.
-  it("on UNDO shuts them and goes on to it, whose hold is its own", () => {
-    const p = page(), undo = p.thing("Undo", true);
-    p.tap(p.thing("Weak", false));
-    const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => (sel === "[data-tip]" || sel === '[data-control="undo"]' ? undo.el : null) } });
-    expect([e.defaultPrevented, p.open(), p.send(p.win, "click").defaultPrevented]).toEqual([false, null, true]);
+      return [ms, 0].map((held) => {
+        p.send(p.win, "pointerdown");
+        p.tips.fingerOver(on.press, SPOT.pointerId);
+        p.tips.pressed({ ...SPOT, pointerType: "touch", target: on.el, timeStamp: performance.now() });
+        const e = p.send(p.doc, "pointerdown", { target: { closest: (sel: string) => ((sel === "[data-tip]" && !mute) || sel.startsWith("button") ? on.el : null) } });
+        if (!e.defaultPrevented) p.tips.touchDown(on.press, { ...SPOT, timeStamp: performance.now() });
+        vi.advanceTimersByTime(held);
+        p.up();
+        on.click();
+        return [p.open(), on.said.presses];
+      });
+    };
+    for (const pressed of [twice(false), twice(true, 0, true)]) expect(pressed).toEqual([[null, 1], [null, 2]]);
+    expect(twice(true)).toEqual([["Buy", 0], [null, 1]]);
+    for (const thing of [false, true]) expect(twice(thing, TIP_PRESS_MS + 1)).toEqual([["Buy", 0], [null, 1]]);
   });
 
   // Only Skating by finger, 2026-12-24: LAND held to read it, a tap beside its words, and the page went on showing that landing.
@@ -219,15 +217,6 @@ describe("a press with words open", () => {
     };
     expect([presses("[data-tip-through]"), presses("button")]).toEqual([true, false]);
   });
-
-  // A run by finger, 2026-12-23: the first tap on the deck, the rules or the settings only closed the words.
-  it("goes through to what only opens something, and not to what acts", () => {
-    const { store } = testStore();
-    store.newRun("regular");
-    const through = (node: ReactNode) => tagsWith(render(store, node), { "data-tip-through": "" }).length === 1;
-    const deck = createElement(BarItem, { glyph: "deck", valueOf: undefined, label: "Deck", tip: { title: "Your deck", line: "" }, onClick: () => {} });
-    expect([deck, createElement(SettingsButton, {}), createElement(RulesButton, {}), createElement(ActionButton, { actionKey: "end", children: "END TURN" })].map(through)).toEqual([true, true, true, false]);
-  });
 });
 
 // A finger is timed by its own events, not by when a busy page hears them.
@@ -240,7 +229,7 @@ describe("a finger on a busy page", () => {
   });
   afterEach(() => void (vi.useRealTimers(), vi.restoreAllMocks()));
   /** The finger lands and lifts `ms` later by its own clock, on a page busy for 600 ms; `heard`: how long after that the page hears the lift. */
-  const finger = (ms: number, heard = 0) => {
+  const finger = (ms: number, heard = 0, ends = "pointerup") => {
     const p = page(), end = p.thing("End turn", true);
     now = 0;
     p.down(end);
@@ -248,14 +237,19 @@ describe("a finger on a busy page", () => {
     vi.advanceTimersByTime(TIP_PRESS_MS);
     now += heard;
     vi.advanceTimersByTime(heard);
-    p.send(p.win, "pointerup", { timeStamp: ms });
-    end.click();
+    p.send(p.win, ends, { timeStamp: ms });
+    if (ends === "pointerup") end.click();
     return [p.open(), end.said.presses];
   };
 
   // Two players by finger, 2026-12-20 and 22, and a film, 2026-12-23: a tap opened END TURN's words, a hold ended the turn.
   it("that tapped has tapped, however late its lift is heard", () => {
     expect([finger(60), finger(60, 100)]).toEqual([[null, 1], [null, 1]]);
+  });
+
+  // A new player on a phone, twice, 2026-12-27: a swipe over the cards to choose from opened the words of the one it began on.
+  it("that set off to scroll has not held, however late the page hears that the browser took it", () => {
+    expect([finger(60, 0, "pointercancel"), finger(60, 100, "pointercancel")]).toEqual([[null, 0], [null, 0]]);
   });
 
   it("that held has held", () => {

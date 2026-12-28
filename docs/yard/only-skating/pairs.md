@@ -7,9 +7,9 @@ The owner, 2026-12-23: "artifacts can have downsides they generally shouldn't be
 Two rules follow:
 
 1. A part is good by itself in most decks. What it does with one certain card comes on top.
-2. Two that break the game stay as strong as they are, and are met far apart: by rarity, by act, by a hard fight, by a price. Act 1 gives the first half of several.
+2. Two that break the game stay as strong as they are. What keeps them apart is how rare one half is, a hard fight, or a price, and never an act: either half can be the first thing she finds, and a run that finds both early is a lucky one.
 
-`test/pairs.test.ts` holds the second: the strongest pairs are listed there, and none of them has both halves at hand in Act 1.
+The owner, 2026-12-27: "if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh because you will likely have already established your deck's identity". `test/run.test.ts` holds that no part and no gift waits for a later act.
 
 ## Each alone
 
@@ -115,10 +115,10 @@ A part that does nothing reads 5 in this table, and all of it is good to about �
 | Double Set | 100% | -3.3 |
 | Flat Bar | 84% | -11.8 |
 
-- **Marble Bearings, Pro Model, Patchwork Deck:** each is for a deck a run does not have in Act 1, so none is offered there any more. Pro Model is only offered with a Style in the deck.
-- **The Dark God's Wheels, Cracked Deck:** only offered to someone who holds a blessing.
+- **Marble Bearings, Pro Model, Patchwork Deck:** each is for a deck a run has to come to: one that lands Ultimates, one with Styles, one that lands three kinds or four. Each is offered from the first act on.
+- **The Dark God's Wheels, Cracked Deck:** these wait for a blessing, and say so to someone who holds none.
 - **Bail Money** is a second life and **Long Ride Home** works between two fights. One fight shows neither; for the second see "Between two fights".
-- **Flat Bar, Double Set, Loose Trucks, Can of Worms:** each has a price, and a deck of its own. Flat Bar is worth 2 to 4 to a deck of Act 1, which is where it is first offered, and costs a deck of Act 3 with many free cards.
+- **Flat Bar, Double Set, Loose Trucks, Can of Worms:** each has a price, and a deck of its own. Flat Bar is worth 2 to 4 to a deck of Act 1, and costs a deck of Act 3 with many free cards.
 - The parts that work on the map, at a shop or at a card reward are not weighed by a fight: Bolt Cutters, All-Nighter, Shopping Cart, Dumpster Key, Stencil, Hat on the Ground, No Skating Sign.
 
 ## Between two fights
@@ -148,35 +148,35 @@ These fights are against foes with about a boss's health for the time (three tim
 
 | | Together | Each alone | Beyond the two | First half | Second half |
 |---|---|---|---|---|---|
-| 1. **Flat Bar** + Triple Flip | 28 | -4, -7 | 28 ± 8 | any boss, end of Act 1 at the soonest | a rare card |
-| 2. **Flat Bar** + Impossible | 33 | -4, 6 | 27 ± 7 | any boss, end of Act 1 at the soonest | a rare card |
-| 3. **Flat Bar** + 900 | 26 | -4, -5 | 26 ± 8 | any boss, end of Act 1 at the soonest | a rare card |
-| 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | any boss, end of Act 1 at the soonest | a rare card |
-| 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight, **from Act 2 on** | a common card |
-| 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight, **from Act 2 on** | a rare card |
-| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash, now a hard fight's own, a shop or a hard fight, **from Act 2 on** | a rare card |
-| 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 9. **Sawdust** + All In | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
+| 1. **Flat Bar** + Triple Flip | 28 | -4, -7 | 28 ± 8 | a boss, or seldom a hard fight | a rare card |
+| 2. **Flat Bar** + Impossible | 33 | -4, 6 | 27 ± 7 | a boss, or seldom a hard fight | a rare card |
+| 3. **Flat Bar** + 900 | 26 | -4, -5 | 26 ± 8 | a boss, or seldom a hard fight | a rare card |
+| 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | a boss, or seldom a hard fight | a rare card |
+| 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight | a common card |
+| 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight | a rare card |
+| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | a shop or a hard fight; its own hard fight in Act 2 | a rare card |
+| 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight | an uncommon card |
+| 9. **Sawdust** + All In | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight | a common card |
 | 10. **Pay to Play** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
-| 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
-| 12. **Pro Model** + Who's Next? | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 13. **Double Set** + Broken Record | 35 | -8, 24 | 12 ± 3 | any boss, end of Act 1 at the soonest | a rare card |
+| 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | a boss, or seldom a hard fight | an uncommon card |
+| 12. **Pro Model** + Who's Next? | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight | an uncommon card |
+| 13. **Double Set** + Broken Record | 35 | -8, 24 | 12 ± 3 | a boss, or seldom a hard fight | a rare card |
 | 14. **Organ Trucks** + Dead Weight | 24 | 6, 6 | 12 ± 4 | a shop or a hard fight; the Walking Cathedral's own, a hard fight of Act 1 | an uncommon card |
-| 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
-| 16. **Pro Model** + Kinetic | 25 | 5, 10 | 11 ± 2 | a shop or a hard fight, **from Act 2 on** | a rare card |
-| 17. **Double Set** + Bolts | 43 | -8, 33 | 11 ± 2 | any boss, end of Act 1 at the soonest | a shop or a hard fight |
+| 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | a boss, or seldom a hard fight | an uncommon card |
+| 16. **Pro Model** + Kinetic | 25 | 5, 10 | 11 ± 2 | a shop or a hard fight | a rare card |
+| 17. **Double Set** + Bolts | 43 | -8, 33 | 11 ± 2 | a boss, or seldom a hard fight | a shop or a hard fight |
 | 18. **Bald Grip Tape** + White Knuckles | 27, now 30 | 8, 9, now 13, 9 | 10 ± 3, now 8 | the first Stash | a common card |
-| 19. **Patchwork Deck** + Kitchen Sink | 34 | 12, 13 | 8 ± 4 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 20. **Swellbow** + Loose Trucks | 26, now 29 | 9, 9, now 20, 9 | 8 ± 3, now 1 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
+| 19. **Patchwork Deck** + Kitchen Sink | 34 | 12, 13 | 8 ± 4 | a shop or a hard fight | an uncommon card |
+| 20. **Swellbow** + Loose Trucks | 26, now 29 | 9, 9, now 20, 9 | 8 ± 3, now 1 | a shop or a hard fight | any boss |
 | 21. **Kicker** + The More the Merrier | 25 | 17, -30 | 8 ± 9 | a shop or a hard fight | an uncommon card |
 | 22. **Heavy Wheels** + Run It Back | 22, now 29 | 15, 0, now 25, 0 | 7 ± 4, now 5 | the first Stash | a rare card |
-| 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
-| 24. **Pro Model** + Hangtime | 24 | 5, 12 | 7 ± 3 | a shop or a hard fight, **from Act 2 on** | a rare card |
+| 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | a boss, or seldom a hard fight |
+| 24. **Pro Model** + Hangtime | 24 | 5, 12 | 7 ± 3 | a shop or a hard fight | a rare card |
 | 25. **Cracked Deck** + Up the Sleeve | 29 | 2, 22 | 6 ± 2 | a shop or a hard fight | the gods, from the first Stash on |
 | 26. **Again** + Triple Flip | 34 | 28, -1 | 6 ± 6 | the gods, from the first Stash on | a rare card |
-| 27. **Pro Model** + Vertigo | 36 | 5, 25 | 6 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
+| 27. **Pro Model** + Vertigo | 36 | 5, 25 | 6 ± 3 | a shop or a hard fight | an uncommon card |
 | 28. **Heavy Wheels** + 900 | 20, now 25 | 15, -5, now 25, -5 | 6 ± 4, now 1 | the first Stash | a rare card |
-| 29. **Pro Model** + Both Hands | 29 | 5, 18 | 6 ± 3 | a shop or a hard fight, **from Act 2 on** | a rare card |
+| 29. **Pro Model** + Both Hands | 29 | 5, 18 | 6 ± 3 | a shop or a hard fight | a rare card |
 | 30. **Cracked Deck** + Frenzy | 29 | 2, 22 | 5 ± 2 | a shop or a hard fight | the gods, from the first Stash on |
 
 What the table says:
@@ -195,30 +195,38 @@ Bald Grip Tape with On Guard, the pair the first Stash once gave whole, is not i
 
 They keep their strength. Seeing Stars and Juggling Act are rare cards already: three in a hundred of those an ordinary fight of Act 1 shows are rare, ten in a hundred after a hard one. Take the Hit is common and Primo was uncommon, so both could be had in the first fights. Primo is rare now.
 
-## What was moved
+## Where each half lies
 
-| | Before | Now | Kept away from |
-|---|---|---|---|
-| **On Guard** | the gods, from the first Stash on | from Act 2 on | Bald Grip Tape, Afterglow |
-| **Sawdust** | any shop or hard fight | from Act 2 on | Powerslide, Push, All In |
-| **Pro Model** | any shop or hard fight | from Act 2 on | Too Easy, Who's Next?, Kinetic |
-| **Patchwork Deck** | any shop or hard fight | from Act 2 on | Kitchen Sink |
-| **Primo** | an uncommon card | a rare card | Take the Hit |
-| **Wood Chipper** | the first Stash | from Act 2 on | a 900, and any reward of the first fights: 15 of the 21 cards the first offer can hold won the second fight by turn 2 with it, and none without |
-| **Marble Bearings** | any shop or hard fight | from Act 2 on | nothing: Act 1 has no use for it |
+| | Where it is found | Goes with |
+|---|---|---|
+| **On Guard** | the gods, from the first Stash on | Bald Grip Tape, Afterglow |
+| **Sawdust** | a common part: any shop or hard fight | Powerslide, Push, All In |
+| **Pro Model** | a rare part: any shop or hard fight | Too Easy, Who's Next?, Kinetic |
+| **Patchwork Deck** | a rare part: any shop or hard fight | Kitchen Sink |
+| **Marble Bearings** | an uncommon part: any shop or hard fight | an Ultimate |
+| **Wood Chipper** | a rare part: any shop or hard fight, and always at its own hard fight in Act 2; never in the first Stash | a 900, and any 540 or 720 |
+| **Flat Bar, Blood Tape, Double Set** and seven more of a boss's | a boss, or once in a while a hard fight: at most one of the ten an act | a card that costs 2 or 3; Broken Record, Bolts |
+| **Primo** | a rare card | Take the Hit |
 
-The act a part or a gift is first found in is one number in its row: `since` in `content/parts.ts`, `from` in `mechanics/debt/blessings.ts`.
+Parts are dealt by how rare they are: a common one three times as often as a rare one, an uncommon one twice as often (`relicOdds` in `content/index.ts`). A boss's part that a deck can be built round has `found` in its row in `content/parts.ts`; `finds` in `content/index.ts` says how often one lies on a hard fight's table. The other boss's parts (Trench Wheels, Thin Soles, Loose Trucks, The Strongbox) are good in any deck or are a price, and stay with the boss.
 
-So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for On Guard, Powerslide or All In for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, a 540 for the Wood Chipper, a Long Rail or a Double Flip for the Flat Bar.
+On the Nose is the one card Act 1 does not offer, because it keeps out whoever is next in, and nobody is on that road.
 
-Whole runs, the careful player and the one with a strong person's habits, on the same seeds. The share that held both halves of any of the pairs in `test/pairs.test.ts`:
+Whole roads dealt with every fight closed as won, for somebody who takes and buys whatever is half of one of twenty-five strong pairs (`players/early.ts --hold`, 2,000 runs, 28 December 2026). She cannot die and does nothing else, so she holds them sooner than a person does:
 
-| | by the third fight | by the end of Act 1 | by the end of Act 2 | won |
+| | by the third fight | by the first boss | by the end of Act 1, his page with it | by the end of Act 2 |
 |---|---|---|---|---|
-| Before | 0% | 13% | 17% | 18 of 24 |
-| Now | 0% | 8% | 17% | 21 of 24 |
+| both halves of any | 15% | 34% | 50% | 87% |
+| one half, and no pair yet | 75% | 65% | 50% | 13% |
+| Bald Grip Tape + On Guard | 9% | 14% | 14% | 27% |
+| Bald Grip Tape + White Knuckles | 4% | 11% | 11% | 22% |
+| On Guard + Afterglow | 4% | 8% | 8% | 26% |
+| Organ Trucks + Dead Weight | 0% | 5% | 5% | 11% |
+| Sawdust + Powerslide | 0% | 2% | 2% | 7% |
+| Flat Bar + Triple Flip | 0% | 0% | 3% | 10% |
+| Wood Chipper + 900 | 0% | 0% | 0% | 7% |
 
-Twelve seeds with each player, played while Sawdust still left 3 points a symbol. That is too few runs to call the difference in wins: it says they did not fall. The wiki's plan of a run (`wiki/plan.ts`) deals by the same rule, and agrees with ten thousand runs dealt by the game.
+What comes together by the third fight is Bald Grip Tape with a gift or a common card. That is a safe ride every turn and a full hand, for three energy: played by hand, its fights took three to six turns. It is a plan for a run, and no fight is won by it alone.
 
 ## Counting again
 
@@ -228,6 +236,8 @@ node games/only-skating/players/pairs.ts --ones --rows 32 --out DIR
 node games/only-skating/players/pairs.ts --pairs sawdust+bank_it --rows 32 --tough 3,3,2,1.5 --out DIR
 node games/only-skating/players/pairs.ts --out DIR --read DIR/fights.jsonl [--two]
 node games/only-skating/players/pairs.ts --held ROWS.jsonl --pairs sawdust+bank_it
+node games/only-skating/players/early.ts --hold --runs 2000 [--pairs sawdust+bank_it]
+node games/only-skating/players/early.ts --never --runs 10000
 ```
 
 `--keep` plays whole runs and keeps the fights the others start from, so it comes first. `ROWS.jsonl` is what `players/rows.ts` writes. Count a new part with `--ones` before it lands: one that did something in fewer than half the fights needs a use of its own.

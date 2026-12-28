@@ -16,7 +16,7 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
-import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardUid, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -35,6 +35,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { NO_PART } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
+import { oneOf } from "../mechanics/line/say.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { countSaidNow, glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -911,12 +912,14 @@ type Presented = { readonly obs: Observation | null; readonly shown: Observation
 /** The cards of her deck, by their uids. */
 const facesOf = (m: Presented): Map<number, CardFaceView & { readonly uid: number }> => new Map(((m.obs ?? m.shown)?.run.deck ?? []).map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
 
+/** Her draw pile: what a Scry left on top of it, and the rest. Regression (played by hand, 2026-12-28): ten cards kept in a Scry were in no pile, neither in its number nor in what it opened. */
+const drawPile = (v: Pick<NonNullable<View["encounter"]>, "window" | "unseen">): readonly CardUid[] => [...v.window, ...v.unseen];
 /** The cards of a pile beside her hand as the replay has folded it, as many as its number says; none before the fight has dealt. Not in their order: the draw pile's is hidden, and the page has none (core `foldPlayerEvents`). */
 export function pileOf(m: Presented, pile: "draw" | "discard"): readonly CardFace[] {
   const v = m.view?.encounter ?? null;
   if (v === null || v.turn === 0) return [];
   const faces = facesOf(m);
-  return (pile === "draw" ? v.unseen : v.discard).flatMap((uid) => {
+  return (pile === "draw" ? drawPile(v) : v.discard).flatMap((uid) => {
     const c = faces.get(uid as unknown as number);
     return c === undefined ? [] : [faceOf(c)];
   });
@@ -960,7 +963,7 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
   const last = faces.get(v.discard.at(-1) as unknown as number);
-  return { hand, draw: v.unseen.length, discard: v.discard.length, last: smallCard(last), inPlay };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length, last: smallCard(last), inPlay };
 }
 
 /**
@@ -1163,7 +1166,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const held = him ? `him${thing === undefined ? ", until he falls or" : ` or on ${thing}, until he falls, ${thing} tips or`}` : `${thing}, until it tips or`;
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${oneOf(nameIn(enc, m.grabbedBy))} has you. You land only on ${held} you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
@@ -1270,6 +1273,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const dmg = over?.ifRides === true && n !== null ? `${whole(n)} if you ride`
     : n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
+    : n !== null && typeof over?.falls?.n === "number" ? `${whole(n)}, ${over.falls.n === 0 ? "none" : over.falls.n} if your landing takes one of them out`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
     : n !== null && n !== p.perHit * p.hits ? whole(n)
@@ -1366,7 +1370,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
-/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Town Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
+/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again, but for what is all he does (the Gatehouse Clock's face is the first thing anybody points at). A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`), and is in his plate's words too: a thumb asks him, and not the sign. */
 const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
   (e.traits ?? []).flatMap((t) => {
@@ -1376,7 +1380,7 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
     return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
   });
 
-/** Whether what the place takes of her health stands over him: the hour the Town Clock strikes. */
+/** Whether what the place takes of her health stands over him: the hour the Gatehouse Clock strikes. */
 export const takesHealth = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => STANDS[t.id] === "health");
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
@@ -1417,7 +1421,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
   if (holdsBlows(e)) return null;
   if (e.intent === null) {
-    // The Town Clock makes no move: what it strikes is all that stands over it.
+    // The Gatehouse Clock makes no move: what it strikes is all that stands over it.
     const stands = standsChips(e, enc);
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
@@ -1555,7 +1559,7 @@ export function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, 
 const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it does nothing this turn." };
 
 /** His move in words: the engine's own, or the chips' where riding makes another number of his hit or a part of it comes to nothing. */
-const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p, k) => chipOf(p, i, {}, over, 0, k === 0).tip).join(" "));
+const moveSays = (i: IntentView, over: Over | undefined): string => (over?.ride === undefined && over?.falls === undefined && !i.parts.some((p) => givesNothing(p) || (p.part === "hit" && p.flags?.includes("cue") === true)) ? `${i.text}.` : partsOf(i).map((p, k) => chipOf(p, i, {}, over, 0, k === 0).tip).join(" "));
 
 /** A foe's plate: its numbers as presented, its statuses and what it holds of hers, its intent, and its next move behind the hover. */
 /**

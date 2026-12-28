@@ -93,6 +93,19 @@ describe("turn after turn, it is paid for", () => {
     expect([again.discard.at(-1), again.energy, legalAction(s.game, drawn, `play:${uid}:e${read(drawn, s.game).enc.enemies[0]!.uid}`)]).toEqual(["headbutt", 0, null]);
   });
 
+  // 27 December, "you have to earn it": what gives energy and a card back costs a place on the train.
+  it("Second Wind played stands on the train, dead, until it leaves, and with no carriage empty it can't be played", () => {
+    const s = scene({ cars: ["headbutt"], hand: ["blowdown", "cut_loose", "cut_loose"], energy: 0, flatcars: 3 }).play("blowdown");
+    expect([s.train, s.discard, s.shown.flatcars.map((f) => f.dead)]).toEqual([["headbutt", "blowdown"], [], [undefined, true, undefined]]);
+    const next = s.end();
+    expect([next.train, next.energy]).toEqual([s.train, scene({ cars: ["headbutt"] }).end().energy]);
+    // Taken off, it is the card it was.
+    const off = s.play("cut_loose");
+    expect([off.train, off.energy - s.energy, off.play("blowdown").energy > off.energy]).toEqual([["headbutt"], 0, true]);
+    const full = scene({ cars: ["headbutt", "headbutt"], hand: ["blowdown"], flatcars: 2 });
+    expect(can(full, `play:${uidIn(full, "blowdown")}`)).toBe(false);
+  });
+
   // Eight of the twelve hard fights let nothing through for twelve turns.
   it.each([["holy_cow", 1], ["holy_cow+", 2]] as const)("%s, with Spare Parts to couple it again: it saves her %i times a fight", (k, times) => {
     const turns = [1, 2, 3].reduce<Scene[]>((all) => [...all, all.at(-1)!.end()], [scene({ cars: [k, "spare_parts+"], foes: [hits(20)] })]);

@@ -34,7 +34,7 @@ export function said(p: Part, way: Face, text: string): string {
   return fill(text, { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", /* the ship calls what hangs on its hooks so (a player, 2026-12-28) */ fruit: "Load" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the bay nearest your head", "the second bay from your head", "the middle bay", "the second bay from your tail", "the bay nearest your tail"] as const;
@@ -171,7 +171,14 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     }
   }
 }
-export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
+/** The same thing said once for as often as it is done: the Lurker's plate had one sentence three times over, and hid half of her on a phone (a player, 2026-12-27). */
+const often = (line: string, x: number): string => {
+  if (x === 1) return line; const many = line.replace(/^Lets a missile of/, fill("Lets {x:word} missiles of", { x })).replace(/^Throws a lump of/, fill("Throws {x:word} lumps of", { x })).replace(/^Strikes for/, fill("Strikes {x:times} for", { x }));
+  return many === line ? `${line} ${up(fill("{x:times}", { x }))}.` : many;
+};
+export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => {
+  const all = acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== ""); return [...new Set(all)].map((line) => often(line, all.filter((x) => x === line).length)).join(" ");
+};
 
 /** A window that the long ship's lights pass by next turn has a plan, and will not come to it: all four were said to fire, and two do (2026-12-22). */
 const unlit = (s: State, f: SeenFoe): boolean => {

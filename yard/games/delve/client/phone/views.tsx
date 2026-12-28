@@ -18,6 +18,7 @@ import { PHONE_STRIP, ScrollMore } from "../../../../packages/shell/src/ui/Scrol
 import { TEXT_MORE, asText, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Named, namedIn, readsFirst, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
@@ -255,7 +256,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
           </span>
           <Forged style={at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list))} />
           <span style={placed("raise")}>
-            <RaiseIt pick={held} live o={o} size={l.face} />
+            <RaiseIt pick={held} o={o} size={l.face} />
           </span>
         </div>
       )}
@@ -367,6 +368,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: asText(14) }}>
           Take
+          <WorksWith thing={props} />
         </ActionButton>
       )}
     </>
@@ -430,9 +432,9 @@ export function PhoneReward(props: Props) {
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
   const gained = kind === "fight" ? (m.gained ?? null) : null;
   const gains: ReactNode[] = [
-    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
-    ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
-    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
+    ...(healed > 0 ? [<Gain key="healed" narrow glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
+    ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" narrow glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
+    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px", true),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
     ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} o={o} />] : []),
     ...(kind === "fight" && o.atNext !== undefined ? [<WaitMarks key="next" who={o.atNext.who} h={28} tight />] : []),
@@ -578,7 +580,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={props.up ? props.k : null} />
+        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={stock === "short" ? { title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") } : null} buys={props.up ? props.k : null} />
       </span>
     </>
   );

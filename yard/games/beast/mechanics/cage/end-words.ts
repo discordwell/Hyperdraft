@@ -36,10 +36,10 @@ const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars st
  * bar for each point first, and the bars past its hits stay up. "Its hits break 6 bars first, and 2 bars stay up." While he hides in the cage every hit
  * on him does the same, whatever the end does (2026-12-24); else empty for an end that is not a burst.
  */
-export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "hits" | "barsLeft">): string {
+export function breaksLine(o: Pick<TurnEnd, "does" | "out" | "sits" | "hits" | "barsLeft">): string {
   const n = o.hits.bars;
   if (o.does !== "burst") return n === 0 ? "" : `The hits on you break ${o.barsLeft > 0 ? `${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}` : "every bar first"}.`;
-  const one = o.out.length === 1;
+  const one = o.out.length + (o.sits?.gone === undefined ? 0 : 1) === 1;
   if (n === 0) return o.barsLeft > 0 ? `${one ? "It makes" : "They make"} no hit on the way out, so the ${barsStay(o.barsLeft)}.` : "";
   return o.barsLeft > 0 ? `${one ? "Its" : "Their"} hits break ${n} ${bars(n)} first, and ${barsStay(o.barsLeft)}.` : `${one ? "Its" : "Their"} hits break every bar first.`;
 }
@@ -83,7 +83,7 @@ function hitsLine(h: TurnEnd["hits"], lead = "Then they", endsRun = false, doors
  * reason was read from the Padlock alone, so with another card that left the bars it named the Padlock for every one, and it
  * said the cell took only what it needed of bars Folding Fence put up.
  */
-function cellBarsLine(o: Pick<TurnEnd, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
+export function cellBarsLine(o: Pick<TurnEnd, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
   const { spare, kept, taken } = o.cellBars;
   const cell =
     kept <= 0
@@ -124,6 +124,9 @@ export function shutSays(o: Pick<TurnEnd, "caught" | "clears" | "barsLeft" | "ce
   return { title: `The door shuts on ${numberWord(o.caught.length)}`, line: `${doorman === "" ? "One cell, out of the fight." : doorman} ${cellBarsLine(o, padlock)}` };
 }
 
+/** That whoever stood in the dark comes in as this door shuts on the last one here. */
+export const bringsSaid = (names: readonly string[]): string => `That's everything here, so ${names.length === 1 ? `${names[0]} comes` : `${numberWord(names.length)} more come`} in.`;
+
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
 
 /** What an end does to the dares it judges, in sentences: each won and its pay, each lost and its forfeit, each owed. */
@@ -136,8 +139,14 @@ export function dareSaid(d: TurnEnd["dare"]): string[] {
   return out;
 }
 
+/**
+ * What both prices come to where a part of them is owed at his next fight: the one number under the control (`TurnEnd.costs`). Regression (a player,
+ * 2026-12-28): "-15 HEALTH" stood under HOLD DOOR, whose words said that he loses 10, heals 2 and owes 7, and no 15.
+ */
+const inAllSaid = (o: TurnEnd): readonly string[] => (o.later === undefined || o.costs === o.later ? [] : [`That is ${o.costs} health in all.`]);
+
 /** What a burst does, in sentences: who gets out, and what comes through the bars and stays. */
-export const burstSaid = (o: Pick<TurnEnd, "out" | "stays">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
+export const burstSaid = (o: Pick<TurnEnd, "out" | "stays" | "sits">, waned: string | null = null): string[] => [...(o.out.length === 0 ? [] : [`${cap(burstClause(o.out.length, waned))}.`]), ...(o.sits?.gone === undefined ? [] : [`${o.out.length === 0 ? "The cage bursts. " : ""}${o.sits.name} gets out${o.sits.gone === "last" ? "" : ", and the next one you shut in takes its place"}.`]), ...(o.stays === undefined ? [] : [`${comesThrough(o.stays)}.`])];
 
 /** The hits after an end, with what comes through the bars among them, so no number is said twice; "" once the door that ends it has shut. */
 export function hitsSaid(o: TurnEnd, lead: string): string {
@@ -170,6 +179,9 @@ export const WAITS_THERE = "What is in the cage waits there for next turn.";
 
 export const tramplesSaid = (n: number): string => `The burst frightens everything ${n}, up to 1 short of breaking, and what got out makes no move.`;
 
+/** What Baby Monitor does as the door shuts at a turn's end (2026-12-28): a thing runs in on a card alone, so none does now. */
+export const givesSaid = (n: number): string => `The door frightens everything loose ${n}, up to 1 short of breaking.`;
+
 /** What Beast Mode does at one (2026-12-25). */
 const STUNNED = "What got out is stunned and makes no move.";
 
@@ -198,7 +210,15 @@ export function hitsAfter(o: TurnEnd, lead: string): string[] {
 
 /** What a door that shuts brings with it, each sentence with a space before it: the Doorman's cell, who gets out again, and the bars that are left. */
 const asItShuts = (o: TurnEnd, held: DoorTrophies): string =>
-  `${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
+  `${doormanSays(o)}${o.gives === undefined ? "" : ` ${givesSaid(o.gives)}`}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
+
+/**
+ * What holding the door takes from him, and what the door then heals: the number under its control is both together (`TurnEnd.costs`).
+ * Regression (a player, 2026-12-28): "-2 HEALTH" stood under HOLD DOOR, whose words said that he loses 4, and Catch and Release healed 2.
+ */
+const heldPrice = (o: TurnEnd): string => `You lose ${priceSaid(o.hype.pays, o.takes)}${o.heals === undefined ? "" : `, heal ${o.heals}`}`;
+/** What the door heals, where no price is said beside it. */
+const healSaid = (o: Pick<TurnEnd, "heals">): readonly string[] => (o.heals === undefined ? [] : [`You heal ${o.heals}.`]);
 
 const walksSaid = (o: TurnEnd): string => `Nobody is awake and your cage is empty${walksFree(o) ? ", so walking on costs nothing" : ""}.`;
 const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.length === 0 ? "" : `You take home ${nameList(pays.map(takesHome))}.`);
@@ -211,33 +231,37 @@ const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.le
 export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   if (o.oneHand !== undefined) return roomEndLine(o, held, noHold);
   const out: string[] = [];
-  if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
+  if (o.does === "none" && o.sits !== undefined) out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${o.sits.name} stays in.` : `${o.sits.name} stays in${o.barsLeft > 0 && o.hits.bars === 0 ? ", and the bars stay up" : ""}.`);
+  else if (o.does === "none") out.push(...(o.barsLeft > 0 && o.hits.bars === 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
   else if (o.does === "open") out.push(STAYS_OPEN, WAITS_THERE, ...(o.stays === undefined ? [] : [heldIn(o)]));
   else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${heldIn(o)}` : heldIn(o));
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
-    const shuts = o.clears ? line : `${title}.${asItShuts(o, held)}`;
-    out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
+    const shuts = o.clears ? line : `${title}.${o.brings === undefined ? "" : ` ${cellBarsLine(o, held.padlock)} ${bringsSaid(o.brings)}`}${asItShuts(o.brings === undefined ? o : { ...o, barsLeft: 0 }, held)}`;
+    out.push(o.payload === "hold" ? `${heldPrice(o)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts, ...(o.payload === "hold" ? [] : healSaid(o)));
+    if (o.sits?.down === true) out.push(`${o.sits.name} stays in your cage.`);
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));
   }
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
   if (!o.clears) out.push(...(o.still !== true ? hitsAfter(o, out.length === 0 ? "They" : thenWho(o)) : out.length === 0 ? ["Nobody makes a move."] : []));
-  out.push(...dareSaid(o.dare));
+  out.push(...dareSaid(o.dare), ...inAllSaid(o));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.filter((x) => x !== "").join(" ");
 }
 
 /** The same in a room one hand long: that the room is then over, what the door does, what he takes home and who still hits (as asked, 2026-12-24). */
 function roomEndLine(o: TurnEnd, held: DoorTrophies, noHold: string | null): string {
-  const door = o.oneHand!.walks ? walksSaid(o) : o.does === "shut" ? `${o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
+  const door = o.oneHand!.walks ? walksSaid(o) : o.does === "shut" ? `${o.payload === "hold" ? `${heldPrice(o)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
   return [
     "You get one hand here, so this ends the room.",
     door,
+    ...(o.payload === "hold" ? [] : healSaid(o)),
     homeSaid(o.oneHand!),
     ...(walksFree(o) || (o.hits.total === 0 && o.hits.unknown === 0) ? [] : hitsAfter(o, o.does === "none" ? "They" : thenWho(o))),
     ...dareSaid(o.dare),
+    ...inAllSaid(o),
     o.payload === "press" && noHold !== null ? noHold : "",
   ].filter((x) => x !== "").join(" ");
 }
@@ -251,10 +275,10 @@ export function pastTheDoor(o: TurnEnd, held: DoorTrophies): string {
   const plain = o.payload === "press" && o.hits.bars === 0 && (o.doors?.swings ?? 0) === 0;
   const quiet = o.clears || o.still === true || ((o.hits.total === 0 || plain) && o.hits.unknown === 0 && !o.endsRun);
   const hits = (quiet ? (o.rams === undefined ? [] : [ramSaid(o.rams, o.hits, false)]) : hitsAfter(o, o.does === "none" ? "They" : thenWho(o))).join(" ");
-  if (o.oneHand !== undefined) return [o.oneHand.walks ? walksSaid(o) : "", homeSaid(o.oneHand), hits].filter((x) => x !== "").join(" ");
+  if (o.oneHand !== undefined) return [o.oneHand.walks ? walksSaid(o) : "", ...healSaid(o), homeSaid(o.oneHand), hits].filter((x) => x !== "").join(" ");
   const door =
     o.does === "shut"
-      ? [o.clears ? shutSays(o).line : asItShuts(o, held).trim()]
+      ? [o.clears ? shutSays(o).line : asItShuts(o, held).trim(), ...healSaid(o)]
       : o.does === "burst"
         ? [o.stays === undefined ? breaksLine(o) : "", o.tramples !== undefined ? tramplesSaid(o.tramples) : o.stuns === true ? STUNNED : ""]
         : [o.stays !== undefined && o.stays.breaks > 0 && o.barsLeft > 0 ? `${barsStay(o.barsLeft)}.` : "", breaksLine(o)];

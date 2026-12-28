@@ -19,8 +19,6 @@ describe("a card title's steps on a phone", () => {
         expect(steps.slice(desk.length - 1).map((s) => [s.track, s.syllables, s.own])).toEqual([
           ["0em", undefined, undefined],
           ["-0.05em", undefined, undefined],
-          // Of several words: on one line of its own row first, so that the words under it keep the second.
-          ...(words ? ([[undefined, undefined, true], ["0em", undefined, true], ["-0.05em", undefined, true]] as const) : []),
           [undefined, undefined, true],
           ["0em", undefined, true],
           ["-0.05em", undefined, true],

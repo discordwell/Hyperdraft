@@ -25,8 +25,8 @@ ${P} .m-event > .m-foot { position: fixed; right: calc(var(--f-right) + 14px); b
 ${P} .m-event .m-foot .m-way { min-height: 44px; } ${P} .m-event[data-leave="under"] > .m-foot { position: static; grid-column: 1 / 3; margin: -6px 0 0 -16px; }
 
 ${P} .m-end-side { left: 14px; top: 7px; height: calc(var(--high) - 7px); gap: 4px; } ${P} .m-end-side > .m-end-deck { flex: 0 1 auto; min-height: 44px; overflow: hidden; }
-/* On a low page her relics stand beside her cards: whoever lies first along the foot stood over the ways on (2026-12-24). */
-${P} .m-end-side[data-low] > .m-end-deck { display: flex; align-items: center; gap: 10px; } ${P} .m-end-side[data-low] .m-initials.m-initials { flex: 0 1 auto; width: auto; min-width: 0; } ${P} .m-end-side[data-low] .m-kept { flex: 1 1 0; min-width: 0; }
+/* On a low page her relics stand beside her cards: whoever lies first along the foot stood over the ways on (2026-12-24). Where the cards leave them no room they have the next line to themselves: beside 33 cards thirteen of them stood in five rows, and the first and the last were cut away (2026-12-28). */
+${P} .m-end-side[data-low] > .m-end-deck { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; } ${P} .m-end-side[data-low] .m-initials.m-initials { flex: 0 1 auto; width: auto; min-width: 0; } ${P} .m-end-side[data-low] .m-kept.m-kept { flex: 1 1 min(170px, calc(26px * var(--n))); min-width: 0; flex-wrap: wrap; gap: 1px 4px; } ${P} .m-end-side[data-low] .m-kept .m-thing.m-thing { flex: none; width: 22px; height: 22px; }
 ${P} .m-end-by { margin-bottom: 4px !important; } ${P} .m-sum { line-height: 1.24; } ${P} .m-end-how h1 { line-height: 1.06; }
 ${P} .m-end-how .m-where { margin-top: 6px; font-size: ${grownOnPhone("15px")}; } ${P} .m-sum { font-size: ${grownOnPhone("15px")}; }
 /* There is no room for them larger on a low one. */

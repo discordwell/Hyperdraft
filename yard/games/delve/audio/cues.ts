@@ -130,6 +130,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
+  late: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
@@ -219,6 +221,11 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // A4 r3 (LN468): a Lamp Niche lighting the walls beside it is heard as the niche fires (`fireSound`).
   lamped: null,
   again: null,
+  // The hit, the Guard and the health of each are heard themselves.
+  carried: null,
+  strewn: null,
+  fed: null,
+  guardKept: null,
   hushed: null,
   raised: null,
   returned: null,

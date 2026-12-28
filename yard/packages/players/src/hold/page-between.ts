@@ -171,5 +171,9 @@ function askOf(h: Hold, obs: Seen, page: Asks): { readonly [K in keyof Made]: Ma
       };
     }
     case "seam": return { place: "stop", page: "between acts", choose: `THE END OF ACT ${obs.act}. On the way to ${ACTS[obs.act] ?? "Viviston"} ${page.mends} blood comes back. ${s(obs.lights, "light")} left, ${s(obs.containers, "container")} aboard.`, blood: page.mends, beside: () => undefined };
+    case "arrival": return {
+      place: "stop", page: "outside the city", beside: () => undefined,
+      choose: `OUTSIDE VIVISTON. ${[h.arrival.unloads(page.cargo, page.lights.before, page.lights.after), h.arrival.keeps(page.cargo), h.arrival.comes(groupName(h, page.flagship, obs.difficulty)), h.arrival.first(h.volleysAt(page.lights.after))].filter((x) => x !== "").join(" ")}`,
+    };
   }
 }

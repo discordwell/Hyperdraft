@@ -29,7 +29,7 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
   const [no, setNo] = useState<{ readonly of: string; readonly why: Exclude<Keeping, "kept"> } | null>(null);
   const ended = store.endedRun();
   if (ended === null) return null;
-  const { run, lines } = ended, labels = props.labels ?? LABELS, { className } = props;
+  const { run, lines, acts } = ended, labels = props.labels ?? LABELS, { className } = props;
   const look: CSSProperties = { ...(className !== undefined ? {} : { ...QUIET, ...(phone ? { fontSize: "var(--fs-md)", minHeight: PHONE.tap } : {}) }), ...props.style };
   if (runs.some((r) => r.runId === run.runId && r.endedAt === run.endedAt))
     return (
@@ -51,7 +51,7 @@ export function KeepRun(props: { readonly labels?: { readonly keep: string; read
   const keep = () => {
     const kept = store.shelf.keep(lines);
     if (kept !== "kept") return setNo({ of: run.runId, why: kept });
-    void tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs);
+    void tellKept(store, run.runId, run.endedAt, store.getSnapshot().obs, acts);
   };
   return (
     <TipButton words={KEEP_WORDS.keep} data-control="keep-run" className={className} style={look} onClick={keep}>

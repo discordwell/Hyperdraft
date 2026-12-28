@@ -40,6 +40,24 @@ const TRAIN = trainTuning(game);
 export const END_TURN_LINE = "Cards you coupled this turn activate, then the foes act, then your whole train activates.";
 
 /**
+ * The same with `burning` of the `standing` carriages alight for the last turn. Regression (a player by hand on a phone, 2026-12-27): it said that
+ * the whole train activates where all of it had burnt up by then, and the lever's 9 damage beside a Highball's 90 had no reason.
+ */
+export const endTurnLine = (burning: number, standing: number): string =>
+  burning === 0
+    ? END_TURN_LINE
+    : burning >= standing
+      ? "Your whole train burns up, then the foes act."
+      : `Cards you coupled this turn activate, ${burning === 1 ? "1 carriage burns up" : `${burning} carriages burn up`}, then the foes act, then the rest of your train activates.`;
+
+/**
+ * And the cards that couple of themselves as the next turn starts, by name. Regression (a player by hand, 28 December):
+ * 188 damage and all of the Heat were foretold with no card on the train that does either; the Salvage Hook was to couple one.
+ */
+export const joinsLine = (joins: readonly { readonly name: string; readonly flatcar: number }[]): string =>
+  joins.map((j, i) => `${i === 0 ? " As your next turn starts, " : " Then "}${j.name} couples on carriage ${j.flatcar}.`).join("");
+
+/**
  * What a Highball does, in the same order: `passes`, the passes it makes, and the `drag` it clears, told while there is some. Regression (a player's run, 2026-12-23): it said
  * one more pass with Till the Cows Come Home coupled, which makes it two. `first`: who moves before it; `others`: whether anybody else stands there.
  */

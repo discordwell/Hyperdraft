@@ -1,7 +1,7 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 02:43 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 04:38 UTC.
 
 ## Where it stands
 
@@ -42,11 +42,16 @@ and whoever sits can be sent home. The best row comes down to 73 and stands leve
    Beside it stands the price on the chairs, which "has to hurt more or come back less easily" (F232).
 2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
    of acts 2 to 4, so only more bosses would help.
-3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows pictures and names and no words.
+3. A phone's hand is the kit's: every card has its name and its picture up to 13 of them, and from seven on no words until one is pressed (F208).
 4. P110: on some calendars of act 4 long roads run side by side for a while.
 5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4 to D9 are for main. The owner has still to choose
    between these figures and painted ones; `client/figure/` is the only place that knows how anybody is drawn.
 6. What is not crossed out in `hands.md` besides these is small.
+7. The small number on whatever is on offer, how many of the player's cards interact with it (BRIEF 5.237): the kit has it, and here it does not show, since the
+   game does not say what a run holds (`kept.look`). Tried on all the cards on 28 December: the kit reads it off their words, and here it reads them wrong. "Write 6
+   emails" and "Every morning everybody gets one can more" bring nothing for it, so Reply All would go with nothing. The verbs say it rightly already
+   (`words.makes`, `words.reads`): the kit's sign (`ui/WorksWith.tsx`) would have to take a game's own answer. The people on the chairs count as much as the
+   cards do. `kept.look` would also tell a kept run by its acts and maps; with `worksWith: "own"` it can come first, without the number.
 
 ## What was tried and did not work
 

@@ -39,7 +39,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays what its lead's card shows: money, and most often one of ${eco.offerSize} cards, if you want one. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
@@ -177,7 +177,7 @@ const GROUPS: OwnEntries["groups"] = [
 /** What a card does, by its text, as one looks for it. */
 const DOES: readonly (readonly [string, RegExp])[] = [
   ["damage", /\bdeals? /i], ["everybody", /all enemies|every enemy/i], ["block", /\bgain[^.]*Block|Block equal/i], ["grit", /\bgain[^.]*Grit|Double your Grit/i], ["energy", /\bgain[^.]*energy/i], ["draw", /\bdraws?\b[^.]*cards?/i],
-  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheal/i], ["drink", /\bDrink\b/],
+  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheals?\b/i], ["drink", /\bDrink\b/],
 ];
 
 /** The words that pair cards, what says so over the ones that give it and over the ones that use it. */
@@ -384,6 +384,10 @@ const BESIDE: OwnEntries["beside"] = {
   "e:caspar_lund": "your client", "e:caspar_lund_masked": "in the mask", "e:ashworth": "behind the mirror", "e:ashworth_in_the_chair": "in the barber's chair", "e:ashworth_in_court": "in court", "e:ashworth_at_the_top": "at the top of the incline",
   "e:tuesday_asleep": "asleep", "e:old_tuesday": "on his way home",
 };
+/** The boss relics that can lie on the road (content `RelicDef.found`); the chances on a page are the plan's, which leaves the road out (plan.ts). */
+const SOONER: OwnEntries["relics"] = Object.fromEntries(Object.values(content.relics).filter((r) => r.found === true).map((r) => [r.id, {
+  told: ["Once in a while it lies on a hard case's table, or among the relics a morning's visitor gives. The chances on this page do not count that."],
+}]));
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.entries(RULES).map(([id, rule]) => [id, { rule }]));
 
 // ---- the cases ------------------------------------------------------------------------------------------------------
@@ -530,6 +534,10 @@ function whoStands({ def }: CaseFacts): readonly string[] {
   return n.size === 0 ? [] : [`There from the start: ${listed([...n].map(([name, many]) => (many === 1 ? name : `${name} (${many})`)))}.`];
 }
 
+/** What a case pays that pays by how it ends, each way by the name it has on the lead. */
+const howItPays = ({ def, pays: ways }: CaseFacts): readonly string[] =>
+  (def.pays?.length ?? 0) < 2 ? [] : [`What it pays depends on how it ends. ${ways.replace(/ \(rules? .*\)$/, "").split("; ").slice(0, def.pays!.length).join("; ")}.`];
+
 /** A case as an event with a way for each step: what it asks for, what it does as it fills, and what comes then. A press on a step of the fight leads to its own here. */
 function caseEntry(f: CaseFacts): EventEntry {
   const { def, steps, optional } = f, at = new Map(steps.map((s) => [s.key as string, s]));
@@ -537,7 +545,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const odd = oddRule(def.id), more = def.hardBeats ?? [];
   const text = [
     ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you(, \d+ on Hard)?\./, "$1 hits you for $2 every turn$3.")),
-    ...whoStands(f), ...(empty ? [] : redTrack(f)),
+    ...whoStands(f), ...(empty ? [] : redTrack(f)), ...howItPays(f),
   ].join(" ");
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
     const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
@@ -566,8 +574,8 @@ const stops: readonly StopEntry[] = [
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
   stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
-  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
-  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),
+  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, a boss relic for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
+  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 boss relics.`, "glyph:hat"),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
@@ -591,15 +599,14 @@ const signs: readonly SignEntry[] = [
   { sign: "justIn", name: "Just in", line: "Somebody who has only just come in does nothing yet.", to: "t:just-in" },
   { sign: "goesFirst", name: "Moves early", line: "He makes his move before your cards land.", to: "t:spend-limit" },
   { sign: "arrive", name: "Comes in", line: "Somebody else walks in.", to: "t:arrives" },
-  { sign: "rises", name: "Gets up", line: "He gets up from under his towel, and is the man whose face it shows.", to: "t:arrives" },
+  { sign: "rises", name: "Gets up", line: "Whoever lies there gets up. Below a foe you have to beat more than once it says how often, and with how much health.", to: "t:arrives" },
   { sign: "flee", name: "Leaves", line: "Somebody walks out. That counts as beaten.", to: "t:flee" },
   { sign: "heal", name: "Heal", line: "It gets back that much health, or gives it to another." },
   { sign: "advance", name: "Advance", line: "It fills more of the red track beside the case.", to: "t:rival" },
   { sign: "rewrite", name: "Rewrite", line: "It changes what a step asks for.", to: "t:rewrite" },
   { sign: "emptied", name: "Empties circles", line: "It empties that many circles you have filled on a step. The step still asks for as many.", to: "t:step" },
-  { sign: "gift", name: "A card", line: "It puts a card into your hand." },
+  { sign: "gift", name: "A card for your hand", line: "It puts a card into your hand." },
   { sign: "again", name: "They come back", line: "Each time you clear the room, they come in again.", to: "t:wave" },
-  { sign: "gets_up", name: "Gets up", line: "Beat him, and he gets up again. It says how often, and with how much health." },
   { sign: "water", name: "Cold water", line: "The room itself hits you for that much. Block stops it." },
   { sign: "earth", name: "Falling rock", line: "The room itself hits you for that much. Block stops it." },
   { sign: "tag", name: "A tag", line: "The bailiff's. A relic with a tag on it is off for this fight.", to: "t:relic" },
@@ -626,7 +633,7 @@ const signs: readonly SignEntry[] = [
     { sign: "owed", name: "Owes you one", line: "Somebody does you a favor in a fight, once, whenever you ask on your turn.", to: "t:favor" },
     { sign: "clue", name: "Clue", line: "What you find out stands in your casebook.", to: "t:flag" },
     { sign: "maxHp", name: "Max health", line: "You can have that much more health from now on.", to: "t:hp" },
-    { sign: "pickOne", name: "A card", line: "Pick a card for your deck.", to: "t:card-reward" },
+    { sign: "pickOne", name: "A card for your deck", line: "Pick a card for your deck.", to: "t:card-reward" },
     { sign: "pickTwo", name: "Two cards", line: "Pick 2 of the cards offered.", to: "t:card-reward" },
     { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
     { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
@@ -664,13 +671,13 @@ const IN_CASES: Readonly<Record<string, readonly string[]>> = Object.values(cont
 export const entries: OwnEntries = {
   signLooks: SIGN_LOOKS,
   looks: LOOKS,
-  // The corner's five and the one a foe's trait wears are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
-  drawn: ["glyph:gets_up", "glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-sound", "glyph:tab-settings"],
+  // The corner's five are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
+  drawn: ["glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-sound", "glyph:tab-settings"],
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
     rarities: { fence: "shop" },
-    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too.", fence: "Only in the shop." },
+    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Bosses leave them, and the shop keeps one under the counter. A few can come sooner, and their pages say so. Most take something, too.", fence: "Only in the shop." },
     helper: { name: "Augie", pic: "bust/augie" },
     examples: ["what is a wild", "how do I sober up", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet", "how do I get HP back"],
   },
@@ -699,6 +706,8 @@ export const entries: OwnEntries = {
   does: (id) => DOES.filter(([, re]) => re.test(says(id))).map(([what]) => what),
   asks: {
     ...IN_CASES,
+    // By the whole name their case has them under.
+    "e:fingers_farrow": ["Fingers Farrow"], "e:francis_mulcahy": ["Francis Mulcahy"], "e:ray_dolan": ["Ray Dolan"], "e:roy_dolan": ["Roy Dolan"],
     "t:act": ["how many days"],
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins", "how much money do I get", "how do I get money"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
@@ -710,6 +719,7 @@ export const entries: OwnEntries = {
   beside: BESIDE,
   pairsBy: PAIRS,
   foes: FOES,
+  relics: SOONER,
   fightLines,
   toldIn: Object.fromEntries(rooms.map((v) => [v.id, v.id])),
   stops,

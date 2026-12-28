@@ -94,7 +94,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F103. ~~STILL UPSTAIRS: the boss's plate reads PHILANTHROP, the rest is cut off. (844x390)~~ 76a9d3be4c
 - F104. ~~With thousands both buttons run over: "+2,271 H BOSS 9,613 H", the plus and the last H cut by the edge of the screen. (F98; phone2, 4.9)~~ 76a9d3be4c
 - F105. ~~The end of a day: patience falls from 38 to 14, the largest loss of an act, between two pictures. The new day and its cards stand there at once, and nobody is seen handing him anything. (phone2, 4.5)~~ 76a9d3be4c
-- F106. A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3) The kit's: its hand gives every card the picture its own words leave room for, and has no word for "none in this row".
+- F106. ~~A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3) The kit's: its hand gives every card the picture its own words leave room for, and has no word for "none in this row".~~ mended in the kit, 28 December: only one whose words take four lines goes without.
 - F110. ~~STILL UPSTAIRS with seven: three small windows in a row, the fourth alone under the first, a grey hole beside it, and "next" and the arrows cover half of the small ones. (desk2 0797, with F99)~~ 21be50983f
 - F111. ~~The last night: NEXT WEEK, the one word for Vivian beginning again, is written across the top bar over what he wears, for a second, while her number lies over the BOSS tag. It was won before it was read, and the two who came with her stand there half a second. (desk2 0866-film, with F95)~~ 21be50983f
 - F112. ~~"+3,484 H" and "+3,744 H" over two who sit side by side touch and read as one long number. (desk2 0826)~~ 21be50983f
@@ -206,7 +206,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F183. Ten in the row: the number of the first one begins on Doug's sign. (desk6 0134, 0208)
 - F184. The Chief Efficiency Officer was the boss for the fourth time in one run, in three acts, while he sat in the player's own row. (phone3 0535) A calendar knows nothing of the one before it.
 - F185. The Twelve Founders: the full ones are half free again in the morning, and the button says one number for all three. Which of them the night will fill had to be reckoned on the fingers, in the turn the whole run hung on. (phone3 0618)
-- F186. A hand of 13 on a phone: twelve strips without a name, no two to be told apart. (phone3 0629) The kit's, with F106.
+- F186. ~~A hand of 13 on a phone: twelve strips without a name, no two to be told apart. (phone3 0629) The kit's, with F106.~~ mended in the kit, 28 December: every card of 13 has its name and picture.
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 - F187. ~~"7 TO PICK FROM" on the winning button and six stand there: it counted heads and the page each kind once. (desk6 0416, phone3 0687)~~ mended
 - F188. On Regular patience hardly matters from act 3 on: 115 of 115 after every fight, two fights running without losing a point, "the 115 has become a decoration"; "lying down gives 20% more" is worth nothing to somebody who is full. (desk6, phone3, phone6)
@@ -223,7 +223,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F200. Phone man, Accountability Partner, Senior Partner in that order with Reply All: calls times emails times steps, and all three grow. Four fights of act 4 in 2 to 4 days, 50 patience in all. (phone3 0705, 0755, 0773)
 - F201. ~~Put to sleep by A Day Off with two cans left, somebody "Sleeps today: no can was left after the night". (phone3 0669)~~ mended
 - F202. ~~The boss's noise upstairs is written over the word TOMORROW. (phone3 0440, 0489, 0535)~~ mended: as large as those words leave room for
-- F203. With 13 cards in the hand twelve are narrow strips without a name, on the turn that decided the run. (phone3 0629)
+- F203. ~~With 13 cards in the hand twelve are narrow strips without a name, on the turn that decided the run. (phone3 0629)~~ mended in the kit, 28 December: every card of 13 has its name and picture.
 - F204. With five things standing on the table the small icons at the left grow over the count below. (phone3 0524)
 - F205. A row that is full: whoever signs next has no desk and goes home, and nobody asks who should have the place. (desk6 0464)
 - F206. ~~"Outdoes": by the word taken for "goes one step above", and its explanation read three times. (desk7 0256; phone6 0231; phone3; six players in all)~~ mended: "If the Intern outdoes the Lawyer, the Intern works each time the Lawyer does."
@@ -366,7 +366,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P92. Go over your list on a phone: an arrow for more below, none for more above. (phone6 0116) The kit's.
 - P93. ~~Which line do you cross off: the 15th line of the list is not there, and nothing says so. (desk6 0269)~~ mended in the kit (ScrollMore): a list 2 px too long hid its last line, and drew no arrow for so little
 - P94. ~~In Raleigh and Washington the names of the stops lie on each other and on the next stop. (desk6 0149, 0317)~~ mended: every stop moves aside until nothing lies on anything, in all cities and sizes
-- P95. Five cards in a phone's hand, and four or five of them without their picture: a name of two lines, or one on its own row, takes its room. (phone6 0015, 0183) The kit's.
+- P95. ~~Five cards in a phone's hand, and four or five of them without their picture: a name of two lines, or one on its own row, takes its room. (phone6 0015, 0183) The kit's.~~ mended in the kit, 28 December: only one whose words take four lines goes without.
 - P96. ~~Pushing the list with a finger lights the line the finger began on, as if it were chosen. (phone3 0478)~~ mended
 - P97. An elevator asks something and there is no answer: "I asked the man who retired at forty what comes after this, and got +9 and the map." (phone3 0471)
 - P98. ~~The boss of an act ends on the same green strip as any fight, and "It is quiet" every time. (phone6 0150-film, 0358-film; desk6)~~ mended: each noise has its own words for having stopped ("The violin is back in its case."), and after the boss of an act "All of Madison is quiet."

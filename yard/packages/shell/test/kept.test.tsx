@@ -241,6 +241,15 @@ describe("a kept run's story", async () => {
     expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick+", "pick++"]);
   });
 
+  // Regression (a player by hand, 2026-12-28): a relic made her cards cheaper, and in the deck of a kept run those met before it had their old cost beside the others.
+  it("has every card of the deck a run ended with as that deck had it", () => {
+    const c = (card: string, cost: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost }), decks = [[], [c("a", 2)], [c("a", 1), c("b", 1)]];
+    const face = template.wiki!.cardFace!(Object.keys(story.faces)[0]!.replace(/\+.*$/, ""))!, sort = { ...(typeof template.sort === "object" ? template.sort : {}), observation: () => ({}), face: (card: CardLook): CardFace => ({ ...face, title: card.name, cost: card.cost }) } as unknown as NonNullable<GameClient<GameShape>["sort"]>;
+    let at = -1;
+    const cheaper = told(text, { ...strange, sort, engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ((at = Math.min(at + 1, 4)), { act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
+    expect(cheaper.end!.deck.map((d) => [d.card, cheaper.faces[d.card]!.cost])).toEqual([["a", 1], ["b", 1]]);
+  });
+
   // Regression (a look at one game's kept runs, 2026-12-25): two empty wagons ride behind the train in every fight, and stood at every stop as got on the way there and lost in the fight.
   it("says nothing of a card that a game lays into the deck for a fight alone", () => {
     const c = (card: string): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1 }), decks = [[c("a")], [c("a"), c("wagon")], [c("a")]], steps = [{ t: "fight", id: "x", name: "X", hp: 9 }, { t: "fought", result: "won", hp: 9, turns: 1 }] as const;
@@ -304,5 +313,12 @@ describe("a kept run's story", async () => {
     expect([html.includes('data-control="kept-delete"'), html.includes("data-kept-fight")]).toEqual([true, false]);
     expect(page(template, null)).toContain("data-kept-fight");
     expect(page(game, null)).toBe(page(template, null));
+  });
+
+  // Regression (two players by hand, 2026-12-28): in a game that leaves cards at home, a kept run's deck listed those among the others, and nobody could tell with which the run was won.
+  it("lists the cards that were out of the last fight after the others, under the game's word for it", () => {
+    const c = (card: string, uid: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1, uid }), deck = [c("a", 1), c("a", 2), c("b", 3)];
+    const html = page({ ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }), out: { says: "Stayed home", of: () => [1] } } }, null);
+    expect([...html.matchAll(/aria-label="Read (\w+)|(Stayed home)/g)].map((m) => m[1] ?? m[2])).toEqual(["a", "b", "Stayed home", "a"]);
   });
 });

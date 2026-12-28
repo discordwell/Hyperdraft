@@ -25,6 +25,10 @@ import { figureAspect, look } from "./art.tsx";
 import { useFilms, useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
+import { game } from "../content/index.ts";
+import { waitWords, wakesWords } from "../mechanics/course/road.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { foePage } from "./things.tsx";
 import { doingArt } from "./foe-looks.ts";
 import { INK, METAL, tone } from "./skin.tsx";
 import { MOST_FED } from "./skin/cast.ts";
@@ -32,7 +36,7 @@ import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { useSignPx } from "./sign-px.ts";
-import { GrowingFigure, grewWords, useGrowing } from "./waits.tsx";
+import { GrowingFigure, grewWords, grown, useGrowing } from "./waits.tsx";
 import { PRESS, enamel } from "./enamel.ts";
 
 /** Its key among the page's legal actions. */
@@ -182,10 +186,12 @@ function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | nu
   const { who, next, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), px = useSignPx()(TALL[form].px);
   const art = look.figureArt(who.kind), w = Math.round(h * figureAspect(art));
   return (
-    <span data-fed={who.hp} data-fed-teeth={teeth} data-fed-shade={shade ? "" : undefined} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", transformOrigin: "50% 80%", ...(was === null ? {} : { "--was": fedOn(was, own, form).h / h, animation: "delve-dig-grows calc(var(--t-slow) * 1.4) ease-out" }) } as CSSProperties}>
+    <span data-fed={who.hp} data-fed-teeth={teeth} data-fed-shade={shade ? "" : undefined} style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", transformOrigin: "50% 80%", ...(was === null ? {} : { "--was": fedOn(was, own, form).h / h, animation: "delve-dig-grows calc(var(--t-slow) * 1.4) ease-out" }) } as CSSProperties}>
       <span style={{ display: "block", width: w, height: h, ...(shade ? { filter: "brightness(0) drop-shadow(0 0 1px var(--paper))", opacity: 0.75 } : {}) }}>
         <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
+      {/* The boss's crown, as over him on the act's map (a player by hand, 2026-12-27: "a wolf of 16 health comes, now or in the next fight"). */}
+      <span style={{ position: "absolute", left: -px * 0.9, top: -px * 0.3, lineHeight: 0 }}><Glyph name="boss" size={Math.round(px * 1.2)} /></span>
       <span className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", ...enamel("iron"), fontSize: px, lineHeight: 1 }}>
         <Grows sign="health" now={shade ? null : who.hp} next={next?.hp ?? null} px={px} />
         {!shade && next !== null && next.hit !== who.hit && <Grows sign="hit" now={who.hit} next={next.hit} px={px} />}
@@ -194,22 +200,23 @@ function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | nu
   );
 }
 
-/** A number of his by its sign, and what the next press makes of it: "34 → 50". */
+/** A number of his by its sign, and what the next press makes of it: "34 → 50"; what he would come with ("16") before he waits, where an arrow read as a fall of hers (2026-12-27). */
 function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | null; readonly next: number | null; readonly px: number }) {
   const { sign, now, next, px } = props;
   return (
     <span data-grows={sign} style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
       <Glyph name={sign} size={px} />
       {now !== null && <span>{now}</span>}
-      {next !== null && <span style={{ color: tone(INK.rose, 2) }}>{`→ ${next}`}</span>}
+      {next !== null && <span style={{ color: tone(INK.rose, 2) }}>{now === null ? next : `→ ${next}`}</span>}
     </span>
   );
 }
 
-/** The control, on all of `r` in the room's floor: `k` its key while it is open. */
+/** The control in the room's floor, the hole, and beside it on the rest of `r` whom it feeds: `k` its key while it is open. */
 export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly form: "desk" | "phone"; readonly r: Rect }) {
   const sign = useSignPx(), { face: f, form, r } = props, phone = form === "phone", open = f.left > 0, px = phone ? 19 : 34;
   const words = digOnWords(f), tip = useTip({ title: "Dig on", line: words });
+  const his = f.more.was === null ? wakesWords(f.boss, f.more.who, noiseTuning(game)) : grown(waitWords(f.boss, f.more.was, noiseTuning(game)), f.grew, f.more.was), hisTip = useTip(his, { focusable: false, page: foePage((f.more.was ?? f.more.who).kind) });
   const ink = metalInk(f.metal), fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const { n: dug, before, heard } = useDug(f), { more } = before === null || heard ? f : before;
   // As the page opens he takes in the one the fight's last Work sent him.
@@ -224,10 +231,10 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         reason={words}
         {...(open ? {} : { label: "Dig on" })}
         attrs={{ "data-dig-on": String(f.left), "data-dig-ore": String(f.ore) }}
-        style={{ position: "absolute", inset: 0, width: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", color: "var(--paper)", opacity: 1 }}
+        style={{ ...at(hole), minWidth: 0, minHeight: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", color: "var(--paper)", opacity: 1 }}
       >
         {open && (
-          <span style={{ ...at(hole), display: "flex", flexDirection: phone ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 20, whiteSpace: "nowrap" }}>
+          <span style={{ position: "absolute", inset: 0, display: "flex", flexDirection: phone ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 20, whiteSpace: "nowrap" }}>
             <span {...PRESS} className="display" style={{ paddingInline: phone ? 7 : 10, paddingTop: phone ? 3 : 5, fontSize: sign(phone ? 13 : 20), lineHeight: 1.1 }}>Dig on</span>
             <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, fontSize: px, lineHeight: 1 }}>
               {`+${f.ore}`}
@@ -235,12 +242,14 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
             </span>
           </span>
         )}
-        <span data-waits-for={f.boss} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: hole.w, right: 0, bottom: 0, display: "flex", justifyContent: "center" }}>
-          <GrowingFigure key={dug !== null && heard ? dug : "before"} g={g} h={fedOn((g.who ?? f.more.who).hp, f.own, form).h} bare>
-            <Fed who={g.who ?? f.more.was ?? f.more.who} next={open ? more.who : null} own={f.own} form={form} shade={f.grew === undefined && more.was === null} was={before !== null && heard ? (before.more.was ?? before.more.who).hp : null} />
-          </GrowingFigure>
-        </span>
       </ActionButton>
+      {/* Regression (a player by hand, 2026-12-27): he pressed the wolf beside the hole to learn what it was, and that dug on. A
+          figure's press says who it is, here as everywhere, and only the hole digs. */}
+      <span {...hisTip} data-waits-for={f.boss} data-tip-clear="" role="img" aria-label={`${his.title}. ${his.line}`} style={{ position: "absolute", left: hole.w, right: 0, top: 0, bottom: 0, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <GrowingFigure key={dug !== null && heard ? dug : "before"} g={g} h={fedOn((g.who ?? f.more.who).hp, f.own, form).h} bare>
+          <Fed who={g.who ?? f.more.was ?? f.more.who} next={open ? more.who : null} own={f.own} form={form} shade={f.grew === undefined && more.was === null} was={before !== null && heard ? (before.more.was ?? before.more.who).hp : null} />
+        </GrowingFigure>
+      </span>
       {dug !== null && <OreFlies key={dug} h={phone ? 22 : 30} metal={f.metal} />}
     </span>
   );

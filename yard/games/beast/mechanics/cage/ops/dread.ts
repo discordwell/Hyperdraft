@@ -50,6 +50,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
 import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
+import { dims } from "../off-air.ts";
 import { plainSaid } from "../plain.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
@@ -197,6 +198,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
   const spare = lands - took;
   const on = spare > 0 ? p.kit.passes(uid, spare, by) : undefined;
   if (own) p.kit.gave(uid, on === undefined ? lands : took);
+  dims(p.s, p.port, uid, on === undefined ? lands : took);
   if (on !== undefined) {
     heard(p, th, n, n - took - spare, creeped);
     if (on !== null) land(p, on, spare, src, creeped, [...by, uid]);
@@ -499,7 +501,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepGrowsNow":
       return `Chills ${grown(k)} now and, this fight, after they frighten`;
     case "doubleTick":
-      return "this fight, Chills frighten once more each turn";
+      return "this fight, Chills frighten one extra time each turn";
     case "creepLooseByNoise":
       return `give every loose thing Chills for ${shareWord(k)} this turn's Loud`;
     case "alone":

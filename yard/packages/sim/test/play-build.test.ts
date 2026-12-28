@@ -179,5 +179,10 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const gold = rowsOf("changed.jsonl").map((r) => [r.tuning, r.fights[0]!.held!.gold > 1]);
     expect(gold).toEqual([...Array(4).fill([undefined, true]), ...Array(4).fill(["poor", false])]);
     expect(playIn(yard, "n.jsonl", ["--tree", ...RANDOM, "--tuning", "rich"])).toMatchObject({ code: 1, said: expect.stringContaining("it has base, poor") });
+    // Regression (2026-12-28): a player of the game's own played without the tuning its rows named, forty runs twice.
+    mkdirSync(join(yard, "games/stub-map/players"), { recursive: true });
+    writeFileSync(join(yard, "games/stub-map/players/run.ts"), `const first = (_g: unknown, _s: unknown, o: { legal: readonly { key: string }[] }) => o.legal[0]!.key;\nexport const PILOTS = { first: () => ({ fight: first, road: first }) };\n`);
+    for (const more of [[], ["--tuning", "poor"]]) expect(playIn(yard, "own.jsonl", ["--tree", "--player", "own:first", "--runs", "1", ...more])).toMatchObject({ code: 0 });
+    expect(rowsOf("own.jsonl").map((r) => [r.tuning, r.fights[0]!.held!.gold > 1])).toEqual([[undefined, true], ["poor", false]]);
   }, 120_000);
 });

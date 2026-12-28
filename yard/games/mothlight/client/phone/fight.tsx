@@ -181,7 +181,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       {lured.map((x) => <Lured key={x.id} lured={x} at={l.figures.find((f) => f.id === x.id)} />)}
       {l.columns.map(({ id, r }) => {
         const e = enemies.find((x) => enemyId(x.uid) === id);
-        const marks = e === undefined ? [] : marksOf(tellerOf(m, e.uid), e.uid), plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc)?.missing[e.uid]);
+        const marks = e === undefined ? [] : marksOf(tellerOf(m, e.uid), e.uid), plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc));
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
         const takes = e === undefined ? null : takesOf(e.uid);

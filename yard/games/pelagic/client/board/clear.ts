@@ -5,7 +5,7 @@ import type { Pt } from "./measure.ts";
 
 const GAP = 6;
 /** How much of a box lies under another, in px². */
-const over = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+export const over = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /**
  * The corner of a box of this size that lies over none of `taken`, inside `within`, nearest to where it was wanted; where

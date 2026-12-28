@@ -42,6 +42,8 @@ export const runCues: EventCueTable<RunCue | null> = {
   countsTwice: null,
   hunch: null,
   floor: null,
+  matched: null,
+  late: null,
   placed: null,
   unplaced: null,
   symbolsLost: null,

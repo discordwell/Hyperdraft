@@ -28,7 +28,6 @@ import { ROAD, keyAt } from "./choice-signs.tsx";
 import { eachOnce } from "./listed.tsx";
 import type { DelveObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
-import { FREE } from "./views.tsx";
 
 /** A laid card's selector: the card on its first block. */
 const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
@@ -48,14 +47,14 @@ const firstAlike = (uid: number, o: DelveObs): number => Math.min(...(eachOnce(o
  */
 const over = (at: number, width: number): string => sel.drop(DROP.block(at + Math.floor((width - 1) / 2)));
 
-/** Whether an action costs something of hers, so that a press on its thing only takes it up, and the button its price becomes takes the action. */
+/** Whether an action costs something of hers, a raise owed to her too, so that a press on its thing only takes it up, and the button its price becomes takes the action. */
 export function costs(l: Legal<Shape>, o: DelveObs): boolean {
   if (l.action.t !== "inner") return false;
   const a = l.action.action;
   if (a.t === "buyCard" || a.t === "buyRelic") return true;
   if (a.t !== "mech") return false;
   const s = o.inner.screen, raise = s.view === "board" || s.view === "reward" ? s.hub?.find((h) => h.key === (l.key as string)) : undefined;
-  if (raise !== undefined) return /raise:\d+$/.test(raise.key) && raise.instead !== true && raise.price !== FREE;
+  if (raise !== undefined) return /raise:\d+$/.test(raise.key) && raise.instead !== true;
   const at = o.event, dig = at?.dig;
   const signs = at?.choices.find((c) => c.payload === a.payload) ?? dig?.blocks.find((b) => b.swing?.payload === a.payload)?.signs ?? (dig?.out.payload === a.payload ? { ...ROAD, pays: dig.out.pays } : null);
   return signs !== null && keyAt(signs) !== null;

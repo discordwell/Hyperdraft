@@ -110,14 +110,8 @@ export function Bar(props: Props) {
 
 /** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). */
 export const RunCorner = ({ model }: Props) => (
-  <>
-    {/* On a phone the lesson's sentence is as wide as the window: SKIP lay under the deck's button, and nobody could leave (somebody new on a phone, 2026-12-27). */}
-    {useForm() === "phone" && model.shell.coached !== null && <style>{`[data-region="guide"] { width: calc(100% - ${CORNER_WIDE}px) !important; justify-content: flex-end !important } [data-region="guide"] > div { max-width: 100%; gap: 4px !important; padding-left: 6px !important }`}</style>}
-    <Corner deck={{ n: model.obs?.deck.length ?? 0, children: <span data-zone="bar-deck" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="deck" size={18} /><span data-value-of="deck">{model.obs?.deck.length ?? 0}</span></span> }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />
-  </>
+  <Corner deck={{ n: model.obs?.deck.length ?? 0, children: <span data-zone="bar-deck" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="deck" size={18} /><span data-value-of="deck">{model.obs?.deck.length ?? 0}</span></span> }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />
 );
-/** What the five signs at the top right of a phone take of the bar. */
-const CORNER_WIDE = 274;
 
 /** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
 export function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {

@@ -210,6 +210,8 @@ export type LineTurn = {
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
   /** Whose blow stands on every LAND as the place's own sign and the number of it (`asksAfter` there): RIDE ON has the one that riding brings beside it. */
   readonly hitsBack?: readonly { readonly uid: number; readonly name: string }[];
+  /** Those who hit harder for each of theirs standing (the Levy), and no harder for a ride: what a landing makes of it, it makes by whom it fells. */
+  readonly levied?: readonly number[];
   /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
   readonly oneBlow?: readonly number[];
 };
@@ -239,7 +241,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * owner's line, LN264), a Bailiff come in for a debt; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id).
  */
-export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
+export type Said = { readonly ev: "letGo" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The rule's own words for it. */ readonly told?: string; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing; /** On the place's own thing, and not on them. */ readonly thing?: true };
@@ -662,8 +664,8 @@ export const GLYPHS = [
   // who is held to his weakest hit (You're Doing Great)
   "praised",
   "shut",
-  // the same trick again in one line
-  "stale",
+  // the same trick again in one line, and what makes it count for more instead: the wheel of No Brakes
+  "stale", "wheel",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
   "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
@@ -858,7 +860,7 @@ export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightP
 export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>> };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly held: Held };
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

@@ -33,7 +33,7 @@ The number is the section of `docs/yard/BRIEF.md` where the words stand whole.
 - **R6.** 5.13, on one man who calls two: "it doesn't have to be a test-enforced rule". So its test is gone.
 - **R7.** 5.50: "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well." `noir/verify/reaim-70`.
 - **R8.** 5.160: nothing that is kept past a fight gets better by staying in a fight that is won. "this leads to optimal play being unfun where people cycle through their decks to pick the right card." `noir/staying`.
-- **R9.** 5.111: a pair that breaks the game stays as strong as it is, and its halves are met far apart. `noir/relics-later`.
+- **R9.** 5.236: nothing waits for a later act, and one of the bosses' own can lie on the road before the first boss, seldom. `noir/early-finds`.
 - **R10.** 5.104: "it would be nice to be able to avoid taking them if we desire." Whatever has a price can be left. `noir/refusable`, `client/run/leave-relics`.
 - **R11.** 5.19: one tuning; a starting card's upgrade does not double it; a hard fight pays one choice of cards and not two. `noir/pack`, `sim/elite-take`, `client/run/variants`.
 

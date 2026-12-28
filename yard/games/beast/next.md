@@ -20,15 +20,24 @@ Last changed: 27 December 2026, 23:20 UTC.
 
 1. The points in [hands.md](hands.md) that are not struck out. First what is wrong, then what nobody can tell.
 2. New players: one who reads the wiki and plays Hard, one on a phone held sideways with a finger. Few have seen Act 3 and the last fight on Hard.
-3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). Just a Rehearsal first (one card back for each thing in the
-   cage, and only on a boss's page), then Nowhere to Hide and The Eye Pods. Count each by itself before it is changed.
-4. WHAT'S THE VIDEO?, from the first video to six or so.
+3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). The six cards have their prices
+   (2026-12-28): no two the same, and one Just a Rehearsal a run. The Eye Pods is left. Count it by itself before it is changed.
+   The strongest player by program plays Just a Rehearsal after a single card at a lone boss: nothing tells it that a card used up is gone for the turns after the next.
+   Odd, and left so: three Sneak Peeks in one turn say NEXT TURN −6, where five are all there is to deal.
+   To count as a pair: Sticky Fingers and Oven Mitts. A hand that is only kept gives 24 Block on the second turn and 39 on the third.
+4. WHAT'S THE VIDEO? has three videos, behind `?video` (`?video=pick` asks before Act 1 too). Ask a player first about the prize money of ONE MORE!: 266 at an act's end with every call taken, 65 without a video (`ONE_MORE.heads`).
+   LAST TO LEAVE is hard in Act 1: a simple player loses 10 of 40 there and 1 of 40 without it, each room from the second on costing about 6 health more. His push not growing, growing half, and those beside him stunned at a burst changed little (9, 13 and 12).
+   A run from before told again with `?video` in the address starts with the videos on, so it is not the run it was.
+   A next one needs one rule of 22 words that is felt in the first turn and seen in the room, a forecast that knows it, a thumbnail, and a goal that counts one thing ([videos/index.ts](videos/index.ts) says which files).
+   Six were thought of: $1 CAGE VS $1,000,000 CAGE (bars you are short of cost prize money), 24 HOURS (after turn three the loose walk off), I TRADED A PAPERCLIP FOR A HOUSE (each full door trades it up), THE QUIETEST PRISON, THE LOUDEST PRISON, and I LOCKED MYSELF IN (the door has to hold him too).
+   With more than three, those he has not shot come first and then those shot longest ago: that is built (`videosOffered`), and nobody has tried it across several runs.
 5. Hard is too easy for a very strong player (12 of 20 won, the aim is 4 to 6) and a little kind to a first run (5 of 40, the aim 1 to 3). Regular is kind (22 of 40, the aim 12).
 
 ## Tried, and it did not work
 
 - **A price on drawing cards.** Six were played. Small ones change nothing, one that goes away by itself is dodged, the one that works is a tax on one plan in every room
   ([drawing-2026-12-22.md](../../runs/beast/notes/drawing-2026-12-22.md)). A foe that counts cards asks it in its own room.
+- **One card lent for one of the next turn (Sneak Peek):** it costs its own place too, so who plays it has a card less in the fight. 0 of 40 runs took it. It lends two now.
 - **As many cards to choose from as the fullest cell held:** 2.2 a fight, for the rooms are small. It is one more than it held now.
 - **Harder by more health.** A rule for each thing is remembered; a thicker foe is only longer.
 - **A reward for staying in a won fight.** Donation Box paid without end and people sat there. Whatever is kept past a fight is worth the same on every turn.
@@ -49,6 +58,8 @@ From `yard/`, with Node 25.8.1 and after `pnpm install`:
 | Read by somebody new | [`tools/lead/cold.md`](../../tools/lead/cold.md): pictures of pages, and they say back what they take from them |
 
 The players by program lay the hand as it came. A person puts it in an order of their own, so Butler's Hand Bell is worth more to a person.
+
+The simplest of them can end its turns for ever with Oven Mitts: 15 Block for five cards left in his hand holds off one last thing (seed 836 on Hard, The Moths). A person plays a card, and nothing pays for waiting there.
 
 ## What surprised us
 

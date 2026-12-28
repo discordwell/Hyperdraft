@@ -69,6 +69,23 @@ describe("a fish let go", () => {
     for (const what of ["s", "w", "e", "g", "never", "new", "tired", "empty"]) expect(met.get(what) ?? 0, what).toBeGreaterThan(0);
   });
 
+  // Regression (two strangers, one at a desk and one on a phone, 2026-12-27): a new one let go a little over the edge of the food went home without a word,
+  // where one that had been there a turn would have eaten.
+  it("is told why, new, wherever one that is not new would strike or eat", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish"], food: 4 });
+    w.follower("rockfish").isNew = true;
+    for (const box of BOTH) {
+      const { u, led } = into(stateOf(w), box), met = { s: 0, e: 0 };
+      for (let x = u.bed.l + 20; x < u.bed.r + 60; x += 40) for (let y = 20; y < u.H; y += 16) {
+        const { kind } = led(w.follower("grouper").id, { x, y }).order;
+        if (kind !== "s" && kind !== "e") continue;
+        met[kind]++;
+        expect(led(w.follower("rockfish").id, { x, y }).said, `at ${x}, ${y} on a ${box.form}, where another ${kind === "s" ? "strikes" : "eats"}`).toBe(REFUSED.new);
+      }
+      expect([met.s > 20, met.e > 20]).toEqual([true, true]);
+    }
+  });
+
   // Regression (Auntie Glim's five strikes and two of her kin's, 2026-12-23): put on the fourth it guarded the third.
   it("guards the strike it is put on, however close they lie and whichever it guarded before", () => {
     const w = new Water({ hunt: "boss-2", floor: ["grouper^9", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"], health: 90, food: 4 });
@@ -176,7 +193,8 @@ describe("a fish taken up by its number", () => {
   // Regression (2026-12-24): no letter that was refused said why.
   it("takes the order of each place by the place's letter, a guard round every strike in turn, and is told why where it may not", () => {
     const met = { given: 0, refused: 0 };
-    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), ...every(20)]) {
+    // With one strike alone G pressed again sent the same order, and the engine refused it (2026-12-28).
+    for (const s of [stateOf(new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["krill"], food: 3 }).cast("krill")), stateOf(new Water({ hunt: "a1-shark", floor: ["rockfish"] })), ...every(20)]) {
       const { m, b, t } = into(s);
       for (const [i, f] of b.fish.entries()) {
         expect(pressed(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });

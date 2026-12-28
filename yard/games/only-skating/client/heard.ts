@@ -62,6 +62,13 @@ function lineAt(o: SkateObs | null | undefined): { readonly tricks: number; read
   return line === undefined ? null : { tricks: line.cards.length, times: line.lands[0]?.landing.times ?? 1 };
 }
 
+/** A trick of the kind pushes the wheel of No Brakes on: a step higher for each that has been counted this turn. */
+function wheelAsks(at: At): readonly Ask[] {
+  const now = mechOf(at.obs ?? null)?.line.wheel, had = mechOf(at.before ?? null)?.line.wheel;
+  if (now == null || now.kind === null || now.next <= (had?.next ?? 1)) return [];
+  return [{ sound: "wheel.on", after: FLIGHT, rate: Math.min(1.9, 0.86 + 0.09 * (now.next - 2)) }];
+}
+
 // ---- a trick --------------------------------------------------------------------------------------------------------------
 
 /** The kinds a trick is heard as, the one it is most first. */
@@ -398,7 +405,7 @@ function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";
 
-/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once; so is the Giant, who has a hammer to put down (boss-comes.ts). */
+/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Gatehouse Clock is there already, and its bell is struck once; so is the Giant, who has a hammer to put down (boss-comes.ts). */
 function bossIn(caseId: string, at: At): readonly Ask[] {
   if (!isBoss(caseId)) return [];
   const screen = at.obs?.screen, is = (who: string): boolean => screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === who);
@@ -560,6 +567,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };
           out.push(...noteOf(now.tricks, now.times, FLIGHT));
+          out.push(...wheelAsks(at));
         }
         break;
       default:

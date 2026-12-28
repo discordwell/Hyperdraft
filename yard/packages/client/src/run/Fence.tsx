@@ -13,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
@@ -25,7 +25,6 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardLine, cardName, cardWords } from "../shared/ui/card/words.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
@@ -42,6 +41,7 @@ import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp, useDayPrice } from "./PickedUp.tsx";
 import type { Good } from "./goods.ts";
 import { drawn, useGoods } from "./goods.ts";
+import { InDeck } from "./InDeck.tsx";
 import { useKeptScroll, visitOf } from "./kept-scroll.ts";
 import { Fact, Price, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -140,6 +140,7 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
         <span className="tx" data-words="rules">
           <Words text={r.text} />
         </span>
+        <InDeck piece={{ relic: r.relic as RelicId }} />
       </span>
     </span>
   );
@@ -286,9 +287,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                         id={c.card.card}
                         tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                       >
-                        <Find rarity={c.card.rarity}>
-                          <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
-                        </Find>
+                        <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} foot={<InDeck piece={c.card} />} />
                       </Ware>
                     )}
                   </div>
@@ -300,7 +299,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                 const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
                 const short = Math.max(0, r.price - gold);
                 const under = keptBack(r.relic);
-                const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
+                const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Bosses leave them, too." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
                 return (
                   <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                     {r.sold ? (
@@ -319,7 +318,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
           {!phone && <ScrollMore list={shelves.ref} name="fence" />}
         </section>
       </div>
-      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} now={heldCard.card} act={act} frame={props.frame} />}
+      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} foot={<InDeck piece={heldCard.card} />} now={heldCard.card} act={act} frame={props.frame} />}
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)}>
           <span className="relic-in-hand">
@@ -386,9 +385,19 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const act = obs.run.act;
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
-  const phone = useFrameNow()?.form === "phone";
+  const frame = useFrameNow();
+  const phone = frame?.form === "phone";
   const face = listFace(phone);
   const day = useDayPrice();
+  /** What UNDO and all right of it take of the row's end on a desk. */
+  const foot = useRef<HTMLDivElement>(null), [clear, setClear] = useState(0);
+  useLayoutEffect(() => {
+    const el = foot.current, page = el?.closest("[data-region=app]");
+    if (el === null || page == null || frame === null || phone) return setClear(0);
+    const r = el.getBoundingClientRect();
+    const beside = ((page.getBoundingClientRect().right - r.right) * el.offsetWidth) / r.width;
+    setClear(Math.max(0, frame.size.w - undoPlace(frame).x - beside + 12));
+  }, [frame, phone]);
   const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
   const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
@@ -411,7 +420,8 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
             ))}
           </div>
         </CardRoom>
-        <div className="row remove-foot" style={{ alignItems: "center", flexWrap: "nowrap" }}>
+        {/* On a desk UNDO stands in this row, and the presses end before it. Regression (a new player, 2026-12-28): it lay over half of BACK. */}
+        <div className="row remove-foot" ref={foot} style={{ alignItems: "center", flexWrap: "nowrap", paddingRight: clear }}>
           <span className="serif" style={{ flex: 1 }}>
             {picked === null ? "" : !can(picked) ? staysLine(picked) : `${cardName(picked)} leaves your deck.`}
           </span>

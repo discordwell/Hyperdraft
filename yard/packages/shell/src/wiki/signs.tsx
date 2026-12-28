@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 
 const line = { fill: "none", stroke: "currentColor", strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
+/** The arrow on the shell's UNDO (ui/UndoButton.tsx); the wiki shows it over the words on how far UNDO goes. */
+export const UNDO_ARROW = <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ ...line, strokeWidth: 2.2 }} />;
+
 const FRAME_SIGNS = {
   book: (
     <>
@@ -30,6 +33,7 @@ const FRAME_SIGNS = {
     </>
   ),
   back: <path d="M20.5 12H4.5M11 5l-7 7 7 7" {...line} strokeWidth={3} />,
+  undo: UNDO_ARROW,
 } satisfies Readonly<Record<string, ReactNode>>;
 export type FrameSign = keyof typeof FRAME_SIGNS;
 

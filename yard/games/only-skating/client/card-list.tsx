@@ -160,14 +160,16 @@ const ARROW = (room: Size): number => (room.w < 420 ? 18 : 28);
 /** How wide the place beside a list is on a desk's page: two cards at a fix, and one elsewhere. */
 const beside = (room: number, two: boolean): number => Math.round(two ? Math.min(600, room * 0.46) : Math.min(300, room * 0.3));
 
-/** A page's list or a drawer's, `room` large. On a phone nothing is pointed at: a press brings a card up over the page, large. */
-export function CardList(props: { readonly cards: readonly Listed[]; readonly room: Size; readonly zone: string; readonly onLook?: (name: string) => void }) {
-  const { cards, room } = props;
+/**
+ * A page's list or a drawer's, `room` large; `tail`: so much of the room's foot at the right is the way on's (way-on.tsx), and
+ * the large card stands over it (played by mouse, 2026-12-28: BACK lay on its last word). On a phone nothing is pointed at: a press brings a card up over the page, large. */
+export function CardList(props: { readonly cards: readonly Listed[]; readonly room: Size; readonly zone: string; readonly tail?: number; readonly onLook?: (name: string) => void }) {
+  const { cards, room, tail = 0 } = props;
   const phone = useForm() === "phone", at = !phone ? LISTED.desk : room.h < PHONE_ROW ? LISTED.low : LISTED.phone;
   const [uid, setUid] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const shown = cards.find((c) => c.uid === uid), two = cards.some((c) => c.now !== undefined);
-  const w = beside(room.w, two), rows = <Rows piles={pilesOf(cards)} zone={props.zone} at={at} onShow={setUid} onLook={props.onLook} />;
+  const w = beside(room.w, two), high = { w, h: room.h - tail }, rows = <Rows piles={pilesOf(cards)} zone={props.zone} at={at} onShow={setUid} onLook={props.onLook} />;
   if (phone) return rows;
   return (
     <div data-region="card-list" style={{ flex: "1 1 0", minHeight: 0, width: room.w, display: "flex", alignItems: "stretch", justifyContent: "center", gap: APART }}>
@@ -177,7 +179,7 @@ export function CardList(props: { readonly cards: readonly Listed[]; readonly ro
         </div>
         <ScrollMore list={list} name="card-list" bare />
       </div>
-      <div style={{ flex: `0 0 ${w}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>{shown === undefined ? <LargePlace two={two} room={{ w, h: room.h }} /> : <Large card={shown} room={{ w, h: room.h }} zone={props.zone} />}</div>
+      <div style={{ flex: `0 0 ${w}px`, boxSizing: "border-box", paddingBottom: tail, display: "flex", alignItems: "center", justifyContent: "center" }}>{shown === undefined ? <LargePlace two={two} room={high} /> : <Large card={shown} room={high} zone={props.zone} />}</div>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import type { Piece } from "../client/stage/outlines/pen.ts";
 // What the bestiary's painter has made takes the place of the older pictures there.
 import "../client/stage/bestiary.ts";
 import { PLATES } from "../client/pages/pictures.ts";
+import { aloneOf } from "../client/stage/alone.ts";
 import { PICTURES } from "../client/stage/pictures.ts";
 
 export type Row = { readonly glyph: string; readonly name: string; readonly line: string };
@@ -42,11 +43,11 @@ function sizeOf(b: Buffer): readonly [number, number] {
   if (kind === "VP8L") { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-/** `card`: cut to the shape a card's window has here, in the middle, as the game cuts it. */
-function painted(url: string, card = false): string {
-  const file = readFileSync(fileURLToPath(url)), [w, h] = sizeOf(file);
-  const tall = card ? Math.min(h, w * 0.585) : h, y = (h - tall) / 2;
-  return framed(w, tall, `<image y="${-Math.round(y)}" width="${w}" height="${h}" href="data:image/webp;base64,${file.toString("base64")}"/>`);
+/** `card`: cut to the shape a card's window has here, in the middle, as the game cuts it. `over`: what lies on it, each on a sheet of its size (a beast's limbs). `on`: only this much of the sheet, px (a lord of the suit). */
+function painted(url: string, card = false, over: readonly string[] = [], on?: readonly [number, number, number, number]): string {
+  const [file, ...limbs] = [url, ...over].map((at) => readFileSync(fileURLToPath(at))) as [Buffer, ...Buffer[]], [w, h] = sizeOf(file);
+  const tall = card ? Math.min(h, w * 0.585) : h, [x0, y0, x1, y1] = on ?? [0, (h - tall) / 2, w, (h + tall) / 2];
+  return framed(x1 - x0, y1 - y0, [file, ...limbs].map((b) => `<image x="${-Math.round(x0)}" y="${-Math.round(y0)}" width="${w}" height="${h}" href="data:image/webp;base64,${b.toString("base64")}"/>`).join(""));
 }
 
 /** A foe's outline, each gap cut out of what is drawn before it. */
@@ -65,8 +66,8 @@ const glyph = (id: string): string => emblemOf(client.wiki.cardFace(id)?.glyph ?
 export const draw: Draw = (key, size) => {
   const [of = "", id = ""] = key.split("/");
   if (of === "char") {
-    const foe = id.replaceAll("_", "-"), at = PICTURES[`foe/${foe}/rest`]?.url;
-    return at !== undefined ? painted(at) : OUTLINES.includes(foe) ? outlined(foe) : client.art.standIn(`enemy/${id}`)(size);
+    const foe = id.replaceAll("_", "-"), at = aloneOf(id);
+    return at !== null ? painted(at.pic.url, false, at.pic.arm?.map((a) => a.url), at.on) : OUTLINES.includes(foe) ? outlined(foe) : client.art.standIn(`enemy/${id}`)(size);
   }
   if (of === "hero") return painted(PLATES["page/her"] ?? PICTURES["hero/idle"]!.url);
   const at = of === "bg" ? PICTURES[`ground/${GROUNDS[Number(key.split("/")[2]) - 1] ?? ""}`]?.url : client.art.picture(key);

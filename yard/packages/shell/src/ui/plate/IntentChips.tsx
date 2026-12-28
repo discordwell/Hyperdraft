@@ -38,8 +38,8 @@ const UNCOUNTED: CSSProperties = { opacity: 0.62 };
 /** What will not come (`misses`): gray under the line through it. */
 const MISSES: CSSProperties = { opacity: 0.62, filter: "grayscale(1)" };
 
-/** A chip whose count has come to what it counts up to (`IntentChip.of`). */
-const reached = (c: IntentChip): boolean => c.n !== null && c.of !== undefined && c.n >= c.of;
+/** A chip that is lit: its count has come to what it counts up to (`IntentChip.of`), or it is how the row ends (`then`). */
+const reached = (c: IntentChip): boolean => c.then === true || (c.n !== null && c.of !== undefined && c.n >= c.of);
 const LIT: CSSProperties = { background: "var(--hot)", color: "var(--on-hot)" };
 
 /** A chip in words. Its number said once: a tip that already says it is the whole label (the HG cold read: "Hit 6. Swing: 6 damage."). */
@@ -57,6 +57,13 @@ function TurnsOff(props: { readonly n: number }) {
     </svg>
   );
 }
+
+/** The arrow before what comes once the row is done (`IntentChip.then`). */
+const Then = (props: { readonly u: number }) => (
+  <svg viewBox="0 0 7 10" aria-hidden="true" style={{ height: 11 * props.u, width: "auto", fill: "currentColor" }}>
+    <path d="M0.5 0.5l6 4.5l-6 4.5z" />
+  </svg>
+);
 
 /** A chip's number, "2×" small before it for several hits; what is counted up as you play stands after it, its glyph and its count. */
 function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
@@ -89,7 +96,7 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : MISSES } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
+    <ChipFace glyph={c.glyph} u={props.u} lead={c.then === true && <Then u={props.u} />} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : MISSES } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
       <ChipNumber chip={c} u={props.u} />
       {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
     </ChipFace>
@@ -106,6 +113,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
   return (
     <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(c.idle === true ? IDLE : c.misses === true ? MISSES : {}) }}>
       <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 * props.u, ...(reached(c) ? { ...LIT, borderRadius: 4 * props.u, padding: `0 ${3 * props.u}px` } : {}) }}>
+        {c.then === true && <Then u={props.u} />}
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
         <ChipNumber chip={c} u={props.u} />
         {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}

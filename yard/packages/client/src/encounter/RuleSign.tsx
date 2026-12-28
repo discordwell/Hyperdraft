@@ -86,7 +86,10 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const n = countOf(m);
   // What the count comes to if the turn ends as it stands, where the rule tells it: at The Pot he sees which blow to stop before he lays a card.
   const store = useStore(), { staging, busy } = useSnap();
-  const then = busy ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent)?.comesTo;
+  const plan = busy ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent);
+  const then = plan?.comesTo;
+  /** The case closes with that count: what it comes to is done with, and asks nothing more. Regression (a new player at Down Number Nine, 2026-12-28): the sign went to 5 beside a step of 4 that was full, and he could not tell whether 4 was enough. */
+  const settled = pot === null && then !== undefined && plan!.closes;
   return (
     <>
       <span className="enc-sign-pic">
@@ -101,6 +104,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
             </span>
           )}
           {then !== undefined && then !== n && <span className="enc-sign-n" data-preview="true" data-sign-then={then}>→ {then}</span>}
+          {settled && <Sym name="tick" size={size * 0.8} />}
           {sign.who !== undefined && <Who m={m} who={sign.who} size={size * 1.1} />}
           {sign.then !== undefined && (
             <>

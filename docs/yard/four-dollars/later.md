@@ -100,3 +100,17 @@ relic and term read against them that evening):
   starts. The cheapest are Bluff+ and Everybody Freeze+, for no energy.
 - "You should be able to explain a keyword without referencing other keywords": Attack, Skill, Drink and the late case can't be understood from
   their own line alone (`wiki/terms.ts`). No card has more than 34 words or five short sentences.
+
+**The road's finds in the plan of a run** (28 December). The plan's page leaves out the one boss relic an act may lay on a hard case's table, and says so: with the five of them in both pools one relic's
+chance takes a minute in the reader's browser, not seconds (`yard/games/four-dollars/wiki/plan.ts`). Quicker sums in `odds.ts` would let them in.
+
+**What somebody new found in the first act once everything could be met early** (28 December: eight first acts by hand on Hard, 700 by program with a piece or a pair put in, 2,000 dealt without fighting).
+Nothing locks a run but by luck, and no number was changed for it. What is left:
+
+- **The Big Picture twice** is the one strong thing that is not rare. In hand from the third fight on, 49 of 100 later fights are over by turn 2 (11 without). It is the card and not the copy: one alone makes it
+  26, and any of the other nine powers twice 6 to 13 (8 without, 12 first acts each). Emil Ostrow copies it for $100, Irma Krantz for 5 max health: card and then copier come before the boss in 194 of 1,000 runs that go
+  for pairs. Making it rare alone changes nothing (207), for a hard case lays down a power and a rare. Rare and no longer one of `economy.powers`: 76. It would stay as strong as it is.
+- **Old Badge** slows a first deck: with Dead to Rights 7.2 health a fight (4.4 without either). Of four cards two go on the case, and the energy buys nothing. The idea: scry as each turn starts.
+- **Desk Drawer**: 6.2 health a fight (4.1), and no quicker. The idea: a small use from turn 1. The test player holds a hand badly; by hand it was good from day 10 on.
+- **Lamp Pin** without Connections: 4.4 turns a fight (3.95), for one card a turn on the case is slow in Act 1. The idea: none, it is a choice.
+- **Thermos** does nearly nothing in Act 1 (4.5 health a fight, 3.8 without): three energy and three cards to play leave little over. The idea: a little energy as the case starts.

@@ -88,5 +88,7 @@ export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
 export * from "./witnesses/index.ts";
+export type { DeckCard, Piece, Spoken } from "./speaks.ts";
+export { inDeckOf, spokenOf } from "./speaks.ts";
 export { wiki } from "./wiki/index.ts";
 export { noirStatuses, noirWords } from "./words.ts";

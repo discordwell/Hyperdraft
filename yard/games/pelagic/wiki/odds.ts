@@ -3,9 +3,9 @@
 // content's, the map's or the fall's tuning.
 
 import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index.ts";
-import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
+import { nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
-import { UNKNOWNS_A_PAGE } from "../content/map.ts";
+import { FROM_THE_WHALE, UNKNOWNS_A_PAGE } from "../content/map.ts";
 import { fightId } from "../content/fights.ts";
 import { FIGHTS, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
@@ -73,12 +73,13 @@ function cards(game: Game): OddsPart {
 
 function keepsakes(game: Game): OddsPart {
   const { eliteRelicOffer, offerSize, fence } = game.content.economy;
-  const treasure = game.content.map?.kinds[STOP.treasure]?.does;
-  const shown = treasure?.does === "prize" ? (treasure.relics ?? 0) : 0;
+  const shows = (kind: string): number => {
+    const does = game.content.map?.kinds[kind]?.does;
+    return does?.does === "prize" ? (does.relics ?? 0) : 0;
+  };
+  const shown = shows(STOP.treasure), ofWhale = shows(STOP.whale);
   const all = Object.values(game.content.relics);
   const pool = all.filter((r) => (RARITIES as readonly RelicRarity[]).includes(r.rarity));
-  const first = pool.filter((r) => r.acts === undefined || r.acts.includes(1));
-  const later = pool.filter((r) => !first.includes(r)).map((r) => r.name).sort();
   const share = (of: string, from: typeof pool): Shares => ({ of, rows: RARITIES.map((r) => ({ what: RARITY_NAME[r], bps: Math.round((WHOLE * from.filter((x) => x.rarity === r).length) / from.length) })) });
   const ofBoss = Math.min(offerSize, ...FIGHTS.filter((f) => f.tier === "boss" && f.act < 3).map((f) => all.filter((r) => r.place?.at === "case" && r.place.cases.includes(fightId(f.key))).length));
   return {
@@ -86,14 +87,14 @@ function keepsakes(game: Game): OddsPart {
     title: "Keepsakes",
     lines: [
       `A Treasure shows ${numberWord(shown)} keepsakes, and you take one.`,
+      `On the way down Act 1 you always come to ${numberWord(ofWhale)} things from the whale, and you take one. They are drawn from ${numberWord(FROM_THE_WHALE.length)} keepsakes.`,
       eliteRelicOffer === 1 ? "A Hard fight gives one keepsake, drawn at random." : `A Hard fight shows ${numberWord(eliteRelicOffer)} keepsakes, and you take one.`,
       `The boss of Act 1 and the boss of Act 2 each show ${numberWord(ofBoss)} that nothing else gives, and you take one.`,
       `A Shop has ${numberWord(fence.relics)} for sale.`,
       "Every keepsake you do not own yet is as likely as any other, so a rare one comes less often only because there are fewer of them.",
       LIKELIER,
-      ...(later.length === 0 ? [] : [`${andList(later)} ${later.length === 1 ? "is" : "are"} not offered before Act 2.`]),
     ],
-    shares: [share("A keepsake from a Treasure, a Hard fight or a Shop in Act 1, while you own none", first), share("The same from Act 2 on", pool)],
+    shares: [share("A keepsake from a Treasure, a Hard fight or a Shop, while you own none", pool)],
     holds: [],
   };
 }

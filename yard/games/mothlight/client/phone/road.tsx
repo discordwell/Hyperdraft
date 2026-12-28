@@ -13,6 +13,7 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { TAP_WHOLE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
@@ -23,11 +24,13 @@ import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
+import { Company } from "../road/company.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { BED, bedShown, useCove } from "../road/cove.tsx";
+import { BED, bedShown, sleptAt, useCove } from "../road/cove.tsx";
 import { restSaid } from "../../mechanics/tells.ts";
 import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
+import type { Friend } from "../../content/road.ts";
 import type { Sale, Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
@@ -73,7 +76,7 @@ export function PhoneRoad(props: Props) {
   const deed = deedNow(model);
   if (o.road.choice !== null) return <><PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} given={deed?.answer ?? null} />{deed !== null && <Deeds deed={deed} act={act} pace={paceOf(model)} send={send} />}</>;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
-  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals, sleptAt(o))} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} company={o.road.company} />;
   if (map === undefined) return bar;
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) && map.at !== null ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
@@ -158,7 +161,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
           {stock.relics.map((r, i) => (
             <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
               <button type="button" className="trader-pick" aria-pressed={picked === r.relic} data-picked={picked === r.relic ? "" : undefined} data-opens={relic(r.relic) ?? undefined} data-offer={`relic/${r.relic}`} aria-label={r.name} {...whyNot(r.sold ? null : shortOf(r.price, gold))} onClick={() => { if (relic(r.relic) === null) return; setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} style={{ left: -152, top: -132, width: 304, height: 156 + px(108) }}>
-                <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
+                <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /><WorksWith thing={r} style={{ top: 0, right: 0 }} /></span>
                 <span className="trader-said" style={{ left: 0, right: 0, top: 156 }}>
                   <b style={{ fontSize: asText(px(18)), columnGap: px(9) }}>{r.name}<span><Money n={r.price} size={17} /></span></b>
                   <span className="rule" data-words="rules" style={{ marginTop: px(3), fontSize: asText(px(14)), lineHeight: 1.26 }}><RulesText text={r.text} size={px(14)} tips /></span>
@@ -190,7 +193,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
   );
 }
 
-function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
+function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number; readonly company: readonly Friend[] }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
   const [picked, setPicked] = useState<string | null>(null), ground = useCove(props.act);
   // The bed is for sale: a smaller board with a price (road/cove.tsx), whose place stays empty once it was slept in.
@@ -206,7 +209,8 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open} {...(ground.picture === undefined ? {} : { ground: <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} /> })}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open}
+      ground={<>{ground.picture !== undefined && <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} />}{ground.open && <Company box={props.box} act={props.act} who={props.company} />}</>}
       foot={
         <div className="ph-three">
           {props.bed.slept ? <div /> : stay(3, "bed", props.bed.key, BED, `${props.bed.does}.`, [["gold", `${props.bed.gold}`], ["health", `+${props.bed.heals}`]], "Sleep here")}

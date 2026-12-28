@@ -123,7 +123,7 @@ export type HandProps = {
   /** Where the question stands, where the row's top edge has something of the game's on it. */
   readonly askAt?: Pick<Rect, "x" | "y" | "w">;
   /**
-   * How large a raised card is; or the page's own drawing of it, in its own place (a phone's strip). A game whose spots say
+   * How large a raised card is (on a phone, one that has room over the row stands there); or the page's own drawing of it, in its own place (a phone's strip). A game whose spots say
    * how large each card is raised (`HandSpot.lifted`) gets its place in the row told: the others go aside for it, and the
    * pointer is the hand's. `lies`: what is in sight of the card in the row, on the page, wherever the player has laid it.
    */
@@ -286,7 +286,7 @@ const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.
 
 /** What a card's control says it can do, or why it can do nothing. */
 function howSaid(card: HandCard, places: readonly Place[], isUp: boolean): string {
-  if (card.answer !== undefined) return card.answer === null ? "It can't be chosen now." : isUp ? "Press it again to play it." : "Press it to choose it.";
+  if (card.answer !== undefined) return card.answer === null ? (card.why ?? "It can't be chosen now.") : isUp ? "Press it again to play it." : card.picked === true ? "Press it to take it back." : "Press it to choose it.";
   if (!lifts(card)) return cantSay(card);
   const only = card.any === undefined ? onlySaid(spotsOf(card, places)) : null;
   if (card.why !== undefined && !isUp) return `${card.why} ${only === null ? "Press it to see where else it can go." : `It can still go to ${only}: drag it there, or press it and then ${only}.`}`;
@@ -334,6 +334,12 @@ function CardControl(props: { readonly card: HandCard; readonly how: string; rea
   const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up, and the raised card has the keys' ring.
   const face: CSSProperties = { ...BARE, ...props.box, ...(props.ringed ? {} : { outline: "none" }) };
+  if (card.picks !== undefined && card.answer != null)
+    return (
+      <UiButton control="pick" label={card.face.title} selected={card.picked === true} onClick={card.picks} style={face} attrs={{ ...attrs, "aria-pressed": card.picked === true ? "true" : "false" }} tip={quiet}>
+        {props.children}
+      </UiButton>
+    );
   if (card.answer !== undefined)
     return (
       <ActionButton actionKey={card.answer} control="answer" tip={card.tip === undefined && !props.looked ? undefined : quiet} style={face} attrs={card.picked === undefined ? attrs : { ...attrs, "aria-pressed": card.picked ? "true" : "false" }}>
@@ -960,6 +966,8 @@ export function Hand(props: HandProps) {
       if (e.detail === 0) return void (on?.closest("[data-spot]") != null && ends(false));
       if (e.defaultPrevented || e.cancelBubble || latest.current.blocked) return;
       if (pageControl(on) !== null) return latest.current.laysBack();
+      // A finger's tap on nothing puts it back too. Regression (a newcomer on a phone, 2026-12-27): they tapped the open ground twice, and nothing on the page said how one lets go of a card.
+      if (!goesByItself() && inputKind() === "touch" && on !== null && on.closest(`${OF_THE_ROW}, [data-hand], [data-tip]`) === null) return latest.current.laysBack();
       if (!goesByItself() || (on?.closest(OF_THE_ROW) != null && !latest.current.overRow())) return;
       e.preventDefault();
       e.stopPropagation();
@@ -1200,6 +1208,7 @@ export function Hand(props: HandProps) {
       // the next one too, which had come under the pointer between the presses.
       const first = lastPress();
       if (e.detail !== 0 && first !== null) swallowAgain(first);
+      if (e.detail !== 0 && card.answer === null) refuse(card.why ?? "It can't be chosen now.", designPoint(e.clientX, e.clientY));
       return;
     }
     if (e.detail !== 0) {
@@ -1237,8 +1246,8 @@ export function Hand(props: HandProps) {
   const least = props.least ?? 14;
   const page: Rect = { x: 0, y: 0, w: Math.max(props.table.rect.x + props.table.rect.w, row.x + row.w), h: row.y + row.h };
   const playable = (c: HandCard) => (c.answer !== undefined ? c.answer !== null : c.waits === true || plays(c));
-  /** The mark of a card that can't be played now. */
-  const cant = (c: HandCard): "true" | undefined => (c.answer === undefined && !playable(c) ? "true" : undefined);
+  /** The mark of a card that can't be played now, or not be chosen where one is asked for. Regression (a player, 2026-12-27): asked for three to send he pressed one that cannot go, twice; it was as bright as the one beside it, and no word came. */
+  const cant = (c: HandCard): "true" | undefined => (playable(c) ? undefined : "true");
   const state = (c: HandCard): CardState => ({ playable: playable(c), up: stands(c.uid), picked: c.picked === true });
   /** The whole card in a box of this size, whatever the row shows of it. */
   const wholeIn = (face: CardFace, w: number, h: number, how: Pick<Parameters<typeof Card>[0], "kindWord" | "wordsFirst">): ReactNode => {
@@ -1250,7 +1259,7 @@ export function Hand(props: HandProps) {
   const faceIn = (c: HandCard, s: HandSpot, says: boolean): ReactNode =>
     props.draw?.(c, s, state(c)) ??
     (s.narrow ? (
-      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says}
+      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says} least={least}
         whole={(w, h) => wholeIn({ ...c.face, uid: -1 }, w, h, { kindWord: props.kindWord?.(c) ?? false, wordsFirst: props.wordsFirst })} />
     ) : (
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips={says} />
@@ -1317,19 +1326,30 @@ export function Hand(props: HandProps) {
   const aimsAt = isHeld ? open.filter((s) => s.name !== TABLE).map((s) => s.rect) : [], clear = aimsAt.length > 0 ? aimsAt : (props.places ?? []).map((p) => p.rect);
   // Along the row, clear of what stands at its ends (the energy, the piles, END TURN), where the row is wide enough.
   const along: Rect = row.w >= size.w + 8 ? { ...page, x: row.x - 4, w: row.w + 8 } : page;
-  const lookAt = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
+  // One small enough for the room over the row stands there and hides no card. Regression (a newcomer on a phone, 2026-12-27): with eight cards in the
+  // row the large one stood in it, and nobody could get at the other seven.
+  const overAll = phone && typeof props.look === "object" && size.h + 4 <= row.y - props.table.rect.y;
+  const lookAt = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : overAll ? row.y - 4 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
   const lookRect = lookAt !== null && looked!.uid === toldByFinger ? besideNote(lookAt, page) : lookAt;
   /** Whether a card is drawn large now, its words whole, by the hand itself: what a game draws in its place says what it likes. */
   const isLarge = (uid: number): boolean => typeof props.look !== "function" && uid === (raised !== null ? cards[raisedAt]!.uid : looked?.uid);
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
-  // Over the card that is up, as it is seen: none while another one is raised beside it. One that goes with the mouse has it
-  // too while that rests over the row. Regression (a new player, 2026-12-27): their mouse stood still after the press, and the
-  // energy went down with nothing to say whether the card had been played.
-  const hintOver = up === null || (dragged && !(carries && dragOver === null)) ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
+  // One that goes with the mouse is told what to do next too while that rests over the row. Regression (a new player, 2026-12-27): their
+  // mouse stood still after the press, and the energy went down with nothing to say whether the card had been played.
+  const restsThere = up !== null && carries && dragOver === null;
+  // Over the card that is up, as it is seen: none while another one is raised beside it. One in the air has its own (DragLayer).
+  const hintOver = up === null || (dragged && !(restsThere && aimed !== null)) ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
   /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
   const next = side?.line !== undefined && pointed === side.name ? side.line : (up?.next ?? whereItGoes(input, onlySaid(open)));
-  const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
-  const hinted = hintAt !== null && !(props.hintClear === true && (props.places ?? []).some((p) => meets(hintAt, p.rect)));
+  const lineOver = (card: Rect, off: number): ReactNode => {
+    const lies = placeLook(card, hintSize(next), page, card.y - off, (props.places ?? []).map((p) => p.rect), card.w / 2);
+    if (props.hintClear === true && (props.places ?? []).some((p) => meets(lies, p.rect))) return null;
+    return (
+      <div data-where-it-goes={carries ? "rests" : ""} data-words="prompt" style={{ ...at(lies), zIndex: `calc(var(${carries ? "--z-flight" : "--z-live"}) + 3)`, display: "grid", placeItems: "center" }}>
+        <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
+      </div>
+    );
+  };
   const pad = scrolls ? SCROLL_PAD : 0;
   const readMore = (): void => {
     const el = zone.current;
@@ -1483,7 +1503,7 @@ export function Hand(props: HandProps) {
           );
         })}
       </div>
-      {beyond !== null && side?.sign !== undefined && held === null && home !== apart && !(raisedAt === last && raised !== null) && <div data-side-sign="" style={{ ...at(side.rect), pointerEvents: "none" }}>{side.sign}</div>}
+      {beyond !== null && side?.sign !== undefined && held === null && home !== apart && !(raisedAt === last && raised !== null) && <div data-side-sign="" style={{ ...at(side.rect), pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>{side.sign}</div>}
       {looked !== null && typeof props.look === "function" && <div data-own-look="" style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close, null, rectOf(looked.uid))}</div>}
       {(["left", "right"] as const).map((side) => more[side] && (
         <div key={side} data-row-more={side} aria-hidden="true" onPointerDown={pressMore} onClick={roll(side)} style={{ position: "absolute", left: side === "left" ? row.x : row.x + row.w - MORE_W, top: row.y, width: MORE_W, height: row.h, display: "grid", alignItems: "center", justifyItems: side === "left" ? "start" : "end", padding: "0 2px", boxSizing: "border-box", pointerEvents: "auto", touchAction: "none", cursor: "pointer", zIndex: "var(--z-live)" }}>
@@ -1501,11 +1521,7 @@ export function Hand(props: HandProps) {
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
       {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
-      {hinted && (!ownLook || beside) && (
-        <div data-where-it-goes={carries ? "rests" : ""} data-words="prompt" style={{ ...at(hintAt), zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
-        </div>
-      )}
+      {hintOver !== null && (!ownLook || beside) && lineOver(hintOver, input === "keys" && lookRect === null && raisedRect === null ? 16 : 6)}
       {arrow()}
       <DragLayer
         faceOf={(uid) => (uid === aimed ? null : (cardAt(uid)?.face ?? null))}
@@ -1513,6 +1529,8 @@ export function Hand(props: HandProps) {
         clear={(over) => (overControl ? OVER_CONTROL : over === side?.name ? false : over !== null && over !== TABLE && seenThrough(props.heldOver?.(over)))}
         sizeAt={({ over }) => (over === null ? null : (props.heldOver?.(over) ?? null))}
         draw={carried}
+        // Regression (a new player at a desk, 2026-12-28): it stood over the card's place in the row, and the card at the pointer hid it.
+        over={restsThere && (!ownLook || beside) ? (card) => lineOver(card, 6) : undefined}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>

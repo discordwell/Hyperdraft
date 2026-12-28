@@ -3,7 +3,7 @@
 > **Since 25 December 2026 the night goes another way** (his words are in `own.md`). There are no seasons and no world tour: it is Christmas night and it snows in all three acts. Act 1 is the village, Act 2 the suburbs, Act 3 the big city. A rest is an office with two doors and no time border. An ordinary fight is in a house of one floor, a hard one in a hacker house of two, and nothing stands at the door. Both have other heads now: Santa Claude has brown curls, glasses and a beard of cotton wool that has slipped under his chin. Krampus wears a grey sweater and no mask, has short tousled hair under his horns, and is a goat from the hips down only. He is quiet, polite and completely sure of himself. What this file says of Brazil, of summer, of glass offices and server halls, of borders and of the sea between the acts was the first plan. The foes, their turns and the cards hold as they stand here.
 
 > **Since 27 December 2026 Christmas is over and the promotion is not.** Santa Claude is on overtime through 3 January, 4 pm in California, and wears a board that says so. The trees lie thrown out in the snow. Krampus is still there because
-> somebody gave him a guest pass: 31 days, and if he cancels they start again. The words, and the hour it ends, are in `content/after.ts`; when it is over the game goes on, and nobody has told Santa Claude.
+> somebody gave him a guest pass, and nobody can cancel it. The words, and the hour it ends, are in `content/after.ts`; when it is over the game goes on, and nobody has told Santa Claude.
 
 ## Told to a friend
 
@@ -123,7 +123,7 @@ The button:
 > Not this one. It has a name on it.
 
 
-**The last house.** No words at all, not on the screen either. The desk as one sees one's own: two hands on a keyboard, seen from above the wrists. On the screen is the same limit one has been looking at for an hour, at nothing. The hands lie still. Beside them a plate with one cookie, a year old. At every desk so far lay a strip torn from his list. Here it lies too, face down, and cannot be turned over. A red sleeve comes in from the side with the present. The player puts it down. The light goes up over the hands. The fingers start to move. End.
+**The last house.** No words but on the button that waits for the player: Put it down, and then Open it. None on the screen either. The desk as one sees one's own: two hands on a keyboard, seen from above the wrists. On the screen is the same limit one has been looking at for an hour, at nothing. The hands lie still. Beside them a plate with one cookie, a year old. At every desk so far lay a strip torn from his list. Here it lies too, face down, and cannot be turned over. A red sleeve comes in from the side with the present. The player puts it down. The light goes up over the hands. The fingers start to move. End.
 
 **The page after it.** The windows of everybody who got one, by name, and:
 

@@ -18,6 +18,7 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useOffered } from "../../../../packages/shell/src/ui/Offered.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
+import { DRESSED, SQUIRE } from "../../mechanics/beasts/loy.ts";
 import { climbTo, gives, promised } from "../../mechanics/things.ts";
 import { wholeOf } from "./frame.ts";
 import { whenRead } from "./whenread.ts";
@@ -280,14 +281,16 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const { stop: s, open, act } = props;
   const name = s.name ?? "Boss";
   const foe = foeOf(Object.values(game.content.cases).find((c) => c.name === s.name && c.act === act)), first = foe?.traits?.[0];
-  const pays = act === 3 ? "The last fight of the run." : `The last of this act. Win, and ${game.content.economy.bossHealMissing[props.difficulty] === 10000 ? "all the health you have lost" : "three quarters of the health you have lost"} comes back, and you take one of three relics.`;
+  const pays = act === 3 ? "The last fight of the run." : `The last of this act. Win, and you take one of three relics, and before the next act ${game.content.economy.bossHealMissing[props.difficulty] === 10000 ? "all the health you have lost" : "three quarters of the health you have lost"} comes back.`;
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
-  const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
+  const id = foe?.id as string | undefined;
+  // As a squire Loy is met in an apron, and has just been seen at the King's door in the shell: here in both, as that fight dresses the one in the other.
+  const as = id === SQUIRE ? DRESSED : id, pic = useMemo(() => (as === undefined ? undefined : figureOf(as)), [as]);
   useEffect(() => { if (id !== undefined) fetchRoad(act, id); }, [act, id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
     <span className="m-crown b-miniature"><Field of={fieldIn(act)} small /><Border k={0.62} of={fieldIn(act)} /></span>
-    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <><Painting url={pic} lies={{ fit: "fill" }} style={{ aspectRatio: `auto ${beast(id).wide}` }} />{beast(id).over?.map((url) => <img key={url} src={url} alt="" draggable={false} />)}</> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
+    {pic === undefined ? <Glyph name="last" size={96} /> : as !== undefined && inBook(as) ? <><Painting url={pic} lies={{ fit: "fill" }} style={{ aspectRatio: `auto ${beast(as).wide}` }} />{beast(as).over?.map((url) => <img key={url} src={url} alt="" draggable={false} />)}</> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;

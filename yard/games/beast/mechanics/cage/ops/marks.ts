@@ -14,6 +14,8 @@
 //   (2026-12-22, Lose Count), and how much is kept for the card's own reader (`softenedBy`).
 // - `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4).
+// - `rile` (Nowhere to Hide's price, 2026-12-27): for the fight, what is loose hits as a thing does that got out n times
+//   more than it did (`harderTimes`). It is no escape: what counts those reads `CageState.cornered` alone.
 //
 // Load order: the registry (ops/index.ts) loads this file, and rules.ts, words.ts and value.ts load the registry. This
 // file imports at run time only what loads nothing of the cage's (core, types.ts, content/keys.ts, content/statuses.ts).
@@ -25,6 +27,7 @@ import type { CountDef, EncSim, EnemyState, EnemyUid, Game, Json } from "../../.
 import { changeStacks } from "../../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../../content/keys.ts";
 import { STARSTRUCK_BPS, makersNamed, makersOf, share } from "../../../content/statuses.ts";
+import { CAGE_TUNING, harder } from "../tuning.ts";
 import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import type { CardFight } from "../value.ts";
@@ -37,6 +40,10 @@ export type MarksState = {
   jittery: Record<string, number>;
   /** Jittery on everything that is loose, for as long as the fight lasts (Nowhere to Hide). Absent: none. */
   loose?: number;
+  /** How many times more than it got out everything loose hits harder, for as long as the fight lasts. Absent: none. */
+  riled?: number;
+  /** What of `riled` a thing is without: a card that missed it whole, or one that took it off (Lose Count). */
+  calmer?: Record<string, number>;
   /** Night Shift: cards more each turn, every copy's added (the fixer's F4). */
   drawMore: number;
   /** Quiet on Set!: the card that made the next card quiet (its uid; -1 where the port names no card), or null. */
@@ -61,6 +68,18 @@ export function marksOf(s: CageState): MarksState {
 /** The stacks a thing has as one of everything loose: none in the cage. */
 const asLoose = (s: CageState, uid: number): number => (s.inCage.includes(uid) ? 0 : (s.fam?.marks?.loose ?? 0));
 
+/** How many times over a loose thing hits harder: once for each time it got out, and what a card made of it (`rile`). */
+export const harderTimes = (s: CageState, uid: number): number => (s.cornered[key(uid)] ?? 0) + riledOn(s, uid);
+
+/** What a card made of everything loose, whoever comes in later among them. */
+export const riledAll = (s: CageState): number => s.fam?.marks?.riled ?? 0;
+
+/** What a card made of it alone. */
+export function riledOn(s: CageState, uid: number): number {
+  const m = s.fam?.marks;
+  return m?.riled === undefined || s.inCage.includes(uid) ? 0 : Math.max(0, m.riled - (m.calmer?.[key(uid)] ?? 0));
+}
+
 /** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, One More Thing) and the view's chip shows. */
 const jitteryOn = (s: CageState, uid: number): number => Math.max(0, (s.fam?.marks?.jittery[key(uid)] ?? 0) + asLoose(s, uid));
 
@@ -77,6 +96,9 @@ export const jitteryTitle = (n: number): string => `Takes ${n} more Fright from 
 
 /** A thing's own stacks go up by n, or down. */
 const ownJittery = (m: MarksState, uid: number, n: number): void => void (m.jittery[key(uid)] = (m.jittery[key(uid)] ?? 0) + n);
+
+/** And so much of `riled` is off it. */
+const calmed = (m: MarksState, uid: number, n: number): void => void ((m.calmer ??= {})[key(uid)] = (m.calmer[key(uid)] ?? 0) + n);
 
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
@@ -101,6 +123,15 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       }
       return;
     }
+    case "rile": {
+      const m = marksOf(s), reached = new Set(kit.reached().map((th) => th.uid));
+      m.riled = (m.riled ?? 0) + n;
+      for (const { uid } of kit.loose()) {
+        if (reached.has(uid)) port.emit("marks:riled", harderTimes(s, uid), uid);
+        else calmed(m, uid, n);
+      }
+      return;
+    }
     case "scareByStar":
       if (aim === undefined) return;
       if (aim.stars === 0) port.emit("marks:noStar", 0, aim.uid);
@@ -114,6 +145,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       const off = aim.bonus;
       if (off === 0) return port.emit("marks:noCount", 0, aim.uid);
       delete s.cornered[key(aim.uid)];
+      const riled = riledOn(s, aim.uid);
+      if (riled > 0) calmed(marksOf(s), aim.uid, riled);
       port.corner(aim.uid, 0);
       port.uncount(aim.uid, port.counted(aim.uid));
       marksOf(s).softened = off;
@@ -154,6 +187,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "jitterLoose":
       // Exact wording asked for, 2026-12-24.
       return `this fight, loose things take ${num} more Fright when aimed at`;
+    case "rile":
+      return `this fight, loose things hit ${harder(CAGE_TUNING.cornerBps * k)}`;
     case "scareByStar":
       return `frighten ${who} ${num} for each Starstruck on it`;
     case "unstar":
@@ -175,6 +210,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   switch (ev) {
     case "marks:jittery":
       return `Each card you aim at ${it} now frightens it ${n} more.`;
+    case "marks:riled":
+      return `Each of ${it}'s hits now lands ${harder(CAGE_TUNING.cornerBps * n)}.`;
     case "marks:jitterHit":
       return `${it} takes ${n} more Fright for being aimed at.`;
     case "marks:noStar":
@@ -218,6 +255,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * k.aimed);
     case "jitterLoose":
       return fright(n * k.aimed) * LOOSE;
+    // The share it adds to a hit of each loose thing on every move it has left.
+    case "rile":
+      return (-HIT * n * CAGE_TUNING.cornerBps * LOOSE * MOVES) / 10000;
     case "scareByStar":
       return fright(n);
     case "unstar":
@@ -318,6 +358,8 @@ export const marks: Family = {
   fresh: fresh as () => Json,
   apply,
   text,
+  // One sentence with what it pays for (the price, as asked, 2026-12-27).
+  joins: (ev, k, _q, last) => (ev === "rile" && last.ev === "jitterLoose" ? `${last.text} and hit ${harder(CAGE_TUNING.cornerBps * k)}` : null),
   worth,
   grows: GROWS,
   line,
@@ -330,7 +372,7 @@ export const marks: Family = {
       m.hush = null;
       delete m.hushLeft;
       const board = new Set(port.things().map((th) => th.uid));
-      for (const k of Object.keys(m.jittery)) if (!board.has(Number(k))) delete m.jittery[k];
+      for (const its of [m.jittery, m.calmer ?? {}]) for (const k of Object.keys(its)) if (!board.has(Number(k))) delete its[k];
       if (m.drawMore > 0) {
         port.emit("marks:nightShift", m.drawMore);
         kit.deal(m.drawMore);

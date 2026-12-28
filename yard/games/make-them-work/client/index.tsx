@@ -7,6 +7,7 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { FRIDGE, MORE_ON_REGULAR, OPENING, PATIENCE } from "../content/index.ts";
+import { CITIES, cityOf } from "../content/cities.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { dropOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
@@ -68,6 +69,8 @@ export default defineGame<Shape>({
     starts: { regular: `You have ${PATIENCE + MORE_ON_REGULAR} patience`, hard: `You have ${PATIENCE} patience` },
     // The fight's own band says how it ended (fight/page.tsx).
     over: { won: null, lost: null },
+    turn: "day",
+    upgraded: "underlined",
   },
   engine,
   fillsWindow: true,
@@ -81,6 +84,7 @@ export default defineGame<Shape>({
   coached,
   upgradesOf: ({ id: card, tier }, { obs }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(obs))] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
+  goesOn: (o) => `${o.difficulty === "hard" ? "Hard, act" : "Act"} ${o.act}, ${(CITIES[cityOf(o.chart)]?.name ?? "").split(",")[0]}: ${o.health} patience`,
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
   slice: {
     init: () => ({ up: null, first: null }),

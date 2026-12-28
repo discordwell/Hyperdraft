@@ -1625,7 +1625,7 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 | The Night Man | Upgrades a card | 90 |
 | Opal Finch | Every lead waits a day longer | 60 |
 
-**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
+**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Bosses leave them, and a few can come sooner ([pairs.md](pairs.md), "Where the halves are met"). That is the thing worth a day off when the pocket is full.
 
 **Measured** on Hard, 10 whole runs each on the same seeds, without the door and the counter and with them:
 
@@ -1701,10 +1701,10 @@ The cobbler has forty pairs that nobody came back for. *"Take. They only look at
 
 Built 2026-12-22 (`content-noir/src/act2/callers.ts`). What an answer leaves with you for a case or two is a thing on the run's bar that says what it does and goes by itself; one for your next hard case or boss waits for that one, and is not used up before it.
 
-#### Dot in the Doorway (day 1)
-Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringing."*
+#### Dot at Your Desk (day 1)
+Dot at his desk behind a pile of papers, rain on the window.
 - **Sleep till noon:** heal fully.
-- **Let Dot go through the files:** pick one favor of five, from people you may not have met.
+- **Let Dot go through the files:** one of five people owes you one; the answer says who, and what he does.
 - **Answer the telephone:** your next case pays twice the gold, and has one more man in it, a cop on the take.
 - **The doubt:** you have never had a morning off. **Wrong:** answering at half health because it is ringing.
 
@@ -1753,7 +1753,7 @@ A small brown bottle. It is cold, and a little salt. *"All the men take it. Sign
 #### The Headline
 June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you one."*
 - **"Name and picture":** your next three cases pay twice the gold, and everybody in them has 1 Grit as you walk in.
-- **"Keep me out of it":** nobody new comes in at your next case but the man you're after.
+- **"Keep me out of it":** nobody joins the fight in your next case but the man you're after.
 - **"Print what the mayor charges," 30 gold:** you start your next boss with 3 filled.
 - **The doubt:** being known pays, and costs. **Wrong:** the picture, for a deck that cannot stop three small swings.
 
@@ -1761,9 +1761,9 @@ June Lacey, the Ledger, pencil out. *"Give me a name, Sloane, or I'll give you o
 
 **Built** 2026-12-22 (content-noir/src/act3/callers.ts). What an answer leaves you with is a relic on your shelf, so you can point at it and read it: *in your next case*, *in your next 2 cases*, or for good. One that is for a case or two goes from the shelf when it has been through them (core `RelicDef.fights`). A dead card is a Chalked Palm.
 
-#### The Morning After Hale (day 1)
-*"There's somebody in every mirror in the building, Sloane. They're all late for something."* Old Tuesday.
-- **Cover the mirrors:** in every case, the first to come in come a turn later.
+#### Old Tuesday on Crown Hill (day 1)
+*"There's somebody in every mirror up here, Sloane."* Old Tuesday.
+- **Cover the mirrors:** in every case, the first people to join the fight come a turn late.
 - **Pawn the good coat:** 90 gold. 6 max health gone.
 - **"Show me the marks":** Tuesday's chalk for the kit, and a dead card in your deck.
 - **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
@@ -1802,7 +1802,7 @@ He is standing very straight, and he is frightened. *"There's a man in my window
 #### The Lit Window
 Somebody is sitting in it with your hat on. *"Don't get up. I only want to see how you do it."*
 - **Watch him back:** take two cards out of your deck. 8 max health.
-- **Put your light out:** in your next case nobody new comes in but the one you came for, and you can't see what anybody means to do.
+- **Put your light out:** in your next case nobody joins the fight but the one you came for, and you can't see what anybody means to do.
 - **Go over there:** you fight the Other Mr. Sloane now. No day used, and the full prize.
 - **Pull down the blind:** heal 8.
 - **The doubt:** you feel him counting. **Wrong:** going over there with a deck of thirty-damage hits.

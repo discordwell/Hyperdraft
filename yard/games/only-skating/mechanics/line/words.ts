@@ -35,7 +35,7 @@ import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords, tollsSaid } from "./say.ts";
 import type { Often } from "./stale.ts";
-import { oftenOps, shareNext, stepsSaid, wornFx } from "./stale.ts";
+import { WHOLE, oftenOps, shareNext, sharesSaid, stepsSaid, wornFx } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -152,12 +152,12 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // Again in the same line, a card of her hand says what is left of it (`stale.ts`).
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
-  const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
+  const share = s === null ? WHOLE : shareNext(now!.fight!, s, now!.card!), whole = share.n === 1 && share.lasts === 1;
   // The ground she skates it on, and what the fight makes of it, are known only in a fight.
   const brings = s === null ? undefined : bringsNow(now!.fight!, s, now!.card!);
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
-  const d = her !== null ? her.d : own === null ? (share === 1 && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
-  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(whole ? {} : sharesSaid([[now!.card!, share]])), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
+  const d = her !== null ? her.d : own === null ? (whole && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(whole && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
+  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share.n, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
 }
 
 /**
@@ -257,7 +257,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.wipe-out", text: `With no Grip to spend, you wipe out: you lose ${t.wipeOut.hp} more health and have ${numberWord(t.wipeOut.energy)} energy less next turn. You keep the line.` },
     {
       id: "line.decay",
-      text: "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
+      text: "After a turn you ride, the bar loses a spin, a grind and a hand trick, if it has them. Each flip on it goes in place of one of those. Points never decay.",
     },
     ...godTrickRules(),
     { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens. After that it stands in the top left corner as a sign, small pictures with their numbers. Point at the sign or hold it, and it is said again with what each picture means. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
@@ -272,7 +272,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },
     { id: "line.receiver", text: `What comes out of the last boss stands up again each time you put it down, and no landing reaches it before your next turn. As it stands up or comes out it hits you with every card you have out, those you landed and those in your hand, which no Block stops. On Hard it takes one of four things instead as your next turn starts, and each of them only once: ${tollsSaid(PARK_LEVEL.hard.tolls!)}. The ones you landed it keeps for a turn. After its own hits it takes and wears whatever Block you have left, and the Block you keep as it comes out. It hits harder every turn, and harder by half the Block it wears. What one turn of it can take has a top, which it says: low until its first turn out, then higher every turn.` },
     { id: "line.first-turn", text: "In Act 1 one line that is big enough wins nearly every fight on its first turn. Later more of them walk in once the first are down, so one landing is rarely enough. Some bosses can't be beaten on turn 1 at all." },
-    { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns. From turn ${t.closing.enough} they close in even when you land. A few spots go by the turn's number too, and their signs say so. The Town Clock strikes from turn 2. A bell or a tram comes every second turn.` },
+    { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns. From turn ${t.closing.enough} they close in even when you land. A few spots go by the turn's number too, and their signs say so. The Gatehouse Clock strikes from turn 2. A bell or a tram comes every second turn.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },
   ];
 }

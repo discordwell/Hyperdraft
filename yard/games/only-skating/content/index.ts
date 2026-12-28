@@ -59,6 +59,8 @@ const ACTS = [act1(), act2(), act3(), act4()] as const;
 /** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
 const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act], ...healsInto(a.act) });
 
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 /** The board parts the run's first selection draws three of (LN545): the ones that change a run (content/parts.ts). */
 // With fewer than three of those, any part but a boss's and a shop's.
 export const FIRST_PARTS = RUN_PARTS.length >= 3 ? RUN_PARTS : RELICS.filter((r) => r.rarity !== "boss" && r.rarity !== "fence" && (r.place === undefined || r.place.at === "prize")).map((r) => r.id);
@@ -76,7 +78,8 @@ const economy: Economy = {
   startGold: 99,
   energy: 3,
   handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // No Brakes goes round for as long as she likes, and a landing ends it: no turn is stopped for being long.
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // Health carries from fight to fight: a Rest heals three tenths, and between acts what the story's seams ask, a share
   // for each act and setting (content/map.ts `SEAM_HEAL`, `healsInto`).
   healAfterCase: { regular: 0, hard: 0 },
@@ -91,6 +94,10 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   // A part is dear: she finds about eight a run, and a run saves for the one its deck wants.
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
+  // How often a part turns up, by how rare it is: nothing else keeps a strong one back (content/parts.ts).
+  relicOdds: { common: 6, uncommon: 4, rare: 2 },
+  // About one run in five meets one before its first boss, which has one hard fight or two on its way. A shop has none: nobody in Act 1 has the coin a shop would ask for it.
+  finds: { odds: 12 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
   deck: "changes",

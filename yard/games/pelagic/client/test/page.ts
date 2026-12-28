@@ -1,6 +1,6 @@
 // What the page's tests share: a state of the game on the page, the page drawn, and runs and turns played to stand on.
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
@@ -77,8 +77,12 @@ export const modelOf = (s: PgState): Model => storeOf(s).getSnapshot().model;
 
 /** A view as the shell draws it for the store as it stands; the fight, where none is said. */
 export function drawn(store: Store<Shape>, box: DesignBox = DESK, view: ComponentType<never> = Fight as ComponentType<never>, more: object = {}): string {
+  return renderToStaticMarkup(viewOf(store, box, view, more)).replaceAll("&#x27;", "'");
+}
+/** The same as an element, for a page that stands (the shell's test/mounted.ts). */
+export function viewOf(store: Store<Shape>, box: DesignBox = DESK, view: ComponentType<never> = Fight as ComponentType<never>, more: object = {}): ReactElement {
   const props = { model: store.getSnapshot().model, send: store.send, box, ...more } as never;
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(view, props)))).replaceAll("&#x27;", "'");
+  return createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(view, props)));
 }
 /** A value as it stands in an attribute of the page. */
 export const esc = (s: string): string => s.replaceAll("&", "&amp;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");

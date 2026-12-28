@@ -8,8 +8,9 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import type { StateOf } from "../../../../packages/shell/src/engine.ts";
-import type { GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { CardFace, GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
+import { closed } from "../../../../packages/shell/src/kept/tell.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { endedRun } from "../../../../packages/shell/test/ended-run.ts";
@@ -34,7 +35,8 @@ import { CONTROL, FRAME, KEY, foeFigure } from "../shape.tsx";
 import { Boss } from "../skin/boss.ts";
 import { climbUp } from "../skin/climb.ts";
 import { takeBeds } from "../skin/quiet.ts";
-import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt } from "./drawn.tsx";
+import { cardFaceAt } from "../wiki.tsx";
+import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
 import type { Form } from "./drawn.tsx";
 
 vi.mock("../skin/alive.ts", async (real) => ({ ...(await real<typeof import("../skin/alive.ts")>()), live: () => () => {} }));
@@ -101,6 +103,41 @@ describe("the page after a run", () => {
     won.send({ kind: "local", msg: { t: "credits" } });
     expect(pageOf(won)).toContain('data-ending="credits"');
     expect(has(won)).toEqual([CONTROL.toTitle, "again"]);
+  });
+
+  // Regression (a player by finger, 2026-12-28): a hammer and "1257" beside its words, and nobody could tell what was counted.
+  it("names the number beside the hammer, the biggest Work of the run", () => {
+    for (const form of FORMS) expect(words(draw(frame("ending-won-deals"), form).split('data-region="best-work"')[1]!.split("data-region=")[0]!), form).toMatch(/\d+\s*biggest Work/);
+  });
+
+  // Regression (a player by hand, 2026-12-28): she ended with an "Heirloom++", and the page of the kept run had "Heirloom+++", which hits for 24.
+  it("has each card of the deck in the page of a kept run at the level she had it", () => {
+    const at = frame("ending-lost"), o = engine.observe(at), kinds = Object.values(game.content.cards), told = (tier: number) => {
+      const deck = kinds.map((c, uid) => ({ ...o.inner.run.deck[0]!, uid, card: c.id, name: c.name, tier }));
+      return closed({ v: 1, acts: [], stops: [], faces: {}, relics: {}, end: null, whole: true }, client, { ...o, inner: { ...o.inner, run: { ...o.inner.run, deck } } } as unknown as typeof o, null);
+    };
+    for (const tier of [1, 2, 3, 4]) {
+      const { faces, end } = told(tier);
+      expect(end!.deck.length).toBe(kinds.length);
+      const read = (f: CardFace | null | undefined) => [f?.title, f?.plus, f?.first, f?.text];
+      for (const { card } of end!.deck) expect(read(faces[card]), card).toEqual(read(cardFaceAt(faces[card]!.id!, tier)));
+    }
+  });
+
+  // Regression (a reader, 2026-12-28): she stood by her house, and the lamp on the scale of how deep she is hung at the bottom still.
+  it("has her lamp on the scale over every depth once she is home, and where she fell on a lost run's", () => {
+    const won = storeAt(frame(FRAME.summary)), credits = storeAt(frame(FRAME.summary));
+    credits.send({ kind: "local", msg: { t: "credits" } });
+    for (const form of FORMS) {
+      const lamp = (page: string) => /data-depth-lamp="([^"]*)" style="[^"]*?top:(-?[\d.]+)px/.exec(page)!.slice(1), [, first] = lamp(draw(frame("fight"), form));
+      for (const store of [won, credits]) {
+        const [at, top] = lamp(pageOf(store, form));
+        expect(at, form).toBe("home");
+        expect(Number(top), form).toBeLessThan(Number(first));
+        expect(pageOf(store, form), form).not.toContain("rows down");
+      }
+      expect(Number(lamp(draw(frame("ending-lost"), form))[0]), form).toBeGreaterThan(0);
+    }
   });
 });
 

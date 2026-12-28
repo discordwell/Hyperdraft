@@ -381,7 +381,7 @@ const GAMES: Readonly<Record<string, Pairs>> = {
       { says: /^Ride on: ends your turn, no Undo(?:: (\d+))?$/, by: /^ *(?:\d+\. )?Ride on: you take (\d+)|^ *(?:\d+\. )?Ride on: /, why: "the act of riding on" },
       { says: /^Their order stays hidden\.$/, by: /\(\d+ unseen\)/, why: "the draw pile hides its order" },
       { says: /^You (?:end your turn and )?take (\d+)\.?$/, by: /you lose (\d+) health|you take (\d+)\b/, why: "what trying says" },
-      { says: /^\d+ (?:from their hits|as they close in|to this place|in his pot)\b.*\.$/, by: /\binto Block\b|\band you take \d+/, why: "trying says it blow by blow" },
+      { says: /^\d+ (?:in hits|as (?:they close|.+ closes) in|to this place|in his pot)\b.*\.$/, by: /\binto Block\b|\band you take \d+/, why: "trying says it blow by blow" },
       { says: /^Land on .+: (\d+) damage(?:: \d+)?$/, by: /Land on .+ = (\d+)\b|: (\d+)\. Fells/, why: "the act's own sum" },
       { says: /^.+ falls(?:,| and) .*(?:takes \d+|more fall)\b.*\.$/, by: /\bFells .+ is hit for \d+|\bis hit for \d+/, why: "trying says who falls, and each blow by itself" },
       { says: /^This Bailiff collects your debt to (?<god>the \w+)\.$/, by: /^ *(?<god>The \w+)'s Bailiff/, why: "his name" },

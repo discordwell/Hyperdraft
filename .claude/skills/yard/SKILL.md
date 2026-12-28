@@ -44,7 +44,8 @@ Its lead works from its folder, `yard/games/X/`, and what he said of it in `BRIE
 | `pnpm yard touch --game X` | every card and control used once in a browser, and what leads nowhere, worst first |
 | `pnpm yard look --game X` | a browser that stays open: `run act 3 boss` opens that moment of a run, `state <card>` a card in the hand, then `press`, `drag`, `key`; a picture after each |
 | `pnpm yard film games <address> <the last build's>` | two builds side by side, page by page, as one goes up; with nothing named, all games side by side |
-| `pnpm yard film seams X` | how it opens and how its fights and its runs end, both sides of each break photographed, and what somebody who knows nothing says has just happened. After each change to a page of the story, a boss or an end; one part alone: `film seams X opening`; the page after every boss of every act: `film seams X bosses` |
+| `pnpm yard film seams X` | how it opens and how its fights and its runs end, both sides of each break photographed, and what somebody who knows nothing says has just happened. After each change to a page of the story, a boss or an end; one part alone: `film seams X opening`; the page after every boss of every act: `film seams X bosses`; a whole run, page by page: `film seams X run` |
+| `pnpm yard art people X [NAME]` | all pictures of the game on sheets, by who is in them, whoever is named nowhere first. After a figure is changed, and with `film seams X run` after a round of pictures |
 | `pnpm yard owner-runs` | his runs, as the site recorded them |
 | `pnpm play --game X` | the game as text, the quickest try |
 | `pnpm sim:runs --game X --skill expert --runs 100` | is it too easy? half a minute |

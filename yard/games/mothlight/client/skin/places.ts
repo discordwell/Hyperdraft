@@ -3,6 +3,7 @@
 // which its scene names (`AT`, light.ts), in which Pip stands himself.
 
 import type * as THREE from "three";
+import type { Friend } from "../../content/road.ts";
 import type { Eye } from "./eye.ts";
 import type { Does, Done } from "./light.ts";
 import type { Frame, Glow, Maps, Ring, Skies } from "./night.ts";
@@ -18,7 +19,7 @@ import { makeShop } from "./scenes/shop.ts";
 export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "shop-1" | "shop-2" | "shop-3" | "home" | `dark:${string}`;
 
 /** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps; its bed is kept warm; he works at its bench. `bed`: he has paid for it, and sleeps there and not where he sits. */
-export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number; readonly bed?: boolean; /** The answer just given there, and how long ago, in ms at the plain speed. */ readonly deed?: { readonly done: Done; readonly ms: number } | null };
+export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number; readonly bed?: boolean; /** The answer just given there, and how long ago, in ms at the plain speed. */ readonly deed?: { readonly done: Done; readonly ms: number } | null; /** Who was touched (company.ts), and how long ago, the same way. */ readonly touched?: Readonly<Partial<Record<Friend, number>>> };
 export const DOING: Doing = { comes: 1, sleeps: 0, warm: 0, works: 0 };
 /** The points of a place an answer's drawing flies to and from (road/spots.ts has what each is), and Pip's middle and his lantern's flame: all over its water. */
 export type Marks = Readonly<Record<"pip" | "lamp" | "gives" | "from", THREE.Vector3>> & { readonly burns?: THREE.Vector3; readonly flame?: THREE.Vector3; readonly takes?: Readonly<Record<string, THREE.Vector3>> };
@@ -80,6 +81,8 @@ export type Elsewhere = {
   still?(): number;
   /** Puts its next piece together, for a place that is much to build at once; false: it is whole. */
   grow?(): boolean;
+  /** Whole as it was, it has a piece more to put together by now. */
+  lacks?(): boolean;
   /** Nobody is in it now: what it can have again at once is let go. */
   rests?(): void;
   /** Lets go of what is not in `root`. */

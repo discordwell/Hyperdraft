@@ -1,4 +1,4 @@
-# Harrow, 1931 on Hard with every fight in its new form (7ccb603140), read by 15:58 UTC on 25 December 2026
+# Harrow, 1931 on Hard with every fight in its new form (7ccb603140; live 963757355e has the same cards and rooms), read by 15:58 UTC on 25 December 2026
 
 - **Hard is still too easy for good players:** the strongest won 17 of 40 and one that plays by habit 16 of 40, where 20 to 30 and 10 to 20 of 100 are the aims.
 - **For a first run it is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 5 of 40, where 2 to 8 of 100 is the aim. 5 ended in Act 1, 20 in Act 2 and 10 in Act 3.

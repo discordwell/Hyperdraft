@@ -382,6 +382,8 @@ The very same card in one line counts whole, half, a quarter, then for nothing (
 | Two Mixtapes in a deck of seven | 6, 6, 3 | 6, 6, 3 |
 | Two Fingerflips under Twin Tail | 7, 7, 7 | 7, 6, 6 |
 
+**One rare part turns it round** for one kind of trick a turn, No Brakes: the second counts twice, the third three times, and with two or three free tricks of the kind that draw, a small deck goes round until she lands. That is the turn without an end again, for a rare find and two more, and not for commons alone; without the part none was found in 70,700 small decks. The stop at thirty cards a turn is gone with it, since nothing else comes near ([round.md](round.md)).
+
 Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
 
 Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.

@@ -60,7 +60,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={at(L.sheet)}>
-          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, true, tx)} w={L.sheet.w} h={L.sheet.h} foot={<PhoneOwes owes={map.owes ?? []} />} />
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, true, tx)} w={L.sheet.w} h={L.sheet.h} foot={() => <PhoneOwes owes={map.owes ?? []} />} />
         </div>
       )}
       {L.column !== null && (

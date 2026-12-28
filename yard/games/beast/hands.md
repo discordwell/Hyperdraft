@@ -1,0 +1,190 @@
+# What first-time players of Everybody Back In stumbled over
+
+People who had never seen the game played whole runs of it by hand from 27 December 2026 on: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
+
+## Wrong
+
+5. ~~Act 1, stop 12, and stop 1: Loud was said to scare everything by its number, and a Surprise!+ with Loud 1 gave the thing it was aimed at no 1 more (D4, D5, H2).~~
+   What the card itself frightens has it in the card's number already, and now the word says so wherever it is said short: after the card, everything else takes this much (ec95d635bf).
+6. ~~Act 1, stop 1, turn 1: END TURN came up where CONTINUE had been, so one tap too many on the story ended the first turn with five cards unplayed (P2).~~
+   A press that goes on from the page before, on the same spot, ends no turn while every card can still be played. It says so, and the next press ends it (cdf8def34c).
+7. ~~Act 1, stop 1, turn 2: Duck says "Calm the cage halfway", with the sign of the push on it, and took 1 off a push of 7 (P5).~~
+   It halves what the cage has over its brim. While something is in the cage the card says what comes of it: "1 less push now" (de0c19c32c).
+8. ~~The last fight at the chains: as it falls, the sign over the gate says the Doorman, and in the cage were a red rock and two small figures.~~
+   He was in there, small and low, behind the locks. He stands in front now, larger than the two he let in, his face between two bars, and SCP-2317 behind him (b138171d8d).
+9. ~~The title page: under HARD the last line lay over the one about recording runs (D1).~~
+   It has its rows clear of that line, with CONTINUE beside it too (8a58f63834).
+19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
+   Its head is "Hits later", and its line says which turn (246c29870f).
+17. ~~Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).~~
+   A finger that rests between two lines opens no other note (e0dfabffc6).
+20. ~~Between Act 1 and Act 2, "YOU HEALED BETWEEN ACTS.": a second key for the sound lay on the health bar, and round the picture stood a strip of the next room (D6).~~
+   The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
+21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
+   The dark that keeps the white numbers clear of the room lay round it too. It lies round the white ones alone now (85c661ecdc).
+25. ~~On a phone, act 2, asleep: over the cat, the sign for its push lay on the tag of what it pays (P21).~~
+   Two signs over the narrowest line stand in one row, clear of the tag (76398493de).
+26. ~~On a phone, between Act 1 and Act 2, with Block left over: the health bar was cut off at its lower edge (P20).~~
+   The page of what was healed starts under the bar's own edge (eda42531ba).
+33. ~~On a phone, act 2, stop 6, SCP-2303 and SCP-7416: what a card left in the hand does lay on the foot of every card and hid how loud it is (P25).~~
+   Those two slips have a row of their own over the foot, with ten cards in the hand too (f96b5209a3).
+34. ~~On a phone, SCP-914 after Triple Dog Dare: the dial's VERY FINE lay on "First card next turn" (P24).~~
+   The dial stands beside the machine's next move, under that line (b96f68ac65).
+35. ~~"Make 3 better": the mark on a card just made better lay on its name (H9).~~
+   It stands on the card's upper edge (e5d36ab391).
+36. ~~Act 2, asleep in the lift: The Hider's next move lay on the trophies, and under HOLD DOOR a sign of SHUT THE DOOR lay on the prize trophy (D8).~~
+   A thing's height counts what it reaches over it (89224fea3f). A trophy beside another prize is its cup alone there (5e1392dc61).
+37. ~~The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).~~
+   The line under a found page fades out there (bb7e1e5acf).
+40. ~~SCP-079 and The Architect: Duck said "39 less push now" and the push fell by 29; and Hold Still+ paid more bars than 3/4 of what the push fell by (P37).~~
+   Duck says what the push falls by. A calm pays for all the extra push it takes off, whatever a trophy makes of it, and the note on calm says so (6ab24a5b28).
+41. ~~In a window 1500 wide: Encore+ lost its picture and its Loud as soon as another card had been played (D12).~~
+   The letters of a hand of seven grew once one was gone. They keep their size through the turn (d52efcf6b9).
+42. ~~On a phone, SCP-079: the yellow x3 lay on the very number it was to be compared by (P36).~~
+   It stands over the tab's foot, and a number of three digits has room beside the Loud (8cf3c0c329).
+43. ~~On a phone with eight cards in the hand: Last to Leave+ showed its die and not its 20 bars, Triple Dog Dare not its three cards (P33).~~
+   A narrow tab shows its second number wherever there is room for it (e3cbee254f).
+44. ~~On a phone with eleven cards in the hand: the last one was cut in two, and nothing said that the row goes on (P35).~~
+   At either end a small sign with an arrow says how many cards are not whole in sight there (58b8672006).
+45. ~~Cards to choose from after a fight: the one pointed at cut off its own Loud and its own number (D10, H13, H17).~~
+   Only its picture grows now, and the signs on it stay as they are (e5e1774ff3).
+46. ~~The cards on offer at a shut cage lay on his health and his Block (D9).~~
+   Over a cage as tall as that they stand beside its price (466efaa58e).
+47. ~~On a phone, act 3, stop 2: HOLD DOOR was too small for what stood on it (P31).~~
+   Under a row of prizes the price has a line of the common size (eab8f2f75b).
+48. ~~On a phone, a card that has to stay: the dim TAKE OUT and the button under it could be read through one another (P32).~~
+   It has a ground of its own (968fa7f748).
+49. ~~The story between Act 2 and Act 3, on a phone: the top edge cuts through his hair, his horns and the camera (P28).~~
+   On a phone nobody's head is outside a story page (541821008c).
+56. ~~In the hand the cards with the most words had no picture and looked as if they had not loaded: I'll Pay You to Get In, Nothing Up My Sleeve, and in a window up to 1440 wide one face in twelve.~~
+   Every card of the game keeps its picture in a hand of any size, in windows from 1280 to 1920 wide (84408dd94d).
+57. ~~Triple Dog Dare held over the cage: the cage in dashes said nothing of its noise (P38).~~
+   It shows what the noise does, as with every other card (b37a1d0b67).
+58. ~~Under HOLD DOOR stood -15 HEALTH, and its words spoke of losing 10, healing 2 and owing 7 (H12).~~
+   They end on the sum: "That is 15 health in all" (8fbc367c4d).
+59. ~~While New Plan asked which cards go, the cards played this turn were counted as discarded and lay nowhere (D13).~~
+   They stay out beside the pile. A click on either opens the pile's drawer, which lists them and those used up after its own (8b73080f19).
+60. ~~The page of cards to take out: the money lay on the last row of the list (H14, D16).~~
+   While the list is open it stands beside the deck's sign (fccc98c3e6).
+61. ~~After a fight that also healed: SKIP lay on "You gave 6 prize money, and healed 7" (H15).~~
+   What was healed no longer pushes the page down (ab92415c63).
+62. ~~The Doorman's words: "your dares and your cards all count he that way" (P42).~~
+   "Count him" (3e90816b41).
+68. Rest: a press on SLEEP +21 did not sleep, only turned it white with a pink edge, and nothing said that it wants a second one (H18).
+   Open, and meant so: a press takes the bunk up, and SLEEP then sleeps, for that ends the stop. What I would do: until the bunk is taken up its bar names what it heals and is not drawn as a button.
+69. On a phone, after act 3, stop 5: a tap meant for the map fell on a story page that had come up unannounced and took its first lines away, and there is no way back to them (P39).
+   Open. Any tap goes on from it, and none goes back. What I would do: a story takes no tap in its first second, so that one meant for the map takes nothing away.
+70. ~~On a phone, the last fight: the sign of its field lay over UNDO, and Beast Mode's on the number of his Hype (P46, P49).~~
+   The first stands under the bar, the second over his Hype (e94176d3a8).
+71. ~~On a phone, the last fight: neither of those two signs opened anything under a finger (P48).~~
+   Each opens its words (e94176d3a8).
+72. ~~The number of cards an offer interacts with lay on the names of the cards in the shop, and on a phone's page of cards.~~
+   It stands over the name's line (017d2b38c1).
+73. ~~The wiki, searched for "05", as the boss's name looks on the map, found nothing (H20).~~
+   It finds her by that too (313119b727).
+83. ~~The last fight: Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67 (P50).~~
+   They say what they do. The number was read on the gap in the wall, which no card reaches (9b5053469c).
+
+## Can't tell
+
+1. ~~Act 1, stop 1, turn 4: the Coin Lizard, the only thing with a plate, was shut in behind 24 bars, and that was to be the win. The dim man at the back, with no plate and no sign, was the next one to fight (0 of 14, hits 6), and all 24 bars were gone.~~
+   He has his plate from the first turn on, dark and dashed: not yet. Once the last thing here is in, or would be with the card held, it lights up, the sign for somebody coming in stands over him and under END TURN, and beside it the bars the cell takes (cc02555bbb).
+2. ~~Act 1, map after stop 2: a way was picked for its two question marks, and on the next map both were plain fights with nothing said.~~
+   What an Unknown is, is still seen from the room before it. Its question mark turns over once in front of him, the first time he can go there, and a small one stays at the room's corner with a word on it (e22df00218).
+3. ~~Act 1, stop 6, turn 1: SCP-738 handed back the first card, a Surprise!+, and beside another Surprise!+ nothing told which of the two makes him hit 1 harder.~~
+   The mark for it was there, but only while no play of the card would drive him in. Now the card he handed back has it as long as any play of it has the price, and a phone's hand has it too (6f106863e5).
+4. ~~Act 1, stop 10, SCP-3168 and SCP-610, turn 2: after one Surprise!+ on SCP-610 the second one said "Frighten a thing 7", its 7 a little greyer, and gave 7 where the first gave 9.~~
+   The thing needed no more than that. What a card has to spare for its thing stands on the card as "2 SPARE"; pointed at, it says who takes them or that nobody can, and an arrow goes to whoever does (d18a0eb374).
+10. ~~Act 1, after stop 1: Echo's "+3 for each Loud this turn" could count the loud cards or their numbers (P7).~~
+   It says "+3 times this turn's Loud", and Wall of Sound says its bars the same way (900ab8530e).
+11. ~~Act 1, stop 11, Rest: one of two Put Up Bars was made better, and the one left bore the mark of a card that is done (D3).~~
+   The mark is there once all of them are done. Until then the card says how many are: "1 DONE, 1 LEFT" (d5bad5e281).
+12. ~~The wiki's page on Hard spoke of "the front gate" and "a room one hand long", and nothing there said what those are (H1).~~
+   It says the boss's fight at the end of Act 3, an Unknown room that is over after one turn, and who waits at the door (b08c234b16).
+13. ~~The words for what makes cards louder with Hype did not say which cards, nor by how much.~~
+   "This fight, cards that give Hype are N louder for each Hype they give" (900ab8530e).
+14. ~~After stop 2, a card to take out: Hello, Everybody!+ lay grey among the others and nothing said why (P9).~~
+   On a phone a card that stays says why in place of its words; a tap still opens it whole (d5bad5e281).
+15. ~~Act 1, map after stop 1: three ways to the same room lay against one another, so where the middle room leads was seen only by pointing at it (H3).~~
+   Every way begins with a knob at its room's side, and the knobs lie over all the ways (6c982f2fb4).
+16. ~~Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note said that it hits 2 harder once it is out again (P4).~~
+   The sign for "hits harder", which the thing wears once it is out, stands beside the 6 (fdb6247910).
+22. ~~The words for Hype said "with one card it holds the door for you", and not with which (P10).~~
+   They name it: Crowd Barrier (252bc22705).
+27. ~~Act 1, stop 12: Wall of Sound+, played after 7 Loud, put up no bars, and its sign was the one for the turn's noise so far (P17).~~
+   It says "your noise after this card", and wears the sign for a card's own Loud (2c9992f571).
+28. ~~Triple Dog Dare said "put one on top", and the next card drawn that turn was another (P16).~~
+   It says "keep one for next turn", which is what it does (d5cad5428e).
+29. ~~Last to Leave says 3 health, and the dare it became cost 5 (P18).~~
+   An open dare that costs more than the one before it says why: each dare still open makes the next one cost more (2439699bc8).
+30. ~~Act 2, map after stop 4: a fight's words began with "Held.", its name or a state it was in; and the tip had named another fight than the nearest (D7).~~
+   A name stands in the title, "Fight: Held", and the tip names "the nearest Fight ahead that it has no name for yet" (3691348736).
+31. ~~On a phone, "Take a second one": the card and the card made better stood side by side, and nothing said which one he gets (P22).~~
+   The card stands alone there, and where one is taken out (7f9e1e7ddb).
+32. ~~Under "Hype: 2" the words said "You have none yet" (H6).~~
+   They meant the cards that use it, and say so: "No card of yours does yet" (ca432ae5c8).
+38. ~~The map of act 2: one fight had got a name on a slip, and nothing said why (P23).~~
+   Its words begin with "A tip gave you its name." (d6453f29e3).
+39. ~~SCP-106: "He is behind Hello, Everybody!+ now, and Star Power is next" did not say when he moves on (P26).~~
+   "Play any other card, and he moves to Star Power" (83432dbc41).
+50. ~~Just a Rehearsal+ gave back seven of eight cards, and Triple Dog Dare lay in no pile one could see (P27).~~
+   It was used up, as every dare is. On a phone the discard pile has the number of cards used up at its corner now (dd8bde7d71).
+51. ~~HOLD DOOR said -2, and its words that one loses 4 (H11).~~
+   They say what the trophy gives back as the door shuts: "You lose 4 health, heal 2" (e899647ee8).
+52. ~~SCP-079: "its Fright and Loud land three times over" was read as three times on everybody (D14).~~
+   It says that it frightens SCP-079 so, and the others once (ea3dd47956).
+53. ~~The note on the sign "4 to spare" at the cage was headed "SCP-7566 1" (P30).~~
+   One sign stands for all of a kind, so it has the kind's name alone (79b887a1cf).
+54. Jump Scare+ on SCP-096, Loud 4: Fox Shield beside it got 6, and the player looked for 6 and 4 (P34).
+   Open. The game is right: the 6 on the card is its own 2 and its noise's 4. Only the note on Loud says that a card's number has its noise in it already.
+55. The story between Act 2 and Act 3: Ruth speaks, and the picture shows only a woman in a white coat with glasses (P29).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
+63. ~~A dare is used up as it is played, and its words did not say so.~~
+   "Used up." stands on every card that is (d5aaf86f4c).
+64. ~~The half shut eye on a card SCP-2006 has seen: the pointer on it raised the card, and no words came.~~
+   The card took the sign away from under the pointer. Its words come now, and those of every sign on that edge (01a23932bf).
+65. ~~Stunt Mat: a dare's sign said 3, and nothing said whether the trophy would still halve it.~~
+   "Stunt Mat has halved it already" (92d6b4f55a).
+66. ~~On a phone, the list of the deck: a dotted line under "bars" asked for a tap, and the tap opened the card.~~
+   The words a note explains are bold there, without the line (c84ffe2fd4).
+67. ~~Cards to choose from: with the pointer in the gap between two, the deck's number went up (H16).~~
+   Only a card one can take does that now (512ecc4de7).
+74. On a phone, the list in the shop of cards to take out: an arrow down and none up (P40).
+   Open. The list and its arrows are the shell's (`TakeOut`, `ScrollMore`), so it is with whoever works on the shell: the same arrow at the top once the list has left its first row.
+75. On a phone, the Doorman's door coming back at him, with "+65" on it: a finger on it brings no note (P41).
+   Open. The note is among his signs, where a finger on the shield finds it. What I would do: open that same note from the door too (`own-door.tsx`, `tips`).
+76. The Doorman: 57 bars as the turn ended were 30 as the next began (P43).
+   Open. The 57 were 30 bars and the 27 Block that Brace Yourself+ lets hold the door for this turn. What I would do: draw the Block in the cage's number apart from the bars, which stay.
+77. The shop: Duck+ may not be taken out, for "every deck needs a way to calm", and Hold Still+ calms too (D15).
+   Open, and meant so: every deck keeps its last Duck. What I would do: ask whoever chose the sentence for one that says so.
+78. Act 2, stop 10: "Frighten a thing 18" became 11 while only the pointer moved (H19).
+   Open, and meant so: while a thing is pointed at, a card says what it does to that one. What I would do: mark the number as that thing's while it does.
+79. ~~Put Up Bars+ said "14 now" where one reckoned 13: 6, 3 for each of two, and 1 for Duct Tape (D17).~~
+   Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
+80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
+   Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
+
+## Unfinished
+
+18. ~~On a phone, the note on a card one may take said its words twice, and to tap it for them (P6).~~
+   Once, and no more (d5bad5e281).
+23. ~~On a phone, after a fight: "Leave them an enormous tip" and its price filled their button from edge to edge (P13).~~
+   The button is as high as its three lines need, with room over and under them (389799e24c).
+24. ~~On a phone, in the Shop: Triple Dog Dare, raised with its tray, had no picture and an empty space for it (P15).~~
+   A raised tray is as tall as the page, so the card with the most words has its picture, larger in the others too (285cbfdbca).
+81. The story after act 3, stop 12, "Wait." and "Breathe in. I'm right behind you.": his arm and his shoulder are roughly cut out (P44).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
+82. The story after the first fight behind the door: a grey hand with skin and hair stands in the cage, and the one caught was bare bone (P45).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
+
+## Great turns
+
+- The Coin Lizard left loose for three turns ate 6 prize money and gave 12 back. Made by a Duck each turn, Put Up Bars into the empty cage, then a Surprise!. It cost three turns and 1 health. Only where a Coin Lizard comes, and it stops after 6.
+- Act 1, stop 2, Asleep: all four sleepers into one cell in one hand, 22 bars against a push of 17. Made by Surprise! on the biggest, Echo at 6 to everything, Hello, Everybody!, Put Up Bars and a Duck last. It cost the first card reward (Echo) and a trophy pick (8 bars). It needs Echo, a loud card and Hello, Everybody! in one hand.
+- Act 1, stop 4, Asleep: three cards put all three in, push 12 of 13 bars, for 10 prize money, a card out of the deck and a trophy. Made by Hello, Everybody!, Surprise! and Surprise!+, each one's noise and spare Fright tipping the next one in. It cost a trophy fight walked past. The 8 bars come every fight, the Surprise!+ has to be in the first hand.
+- Act 1, stop 6: SCP-738 and both Coin Lizards shut in on turn 1, 20 bars to a push of 15, no hit taken. Made by 4 Chills on the first Surprise!+, which came back to the hand, Hello, Everybody!, two more Surprise!+ and two Put Up Bars. It cost a Rest room spent on better cards. The 7 cards, 8 bars and 4 Chills come every fight, the card handed back only with SCP-738.
+- Act 1, stop 7, SCP-1048 with a Little Bear: brought to 28 of 30 on turn 1 and left there, so that it called one more in. One Put Up Bars on turn 2 set off 4 Chills, it ran in and frightened both Little Bears by 10 each: all three in at once, 20 bars to a push of 20, for 16 prize money. Made by Everybody Back In and three Surprise!+. It cost a turn of waiting. It needs Everybody Back In early and one big thing among small ones.
+
+## Tricks that win by themselves
+
+- The Eye Pods, the Complete Multitool and the Matchbox of Winter, all three common trophies and all there by stop 6 of Act 1 on Regular: 7 cards, 8 bars and 4 Chills at the start of every fight. Health was never under 69 of 70 in seven rooms, and both ordinary rooms after stop 2 were shut on turn 1.

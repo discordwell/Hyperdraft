@@ -201,8 +201,16 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   return typeof foe.seen === "function" ? foe.seen(me) : foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
 }
 
-/** Says what a foe does to something of Wren's: the one event of every sign. */
-function say(es: EncSim, sign: FoeSign): void {
+/** The blows at Wren that are said with what they land for. */
+const AT_HER: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts", "stretch", "tunnels"]);
+
+/**
+ * Says what a foe does to something of Wren's: the one event of every sign. Regression (a player by hand, 2026-12-27): of a
+ * Hound she had thrown a bone the block said "bites at block 2 for 17", as if at her, and it hit the front foe for 51.
+ */
+function say(es: EncSim, said: FoeSign): void {
+  const times = said.n === undefined || !AT_HER.has(said.kind) ? 0 : turnedTimes(es, said.foe);
+  const sign: FoeSign = times === 0 ? said : { ...said, n: said.n! * times, turned: true };
   const { on } = sign;
   const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
   emitMech(es, COURSE, "sign", sign.n ?? 1, () => signText(sign, foeName(es, sign.foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {

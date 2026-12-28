@@ -272,8 +272,10 @@ type Caged = { readonly uid: number; readonly fit: number; readonly x: number; r
  * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
  * A crowd of any other kinds stands as in a full lift (`crowded`), and so do those that pair off, two by two (`coupled`).
  */
-export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap" | "front" | "leads">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  if (i.leads !== undefined && caged.includes(i.leads)) return led(i.leads, caged, room, tall, high);
+  if (i.front !== undefined && caged.length > 1 && caged.includes(i.front)) return behindIt({ ...i, front: i.front }, caged, room, wide, heaps, tall, high);
   if (i.pairs !== undefined) return coupled(i.pairs, caged, room, wide, tall, high);
   const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
   if (lines === 1 && caged.length > 2) return crowded(i, caged, room, wide, tall, high);
@@ -283,6 +285,19 @@ export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
     const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(from(lines - 1 - n), from(lines - n)) }, room, wide);
     return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP, line: n }));
   });
+}
+
+/**
+ * Those in the cage with the one who stays there (LAST TO LEAVE THE CAGE, 2026-12-28): it stands in front, at the open side, as
+ * large as half the cage lets it or as the others leave it more, and they stand behind it as they would in what is left.
+ * Regression (played, 2026-12-28): whoever ran in stood before it, and behind a house it was gone from sight.
+ */
+function behindIt(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap"> & { readonly front: number }, caged: readonly number[], room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
+  const { front, ...rest } = i, others = caged.filter((uid) => uid !== front), whole = wide(front);
+  const abreast = others.reduce((sum, uid, n) => sum + wide(uid) - (n === 0 ? 0 : HUDDLE * Math.min(wide(uid), wide(others[n - 1]!))), 0);
+  const w = Math.min(whole, room, Math.max(room / 2, room - abreast)), own = w * (1 - HUDDLE), left = Math.min(room - own, abreast), from = (room - left - own) / 2;
+  const behind = cagedLines({ ...rest, roster: others }, left, wide, heaps, tall, high);
+  return [...behind.map((x) => ({ ...x, x: from + x.x, line: x.line + 1 })), { uid: front, fit: w / whole, x: from + left + own - w / 2, up: 0, line: 0 }];
 }
 
 /**
@@ -312,6 +327,29 @@ function crowded(i: Pick<LayoutInput, "stands" | "gap">, caged: readonly number[
     return r.inCage.map((uid): Caged => ({ uid, fit, x: room / 2 + ((r.x.get(uid)! - room / 2) * fit) / r.fit, up: up / (tall(uid) * fit), line }));
   });
   return lines.reverse().flat();
+}
+
+/**
+ * The Doorman in the cage with SCP-2317 (`LayoutInput.leads`), in his own heights: how far his body is to either side of him, the hems of his
+ * cloak past it; and in the room's width how far he stands from its middle, so that his face is between two bars and clear of the chains that hang on them.
+ * The two he let in: how tall beside him, how far to his sides in the room's width, and how far up behind him.
+ */
+const LED = { body: 0.42, off: 0.04, rest: 0.62, aside: 0.3, up: 0.2 } as const;
+/** How much higher than he is that cage is, in his heights: the locks of the chains hang from its rail, over his hat. */
+export const LOCKS_OVER = 1.25;
+
+/**
+ * He whose door wins the fight stands in front, as large as the cage holds his body, and whoever came in with him smaller at his shoulders.
+ * Regression (a reader of pictures, 2026-12-27): as in every crowd the widest was drawn the smallest. One of the two stood over him as high as the
+ * cage, and nobody found the Doorman in there as the last door fell.
+ */
+function led(lead: number, caged: readonly number[], room: number, tall: (uid: number) => number, high: number): readonly Caged[] {
+  const his = Math.min(tall(lead), room / (2 * LED.body), high / LOCKS_OVER), x = room * (0.5 - LED.off);
+  const rest = caged.filter((uid) => uid !== lead).map((uid, n): Caged => {
+    const height = Math.min(tall(uid), LED.rest * his), row = Math.floor(n / 2);
+    return { uid, fit: height / tall(uid), x: x + (n % 2 === 0 ? -1 : 1) * LED.aside * room, up: ((1 + row) * LED.up * his) / height, line: 1 + row };
+  });
+  return [...rest.reverse(), { uid: lead, fit: his / tall(lead), x, up: 0, line: 0 }];
 }
 
 /** How many lines the pairs stand in at the most; how much of somebody is seen over the heads before it at the least, and at the most, where the cage has height to spare, and how far each line climbs at the least, in its heights; how much larger than the tightest line another may be, and the small one of a pair than its big one. */

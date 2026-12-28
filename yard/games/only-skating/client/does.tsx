@@ -37,7 +37,7 @@ const useOwn = (of: TipWords, options?: TipOpts): object => {
 const NAMES_OF = 0.38;
 
 const said = (c: IntentChip): string => `${c.times > 1 ? `${c.times}×` : ""}${c.plus === true ? "+" : ""}${String(c.n ?? "").replace("-", "−")}`;
-/** What riding makes of `n`: so many times that, so much more or less; the number itself where landing leaves nothing of it. */
+/** What riding, or one who falls, makes of `n`: so many times that, so much more or less; the number itself where landing leaves nothing of it. */
 function rideSays(n: Seen["n"], by: Seen["n"]): string {
   if (typeof by !== "number") return "?";
   if (typeof n !== "number" || n === 0) return String(by);
@@ -125,7 +125,8 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
-  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
+  const falls = blow?.falls;
+  const rides: Beside[] = falls !== undefined ? [{ glyph: "falls", says: rideSays(blow!.n, falls.n), tip: hit?.tip ?? "It hits you less once one of them goes down.", pale: falls.pale, would: falls.would }] : ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
   // Whose turn comes later has it in the words of that number alone.
   const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
   return { hit, spares: waits, blow, about: [...rides, ...about], does };

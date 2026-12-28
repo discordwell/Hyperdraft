@@ -21,7 +21,7 @@ import { numberWord } from "../mechanics/fall/words.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Given } from "./board/ink/painter.ts";
-import { COLOURS, InkPainter, armSlot, orbsAt, signsAt } from "./board/ink/painter.ts";
+import { COLOURS, InkPainter, armSlot, orbsAt, overlaid, signsAt } from "./board/ink/painter.ts";
 import { slotsAt, slotsBox } from "./board/ink/skin-arms.ts";
 import type { Wrung } from "./board/live.ts";
 import { capital } from "./board/said.ts";
@@ -30,6 +30,7 @@ import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { termShort } from "./foes.ts";
 import { armsOut, colourAt, colourInk, inkOf, inkSoFar } from "./play.ts";
+import { pointing } from "./pointing.ts";
 import type { InkCard, TurnView } from "./shape.tsx";
 import { DROP, THING, ZONE } from "./shape.tsx";
 import { idleInk } from "./turn.tsx";
@@ -64,7 +65,7 @@ export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = 
   const [l, r, foot] = [Math.min(first.x - first.w / 2, u.maren.x - 84), Math.max(arms.x + arms.w, body.x + body.w), body.y + body.h];
   const her = { drop: DROP.maren, rect: { x: l, y: arms.y, w: r - l, h: foot - arms.y } };
   if (!wild) return [her];
-  return [her, ...orbsAt(takes, u).map((o) => ({ drop: DROP.pearl(o.c), rect: orbRect(o) }))];
+  return [her, ...orbsAt(takes, u, inkPainter.row).map((o) => ({ drop: DROP.pearl(o.c), rect: orbRect(o) }))];
 }
 
 type Props = {
@@ -77,7 +78,7 @@ type Props = {
   readonly planning: boolean;
   readonly arms: readonly InkCard[];
   readonly faceOf: (uid: number) => CardFace | null;
-  readonly held: { readonly view: HandView; readonly over: string | null } | null;
+  readonly held: { readonly view: HandView; readonly over: string | null; /** The three it may do stand open in the water (hand.tsx `opensInk`). */ readonly opens: boolean } | null;
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
   /** What the card in arm `i`, which has no colour of its own, does in the ink, picked or picked again. */
@@ -193,7 +194,7 @@ function Gem(props: { readonly card: number; readonly colour: Colour; readonly d
   const { colour, does, idle } = props;
   const tip = useTip({ title: COLOUR_WORD[colour], line: `${capital(does)}.${idle ? " It would do nothing now." : ""}` }, { page: THING.term(TERM[colour]) });
   return (
-    <span data-tip-clear="" data-idle={idle ? "" : undefined} onPointerEnter={() => props.onLook(true)} onPointerLeave={() => props.onLook(false)} onFocus={() => props.onLook(true)} onBlur={() => props.onLook(false)} style={{ ...at(props.rect), zIndex: 7 }}>
+    <span data-tip-clear="" data-idle={idle ? "" : undefined} {...pointing(props.onLook, true)} style={{ ...at(props.rect), zIndex: 7 }}>
       <UiButton tip={tip} control={`${DROP.pearl(colour)}:${props.card}`} label={`${COLOUR_WORD[colour]}: ${does}`} attrs={{ "aria-pressed": `${props.on}` }} onClick={props.onPick} style={{ width: "100%", height: "100%", padding: 0, border: "none", borderRadius: 99, background: "transparent", minWidth: 0, minHeight: 0 }}>{null}</UiButton>
     </span>
   );
@@ -361,7 +362,7 @@ export function Ink(props: Props) {
       parts: fall.ink.parts,
       idle,
       look,
-      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as, fills: held.view.fills },
+      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, opens: held.opens, as, fills: held.view.fills },
     };
   });
   // Where the held card is: the arms lean to it.
@@ -427,14 +428,16 @@ export function Ink(props: Props) {
         {[armsRect(u, takes), bodyRect(u)].map((r, i) => <span key={i} style={at(scaled(u, stage, r))} />)}
       </div>}
       {props.planning && <InkPrice has={has} takes={takes} next={done ? takes : next} done={done} asleep={few} u={u} stage={stage} />}
+      {/* The last of the three lay on the first letters of the hunter's rule there (a player, 2026-12-28): its words give way, its signs stay. */}
+      {phone && props.planning && (held === null ? open !== null : held.opens) && <style>{`[data-region="own-rule"][data-words] > .display { opacity: 0 !important; }`}</style>}
       {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
-      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; }`}</style>}
+      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; } [data-in-arm] .card-band:has([data-body]) { display: none; } [data-in-arm] div:has(> .card-window):has(~ .card-band [data-body]) { bottom: 4px !important; } [data-in-arm][data-overlaid] [data-card-name] { display: none !important; }`}</style>}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);
         const [w, h] = [s.w * u.k, s.h * u.k];
         return face === null ? null : (
-          <div key={`${c.card} ${i}`} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4, ...(open === null || !alikes(c) ? {} : i === open ? ASKED : given[i]!.picked === null ? WAITS : {}) }}>
+          <div key={`${c.card} ${i}`} data-in-arm={c.card} data-overlaid={overlaid(takes, u) ? "" : undefined} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4, ...(open === null || !alikes(c) ? {} : i === open ? ASKED : given[i]!.picked === null ? WAITS : {}) }}>
             <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => takeBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
               <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief onPointerDown={drag(c.card)} />
             </UiButton>
@@ -442,8 +445,8 @@ export function Ink(props: Props) {
         );
       })}
       {props.planning && held === null && given.flatMap((c, i) => {
-        if (i === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook(on ? { arm: i, colour: q.c } : null)} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
-        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
+        if (i === open) return orbsAt(takes, u, inkPainter.row).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} idle={idle.includes(q.c)} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook((was) => (!on ? null : was?.arm === i && was.colour === q.c ? was : { arm: i, colour: q.c }))} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
+        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * (q.bare ? 1.1 : 1.9), y: q.y - q.r * (q.bare ? 1.1 : 0.9), w: q.r * (q.bare ? 2.2 : 3.8), h: q.r * (q.bare ? 2.2 : 1.8) }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
       })}
       {wrung.map((it) => {
         const face = faces.current.get(it.card);

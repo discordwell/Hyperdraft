@@ -212,7 +212,7 @@ function beside(o: Offer, at: AtChart | Choice, most: number): string {
     case "drift": return o.makes !== undefined ? `+${gives}, which makes ${o.makes} of ${most}` : o.says!;
     case "wreck field": return find(o);
     case "signal": return comes(o);
-    case "between acts": return "";
+    case "between acts": case "outside the city": return "";
   }
 }
 /** What can't be done now, and why. */

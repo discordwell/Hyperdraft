@@ -71,14 +71,18 @@ export function orderLine(g: Game, enemy: string, next: NextMove | null): string
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), or that the Doorman who let it in hits this turn. Null for none of them. */
 /** `asked`: it waits because he aimed a card at it, and what its next explosion then is (foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts); `burst`: only if the cage bursts. */
-/** `still`: it winds up, so the blow comes all the same, for so much and so many turns off (words.ts `CageThing.still`); `by`: why it loses this turn. */
-type LostWhy = "prize" | "stopped" | "turn" | "fell" | "writes";
-export type LostBy = LostWhy | { readonly asked: number } | { readonly shoots: number; readonly burst?: true } | { readonly still: number; readonly turns: 1 | 2; readonly by: LostWhy | null } | null;
-export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still"> | null): LostBy {
-  const own = x?.foe?.lostBy, shot = x?.foe?.shoots;
+/** `still`: it winds up and only waits its turn at the gate, so the blow comes all the same, for so much and so many turns off (words.ts `CageThing.still`); `by`: why it loses this turn. */
+/** `offAir`: its name is dark over the door this turn (off-air.ts). */
+type LostWhy = "prize" | "stopped" | "turn" | "fell" | "writes" | "offAir";
+/** `again`: it was winding up, and does so once more next turn, so that blow comes in so many turns (port.ts `loseMove`). */
+export type LostBy = LostWhy | { readonly again: number; readonly turns: 2 | 3; readonly by: LostWhy | null } | { readonly asked: number } | { readonly shoots: number; readonly burst?: true } | { readonly still: number; readonly turns: 1 | 2; readonly by: LostWhy | null } | null;
+export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still" | "again" | "offAir"> | null): LostBy {
+  const own = x?.offAir === true ? "offAir" : x?.foe?.lostBy, shot = x?.foe?.shoots;
   if (own === "asked") return { asked: BLAST.hit + (x?.foe?.grown ?? 0) };
-  if (x?.still !== undefined) return { still: x.still.n, turns: x.still.turns, by: own ?? (["prize", "stopped", "turn"] as const).find((id) => x.marks.some((m) => m.id === id)) ?? null };
-  return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (shot === undefined ? null : { shoots: shot.n, ...(shot.burst === true ? { burst: true as const } : {}) });
+  const why = own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? null;
+  if (x?.again !== undefined) return { again: x.again.n, turns: x.again.turns, by: why };
+  if (x?.still !== undefined) return { still: x.still.n, turns: x.still.turns, by: why };
+  return why ?? (shot === undefined ? null : { shoots: shot.n, ...(shot.burst === true ? { burst: true as const } : {}) });
 }
 
 /**
@@ -106,6 +110,7 @@ const WHY_LOST = {
   watched: "You look at it",
   fell: "It fell off whoever ran in",
   writes: "His slip is full and he's writing it down",
+  offAir: "It's off the air",
 } as const;
 
 /**
@@ -118,6 +123,7 @@ const WHY_LOST = {
 export function lostTip(by: LostBy, counts: number): string {
   if (by === "fell") return `${WHY_LOST.fell}, so it loses its next move.`;
   if (by === "writes") return `${WHY_LOST.writes}, so he makes no move this turn.`;
+  if (by !== null && typeof by === "object" && "again" in by) return `${by.by === null ? "It" : `${WHY_LOST[by.by]}, so it`} loses its next move. It winds up again, and hits you for ${by.again} ${by.turns === 2 ? "the turn after next" : "in three turns"}.`;
   // Regression (a player by mouse, 2026-12-25): a prize on one that wound up struck its fist through, and next turn it hit for 16.
   if (by !== null && typeof by === "object" && "still" in by) return `${by.by === null ? "It" : `${WHY_LOST[by.by]}, so it`} does nothing this turn. It still hits you for ${by.still} ${by.turns === 1 ? "next turn" : "the turn after next"}.`;
   if (by !== null && typeof by === "object") return "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `${by.burst === true ? "If the cage bursts, its" : "Its"} next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;

@@ -34,6 +34,8 @@ export const over = ({ w, h }: Size) => { const k = Math.max(w / 1440, h / 810),
 export const PLACE_CSS = `
 .p-half { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .p-half .i-note { transition: transform 110ms, box-shadow 110ms; text-align: left; }
+/* Half of the page is the press, and a ring round that runs out of the page: two white lines from the top to the foot (a player, 2026-12-27). It is round its words. */
+.i-page button.p-half { outline: none !important; box-shadow: none !important; } .i-page button.p-half:is(:hover, :focus-visible):not(:disabled) .i-note { outline: 3px solid var(--focus); outline-offset: 3px; }
 .i-page button.p-half:hover:not(:disabled) .i-note { transform: translate(-1px, -4px); box-shadow: 8px 11px 0 var(--k); }
 .i-page button.p-half:disabled { opacity: 1; } .i-page button.p-half:disabled .i-note { opacity: .55; }
 @keyframes p-back { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
@@ -126,9 +128,9 @@ function Hangs({ id, thing, w, h }: { readonly id: string; readonly thing: NonNu
 }
 
 /** What a slot holds, by its size: a card, or a thing with its name and words. */
-const Ware = ({ good: g, w, h, uid }: { readonly good: Good; readonly w: number; readonly h: number; readonly uid: number }) =>
+const Ware = ({ good: g, w, h, uid, grows = false }: { readonly good: Good; readonly w: number; readonly h: number; readonly uid: number; /** Its sheet is as high as its words need: the last line of four stood under the button on a phone. */ readonly grows?: boolean }) =>
   g.face !== undefined ? <Card face={faceOf(g.face, uid)} w={w} h={h} zone="shop" tips /> : (
-    <span className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: w, height: h, boxSizing: "border-box", padding: 10, textAlign: "center", fontFamily: "var(--font-body)" }}><Pic id={g.id} s={h * 0.38} /><b className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>{g.thing!.name}</b><span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2 }}>{g.thing!.text}</span></span>
+    <span className="i-note" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: w, ...(grows ? { minHeight: h } : { height: h }), boxSizing: "border-box", padding: 10, textAlign: "center", fontFamily: "var(--font-body)" }}><Pic id={g.id} s={h * 0.38} /><b className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>{g.thing!.name}</b><span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2 }}>{g.thing!.text}</span></span>
   );
 
 function Price({ good: g, small = false }: { readonly good: Good; readonly small?: boolean }) {
@@ -138,7 +140,7 @@ function Price({ good: g, small = false }: { readonly good: Good; readonly small
 
 /** One press takes a thing up, large and where it hangs, and the button under it pays: a press on the goods never does. */
 const Up = ({ good: g, big, uid, gold, style }: { readonly good: Good; readonly big: Size; readonly uid: number; readonly gold: number; readonly style: CSSProperties }) => (
-  <span {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", width: big.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ...style }}><span style={{ display: "block", borderRadius: 14, boxShadow: "7px 8px 0 var(--k)" }}><Ware good={g} w={big.w} h={g.thing === undefined || big.w < 200 ? big.h : big.h * 0.8} uid={uid + 500} /></span><ActionButton pays actionKey={g.key} className="i-press" control="buy" tip={null} style={{ padding: "5px 20px 7px" }}><span style={{ display: "block", whiteSpace: "nowrap" }}>Buy for {g.price}</span><span style={{ display: "block", whiteSpace: "nowrap", fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", lineHeight: 1.1, letterSpacing: 0 }}>{gold - g.price} cookies left</span></ActionButton></span>
+  <span {...WITH_TAKEN} data-region="taken" style={{ position: "absolute", width: big.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ...style }}><span style={{ display: "block", borderRadius: 14, boxShadow: "7px 8px 0 var(--k)" }}><Ware good={g} w={big.w} h={g.thing === undefined || big.w < 200 ? big.h : big.h * 0.8} uid={uid + 500} grows /></span><ActionButton pays actionKey={g.key} className="i-press" control="buy" tip={null} style={{ padding: "5px 20px 7px" }}><span style={{ display: "block", whiteSpace: "nowrap" }}>Buy for {g.price}</span><span style={{ display: "block", whiteSpace: "nowrap", fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", lineHeight: 1.1, letterSpacing: 0 }}>{gold - g.price} cookies left</span></ActionButton></span>
 );
 
 /** A card as the machine has it on a phone: its picture, cost, name and price over all that it says. */
@@ -160,13 +162,13 @@ function Line({ face, price }: { readonly face: CardFace; readonly price: ReactN
 
 /** On a phone a card is a line with all its words, and an artifact its picture and its name: hung as cards, five beside three were too narrow to be read to the end. */
 function Shelf(props: { readonly good: Good; readonly uid: number; readonly taken: Taken; readonly gold: number; readonly big: Size; readonly low: boolean; readonly x: string; readonly at: readonly [row: number, column: number] }) {
-  const { good: g, big } = props, was = useRef(g.sold), falls = g.sold && !was.current, up = g.key !== null && props.taken.up === g.key, fits = useFits<HTMLSpanElement>(props.low && g.thing !== undefined);
+  const { good: g, big } = props, was = useRef(g.sold), falls = g.sold && !was.current, up = g.key !== null && props.taken.up === g.key, fits = useFits<HTMLSpanElement>(props.low && g.thing !== undefined), words = useTip({ title: g.thing?.name ?? "", line: g.thing?.text ?? "" }, { focusable: false });
   const price = <Price good={g} small />;
   return (
     <>
       <span style={{ gridRow: props.at[0] + 1, gridColumn: props.at[1] + 1, minWidth: 0, minHeight: 0, display: "flex", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : g.sold ? { visibility: "hidden" } : {}) }}>
         <span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ flex: 1, minWidth: 0, display: "flex" }}>
-          <ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ flex: 1, minWidth: 0, display: "flex" }} tip={null}>
+          <ActionButton goods actionKey={g.key} className="i-bare p-good" reason={`${g.thing === undefined ? "" : `${g.thing.text} `}You have too few cookies.`} style={{ flex: 1, minWidth: 0, display: "flex" }} tip={g.thing === undefined ? null : words}>
             {g.face !== undefined ? <Line face={faceOf(g.face, props.uid)} price={price} /> : <span className="i-note" ref={fits} style={{ flex: 1, minWidth: 0, display: "flex", boxSizing: "border-box", padding: "3px 2px", textAlign: "center" }}><span style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly" }}><Pic id={g.id} s={38} /><b className="display" style={{ fontSize: 12.5, lineHeight: 1 }}>{g.thing!.name}</b>{price}</span></span>}
           </ActionButton>
         </span>

@@ -5,10 +5,11 @@
 // was, for the whole cost at once: it never goes where another part of the same cost needed it more.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
+import { relicId } from "../../../../packages/core/src/index.ts";
 import type { Cause, Colour, FallState, ManaCost, Source } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
-import { cardByUid, faceAt, wholeCost, wordsOf } from "./data.ts";
-import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
+import { cardByUid, faceAt, idOf, wholeCost, wordsOf } from "./data.ts";
+import { floorSum, keepsakeOf, keepsakeStatic, keptStatic } from "./floor.ts";
 import { lampsNow } from "./own.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
@@ -122,6 +123,22 @@ export function offNow(es: EncSim, s: FallState, uid: number): number {
 export type NextFree = "any" | "paid" | null;
 export const nextFree = (es: EncSim, s: FallState): NextFree =>
   s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0 ? "any" : s.flags[NEXT_FREE] !== undefined ? "paid" : null;
+/** What a keepsake takes off a card's cost now, for it is the first she casts this turn of these colours, or the first follower or trick of the turn or the fight. */
+export type Cheaper = { /** The keepsake's name. */ readonly by: string; readonly n: number; readonly first: readonly Colour[] | "follower" | "trick"; readonly of: "turn" | "fight" };
+export function cheaperBy(es: EncSim, s: FallState, uid: number): readonly Cheaper[] {
+  const data = cardByUid(es, uid)?.data;
+  if (data === undefined || data.kind === "source") return [];
+  const by = (name: string, first: Cheaper["first"], of: Cheaper["of"], times = 1): readonly Cheaper[] => {
+    const n = times * keepsakeStatic(es, s, name);
+    return n === 0 ? [] : [{ by: es.game.content.relics[relicId(idOf(keepsakeOf(es, s, name)!.key))]!.name, n, first, of }];
+  };
+  const colours = uncast(s).filter((c) => data.colours.includes(c));
+  return [
+    ...by("colour_less", colours, "turn", colours.length),
+    ...(data.kind === "follower" && s.flags[CAST.follower] === undefined ? by("first_less", "follower", "fight") : []),
+    ...(data.kind === "trick" && s.ledger.turn.tricks === 0 ? by("trick_less", "trick", "turn") : []),
+  ];
+}
 /** How much less this card costs now, for all that says so. */
 function off(es: EncSim, s: FallState, uid: number): number {
   const card = cardByUid(es, uid);
@@ -134,14 +151,8 @@ function off(es: EncSim, s: FallState, uid: number): number {
     n += Math.max(0, Number(own(c)));
   }
   n += offNow(es, s, uid);
-  if (card.data.kind !== "source") n += keepsakeStatic(es, s, "colour_less") * uncast(s).filter((c) => card.data.colours.includes(c)).length;
-  if (card.data.kind === "follower") {
-    if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
-  } else if (card.data.kind === "trick") {
-    if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");
-    if (nextFree(es, s) !== null) n += 99;
-  }
-  return n;
+  for (const x of cheaperBy(es, s, uid)) n += x.n;
+  return card.data.kind === "trick" && nextFree(es, s) !== null ? n + 99 : n;
 }
 /**
  * A cost with `n` less to pay: the generic part first, then the coloured. Where a cost of two colours loses some of them and
@@ -170,9 +181,10 @@ export function costNow(es: EncSim, s: FallState, uid: number, young = false): M
 
 /**
  * How a cost is met: what each colour is short, and the two-colour sources its coloured part spends. `fish`: what of the generic
- * part no mana is left for, which food pays: `food` of them, once what was left of one before (`change`) has gone.
+ * part no mana is left for, which food pays: `food` of them, once what was left of one before (`change`) has gone. `generic`:
+ * what whatever is left pays; where any mana pays for any colour (Abalone), what a colour is short of is in it.
  */
-type Plan = { readonly short: Readonly<Record<Colour, number>>; readonly genericShort: number; readonly seams: readonly Source[]; readonly pool: Readonly<Record<Colour, number>>; readonly any: number; readonly fish: number; readonly food: number; readonly change: number };
+type Plan = { readonly generic: number; readonly short: Readonly<Record<Colour, number>>; readonly genericShort: number; readonly seams: readonly Source[]; readonly pool: Readonly<Record<Colour, number>>; readonly any: number; readonly fish: number; readonly food: number; readonly change: number };
 
 function planOf(es: EncSim, s: FallState, cost: ManaCost): Plan {
   const pool = { glow: 0, drift: 0, heat: 0 };
@@ -187,19 +199,24 @@ function planOf(es: EncSim, s: FallState, cost: ManaCost): Plan {
   const seams = need.glow + need.drift + need.heat === 0 ? [] : seamsFor(open(s), need);
   let any = 0;
   const short = { glow: 0, drift: 0, heat: 0 };
-  for (const c of COLOURS) {
-    const by = Math.min(s.mana.any - any, need[c]);
-    any += by;
-    short[c] = need[c] - by;
-  }
+  let generic = cost.generic;
+  if (keepsakeStatic(es, s, "any_pays") > 0) generic += need.glow + need.drift + need.heat;
+  else
+    for (const c of COLOURS) {
+      const by = Math.min(s.mana.any - any, need[c]);
+      any += by;
+      short[c] = need[c] - by;
+    }
   const missing = short.glow + short.drift + short.heat;
   const unpaid = Math.max(0, whole - missing - manaNow(s));
+  // Food is no mana, and pays no colour whatever mana does.
+  const forFood = Math.min(unpaid, cost.generic);
   const each = foodPays(es, s);
-  const old = Math.min(change(s), unpaid);
-  const food = each === 0 ? 0 : Math.min(s.fall, Math.ceil((unpaid - old) / each));
+  const old = Math.min(change(s), forFood);
+  const food = each === 0 ? 0 : Math.min(s.fall, Math.ceil((forFood - old) / each));
   const worth = old + food * each;
-  const fish = Math.min(unpaid, worth);
-  return { short, genericShort: unpaid - fish, seams, pool, any, fish, food, change: change(s) - old + worth - fish };
+  const fish = Math.min(forFood, worth);
+  return { generic, short, genericShort: unpaid - fish, seams, pool, any, fish, food, change: change(s) - old + worth - fish };
 }
 
 /** Spends as many two-colour sources on these colours as can go there, and takes what they pay off `need`. */
@@ -306,7 +323,7 @@ export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost, cause
   s.mana.any -= p.any;
   for (const x of p.seams) x.rested = true;
   // The generic part: mana of a colour first, then a source of two, then mana of any colour, which is the best to keep.
-  const generic = cost.generic - p.fish;
+  const generic = p.generic - p.fish;
   const coloured = Math.min(generic, COLOURS.reduce((n, c) => n + s.mana[c], 0));
   if (coloured > 0) s.mana = { ...kept(es, s, uid, coloured), any: s.mana.any };
   for (let n = generic - coloured; n > 0; n--) {

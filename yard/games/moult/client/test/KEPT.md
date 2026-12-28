@@ -6,7 +6,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 
 | | Shown by |
 |---|---|
-| What the page foretells is what happens: a card held, Moult, End turn, the sign over a foe, its note, the Shell she wakes with | foretold, floors, ahead |
+| What the page foretells is what happens: a card held, Moult, End turn, the sign over a foe, its note, the Shell she wakes with; in each of her shells | foretold, floors, ahead |
 | A card outside a fight says what it would do with the relics she has | words, stops |
 | The tutorial's words are true of the rules, whatever order she does a step in, and leaving it leaves the run as it was | lesson |
 | The wiki's key has every sign that stands on a fight's page | rooms |
@@ -26,6 +26,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | A run saved before an event's promise got its name of today opened as a blank page; gold became pearls | saved |
 | 23 | UNDO was grey after a foe stopped to eat, and after what she chose at a stop | undo |
 | 23 | After UNDO the shells Loy had left went on standing about him | undo |
+| 27 | After UNDO a foe she had killed was gone, a beast's shell was one of hers, and its pieces lay there still | undo |
 | 23 | End turn said nothing in any fight: the page's own observation had lost it | foretold |
 | 23 | End turn warned of lost health alone: 27 Shell on, and she woke with 9 | foretold |
 | 23 | The jaws went off at once, the ceiling came down, the arm fell, the gunner fired as he died, and the card had not said so | foretold |
@@ -43,6 +44,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | Taken up while a blow was told, a card counted from before that blow | hand |
 | 23 | "+1 ..." and "2 ...": an entry of the hand said a part of its words | hand |
 | 24 | The page stopped: a word wider than its place, and on a small phone a note with no place | hand, rooms |
+| 27 | With Moult pointed at, a card had a line more than was counted, and the page's edge cut it | hand |
 | 24 | The page went blank as the Dor fell | falls |
 | 23 | Two casts stood there and the page had one, with one number | rooms |
 | 23 | A mark said 999 where the thing has no end | foretold |
@@ -73,6 +75,8 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 23 | A shell hung on the nail was shown going to pieces | telling |
 | 27 | Loy on the floor had no health under him, and was taken for spared until he was struck | ahead |
 | 27 | On the page of a lost run the Trap-jaw that killed her had no jaws: the limbs the fight lays over a beast were left out | ending |
+| 27 | On a phone a jar was picked up to be read, and a press on the empty trees used it up | hand |
+| 27 | On a phone the numbers on six cards got shorter as she moulted, two rows became one, and the finger took another card | hand |
 
 ## Faults put in to see the tests go red
 
@@ -84,6 +88,7 @@ Each stood alone in the game's code on 2026-12-25 and was taken out again. Every
 | The Shell she wakes with is not said | foretold |
 | What strikes her at once is not said on the card | foretold |
 | With Moult pointed at, a foe shows the blow it had before it | foretold, ahead |
+| Moult promises Might in the shell that is thrown and gives none (2026-12-28) | foretold |
 | A foe's health rises and no rule is named | telling |
 | Loy's bar runs down as he still runs to her old shell | telling |
 | The rest of a card strikes whoever climbs out of the shell | telling |

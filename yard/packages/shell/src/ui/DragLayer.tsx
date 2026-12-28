@@ -24,6 +24,8 @@ import { HELD_TOP, drags, drawnAt } from "./drag.ts";
 export const ghostTop = (s: Pick<DragState, "y" | "grab" | "w" | "h">, foot: number | null = null): number => Math.max(HELD_TOP, Math.min(s.y - s.grab.y, foot === null ? Infinity : foot - s.h - (s.w / 2) * Math.sin((TILT * Math.PI) / 180) - CLEAR));
 /** How it hangs, in degrees, and how far its lowest corner stands off a foot. */
 const TILT = 3, CLEAR = 4;
+/** How much higher that lifts one of its corners, in its own widths. */
+const RISES = Math.sin((TILT * Math.PI) / 180) / 2;
 /** The spring from where it hung to where it hangs once what it keeps clear of is another. */
 const SPRING = { duration: 160, easing: "cubic-bezier(.2, .9, .3, 1.15)" } as const;
 
@@ -41,9 +43,10 @@ export const homeward = (from: Omit<DragBack, "id">, to: Rect): CSSProperties =>
  * not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`), where it is lifted that
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
  * much of it is left (0 where the page already draws what it is about to become). `foot`: how low its foot may come where
- * it is held (`ghostTop`), over the plate of what it is aimed at; null where it is aimed at nothing.
+ * it is held (`ghostTop`), over the plate of what it is aimed at; null where it is aimed at nothing. `over`: what goes with the
+ * held card and stands over it, by where that hangs, its raised corner in it.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number; readonly foot?: (held: DragState) => number | null }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number; readonly foot?: (held: DragState) => number | null; readonly over?: ((card: Rect) => ReactNode) | undefined }) {
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -76,6 +79,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
           {draw(face, s.w, s.h)}
         </div>
       )}
+      {s !== null && face !== null && props.over?.({ x: s.x - s.grab.x, y: top - RISES * s.w, w: s.w, h: s.h })}
       {back !== null && back.home !== null && backFace !== null && (
         <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", ...homeward(back, back.home) }}>
           {draw(backFace, back.w, back.h)}

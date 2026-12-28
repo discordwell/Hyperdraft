@@ -15,6 +15,30 @@
 // - The intro is one spine scene: its four panels play once a profile, until a run has shown the last of them.
 //
 // Section numbers below are STORY.md's.
+//
+// What is one thing on every page, painted or written:
+// - Ida's paper: one lilac sheet in three folds, a line to each: "One girl, on account", "X Ida Pruitt", "Witness: A.
+//   Sloane". On the Ragman's stove in 1921 it is flat, and the place after "Witness:" is empty while the pen is held out.
+//   Sloane has it from the first page; at the start of Act 3 the court's clerk takes it in, and Ida has it back at the end.
+// - The court papers are others: white sheets under a red ribbon, the summons the clerk gives for hers. Sloane serves them
+//   on Mr. Ashworth in Act 3's first case, whichever it is; Ashworth takes them and goes on. They are in his coat when he
+//   is dead, however the last case was won, and the Ledger prints that.
+// - The Ragman's book: a red-brown ledger as long as a man's forearm, on a chain, as large at his belt as on Sloane's desk.
+//   Sloane takes it off him, reads it and burns it that night, so that nobody can collect on what he signed. Ida's paper
+//   is no part of it, and the suit hangs on that.
+// - Dot ran from the Ragman, who kept her ten years for Mr. Ashworth. His boys caught her at the rail yards while Sloane was
+//   looking: a road kid says it on day 9, and the Ragman says it in every run. That she was never his is his last word:
+//   beating him does not free her, and that is what the court is for.
+// - The money is Mr. Ashworth's from the start, and the Ragman collects it: the man in gray with the pen is Ashworth, and
+//   Ida says so. He is dead when the last case closes; the Ledger prints it, and the court sits after.
+// - Dot wears a boy's grey tweed coat too big for her over a cream shirt, in the rooms as in the pictures, and carries her
+//   picks in a flat tin.
+// - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
+// - Sloane's office is one room: the map of Harrow, the calendar, the cot under the window, the green lamp and a
+//   candlestick telephone on the desk.
+// - Sloane's tie is red. White tape is on his left hand, over the knuckles, in every picture of 1931; his right is bare, and
+//   in 1921 both are. The mayor's hands are bare. The gray gloves are Ashworth's.
+// - He is Mr. Ashworth, or Corwin Ashworth, wherever a player reads his name, and a headline has no title for him.
 
 import type { Bible, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { told } from "./told.ts";
@@ -47,13 +71,13 @@ const cast: Bible["cast"] = [
     id: "augie", name: "Augie Sloane", role: "detective", born: 1890,
     want: "One honest act that counts in Harrow: Dot home, and his name off her mother's note.",
     fear: "That nothing he does sticks, and that Ida learns whose name is under her mark.",
-    voice: ["I signed the Ragman's papers for two years and never read one.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
+    voice: ["I burned it so nobody could collect on what I'd signed.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
   },
   {
     id: "dot", name: "Dot Pruitt", role: "ally", born: 1912,
     want: "The note that put her on account voided, and nobody else on account; then it written down where nobody can burn it.",
     fear: "Paper with her name on it, and being owned again.",
-    voice: ["Half the miners at Number Nine signed one of these, mister. They're still paying on them.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
+    voice: ["The book's burned, and half the miners at Number Nine still pay on these. Hire me, mister.", "We can sue the Ashworth Trust over Ma's paper. You're the witness.", "They've come to burn the books. Don't let them near the table.", "Nothing now, Ma."],
   },
   {
     id: "ida", name: "Ida Pruitt", role: "ally", born: 1885,
@@ -119,7 +143,7 @@ const facts: Bible["facts"] = [
   { id: "hill-stakes-ragman", says: "The Hill stakes the Ragman, and the note's original went back up to it.", tie: { from: "ragman", to: "ashworth", how: "staked by" } },
   { id: "marked-for-the-hill", says: "Some of the Ragman's names are marked for the Hill in another hand, Dot's too." },
   { id: "book-unexplained", says: "The book's back pages hold marks that hurt to look at, and a man in gray gloves on the Hill feels the book burn." },
-  { id: "ashworth-house", says: "The big house is Alderman Ashworth's, and even his maid is in debt." },
+  { id: "ashworth-house", says: "The big house is Mr. Ashworth's, and even his maid is in debt." },
   { id: "letter-fenn-stake", says: "Ashworth's letter sends silver up the Hill every Friday, and the Ragman's stake renewed.", tie: { from: "ragman", to: "ashworth", how: "staked by" } },
   { id: "homburg-chalks", says: "A gray homburg chalked the water tower from a Packard with a city plate." },
   { id: "cil-mirrors", says: "Crates of silver hand mirrors go up the Hill consigned to the C.I.L." },
@@ -564,12 +588,13 @@ const pictures: Bible["pictures"] = [
 // ---- 2.5, 7 and 11. Words a player reads outside the scenes' lines: set on a picture, after a run, or off the game ----
 
 const strings: Bible["strings"] = [
-        { path: "panel.intro.desk: Ida's paper", text: "One girl, on account · X Ida Pruitt", story: true },
-        { path: "panel.intro.stove: the note's foot", text: "OCT. 1921 · X · Ida Pruitt, her mark · Witness: A. Sloane, Fourth Pct.", story: true },
+        { path: "panel.intro.desk and panel.a3.carbon: Ida's paper", text: "One girl, on account · X Ida Pruitt · Witness: A. Sloane", story: true },
+        { path: "panel.intro.stove: Ida's paper before he signed", text: "One girl, on account · X Ida Pruitt · Witness:", story: true },
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
   { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD", story: true },
     { path: "panel.a3.paper: the paper's band", text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", story: true },
-    { path: "panel.ledger: the ending's headline", text: "ASHWORTH TRUST CLOSES ITS DOORS", story: true },
+    { path: "panel.ledger: the ending's headline", text: "ASHWORTH DEAD", story: true },
+    { path: "panel.ledger: the line under the ending's headline", text: "COURT PAPERS FOUND IN HIS COAT", story: true },
     { path: "client/src/run/Room9.tsx: From the Top (from-the-top)", text: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", story: true },
     { path: "client/src/run/Room9.tsx: Where It Says Witness (strands-pen)", text: "Sign it where it says witness.", story: true },
   { path: "client/src/run/Over.tsx: the lost run's button", text: "AGAIN, FROM THE TOP", story: true },
@@ -600,7 +625,7 @@ export const story: Bible = {
   // Graves, and the Reflection is Ashworth's own figure, silvered.
   onePerson: [
     { names: ["butler", "Graves"], why: "Her Mark 4c's ruling 11: the butler at the door is Graves" },
-    { names: ["Alderman Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
+    { names: ["Corwin Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
   ],
   // Section 7: the order between acts. The heal is rule 186's, as the content sets it (economy.bossHealMissing: all
   // missing HP on Regular, 90% on Hard; Her Mark 4d made the bible true of it, where it said 80%).

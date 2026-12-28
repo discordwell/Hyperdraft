@@ -27,7 +27,7 @@ export const FIREBOX_CARDS = {
     coupled: [[{ do: "spend", n: 2, then: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "spend", n: 2, then: [{ do: "hit", n: 13, to: "all" }] }]],
   },
   pressure_valve: {
-    name: "Pressure Valve", rarity: "common", cost: [0, 0], paint: "jade", route: "dining",
+    name: "Pressure Valve", rarity: "rare", cost: [0, 0], paint: "jade", route: "dining",
     played: [[{ do: "spend", n: 2, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 1, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }]],
     coupled: [[{ do: "spend", n: 2, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 1, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }]],
   },

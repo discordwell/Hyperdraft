@@ -21,7 +21,8 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
-import { offDutyWhyNot } from "./day-off-why.ts";
+import { losesOne, offDutyWhyNot } from "./day-off-why.ts";
+import { mustToday } from "./way-on.ts";
 
 /**
  * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics
@@ -247,13 +248,12 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 }
 
 /**
- * Why a lead followed today loses him a day off, `keep` the leads that do not. Regression (a stranger, 2026-12-24): "Take
- * one today, or you lose one: the days run out" was read twice and not believed, with four days still to come; that no two
- * are taken running, he learned from the next day's padlock.
+ * Why none is left: a lead takes the last day there was for one, or they are spent. Regression (a player by thumb,
+ * 2026-12-28): he had come to the last free day with one to take, and the calendar said only that two never run together.
  */
-function losesOne(board: BoardView, keep: readonly string[]): string {
-  const ways = [...(board.offDutyNot === null ? [board.offDutyUsable === 1 ? "take it today" : "take one today"] : []), ...(keep.length === 0 ? [] : [`follow ${keep.join(" or ")}`])];
-  return `You can't take a day off two days running. Unless you ${ways.join(" or ")}, there won't be days enough for ${board.offDutyUsable === 1 ? "it" : `all ${board.offDutyUsable}`}.`;
+function noneFits(board: BoardView): string {
+  const must = mustToday(board);
+  return must !== null && board.offDutyLeft > 0 ? `${must} After it, no day of this act is left to take off.` : "Resting, studying and shopping took them, a whole day each, or the act has no room for another.";
 }
 
 /**
@@ -263,8 +263,8 @@ function losesOne(board: BoardView, keep: readonly string[]): string {
  * written nowhere but in the shop.
  */
 export function DaysOff(props: { readonly board: BoardView; readonly size: number; readonly ground: "paper" | "dark" }) {
-  const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
+  const { offDutyUsable: usable, offDutyLosers: losers } = props.board;
   const loses = losers.length > 0;
-  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : "Resting, studying and shopping take a whole day each. You can't take a day off two days running.";
+  const line = loses ? losesOne(props.board) : usable === 0 ? noneFits(props.board) : "Resting, studying and shopping take a whole day each. You can't take a day off two days running.";
   return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }
