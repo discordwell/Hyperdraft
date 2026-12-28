@@ -86,10 +86,11 @@ export default defineGame<Hearthstone>({
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
-  // Each way of a card is held up as it will stand there: nothing is left to look at first. So it is with your own stones, one of which you take back.
+  // Each way of a card is held up as it will stand there: nothing is left to look at first. And whatever answers a question, a mouse has seen what it does while it pointed at it:
+  // Molten Steel's stone took two presses, and Anvil Brute's, pointed at with the card still held, one (2026-12-28).
   // A way that draws cannot be taken back, so a finger points it out before it takes it.
   // And a power that asks for nothing: the mouse has seen what it does before it presses (`useForeseen` in Power.tsx).
-  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && ((move.kind === 'pick' && move.placement === 'hand') || (move.kind === 'power' && !move.targets.length))),
+  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && (move.kind === 'pick' || (move.kind === 'power' && !move.targets.length))),
   modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },
   again: (id, board, touch) => touch && id === board.you.power,
   refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire
