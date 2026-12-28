@@ -53,14 +53,14 @@ best cards to another deck and holds that one's worst instead.
 
 | Who walks, and against whom | The first two decks | Roads | Decks beaten | To the end | Lost twice before the third deck | |
 |---|---|---|---|---|---|---|
-| Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | **live** |
+| Regular against Regular | plain, then one that has taken once | 540 | 2.1 | 10 ±2.5 | 52 ±4 | until 28 December |
 | | both plain | 540 | 2.3 | 12 ±3 | 44 ±4 | not landed |
-| | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | ready on `cards/road-weaker`, waits for a person's road |
+| | both beaten once | 540 | 3.2 | 16 ±3 | 10 ±2.5 | **live** |
 | | beaten twice, then once | 540 | 3.3 | 13 ±3 | 5 ±2 | not landed |
 | | beaten three times, then twice | 540 | 3.2 | 13 ±3 | 2 ±1 | not landed |
-| Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | **live** |
-| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | **live** |
-| | both beaten once | 180 | 5.2 | 67 ±7 | 0 of 180 roads | ready on `cards/road-weaker` |
+| Hard against Hard | plain, then one that has taken once | 237 | 2.0 | 8 ±3.5 | 50 ±6 | until 28 December |
+| Hard against Regular | plain, then one that has taken once | 180 | 5.0 | 66 ±7 | 8 ±4 | until 28 December |
+| | both beaten once | 180 | 5.2 | 67 ±7 | 0 of 180 roads | **live** |
 
 The one who walks is the computer. So these rows compare roads with each other. They do not say how often a person wins. One road in three
 needs about 70 of 100 matches won (reckoned). Regular wins 50 of 100 against Regular, and Hard wins 84 of 100 against Regular.
