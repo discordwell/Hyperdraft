@@ -174,7 +174,7 @@ function Stop({ story, stop, lead, phone, near, onNear }: { readonly story: Stor
   const name = nameOfStop(story, stop), first = stop.parts.find((p) => p.t === "fight"), { days: _, ...way } = stop.got, sail = useTip({ title: KEPT.day(stop.day), line: KEPT.sailed(stop.days, stop.lights) });
   return (
     <section className="kp-stop" data-kept-stop={stop.at} data-near={near || undefined} onPointerEnter={() => onNear(stop.at)} onPointerLeave={() => onNear(null)}>
-      <span className="kp-mark"><Sign kind={stop.kind} lead={lead} size={phone ? 28 : 40} act={stop.act} /><span {...sail} className="kp-day"><Icon id="day" size={13} />{stop.day}</span></span>
+      <span className="kp-mark" style={{ /* clear of what is painted higher than its place: a dock stood in its day */ gap: 6 + Math.max(0, (reach(stop.kind, phone ? 28 : 40)[1] - (phone ? 28 : 40)) / 2) }}><Sign kind={stop.kind} lead={lead} size={phone ? 28 : 40} act={stop.act} /><span {...sail} className="kp-day"><Icon id="day" size={13} />{stop.day}</span></span>
       <div>
         <h3>{name}<Lost part={first} />{(way.blood ?? 0) !== 0 && <Num icon={way.blood! > 0 ? "gives" : "bleeds"} n={way.blood!} says={KEPT.onTheWay(way.blood!)} />}</h3>
         {stop.parts.map((p, i) => <Fragment key={i}>{p.t === "signal" && nameIn(story, p.id) !== name && <h4>{nameIn(story, p.id)}</h4>}{p.t === "fight" && p !== first && <h4>{nameIn(story, p.group)}<Lost part={p} /></h4>}{p.t === "fight" ? <Fight story={story} fight={p} phone={phone} /> : <div className="kp-row" data-part={p.t}><Laid story={story} part={p} phone={phone} /><Gains got={p.got} story={story} /></div>}</Fragment>)}
