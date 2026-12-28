@@ -449,10 +449,12 @@ const act4: Scene[] = [
   // it: no page shows that sale, and somebody new to it (2026-12-27) read the line three times and did not understand it.
   // Nor does she ask to be helped "down" here: she hangs a finger's width over the floor, and two new readers looked for what from.
   {
+  // What she wants of it is said here, once, for the plain ending is that and no more: "I fell.", glad (two new readers did not
+  // know why, 2026-12-28).
     key: "a4-open", act: 4, day: 0, slot: "cutscene", title: "Not That One", fight: false,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.price"],
     lines: [
-      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
+      say("villain", "This is the one park he never showed anybody. Skate it with me, and free me from the dark gods. I want to touch the ground again, even if I fall.", { when: "drifting down beside Scuff, a finger's width above the tiles; at the far end of the dome the dust sheet as big as a cathedral is sliding off something by itself, with dark light under it, and the lord stands before it one hand out" }),
       say("player", "I will. I need to sit down first."),
     ],
   },
