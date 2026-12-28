@@ -126,7 +126,11 @@ export function seamAfter(game: Game, state: GameState): number {
   return then?.view === "encounter" ? (then.mech?.[MOULT] as unknown as MoultView).moult.torn ?? 0 : 0;
 }
 
-/** What it costs her to do this and end her turn then: a card, a jar or the moult. What it draws and what she then chooses is not known yet. */
+/**
+ * What it costs her to do this and end her turn then: a card, a jar or the moult. What it draws and what she then chooses is not known yet. Where
+ * it wins the fight there is no turn's end, and that costs nothing: End turn said 18 beside a card held that cost her 24, less what a won fight
+ * gives back (a player, 2026-12-27).
+ */
 export function costAfter(game: Game, state: GameState, key: ActionKey): EndCost | null {
   const l = legalAction(game, state, key);
   if (l === null || !fighting(state)) return null;
@@ -137,7 +141,7 @@ export function costAfter(game: Game, state: GameState, key: ActionKey): EndCost
   const ways = !drew(now.events) ? [now.state] : [1, 2, 3].flatMap((n) => { const copy = cloneState(state); redrawPiles(copy, seed(n)); const r = went(copy); return r === null ? [] : [r.state]; });
   return oneOf(ways.flatMap((s) => settled(game, s)).flatMap((s): readonly EndCost[] => {
     const lost = state.run.hp - s.run.hp, then = endCost(game, s);
-    return then !== null ? [{ ...then, least: lost + then.least, most: lost + then.most }] : [{ least: lost, most: lost, dies: s.run.hp <= 0 ? "yes" : null }];
+    return then !== null ? [{ ...then, least: lost + then.least, most: lost + then.most }] : [s.run.hp <= 0 ? { least: lost, most: lost, dies: "yes" } : { least: 0, most: 0, dies: null }];
   }));
 }
 
