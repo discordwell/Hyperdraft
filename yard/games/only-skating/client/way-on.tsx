@@ -25,6 +25,9 @@ export const tailW = (box: Parameters<typeof unitOf>[0]): number => { const t = 
 /** How high it stands over the page's foot. */
 export const tailH = (box: Parameters<typeof unitOf>[0]): number => { const t = TAIL[box.form ?? "desk"]; return Math.round((t.h + t.foot) * unitOf(box)); };
 
+/** How far it stands up into what ends `foot` over the page's foot. */
+export const tailOver = (box: Parameters<typeof unitOf>[0], foot: number): number => Math.max(0, tailH(box) - foot);
+
 /** The tail as a page's way on: the one control in it is the whole of the tail (sheet.ts). It is put away while the act's map lies over the page, which ends on the kerb the tail stands up over. `foot`: how far under what it is drawn in the page ends; `over`: what is painted on it that is no part of the control. */
 export function Tail(props: { readonly children: ReactNode; readonly foot?: number; readonly over?: ReactNode }) {
   const box = useDesignBox(), form = useForm(), t = TAIL[form], k = box === null ? 1 : unitOf(box), away = useSnap().shell.drawer === CORNER_CONTROL.map;

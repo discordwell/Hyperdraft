@@ -14,6 +14,7 @@ import { didBy } from "../session/did.ts";
 import { seenIn } from "../session/seen.ts";
 import type { SortCardView } from "../ui/sort.ts";
 import { plainFace } from "../ui/sort.ts";
+import { mapKept } from "./acts.ts";
 import type { CardLook, FoeLook, RelicLook, RunLook } from "./look.ts";
 import { lookOf, tierOf } from "./run-look.ts";
 import type { ActTold, CardKey, DeedTold, FightTold, Got, KeptStory, OfferTold, PartTold, StopSaid, StopTold, TurnTold } from "./story.ts";
@@ -60,13 +61,6 @@ function counted<T extends object>(all: readonly T[], id: (t: T) => string): (T 
   }
   return [...by.values()];
 }
-
-/** The map without what only a player who still goes over it needs: what each stop pays, and where he may go. */
-const mapKept = (map: MapFacts): MapFacts => ({
-  ...map,
-  stops: map.stops.map(({ id, kind, row, col, been, name, lifted }) => ({ id, kind, ...(row === undefined ? {} : { row }), ...(col === undefined ? {} : { col }), ...(been === undefined ? {} : { been }), ...(name === undefined ? {} : { name }), ...(lifted === undefined ? {} : { lifted }) })),
-  next: [],
-});
 
 /** Whether a step goes on to another stop: it is the way itself, and no choice of the stop it left. */
 const goesOn = (a: RunLook, b: RunLook): boolean => (a.map === undefined ? a.day !== b.day : a.map.at !== b.map?.at || a.act !== b.act);
@@ -274,13 +268,13 @@ function added(a: Got, b: Got): Got {
 const spoken = (id: string): string => ((words) => `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`)(id.replace(/[_-]+/g, " ").trim());
 
 /**
- * A run's last state on a story that did not come to it: the map of the act it ended in, with the way it took there, and what it
- * ended with. The story as it was for a game that does not say what its states show.
+ * A run's last state on a story that did not come to it: the maps of the acts `behind` it and of the one it ended in, with the way
+ * it took there, and what it ended with. The story as it was for a game that does not say what its states show.
  */
-export function closed<G extends GameShape>(story: KeptStory, game: Told<G>, last: ObsOf<G>, model: unknown): KeptStory {
+export function closed<G extends GameShape>(story: KeptStory, game: Told<G>, last: ObsOf<G>, model: unknown, behind: readonly ActTold[] = []): KeptStory {
   const teller = new Teller(game, model);
   teller.stands(last);
-  const { acts, faces, relics, end } = teller.story(last, false);
+  const { acts: here, faces, relics, end } = teller.story(last, false), acts = [...behind.filter((a) => !here.some((b) => b.act === a.act)), ...here];
   if (end === null) return story;
   return { ...story, acts: [...story.acts.filter((a) => !acts.some((b) => b.act === a.act)), ...acts], faces: { ...story.faces, ...faces }, relics: { ...story.relics, ...relics }, end };
 }
