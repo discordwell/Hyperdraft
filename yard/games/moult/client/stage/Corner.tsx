@@ -17,7 +17,7 @@ export const cornerHigh = (box: DesignBox): number => ((tab) => Math.min(CORNER.
 
 const n = (x: number): string => x.toFixed(1), W = CORNER.w;
 
-export function Corner(props: { readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
+export function Corner(props: { /** What stands on it. */ readonly says: string; readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
   const H = props.h, FOLD = Math.hypot(W, H);
   /** The triangle under the fold, moved in by `by` from the leaf's edges and by `off` from the fold. */
   const under = (by: number, off: number): string => ((k) => `M ${n(W * (k - 1 + by / H))} ${n(H - by)} L ${n(W - by)} ${n(H * (k - 1 + by / W))} L ${n(W - by)} ${n(H - by)} Z`)(1 + (off * FOLD) / (W * H));
@@ -39,7 +39,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
         </g>
         <g className="c-ring" fill="none" strokeLinejoin="round"><path d={under(1, -1)} stroke={flake} strokeWidth={8} /><path d={under(1, -1)} stroke="var(--focus)" strokeWidth={4} /></g>
       </svg>
-      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />End turn</span>
+      <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />{props.says}</span>
     </EndButton>
   );
 }

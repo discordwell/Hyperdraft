@@ -379,7 +379,7 @@ export function PickPage(props: Props) {
         key={page.left}
         top={phone ? PHONE_BAR : BAR_H}
         zone={page.why}
-        words={PICKS[page.why]}
+        words={{ ...PICKS[page.why], ...(page.left > 1 ? { ask: PICKS[page.why].several(page.left) } : {}) }}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
