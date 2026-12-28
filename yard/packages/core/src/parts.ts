@@ -11,7 +11,7 @@
 
 import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
-import type { CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { fixedCast, grownStep } from "./content.ts";
@@ -23,6 +23,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim, Game } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
+import { actionDef } from "./engine/intents.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
@@ -130,7 +131,7 @@ export type PartView =
   /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
   | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
-  | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
+  | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string; /** What he does instead is a blow, where it was none: he turns on you. */ readonly blow?: true }
   /** Rules 138, 176: the next wave comes in now. */
   | { readonly part: "call"; readonly arrivals: readonly ArrivalView[] }
   /** Rule 103: a flag the run keeps, and what it means in a player's words (the content's `meaning`). */
@@ -343,7 +344,8 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}), ...("grow" in op.to && op.to.back !== undefined ? { back: Math.min(op.to.back, progressSteps(es.enc.progress).find((s) => s.key === key)?.placed ?? 0), upTo: op.to.back } : {}) };
     }
     case "swapAction":
-      return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
+      if (op.actor.actor === "scene") return { part: "swap", actor: null, from: op.from, to: op.to };
+      return { part: "swap", actor: op.actor.enemy, from: op.from, to: op.to, ...(hitsBy(es, op.actor.enemy, op.to) && !hitsBy(es, op.actor.enemy, op.from) ? { blow: true as const } : {}) };
     case "call":
       return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op) : wavesUpTo(es, op.upTo) };
     case "setFlag":
@@ -404,6 +406,9 @@ export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, 
   const e = actor === null ? undefined : enemyByUid(es, actor);
   return grownStep(current.def, to, e === undefined || e === null ? null : e.cast !== null ? { cast: e.cast } : e.enemy);
 }
+
+/** Whether this move of his is a blow at you. */
+const hitsBy = (es: EncSim, enemy: EnemyId, move: ActionId): boolean => actionDef(enemyDef(es.game.content, enemy).pattern, move).effect.some((op) => op.op === "attack");
 
 /**
  * A damage operation aimed at every enemy of one kind, as what each of them takes before Block, all its hits together; 0

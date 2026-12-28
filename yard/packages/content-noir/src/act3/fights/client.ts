@@ -35,7 +35,7 @@ const cards: readonly CardDef[] = [
 
 const people: readonly EnemyDef[] = [
   // Once Lund has changed his mind there is nobody to walk to but you.
-  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 90, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings }]), swings) },
+  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 90, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings, says: "they stop walking, and both hit you each turn" }]), swings) },
   {
     id: LUND, name: "Caspar Lund", named: true, acts: [3], role: "hostage", hp: 40, untouchable: true, triggers: [], deals: { card: DRINK },
     traits: [{ id: "your_client", name: "Your client", says: "He's paying you, so you can't hit him. He pours you a drink as your turn starts." }],
@@ -46,7 +46,7 @@ const people: readonly EnemyDef[] = [
 export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
-    mech: says(["They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "He swings at you that turn, and walks on the next. On your first turn nobody moves, so nobody turns on you."], "Do nothing, and he goes", { pic: "not_yours_to_hit" }),
+    mech: says(["They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you. Fill the first step, and both do.", "He swings at you that turn, and walks on the next. On your first turn nobody moves, so nobody turns on you."], "Do nothing, and he goes", { pic: "not_yours_to_hit" }),
     place: { plate: "bg/case/the_client_wants_to_go", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],

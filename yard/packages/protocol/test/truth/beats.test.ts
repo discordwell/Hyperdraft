@@ -15,7 +15,7 @@ const opened = (deck: string[]) => start(noir, { case: "big_sals_back_office", f
 const beatsOf = (s: ReturnType<typeof opened>, game = noir) => screen(game, s).beats.map((b) => [b.state, b.steps.map((x) => (x.filled ? `${x.name} done` : x.name))]);
 const lines = (s: ReturnType<typeof opened>, game = noir) => renderObservation(observe(game, s)).split("\n");
 /** What the ledger and Sal do as they fill (rule 194: the case ends with him). */
-const LEDGER = "When it fills, every Goon flees, every Mugger flees and Big Sal's Call the Boys becomes Hesitate.";
+const LEDGER = "When it fills, every Goon flees, every Mugger flees and Big Sal does nothing instead of “Call the Boys: calls more”.";
 const HIM = "When it fills, everybody else runs and the case closes.";
 /** The uids of these cards in hand. */
 const inHand = (s: ReturnType<typeof opened>, cards: string[]) => enc(s).piles.hand.filter((h) => cards.includes(s.run.deck[h.uid]!.card)).map((h) => h.uid);
