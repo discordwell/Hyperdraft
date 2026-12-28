@@ -13,7 +13,7 @@ import type { BlessingId, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { holds } from "./bar.ts";
 import { POOL } from "./cards.ts";
-import { isOf } from "./kinds-of.ts";
+import { filedAs } from "./kinds-of.ts";
 import type { Name } from "./names.ts";
 import { NAMES, namedBy } from "./names.ts";
 import type { Held, HeldCard, PartNow } from "./parts.ts";
@@ -32,7 +32,8 @@ export function heldOf(deck: readonly InDeck[], more: Partial<Omit<Held, "cards"
     const card = (POOL as Readonly<Record<string, (typeof POOL)[CardKey] | undefined>>)[c.card];
     return card === undefined ? [] : [{ key: c.card as CardKey, card, tier: c.upgraded ? 1 : 0, ...(c.free === true ? { free: true as const } : {}) }];
   });
-  const many = (k: Kind): number => cards.filter((c) => isOf(k)(c.card)).length;
+  // As the offers count them, whose word the No Skating Sign has.
+  const many = (k: Kind): number => cards.filter(filedAs(k)).length;
   return { cards, size: deck.length, kinds: [...KINDS].sort((a, b) => many(b) - many(a)), coin: 0, debts: 0, blessings: [], parts: [], startKinds: 0, ...more };
 }
 

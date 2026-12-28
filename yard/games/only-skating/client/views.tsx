@@ -13,6 +13,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { changeIn } from "../../../packages/shell/src/ui/card/diff.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -573,12 +575,18 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
 export const fixKey = (m: Model, uid: number): ActionKey | null => m.legal.find((l) => isWork(l) && "card" in l.action && l.action.card === uid)?.key ?? null;
 const fixName = (uid: number, does: DeckWork): string => `${WORK[does].act}:${uid}`;
 
+/**
+ * A card as it is, beside what a fix makes of it: the words that go with the fix are faint on it. Regression (played by thumb,
+ * 2026-12-28): Full Send+ has its new words in green, and that it adds nothing to the line any more was told by nothing.
+ */
+const asItGoes = (was: CardFace, face: CardFace): CardFace => ((goes) => (goes.length === 0 ? was : { ...was, idle: goes }))(changeIn(was.text, face.text).flat().flatMap((c) => ("was" in c && c.now === "" && /[a-z]/i.test(c.was) ? [c.was] : [])));
+
 /** The deck as a page works on it: at a fix each card as it becomes, its new words marked, and as it is. */
 export function fixList(o: Observation, study: StudyView): readonly Listed[] {
   const does = workOf(study);
   return study.upgrades.map((c) => {
     const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === c.uid) : undefined, face = faceOf(c, c.uid), at = fixName(c.uid, does);
-    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: faceOf(was), at, tip: fixWords(was, c) };
+    return was === undefined ? { uid: c.uid, face, at } : { uid: c.uid, face: fixedFrom(faceOf(was), face), now: asItGoes(faceOf(was), face), at, tip: fixWords(was, c) };
   });
 }
 

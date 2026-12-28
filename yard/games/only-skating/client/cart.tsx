@@ -31,6 +31,13 @@ import { WHEELS_BROAD } from "./wheels-stands.tsx";
  */
 export const CART = { col: 172, step: 186, across: 7, edge: 28, top: 26, parts: 180, shelf: 296, card: 244, under: 6, line: { words: 79, strip: 38 }, lean: [-0.6, 0.4, 0.7, -0.4, 0.5, -0.7, 0.3], cards: 5, wheels: { tall: 480, least: 330, air: 14 } } as const;
 
+/**
+ * So much higher than the barrel the parts hang, whose slips end before the page's signs: with the longest words on it
+ * (Bail Money's, six lines) a slip still ends over the cards. Regression (played by mouse, 2026-12-28): Slate Tape's lay
+ * behind them with its last line.
+ */
+const UP = 10;
+
 /** Where the shelves stand on a page, in design px: `s`, one px of theirs, how many cards stand on one, and Wheels beside them, `x` the left end of her and her cart. */
 export function cartOf(box: DesignBox): { readonly s: number; readonly top: number; readonly x: (col: number) => number; readonly end: number; readonly foot: number; readonly cards: number; readonly wheels: { readonly tall: number; readonly x: number } } {
   const k = unitOf(box), { w, h } = box.size, floor = h - kerbH(box), wide = (CART.across - 1) * CART.step + CART.col, corner = cornerSizes(w, false);
@@ -54,7 +61,7 @@ export function Shelves(props: { readonly shop: ShopRead; readonly box: DesignBo
   );
   return (
     <div data-region="fence" style={{ position: "absolute", left: 0, top: 0, width: box.size.w, height: c.foot, ...unit(c.s) }}>
-      <PartsForSale parts={shop.parts} onLook={onLook} at={(i) => ({ position: "absolute", left: c.x(2 * i), top: c.top })} />
+      <PartsForSale parts={shop.parts} onLook={onLook} at={(i) => ({ position: "absolute", left: c.x(2 * i), top: c.top - UP * c.s })} />
       {shop.takesOut && <div data-shelf="out" style={{ position: "absolute", left: c.x(CART.across - 1), top: c.top }}><TakeOutTile takeOut={shop.takeOut} onOpen={props.onOpen} /></div>}
       {cards(shop.offered, "offered", 1, 0)}
       {cards(shop.fixed, "fixed", 2, 0)}

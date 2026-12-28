@@ -14,9 +14,8 @@ import type { BlessingId, Clause, Kind, LineTuning } from "../types.ts";
 import { KINDS, LINE, LINE_EV } from "../types.ts";
 import type { PoolCard } from "./cards.ts";
 import { clauseWords, countSaid } from "./effects.ts";
-import { bleeds, burnsBar, falls, fightsCrowds, holdsHand, isOf, isStyle, isTrick, landsAgain, mixes, repeats, rides, speaksOfBefore } from "./kinds-of.ts";
+import { bleeds, burnsBar, falls, fightsCrowds, filedAs, holdsHand, isOf, isPlainNow, isStyle, isTrick, isTrickNow, landsAgain, mixes, putsNow, repeats, rides, speaksOfBefore } from "./kinds-of.ts";
 import type { Name } from "./names.ts";
-import { NAMES, plainNow } from "./names.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
@@ -96,11 +95,11 @@ export type PartRow = {
 const costOf = (c: HeldCard): number => c.card.cost[c.tier];
 const has = (h: Held, k: PartKey): boolean => h.parts.includes(k);
 /** A trick as she has it: Locals Only makes one of every plain card. */
-const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "locals_only") && plainNow(c));
-/** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
-const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
+const trickNow = (c: HeldCard, h: Held): boolean => isTrickNow(c) || (has(h, "locals_only") && isPlainNow(c));
+/** A trick of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
+const mostHeld = (c: HeldCard, h: Held): boolean => putsNow(h.kinds[0]!)(c) || (has(h, "locals_only") && isPlainNow(c));
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
-const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && plainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
+const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && isPlainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
@@ -145,8 +144,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   slate_tape: {
     names: "hands",
-    suits: (c) => isOf("hands")(c.card),
-    now: { of: (h, p) => p.slateGrip + Math.floor(h.cards.filter((c) => NAMES.hands.is(c, h)).length / p.slatePer), mark: "grip", says: (n) => `With your deck, you start each fight with ${n} Grip.` },
+    suits: putsNow("hands"),
+    now: { of: (h, p) => p.slateGrip + Math.floor(h.cards.filter(putsNow("hands")).length / p.slatePer), mark: "grip", says: (n) => `With your deck, you start each fight with ${n} Grip.` },
     // Two more than any deck has.
     least: LINE_TUNING.parts.slateGrip + 2,
     says: (p) => `Start each fight with ${p.slateGrip} Grip, and 1 more for every ${numberWord(p.slatePer)} ${KIND_WORD.hands.many} in your deck.`,
@@ -156,7 +155,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   organ_trucks: {
     names: "grind",
-    suits: (c) => isOf("grind")(c.card),
+    suits: putsNow("grind"),
     says: (p) => `Gain ${p.organTrucks} Block for each grind you put on the bar.`,
     did: blockUp,
     worth: (w, p) => w.grindsPlayed * p.organTrucks * w.block,
@@ -199,7 +198,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   brass_kicktail: {
     names: "spin",
-    suits: (c) => isOf("spin")(c.card),
+    suits: putsNow("spin"),
     says: (p) => `Gain ${p.brassKicktail} Block for each spin you put on the bar.`,
     did: blockUp,
     worth: (w, p) => w.spinsPlayed * p.brassKicktail * w.block,
@@ -259,7 +258,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   razor_tail: {
     names: "plain",
-    suits: plainNow,
+    suits: isPlainNow,
     says: (p) => `Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost ${p.razorOff} less.`,
     did: (n) => (n === 1 ? "Free, and Snap" : "Costs less"),
     // The starter's plain cards, free once a fight and then out of the way of the rest, and what two or three others save.
@@ -314,7 +313,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- ways to play the turn ----------------------------------------------------------------------------------------------
   locals_only: {
     names: "plain",
-    suits: plainNow,
+    suits: isPlainNow,
     says: (p) => `Your plain cards are tricks of the kind the spot's sign shows first. Every trick of that kind has ${p.localsPoints} more points.`,
     did: (n) => some(n, "point"),
     // Two plain cards a landing: each one more on the multiplier's count, and its points under it; and a trick of the kind a turn.
@@ -448,7 +447,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   no_skating_sign: {
     names: "most",
-    suits: (c, h) => isOf(h.kinds[0]!)(c.card),
+    suits: (c, h) => filedAs(h.kinds[0]!)(c),
     wants: 0.4,
     says: () => "You are only offered the kind you hold most of, and cards of no kind.",
     did: () => "Only those",

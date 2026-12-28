@@ -78,3 +78,6 @@ export type Terms = NonNullable<FoeParts["hard"]["tolls"]>;
 export const ofHit = (t: Terms, hit: string): string => (t.hit === 1 ? hit : `${shareWord(1 / t.hit)} ${hit}`);
 /** All four in one breath: "10 health, 2 a trick, a quarter of your health, or its hit". */
 export const tollsSaid = (t: Terms): string => `${t.flat} health, ${t.trick} a trick, ${shareWord(1 / t.share)} of your health, or ${ofHit(t, "its hit")}`;
+
+/** One of a band by the name they all have, "A Greedygut"; whoever is alone of his name, or is told from the others by a number, is called by it. Regression (played by thumb, 2026-12-28): "You can land only on Greedygut", whom the map calls the Greedyguts, read as two of them. */
+export const oneOf = (name: string): string => (/^(The|A) | the |\d$/.test(name) ? name : `A ${name}`);

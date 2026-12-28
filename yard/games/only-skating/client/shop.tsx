@@ -161,7 +161,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly slip: number
         <span data-words="rules" data-tip-clear="">
           <RulesText text={part.text} size={t.words * k} tips={!phone} />
         </span>
-        <FitStrip fit={part.fit} phone={phone} left />
+        <FitStrip fit={part.fit} phone={phone} left short />
       </Slip>
     </LookAt>
   );

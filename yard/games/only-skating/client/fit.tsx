@@ -37,8 +37,8 @@ const byName = (names: readonly string[]): string => andList([...new Set(names)]
 const PIP = { desk: { few: { w: 9, h: 13, gap: 3 }, many: { w: 5, h: 13, gap: 2 } }, phone: { few: { w: 5, h: 8, gap: 2 }, many: { w: 5, h: 8, gap: 1 } } } as const;
 const MANY = 20;
 
-/** The strip, and what a part would do now; nothing for a piece that goes by neither. */
-export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boolean; readonly left?: boolean }): ReactNode {
+/** The strip, and what a part would do now; nothing for a piece that goes by neither. `short`: its count without the strip, in one row where a shelf is only so high. */
+export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boolean; readonly left?: boolean; readonly short?: boolean }): ReactNode {
   const { fit } = props;
   if (fit === null) return null;
   const pip = PIP[props.phone === true ? "phone" : "desk"][fit.each.length > MANY ? "many" : "few"];
@@ -47,11 +47,11 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
     <span data-fit={`${fit.lit}/${fit.each.length}`} role="img" aria-label={fitSaid(fit)} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: side, columnGap: 10, rowGap: 4, maxWidth: "100%" }}>
       {fit.named !== null && (
         <>
-          <Which fit={fit} style={{ display: "flex", flexWrap: "wrap", justifyContent: side, gap: pip.gap, minWidth: 0 }}>
+          {props.short !== true && <Which fit={fit} style={{ display: "flex", flexWrap: "wrap", justifyContent: side, gap: pip.gap, minWidth: 0 }}>
             {fit.each.map((c, i) => (
               <span key={i} style={{ width: pip.w, height: pip.h, boxSizing: "border-box", borderRadius: 2, ...(c.lit ? { background: c.kind === null ? "var(--paper)" : KIND_INK[c.kind] } : { border: "1px solid currentColor", opacity: 0.35 }) }} />
             ))}
-          </Which>
+          </Which>}
           <InDeck fit={fit} phone={props.phone === true} />
         </>
       )}

@@ -18,7 +18,7 @@ import { partWords } from "../mechanics/line/parts.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineCardText } from "../mechanics/line/words.ts";
 import type { BlessingId } from "../mechanics/types.ts";
-import { fightOf } from "./helpers/fight.ts";
+import { fightOf, lineIn } from "./helpers/fight.ts";
 import { keysOf, run, stepped, until, wonHere } from "./helpers/stops.ts";
 
 const SEASONED: Profile = { ...NEW_PROFILE, coldOpensSeen: [fight("a1-new-boots")] };
@@ -113,6 +113,15 @@ it("the count under a part, a card or a gift names only what its own words name"
   const stands = (named: string, says: string): boolean => Object.values(NAMES).some((n) => named === `${capitalize(n.called(held))} in your deck` && says.includes(n.word.toLowerCase()));
   expect(told.length).toBeGreaterThan(0);
   expect(told.filter((x) => !stands(x.named, x.says))).toEqual([]);
+});
+
+// Regression (played by thumb, 2026-12-28): Slate Tape counted a Boneless that nobody had fixed, which puts no hand trick up, and gave Grip for it.
+it("a part that goes by her hand tricks counts a card that a fix makes one once it is fixed, and gives as much as it says", () => {
+  const { slatePer } = lineTuning(game).parts, deck = [...Array.from({ length: slatePer - 1 }, () => "nose_grab"), "boneless"], last = deck.length - 1;
+  const grip = (cards: readonly string[], fixed: readonly number[] = []): number => lineIn(game, fightOf(game, fight("a1-first-boots"), cards, { parts: ["slate_tape"], fixed })).grip;
+  const says = (fixed: boolean): number => fitOf(part("slate_tape"), heldOf(deck.map((card, i) => ({ card, upgraded: fixed && i === last })), {}), lineTuning(game))!.lit;
+  expect([grip(deck) - grip(deck.slice(0, last)), grip(deck, [last]) - grip(deck)]).toEqual([0, 1]);
+  expect([says(false), says(true)]).toEqual([last, last + 1]);
 });
 
 // Regression (2026-12-25): On the Nose, which keeps away whoever comes in next, was offered all through Act 1, whose rooms hold one lot each.

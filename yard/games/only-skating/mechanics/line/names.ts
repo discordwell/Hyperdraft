@@ -7,8 +7,8 @@
 // it). Whatever else a piece is good for is its row's `suits` (parts.ts), which no screen tells.
 
 import type { ActKey, CountKey, Kind } from "../types.ts";
-import { KINDS } from "../types.ts";
 import type { PoolCard } from "./cards.ts";
+import { filedAs, isPlainNow, isStyle, isTrickNow, putsNow } from "./kinds-of.ts";
 import type { Held, HeldCard } from "./parts.ts";
 import { KIND_WORD, figure } from "./say.ts";
 import { LINE_TUNING } from "./tuning.ts";
@@ -23,15 +23,8 @@ type NameRow = {
   readonly is: (c: HeldCard, h: Held) => boolean;
 };
 
-const printsAt = (c: HeldCard, k: Kind): boolean => (c.card.symbols?.[c.tier]?.[k] ?? 0) > 0;
 const clausesAt = (c: HeldCard) => c.card.fx?.[c.tier] ?? [];
-/** Whether it puts a symbol of the kind on the bar as she has it: the one it prints, or one its clauses put there. */
-const puts = (k: Kind) => (c: HeldCard): boolean => printsAt(c, k) || clausesAt(c).some((x) => x.do.some((d) => (d.act === "put" || d.act === "become") && d.kind === k));
-const trick = (c: HeldCard): boolean => KINDS.some((k) => printsAt(c, k));
-export const plainNow = (c: HeldCard): boolean => c.card.style !== true && c.card.points !== undefined && !trick(c);
-/** The kind she holds most of, as the offers go by it (data.ts `mostKind`). */
-const mostOf = (h: Held): Kind => ((n: (k: Kind) => number) => [...KINDS].sort((a, b) => n(b) - n(a))[0]!)((k) => h.cards.filter((c) => c.card.kind === k).length);
-const ofKind = (k: Kind): NameRow => ({ word: KIND_WORD[k].one, called: () => KIND_WORD[k].many, is: puts(k) });
+const ofKind = (k: Kind): NameRow => ({ word: KIND_WORD[k].one, called: () => KIND_WORD[k].many, is: putsNow(k) });
 const DEAR = LINE_TUNING.parts.heavyCost;
 
 export const NAMES: Readonly<Record<Name, NameRow>> = {
@@ -39,15 +32,15 @@ export const NAMES: Readonly<Record<Name, NameRow>> = {
   grind: ofKind("grind"),
   hands: ofKind("hands"),
   flip: ofKind("flip"),
-  style: { word: "Style", called: () => "Styles", is: (c) => c.card.style === true },
-  plain: { word: "plain card", called: () => "plain cards", is: plainNow },
+  style: { word: "Style", called: () => "Styles", is: (c) => isStyle(c.card) },
+  plain: { word: "plain card", called: () => "plain cards", is: isPlainNow },
   // What a trick does on a ride, and as a foe hits her on one: both begin with the word (effects.ts `MOMENTS`).
-  saysRide: { word: "says Ride", called: () => "cards that say Ride", is: (c) => c.card.style !== true && clausesAt(c).some((x) => x.on === "ride" || x.on === "hit") },
+  saysRide: { word: "says Ride", called: () => "cards that say Ride", is: (c) => !isStyle(c.card) && clausesAt(c).some((x) => x.on === "ride" || x.on === "hit") },
   // By the cost on its face. What another part of hers makes free is for her to see; what one makes dear is no such trick.
-  free: { word: "cost 0", called: () => "tricks that cost 0", is: (c, h) => trick(c) && (c.free === true || (c.card.cost[c.tier] === 0 && !h.parts.includes("flat_bar"))) },
-  dear: { word: `cost is ${figure(DEAR)} or more`, called: () => `tricks that cost ${figure(DEAR)} or more`, is: (c) => trick(c) && c.card.cost[c.tier] >= DEAR },
+  free: { word: "cost 0", called: () => "tricks that cost 0", is: (c, h) => isTrickNow(c) && (c.free === true || (c.card.cost[c.tier] === 0 && !h.parts.includes("flat_bar"))) },
+  dear: { word: `cost is ${figure(DEAR)} or more`, called: () => `tricks that cost ${figure(DEAR)} or more`, is: (c) => isTrickNow(c) && c.card.cost[c.tier] >= DEAR },
   copied: { word: "every copy", called: () => "unfixed cards with a copy", is: (c, h) => c.tier === 0 && h.cards.some((o) => o !== c && o.key === c.key && o.tier === 0) },
-  most: { word: "the kind you hold most of", called: (h) => KIND_WORD[mostOf(h)].many, is: (c, h) => c.card.kind === mostOf(h) },
+  most: { word: "the kind you hold most of", called: (h) => KIND_WORD[h.kinds[0]!].many, is: (c, h) => filedAs(h.kinds[0]!)(c) },
 };
 
 /** What a card's words name as they count something, and as they say what is so. */
