@@ -20,7 +20,9 @@ import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
   // A hero is told of as the strip names him: "attacks Warrior", and nobody asks who Tetsu the Smith is.
-  const card = (id: string | null | undefined) => { const c = id ? step.board.cards[id] ?? before.cards[id] : undefined; return (c?.kind === 'hero' ? c.class : c?.name) ?? 'a card'; };
+  // And everything as what it was: Mirror Maiden is a copy by the end of the move that played her, and whom Frog Song is sung to is a Frog.
+  const came = (id: string) => step.beats.map((b) => b.set?.[`cards.${id}`] as Hearthstone['cards'][string] | undefined).find((c) => c?.name);
+  const card = (id: string | null | undefined) => { const c = id ? before.cards[id] ?? came(id) ?? step.board.cards[id] : undefined; return (c?.kind === 'hero' ? c.class : c?.name) ?? 'a card'; };
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
@@ -62,7 +64,7 @@ export default defineGame<Hearthstone>({
   signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
-    text: wordsOf(card),
+    text: wordsOf(card, !!board && [...board.you.hearth, ...board.foe.hearth].includes(id)),
     now: signsOf(card, id, board),
     announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
