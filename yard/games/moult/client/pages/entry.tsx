@@ -8,6 +8,7 @@ import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
+import { CardWorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
@@ -105,6 +106,7 @@ export function EntryFace(props: { readonly face: CardFace; /** How many alike t
       <b className="m-entry-name"><span><Named face={face} /></span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
       <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Marked text={face.text} /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
+      {props.said !== true && <CardWorksWith face={face} zone={props.zone ?? "reward"} />}
     </span>
   );
 }

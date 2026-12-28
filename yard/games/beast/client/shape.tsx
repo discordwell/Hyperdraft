@@ -35,6 +35,7 @@ import type { DareView } from "../mechanics/dare/index.ts";
 import type { Opens } from "./last-opens.ts";
 import type { Awaited } from "./quiet.ts";
 import type { DoorPayload, FoeSign, GateStage, ThingClass, TrophyKey } from "../mechanics/types.ts";
+import type { VideoView } from "../mechanics/cage/videos.ts";
 
 export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, FoeSign, ThingClass, ThingMark };
 
@@ -145,6 +146,8 @@ export type PlayPreview = {
   readonly noise: number | null;
   /** The Stick of Chalk's Fright still waiting for his next card after the play (`CageTurn.chalk`). */
   readonly chalk: number;
+  /** The boss's name over the door after the play (`CageView.air`). */
+  readonly air?: NonNullable<CageView["air"]>;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
   /** The things a door shuts on in the middle of the turn, as this play is done. */
@@ -258,7 +261,7 @@ export type CageTurn = {
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
-export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[] };
+export type BlockCell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly days: number; readonly hundred: boolean; /** Which of its kind each of them was in its fight (mechanics/types.ts `Cell.came`). */ readonly came?: readonly number[]; /** Who sat in the cage as it shut and counts in it, by enemy id (`Cell.with`). */ readonly with?: string };
 
 /**
  * A person fallen on a room's floor (LN203 to LN208): dress and lore, read by no rule, card, count or check of play, and
@@ -322,6 +325,8 @@ export type BeastObs = Observation & {
    * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
+  /** The video the act he is in is shot as, and what it has counted (mechanics/cage/videos.ts); absent with none. */
+  readonly video?: VideoView & { /** Whoever stays in the cage gets out as things stand (video-corner.tsx `filmedThen`). */ readonly goes?: true };
 };
 
 /** Where the Fright goes that a card had to spare for a thing (`ThingAfter.spare`). */
@@ -492,6 +497,8 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** Somebody stays in the cage since the step began, or whoever stayed there got out (LAST TO LEAVE THE CAGE, mechanics/cage/videos.ts; 2026-12-28). */
+  readonly seat?: "taken" | "left";
   /** He has gone into the cage since the step began, or come out of it (`CageView.heHides`; 2026-12-24). */
   readonly hides?: boolean;
   /** His prize money as the last coin of the fight is told, till the step is over; and the coins on their way between his counter and a thing's mouth (coins.tsx): whose, how many, below 0 into it, and which of the step's flights they are (mechanics/cage/foes/lizard.ts; 2026-12-24). */
@@ -561,6 +568,8 @@ export type CageTold = {
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
   /** Ruth has come in: she stands and talks with him, or has sat down at the computer (skin/ruth.ts). */
   readonly ruth?: "stands" | "sits";
+  /** What of a boss's name has gone since the step began (name-sign.tsx): the Fright that has landed, by uid; the last letter has gone (`off`); the things' turn is on (`over`), and then the next, with every letter `lit`. */
+  readonly air?: { readonly by: Readonly<Record<number, number>>; readonly off?: true; readonly over?: true; readonly lit?: true };
   /** SCP-3125's second fight opens (last-opens.ts; 2026-12-25): where the camera is, and since when in the replay. */
   readonly opens?: { readonly on: Opens; readonly at: number };
 };
@@ -730,6 +739,8 @@ export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" }
 export const CONTROL = {
   endTurn: "end-turn",
   holdDoor: "hold-door",
+  /** ONE MORE!: calls the next one to the door (video-call.tsx). */
+  oneMore: "one-more",
   deck: "deck",
   /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
   tapes: "tapes",
@@ -886,7 +897,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", keys: "litDoor", stopped: "oneShort", moved: "house", sits: "videos", called: "videos", turn: "waits", halved: "push", still: "push", net: "net", paired: "paired", leftOver: "leftOver" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */

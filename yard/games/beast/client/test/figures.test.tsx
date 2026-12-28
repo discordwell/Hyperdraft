@@ -186,8 +186,10 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
       for (const title of [false, true]) {
         made = [];
         const world = makeWorld(place, title);
-        world.animate(1, {}, { sign: "LOW SECURITY" });
-        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null) ? 0 : 4);
+        world.animate(1, {}, {});
+        // A filmed room has its wall from its film.
+        const filmed = place !== CONTAINMENT && (roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null));
+        if (!filmed) expect(made.length, place).toBeGreaterThan(place === CONTAINMENT ? 0 : 3);
         for (const { canvas, done, lose } of made) {
           if (laid.has(canvas)) {
             // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
@@ -615,9 +617,10 @@ describe.skipIf(WRITES)("where a fight stands them", () => {
           const never = covered.filter((b) => b.who === it.who || !room.others!.some(asTall) || (at >= 0.45 && at <= 0.55 && !asTall(b)));
           if (never.length > 0) wrong.push(`${says}: before ${never.map((b) => `${b.who ?? "one in the cage"} ${b.from.toFixed(2)}..${b.to.toFixed(2)}`).join(" and ")} at ${at}, x ${head.x.toFixed(2)}`);
           // By the thing on the blow, unless the dark is his: then he may light it from his own place. A little further off beside
-          // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then).
+          // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then), and further off again since the
+          // researcher and the prisoners are photographs, who take more room as they strike (2026-12-27; 1.4 until then).
           const past = [...out].sort((a, b) => a.to - b.to).at(-1)!, row1 = actNamed(name)!, goal = (row1.stand ?? MOTIONS[row1.motion].stand) === "end" ? past : it;
-          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.4) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
+          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.5) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
         }
       }
     }
@@ -709,6 +712,15 @@ describe.skipIf(WRITES)("a full cage", () => {
       const [a, b] = of.map((uid) => two.find((x) => x.uid === uid)!) as [(typeof two)[number], (typeof two)[number]];
       expect([a.line, two.filter((x) => x.line === a.line && (x.x - a.x) * (x.x - b.x) < 0)]).toEqual([b.line, []]);
     }
+  });
+
+  // Regression (played, 2026-12-28): in LAST TO LEAVE THE CAGE whoever ran in stood before the one that stays, and behind a house it was gone from sight.
+  it.each([2, 3, 5, 8])("has the one that stays in it in front of the others, of %i", (n) => {
+    const roster = Array.from({ length: n }, (_, k) => k + 1), front = 1, wide = (uid: number): number => (uid === 2 ? 1.6 : 0.62) * tall(uid);
+    const laid = cagedLines({ roster, stands: new Map(roster.map((uid) => [uid, "cage" as const])), front }, ROOM, wide, () => undefined, tall, HIGH), it = laid.at(-1)!;
+    expect(laid.map((x) => x.uid).toSorted((a, b) => a - b)).toEqual(roster);
+    expect([it.uid, laid.filter((x) => x.line <= it.line).length]).toEqual([front, 1]);
+    for (const x of laid) expect(Math.abs(x.x - ROOM / 2) + (wide(x.uid) * x.fit) / 2, `${x.uid} between the bars`).toBeLessThanOrEqual(ROOM / 2 + 0.5);
   });
 });
 

@@ -111,9 +111,9 @@ export type Arm<U extends Use = Use> = {
   readonly run?: RunRule<U>;
 };
 
-/** A kind of foe, as far as the run knows it: what it may carry. What it does is the fight's. */
+/** A kind of foe, as far as the run knows it: what is its own. What it does is the fight's. */
 export type Foe = {
-  /** Card ids, 2 to 5: a wreck shows some of these. */
+  /** Card ids: a wreck shows one of these, and others beside it (`Book.beside`). */
   readonly parts: readonly string[];
   /** Nobody is in it, or it is a piece of another ship: no event is about it (`about.ts`). */
   readonly empty?: true;

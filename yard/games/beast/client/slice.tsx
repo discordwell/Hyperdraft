@@ -17,6 +17,7 @@ import { BEFORE_LAST } from "../content/act3/index.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
+import { airTold } from "./name-sign.tsx";
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
 import { scriptTurn } from "./script-shots.ts";
 import { worked } from "./trophy-lives.ts";
@@ -143,6 +144,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
+  if (e.ev === "sitsDown" || e.ev === "sitsOut") return { ...was, seat: e.ev === "sitsDown" ? "taken" : "left" };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
   if (e.ev === "terminalWakes") return { ...was, ruth: "sits" };
   if ((e.ev === "fieldUp" || e.ev === "beastMode") && d.beats?.some((b) => b.beat === "hold") === true) return { ...was, opens: { on: e.ev === "fieldUp" ? "field" : "beast", at: d.at ?? 0 } };
@@ -413,7 +415,7 @@ export const slice: Slice<Shape> = {
     };
   },
   onCue: (d, local, view) => {
-    const told = worked(toldAfter(filmed(local.told), d), d.cue);
+    const told = airTold(worked(toldAfter(filmed(local.told), d), d.cue), d.cue);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
     const won = local.won === undefined || local.won.leaves === true ? local.won : healedWon(roomTold(local.won, view, told), d, view);

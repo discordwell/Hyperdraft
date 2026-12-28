@@ -72,7 +72,7 @@ function answered(copy: EncSim, log: EventLog): EncSim {
 const saysBlock = (clauses: readonly Clause[], effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "block") || clauses.some((c) => c.on === "play" && c.do.some((d) => d.act === "block" && d.per === undefined));
 
 /** A card of her hand played on a copy: what that comes to; how many times over the place counts each of the times it then lies in the line, none for one that lies there for nothing; and what the place says of one it counts otherwise than once. */
-export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; readonly says: string | null; /** What it adds to the multiplier; null for nothing, and where that hangs on an answer of hers or on a card nobody has seen. */ readonly piece: Piece | null };
+export type Played = { readonly now: Tried; readonly over: readonly number[]; readonly hushed: readonly number[]; /** How many of its points are there for the first of the line (`effects.ts` `jammedAt`). */ readonly jam: number; readonly says: string | null; /** What it adds to the multiplier; null for nothing, and where that hangs on an answer of hers or on a card nobody has seen. */ readonly piece: Piece | null };
 /** `goes`: how often it goes off (`brings.ts`); `netted`: the health a net or the prices of the place take for it, which its stamp says. */
 export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number, netted: number): Played {
   const heard: Heard = { block: 0, draw: 0, energy: 0, lost: 0, hits: 0, turned: false };
@@ -98,7 +98,7 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
   const clauses = clausesOf(es, uid), pays: ActKey | null = cardLineOf(es.game, def)?.reader?.pays ?? countsFirst(clauses)?.d.act ?? null;
   const count = told.counted.reduce((n, x) => n + (pays === "points" && x.to !== null ? x.n * over(laid[told.laid.findIndex((y) => y.card === x.to)]?.card ?? x.to) : x.n), 0);
   // The Block that comes for what it puts on the bar, and for whatever else hears it played; none where Block is points instead.
-  const share = shareNext(es, was, uid), times = laid.length > 0 ? laid.length : goes;
+  const share = shareNext(es, was, uid).n, times = laid.length > 0 ? laid.length : goes;
   const own = (face?.effect ?? []).reduce((n, o) => n + (o.op === "block" && typeof o.amount === "number" ? worn(o.amount, share) * times : 0), 0);
   const more = standing(es, was, "blockPoints") > 0 ? 0 : heard.block - own - told.block;
   // It joins the Block the card says; where that is only counted, it is in the count.
@@ -115,6 +115,7 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
       did: Object.fromEntries(told.did),
     },
     over: laid.map((x) => over(x.card)),
+    jam: told.laid.reduce((n, x) => n + x.jam, 0),
     hushed: laid.flatMap((x, i) => (x.card.stale === true ? [i] : [])),
     says: odd === undefined ? null : spotCountsSays(at, line, odd.card),
     piece: piece === null || piece.adds === 0 ? null : piece,

@@ -1,5 +1,5 @@
 // Makes a kept run's story (story.ts): the run is stepped again by its own keys in the build that played it, and what each
-// step showed, offered and changed is written down. What a state shows is a `RunLook` (acts.ts `lookOf`). A game may write its runs down itself instead (`GameClient.kept.own`). One with none of these is told by what its
+// step showed, offered and changed is written down. What a state shows is a `RunLook` (run-look.ts). A game may write its runs down itself instead (`GameClient.kept.own`). One with none of these is told by what its
 // engine says of each step (`Engine.marks`), its fights. Pure: no DOM, no store. `tellRun` gives way after each step, so the page
 // goes on while a long run is told.
 
@@ -14,8 +14,9 @@ import { didBy } from "../session/did.ts";
 import { seenIn } from "../session/seen.ts";
 import type { SortCardView } from "../ui/sort.ts";
 import { plainFace } from "../ui/sort.ts";
-import { lookOf, mapKept } from "./acts.ts";
+import { mapKept } from "./acts.ts";
 import type { CardLook, FoeLook, RelicLook, RunLook } from "./look.ts";
+import { lookOf, tierOf } from "./run-look.ts";
 import type { ActTold, CardKey, DeedTold, FightTold, Got, KeptStory, OfferTold, PartTold, StopSaid, StopTold, TurnTold } from "./story.ts";
 import { gave } from "./story.ts";
 
@@ -26,7 +27,6 @@ export type Told<G extends GameShape> = Pick<GameClient<G>, "id" | "sort" | "wik
   readonly begins?: (head: RunLog["header"]) => StateOf<G>;
 };
 
-const tierOf = (c: CardLook & { readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);
 const keyOf = (c: CardLook): CardKey => (tierOf(c) === 0 ? c.card : `${c.card}+${tierOf(c)}`);
 
 /**
@@ -249,7 +249,8 @@ class Teller<G extends GameShape> {
   story(last: ObsOf<G>, whole: boolean): KeptStory {
     const run = lookOf(this.game, last);
     if (this.fight !== null) this.ends(null, run?.hp ?? this.fight.from, run === null ? this.anywhere() : this.stopAt(run).parts, run === null ? {} : this.spoils(run, run.hp, last));
-    const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(run.deck.map((c) => ({ card: this.face(c, last) })), (c) => c.card), relics: run.relics.map((r) => this.relic(r)) };
+    const out = new Set<number | undefined>(this.game.kept?.out?.of(last)), deck = (run?.deck ?? []).map((c) => ({ card: this.face(c, last), ...(c.uid !== undefined && out.has(c.uid) ? { out: true as const } : {}) }));
+    const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(deck, (c) => `${c.card} ${c.out === true}`), relics: run.relics.map((r) => this.relic(r)) };
     const acts = [...this.acts].map(([act, map]): ActTold => ({ act, map: mapKept(map) }));
     const stops = this.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day, said, ...s }): StopTold => ({ ...s, ...(this.game.kept?.stop === undefined || day === undefined ? {} : { day }), ...said }));
     return { v: 1, acts, stops, faces: this.faces, relics: this.relics, end, whole };

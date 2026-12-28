@@ -454,9 +454,12 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const { end } = story, { glyphs } = useStore().game;
+  const { end } = story, { glyphs, words, kept } = useStore().game;
+  // Those that stayed out of the last fight stand last, under the game's word for it. Regression (two players by hand, 2026-12-28):
+  // in a game that leaves some of its cards at home, nobody could tell with which of them the run was won.
+  const deck = [...(end?.deck ?? [])].sort((a, b) => Number(a.out === true) - Number(b.out === true));
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
-  const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
+  const cards = deck.flatMap(({ card, n, out }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n, ...(out === true && kept?.out !== undefined ? { part: kept.out.says } : {}) }]))(story.faces[card]));
   const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
   const held = (of: "health" | "gold", says: string) => (
     <span style={CHIP}>
@@ -470,7 +473,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
       <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
-        {end !== null && held("gold", String(end.gold))}
+        {end !== null && held("gold", words.purse?.(end.gold, story.acts.at(-1)?.act ?? 1) ?? String(end.gold))}
         {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />

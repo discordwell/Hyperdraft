@@ -39,14 +39,14 @@ const once = (url: string, how: How): Promise<HTMLImageElement> =>
 /** An image with its picture in it. A drawing made in code is asked for once. */
 export const picture = (url: string, how: How = {}): Promise<HTMLImageElement> => (url.startsWith("data:") ? once(url, how) : again(() => once(url, how)));
 
-const laid = new Map<string, Promise<boolean>>();
+const laid = new Map<string, Promise<boolean | null>>();
 
-/** Whether a picture came only when it was asked for again, for a box that has it as its background (ui/Laid.tsx). */
-export function cameLate(url: string): Promise<boolean> {
+/** Whether a picture came only when it was asked for again, for a box that has it as its background (ui/Laid.tsx); null, it never came, and the next box asks anew. */
+export function cameLate(url: string): Promise<boolean | null> {
   let p = laid.get(url);
   if (p === undefined) {
     let times = 0;
-    p = again(() => (times++, once(url, {}))).then(() => times > 1, () => false);
+    p = again(() => (times++, once(url, {}))).then(() => times > 1, () => (laid.delete(url), null));
     laid.set(url, p);
   }
   return p;

@@ -27,7 +27,7 @@ import { copyState } from "../../../../packages/core/src/index.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
 import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
-import { ajarNow, bracedNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
+import { ajarNow, bracedNow, doorBars, jamNow, staysFor, tugNow } from "./ops/build.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
@@ -39,6 +39,8 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
+import { countsShut, doneWith, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads, sitsNoMore } from "./videos.ts";
+import { dims } from "./off-air.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -94,11 +96,13 @@ function inThere(s: CageState, port: CagePort): readonly ThingView[] {
 
 /** The things in the cage a door can shut in, in the order they ran in. */
 export function caged(s: CageState, port: CagePort): readonly ThingView[] {
-  return inThere(s, port).filter((th) => !foeStays(s, th.uid));
+  return inThere(s, port).filter((th) => !foeStays(s, th.uid) && !sits(s, th.uid));
 }
 
-/** What is in the cage for good (cage/foes `stays`). */
-const staying = (s: CageState): readonly number[] => s.inCage.filter((uid) => foeStays(s, uid));
+/** What is in the cage for good (cage/foes `stays`), and who sits in it all act (videos.ts). */
+const staying = (s: CageState): readonly number[] => s.inCage.filter((uid) => foeStays(s, uid) || sits(s, uid));
+/** What is in there for good, and leans on the bars. */
+const huge = (s: CageState): number | undefined => s.inCage.find((uid) => foeStays(s, uid));
 
 /**
  * A thing's push in the cage, worked out anew each time it is read, here alone: its number, what it has gathered and what
@@ -137,7 +141,7 @@ function pushAs(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, halve
   const panic = ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0;
   const rule = s.foes === undefined ? 0 : foesPush(s, ctx, th.uid);
   if (rule !== 0) told?.("rule", rule);
-  const own = (pair === "paired" ? 0 : th.push + rule) + panic;
+  const own = (pair === "paired" ? 0 : th.push + rule) + sitsHarder(s, th.uid) + panic;
   const made = acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
   const whole = pair === "leftOver" ? made * 2 : pair === "paired" ? Math.min(made, panic) : made;
   return stillNow(s, th.uid) ? 0 : whole;
@@ -168,9 +172,10 @@ export function pairOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView
   return mine === undefined ? null : mine.over === true ? "leftOver" : "paired";
 }
 
-/** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
+/** How many heads a thing counts as in the cage: one, two where he called it to the door (videos.ts), or what the families' `heads` point makes it (A3 r1: Special Guest). */
 export function headsOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
-  return acts("heads") ? at.heads({ s, ctx, th }, 1) : 1;
+  const own = ownHeads(s, th.uid);
+  return acts("heads") ? at.heads({ s, ctx, th }, own) : own;
 }
 
 /** The heads in the cage: each thing in it by `headsOf`. */
@@ -213,7 +218,7 @@ type Pushing = { readonly of: number | null; readonly push: number };
 
 /** Every push that is on the bars, one for each thing: those in the cage, those that lean on it from outside, and each sleeper woken in it. */
 function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly Pushing[] {
-  const pushing = s.foes === undefined ? caged(s, port) : [...inThere(s, port), ...foesOutside(s, loose(s, port))];
+  const pushing = s.foes === undefined ? inThere(s, port) : [...inThere(s, port), ...foesOutside(s, loose(s, port))];
   const woken = s.stored?.awake === true ? asleepIn(s) : 0;
   return [...pushing.map((th) => ({ of: th.uid, push: pushOf(s, port, ctx, th) })), ...Array.from({ length: woken }, () => ({ of: null, push: STORAGE.push }))];
 }
@@ -331,12 +336,12 @@ export const barsLeftStanding = (push: number, before: number, beside: number): 
 
 /** The bars that what stays in the cage breaks as a turn ends with the door open (Foot in the Door): its own push, of what counts in there. */
 export function brokenOpen(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  const huge = staying(s).reduce((n, uid) => n + (viewOf(port, uid) === undefined ? 0 : pushOf(s, port, ctx, viewOf(port, uid)!)), 0);
-  return s.bars - barsLeftStanding(Math.min(huge, cagePush(s, port, ctx)), s.bars, besideBars(s, port, ctx));
+  const leans = staying(s).reduce((n, uid) => n + (sits(s, uid) || viewOf(port, uid) === undefined ? 0 : pushOf(s, port, ctx, viewOf(port, uid)!)), 0);
+  return s.bars - barsLeftStanding(Math.min(leans, cagePush(s, port, ctx)), s.bars, besideBars(s, port, ctx));
 }
 
 /** Who ran in last of what a door can shut in, by uid; null with nobody. */
-export const lastIn = (s: CageState): number | null => s.inCage.findLast((uid) => !foeStays(s, uid)) ?? null;
+export const lastIn = (s: CageState): number | null => s.inCage.findLast((uid) => !foeStays(s, uid) && !sits(s, uid)) ?? null;
 
 /** Who comes out as a loose thing swaps places with it (Switcheroo), by uid: what ran in last. Null where nobody can, or where the loose thing would be kept waiting even so. */
 export function swapOf(s: CageState, port: CagePort, th: ThingView): number | null {
@@ -476,6 +481,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
+  dims(s, port, uid, on === undefined ? lands : took);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: Math.max(0, n - Math.max(lands, th.left)), by, stray: !own, noise: how.most !== undefined });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
@@ -487,6 +493,7 @@ function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void 
   const n = th.left;
   port.loseNerve(uid, n);
   gave(s, uid, n);
+  dims(s, port, uid, n);
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: 0 });
 }
 
@@ -682,6 +689,7 @@ function forget(s: CageState, uids: readonly number[]): void {
   s.inCage = s.inCage.filter((u) => !uids.includes(u));
   s.spooked = s.spooked.filter((u) => !uids.includes(u));
   s.prized = s.prized.filter((u) => !uids.includes(u));
+  if (s.video?.called !== undefined) s.video.called = s.video.called.filter((u) => !uids.includes(u));
   if (s.letIn !== undefined) s.letIn = s.letIn.filter((u) => !uids.includes(u));
   for (const u of uids) {
     delete s.panic[key(u)];
@@ -697,7 +705,7 @@ type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly own: nu
 export const OUT_MOST = 2;
 
 /** Whether a thing has got out as often as it can: no door lets it out again. */
-export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(uid)] ?? 0) >= OUT_MOST;
+export const wornOut = (s: CageState, uid: number): boolean => sits(s, uid) || (s.gotOut?.[key(uid)] ?? 0) >= OUT_MOST;
 
 /**
  * A thing gets out of the cage with no burst, `by` a thing's own rule, which the log says (cage/foes; 2026-12-22): loose at
@@ -816,6 +824,29 @@ export function handAtDoor(s: CageState, port: CagePort): number {
   return port.handSize() + (card !== undefined && (comesBack(s, card) || foesHandBack(s, card)) ? 1 : 0);
 }
 
+/** The thing this act's video keeps stays in the cage as the door shuts on it, calm, with no rule of its own any more (videos.ts). */
+function sitDown(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): void {
+  const { video } = s;
+  if (video === undefined) return;
+  delete video.waits;
+  video.sits = { uid: th.uid, enemy: th.enemy, rooms: 0 };
+  s.inCage.push(th.uid);
+  if (s.written > 1) s.written -= 1;
+  foeFalls(pointCtx(s, port, ctx), th.uid, "shut");
+  port.stays(th.uid);
+}
+
+/** Whoever stayed in the cage is out as it bursts, and gone for good (videos.ts). */
+function sitOut(s: CageState, port: CagePort): void {
+  const { video } = s;
+  if (video?.sits === undefined) return;
+  const { uid, rooms } = video.sits;
+  sitsNoMore(video);
+  forget(s, [uid]);
+  port.emit("sitsOut", rooms, uid);
+  port.moveOut(uid);
+}
+
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
@@ -835,7 +866,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
     return th === undefined ? [] : [th];
   });
   // A3 r1: a door's heads, its cell's and a dare's count each thing by `headsOf` (Special Guest).
-  const heads = views.reduce((n, th) => n + headsOf(s, th, ctx), 0);
+  const heads = views.reduce((n, th) => n + headsOf(s, th, ctx), 0) + sitsHeads(s);
   const before = s.bars;
   // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
   const push = how.own !== null ? 0 : cagePush(s, port, ctx);
@@ -847,10 +878,10 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
-    const [huge] = all.length === 0 ? staying(s) : [];
-    s.bars = huge === undefined ? barsLeftBy(s, ctx, how, push, before, beside) : barsLeftStanding(push, before, beside);
+    const leans = all.length === 0 ? huge(s) : undefined;
+    s.bars = leans === undefined ? barsLeftBy(s, ctx, how, push, before, beside) : barsLeftStanding(push, before, beside);
     const gone = before - s.bars;
-    if (gone > 0 && huge !== undefined) port.sign({ foe: huge, kind: "leans", on: { bars: s.bars }, n: gone });
+    if (gone > 0 && leans !== undefined) port.sign({ foe: leans, kind: "leans", on: { bars: s.bars }, n: gone });
     else if (gone > 0) port.emit("taken", gone);
     return null;
   }
@@ -859,13 +890,18 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   if (how.own === null) {
     s.bars = barsLeftBy(s, ctx, how, push, before, beside);
   }
-  const free = views.filter((th) => isLetIn(s, th.uid));
+  // Whoever sits down in the cage now is in this cell's count, and is not shut away (videos.ts).
+  const down = views.find((th) => th.uid === sitsDown(s, who)), shut = down === undefined ? views : views.filter((th) => th !== down);
+  const sitter = down === undefined ? s.video?.sits : { enemy: down.enemy, own: true as const };
+  const free = shut.filter((th) => isLetIn(s, th.uid));
   const cell: Cell = {
-    heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: views.map((th) => port.came(th.uid)),
-    ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => views.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
+    heads, kinds: shut.map((th) => th.enemy), classes: shut.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred, came: shut.map((th) => port.came(th.uid)),
+    ...(free.length === 0 ? {} : { letIn: { at: free.map((th) => shut.indexOf(th)), heads: free.reduce((n, th) => n + headsOf(s, th, ctx), 0) } }),
+    ...(sitter === undefined ? {} : { with: { enemy: sitter.enemy, ...("own" in sitter ? { own: true as const } : {}) } }),
   };
   s.cells.push(cell);
   if (s.oneHand !== undefined) s.oneHand.pushed = Math.max(push, s.oneHand.pushed ?? 0);
+  countsShut(s, who);
   forget(s, who);
   if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
@@ -882,7 +918,10 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
   const outside = loose(s, port), ones = outside.filter((th) => th.allOne !== undefined);
-  port.cage(views.map((th) => th.uid));
+  if (down !== undefined) sitDown(s, port, ctx, down);
+  port.cage(shut.map((th) => th.uid));
+  // Told once the others are carried off and it is alone in there.
+  if (down !== undefined) port.emit("sitsDown", 0, down.uid);
   for (const th of ones) {
     const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * (views.length - free.length));
     if (lands > 0) port.emit("allOne", lands, th.uid);
@@ -917,7 +956,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const push = cagePush(s, port, ctx);
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
-  s.breaking = [...s.inCage];
+  s.breaking = s.inCage.filter((uid) => !sits(s, uid));
   s.escaped = (s.escaped ?? 0) + out.filter((th) => !notOwn(s, th.uid)).length;
   const stuns = beastMode(s);
   for (const th of out) {
@@ -933,7 +972,8 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
     if (acts("burst")) at.burst({ ...pointCtx(s, port, ctx), th });
   }
   s.inCage = [...staying(s)];
-  if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
+  if (out.length > 0 || huge(s) === undefined) port.emit("burst", out.length + sitsHeads(s));
+  sitOut(s, port);
   if (stuns) for (const th of out) if (port.hesitate(th.uid)) port.emit("stunned", 1, th.uid);
   if (acts("burstOver")) at.burstOver({ ...pointCtx(s, port, ctx), push, out: out.map((th) => th.uid) });
   // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
@@ -1068,7 +1108,7 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0, one?: number
     else delete s.panic[key(uid)];
   }
   if (taken > 0) calming(s).taken += taken;
-  const met = shutsOn(s) > 0;
+  const met = shutsOn(s) + sitsHeads(s) > 0;
   if (met) port.emit("calmed", taken, one);
   if (met && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
@@ -1250,7 +1290,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk, true);
       }
-      const { landed, hushed } = noise(s, port, own, ctx);
+      const made = noise(s, port, own, ctx), { landed } = made;
       if (s.stored?.awake === false && landed >= STORAGE.loud && sleepersHear(s)) {
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
@@ -1262,12 +1302,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
       if (acts("ranIn")) at.ranIn(pointCtx(s, port, ctx));
-      const whole = s.whole;
-      delete s.whole;
-      const before = s.last ?? null;
-      if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
-      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed, hushed });
+      const done = doneWith(s, made);
+      if (done !== null) {
+        const whole = s.whole;
+        delete s.whole;
+        const before = s.last ?? null;
+        if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
+        if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed: done.landed, before, ...whole });
+        if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, ...done });
+      }
       delete s.unheard;
       payCalm(s, port, ctx);
       return;
@@ -1379,7 +1422,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.inCage.length === 0) return idle(port, "shutEmpty");
       if (shutsOn(s) === 0) return idle(port, "shutStays");
       if (short(s, port, ctx) > 0) return idle(port, "shutShort");
-      if (ajarNow(s)) return port.emit("build:footIn", 0);
+      if (ajarNow(s)) return port.emit(staysFor(s), 0);
       door(s, port, caged(s, port).map((th) => th.uid), { held: false, mid: true, own: null }, ctx);
       return;
     case "lockOne": {
@@ -1446,15 +1489,17 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   const who = caged(s, port).map((th) => th.uid);
   /** Those of the cage the door shut in: what it did not is loose again on the board. */
   const shutIn = (): readonly number[] => who.filter((uid) => viewOf(port, uid) === undefined);
-  // Foot in the Door: nobody is shut in and every bar stays up, but those that what is in there for good breaks (2026-12-24).
+  // Foot in the Door, or one he called who is not in yet (videos.ts): nobody is shut in and every bar stays up, but those that what is in there for good breaks (2026-12-24).
   if (ajarNow(s) && short(s, port, ctx) === 0) {
     const broken = brokenOpen(s, port, ctx);
     s.bars -= broken;
-    const [huge] = staying(s);
-    if (broken > 0 && huge !== undefined) port.sign({ foe: huge, kind: "leans", on: { bars: s.bars }, n: broken });
+    const leans = huge(s);
+    if (broken > 0 && leans !== undefined) port.sign({ foe: leans, kind: "leans", on: { bars: s.bars }, n: broken });
     if (who.length > 0) port.emit("build:waits", who.length);
     return { mark: null, shut: [], out: [], paid: 0 };
   }
+  // With nobody in there but whoever sits in it all act, no door shuts and every bar stays up (videos.ts).
+  if (who.length === 0 && huge(s) === undefined && short(s, port, ctx) === 0) return { mark: null, shut: [], out: [], paid: 0 };
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, own: null }, ctx), shut: shutIn(), out: [], paid: 0 };
   if (payload === "hold" && canHold(s, port, ctx)) {
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
@@ -1494,11 +1539,13 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   delete s.tookNow;
   s.popperCount = 0;
   if (s.stored !== undefined) s.stored.awake = false;
+  sitsCalm(s);
   delete s.loudest;
   delete s.sound;
   delete s.last;
   s.marks = [];
   s.prized = [];
+  delete s.putOff;
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
   if (s.heHides === true) {

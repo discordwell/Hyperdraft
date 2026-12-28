@@ -8,6 +8,7 @@ import { favourLine } from "./favours.ts";
 import { growsSaid, moveOf, readySaid } from "./grows.ts";
 import { getsUpTrait, risesSaid } from "./habits.ts";
 import { againLine } from "./stale.ts";
+import { upSays } from "./wheel.ts";
 
 type Said<T> = Readonly<Record<string, T>>;
 
@@ -20,9 +21,9 @@ function timesOf(es: EncSim, e: EnemyState): number {
 export function lineThings(view: Json, es: EncSim): ThingsNow {
   const v = view as unknown as LineView;
   const cards: Said<NonNullable<ThingsNow["cards"]>[string]> = Object.fromEntries(es.enc.piles.hand.map(({ uid }) => {
-    const b = v.brings[String(uid)], share = v.worn[String(uid)], piece = b?.piece;
+    const b = v.brings[String(uid)], share = v.worn[String(uid)], up = v.countsUp[String(uid)], piece = b?.piece;
     // Points of her parts alone are in the number the card says.
-    const says = [share === undefined ? "" : againLine(share, v.wornBefore.includes(String(uid)) ? "line" : "turn"), b?.again ?? "", b === undefined || b.times === 0 || (b.times === 1 && b.adds > 0) ? "" : (b.from ?? ""), v.skipped[String(uid)] ?? ""];
+    const says = [up === undefined ? "" : upSays(v.wheel, up), share === undefined ? "" : againLine(share, v.wornBefore.includes(String(uid)) ? "line" : "turn"), b?.again ?? "", b === undefined || b.times === 0 || (b.times === 1 && b.adds > 0) ? "" : (b.from ?? ""), v.skipped[String(uid)] ?? ""];
     return [String(uid), { says: says.filter((x) => x !== ""), ...(piece === undefined ? {} : { adds: { to: "multiplier", n: piece.adds, why: piece.why } }) }];
   }));
   const foes: Said<NonNullable<ThingsNow["foes"]>[string]> = Object.fromEntries(es.enc.enemies.map((e) => {

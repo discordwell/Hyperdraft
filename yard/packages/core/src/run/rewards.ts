@@ -17,7 +17,7 @@ import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
+import { changedBy, economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { clamp, idiv } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -63,10 +63,10 @@ export function healRun(sim: Sim, n: number): number {
 }
 
 /** Money gained, or spent (`delta` below 0). What is gained is heard by the defining module (mechanic.ts `Mechanic.earned`). */
-export function gainGold(sim: Sim, delta: number): void {
+export function gainGold(sim: Sim, delta: number, usual?: { readonly gold: number; readonly by: readonly RelicId[] }): void {
   const run = sim.state.run;
   run.gold += delta;
-  sim.log.emit({ e: "gold", delta, after: run.gold });
+  sim.log.emit({ e: "gold", delta, after: run.gold, ...(usual === undefined ? {} : { usual }) });
   inPurse(sim);
   if (delta > 0) mechEarned(sim, delta);
 }
@@ -230,12 +230,12 @@ export function ofUse(game: Game, deck: readonly { readonly card: string }[], la
 /**
  * Rule 100's gold for the fight `enc` closes: a whole number in its tier's range (content `goldRange`; LN540), each as
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
- * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is in it.
+ * says what was paid. `stop`: what the map's stop pays in the tier's place. What the relics held make of it is `paidGold`'s.
  */
 export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
   if (way?.upFront === true) return 0;
   const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : wayGold(run, way);
-  return paidGold(game, run, max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1));
+  return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
 }
 
 /** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
@@ -400,8 +400,22 @@ export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId
 
 /** A place's rolls on a relic choice's stream, apart from the ordinary draws'. */
 const OWN_RELIC_ROLLS = 50;
-
+/** The roll of the one that suits, and how far after it on the same stream the roll lies that says which. */
 const SUITED_RELIC_ROLL = 60;
+
+/**
+ * The relic of a choice that is there because it suits what the run holds (`Mechanic.relicSuits`): as rare as any other draw
+ * from `pool`, since the first roll says the rarity and only the second which of that rarity suits. Where none of it does,
+ * the first roll's own stands. So what suits chooses who comes, never how seldom (2026-12-28: a rare one that suited most
+ * decks lay before a player twice as often as a common one).
+ */
+export function rollSuited(game: Game, run: RunState, key: RngKey, pool: readonly RelicId[], suits: (relic: RelicId) => boolean, at: number): RelicId | undefined {
+  const draw = (from: readonly RelicId[], n: number): RelicId | undefined => drawWeighted(run.seed, key, n, from, (r) => r, (r) => relicWeight(game, run, r));
+  const rarity = (r: RelicId): RelicRarity => relicDef(game.content, r).rarity;
+  const any = draw(pool, at);
+  return any === undefined ? undefined : (draw(pool.filter((r) => rarity(r) === rarity(any) && suits(r)), at + SUITED_RELIC_ROLL) ?? any);
+}
+
 /** The rarities any place but a boss draws its relics from. */
 const ORDINARY: readonly RelicRarity[] = ["common", "uncommon", "rare"];
 
@@ -417,19 +431,18 @@ export function rollOffered(game: Game, run: RunState, key: RngKey, pool: readon
 
 /**
  * `count` relics of a choice: the place's own first (`own`, `ownCount` of them), then one that suits what the run holds
- * unless one of those does (`suits`, null where the game looks for none; of the `pool`, or where none of it does, of the
- * game's `others`, and never one the game draws last), then the ordinary `pool`'s.
+ * unless one of those does (`suits`, null where the game looks for none; never one the game draws last), then the
+ * ordinary `pool`'s.
  */
-function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null, others: readonly RelicId[] = []): RelicId[] {
+function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: readonly RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null): RelicId[] {
   const out = rollOffered(game, run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
-  const rest = (from: readonly RelicId[]): RelicId[] => from.filter((r) => !out.includes(r));
+  const rest = (): RelicId[] => pool.filter((r) => !out.includes(r));
   if (suits !== null && out.length < count && !out.some(suits)) {
     const last = drawnLast(game, run);
-    const suited = (from: readonly RelicId[]): RelicId[] => rest(from).filter((r) => suits(r) && !last.includes(r));
-    const here = suited(pool);
-    out.push(...rollRelics(game, run, key, here.length > 0 ? here : suited(others), 1, SUITED_RELIC_ROLL));
+    const suited = rollSuited(game, run, key, rest().filter((r) => !last.includes(r)), suits, SUITED_RELIC_ROLL);
+    if (suited !== undefined) out.push(suited);
   }
-  return [...out, ...rollOffered(game, run, key, rest(pool), count - out.length, 0)];
+  return [...out, ...rollOffered(game, run, key, rest(), count - out.length, 0)];
 }
 
 // ---------------------------------------------------------------------------
@@ -554,7 +567,9 @@ export function closeCase(es: EncSim): void {
   // kit leaves behind for an elite's is the first thing chosen.
   const ofKit = dealFindOf(es, def, gainGold);
   const stop = stopPay(game, run);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
+  const usual = caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold);
+  const paid = paidGold(game, run, usual);
+  gainGold(es, paid, paid === usual ? undefined : { gold: usual, by: changedBy(game, run, "goldTimes") });
   wearRelics(es, def.tier);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
@@ -794,7 +809,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(game, run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
   const own = roll.of === undefined ? [] : relicsOf(game, run, { case: roll.of });
   const count = roll.choice === "eliteRelic" ? game.content.economy.eliteRelicOffer + (roll.more ?? 0) : game.content.economy.offerSize;
-  return { choice: roll.choice, options: rollWithOwn(game, run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run), relicPool(game, run, ORDINARY)) };
+  return { choice: roll.choice, options: rollWithOwn(game, run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run)) };
 }
 
 /**

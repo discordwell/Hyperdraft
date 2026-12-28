@@ -36,6 +36,26 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    A thing's height counts what it reaches over it (89224fea3f). A trophy beside another prize is its cup alone there (5e1392dc61).
 37. The wiki, searched for "2006": the last line of the hint on SCP-2006 is cut off over SEE IT (H8).
    Open. The search's answer is the shell's (`yard/packages/shell/src/wiki/frame/Found.tsx`), so it is with whoever works on the shell.
+40. ~~SCP-079 and The Architect: Duck said "39 less push now" and the push fell by 29; and Hold Still+ paid more bars than 3/4 of what the push fell by (P37).~~
+   Duck says what the push falls by. A calm pays for all the extra push it takes off, whatever a trophy makes of it, and the note on calm says so (6ab24a5b28).
+41. ~~In a window 1500 wide: Encore+ lost its picture and its Loud as soon as another card had been played (D12).~~
+   The letters of a hand of seven grew once one was gone. They keep their size through the turn (d52efcf6b9).
+42. ~~On a phone, SCP-079: the yellow x3 lay on the very number it was to be compared by (P36).~~
+   It stands over the tab's foot, and a number of three digits has room beside the Loud (8cf3c0c329).
+43. ~~On a phone with eight cards in the hand: Last to Leave+ showed its die and not its 20 bars, Triple Dog Dare not its three cards (P33).~~
+   A narrow tab shows its second number wherever there is room for it (e3cbee254f).
+44. ~~On a phone with eleven cards in the hand: the last one was cut in two, and nothing said that the row goes on (P35).~~
+   At either end a small sign with an arrow says how many cards are not whole in sight there (58b8672006).
+45. ~~Cards to choose from after a fight: the one pointed at cut off its own Loud and its own number (D10, H13).~~
+   Only its picture grows now, and the signs on it stay as they are (e5e1774ff3).
+46. ~~The cards on offer at a shut cage lay on his health and his Block (D9).~~
+   Over a cage as tall as that they stand beside its price (466efaa58e).
+47. ~~On a phone, act 3, stop 2: HOLD DOOR was too small for what stood on it (P31).~~
+   Under a row of prizes the price has a line of the common size (eab8f2f75b).
+48. ~~On a phone, a card that has to stay: the dim TAKE OUT and the button under it could be read through one another (P32).~~
+   It has a ground of its own (968fa7f748).
+49. The story between Act 2 and Act 3, on a phone: the top edge cuts through his hair, his horns and the camera (P28).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
 
 ## Can't tell
 
@@ -79,6 +99,18 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Its words begin with "A tip gave you its name." (d6453f29e3).
 39. ~~SCP-106: "He is behind Hello, Everybody!+ now, and Star Power is next" did not say when he moves on (P26).~~
    "Play any other card, and he moves to Star Power" (83432dbc41).
+50. ~~Just a Rehearsal+ gave back seven of eight cards, and Triple Dog Dare lay in no pile one could see (P27).~~
+   It was used up, as every dare is. On a phone the discard pile has the number of cards used up at its corner now (dd8bde7d71).
+51. ~~HOLD DOOR said -2, and its words that one loses 4 (H11).~~
+   They say what the trophy gives back as the door shuts: "You lose 4 health, heal 2" (e899647ee8).
+52. ~~SCP-079: "its Fright and Loud land three times over" was read as three times on everybody (D14).~~
+   It says that it frightens SCP-079 so, and the others once (ea3dd47956).
+53. ~~The note on the sign "4 to spare" at the cage was headed "SCP-7566 1" (P30).~~
+   One sign stands for all of a kind, so it has the kind's name alone (79b887a1cf).
+54. Jump Scare+ on SCP-096, Loud 4: Fox Shield beside it got 6, and the player looked for 6 and 4 (P34).
+   Open. The game is right: the 6 on the card is its own 2 and its noise's 4. Only the note on Loud says that a card's number has its noise in it already.
+55. The story between Act 2 and Act 3: Ruth speaks, and the picture shows only a woman in a white coat with glasses (P29).
+   Open. The story pages are made elsewhere, so it is with whoever makes them.
 
 ## Unfinished
 

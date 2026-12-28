@@ -6,7 +6,7 @@
 import { buttons } from "../content/economy.ts";
 import type { Sum } from "./road.ts";
 import type { WickView } from "./wick.ts";
-import { darkShort, flameOf } from "./wick.ts";
+import { darkBrief, darkShort, flameOf } from "./wick.ts";
 
 // ---- in a fight --------------------------------------------------------------------------------------------------
 
@@ -53,7 +53,8 @@ export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "
 export function leaves(won: Won): string {
   if (won.last === "given") return `the beacon is lit, and you gain ${won.gave} max health`;
   if (keeps(won)) return `your lantern ${won.lit === 1 ? "is lit" : "stays lit"}`;
-  return `your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}`;
+  // A new player ended a won turn on it and read of the card and the Flame a page later (2026-12-28).
+  return `your lantern ${won.last === "out" ? `goes out${won.heals > 0 ? ` and heals you ${won.heals}` : ""}` : "stays dark"}${won.costs === true ? `. ${darkBrief.slice(0, -1)}` : ""}`;
 }
 
 /**

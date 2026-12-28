@@ -15,7 +15,7 @@ import { caseDef, caseSlots, emitMech, enemyByUid } from "../../../../packages/c
 import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives, comesToMuch } from "./arrives.ts";
-import { barCounted, withFirst } from "./bar.ts";
+import { barLands, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import { numberWord } from "./say.ts";
 import { owesFor, paysFor, priceTag } from "./priced.ts";
@@ -85,7 +85,7 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
 
 /** Those a landing sends out of the fight without felling them, by uid: whoever leaves by what it does at the place, and each Bailiff who goes with the debt it pays. */
 export function goWith(es: EncSim, s: LineState, landing: Landing): ReadonlySet<number> {
-  const paid = settle({ ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt);
+  const paid = settle({ ...featsInput(es, barLands(es, s)), first: withFirst(es) }).letGo.map((x) => x.debt);
   return new Set([...(landing.trick?.goes ?? []), ...bailiffsOf(es, paid)]);
 }
 

@@ -50,6 +50,7 @@ import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
 import { againLine, wornFx } from "../mechanics/line/stale.ts";
+import { upSays } from "../mechanics/line/wheel.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import type { Lifts } from "./hand-on.ts";
@@ -101,6 +102,7 @@ import { cornerSizes } from "./margins.ts";
 import { NEXT_FOOT, NextIn, letsIn, nextAs, nextAt, nextFrom } from "./next-in.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING, darkened, scoresNothing } from "./line.tsx";
+import { KIND_INK } from "./skin.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
 import { deedGlyph, pileShuts, shutsNext, stampKept, stampNext } from "./shut-out.tsx";
@@ -503,11 +505,18 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
-  const stamp = stampBesides(h, mech, locals);
+  const stamp = countedUp(h, mech, stampBesides(h, mech, locals));
   if (h.health === undefined || stamp?.barred === true) return stamp;
   // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
   const costs = `You are short of energy: it costs you ${h.health} health.`;
   return { glyph: "health", says: `\u2212${h.health + (stamp?.takes ?? 0)}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
+}
+/** The small wheel on a card that counts more than once under No Brakes, by itself or beside what its stamp says already. */
+function countedUp(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): Stamp | null {
+  const n = mech?.line.countsUp[String(h.uid)], kind = mech?.line.wheel?.kind ?? null;
+  if (n === undefined || kind === null || stamp?.barred === true || scoresNothing(stamp)) return stamp;
+  const wheel = { glyph: "wheel", says: `\u00d7${n}`, ink: KIND_INK[kind] } as const;
+  return stamp === null ? { ...wheel, line: upSays(mech!.line.wheel, n) } : stamp.also === undefined ? { ...stamp, also: wheel } : stamp;
 }
 function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMech | null, locals: boolean): Stamp | null {
   if (mech === null) return null;
@@ -592,8 +601,8 @@ export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
  */
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
   const now = mech?.line.brings[String(h.uid)];
-  const again = againOf(h, mech);
-  const more = [again, ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from]), mech?.line.skipped[String(h.uid)]].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
+  const again = againOf(h, mech), up = mech?.line.countsUp[String(h.uid)];
+  const more = [again, ...(up === undefined || scoresNothing(stamp) ? [] : [upSays(mech!.line.wheel, up)]), ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from]), mech?.line.skipped[String(h.uid)]].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
   const idle = (mech?.line.idle[String(h.uid)] ?? []).flatMap((x) => (x.why === "" ? [] : [x.why]));
   const says = [...(stamp === null || stamp.line === "" ? [] : [stamp.line]), ...more, ...new Set(idle)];
   return says.length === 0 ? undefined : says.join(" ");
@@ -605,7 +614,7 @@ export const nothingDone = (enc: EncounterView, line: Pick<LineView, "cards">, h
 export const cardSeen = (o: Pick<SkateObs, "run">, uid: number): SmallCard | null => smallCard(o.run.deck.find((d) => (d.uid as number) === uid));
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
-export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, worn: mech?.line.worn ?? {}, brings: mech?.line.brings ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy, coin: o.run.gold } : {}), ...(mech === null ? {} : { bar: mech.line.bar, flipsThisTurn: mech.line.flipsThisTurn }) });
+export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, ...(mech === null ? {} : { worn: mech.line.worn, countsUp: mech.line.countsUp, outlasts: mech.line.outlasts }), brings: mech?.line.brings ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy, coin: o.run.gold } : {}), ...(mech === null ? {} : { bar: mech.line.bar, flipsThisTurn: mech.line.flipsThisTurn }) });
 
 /** A picture on a chip of the line. */
 const lies = (c: SmallCard | null): Pick<LineChip, "art" | "fixed"> => ({ art: c?.art ?? null, ...(c?.fixed === true ? { fixed: true as const } : {}) });
@@ -623,7 +632,7 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => (x.if === "once" && v.onceDone.includes(c.uid) ? ONCE_DONE : clauseWords(x, false)));
+    const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, { n: c.countsUp ?? c.stale ?? 1, lasts: c.outlasts ?? c.countsUp ?? c.stale ?? 1 })[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => (x.if === "once" && v.onceDone.includes(c.uid) ? ONCE_DONE : clauseWords(x, false)));
     const closes = fx.flatMap((x) => (x.on === "while" ? x.do : [])).reduce((n, d) => n + (d.act === "closingTimes" ? d.n : 0), 0);
     const off = Object.fromEntries(KINDS.flatMap((k) => {
       const n = Math.min(gone[k], c.put[k] ?? 0);

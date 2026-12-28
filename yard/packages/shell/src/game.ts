@@ -1734,6 +1734,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
+  /** Where the number of the player's cards that one on offer works with stands on it (ui/WorksWith.tsx), for a game whose cards have something else in their upper right corner. */
+  readonly works?: CSSProperties;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
@@ -2174,6 +2176,8 @@ export type GameWords = {
   readonly over?: { readonly won?: string | null; readonly lost?: string | null };
   /** What a turn of a fight is called where the game's pages have their own word for it ("day"): UNDO says "Back to day 3", its list and a kept run "Day 2". Absent: "turn". */
   readonly turn?: string;
+  /** How a kept run writes what money was left, where that is no sum to the player: a time of day. Absent: the number. */
+  readonly purse?: (gold: number, act: number) => string;
   /** What is done to a card that gets better, where the game has its own word for it ("underlined"): over the better one, beside a card one holds, stands "Once underlined". Absent: "upgraded". */
   readonly upgraded?: string;
   /**
@@ -2630,6 +2634,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
+   * A card or a thing on offer has the number of the player's cards it works with, by what stands on them (ui/WorksWith.tsx; which
+   * words count is the game's to say, packages/wiki registry.ts `GameTerms.kinds`, `goes`). "own": the game says that itself.
+   */
+  readonly worksWith?: "own";
+  /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
    * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its
    * height; absent, on the room's foot); or one wide `picture` by its address, `wide` times as wide as it is high, of which
@@ -2701,8 +2710,9 @@ export type GameClient<G extends GameShape> = {
    * for; it is fetched as the first run is kept or opened, and `map`, `look` and `stop` are not asked.
    * `stop`: for a run that travels on no map of stops, what the stop he stands at is, by what he does there (`key`) or as he comes
    * to it (null); null where that says nothing of it. `answers`: whether a step answers somebody, which is told though it changed no number.
+   * `out`: for a game that leaves cards of the deck out of a fight, which of them, by `uid`, were in none as the run ended, and the word they stand under in its list.
    */
-  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean };
+  readonly kept?: { readonly map?: "up" | "down" | "back"; readonly look?: (obs: ObsOf<G>) => RunLook | null; readonly own?: Later<KeptOwn<G>>; readonly stop?: (obs: ObsOf<G>, key: ActionKey | null) => StopSaid | null; readonly answers?: (obs: ObsOf<G>, key: ActionKey) => boolean; readonly out?: { readonly says: string; readonly of: (obs: ObsOf<G>) => readonly number[] } };
   /**
    * A card's upgrades, each the face it becomes, in order: one for a game with one level, each tier above the card's
    * for a game with several, read from the game's own pack so each face is the engine's (the owner, LN528: "right

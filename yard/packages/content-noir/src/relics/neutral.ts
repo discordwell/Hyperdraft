@@ -86,4 +86,16 @@ export const neutralRelics: readonly RelicDef[] = [
     id: relicId("roll_of_nickels"), name: "Roll of Nickels", rarity: "common",
     passives: { triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "playedThisTurn" }, atLeast: 4 }, effect: [apply("exposed", 2, allEnemies)] }], statics: [] },
   },
+  {
+    id: relicId("late_city_final"), name: "Late City Final", rarity: "uncommon",
+    passives: { triggers: [], statics: [{ mod: "newestInHand" }] },
+  },
+  {
+    id: relicId("torn_photograph"), name: "Torn Photograph", rarity: "rare",
+    passives: { triggers: [], statics: [{ mod: "misfitsMatch" }] },
+  },
+  {
+    id: relicId("novocain"), name: "Novocain", rarity: "rare",
+    passives: { triggers: [], statics: [{ mod: "blowsLate" }] },
+  },
 ];

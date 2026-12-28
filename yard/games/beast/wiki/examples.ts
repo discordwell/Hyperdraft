@@ -124,6 +124,10 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
       return `Last One In would take ${byUid(m, is)} with it.`;
     case "picks.lockOne":
       return is === null ? "A Hundred Days would take no thing." : `A Hundred Days would take ${byUid(m, is)}.`;
+    case "air.given":
+      return is === 0 ? "Every letter of the name over the door is lit." : `The boss has taken ${is} Fright this turn.`;
+    case "air.off":
+      return "The name over the door is dark, and the boss is off the air.";
     case "turn":
       return Array.isArray(is) && is.length === 0 ? "No power is down for this turn." : `Down for this turn: ${(is as readonly Json[]).join("; ")}.`;
   }
