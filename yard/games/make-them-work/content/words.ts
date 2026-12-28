@@ -140,7 +140,11 @@ const ONE_LINE = "One line of it goes on yours.";
 export const QUIET = { title: "Another list" } as const;
 /** What is to say about the list after a fight: the first says what happens, and none comes twice in an act. */
 const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
-export const listSays = ({ act, nth, run }: Turn): string => `${act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!} ${ONE_LINE}`;
+export const listSays = ({ act, nth, run }: Turn): string => {
+  const it = act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!;
+  // The board holds a long one or both, with the money and the patience behind them.
+  return it.length > 44 ? it : `${it} ${ONE_LINE}`;
+};
 /** The same beside what his clothes have paid: the first says what to do, and then there is room for one short line. Four in an act said the same (a player by hand, 2026-12-27). */
 const SHORT = LISTS.slice(1).filter((x) => x.length < 32);
 export const listShort = ({ act, nth, run }: Turn): string => (act === 1 && nth < 2 ? ONE_LINE : SHORT[(run + act * 3 + nth) % SHORT.length]!);

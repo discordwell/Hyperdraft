@@ -170,6 +170,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F148. The Passive Income Man's first line lies over his own flip chart and into the frame of STILL UPSTAIRS for the whole first turn, in act 3 and again in act 4. (desk4 0290)
 - F149. The Brand Coach raises whoever is lowest; with only a Networker beside her she does no harm at all, day after day, and one could have stacked cans for ever. (desk5, act 3)
 - F150. In a night that went from 332 to 1,390 hours in a second nobody could see who had done it. It was the First-Year Lawyer, raised by the coach and fed by a Note Taker who had just signed. (desk5 0077-film)
+- F151. Once OVERTIME says WINS its number stops at what the boss still has (+1,165 before and after two cards that tripled the round); in the fight before it went over (+1,390 against 1,250). That one's best two cards did anything for the night cannot be seen there; END TURN does show it. (desk5, act 3)
+- F152. With nine in the row Doug's "+10 H" lies over his own MAKE THEM WORK sign and cannot be read; the sign swings over the number in every fight. (With F146; desk5 0111)
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -265,7 +267,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P76. ~~The night bus on a desk 1728 wide: the right arm of whoever stands at the stop was cut off by the screen.~~ mended
 - P77. ~~Outdo: "Whoever outdoes somebody works whenever that one works, but not when that one only works along with somebody else." Read three times and not understood; when does somebody outdo somebody? So all such cards were left lying, in two acts.~~ mended: "A card makes one of yours outdo another. From then on, whenever that one works, the first works too."
 - P78. ~~Two of the five executives could not be met before the second act, and no card on offer in the first had its plus.~~ mended (a rule of the owner's, 27 December: whoever finds a combo's piece early may build the whole run round it): the Chief of Staff and the Team Lead have a house each in the first act (`phones`, `boxes`), and one card in ten there has its plus
-- P79. A strip under the box "52 staff cards" at the mirror sticks out a pixel to the right and below. Seen three times. (desk3 0401)
+- P79. ~~A strip under the box "52 staff cards" at the mirror sticks out a pixel to the right and below. Seen three times. (desk3 0401)~~ left: no part of the page is there, it is the last tile of a layer in a browser that draws without a graphics card, and it moves with the box
+- P80. ~~Another list: with the longest sentence on the board, "+8" patience stood half on the sign and half in the sky. (desk5 0114)~~ mended: a long one stands alone
 
 ## Great turns, and what they had cost
 
@@ -339,4 +342,6 @@ Great turns and tricks of the third round, second half:
 - Hard, desk, act 4's Summit: Senior Partner on step 3, 15 emails, 12 calls, +1,196 in one round on day 3. Six cards, a whole day asleep, set up the day before. Earned.
 - Regular, phone, act 2's Standing Desks: Everybody, Now turned "boss 97 h left" into WINS on day 6, five days and 15 patience. Earned, "but never in danger".
 - What the good fights had: a boss who turned against the player's own row. The Passive Income Man (2 hours for each in it) "at last a price for signing people"; the Philanthropist, who takes back whoever is highest, "what all bosses of this act should be, and he never got to do it".
+- Hard, desk, act 3's Eight Screens, still without an email: Promotion+ on the Thought Leader and Same Title+ on the Accountability Partner beside him, both on step 5: one man's 216 hours a round became 540 for two energy, on day 3, after 9 patience. Earned, "I had seated the two side by side for just this". A way of its own that wins: many people, steps, and one who makes the best of them work again.
+- Regular, phone, act 2's Triplex: +365 on day 3, +967 and WINS on the morning of day 4 before a card was played. Bryce, the Accountability Partner and the Chief Efficiency Officer on the three chairs, and wait. "The same plan in all six fights, whoever is up there; only the number of days changes."
 - A prize of act 3, the Red Beret (3 hours more for a card), loses to the bike helmet of the first minute.
