@@ -21,6 +21,7 @@ import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
 import { drawWon } from "./won.js";
+import { OPENS_SIZE, paintOpens } from "./opens.ts";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -203,12 +204,16 @@ type Part = { readonly x0: number; readonly x1: number; readonly y0: number; rea
 const EDGE = 4;
 
 /**
- * A room that is painted once in place of drawn: its file, and its size in dots with the same middle as the drawing of
- * that name. Nothing goes on past its edge, so it is drawn larger where it would not fill its box: 640 by 360 fills every
- * box there is at the size of the drawing. A place in the town goes by its name, or by its city's and its own,
- * `dayton/street`. None is painted yet (letter 698).
+ * What is painted in place of drawn: every file of painted/, by its folder and name (`room/slides`, `opens/2`), and its size
+ * in dots with the same middle as the drawing it stands for. Nothing goes on past its edge, so it is drawn larger where it
+ * would not fill its box: 640 by 360 fills every box there is at the size of the drawing. A room of a fight goes by its
+ * building; a place in the town by its name, or by its city's and its own, `dayton/street`. How they are made: pictures.md.
  */
-const PAINTED: Readonly<Partial<Record<SceneName | PlaceName | "bed" | `elevator/${string}` | `${string}/${PlaceName | "bed"}`, { readonly src: string; readonly w: number; readonly h: number }>>> = {};
+type Paint = { readonly src: string; readonly w: number; readonly h: number };
+const WIDER: Readonly<Record<string, number>> = { bed: 720, bus: 844, bushome: 844 };
+const PAINTED: Readonly<Record<string, Paint | undefined>> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("./painted/**/*.png", { eager: true, query: "?url", import: "default" })).map(([path, src]) => ((name) => [name, { src, w: WIDER[name.split("/").at(-1)!] ?? 640, h: 360 }])(path.slice("./painted/".length, -".png".length))),
+);
 
 /** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
 function Scene(props: { readonly name: SceneName; readonly asks?: SceneAsk } & Framed) {
@@ -216,7 +221,7 @@ function Scene(props: { readonly name: SceneName; readonly asks?: SceneAsk } & F
   return <Frame {...framed} name={name} size={SCENE_SIZE} painted={PAINTED[name]} paint={(canvas, t, wide, high) => drawScene(canvas, name, { ...asks, t, w: wide, h: high })} />;
 }
 type Framed = { readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true };
-function Frame(props: Framed & { readonly name: string; readonly size: { readonly w: number; readonly h: number }; readonly painted?: { readonly src: string; readonly w: number; readonly h: number } | undefined; readonly paint: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown }) {
+function Frame(props: Framed & { readonly name: string; readonly size: { readonly w: number; readonly h: number }; readonly painted?: Paint | undefined; readonly paint: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown; /** Whoever is in the painting: they are drawn, for they move and wear what they wear. */ readonly people?: (canvas: HTMLCanvasElement, t: number, wide: number, high: number) => unknown }) {
   const { name, w, h, size, painted } = props, { x0, x1, y0, y1 } = { x0: 0, x1: size.w, y0: 0, y1: size.h, ...props.part }, sharp = useSharp();
   const dot = Math.max(dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor), painted === undefined ? 0 : dotOf(sharp, Math.max(w / painted.w, h / painted.h) - 0.001, Math.ceil));
   // Where the picture's middle stands in the box, and a sheet about it that is large enough on every side. A picture that is
@@ -228,6 +233,7 @@ function Frame(props: Framed & { readonly name: string; readonly size: { readonl
   return (
     <div role="img" aria-label={props.says} data-region={`picture-${name}`} style={{ position: "relative", flex: "none", overflow: "hidden", width: w, height: h }}>
       {painted === undefined ? <Painted act={name} style={stands} paint={(canvas, t) => props.paint(canvas, t, wide, high)} /> : <img alt="" src={painted.src} style={{ ...stands, maxWidth: "none", imageRendering: "pixelated" }} />}
+      {painted !== undefined && props.people !== undefined && <Painted act={name} style={stands} paint={(canvas, t) => props.people!(canvas, t, wide, high)} />}
     </div>
   );
 }
@@ -236,17 +242,17 @@ const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
 export type { GroundFacts, PlaceName, Scenery };
 /** A place of the city he is in, all grey but for the lawns that are mown, as large as its box: what a page stands before. */
 export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly town: Scenery; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name={at} size={PLACE} painted={PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
+  <Frame {...box} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
 );
 const today = ({ far, gear, slippers = false, signed = [] }: Looks): Today => ({ far, gear, slippers, lanyards: signed });
 /** What each city has for him to lie on, and he on it: a hammock, a motel's bed, and better ones. She has gone to her bus, and her cap is on the pillow. */
 export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /** Or he stands before it still. */ readonly lies: boolean; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left her cap and a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
+  <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED["bed"]} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left her cap and a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
 );
 /** The one night she is there as he gets up: she comes off her shift, and lies down where he lay. */
 export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** What the clock on the wall says: "4:00". */ readonly hour: string; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="pass" size={SCENE_SIZE} painted={PAINTED["pass"]} says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} paint={(canvas, t, w, h) => {
-    drawScene(canvas, "pass", { ...worn(him), t, w, h });
+    drawScene(canvas, "pass", { ...worn(him), lanyards: him.signed ?? [], t, w, h });
     const to = canvas.getContext("2d")!, x = Math.round((w - SCENE_SIZE.w) / 2) + WALL_CLOCK.x, y = Math.round((h - SCENE_SIZE.h) / 2) + WALL_CLOCK.y, [hours = 0, minutes = 0] = hour.split(":").map(Number);
     to.fillStyle = WALL_CLOCK.face;
     to.fillRect(x - 5, y - 6, 11, 13);
@@ -276,7 +282,7 @@ const BUS = { x0: -150, x1: 424 } as const;
 type OnBus = { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined };
 /** The night bus at its stop: he is in it, she is at the wheel, and whoever comes along sleeps behind him. `speaks`: who sends him on, and stands outside or comes along. */
 export const BusWindow = ({ him, along, speaks, ...box }: OnBus & { readonly along: readonly string[]; readonly speaks: string }) => (
-  <Frame {...box} part={{ ...BUS, ...box.part }} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says={`The night bus, and ${PEOPLE[speaks]?.name ?? ""} ${along.includes(speaks) ? "in it" : "at the stop"}`} paint={(canvas, t, w, h) => paintStop(canvas, t, w, h, him, along, speaks)} />
+  <Frame {...box} part={{ ...BUS, ...box.part }} name="bus" size={SCENE_SIZE} painted={PAINTED["bus"]} says={`The night bus, and ${PEOPLE[speaks]?.name ?? ""} ${along.includes(speaks) ? "in it" : "at the stop"}`} paint={(canvas, t, w, h) => paintStop(canvas, t, w, h, him, along, speaks)} />
 );
 /** The last night bus: `drives` is one of them, and he and she are asleep in it. */
 export const BusHome = ({ him, drives, others, ...box }: OnBus & { readonly drives: string; readonly others: readonly string[] }) => (
@@ -304,6 +310,14 @@ export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOM
 /** His room beside the title, once he has won on `on` (letter 727). */
 export const RoomWon = ({ on, ...box }: { readonly on: "regular" | "hard"; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="won" size={SCENE_SIZE} says={on === "hard" ? `${NAME} sleeps, and outside they mow` : `${NAME} lies awake, and outside his grass is short`} paint={(canvas, t, wide, high) => drawWon(canvas, on, { w: wide, h: high, t })} />
+);
+/**
+ * An act begins: he stands before what he has to take on, a street, a city of three floors, a larger one before dawn, and in
+ * the last one he is very small. The city is painted, `opens/1` to `opens/3` and `opens/newyork` or `opens/sanfrancisco`; he
+ * is drawn, in what he wears that day, and on the first morning so is Bryce with his mower.
+ */
+export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number; readonly city: string }) => (
+  <Frame {...box} name="opens" size={OPENS_SIZE} painted={PAINTED[`opens/${city}`] ?? PAINTED[`opens/${act}`]} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
 export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;

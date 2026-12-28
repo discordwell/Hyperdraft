@@ -1,5 +1,5 @@
 // The two pictures the game lies between: Saturday 7:00 and Saturday 11:40. The same room, the same bed, the same window.
-import { soft } from './soft.js'; import { Raster } from './raster.js'; import { Figure } from './body.js'; import { hero, bedHair } from './hero.js'; import { blank, walk } from './pose.js'; import { Pix, F3, F5, wide } from './pix.js'; import { CAST, MOW, mowing } from './cast.js'; import { GEAR } from './gear.js'; import { someone } from './who.js'; import { cheers } from './strivers.js'; import { SITS } from './pose.js'
+import { soft } from './soft.js'; import { Raster } from './raster.js'; import { Figure } from './body.js'; import { hero, bedHair } from './hero.js'; import { blank, walk } from './pose.js'; import { Pix, F3, F5, wide } from './pix.js'; import { CAST, MOW, mowing } from './cast.js'; import { GEAR } from './gear.js'; import { someone, cardsOf } from './who.js'; import { cheers } from './strivers.js'; import { SITS } from './pose.js'
 import { tilt, forward, turn, times, mixV, add, mul, curve, hash, clamp, smooth, mix } from './math.js'; import { toLab, hexRgb, palette } from './colour.js'
 const lab = (h) => toLab(hexRgb(h)), all = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, lab(v)]))
 export const SW = 375, SH = 203
@@ -292,8 +292,8 @@ const PASS = { meet: 3.9, stop: 1.15, end: 11 }
 // where each stops: between them there is room for two hands and air before his nose, and his neck hangs far out on the first days (tools/meet.mjs)
 const STOPS = (style) => { const more = mix(18, 13, style); return { his: 157.4 - more / 2, hers: 215.5 + more / 2 } }
 export class Pass {
-  constructor({ day = 0.4, gear = {} } = {}) {
-    this.t = 0; const Z = 1.5; this.day = day; this.p = hero(day, gear); this.q = CAST.tess.make(); this.a = new Cut(150, 190, 172, { zoom: Z, pitch: 5, x: 75 }); this.b = new Cut(190, 190, 172, { zoom: Z, pitch: 5, x: 95 }); this.p.colours = { ...this.p.colours, ...all({ cup: '#ece4d2', lid: '#8a5f4a' }) }
+  constructor({ day = 0.4, gear = {}, lanyards = [] } = {}) {
+    this.t = 0; const Z = 1.5; this.day = day; this.p = hero(day, gear, false, undefined, null, cardsOf(lanyards)); this.q = CAST.tess.make(); this.a = new Cut(150, 190, 172, { zoom: Z, pitch: 5, x: 75 }); this.b = new Cut(190, 190, 172, { zoom: Z, pitch: 5, x: 95 }); this.p.colours = { ...this.p.colours, ...all({ cup: '#ece4d2', lid: '#8a5f4a' }) }
   }
   tick(dt) {
     this.t += dt; const t = Math.min(this.t, PASS.end), { meet, stop } = PASS, style = smooth(this.day), { his, hers } = STOPS(style), he = blank(), she = blank(), on = t > meet && t < meet + stop, k = smooth((t - meet) / 0.25) * smooth((meet + stop - t) / 0.3)
