@@ -1279,6 +1279,18 @@ export function MadeMark(props: { readonly h?: number; readonly style?: CSSPrope
   );
 }
 
+/**
+ * On equal cards of which she has made some better on this visit: how many, and on a desk how many are left. Regression (2026-12-27): they had the
+ * mark of one that is done (`MadeMark`), so the second of two was taken for the one just made better, and that one for lost.
+ */
+export function SomeMade(props: { readonly done: number; readonly left?: number; readonly style?: CSSProperties }) {
+  return (
+    <span data-some-made={props.done} className="display" style={{ position: "absolute", left: "50%", top: -12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none", height: 20, display: "inline-flex", alignItems: "center", padding: "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: 14, lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
+      {props.done} DONE{props.left === undefined ? "" : `, ${props.left} LEFT`}
+    </span>
+  );
+}
+
 /** What a card made better on this visit says. */
 export const madeTip = (face: Pick<CardFace, "title" | "text" | "upgraded">): { readonly title: string; readonly line: string } => ({ title: `Made better: ${titleOf(face)}`, line: face.text });
 
