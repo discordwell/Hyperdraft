@@ -18,7 +18,7 @@ Nothing was changed for it. Fifteen matches are few: a reason to count, not a fi
 | phone 2 | Counters v Life (Bruno) | Regular | lost in their turn 7 |
 | phone 3 | Counters v Spells (Cleo) | Regular | won in turn 6, 28 life |
 | phone 4 | Spells v Counters (Ada) | Hard | won in turn 8, 15 life |
-| phone 5 | Spells v Blink (Cleo) | Hard | not over when this was written |
+| phone 5 | Spells v Blink (Cleo) | Hard | turn 6 when this was written, 17 life against 15 |
 
 - **The card one wins is often one thrown away.** It lies in the first hand as an eighth card. Eight matches began with one. In the six in which the player
   went second (eight cards, and one drawn) five ended the first turn with "Discard down to seven"; in the two in which he went first (eight cards, none
