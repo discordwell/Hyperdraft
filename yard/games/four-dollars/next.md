@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 02:34 UTC.
+Last changed: 28 December 2026, 02:58 UTC.
 
 ## Where it stands
 
@@ -64,4 +64,6 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 - **"The first step first" is worth almost nothing** (a quarter of a health a fight), though every new player asks how to choose it.
 - **What a room does has to come before the first card, or strong decks never meet it.** What is seen as one walks in is played; what comes on turn 3 is read about in the wiki.
 - **A number typed beside its rule** was the commonest fault of all, in the wiki as on the cards; now both come out of one function, and `packages/protocol/test/truth` holds them together.
+- **The wiki's plan of a run is reckoned exactly and slowly** (`packages/wiki/src/plan/odds.ts`, `Ways.add`; measured 28 December). That is why it leaves out the five boss relics that can lie on the road: with them a
+  reader's browser works for a minute. Made quicker, it can tell the whole.
 - The same face twice is taken for the same person. Every new foe needs a body of its own.
