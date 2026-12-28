@@ -22,8 +22,8 @@ import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, r
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit, limitWas } from "./hand.ts";
-import type { NextFree } from "./mana.ts";
-import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
+import type { Cheaper, NextFree } from "./mana.ts";
+import { CAST, blindNext, change, cheaperBy, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
@@ -307,8 +307,8 @@ export type HandView = {
   readonly name: string;
   /** Null for a Silt: nothing plays it, and it goes into the ink like any other card. */
   readonly kind: CardKind | null;
-  /** What it costs now, and as printed; null for a source, which is laid, and for a Silt. */
-  readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
+  /** What it costs now, as printed, and what keepsakes have taken off; null for a source, which is laid, and for a Silt. */
+  readonly cost: { readonly now: ManaCost; readonly printed: ManaCost; readonly by: readonly Cheaper[] } | null;
   /** How many food it would take now, whole, or young where the whole one cannot be paid for: what her mana leaves of the cost (Paid in Fish). */
   readonly takes: number;
   /** A follower's body as it would join now, with all it has grown off the floor and what its own words give it there, and as printed; null for any other card. */
@@ -728,7 +728,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     card: Number(uid),
     name,
     kind: fc.kind,
-    cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
+    cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost, by: cheaperBy(es, s, uid) },
     takes: fc.kind === "source" || foodPays(es, s) === 0 ? 0 : foodFor(es, s, costNow(es, s, uid, need !== undefined && payProblem(es, s, costNow(es, s, uid)) !== null)),
     body: printed === null ? null : { now: bodyComing(es, s, uid, printed, grownBefore(es.run, s, uid)), printed },
     rooms: roomsOf(es, inst.card, inst.tier),

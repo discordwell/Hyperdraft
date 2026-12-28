@@ -40,6 +40,8 @@ export function FoesPage() {
             </h2>
             <div className="wk-gangs">
               {gangs.map((g, i) => {
+                // Regression (a player by hand, 2026-12-28): three bosses that may not be named yet left their three badges on one another, over nobody.
+                if (g.foes.every(({ id }) => shut(w.at.get(`e:${id}`)) === "met" && entry(w, "e", id)!.waits?.unsaid === true)) return null;
                 const badge = g.fight === null ? null : BADGE[g.fight.kind];
                 return (
                   <div key={g.fight?.id ?? i} className="wk-gang">
@@ -259,7 +261,7 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
 
 /**
  * How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and
- * what it looks at stand clear of all of them, over the others' heads and beside its own (css.ts `.wk-left`). Regression (2026-12-28, a reader of Harrow's
+ * what it looks at stand clear of all of them, over the others' heads and beside its own (css.ts `.wk-left`). Regression (2026-12-28, a reader of one game's
  * wiki): the end of the line under Kid Donnelly's name lay across the head of the man behind him.
  */
 const SCENE = { desk: { high: 340, foe: 300, other: 166, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
@@ -291,7 +293,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   );
   return (
     <div className="wk-one-foe">
-      <div className="wk-scene" style={{ height: at.high, ["--foe" as string]: `${wide}px`, ["--beside" as string]: `${beside.length * (at.other + 10)}px` }}>
+      <div className="wk-scene" style={{ height: at.high, "--foe": `${wide}px`, "--beside": `${beside.length * (at.other + 10)}px` } as CSSProperties}>
         <Ground pic={groundOf(w, f.act)} />
         {by !== null && step(by.back, false)}
         {by !== null && step(by.on, true)}
