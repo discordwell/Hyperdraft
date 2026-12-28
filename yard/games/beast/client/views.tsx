@@ -1285,7 +1285,7 @@ export function MadeMark(props: { readonly h?: number; readonly style?: CSSPrope
  */
 export function SomeMade(props: { readonly done: number; readonly left?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-some-made={props.done} className="display" style={{ position: "absolute", left: "50%", top: -12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none", height: 20, display: "inline-flex", alignItems: "center", padding: "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: 14, lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
+    <span data-some-made={props.done} className="display" style={{ position: "absolute", right: 4, top: -12, zIndex: 2, pointerEvents: "none", height: 20, display: "inline-flex", alignItems: "center", padding: "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: 14, lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
       {props.done} DONE{props.left === undefined ? "" : `, ${props.left} LEFT`}
     </span>
   );

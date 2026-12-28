@@ -263,8 +263,9 @@ function PhoneHeading(props: PageHead & { readonly r: Rect }) {
 /** A card offered drawn whole at its place: a tap opens its sheet, where it is taken, bought or made better. */
 function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly r: Rect; readonly zone: string; readonly open: () => void; readonly faded?: boolean; readonly label: string }) {
   const face = offeredFace(props.card, props.uid, props.o);
-  // Held, its words are there whole already. Regression (2026-12-27): the note said them twice, and to tap for them.
-  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.`, held: face.text });
+  // Held, its words are there whole already, under what the sign on its picture counts. Regression (2026-12-27): the note said them twice,
+  // and to tap for them, and of the sign nothing.
+  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.`, held: face.inDeck?.line ?? face.text });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
@@ -717,7 +718,7 @@ export function PhoneStudy(props: Dressed) {
           {cards.map(({ c, face, says }, i) =>
             c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : (
               <ReadTab key={c.key} control={`study-${face.title}`} title={titleOf(face)} said={says} {...(says === face.text ? { says: PAGE_WORK[work].press } : {})} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
-                {c.done > 0 && <SomeMade done={c.done} style={{ left: "auto", right: c.n > 1 ? 34 : 4, top: 3, transform: "none" }} />}
+                {c.done > 0 && <SomeMade done={c.done} style={{ right: c.n > 1 ? 34 : 4, top: 3 }} />}
               </ReadTab>
             ),
           )}
