@@ -108,6 +108,7 @@ function told(said: string, before: GameState, after: GameState): void {
   // What is still to come has its own tests, below.
   if (/^He takes .+ as Act 3 starts$/.test(said)) return void expect(owes(after).some((o) => o.startsWith("The Devil has a bill of sale"))).toBe(true);
   if (/^(Win, and |It pays you both|If you still owe|Skip a row)/.test(said) || /is put on the line ahead on every track$/.test(said)) return;
+  if (said === "You keep the money you have") return void expect(after.run.gold).toBe(before.run.gold);
   if (/^You owe \d+ money/.test(said)) return void expect(owes(after)).toContain(`${said.replace("You owe", "You owe the Company Store")}.`);
   expect(owes(after)).toContain(`${said}.`);
 }

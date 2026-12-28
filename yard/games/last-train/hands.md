@@ -39,11 +39,13 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P33~~ | act 2, stop 11, the engine shed | The sign of the berth lay on the last line of the card that rides in it. | It hangs under the card: 837796e6bb |
 | ~~P32~~ | act 2, stop 11 | Eight fittings in the bar lay one over the next. | Their signs get smaller first: 837796e6bb |
 | ~~P27~~ | act 2, stop 5 | The heading PICK-UP lay on the locomotive's chimney. | It stands at the right, over the lever: 837796e6bb |
-| ~~P28~~ | act 2, stop 7, the Company Store | With 55 held, whether that would pay the 30 on the tab. | "What you have stays yours, and what you earn from now on pays it first.": 837796e6bb |
+| ~~P28~~ | act 2, stop 7, the Company Store | With 55 held, whether that would pay the 30 on the tab. | "You keep the money you have.": 837796e6bb |
 | ~~P29~~ | act 2, stop 8, Bigger Whistle | "Rattles" was not bold, and could not be looked up. | It is a word of the book like the others: 837796e6bb |
-| P30, P31 | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | The story's pages: told to who makes them |
+| ~~H8~~ | act 2, stop 10, Remove a card | The ×5 lay on the last letters of HEADBUTT. | It stands higher, clear of the name |
+| P30, P31 | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | That scene is painted with the Company Town in it. Where another boss waits it has no painting of its own and is spoken over her train alone. The story's pages: told to who makes them |
+| H7 | act 2, after stop 9, the map | A press on a lit stop did nothing. | It closed the scene that lay over the map. Stays |
 | P34 | act 2, stop 11, the engine shed | A tap upgraded the card at once, without a question and without a word on the map. | UNDO takes it back, and the card has its + in the next fight, where it was found. Stays |
-| P26 | act 2, stop 5, the Devil's offer | How long the card and the carriage are gone, and what "back before the rim" is. | The offer says for good by saying nothing else. Open |
+| ~~P26~~ | act 2, stop 5, the Devil's offer | How long the card and the carriage are gone, and what "back before the rim" is. | "He takes it and a carriage for good as Act 3 starts." What the rim is, is the story's to say |
 | D8 | act 2, stops 10 and 12, Swing Coupling | Its 1 damage for each card coupled is not to be seen as one couples. | A card couples as the turn ends, and the damage comes then: it is in the number the foe's bar goes to. Watched |
 | H6 | act 2, stop 6, the Company Band, turn 1 | Which carriage a foe climbs aboard is only shown once a card is on one. | With an empty train there is none; resting on the sign says which he goes for. Stays |
 | D5, P22, P23 | | The bailiff's "third carriage (no. 2)"; DETAILS gone from a fight; one or both at a station. | Each cleared up by the player in the next picture |

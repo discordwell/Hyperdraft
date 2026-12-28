@@ -61,4 +61,4 @@ export const billOn = (game: Game, run: RunState, cards: readonly number[]): Bil
 
 /** What a bill on these cards will cost, and when. */
 export const billWords = (game: Game, run: RunState, uids: readonly number[]): string =>
-  `He takes ${namesOf(game, run, uids)} and ${uids.length === 1 ? "a carriage" : `${uids.length} carriages`} as Act 3 starts.`;
+  `He takes ${namesOf(game, run, uids)} and ${uids.length === 1 ? "a carriage" : `${uids.length} carriages`} for good as Act 3 starts.`;
