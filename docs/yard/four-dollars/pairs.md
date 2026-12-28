@@ -142,7 +142,18 @@ What such a count could not tell, and a person finds in an evening:
 - Gin Mill, Desk Drawer, Lamp Pin, Old Badge and Revolver want a deck built round them. One of the five in each act may lie on a hard fight's table (`finds`). The other seven boss relics make any deck stronger as they come, and a boss alone lays them down.
 - Any boss relic can be under the shop's counter for 350 gold, in every act.
 
-Counts to come.
+What two thousand dealt runs hold in which somebody takes hard cases first and wants nothing but these pairs, on 28 December. It is the most anybody can be dealt, not what players get:
+
+| | 3rd fight | End of Act 1 | End of Act 2 |
+|---|---|---|---|
+| both halves of a pair of the first ten, while nine relics waited for Act 2 | 0% | 18% | 76% |
+| now | 1% | 33% | 83% |
+| pairs he has just one half of, before | 0.3 | 2.6 | 4.6 |
+| now | 0.4 | 3.1 | 4.8 |
+
+One of the five finds lies on a table before the first boss in 18 of his 100 runs, and he gets it in 12; with a road taken at random in 11, and got in 4.
+
+Two common halves end no fight by themselves: with Switchblade and Two-Headed Coin from the third fight on, 28 of 100 fights of Act 1 are over by turn 2 (15 without them) and cost 4.8 health (7.7).
 
 ## Whole runs
 
