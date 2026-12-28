@@ -270,6 +270,19 @@ def test_the_last_basic_on_the_bench_does_not_begin_the_match():
     assert waited
 
 
+def test_the_first_pokemon_is_laid_down_by_who_plays():
+    """28 December, a new player with one Basic in the hand: "Go first" was pressed, and the Pokemon lay in front and it was turn 1."""
+    alone = 0
+    for seed in range(40):
+        for g, me in played(("Dragapult", "Miraidon"), seed):
+            if g.phase != "setup":
+                break
+            if g.asked is not None and g.asked.kind == "opening":
+                assert GAME.only(g) is None
+                alone += len(C.moves(g)) == 1
+    assert alone
+
+
 def test_an_ability_that_is_over_stays_so_while_a_question_is_open():
     """27 December: Squawk and Seize is for the first turn, and stood there as if it could be used whenever another card asked something."""
     g = position(["Squawkabilly ex"], ["Miraidon ex"], hand=["Nest Ball"], deck=["Fezandipiti ex", "Iono"])

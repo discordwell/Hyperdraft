@@ -353,10 +353,9 @@
 .pk-tray > span[data-laid] { opacity: .22; scale: .8; }
 .pk-tray strong { margin-left: calc(9 * var(--u)); }
 .pk-laid { position: absolute; left: 5%; bottom: 5%; z-index: 5; display: flex; align-items: center; gap: calc(4 * var(--u)); pointer-events: none; animation: pk-pop .18s cubic-bezier(.3, 1.8, .5, 1); }
-.pk-bench .pk-laid:has(.pk-bead) { bottom: 38%; } /* clear of the Energy it comes to and of the minus */
+.pk-laid:has(.pk-more-energy) { left: -4%; bottom: -5%; } /* at the corner across from the minus: it lay on the name of the attack (2026-12-28) */
 .pk-laid .pk-counter { --size: calc(56 * var(--u)); }
-.pk-laid .pk-bead { --size: calc(38 * var(--u)); }
-.pk-laid .pk-bead + b { font-size: calc(30 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: .2em var(--edge); paint-order: stroke fill; }
+.pk-more-energy { font-size: calc(34 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: .2em var(--edge); paint-order: stroke fill; }
 .pk-less { --hit: max(40px, calc(58 * var(--u))); position: absolute; right: -6%; bottom: -6%; z-index: 6; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; cursor: pointer; }
 .pk-less i { display: grid; place-items: center; width: 70%; height: 70%; border-radius: 50%; background: #fff; color: var(--edge); box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--edge), 0 2px 6px rgb(20 35 60 / .5); font: 900 calc(var(--hit) * .5)/1 var(--t-font); }
 .pk-less:hover i { background: var(--t-can); }
@@ -390,6 +389,9 @@
 .pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.05; z-index: 3; }
 .pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); }
+.pk-spread-card[data-fan]:not([data-read]) { z-index: auto; } /* the mark and the count are at the left, and the next one lies over the right */
+@media (min-width: 701px) { .pk-spread[data-rows='1'] .pk-spread-card[data-fan=next] { margin-left: calc(-.34 * var(--card) * var(--u)); } }
+@media (max-width: 700px) { .pk-spread[data-n=few] .pk-spread-card[data-fan=next] { margin-left: -34px; } }
 .pk-spread[data-gives] .pk-spread-card { touch-action: none; }
 .pk-spread[data-gives] .pk-spread-card[data-can=use]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
 .pk-spread-card[data-gone] { opacity: .16; pointer-events: none; } /* it lies on a Pokémon now */
@@ -648,8 +650,7 @@
   .pk-tray .pk-counter { --size: calc(27 * var(--p)); }
   .pk-tray strong { margin-left: calc(5 * var(--p)); }
   .pk-laid .pk-counter { --size: calc(34 * var(--p)); }
-  .pk-laid .pk-bead { --size: calc(23 * var(--p)); }
-  .pk-laid .pk-bead + b { font-size: calc(19 * var(--p)); }
+  .pk-more-energy { font-size: calc(21 * var(--p)); }
   .pk-less { right: -7%; bottom: -10%; }
   /* Under the two who fight, to the foot: two low rows, which move sideways when there are more than eight. It lies over your Bench, so there "See the table" stays. */
   .pk-spread { --card: 103; bottom: 6px; min-width: 0; max-width: none; width: calc(100vw - 12px); height: auto; max-height: calc(333 * var(--p)); --rim-phone: 0px; } .t-table .pk-spread.t-large.t-large.t-large { padding-block: 2px 4px; }

@@ -175,6 +175,8 @@ export interface GameOnTable {
   decks: Deck[];
   first: Record<Who, string>;
   levels: Level[];
+  /** One deck can go through six others here, and take cards out of them (`road/`). */
+  road?: boolean;
 }
 
 export interface OpenMatch {

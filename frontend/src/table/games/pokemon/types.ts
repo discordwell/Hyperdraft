@@ -96,6 +96,8 @@ export interface Side {
   hand: string[];
   hand_size: number;
   prizes_left: number;
+  /** Which they are, once their owner has looked through the deck. */
+  prize_cards_known?: string[] | null;
   prizes_taken: number;
   discard: string[];
   active: string | null;

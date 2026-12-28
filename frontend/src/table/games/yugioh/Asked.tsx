@@ -55,7 +55,7 @@ export function Question({ answers }: { answers: string[] }) {
   const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
   return (
     <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
-      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
+      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.told ?? reads.text}</> : said(board.moment!, board)}</p>
       <div className="yg-answers" data-hand="">
         {answers.map((id) => {
           const one = only(id);
@@ -141,7 +141,7 @@ export function Tray() {
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
         <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
-          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
+          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.short || (court.phone && !hold?.source) ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
             <strong>{by?.name}</strong>{asks && <span>{question}</span>}
