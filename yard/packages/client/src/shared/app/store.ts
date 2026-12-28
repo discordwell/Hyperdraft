@@ -48,7 +48,7 @@ import type { PageView } from "./hold.ts";
 import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
+import { endingScene, firstPhase, lastSeam, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
@@ -528,12 +528,12 @@ export class Store {
   /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
   drawn: PageView = plainView(this);
 
-  /** Whether one press is settling several choices (`pressAll`), of which the page hears once. */
-  private together = false;
+  /** While one press settles several choices (`pressAll`): the page he pressed it on. */
+  private together: Observation | null = null;
 
   private emit(): void {
     this.snap = this.build();
-    if (!this.together) this.tell();
+    if (this.together === null) this.tell();
   }
 
   private tell(): void {
@@ -913,7 +913,7 @@ export class Store {
     this.seam = { plan: seam.plan, phase };
     this.cutscene = phase === "closing" ? seam.plan.closing : phase === "opening" ? seam.plan.opening : null;
     this.hub = phase === "close" ? { at: "close" } : { at: "office" };
-    this.actCard = phase === "act" ? { act: seam.plan.act } : null;
+    this.actCard = phase === "act" && seam.plan.act !== null ? { act: seam.plan.act } : null;
   }
 
   /**
@@ -1367,13 +1367,13 @@ export class Store {
 
   /**
    * Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops
-   * them. The page goes from before the first to after the last. Regression (28 December): while the next page's pictures
-   * came, the draft stood there with four of its five cards gone and the ticks on others, and with the last card of the row
-   * among the five it went blank.
+   * them. The page stands as he pressed it until the last has landed. Regression (28 December, an act played on the page by
+   * program): while the fifth card of a draft landed, the page stood there without the four before it, the ticks on others,
+   * and with the last card of the row among the five it went blank for good.
    */
   pressAll(keys: readonly string[]): string | null {
     this.presses++;
-    this.together = true;
+    this.together = this.session?.obs() ?? null;
     try {
       for (const key of keys) {
         this.timeline.finish();
@@ -1383,7 +1383,7 @@ export class Store {
       }
       return null;
     } finally {
-      this.together = false;
+      this.together = null;
       this.tell();
     }
   }
@@ -1452,7 +1452,7 @@ export class Store {
     } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.before);
     this.before = r.before;
-    this.shownObs = r.before;
+    this.shownObs = this.together ?? r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
     this.status = null;
@@ -1556,8 +1556,13 @@ export class Store {
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
         this.beatPanel = { panel: e.panel, till: d.at + d.dur };
       } else if (e.e === "ending" && obs !== null) {
-        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
-        this.cutscene = endingScene(obs);
+        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7); the last case's
+        // close comes before it, where the step told one.
+        if (this.session?.journal.at(-1)?.told?.scene == null) this.cutscene = endingScene(obs);
+        else {
+          this.seam = { plan: lastSeam(this.before, obs), phase: "close" };
+          this.enterPhase("close");
+        }
       }
       if (e.e === "arrived") this.hasCome(e.enemy);
       if (e.e === "encounterStarted") {

@@ -43,6 +43,20 @@ it("the three that took most are heard one at a time, the worst last: the next c
   s = end(holds(s, named(s, "seenAndNotHeard").id)); expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
 });
 
+// "Can't be caught" stood over the Eclipse, and a Ship Hook caught it (found by a player, 2026-12-28): whoever catches by itself, a part in any of its ways or somebody aboard, is held to that word too.
+it("while Appeal is loose nothing catches what it calls back, not even what catches by itself", () => {
+  const s = meet({ picket: 40, cutter: 21 }), ship = s.foes.find((f) => f.kind !== "appeal")!;
+  const all = Object.values(PARTS).flatMap((p) => ([[null, p.on], ["own", p.own?.on], ["metal", p.metal?.on]] as const).filter(([way, on]) => on?.catches !== undefined || (way !== null && on !== undefined && p.on?.catches !== undefined)).map(([way]) => ({ card: p.id, way })));
+  expect(all.length).toBeGreaterThan(2);
+  const caughtBy = (at: State, on: readonly string[], one: (typeof all)[number]): boolean => { const x = holds(at, ...on), v = { ...x, arms: x.arms.map((a, i) => (i === 0 ? { ...a, ...one, grip: 1 } : a)) } as State; return new Fight(K, v).caught(v.foes.find((f) => f.id === ship.id)!); };
+  for (const one of all) expect(caughtBy(s, [ship.id], one), `${one.card} ${one.way}`).toBe(false);
+  // Nor does she who lifts the first ship of a fight.
+  const lifted = { ...s, people: [{ id: "bernadette", counts: {} }], foes: s.foes.map((f) => (f.id === ship.id ? { ...f, memo: { ...f.memo, lifted: s.arms[0]!.id } } : f)) } as State, plain = { card: "palm", way: null };
+  expect([caughtBy(lifted, [ship.id], plain), caughtBy(lifted, [ship.id, named(s, "appeal").id], plain)]).toEqual([false, true]);
+  // With Appeal in our hands the same hook does it.
+  expect(caughtBy(s, [ship.id, named(s, "appeal").id], { card: "coatHooks", way: null })).toBe(true);
+});
+
 // Asked for so, 2026-12-26: under each of them stands what it did the last time.
 it("a ship that comes back knows what it did: the blood it took in the run, and the turns of the last fight it stood in", () => {
   const s = { ...begin(3), act: 3, cost: { cutter: 21, picket: 14 }, lasted: { cutter: 4 } };

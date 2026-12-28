@@ -639,7 +639,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     joins: [...(comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id))), ...backOf(a)],
     strikes: strikesOn(es, s, draft.orders, draft.light).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = whole.hunt.find((q) => q.ref === x.ref);
-      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0 && !others.has(x.foe as number), lands: others.has(x.foe as number) ? 0 : (h?.lands ?? 0), reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [], answers: h?.answers ?? [], lit: x.lit === true };
+      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0 && !others.has(x.foe as number), lands: others.has(x.foe as number) ? 0 : (h?.lands ?? 0), reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [], answers: h?.answers ?? [], brings: h?.brings ?? 0, lit: x.lit === true };
     }),
     strikers,
     stings: a.stings,
@@ -729,7 +729,7 @@ function answerIn(t: Told): Answer | null {
 }
 
 /** A run of the end of the turn and the hunt's turn: what it tells, where in that the hunt's turn begins, and the state as it ends. */
-export type EndRun = { readonly told: readonly Told[]; readonly hunt: number | null; readonly after: GameState };
+export type EndRun = { readonly told: readonly Told[]; readonly drawn?: readonly number[]; readonly hunt: number | null; readonly after: GameState };
 
 /**
  * What a run of the turn's end and the hunt's turn does to each figure standing on `now` (shape.tsx `After`), read from
@@ -795,7 +795,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   const hunt = new Map<StrikeRef, HuntStrike>();
   // The strike that reached Maren last: what hers do of themselves before the next one comes, they do because of it.
   let felt: StrikeRef | null = null;
-  for (const t of run.hunt === null ? [] : run.told.slice(run.hunt)) {
+  for (const [i, t] of run.hunt === null ? [] : run.told.slice(run.hunt).entries()) {
     if (t.strike === undefined) {
       const answer = felt === null ? null : answerIn(t);
       const by = felt === null ? undefined : hunt.get(felt);
@@ -803,9 +803,11 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
       continue;
     }
     felt = t.ev === FALL_EV.reaches ? t.strike.ref : null;
+    const upTo = run.told.findIndex((x, j) => j > run.hunt! + i && x.strike !== undefined);
+    const brings = felt === null ? 0 : (run.drawn ?? []).filter((j) => j > run.hunt! + i && (upTo < 0 || j <= upTo)).length;
     const { ref, n } = t.strike;
-    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [] };
-    hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
+    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [], brings: 0 };
+    hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n, brings: was.brings + brings } : was);
   }
   return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(then, s, d)), hunt: [...hunt.values()] };
 }

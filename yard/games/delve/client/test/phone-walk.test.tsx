@@ -178,18 +178,14 @@ it("every card's name in the forge beside the map stands whole, on one line", ()
 });
 
 // Regression (a player on a phone, 2026-12-28): WORK stood as yellow as ever beside Wren's sheet, and the press on it did nothing but shut that.
-it("WORK rests while a press on it only shuts what is open, and not under its own words, which a tap presses through", () => {
-  const rests = (): boolean => draw(frame("fell-row"), "phone").includes("data-work-rests"), on = (control: string | null) => ({ isConnected: true, closest: (sel: string) => (control !== null && sel.includes(`"${control}"`) ? {} : null) }) as unknown as HTMLElement;
-  expect(rests()).toBe(false);
+it("WORK rests beside words a right click holds, whose next press only shuts them, and not beside a finger's, where a tap on it works", () => {
+  const rests = (): boolean => draw(frame("fell-row"), "phone").includes("data-work-rests"), wren = { isConnected: true, closest: () => null } as unknown as HTMLElement;
+  const beside = (by: "mouse" | "touch"): boolean => (tips.show(tips.id(), { title: "Wren", line: "You have 70 of 70 health." }, wren, true, undefined, { by }), rests());
   try {
-    tips.show(tips.id(), { title: "Wren", line: "You have 70 of 70 health." }, on(null), true);
-    expect(rests()).toBe(true);
-    tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, on("work"), true);
-    expect(rests()).toBe(false);
+    expect([rests(), beside("touch"), beside("mouse")]).toEqual([false, false, true]);
   } finally {
     tips.clear();
   }
-  expect(rests()).toBe(false);
 });
 
 describe("a phone", () => {

@@ -96,6 +96,7 @@ export * from "./run/fence.ts";
 export * from "./run/off-duty.ts";
 export * from "./run/look.ts";
 export * from "./run/flags.ts";
+export { called, strangerNames, strangersTo } from "./run/met.ts";
 export * from "./run/economy.ts";
 export * from "./run/save.ts";
 export * from "./run/map.ts";

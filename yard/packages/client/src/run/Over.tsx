@@ -45,7 +45,7 @@ function useHome(run: RunView, size: EndSize): readonly OnPage[] {
     const floor = size.h - 124 - over;
     const x = size.w - 760;
     const dot = { who: "dot", name: "Dot Pruitt", line: undefined };
-    const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: w.name, line: run.flagMeanings[w.flag] }));
+    const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: run.strangers?.[w.who] ?? w.name, line: run.flagMeanings[w.flag] }));
     const beside = [dot, ...down].flatMap((p) => {
       const s = standsBy(content, p.who);
       return s === null ? [] : [{ ...p, s }];

@@ -56,13 +56,15 @@ export function faceUpAt(m: EncounterModel): readonly { readonly uid: CardUid; r
   const phone = m.layout.phone === true;
   const lying = (room: Rect): { readonly w: number; readonly h: number } => {
     const wide = (room.w - GAP * (cards.length - 1)) / cards.length;
-    if (phone && cards.length > 1) return { w: Math.min(TAB.w, wide), h: TAB.h };
+    if (phone && cards.length > 1) return { w: Math.min(TAB.w, wide), h: Math.min(TAB.h, room.h) };
     // As tall as the stage lets them stand, and never wider together than the gap they lie in.
     const h = Math.min(room.h, gap.h * (phone ? TALL.phone : TALL.desk), m.layout.card.h, wide / SHAPE);
     return { w: h * SHAPE, h };
   };
   // Between the two of you, and clear of whoever owes you one where they stand before you: over their heads or beside them, wherever the cards are larger.
-  const [end, roof] = [Math.max(gap.x, ...favors.map((r) => r.x + r.w + GAP)), Math.min(gap.y + gap.h, ...(favorsHead === null || favorsHead.x > gap.x + gap.w || favorsHead.x + favorsHead.w < gap.x ? [] : [favorsHead.y - GAP]))];
+  // On a phone they have no heading. Regression (a stranger on a phone, 2026-12-28): his two cards lay on two who owe you one.
+  const owe = (favorsHead === null ? favors : [favorsHead]).filter((r) => r.x <= gap.x + gap.w && r.x + r.w >= gap.x);
+  const [end, roof] = [Math.max(gap.x, ...favors.map((r) => r.x + r.w + GAP)), Math.min(gap.y + gap.h, ...owe.map((r) => r.y - (phone ? 2 : 1) * GAP))];
   const beside = { ...gap, x: end, w: Math.max(0, gap.x + gap.w - end) }, over = { ...gap, h: Math.max(0, roof - gap.y) };
   const room = lying(over).h > lying(beside).h || (lying(over).h === lying(beside).h && lying(over).w > lying(beside).w) ? over : beside;
   const { w, h } = lying(room);

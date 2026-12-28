@@ -24,7 +24,7 @@ import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
-import { sting, weakBy, willWeakBy } from "./verbs/mark.ts";
+import { dazzle, sting, weakBy, willWeakBy } from "./verbs/mark.ts";
 import { hit, pump } from "./verbs/strike.ts";
 
 /** What a Through strike loses more at its `i`th guard, from 0. */
@@ -327,6 +327,15 @@ function lightsOn(es: EncSim, s: FallState, all: readonly Coming[], put: readonl
 
 /** The hunt's turn has begun, and the Dazzles on the hunter lie where they lie; one that comes after this finds its place as the next strike is made. */
 export const lightsFall = (es: EncSim, s: FallState, put: readonly StrikeRef[]): void => void (s.lit = es.enc.outcome === null ? [...lightsOn(es, s, coming(es, s), put)] : []);
+
+/** In the hunt's turn: a Dazzle on the first of the hunter's strikes still to come that has none and would not miss. Where there is none, nothing. */
+export function dazzleNext(es: EncSim, s: FallState, cause: Cause): void {
+  const hunter = theHunter(es);
+  const next = hunter === null || es.enc.outcome !== null ? undefined : coming(es, s).find((x) => x.foe === hunter && x.hidden !== true && !x.misses && s.lit?.includes(x.ref) !== true);
+  if (next === undefined) return;
+  s.lit = [...(s.lit ?? []), next.ref];
+  dazzle(es, s, hunter!, cause);
+}
 
 /** Whether a Dazzle on the hunter has more strikes than one to lie on. */
 function wanders(es: EncSim, s: FallState): boolean {
