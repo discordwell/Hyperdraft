@@ -26,7 +26,7 @@ function lurker(foe: string) {
 }
 const draws: Readonly<Record<string,() => string>> = {
   fight: () => dweller('fight'), hard: () => dweller('hard'), unknown: () => dweller('unknown'),
-  shop: () => place('shop-1'), rest: () => place('rest-1'), treasure: () => place('treasure-1'),
+  shop: () => place('shop-1'), rest: () => place('rest-1'), treasure: () => place('treasure-1'), whale: () => place('whale-1'),
   boss: () => lurker('hunter_boss_1'),
 }
 const made = new Map<string,string>()

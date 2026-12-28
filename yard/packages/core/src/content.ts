@@ -1448,7 +1448,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   game's economy pays the case's tier (rule 100), but for what `pays` says of the kind's own stops (`StopPay`).
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
- * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
+ * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left
+ *   (`relicsOf`: drawn from these alone, for a stop with a pool of its own),
  *   then one of the things it holds (`oneOf`: `shows` of them, drawn by the stop, one taken), then its card (`PrizeCard`).
  *   With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
  *   the modules' forced acts between fights, taken on the board before the next row.
@@ -1465,7 +1466,7 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly relicsOf?: readonly RelicId[]; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
   | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):

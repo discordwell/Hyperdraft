@@ -50,7 +50,7 @@ export function layerOf(m: Pick<Model, "obs" | "shown" | "legal">): RunLayer<Sto
       const place = stopOf(s);
       return key === undefined || place === null ? [] : [{ key, place }];
     }),
-    map: mapWithBehind(game, withUnknowns(withCarmine(map, o.foot), o.unknownsMet), o),
+    map: mapWithBehind(game, withUnknowns(withWhale(withCarmine(map, o.foot)), o.unknownsMet), o),
   };
 }
 
@@ -60,6 +60,9 @@ function withCarmine(map: MapView, foot: string): MapView {
   const spec = hunt?.act === LAST_ACT ? HUNTER_SPECS[hunt.key] : undefined;
   return spec?.own === undefined ? map : { ...map, stops: map.stops.map((s) => (s.kind === LAST_STOP ? { ...s, name: spec.name, says: spec.own!.says.replace(/\.$/, "") } : s)) };
 }
+
+/** Pointed at, the place by the whale says what its word in the key says, not "a keepsake" (the lead's brief, 2026-12-28: "Three things that fell out of the whale. Take one."). */
+const withWhale = (map: MapView): MapView => ({ ...map, stops: map.stops.map((s) => (s.kind === STOP.whale ? { ...s, says: "" } : s)) });
 
 /** An Unknown she has come to has its name from then on; one ahead is hidden. */
 const withUnknowns = (map: MapView, met: PgObs["unknownsMet"]): MapView => ({

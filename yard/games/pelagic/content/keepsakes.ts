@@ -55,6 +55,16 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "full-net": keepsake("Full Net", "uncommon", "Once a turn, when a follower finds no room on your floor, draw a card.", "noroom once: draw(1)"),
   "lantern-shard": keepsake("Lantern Shard", "rare", "Your biggest follower has Shoal. Shoal gives +2 for each other striker, not +1.", "static big_shoal: 1", "static shoal_each: 2"),
 
+  // ---- out of the whale: each changes a rule of the game for the run (content/map.ts `FROM_THE_WHALE`) -----------
+
+  // `refills`, `spurs`, `burns` and `heirs` are the bot's alone, as the bosses' `sails` below.
+  abalone: keepsake("Abalone", "rare", "Any mana pays for any colour.", "static any_pays: 1"),
+  "crab-pot": keepsake("Crab Pot", "rare", "Whenever your hand is empty in your turn, draw a card.", "empties: draw(1)", "static refills: 1"),
+  "harpoon-head": keepsake("Harpoon Head", "rare", "Each strike that reaches Maren gives you one more mana next turn.", "reached: mana(1)", "static spurs: 1"),
+  "oil-flask": keepsake("Oil Flask", "rare", "As your turn starts, each food nobody ate turns into one mana of any colour.", "dawns if food>0: foodmana()", "static burns: 1"),
+  "glass-eye": keepsake("Glass Eye", "rare", "Each turn, the first follower to strike can guard too.", "static first_guards: 1"),
+  "pocket-watch": keepsake("Pocket Watch", "rare", "When a follower of yours sinks, your smallest takes over all it had grown.", "sinks yours if gr(it)>0 and yours>0: grow(small,gr(it))", "static heirs: 1"),
+
   // ---- up and back again -----------------------------------------------------------------------------------------
 
   "brass-pulley": keepsake("Brass Pulley", "common", "The first follower you cast each fight gains Rise. The first you take back each turn costs 1 less.", "static first_rise: 1", "lifted yours once: cheaper(it,1)"),
