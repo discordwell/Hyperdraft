@@ -276,7 +276,7 @@ export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: str
 /** What the symbols that fit nothing come to where two of them make a wild (`matched`). */
 export function matchedSaid(l: EndTurnPlan["landing"]): string {
   const { wilds = 0, left = 0 } = l.matched ?? {};
-  return `${wilds > 0 ? ` Two by two, they make ${wilds} wild.` : ""}${left > 0 ? ` ${left} waits for another.` : ""}`;
+  return `${wilds > 0 ? ` Two by two, they make ${wilds} ${wilds === 1 ? "wild" : "wilds"}.` : ""}${left > 0 ? ` ${left} waits for another.` : ""}`;
 }
 
 /** Why a card of the spend comes to nothing: no step takes what it shows. */
@@ -293,7 +293,7 @@ export function wasteWhy(l: EndTurnPlan["landing"], enc: EncounterView, shows: r
 export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
   const fit = l.steps.reduce((n, p) => n + p.adds, 0) > l.floorPlaced;
   const because = fit ? `You spend ${cards} ${cards === 1 ? "card" : "cards"}` : cards === 1 ? "It fits no step" : cards === 2 ? "Two cards, and neither fits a step" : `${cards} cards, and none fits a step`;
-  return `${because}, so you get ${l.floor} wild.`;
+  return `${because}, so you get ${l.floor} ${l.floor === 1 ? "wild" : "wilds"}.`;
 }
 
 /**
