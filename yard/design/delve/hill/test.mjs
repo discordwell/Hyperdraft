@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way, woken } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, lulled, reach, risen, route, settles, sides, sign, shelfAt, start, step, way, woken } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -279,7 +279,7 @@ function knocking(s) {
       s = r.state;
       if (!den.cells.includes(to)) continue;
       // Where the stones that fall lay ore open, that is hers first, and the bear may take less than said.
-      if (r.events.some((e) => e.e === "takes") ? m?.cost > said : m?.cost !== said || !s.bear.hers) bad.push([how.seed, m?.cost, said]);
+      if (!s.bear.hers || (r.events.some((e) => e.e === "takes") ? m.cost > said : m.cost !== said)) bad.push([how.seed, m?.cost, said]);
       if (r.events.filter((e) => e.e === "struck").length > 1) two++;
       break;
     }
@@ -294,12 +294,34 @@ function knocking(s) {
     const k = knocking({ ...s, breath: 0 });
     if (k === null) return;
     const said = bearSign(woken(k.t)), done = step(k.t, k.key).state;
-    if (done.end || done.bear.hers) return;
+    if (done.end || done.bear.hers || lulled(done)) return;
     woke++;
     const is = bearSign(done);
     if (is.comes !== said.comes || is.cost !== said.cost) bad.push([how.seed, s.swings, said.comes, is.comes, said.cost, is.cost]);
   });
   holds(`how soon the bear would be with her is said before it wakes (${woke})`, woke > 60 ? bad : ["too few to say so"]);
+}
+{
+  // 2026-12-28, as asked: in a hill to be quiet in, one spring lies over the den from the first look on, and whoever digs the stone out from under it has a bear that hears nothing any more.
+  const bad = []; let deafened = 0;
+  for (let seed = 4; seed <= 300; seed += 3) {
+    let s = { ...start({ seed, hard: seed % 2 === 0 }), breath: 999, health: 999 };
+    if (s.kind !== "wet") continue;
+    const den = s.rooms.find((r) => r.kind === "den"), spring = (shelfAt(den.band) - 3) * W + den.x + 1;
+    if (s.rock[spring] !== R.SPRING || s.seen[spring] !== 2) { bad.push([seed, "no spring over the den"]); continue; }
+    while (deep(s) < den.band) s = dig(s, PLAYERS.down(s), true).state;
+    if (lulled(s)) bad.push([seed, "deaf before the water runs"]);
+    s = dig(s, way(s, spring + W), false).state;
+    if (!lulled(s)) { bad.push([seed, "still hears"]); continue; }
+    deafened++;
+    for (const { key } of legal(s)) {
+      const r = step(s, key);
+      // A bang may reach it, and so may she, on her own feet.
+      if (r.events.some((e) => e.e === "bang" || e.e === "meets")) continue;
+      if (r.state.breath < s.breath || r.state.bear.up) bad.push([seed, key, "heard"]);
+    }
+  }
+  holds(`water let down on the den of a hill to be quiet in keeps the bear from hearing anything (${deafened})`, deafened > 90 ? bad : [...bad, "too few to say so"]);
 }
 {
   // What makes a hill's kind is seen on the first look: what the bear can be hit with, the water, the strongroom and the den.
@@ -333,7 +355,8 @@ function knocking(s) {
     const a = step(s, key).state;
     if (a.health < 0 || a.health > a.most || a.breath < 0 || a.ore < 0 || a.gold < 0 || a.moss < 0) bad.push([how.seed, key, "a number out of its range"]);
     if (!a.end && legal(a).length === 0) bad.push([how.seed, key, "no swing left"]);
-    if (!a.end) { const c = reach(a).cost, b = deep(a), goals = b === BANDS ? Array.from({ length: W }, (_, x) => HALL_Y * W + x) : a.rooms.filter((r) => r.band === b).flatMap((r) => r.cells); if (Math.min(...goals.map((g) => c[g])) === Infinity) bad.push([how.seed, key, "no way on"]); }
+    // The bear in the only way is none that is shut: she can go for it, and it goes on.
+    if (!a.end) { const c = reach({ ...a, bear: { ...a.bear, up: false } }).cost, b = deep(a), goals = b === BANDS ? Array.from({ length: W }, (_, x) => HALL_Y * W + x) : a.rooms.filter((r) => r.band === b).flatMap((r) => r.cells); if (Math.min(...goals.map((g) => c[g])) === Infinity) bad.push([how.seed, key, "no way on"]); }
   });
   holds("there is always a way on, whatever has been dug", bad);
 }

@@ -10,7 +10,7 @@
 //
 // The last four are one program with another purpose: it weighs each way in sight by how the hall is likely to end after it.
 
-import { BANDS, H, HALL_Y, HAS, NUM, R, SHELF, W, ROWS, bandAt, bearSign, byWater, canMeet, deep, dig, forecast, forgeAt, glint, ground, known, layerAt, onDen, reach, risen, route, settles, round, shelfAt, sign, way } from "./rules.mjs";
+import { BANDS, H, HALL_Y, HAS, NUM, R, SHELF, W, ROWS, bandAt, bearSign, byWater, canMeet, deep, dig, forecast, forgeAt, glint, ground, known, layerAt, lulled, onDen, reach, risen, route, settles, round, shelfAt, sign, way } from "./rules.mjs";
 
 /** The rooms of the next shelf, or the hall's roof, each with the cell of it that is cheapest to get to. */
 function doors(s, map, b = deep(s)) {
@@ -249,7 +249,8 @@ export function chances(s, on = lines(s), want = ALL, behind = null) {
         // A noise short is a bear in the way.
         return wins(v) - Math.log(1 + Math.exp(-(spare + 1) * MIND.short));
       };
-      if (!up) out.sneak = Math.max(out.sneak, through(quiet, null, true));
+      // Where the bear hears nothing for the water, she has as many noises as she likes.
+      if (!up) out.sneak = Math.max(out.sneak, through(lulled(s) ? 200 : quiet, null, true));
       if (want.race && (behind === null || behind.rooms === rooms)) { const v = through(away, behind?.spare, false); if (v > out.race) { out.race = v; out.line = { d, rooms }; } }
     }
   }
@@ -308,7 +309,7 @@ const PURPOSE = {
 
 const touches = (s, i) => byWater(s, i) || s.rock[i - W] === R.LOOSE || [i - 1, i + 1, i - W, i + W].some((j) => s.rock[j] === R.SPRING);
 
-/** Nobody hears any more: all that glints, then the dark, then the room that takes least. */
+/** Nobody hears any more: all that glints, then the dark, then the room that takes least. A keg or a cart that would wake the bear stays where it is. */
 function harvest(s, k) {
   const map = reach(k), b = deep(k), low = (b === BANDS ? HALL_Y : shelfAt(b) + SHELF) * W;
   let to = -1;
@@ -316,7 +317,9 @@ function harvest(s, k) {
   for (let i = W; i < low; i++) {
     if (map.cost[i] === Infinity || map.cost[i] === 0 || k.rock[i] === R.ROOM || k.rock[i] === R.HALL || on.includes(i)) continue;
     const g = s.seen[i] > 0 ? glint(s, i) : null, dark = s.seen[i] === 0 && s.rock[i] !== R.SLATE && i < shelfAt(Math.min(b, BANDS - 1)) * W;
-    if ((g !== null && g !== "eyes") || dark) if (to === -1 || map.cost[i] < map.cost[to]) to = i;
+    if ((g === null || g === "eyes") && !dark || to !== -1 && map.cost[i] >= map.cost[to]) continue;
+    if (!k.bear.hers && (k.rock[i] === R.KEG || k.rock[i] === R.CART) && dig(k, way(k, i, map), false).state.bear.up) continue;
+    to = i;
   }
   const vault = k.rooms.find((r) => r.kind === "vault" && !r.open && r.band <= b);
   if (vault !== undefined) for (const i of vault.cells) if (map.cost[i] < Infinity && (to === -1 || map.cost[i] < map.cost[to])) to = i;
@@ -337,7 +340,7 @@ function harvest(s, k) {
 
 export function look(s, purpose) {
   const k = known(s);
-  if (k.bear.hers) return harvest(s, k);
+  if (k.bear.hers || (lulled(k) && WANT[purpose].sneak)) return harvest(s, k);
   const map = reach(k), b = deep(k), plans = [], up = k.bear.up;
   const add = (blocks, hope = 0) => { if (blocks !== null && blocks.length > 0) plans.push({ blocks, hope }); };
   if (canMeet(k)) add(["b"]);
