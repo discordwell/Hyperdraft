@@ -1638,8 +1638,8 @@ export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | un
 
 // ---- the dares (6) -----------------------------------------------------------------------------------------------------------------
 
-/** The Stunt Mat's line, said beside a forfeit while it waits. */
-const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.stunt_mat.name} takes the first forfeit this fight.` : "");
+/** Why a forfeit is as small as it is. Regression (a player, 2026-12-28): a dare's sign said 3, and nothing said whether Stunt Mat would still halve it. */
+const matSaid = (mat: DareView["mat"]): string => (mat ? ` ${TROPHIES.stunt_mat.name} has halved it already.` : "");
 
 /** When a forfeit booked now is paid: with his next turn, or with his next fight where this turn's end is the room's. */
 const paidAt = (lands: DareView["lands"]): string => (lands === "room" || lands === "fight" ? "as your next fight starts" : "at the start of your next turn");
@@ -1648,7 +1648,7 @@ const paidAt = (lands: DareView["lands"]): string => (lands === "room" || lands 
 const STEPS_UP = " Each dare still open makes the next one cost more.";
 
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. `before`: the one that lay open as it was taken. */
-export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null, lands: DareView["lands"] = "turn", before: DareView["open"][number] | null = null): TipWords {
+export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = false, lands: DareView["lands"] = "turn", before: DareView["open"][number] | null = null): TipWords {
   const w = openDareWords(d, mat, lands);
   return d.now === "open" && before !== null && d.forfeit > before.forfeit ? { ...w, line: `${w.line}${STEPS_UP}` } : w;
 }
