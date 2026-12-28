@@ -1824,7 +1824,7 @@ export function foeSays(intent: IntentView | null, hidden: boolean, justIn = fal
   const says = (lights: boolean): string => intentLine(intent, w, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
   // The light laid where there is room for it; the "?" over his head says it anyway (`darkHead`).
   const next = says(asks.lights === true && wordsIn(`${says(true)} ${asks.rule}`) <= FOE_WORDS);
-  return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
+  return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || said.includes(s) || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
 }
 export function foeSaid(name: string, ...of: Parameters<typeof foeSays>): { readonly title: string; readonly line: string } {
   const { next, rule } = foeSays(...of);

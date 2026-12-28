@@ -35,14 +35,16 @@ function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly si
 export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; /** A foe's page in the wiki. */ readonly page?: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean; /** The shell Loy goes into next. */ readonly ahead?: Ahead | null }) {
   const { plate: p, written } = props, arrived = useAlong(p.figure), health = `health ${p.hp} of ${p.maxHp}`, all = signsOn(p);
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(toldOf(p)) }, { focusable: true, ...(props.page === undefined ? {} : { page: props.page }) });
+  const whose = written.named && <span className="display m-whose">{props.name}</span>;
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" className="m-feet" data-vellum={props.vellum === true ? "" : undefined} data-wraps={written.rows === undefined ? undefined : ""} role="group" aria-label={`${props.name}, ${p.instead?.said ?? health}`} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span className="m-life">
-        {written.named && <span className="display m-whose">{props.name}</span>}
-        {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={1} />}
+        {written.under !== true && whose}
+        {p.instead === undefined ? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={1} /> : p.instead.drawn}
         {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12} label={`${props.name}: ${health}`} {...(p.soon === undefined ? {} : { soon: p.soon })} />}
       </span>
       <span className="m-on" data-status-row={p.figure} style={{ columnGap: written.apart }}>
+        {written.under === true && whose}
         {all.map((c) => <OnIt key={c.glyph} figure={p.figure} chip={c} size={written.sign} ahead={c.glyph === "toNext" ? props.ahead ?? null : null} />)}
       </span>
     </div>
