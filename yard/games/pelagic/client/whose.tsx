@@ -41,14 +41,16 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   if (more === 0) return null;
   const boxes = boxesAt(board, u, true);
   const n = more - (seen === arms ? 0 : 1);
+  // The last of them may be one that the ink sets off: Shape in the Ink's copy, or the one that Squid Pen lets join.
+  const who = Array.from({ length: n }, (_, i) => board.waits[i] ?? "ghost"), ghosts = who.every((k) => k === "ghost");
   // One who sinks for it as things stand (a fry of hers goes before a ghost) is asked for only where the others are too few.
   const goes = board.fish.filter((f) => f.room && f.dies === "now" && !given.includes(f.id) && over?.id !== f.id).map((f) => f.id);
   const sunk = board.fish.length - goes.length - given.length < more ? [] : goes;
   const bed = doneRect(u, stage, board.food.pays.each > 0);
   return (
     <>
-      <Waiting who={Array.from({ length: n }, (_, i) => board.waits[i] ?? "ghost")} rect={bed} onNone={() => props.onBack(ghostCard(fall, arms)!)} />
-      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHO SINKS TO LET THE GHOST IN?" : `WHICH ${n} SINK TO LET THE GHOSTS IN?`}</Said>}
+      <Waiting who={who} rect={bed} onNone={() => props.onBack(ghostCard(fall, arms)!)} />
+      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidTall(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? `WHO SINKS TO LET ${ghosts ? "THE GHOST" : "IT"} IN?` : `WHICH ${n} SINK TO LET ${ghosts ? "THE GHOSTS" : "THEM"} IN?`}</Said>}
       {board.fish.filter((f) => !sunk.includes(f.id)).flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
