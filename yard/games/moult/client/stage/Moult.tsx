@@ -104,7 +104,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
             {stays > 0 && <span data-stays={stays} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6 }}><Glyph name={SHELL} size={sign} /><span className="display">{stays}</span></span>}
           </span>
         </span>
-        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...(phone && (stays > 0 || cord > 0) ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...((phone && (stays > 0 || cord > 0)) || (cord > 0 && v.moult.gets !== undefined) ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
           {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
           {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
           {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
