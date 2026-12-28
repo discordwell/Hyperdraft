@@ -347,6 +347,7 @@ export const SIZES: Readonly<Record<string, FinalSize>> = {
   "char.coyote.attack": { w: 1473, h: 710, box: [40, 299, 1468, 702] },
   "char.coyote.hit": { w: 1473, h: 710, box: [184, 5, 1174, 702] },
   "char.coyote.idle": { w: 1473, h: 710, box: [5, 166, 1272, 702] },
+  "char.daisy.idle": { w: 1916, h: 970, box: [157, 59, 1602, 966] },
   "char.devil.attack": { w: 1469, h: 1030, box: [11, 321, 1395, 1022] },
   "char.devil.hit": { w: 1469, h: 1030, box: [281, 5, 1257, 1022] },
   "char.devil.idle": { w: 1469, h: 1030, box: [195, 166, 1464, 1022] },

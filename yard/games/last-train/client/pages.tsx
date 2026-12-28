@@ -16,7 +16,6 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
-import { ON_THE_LAND } from "../content/seams.ts";
 import { BAR_H, RunBody, TrainBar } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
@@ -28,12 +27,12 @@ import { DRAWER_GAP, drawerFace } from "./faces.ts";
 import { BERTH_FOOT, BerthMark, BillOn } from "./marks.tsx";
 import { castName } from "./said.ts";
 import { startPage } from "./start.tsx";
-import type { Staging } from "./staged.tsx";
+import type { Staging, Stood } from "./staged.tsx";
 import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
 import { opensOn, whenHere } from "./arrive.ts";
 import { Front, filesIn, painted } from "./staged.tsx";
-import { collecting, stopPicture, trainOnLand } from "./stop.tsx";
+import { collecting, stopPicture } from "./stop.tsx";
 import { stopOf } from "./stopnow.ts";
 import { phoneDrawerFace } from "./phone/pages.tsx";
 
@@ -116,6 +115,8 @@ export function Rest(props: Props) {
 
 /** The last scene (bible/story.ts `a3-end`). */
 const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
+/** Where Ezra stands in the field, on a run he came along on: before the engine, his face to it and to her. */
+const EZRA: Stood = { art: "ezra", x: 0.665, feet: 0.955, h: 0.36 };
 
 /**
  * The pictures a won run ends on, before its last page: the bible's last scene, a picture for each line of it and for each
@@ -125,6 +126,8 @@ const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
  */
 export function endingPictures(flags: readonly string[] = []): readonly StoryPicture[] {
   const said: Said[][] = [];
+  // Ezra stands in the picture he speaks in, which has nobody of the riders (a player, 2026-12-28: he spoke out of the coal).
+  let ezra = -1;
   // A line only some runs hear (bible `Line.only`: Ezra's, once she has paid her way) opens the picture of the line after it.
   let first: Said[] = [];
   for (const l of LAST_SCENE?.lines ?? []) {
@@ -133,14 +136,12 @@ export function endingPictures(flags: readonly string[] = []): readonly StoryPic
       if (flags.includes(l.only)) first = line;
       continue;
     }
+    if (first.length > 0) ezra = said.length;
     said.push([...first, ...line]);
     first = [];
   }
-  return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
+  return said.map((lines, i) => ({ ...(i === ezra ? stagedAs({ ...painted(panelKey(`scene/a3-end-${i + 1}`)), stood: [EZRA] }, lines) : picturedOf(`scene/a3-end-${i + 1}`, lines)), alone: true }));
 }
-
-/** A scene's picture on this run, with its lines: her train on the act's land where the scene's own shows a boss who is not there. */
-const toldOn = (o: LtObs, panel: string, lines: readonly Said[]): StoryPicture => (panel.endsWith(ON_THE_LAND) ? stagedAs(trainOnLand(o, Number(/^scene\/a(\d)/.exec(panel)![1])), lines) : picturedOf(panel, lines));
 
 /** A panel's picture with its lines. */
 export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture {
@@ -241,7 +242,8 @@ const SCENE_PICTURES: Readonly<Record<string, string>> = {
  * painted and unused.
  */
 export function panelKey(panel: string): string {
-  const id = panel.replace(/^(scene|panel)\//, "");
+  // A run saved on such a page before 28 December names it with an "@".
+  const id = panel.replace(/^(scene|panel)\//, "").replace("@", "_");
   const own = `panel/${id.replace(/-/g, "_")}`;
   if (art.picture(own) !== null) return own;
   const act = /^a([1-9])-/.exec(id);
@@ -261,11 +263,11 @@ export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
     ...inPictures(o.seam).flatMap((p) => {
       const said = saidOn(p);
       // The last of what is said there is said over the carriages he takes, as they roll away.
-      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1)), stagedAs(taken, said.slice(-1))] : [toldOn(o, p.panel, said)];
+      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1)), stagedAs(taken, said.slice(-1))] : [picturedOf(p.panel, said)];
     }),
     ...(o.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
       const met = stopPicture(o, x.id);
-      return inPictures(x.panels).map((p) => (met === null ? toldOn(o, p.panel, saidOn(p)) : stagedAs(met, saidOn(p))));
+      return inPictures(x.panels).map((p) => (met === null ? picturedOf(p.panel, saidOn(p)) : stagedAs(met, saidOn(p))));
     }),
   ];
   const won = o.inner.screen.view === "over" && o.inner.screen.result === "won";
@@ -278,6 +280,12 @@ export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
  * switch's scene, seen and gone on from over the chart, stood over it whole again as the run travelled on.
  */
 export const picturesOver = (m: Model): readonly StoryPicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
+
+/** Whether the picture that stands over the page now is one of the run's closing ones. */
+export function closingOver(m: Model): boolean {
+  const pictures = picturesOver(m);
+  return pictures[Math.min(m.seamAt, pictures.length - 1)]?.alone === true;
+}
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on once what comes is here (arrive.ts), and after the last the page is the player's. */
 export function SeamOver(props: Props) {
