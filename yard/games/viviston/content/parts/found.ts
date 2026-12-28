@@ -35,7 +35,8 @@ const ROWS = {
   picket: ["bootScraper", "pileUp"],
   grinder: ["goodSilver", "frontDoor"],
   bailiff: ["coatHooks", "keelhaul", "coldHands"],
-  tagalong: ["bigLoudOne", "stillTicking"],
+  // It keeps behind another and does its work when that one does, and so does a Squeeze Engine. A Slow Fuse lay here and on the Fuse, and three of four decks had one (counted 2026-12-28).
+  tagalong: ["bigLoudOne", "goodBoots"],
   bumboat: ["bagOfBolts", "readingLamp"],
   wrecker: ["niceGun", "cargoVise", "somebodysAnchor"],
   // It sticks to a hand of hers, and a Perch does: so a chain of hands can be begun in act 1 (counted 2026-12-27: it could not).
