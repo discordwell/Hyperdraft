@@ -1,7 +1,7 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 114 of 151 so far.
+Crossed out is mended, with its commit. 136 of 151 so far.
 
 - ~~D1 the ships drawn beside the first two circles on the map say nothing when I point at them~~ 1e4fe85910
 - ~~D2 the name "The Winch" runs into the edge of the planet~~ ebea3b5050
@@ -33,18 +33,18 @@ Crossed out is mended, with its commit. 114 of 151 so far.
 - ~~D30 the two rings beside a wound come up in different places from one hand to the next~~ 05ffd4e4ca
 - ~~D31 hands moved to a wound made a ship that was marked as broken live on~~ 05ffd4e4ca
 - ~~D32 three containers I held at the end of a fight were lost~~ 05ffd4e4ca
-- D33 Doctor Weight is see-through on the page after act 2: with the comic of the run
+- ~~D33 Doctor Weight is see-through on the page after act 2~~ 32c9dde0fb
 - ~~D34 the words under the city run into the frame of the map~~ 1e4fe85910
 - ~~D35 the last line in Absolute's box is cut by its lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D36 whether the count of my broken ships is right~~ 68319426b0
 - ~~D37 a hand let go on a shutter goes to the wreck piece hanging below it~~ 5ce194b7b8
 - ~~D38 a shutter still shows that it puts a light out when it no longer does~~ 5ce194b7b8
-- D39 the closing story tells of a wreck in the Wreck Driver that was not there: with the comic of the run
-- D40 why Miss Lunt comes after the Leech and the Looter
-- D41 the lamps of the city are white where all forty are lit: with the comic of the run
-- D42 names on the last page lie across the lamps of the city: with the comic of the run
-- D43 in the kept run the hands are cut off at the top: with the comic of the run
-- D44 day numbers on the maps of the kept run lie on the pictures of the stops: with the comic of the run
+- ~~D39 the closing story tells of a wreck in the Wreck Driver that was not there~~ 32c9dde0fb
+- ~~D40 why Miss Lunt comes after the Leech and the Looter~~ 32c9dde0fb
+- ~~D41 the lamps of the city are white where all forty are lit~~ 32c9dde0fb
+- D42 names on the last page lie across the lamps of the city: LEFT, each name has a plate and can be read, but one or two still cover half of a lamp
+- ~~D43 in the kept run the hands are cut off at the top~~ 32c9dde0fb
+- ~~D44 day numbers on the maps of the kept run lie on the pictures of the stops~~ 32c9dde0fb
 - ~~H1 the wiki says how much less ships strike on Regular with a minus before some of the numbers~~ 8c4a9884a8
 - ~~H2 a small grey dash stands in the button "Common" and in no other button of its row~~ 3052e06d83
 - ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
@@ -57,7 +57,7 @@ Crossed out is mended, with its commit. 114 of 151 so far.
 - ~~H11 numbers and hands lie on one another when several hands hold one ship over one bay~~ 5ce194b7b8
 - H12 the page did not answer after "The whole wiki", and a minute later the title stood there: LEFT, taken back: the browser had been opened anew
 - ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
-- H14 the panel about the captain's head shows an empty room
+- ~~H14 the panel about the captain's head shows an empty room~~ 32c9dde0fb
 - ~~H15 words on the chart lie on a way~~ 1e4fe85910, the map writes nothing under a fight any more
 - ~~H16 the wiki says twice what the Eider does, with two different numbers~~ bf05e98712
 - ~~H17 the picture shows other ships than the words, and a ship with fewer arms than mine~~ 13afafa6e5
@@ -76,11 +76,11 @@ Crossed out is mended, with its commit. 114 of 151 so far.
 - ~~H30 the Ship Hook caught a ship that "can't be caught"~~ 5ce194b7b8
 - H31 the page did not answer in the middle of my orders, then had done them all: LEFT, taken back: a wait of the machine
 - ~~H32 the words at the lower edge lie under "End the turn"~~ 5ce194b7b8
-- H33 the last comic shows the ship with five arms and the city half dark: with the comic of the run
-- H34 the last comic shows another container than I threw: with the comic of the run
-- H35 names lie on the lamps of the city on the last page: with the comic of the run
-- P1 the words on the opening story page are too small to read on the phone
-- P2 the sound and Skip buttons lie on a speech bubble of the story
+- ~~H33 the last comic shows the ship with five arms and the city half dark~~ 32c9dde0fb
+- ~~H34 the last comic shows another container than I threw~~ 32c9dde0fb
+- H35 names lie on the lamps of the city on the last page: LEFT, as D42
+- P1 the words on the opening story page are too small to read on the phone: LEFT, the whole page comes first, and a tap brings each picture close
+- ~~P2 the sound and Skip buttons lie on a speech bubble of the story~~ 32c9dde0fb
 - ~~P3 "Drag the hand onto the ship" and two numbers on the attacker nobody explains~~ f423278cc5
 - P4 the attacking ship is a blurred picture beside my sharply drawn one: LEFT, a machine without a graphics card
 - ~~P5 "It took 3 off the hull, and is 1 weaker now" does not say who took it off whose hull~~ f423278cc5
@@ -123,9 +123,9 @@ Crossed out is mended, with its commit. 114 of 151 so far.
 - P46 the map stands too far right after a fight, words and city are cut off: LEFT, taken back by the player: the map was still coming nearer
 - ~~P47 the fight ended without a page for the spoils and without a word why~~ ed798a8fb0
 - ~~P48 the button says "Choose Or the other ->"~~ d97af9c0ab
-- P50 the caption lies over what the picture shows: with the comic of the run
-- P51 the picture about the pilot shows neither him nor who was found: with the comic of the run
-- P52 the Auditor is blown up so far that its edges are steps: with the comic of the run
+- ~~P50 the caption lies over what the picture shows~~ 32c9dde0fb
+- ~~P51 the picture about the pilot shows neither him nor who was found~~ 32c9dde0fb
+- ~~P52 the Auditor is blown up so far that its edges are steps~~ 32c9dde0fb
 - ~~P53 the map of act 3 comes up with a plate open that I did not ask for~~ cedeed7951
 - ~~P54 the last stops of the map are drawn over the city and hard to tell from it~~ 1e4fe85910
 - ~~P55 with a hand away and a plate open, the top bar runs into itself~~ cedeed7951
@@ -139,18 +139,18 @@ Crossed out is mended, with its commit. 114 of 151 so far.
 - ~~P64 "Take one of three rare parts of your own."~~ 5ce194b7b8
 - ~~P65 one hand of grip 5 breaks 270 hull, and nothing says how~~ 5ce194b7b8
 - ~~P66 "1 day" turns into "1 day?" when I tap the plate~~ 5ce194b7b8
-- P67 who says what over the container: with the comic of the run
-- P68 the last step of the story shows a small picture without its word, over half an empty page: with the comic of the run
+- ~~P67 who says what over the container~~ 32c9dde0fb
+- ~~P68 the last step of the story shows a small picture without its word, over half an empty page~~ 32c9dde0fb
 - ~~P69 the Absolute's plate runs out of the screen, its last lines cannot be read~~ 5ce194b7b8
 - ~~P70 held on the first shutter I got a window about its little sign instead of the shutter~~ 5ce194b7b8
 - ~~P71 a shutter behind my bays cannot be thrown at, the finger finds only "Cover" and the Absolute~~ 5ce194b7b8
-- P72 "It won't come home.": with the comic of the run
-- P73 half a container hangs in the sky of the victory picture: with the comic of the run
-- P74 the sound and Skip buttons lie on the last words of a caption: with the comic of the run
-- P75 "All our hands were busy, and it was still coming.": with the comic of the run
-- P76 the city is free with all its lights on, and in the story after it half of it is dark: with the comic of the run
-- P77 the plates of the last page lie on one another and on a face: with the comic of the run
-- P78 "3 containers arrived", though the bar said 2: with the comic of the run
-- P79 "1 2 3 4 5 6" with a dot under each: with the comic of the run
+- ~~P72 "It won't come home."~~ 32c9dde0fb
+- ~~P73 half a container hangs in the sky of the victory picture~~ 32c9dde0fb
+- ~~P74 the sound and Skip buttons lie on the last words of a caption~~ 32c9dde0fb
+- ~~P75 "All our hands were busy, and it was still coming."~~ 32c9dde0fb
+- ~~P76 the city is free with all its lights on, and in the story after it half of it is dark~~ 32c9dde0fb
+- ~~P77 the plates of the last page lie on one another and on a face~~ 32c9dde0fb
+- ~~P78 "3 containers arrived", though the bar said 2~~ 32c9dde0fb
+- P79 "1 2 3 4 5 6" with a dot under each: LEFT, each number is a turn, and under it stands what it cost
 - ~~P80 "won" stands on the lower frame of the Regular plate~~ 5ce194b7b8
 - ~~L1 an iron that is held and pulled into the ship is refused with a sentence that sends it there~~ 68319426b0
