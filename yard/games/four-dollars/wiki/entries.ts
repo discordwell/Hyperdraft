@@ -39,7 +39,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays what its lead's card shows: money, and most often one of ${eco.offerSize} cards, if you want one. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
