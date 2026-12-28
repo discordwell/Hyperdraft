@@ -97,7 +97,7 @@ import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
 import { SmallFry } from "../fry-signs.tsx";
-import { Alone, AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, LetsOut, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, StepsBack, Threads, WayHome, WhoGoes, aloneNow, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf, wishOf } from "../signs.tsx";
+import { Alone, AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, LetsOut, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, StepsBack, Threads, WayHome, WhoGoes, aloneNow, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf, spareOf, wishOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
@@ -1178,7 +1178,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
           const blow = props.aim !== uid && staysFor(b.shownTurn?.cage ?? null, b.preview) ? null : blowOf(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null));
-          return <Tab key={uid} h={h} away={dragged === uid} goes={own.opens} brings={blow?.left ?? null} blank={cutOf(ends, uid, "blanks")?.n ?? null} cut={blow?.left ?? cutOf(ends, uid)?.n ?? (caught && props.aim !== uid ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} noWin={b.choice === null ? noWinOf(betOf(o, h), b.dare, enc.enemies) : null} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} wish={wishOf(props.aim === uid && b.preview !== null ? [b.preview] : plays.map((k) => m.obs?.turn?.previews[k.key] ?? null), uid)} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={b.onIt} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} row={{ under, top: topOfRow }} sheet={() => props.sheet(h)} drag={plays.length > 0 || (own.ordered && b.choice === null) ? props.drag(h) : undefined} />;
+          return <Tab key={uid} h={h} away={dragged === uid} goes={own.opens} brings={blow?.left ?? null} blank={cutOf(ends, uid, "blanks")?.n ?? null} cut={blow?.left ?? cutOf(ends, uid)?.n ?? (caught && props.aim !== uid ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} noWin={b.choice === null ? noWinOf(betOf(o, h), b.dare, enc.enemies) : null} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} wish={wishOf(props.aim === uid && b.preview !== null ? [b.preview] : plays.map((k) => m.obs?.turn?.previews[k.key] ?? null), uid)} spare={spareOf(plays.map((k) => ({ target: k.target, does: m.obs?.turn?.previews[k.key] ?? null })).filter((k) => props.aim !== uid || b.preview === null || k.does === b.preview))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={b.onIt} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} row={{ under, top: topOfRow }} sheet={() => props.sheet(h)} drag={plays.length > 0 || (own.ordered && b.choice === null) ? props.drag(h) : undefined} />;
         })}
         {order.map(([uid], i) => {
           const r = tabs.slots[i]!;
@@ -1217,7 +1217,7 @@ function MoreMark(props: { readonly n: number }) {
 /** The mark of a card that playing now makes better, in its tab's corner; the numbers at the tab's foot leave it its room. */
 const BETTER_PX = 14;
 /** The slip of what a kept card costs on a tab, and the sheet of what it gives, at its foot too, and the one of a card that frightens a thing more than once (signs.tsx `TimesOver`). */
-const CUT_W = 30, AGAIN_W = 26;
+const CUT_W = 30, AGAIN_W = 26, SPARE_W = 48;
 
 /** The paper left over a tab's picture: the name's upper half stands on it, so the name hides less of his face. */
 const TAB_SKY = 10;
@@ -1228,7 +1228,7 @@ const faceUnder = (picture: string, w: number, h: number, tall: number): CSSProp
 const ROLLS = { edge: 40, by: 5 } as const;
 /** How far past a tab's edge the finger that reads it may stray. */
 const READ_STRAY = 10;
-function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; /** The row makes room for one held over it. */ readonly goes: boolean; /** What it costs him if it is still here as the turn ends (signs.tsx `CutStamp`); 0, and pale, with all who take that in the cage. */ readonly cut: number | null; /** The Fright it then gives SCP-2303 (`BlankSheet`). */ readonly blank: number | null; /** What the card itself brings down on him (from-far.ts `blowOf`), which `cut` then says. */ readonly brings: number | null; readonly better: boolean; /** A thing here has seen it before, so its Fright is half. */ readonly seen: boolean; /** Its dare can't be won. */ readonly noWin: NoWin | null; /** It frightens a thing more than once (signs.tsx `overAgain`). */ readonly again: OverAgain | null; /** What SCP-738 makes of it: the card it handed back has its price on it. */ readonly wish: ReturnType<typeof wishOf>; /** It fits the next sign of SCP-049's slip. */ readonly fits: boolean; readonly o: BeastObs; readonly r: Rect; readonly picked: boolean; readonly can: boolean; /** By somebody's rule it would do nothing now, or once the card held is played (fight.tsx `palesIn`). */ readonly pale: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly read: TabRead; readonly row: Pick<ReadRow, "under" | "top">; /** The mouse's other button. */ readonly sheet: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; /** The row makes room for one held over it. */ readonly goes: boolean; /** What it costs him if it is still here as the turn ends (signs.tsx `CutStamp`); 0, and pale, with all who take that in the cage. */ readonly cut: number | null; /** The Fright it then gives SCP-2303 (`BlankSheet`). */ readonly blank: number | null; /** What the card itself brings down on him (from-far.ts `blowOf`), which `cut` then says. */ readonly brings: number | null; readonly better: boolean; /** A thing here has seen it before, so its Fright is half. */ readonly seen: boolean; /** Its dare can't be won. */ readonly noWin: NoWin | null; /** It frightens a thing more than once (signs.tsx `overAgain`). */ readonly again: OverAgain | null; /** What SCP-738 makes of it: the card it handed back has its price on it. */ readonly wish: ReturnType<typeof wishOf>; /** What it has over for the thing it goes to (`SpareMark`). */ readonly spare: ReturnType<typeof spareOf>; /** It fits the next sign of SCP-049's slip. */ readonly fits: boolean; readonly o: BeastObs; readonly r: Rect; readonly picked: boolean; readonly can: boolean; /** By somebody's rule it would do nothing now, or once the card held is played (fight.tsx `palesIn`). */ readonly pale: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly read: TabRead; readonly row: Pick<ReadRow, "under" | "top">; /** The mouse's other button. */ readonly sheet: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { h, r } = props;
   // The hold under way (phone/press.ts): read from the window's pointer events, as a drag takes the tab's own.
   const holding = useRef<(() => void) | null>(null);
@@ -1279,7 +1279,8 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   const beside = props.better ? BETTER_PX + 6 : 0;
   const againBeside = beside + (props.fits ? FITS_W + 2 : 0);
   const harder = props.wish !== null && "harder" in props.wish ? props.wish.harder : null, harderBeside = againBeside + (props.again !== null ? AGAIN_W + 2 : 0);
-  const cutBeside = harderBeside + (harder !== null ? CUT_W + 2 : 0);
+  const spareBeside = harderBeside + (harder !== null ? CUT_W + 2 : 0);
+  const cutBeside = spareBeside + (props.spare !== null ? SPARE_W + 2 : 0);
   const again = props.again === null ? null : overAgainTab(props.again);
   const blankBeside = cutBeside + (props.cut !== null ? CUT_W + 2 : 0);
   const seenBeside = blankBeside + (props.blank !== null ? CUT_W + 2 : 0);
@@ -1317,6 +1318,11 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       {again !== null && (
         <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + againBeside, bottom: 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
           ×{again.times}
+        </span>
+      )}
+      {props.spare !== null && (
+        <span data-spare={props.spare.n} role="img" aria-label={`${props.spare.n} Fright to spare`} className="display" style={{ position: "absolute", right: 1 + spareBeside, bottom: 1, width: SPARE_W, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.cream, color: PALETTE.ink, fontSize: 11, lineHeight: "15px" }}>
+          {props.spare.n} SPARE
         </span>
       )}
       {harder !== null && (
@@ -1532,7 +1538,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
     </>
   );
   return (
-    <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+    <EndsAsSaid o={o} then={waits ? undefined : props.then} free={props.free}>
       <ActionButton actionKey={o.sends ?? o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", ...HOLDS }}>
         {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
         {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
