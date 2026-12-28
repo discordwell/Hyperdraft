@@ -8,7 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { ROOM_LINES } from "../content/room-lines.ts";
+import { NAME_DARK, ROOM_LINES } from "../content/room-lines.ts";
 import type { Moment, RoomLine, Voice } from "../content/room-lines.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { isRisen, ruthHeld } from "./acts.ts";
@@ -21,7 +21,7 @@ import { HERO, thingFigure } from "./shape.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { says } from "./skin/saying.ts";
-import { INTENT_REACH, INTENT_ROOM, cagedOf, encounterOf, pageObs, standing } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, cageOf, cagedOf, encounterOf, pageObs, standing } from "./table.tsx";
 
 /** An exchange of a room by its name on the device, with its lines. */
 export type Talk = { readonly id: string; readonly moment: Moment; readonly lines: readonly RoomLine[] };
@@ -40,6 +40,8 @@ export function talkOf(o: BeastObs | null, moment: Moment): Talk | null {
   if (lines === undefined || (ruthHeld(o) && lines.some((l) => l.by === "keeper"))) return null;
   return { id: `room/${key}/${moment}`, moment, lines };
 }
+
+const DARK: Talk = { id: "room/any/dark", moment: "dark", lines: NAME_DARK };
 
 /** What a page that says them has heard on this device; null while none is on (a run played with no page waits for nothing). */
 let heard: ReadonlySet<string> | null = null;
@@ -82,6 +84,7 @@ export function talksNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): rea
   return [
     ...(encounterOf(o)?.turn === 1 && gate?.stage !== "two" ? of("in") : []),
     ...comes,
+    ...(cageOf(o)?.air?.off === true ? [DARK] : []),
     ...(gate?.stage === "two" ? of("changed") : []),
     ...(gate?.stage === "two" && there.some((e) => !isBy(DOORMAN, e)) ? of("helped") : []),
   ];
