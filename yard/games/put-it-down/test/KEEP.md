@@ -42,7 +42,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | What is chosen for a whole fight was drawn in the third of its four turns | `piano` |
 | All of the cage's squares were lit, and a stranger waited for something to happen | `piano` |
 | Two stood on one place at a shut end; one put into the middle showed a weight he did not put on an end | `promises` |
-| Words said one thing and rules another: whoever a key has moved, the Goldfish Bowl, what adds to a crate's hit, whom the music sends home, who hangs over the lift | `piano` |
+| Words said one thing and rules another: whoever a key has moved, the Goldfish Bowl, what they can carry next turn, what adds to a crate's hit, whom the music sends home, who hangs over the lift | `piano` |
 | 88 became 84 with 4 × 4 under it; 165 was shown, and 153 came; a push down to an end on the floor said half of what it took | `client/foretold` |
 | A fight that waited at the lift was begun again by the next build | `piano` |
 | A trade said more rungs than are broken | `places` |

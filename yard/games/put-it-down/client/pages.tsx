@@ -92,16 +92,17 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
   }, [phone, map.at, h]);
   const small = phone ? null : houseIn(p, null);
   // The stop pointed at shows the stairs there and all it still leads to, and its words keep off those (BRIEF 5.178; two flights cross behind most doors).
-  const [pointed, points] = usePointedStop(), by = pointed === null || pointed === map.at ? null : waysBy(map, pointed);
+  const left = useLeft(), [pointed, points] = usePointedStop(), by = pointed === null || pointed === map.at ? null : waysBy(map, pointed);
   const goesBy = (id: string): boolean => by !== null && (by.there.has(id) || by.on.has(id));
   return (
     <div ref={root} {...points} style={{ position: "relative", width: w, height: h }}>
       <Building map={map} act={props.act} p={p} spent={props.spent} by={by} />
-      <Stayed left={useLeft()} map={map} act={props.act} p={p} />
       <RunMap
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} here="" style={{ position: "absolute", inset: 0 }}
         drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, props.act, s, how, s.id === map.at, by !== null && !goesBy(s.id) && s.been !== "taken"), spares: goesBy }}
       />
+      {/* Over the map, whose whole face takes the pointer: under it they said nothing to whoever pointed at them (a stranger, 12-28). */}
+      <Stayed left={left} map={map} act={props.act} p={p} />
       <Carried map={map} p={p} to={props.climbs} ms={climb} />
       {!phone && <Names map={map} act={props.act} p={p} />}
       {small !== null && <WholeHouse map={map} act={props.act} to={props.climbs} ms={climb} at={small} />}
@@ -440,10 +441,10 @@ const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.m
 });
 
 /** A trade on one wide key: what it takes on a black key at its back, what it is called, and what it gives. One that can't be made lies pressed down and says why. */
-function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; /** What it gives, in the verbs of the run. */ readonly does: Uses; /** How often it can still be made, where that is more than once. */ readonly times?: number; readonly shut: string | null; readonly first?: boolean; readonly size: number }): Item {
+function trade(p: { readonly at: string; readonly word: string; readonly span: number; readonly pays: Uses; readonly gives: ReactNode; /** What it gives, in the verbs of the run. */ readonly does: Uses; /** How often it can still be made, where that is more than once. */ readonly times?: number; readonly shut: string | null; readonly size: number }): Item {
   const why = shutBy(p.shut);
   return act({
-    at: p.at, span: p.span, why, first: p.first === true, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
+    at: p.at, span: p.span, why, tells: { title: p.word, line: [p.pays, p.does].filter((x) => x.length > 0).map((x) => words.words(x)).join(" ") },
     ...(p.times === undefined ? {} : { lip: <Times n={p.times} size={p.size} /> }),
     ...(p.pays.length === 0 ? {} : { cost: <Side of={p.pays} size={p.size + 2} /> }),
     says: <><span className="display" style={{ fontSize: Math.round(p.size * (p.size < 16 ? 1.35 : 1.5)), lineHeight: 1.05 }}>{p.word}</span>{p.gives}{why !== undefined && <span className="display" style={{ fontSize: p.size, color: INK.rust, textTransform: "none" }}>{why}</span>}</>,
@@ -461,7 +462,6 @@ export function RestPage(props: Props) {
   const page = placeOf(props.model, "rest"), phone = useForm() === "phone";
   if (page === null || !("offers" in page)) return null;
   const size = saidAt(props.box.size.h);
-  const best = page.offers.find((x) => x.open && x.mends > 0);
   const trades = page.offers.map((x) => {
     const does = book.rest?.find((r) => r.id === x.id)?.does ?? [];
     // What the last few minutes put right is what there is to put right, and no more.
@@ -469,9 +469,9 @@ export function RestPage(props: Props) {
     // As often as the morning has time for it, and as there is something left to mend.
     const [takes, mends] = [does.find((u) => u.v === "pay")?.["n"], does.find((u) => u.v === "heal")?.["n"]], o = props.model.obs;
     const times = o === null || takes === undefined || !x.open ? 0 : Math.min(Math.floor((o.gold ?? 0) / Number(takes)), mends === undefined ? Infinity : Math.ceil((o.healthMax - o.health) / Number(mends)));
-    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, does: gives, ...(times > 1 ? { times } : {}), shut: x.shut, first: x === best });
+    return trade({ at: `rest:${x.id}`, word: RESTS[x.id] ?? x.id, span: 3, size, pays: does.filter((u) => u.v === "pay"), gives: <Side of={gives} size={size} />, does: gives, ...(times > 1 ? { times } : {}), shut: x.shut });
   });
-  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: best === undefined })])} />;
+  return <Page {...props} at="rest" picture="bg/rest" title={STOPS.rest.name} says={<Left m={props.model} />} keys="trades" items={(phone ? (all: readonly Item[]) => all : spread)([...trades, act({ at: "leave", says: KEYS.on, tells: { title: KEYS.on, line: TELLS.on }, moveOn: "leave", first: page.offers.every((x) => !x.open) })])} />;
 }
 
 export function EventPage(props: Props) {
