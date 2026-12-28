@@ -215,14 +215,15 @@ describe("the trader", () => {
 });
 
 // Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved one place, and
-// the next press raised Deep Drill where Step Up had stood. 2026-12-24: two of one card were not told apart.
+// the next press raised Deep Drill where Step Up had stood. 2026-12-24: two of one card were not told apart. A player, 2026-12-28:
+// one Brace raised stood there twice, as raised and as its next raise, and looked like two; with a Clay Mould, all its copies did.
 it("no tile of the forge moves under the hand as cards are raised, on the map's page, on the reward's and on a phone", () => {
   const rich = (name: string): DelveState => {
     const s = frame(name), { run } = s.inner, pick = Object.values(run.deck).find((c) => c.card === kindId("pick"))!, course = run.mech![COURSE] as object;
     return having(s, { act: 2, deck: { ...run.deck, ...Object.fromEntries([901, 902].map((uid) => [uid, { ...pick, uid }])) } as never, mech: { ...run.mech, [COURSE]: { ...course, ore: { 2: 99, 3: 99 } } } as never });
   };
-  for (const [name, form] of [["run", "desk"], ["reward-raised", "desk"], ["run", "phone"]] as const) {
-    const store = storeAt(rich(name));
+  for (const [name, form, mould] of [["run", "desk", false], ["reward-raised", "desk", false], ["run", "phone", false], ["run", "desk", true], ["reward-raised", "phone", true]] as const) {
+    const s = rich(name), store = storeAt(mould ? having(s, { relics: [...s.inner.run.relics, "delve_mould" as never] }) : s);
     /** The forge's row as its page draws it: each place by its card and level, or by the card raised out of it. */
     const row = () => {
       const page = pageOf(store, form), forge = page.slice(page.indexOf('data-region="forge"'));
@@ -233,10 +234,13 @@ it("no tile of the forge moves under the hand as cards are raised, on the map's 
     };
     const first = row();
     expect(new Set(first).size, `${name}, ${form}: a place for each card and level`).toBe(first.length);
-    for (const want of ["pick", "brace", "pick", "wall"] as const) {
+    for (const want of mould ? (["pick", "brace", "wall"] as const) : (["pick", "brace", "pick", "wall"] as const)) {
       const before = row(), o = store.obs()!, f = forgeOffers(o, o.legal).find((x) => x.card?.card === kindId(want) && x.card.tier === 1)!;
       press(store, f.key);
-      expect(row().slice(0, before.length), `${name}, ${form}, ${want} raised`).toEqual(before.with(before.indexOf(`${kindId(want)}@1`), `raised ${f.card!.uid}`));
+      // The next raise of the card stands in its place, unless it has one already for a copy of it.
+      const next = `${kindId(want)}@2`, now = row(), names = now.filter((x) => !x.startsWith("raised"));
+      expect(now.slice(0, before.length), `${name}, ${form}, ${want} raised`).toEqual(before.with(before.indexOf(`${kindId(want)}@1`), before.includes(next) ? `raised ${f.card!.uid}` : next));
+      expect(new Set(names).size, `${name}, ${form}, ${want} raised: ${now.join(", ")}`).toBe(names.length);
     }
   }
 });

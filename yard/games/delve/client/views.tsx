@@ -353,26 +353,35 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }
 
-/** What stands in a place of the forge's row: a raise, or the card raised out of it on this page (`from` its tier then), as the deck holds it now. */
-export type ForgeStand = ForgeTile | { readonly made: CardView; readonly from: number };
+/**
+ * What stands in a place of the forge's row: a raise, or the card raised out of it on this page (`from` its tier then), as the deck holds it
+ * now. A card raised here that can go up again is that next raise, with the same `from`.
+ */
+export type ForgeStand = (ForgeTile & { readonly from?: number }) | { readonly made: CardView; readonly from: number };
 
 /**
  * What stands in the forge's row: each tile keeps its place while the page is open (`first`, the places before the last
- * raise on it), a raised card stands in its own, and what a raise adds (the next copy of the card, its next tier) comes
+ * raise on it), a raised card stands in its own with its next raise, and what a raise adds (the next copy of the card) comes
  * after them. Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved
- * one place, and the next press raised the card beside the one meant.
+ * one place, and the next press raised the card beside the one meant. Regression (a player, 2026-12-28): one Brace raised stood
+ * in the row twice, as raised and as its next raise, and looked like two.
  */
 export function forgeStands(o: DelveObs | null, tiles: readonly ForgeTile[], first: readonly ForgePlace[] = []): readonly ForgeStand[] {
   const left = [...tiles];
-  const kept = first.flatMap((p): ForgeStand[] => {
-    const card = o?.inner.run.deck.find((c) => (c.uid as unknown as number) === p.uid);
-    if (card === undefined) return [];
-    if (card.tier !== p.tier) return [{ made: card, from: p.tier }];
-    // One tile stands for every copy of a card at a tier, and which copy the course names may change.
+  // One tile stands for every copy of a card at a tier, and which copy the course names may change.
+  const taken = (card: CardView): ForgeTile | undefined => {
     const i = left.findIndex((t) => tileCard(t)?.card === card.card && tileCard(t)?.tier === card.tier);
-    return i < 0 ? [] : left.splice(i, 1);
+    return i < 0 ? undefined : left.splice(i, 1)[0];
+  };
+  const kept = first.map((p) => ({ p, card: o?.inner.run.deck.find((c) => (c.uid as unknown as number) === p.uid) }));
+  // A tile that stood there already keeps its place before a raised card asks for it.
+  const stood = kept.map(({ p, card }) => (card?.tier === p.tier ? taken(card) : undefined));
+  const stands = kept.flatMap(({ p, card }, i): ForgeStand[] => {
+    if (card === undefined || card.tier === p.tier) return stood[i] === undefined ? [] : [stood[i]];
+    const next = taken(card);
+    return [next === undefined ? { made: card, from: p.tier } : { ...next, from: p.tier }];
   });
-  return [...kept, ...left];
+  return [...stands, ...left];
 }
 const tileCard = (t: ForgeTile): CardView | null => ("open" in t ? t.open.card : t.short.card);
 
@@ -380,7 +389,7 @@ const tileCard = (t: ForgeTile): CardView | null => ("open" in t ? t.open.card :
 export const forgePlaces = (stands: readonly ForgeStand[]): readonly ForgePlace[] =>
   stands.flatMap((s): ForgePlace[] => {
     const card = "made" in s ? s.made : tileCard(s);
-    return card === null ? [] : [{ uid: card.uid as unknown as number, tier: "made" in s ? s.from : card.tier }];
+    return card === null ? [] : [{ uid: card.uid as unknown as number, tier: s.from ?? card.tier }];
   });
 
 /** How high the forge raises a card in the run's act: its place's metal, as a tier (course tuning `seamMetal`). */
