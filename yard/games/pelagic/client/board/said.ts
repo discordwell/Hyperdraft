@@ -4,8 +4,10 @@
 // after. What its card says is for one that waits: with an order it is one press away.
 
 import { andList } from "../../../../packages/core/src/index.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
 import { game } from "../../content/index.ts";
 import { NO_PLACE, behindSaid, bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
+import { KIT_FIXED } from "../../mechanics/fall/run.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -36,8 +38,10 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds" | "eats">): string {
+function cardSaid(f: Pick<FollowerView, "kind" | "text" | "young" | "counts" | "holds" | "eats">): string {
   if (f.young !== null) return `It is young: it has its full body and words once it has eaten ${f.young} more food.`;
+  // Their card has no words, and three players asked who they are (2026-12-28).
+  if (f.kind === idOf(KIT_FIXED)) return "Carmine chased them off the whale. They came back to fight him with you.";
   // A ghost: a careful reader learned it when the order to eat was refused (2026-12-25).
   if (f.text === "") return f.eats ? "" : "It guards like any other, but it never eats.";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;

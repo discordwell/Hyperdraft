@@ -184,6 +184,16 @@ describe("what a turn's sum is made of is on the page", () => {
     w.cast("krill");
     expect(heals()).toBeLessThan(was);
   });
+
+  // Regression (a player, 2026-12-28): "the page promised 137 to 83. He stands at 25." A guard that sank joined again as the turn began, and had the shark strike.
+  it("what the hunter loses as her next turn starts, to one that joins then, a card drawn before that strike or not", () => {
+    for (const more of [[], ["pink-sail"]]) {
+      const w = new Water({ hunt: "a1-shark", floor: ["moray", "sixgill-shark", "grouper", "rockfish"], keepsakes: ["bit-of-amber", ...more], health: 80 });
+      const s = go(stateOf(w), KEY.order(w.follower("moray").id, { kind: "g", guards: "h" })), was = boardIn(s), now = boardIn(go(s, KEY.endTurn(s.draft!)));
+      expect(was.hunter!.after).toBeLessThan(was.hunter!.hp);
+      expect(now.hunter!.hp).toBe(was.hunter!.after);
+    }
+  });
 });
 
 // The lead, 2026-12-24, of a stranger ("The ink picks which strike Glow halves. It took the 14, which one guard stops anyway"): "She aims the light."

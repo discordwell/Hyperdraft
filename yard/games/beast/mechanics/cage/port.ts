@@ -9,9 +9,9 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, settle, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, settle, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard, showAgain } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
+import type { CagePort, CageState, CardInfo, FoeState, OffAir, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
 import { handToBox, inHandAnew, outOfBox, playedOut, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
@@ -88,7 +88,7 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
  * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O5 wound up for 21
  * with a count of 4 on her, and hit for 25; the Doorman winds up too, who counts and looks into the bag.
  */
-export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
+export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2 | 3, n: number): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);
   if (e === undefined) return n;
   const d = thingDataOf(es.game, e.enemy);
@@ -126,6 +126,28 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
   for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid: e.uid }, pattern, cursor, es.enc.turn + t);
   const move = pattern.actions.find((a) => a.id === id);
   return blowOf(es, e, move, more + gotOut(es, e, largestHit(move).hit) - stacksOf(e, CORNERED), turns);
+}
+
+/**
+ * A thing loses its next move, whatever takes it. One that only winds up in it has not wound up, so it does it again in the turn
+ * after, and the blow comes a turn later (2026-12-28; before, only the wind-up was lost and the blow came all the same). Not one
+ * who waits his turn at the gate (gate.ts `takeTurns`): he would wind up on every turn between, and never strike. False when it
+ * had no move to lose.
+ */
+function loseMove(es: EncSim, e: EnemyState): boolean {
+  if (!hesitate(es, e.uid)) return false;
+  const winds = windsUp(es, e);
+  if (winds === null) return true;
+  const s = es.enc.mech![CAGE] as unknown as CageState;
+  s.putOff = (s.putOff ?? 0) + woundNow(es, e.uid, winds.ev === "winds" ? 1 : 2, winds.n);
+  showAgain(es, e.uid);
+  return true;
+}
+
+/** The word a thing winds up with in the move it shows, lost or not, for a blow that comes after it, and that blow as it is written; null for one that does not. */
+export function windsUp(es: EncSim, e: EnemyState): { readonly ev: "winds" | "windsLong"; readonly n: number } | null {
+  for (const o of moveOf(es, e)?.effect ?? []) if (o.op === "mech" && o.id === CAGE && (o.ev === "winds" || o.ev === "windsLong") && typeof o.n === "number") return { ev: o.ev, n: o.n };
+  return null;
 }
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
@@ -314,6 +336,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touched = true;
       return true;
     },
+    offAir: () => touch(true),
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
       if (drawsNothing(es.game)) return 0;
@@ -489,7 +512,14 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     star: (uid) => {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
     },
-    hesitate: (uid) => hesitate(es, asUid(uid)),
+    hesitate: (uid) => ((e) => e !== undefined && loseMove(es, e))(find(uid)),
+    offAir: (who, on, n) => {
+      const his = es.enc.enemies.filter((e) => who.includes(e.uid));
+      const own: OffAir = { block: es.enc.player.block, blow: his.reduce((sum, e) => sum + blowOf(es, e, moveShown(es, e)), 0) };
+      const said = (): string | null => cageSay(es, cage()!, "offAir", n, on);
+      emitMech(es, CAGE, "offAir", n, said, { foe: asUid(on), ...(card === null ? {} : { card }), own });
+      for (const e of his) loseMove(es, e);
+    },
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },

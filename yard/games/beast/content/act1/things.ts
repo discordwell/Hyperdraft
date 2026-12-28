@@ -44,7 +44,7 @@ import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import type { Thing } from "../things.ts";
-import { windUpOf } from "../things.ts";
+import { AT_THE_FIRST, windUpOf } from "../things.ts";
 
 /** Act 1's own kinds, by key: the enemy id is `beast_<key>`. */
 const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006", "captain", "balloons", "hut", "gorilla", "king", "pin", "lizard", "penguin", "scout", "squonk"] as const;
@@ -95,7 +95,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   bear: { name: "Little Bear", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Squeeze", "fist", 3), move("Hug", "fist", 5)], winds: ["Wave at You", "Hug Your Leg"], long: true },
   // SCP-939, the act's second boss (2026-12-24): as big as the Grey Man, and it bites once for each Loud card he plays in the
   // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
-  scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
+  scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", offAir: AT_THE_FIRST, moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
   // SCP-2006, the act's third boss (2026-12-24): a card it has seen before frightens it half as much (mechanics/cage/foes/
   // scp_2006.ts), so its fight is long enough for a deck to come round to the same cards: with less nerve than this it was over
   // before one did, and a thin deck paid no more than a wide one. It hits every turn, a little and then more, and both of them
@@ -154,6 +154,7 @@ export function actOneThingDef(key: ActOneThingKey): EnemyDef {
     push: t.push,
     cls: t.cls,
     ...(t.hides === true ? { hides: true as const } : {}),
+    ...(t.offAir === undefined ? {} : { offAir: t.offAir }),
   };
   return {
     id: actOneThingId(key),

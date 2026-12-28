@@ -145,6 +145,9 @@ const quietBeats = (q: Quiet, door: boolean): readonly Beat[] => [
  */
 const stampOn = (who: FigureId, glyph: GlyphName, at: At): readonly Beat[] => (at.level === "off" ? [] : [{ beat: "status", who, glyph, delta: 1 }]);
 
+/** How long the sign of a boss whose name has gone dark takes to go, in ms (name-sign.tsx). */
+const NAME_GOES = 640;
+
 /** A status's stamp, by its key: the Counting Man's count is the classic Grit key under the game's own glyph (content/keys.ts). */
 const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [COUNTED]: "counted", [BAG]: "deck", [CORNERED]: "cornered" };
 const glyphOfStatus = (status: string): string => STATUS_GLYPH[status] ?? status;
@@ -1140,6 +1143,11 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   stunned: (e, _cue, at) => {
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
+  },
+  // A boss's name has gone dark over the door (2026-12-28; mechanics/cage/off-air.ts): nothing else for one beat, while the sign goes (name-sign.tsx).
+  offAir: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return [{ beat: "sound", sound: "crowd.wild", ...(at.level === "off" ? {} : { after: NAME_GOES - 200 }) }, hold(NAME_GOES, at), ...(foe === null ? [] : stampOn(thingFigure(foe), "lost", at))];
   },
   ruthComes: () => [],
   // She goes to the computer and sits down, and it wakes under her hands (skin/room-acts.ts `RUTH`); a press has her there.

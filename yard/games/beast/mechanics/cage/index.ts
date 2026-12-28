@@ -62,6 +62,7 @@ import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateVie
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
+import { lights, thingsMove } from "./off-air.ts";
 import { goesOn } from "./to-come.ts";
 import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { hatWaits } from "./trophies.ts";
@@ -653,6 +654,7 @@ export const cage: Mechanic = {
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
       neverFirst(es);
+      lights(es, cageOf(s));
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
     },
@@ -676,6 +678,7 @@ export const cage: Mechanic = {
       endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es));
       gateTurnEnd(es, cageOf(s));
       endOneHand(es, cageOf(s), null);
+      thingsMove(cageOf(s));
     },
   },
   // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;

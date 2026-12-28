@@ -653,7 +653,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     bait: end?.bait ?? NO_BAIT,
     mana: a.mana,
     next: nextOf(a, draft),
-    after,
+    after: atDawn(after, theHunter(es) as number | null, a.dawn),
   };
 }
 
@@ -682,6 +682,15 @@ function nextOf(a: Pick<Playing<GameState>, "starts" | "next"> & { readonly blin
   if (a.starts === null || a.next.length === 0) return a.next;
   const es = quiet(a.starts), s = fallOf(es)!;
   return ownHeeds(es, s) ? showsNow(es, s, a.blind, goesOn(draft, a.starts)?.orders) : a.next;
+}
+
+/**
+ * The same with what the hunter loses as her next turn starts, before she can do anything. Regression (a player, 2026-12-28): "137 to 83" was
+ * foretold and he stood at 25, for Bit of Amber let Moray join again as the turn began, and her joining had the shark strike.
+ */
+function atDawn(after: After, hunter: number | null, n: number): After {
+  const h = hunter === null ? undefined : after.foes[hunter];
+  return h === undefined || h.dies !== null || n === 0 ? after : { ...after, foes: { ...after.foes, [hunter!]: { ...h, loses: h.loses + n, hp: Math.max(0, h.hp - n) } } };
 }
 
 const NO_BAIT: Outcome["bait"] = { each: 0, comes: 0 };
