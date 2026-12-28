@@ -9,6 +9,7 @@ import type { Fight } from "../../act2/fight.ts";
 import { action, allEnemies, always, apply, attack, cycle, defeat, gainBlock, later, says, setFlag, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
 import { LUND_MASKED, SAL_MASKED, USHER } from "../enemies.ts";
 import { LUND_WENT, SAL_TAKEN } from "../flags.ts";
+import { lastWord } from "../last-word.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("the_midnight_incline");
@@ -88,13 +89,6 @@ export const incline: Fight = {
   flags,
   leads: [],
   spot: { district: "crown_hill", spot: [0.62, 0.23] },
-  story: {
-    speaker: "augie", knows: [],
-    cracked: ["Not all of us walked down."],
-    swap: [
-      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: true })), then: { cracked: ["All six of us walked down."] } },
-      { when: SLEEPERS.map((w) => ({ cond: "flag" as const, flag: home(w.id), set: false })), then: { cracked: ["I walked down by myself."] } },
-    ],
-    hands: {},
-  },
+  // He can be named instead of beaten, and then he is still on his feet.
+  story: { ...lastWord, fallen: ASHWORTH },
 };

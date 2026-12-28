@@ -48,7 +48,7 @@ import type { PageView } from "./hold.ts";
 import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
+import { endingScene, firstPhase, lastSeam, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
@@ -906,7 +906,7 @@ export class Store {
     this.seam = { plan: seam.plan, phase };
     this.cutscene = phase === "closing" ? seam.plan.closing : phase === "opening" ? seam.plan.opening : null;
     this.hub = phase === "close" ? { at: "close" } : { at: "office" };
-    this.actCard = phase === "act" ? { act: seam.plan.act } : null;
+    this.actCard = phase === "act" && seam.plan.act !== null ? { act: seam.plan.act } : null;
   }
 
   /**
@@ -1538,8 +1538,13 @@ export class Store {
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
         this.beatPanel = { panel: e.panel, till: d.at + d.dur };
       } else if (e.e === "ending" && obs !== null) {
-        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
-        this.cutscene = endingScene(obs);
+        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7); the last case's
+        // close comes before it, where the step told one.
+        if (this.session?.journal.at(-1)?.told?.scene == null) this.cutscene = endingScene(obs);
+        else {
+          this.seam = { plan: lastSeam(this.before, obs), phase: "close" };
+          this.enterPhase("close");
+        }
       }
       if (e.e === "arrived") this.hasCome(e.enemy);
       if (e.e === "encounterStarted") {
