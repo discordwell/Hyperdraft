@@ -153,12 +153,14 @@ function Cargo({ box, n }: { readonly box: DesignBox; readonly n: number }) {
   }, [box, n]);
   return <p ref={at} className="pl-cargo">{CHART.cargo(n)}</p>;
 }
-type Tapped = { readonly open: string | null; readonly under: string | null; readonly ms: number };
+type Tapped = { readonly open: string | null; readonly under: string | null; /** Squarely, and not beside it. */ readonly on: boolean; readonly ms: number };
 /** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
 /** The stop that a finger is on, or on the ships that lie there: resting on them it got no word, and tapping on them neither (found by both who played on a phone, 2026-12-26). */
-function stopUnder({ currentTarget: on, clientX: x, clientY: y }: { readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): string | null {
+function stopUnder({ currentTarget: on, clientX: x, clientY: y }: { readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): { readonly id: string; readonly on: boolean } | null {
   const NEAR = 5, off = (r: DOMRect): number => (r.width === 0 || x < r.left - NEAR || x > r.right + NEAR || y < r.top - NEAR || y > r.bottom + NEAR ? Infinity : Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2));
-  return [...on.querySelectorAll<HTMLElement>('.pl-stop[data-stop]:not([data-been="true"])')].reduce<{ readonly id: string | null; readonly far: number }>((best, el) => { const far = Math.min(off(el.getBoundingClientRect()), ...[...el.querySelectorAll(".pl-craft, .pl-ships img")].map((q) => off(q.getBoundingClientRect()))); return far < best.far ? { id: el.dataset["stop"] ?? null, far } : best; }, { id: null, far: Infinity }).id;
+  const best = [...on.querySelectorAll<HTMLElement>('.pl-stop[data-stop]:not([data-been="true"])')].reduce<{ readonly id: string | null; readonly far: number }>((best, el) => { const far = Math.min(off(el.getBoundingClientRect()), ...[...el.querySelectorAll(".pl-craft, .pl-ships img")].map((q) => off(q.getBoundingClientRect()))); return far < best.far ? { id: el.dataset["stop"] ?? null, far } : best; }, { id: null, far: Infinity });
+  if (best.id === null) return null; const el = on.querySelector(`.pl-stop[data-stop="${best.id}"]`)!, SURE = 2, drawn = [...el.querySelectorAll(".pl-craft, .pl-ships img, .pl-sign")].map((q) => q.getBoundingClientRect());
+  return { id: best.id, on: drawn.some((r) => r.width > 0 && x > r.left + SURE && x < r.right - SURE && y > r.top + SURE && y < r.bottom - SURE) };
 }
 /** So long the chart's music takes to die, ms. */
 const DIES = 500;
@@ -187,7 +189,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const berthAt = (id: string): Lying => berth(spot(id), [...solidsOf(id, stops, { spots, moored, faces }, l.phone), ...cityIs], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), long, groundOf(box.size, l, feed !== null, local.behind > 0));
   const lying = useMemo(() => (obs === null ? null : berthAt(obs.chart.at)), [spots, moored, obs?.chart.at, stops.filter((s) => s.open).map((s) => s.id).join(), feed !== null, local.behind > 0]);
-  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways, faces }, cityIs, box.size, l, lying)), [spots, moored, called, lying]);
+  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways, faces, place }, cityIs, box.size, l, lying)), [spots, moored, called, lying]);
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
@@ -310,9 +312,9 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
-      <div className="pl" onPointerDown={(e) => { began.current = true; const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+      <div className="pl" onPointerDown={(e) => { began.current = true; const finger = e.pointerType === "touch", hit = finger ? stopUnder(e) : null, id = hit?.id ?? null; press.current = finger ? { open: stopAt, under: id, on: hit?.on === true, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
         if (e.detail > 0 && !began.current) { e.stopPropagation(); e.preventDefault(); return; } began.current = false;
-        const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
+        const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms, was.on); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
         e.stopPropagation(); e.preventDefault(); if (does === "closes") { passing.current = null; turnTo(null); } else if (does === "looks") lookAt((was as Tapped).under!);
       }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
