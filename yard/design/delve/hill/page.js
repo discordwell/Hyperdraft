@@ -118,7 +118,7 @@ function draw() {
   const full = `${v.place}${n.ore > 0}`, per = Q.NUM[s.hard ? "hard" : "regular"];
   if (el("cart").dataset.full !== full) { el("cart").dataset.full = full; el("cart").firstElementChild.src = url(A.cartOf(v.place, n.ore > 0)); }
   el("cart").dataset.says = `Her ore: ${n.ore}. ${Q.forgeAt} of it make a level at the next anvil, and every room has one`;
-  el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight and ${per.bossPer} off the hall.${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
+  el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight and ${per.bossPer} off the hall.${lowered(1) === 0 ? " The hall takes its least already" : ""}${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
   const b = el("breath");
   el("den").dataset.says = n.over > 0 ? "The bear is up. Each noise makes it bigger" : n.breath > 0 ? `The bear by the hall. It sleeps through ${noises(n.breath)} more, and the next one wakes it` : "The bear by the hall. The next noise wakes it";
   b.children[1].textContent = n.over > 0 ? `+${n.over}` : n.breath;
@@ -141,7 +141,7 @@ function ends() {
   // Once it is over there is nothing more to foretell: the plate keeps how it went.
   const left = (x) => { const f = x.end ? x : Q.forecast(x); return f.health > 0 ? f.health : -f.short; }, f = left(s), at = after ?? s, g = left(at), e = el("ends"), tells = (n) => (n < 0 ? `−${-n}` : `${n}`);
   const [, says, was, , now] = e.querySelectorAll("span");
-  says.textContent = g > 0 ? "Wren after the hall" : `Wren ${s.end ? "fell" : "falls"} in ${at.fell === null ? "the hall" : "that room"}`;
+  says.textContent = g > 0 ? "Wren after the hall" : `Wren ${s.end ? "fell" : "falls"} ${at.fell === null ? "in the hall" : "there"}`;
   // What is left in a room is no more or less of what is left in the hall.
   was.textContent = f !== g && at.fell === s.fell ? `${tells(f)} →` : "";
   was.classList.toggle("bad", f <= 0);
@@ -153,7 +153,7 @@ const undoable = () => past.length > 0 && watching === null && !undoing;
 function undoes() {
   const e = el("undo");
   e.classList.toggle("off", !undoable());
-  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "What she saw before that stays seen";
+  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "Only her last way can be taken back";
   retell();
 }
 
@@ -350,6 +350,8 @@ const SEEN = {
     await later(160);
   },
   async forge({ n, level }) {
+    // What she has just hewn lies in the cart before the anvil takes it out.
+    while (air.ore > 0) await later(40);
     for (let a = 0; a < n; a++) {
       v.her.blow = "down";
       await strike();
@@ -400,7 +402,7 @@ const SEEN = {
     for (let n = 0; n < parts; n++) { v.bossPose = "attack"; await hit(Math.round((boss * (n + 1)) / parts) - Math.round((boss * n) / parts) + (sleeper > 0 ? 0 : n === 0 ? ahead : 0), 1); v.bossPose = "idle"; }
     if (health > 0) { await strike(); sound("bang"); v.shake = 22; v.bossPose = "defeat"; v.crumbs((H - 2) * W + 10, [A.I.stone, A.I.crown], 40, 2.4); await later(500); }
   },
-  async over({ won }) { if (undoing) return; over = true; await later(500); if (undoing) return; sound(won ? "won" : "lost"); ending(won); },
+  async over({ won }) { if (undoing) return; over = true; if (!won) v.her.pose = "fallen"; await later(500); if (undoing) return; sound(won ? "won" : "lost"); ending(won); },
 };
 /** A fight that is over before she comes in: whoever stood there falls, and the page says by what (2026-12-28). */
 function felled(room, by) {
@@ -492,9 +494,9 @@ async function go(blocks) {
 }
 /** Why she stands still: what has just come to light keeps its corners and says its name (2026-12-28). */
 function sees(ev) {
-  const fights = (i, cells) => cells.some((j) => s.rooms.some((r) => !r.open && (r.kind === "fight" || r.kind === "hard") && r.cells.includes(j)));
-  // A keg by a room and a stone on it are worth a whole fight, and that is said as soon as they are seen.
-  const more = { keg: (i) => (fights(i, Q.round(i, Q.NEAR)) ? ". It would end that fight" : ""), loose: (i) => (fights(i, [i + W]) ? " on that room. It ends the fight" : "") };
+  // A keg by a room and a stone on it are worth a whole fight, and that is said as soon as they are seen, with a rim round the room.
+  const fight = (cells, says) => { const r = s.rooms.find((x) => !x.open && (x.kind === "fight" || x.kind === "hard") && x.cells.some((j) => cells.includes(j))); if (r === undefined) return ""; v.rim = { cells: new Set(r.cells), till: performance.now() + 2600 }; return says; };
+  const more = { keg: (i) => fight(Q.round(i, Q.NEAR), ". It would end that fight"), loose: (i) => fight([i + W], " on that room. It ends the fight") };
   const news = ev.filter((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD).map((e) => [e.at, named(s, e.at)]).filter(([, what]) => NAMES[what] !== undefined).map(([at, what]) => [at, NAMES[what] + (more[what]?.(at) ?? "")]);
   if (news.length === 0) return;
   v.say(v.her.x + 0.5, v.her.y - 0.1, "!", A.I.lamp, 2);
@@ -503,7 +505,7 @@ function sees(ev) {
 const NAMES = { geode: "A geode", loose: "A loose stone", water: "Water", keg: "A keg of powder", rail: "A cart on its rail", moss: "Moss", chest: "A box", lamp: "A better lamp", anvil: "An old anvil", heap: "A heap of ore", sleeper: "A stone man, asleep", gallery: "One of the King's men" };
 /** Another state on the page: nothing that was on its way in the one before lands in it. */
 function lay() {
-  round++; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.den.size = 0;
+  round++; v.rim = null; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.den.size = 0;
   untag();
   v.lay(s);
   v.known = Q.known(s);
@@ -583,26 +585,27 @@ function wayTo(i) {
   if (i === null || s.end || i < W) return null;
   const k = Q.known(s), rock = k.rock[i];
   if (rock === R.OPEN || rock === R.SLATE) return null;
-  const map = Q.reach(k);
-  let to = i;
-  if (rock === R.ROOM) { const r = s.rooms.find((x) => x.cells.includes(i)); to = r.cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)); }
-  if (rock === R.HALL) for (let x = 0; x < W; x++) { const c = Q.HALL_Y * W + x; if (map.cost[c] < map.cost[to] || Math.floor(to / W) !== Q.HALL_Y) to = c; }
-  if (rock === R.SPRING || rock === R.HOLLOW) { const near = Q.sides(i).filter((j) => map.cost[j] < Infinity && k.rock[j] !== R.OPEN); if (near.length === 0) return null; to = near.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)); }
-  const blocks = Q.way(k, to, map);
-  if (blocks === null || blocks.length === 0) return null;
-  const played = Q.dig(k, blocks, false);
+  const goals = rock === R.ROOM ? s.rooms.find((x) => x.cells.includes(i)).cells
+    : rock === R.HALL ? Array.from({ length: W }, (_, x) => Q.HALL_Y * W + x)
+    : rock === R.SPRING || rock === R.HOLLOW ? Q.sides(i).filter((j) => k.rock[j] !== R.OPEN) : [i];
+  const r = goals.length === 0 ? null : Q.route(k, goals);
+  if (r === null || r.blocks.length === 0) return null;
+  const { to, blocks } = r, played = Q.dig(k, blocks, false);
   return { at: i, to, blocks, known: k, after: played.state, events: played.events };
 }
-function look() {
+function look(asked = false) {
   if (digging || watching !== null || opening !== null) return;
   const i = pointer === null || over ? null : v.cellAt(pointer.x, pointer.y);
   hint(wayTo(i));
-  if (i === null || preview !== null) return;
+  // Words that nobody has asked for by pointing do not come up because the hill has moved.
+  if (i === null || preview !== null || !asked) return;
   // Where no way goes there may still be something to say.
-  const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, says = slate(i) ? "No way through" : man ? saysOf(i) : null;
+  // Whom one points at in open ground, and what lies under a shelf she is not through yet.
+  const man = s.has[i] === HAS.SLEEPER && s.seen[i] === 2, room = s.rooms.find((r) => !r.open && r.cells.includes(i));
+  const says = slate(i) ? "No way through" : man ? saysOf(i) : room ? `${roomSays(room)}. First through a room above it` : i >= W && s.rock[i] !== R.OPEN ? "First through a room above it" : null;
   if (says === null) return;
   v.hear = man && !s.kept.includes("boots") ? [i] : [];
-  speak(`<small>${says}</small>`, boxOf([i]), v.hear.flatMap((j) => [j]));
+  speak(`<small>${says}</small>`, boxOf(room ? room.cells : [i]));
 }
 /** Whose words are in the box at the pointer: the hill's, a plate's or button's, or nobody's. */
 let told = null;
@@ -658,6 +661,8 @@ function hint(w) {
 const hallTakes = (x, events = []) => { const f = events.find((e) => e.e === "hall") ?? Q.forecast(x); return f.boss + f.sleeper + f.ahead; };
 /** What the next box holds. She is told before she spends a noise on it. */
 const boxed = () => s.chests[s.kept.length % s.chests.length];
+/** How much less the hall takes with so many levels more. It never takes less than its least, and then more levels do nothing there (2026-12-28: two bought levels had changed nothing, and no word said why). */
+const lowered = (levels) => Q.forecast(s).boss - Q.forecast({ ...s, level: s.level + levels }).boss;
 /** What there is to say of a block: of what glints in it, or of what her lamp has shown in it. */
 function saysOf(i) {
   if (s.seen[i] < 2) return s.seen[i] === 1 ? GLINTS[Q.glint(s, i)] : null;
@@ -676,7 +681,12 @@ const TELLS = {
   rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };
 const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an anvil", ask: "Could be anything but a fight. And an anvil" };
-const roomSays = (r) => (r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? `A stall, and an anvil. ${Q.NUM.price} coins buy a level, and she has ${s.gold}` : ROOMSAYS[r.kind]);
+const roomSays = (r) => (r.kind === "bunk" ? `A bed, and an anvil${s.health === s.most ? ". Her health is full" : ""}` : r.kind === "stall" ? stallSays() : ROOMSAYS[r.kind]);
+/** What the coins she has now do for her at a stall. */
+function stallSays() {
+  const levels = Math.floor(s.gold / Q.NUM.price), less = lowered(levels);
+  return `A stall, and an anvil. ${Q.NUM.price} coins buy a level, and she has ${s.gold}${levels === 0 ? "" : less > 0 ? `. The hall then takes ${less} less` : ". The hall takes its least already, so this does nothing there"}`;
+}
 
 // ---- where a word stands -------------------------------------------------------------------------------------------------------
 
@@ -692,7 +702,7 @@ const solids = (but) => [...document.querySelectorAll("#has > .row, #kept .pic, 
 function place(e, at, soft = []) {
   const w = e.offsetWidth, h = e.offsetHeight, [l, t, r, b] = at, mx = (l + r - w) / 2, my = (t + b - h) / 2, gap = 8, grid = 10;
   const hand = pointer?.touch ? [[pointer.x - 34, pointer.y - 34, pointer.x + 34, innerHeight]] : [], hard = [...solids(e), at.map((n, i) => n + (i < 2 ? -gap : gap) * 0.9), ...hand];
-  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60])];
+  const mild = [[boxOf([Math.round(v.her.y) * W + Math.round(v.her.x)]), 160], ...soft.map((i) => [boxOf([i]), 45]), ...s.rooms.filter((x) => !x.open).map((x) => [boxOf(x.cells), 60]), [boxOf([Q.HALL_Y * W + 6, Q.HALL_Y * W + 8]), 60], ...s.has.flatMap((h, i) => ((h === HAS.SLEEPER || h === HAS.MINER) && s.seen[i] === 2 ? [[boxOf([i]), 70]] : []))];
   const over = ([p, q, x, y], a, d) => a < x && a + w > p && d < y && d + h > q;
   // Lines that go through where it would stand best: over it, beside it, under it.
   const line = (mid, ends, size, all) => { const out = ends.filter((n) => n >= 6 && n <= all - size - 6); for (let n = mid - Math.floor((mid - 6) / grid) * grid; n <= all - size - 6; n += grid) if (n >= 6) out.push(n); return out.length > 0 ? out : [6]; };
@@ -728,13 +738,16 @@ function carry() {
  */
 const READS = 280, PULLS = 9;
 let finger = null;
+/** When the hill came to rest. A press that began before that, or within `SETTLES` of it, was meant for what lay there before, and does nothing (2026-12-28, as asked). */
+let rested = -1e9;
+const SETTLES = 500;
 const hill = el("hill");
 const seen = (e) => { pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; };
-/** What a press on a block does, by whatever it is pressed. */
-function does(x, y) {
+/** What a press on a block does, by whatever it is pressed; `began` is when. */
+function does(x, y, began) {
   const i = v.cellAt(x, y);
   if (v.wholeGoal === 1) { whole(false, i === null ? null : Math.floor(i / W)); return; }
-  if (over || v.room !== null || v.moves()) return;
+  if (over || v.room !== null || v.moves() || began < rested + SETTLES) return;
   if (digging) { ask(i); return; }
   const w = wayTo(i);
   if (w !== null) go(w.blocks);
@@ -746,9 +759,9 @@ hill.addEventListener("pointerdown", (e) => {
   if (opening !== null) { opening(); return; }
   if (watching !== null || finger !== null) return;
   hill.setPointerCapture(e.pointerId);
-  if (e.pointerType !== "touch") { seen(e); held = v.wholeGoal === 0; if (!digging) look(); does(e.clientX, e.clientY); return; }
-  finger = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: v.cam, as: "tap", speed: 0, t: e.timeStamp, last: e.clientY };
-  finger.reads = setTimeout(() => { finger.as = "read"; seen(e); look(); }, READS);
+  if (e.pointerType !== "touch") { seen(e); held = v.wholeGoal === 0; if (!digging) look(true); does(e.clientX, e.clientY, performance.now()); return; }
+  finger = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: v.cam, as: "tap", began: performance.now(), speed: 0, t: e.timeStamp, last: e.clientY };
+  finger.reads = setTimeout(() => { finger.as = "read"; seen(e); look(true); }, READS);
 });
 hill.addEventListener("pointermove", (e) => {
   if (finger !== null) {
@@ -767,7 +780,7 @@ hill.addEventListener("pointermove", (e) => {
   if (watching !== null) return;
   if (digging) { if (held && now !== was && wayTo(now) !== null) asked = now; return; }
   if (now !== was || told !== hill) {
-    look();
+    look(true);
     // Held and pulled through the rock, a mouse digs what it comes to.
     if (held && preview !== null) go(preview.blocks);
   }
@@ -777,7 +790,7 @@ hill.addEventListener("pointerup", (e) => {
   if (finger === null || e.pointerId !== finger.id) return;
   const f = finger;
   lets();
-  if (f.as === "tap") does(f.x, f.y);
+  if (f.as === "tap") does(f.x, f.y, f.began);
   // It runs on a little when it is let go in full swing.
   if (f.as === "pull" && v.whole === 0 && e.timeStamp - f.t < 60) v.roll(v.cam - (f.speed * 160 * v.dpr) / v.side());
 });
@@ -806,6 +819,14 @@ document.addEventListener("pointerdown", (ev) => {
   says(null);
   rests = { button, read: false }; rests.timer = setTimeout(() => { rests.read = true; says(e); }, READS);
 }, true);
+// A finger that has begun on a plate and slides onto the hill reads there.
+document.addEventListener("pointermove", (ev) => {
+  if (ev.pointerType !== "touch" || finger !== null || rests !== null || opening !== null || watching !== null || document.elementFromPoint(ev.clientX, ev.clientY) !== hill) return;
+  says(null);
+  finger = { id: ev.pointerId, as: "read" };
+  hill.setPointerCapture(ev.pointerId);
+  seen(ev); look(true);
+}, true);
 document.addEventListener("pointerup", (ev) => { if (rests !== null) { clearTimeout(rests.timer); if (rests.read) says(null); } }, true);
 document.addEventListener("click", (ev) => { if (rests?.read && rests.button.contains(ev.target)) { ev.stopPropagation(); ev.preventDefault(); } rests = null; }, true);
 addEventListener("keydown", (e) => {
@@ -827,7 +848,7 @@ const ICON = {
   menu: '<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="#ECF6F5"><path d="M1 1h10v2H1zM1 5h10v2H1zM1 9h10v2H1z"/></svg>',
 };
 /** The whole hill; and back from it to a row of it, or to her. */
-function whole(on, row = null) { v.wholeGoal = on ? 1 : 0; pointer = null; hint(null); untag(); if (on) return; if (row === null) v.follow(v.her.y, false); else v.roll(row); }
+function whole(on, row = null) { v.wholeGoal = on ? 1 : 0; pointer = null; hint(null); untag(); el("teach").style.visibility = on ? "hidden" : ""; if (on) return; if (row === null) v.follow(v.her.y, false); else v.roll(row); }
 function muteIt() { kept.muted = !kept.muted; mute(kept.muted); keep(); corner(); }
 function corner() {
   el("corner").innerHTML = `<button aria-label="The whole hill" data-says="The whole hill">${ICON.whole}</button><button aria-label="Sound" data-says="${kept.muted ? "Sound is off" : "Sound is on"}">${kept.muted ? ICON.mute : ICON.loud}</button><button aria-label="Menu" data-says="Another hill, Hard, and a great dig to watch">${ICON.menu}</button>`;
@@ -836,12 +857,12 @@ function corner() {
   b.onclick = () => { wake(); muteIt(); };
   c.onclick = () => { const m = el("menu"); m.style.display = m.style.display === "grid" ? "none" : "grid"; menu(); };
 }
-/** Regular and Hard only set what the next hill is; one she has not begun to dig changes at once. The words say what is harder. */
+/** Regular and Hard only set what the next hill is, and the one under way stays as it is (2026-12-28, as asked). The words say what is harder. */
 function menu() {
   const [easy, hard] = [Q.NUM.regular, Q.NUM.hard], waits = kept.hard !== s.hard;
-  el("menu").innerHTML = `<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "From the next hill on. " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
+  el("menu").innerHTML = `<button class="flat">A new hill</button><button class="flat">This hill again</button><div class="two"><button class="flat ${kept.hard ? "" : "on"}">Regular</button><button class="flat ${kept.hard ? "on" : ""}">Hard</button></div><small>${waits ? "<b>From the next hill on.</b> " : ""}${kept.hard ? `Hard: ${hard.health} health, not ${easy.health}. The bear sleeps through ${hard.breath} noises, not ${easy.breath}. Fights cost more` : `Regular: ${easy.health} health, and the bear sleeps through ${easy.breath} noises`}</small><button class="flat">Watch a great dig</button>`;
   const all = [...el("menu").querySelectorAll("button")], shut = () => { el("menu").style.display = "none"; };
-  const set = (hard) => () => { kept.hard = hard; keep(); if (s.swings === 0 && s.hard !== hard) begin(begun.seed, begun); menu(); };
+  const set = (hard) => () => { kept.hard = hard; keep(); menu(); };
   const goes = [next, () => begin(begun.seed, begun), set(false), set(true), watch];
   all.forEach((b, n) => { b.onclick = () => { if (digging) return; if (n !== 2 && n !== 3) shut(); goes[n](); }; });
 }
@@ -933,7 +954,7 @@ function frame(now) {
   v.shut = over || opening !== null;
   v.frame(now, dt);
   // It has come to rest, and another block than before lies under the pointer.
-  if (moved && !v.moves()) look();
+  if (moved && !v.moves()) { rested = now; look(); }
   requestAnimationFrame(frame);
 }
 let near = 0;

@@ -392,6 +392,26 @@ export function way(s, to, map = reach(s)) {
   for (let i = to; i !== -1 && s.rock[i] !== R.OPEN; i = map.from[i]) if (s.rock[i] !== R.HOLLOW) out.unshift(i);
   return out;
 }
+/**
+ * The way that makes the least noise to one of these cells, as `{ to, blocks, heard }`, or null. A cart is ridden where that is
+ * less (2026-12-28: the way to a room was priced 13 with a cart beside her that opened it for 1).
+ */
+export function route(s, cells) {
+  const nearest = (map) => cells.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), map = reach(s), to = nearest(map), straight = way(s, to, map);
+  // Water that a way lets out on its way hushes the rest of it, so what is heard is counted by digging it.
+  const heard = (blocks) => dig(s, blocks, false).events.reduce((n, e) => n + (e.e === "noise" && e.quiet === null ? e.n : 0), 0);
+  let best = straight === null ? null : { to, blocks: straight, heard: heard(straight) };
+  for (const { from } of s.rails) {
+    if (s.rock[from] !== R.CART || map.cost[from] === Infinity || cells.includes(from)) continue;
+    const first = way(s, from, map), after = dig(s, first, false).state;
+    if (after.end) continue;
+    const then = reach(after), by = nearest(then), on = way(after, by, then);
+    if (on === null) continue;
+    const blocks = [...first, ...on], n = heard(blocks);
+    if (n < (best?.heard ?? Infinity)) best = { to: by, blocks, heard: n };
+  }
+  return best;
+}
 /** Whether she stands still after a swing: her lamp has lit something that is neither ore nor coins. A far glint does not stop her. */
 export const stops = (s, events) => events.some((e) => e.e === "shows" && e.lit && s.has[e.at] !== HAS.ORE && s.has[e.at] !== HAS.GOLD);
 /**

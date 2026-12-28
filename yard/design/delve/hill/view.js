@@ -32,7 +32,7 @@ export function makeView(canvas) {
     s: null, place: "fell", canvas, g, dpr: 1, w: 0, h: 0, k: 3, left: 0, cam: 0, camGoal: 0, whole: 0, wholeGoal: 0,
     lum: new Float32Array(W * H), goal: new Float32Array(W * H),
     her: { x: 7, y: 1, right: true, pose: "rest", t: 0, from: null }, bits: [], rings: [], flies: [], says: [], glows: [], shake: 0,
-    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
+    way: null, /** Whose hearing is shown: the stone men a way comes near, or the one pointed at. */ hear: [], /** Where no word may stand, in points of the canvas. */ solid: [], shut: false, /** A room to look at, and until when. */ rim: null, den: { ear: 0, eye: 0, turn: 0, size: 0, jolt: 0 }, room: null, time: 0, still: false,
   };
 
   // ---- the rock ---------------------------------------------------------------------------------------------------------
@@ -89,7 +89,8 @@ export function makeView(canvas) {
     const { width: w, height: h } = p.img;
     gg.save();
     gg.filter = "brightness(.62) saturate(.55)";
-    if (w > h * 1.2) gg.drawImage(p.img, right - w, floor - h);
+    // What stands on four feet lies on its back.
+    if (w > h * 1.2) { gg.translate(0, floor); gg.scale(1, -1); gg.drawImage(p.img, right - w, 0); }
     else { gg.translate(right, floor); gg.rotate(-Math.PI / 2); gg.drawImage(p.img, 0, -h); }
     gg.restore();
   }
@@ -233,10 +234,12 @@ export function makeView(canvas) {
     drawBits(dt);
     her(now);
     shade(K);
-    pips(now);
-    if (!v.shut) signs();
+    if (v.rim && now < v.rim.till) rimmed(v.rim.cells, A.I.flame, 0.14);
     for (const i of v.hear) rimmed(new Set(Q.round(i, Q.NEAR)), A.I.lamp, 0.07);
     way(now);
+    pips(now);
+    // Over the marks of a way, since they are what is to be read.
+    if (!v.shut) signs();
     marks(now);
     glints(now);
     rings(now);
@@ -329,6 +332,11 @@ export function makeView(canvas) {
 
   function her(now) {
     const h = v.her, t = now - h.t, right = h.right;
+    if (h.pose === "fallen") {
+      const q = A.her("r0", { ...A.REST, y: 0 }, true, 0.68), [a, b] = v.on(h.x + 0.5, h.y + 0.97), c = k();
+      g.save(); g.translate(a, b); g.rotate(-Math.PI / 2); g.drawImage(q.img, 0, (-q.img.height * c) / 2, q.img.width * c, q.img.height * c); g.restore();
+      return;
+    }
     let p;
     if (h.pose === "swing") {
       // Back, over, and then the pick stands in the block for a moment before it comes out.
@@ -548,7 +556,7 @@ export function makeView(canvas) {
   function signs() {
     const K = k(), small = v.whole > 0.4;
     {
-      const [a, b] = v.on(W / 2, Q.HALL_Y + 0.5), f = Q.forecast(v.known), text = `−${v.way?.hall ?? f.boss + f.sleeper + f.ahead}`, u = Math.max(v.dpr * (small ? 0.7 : 1.25), K / 3);
+      const [a, b] = v.on(W / 2, Q.HALL_Y + (small ? 2 : 0.5)), f = Q.forecast(v.known), text = `−${v.way?.hall ?? f.boss + f.sleeper + f.ahead}`, u = Math.max(v.dpr * (small ? 0.7 : 1.25), K / 3);
       if (b > -60 && b < v.h + 60) board(a, b, u, [["heart", text]], "#FFDCC8", 1);
     }
     for (const r of v.s.rooms) if (!r.open) {
