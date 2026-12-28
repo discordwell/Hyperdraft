@@ -274,7 +274,7 @@ const cardsATurn = (game: Game, run: RunState): number => {
   return run.relics.reduce((n, id) => n + relicDef(game.content, id).passives.statics.reduce((m, x) => m + (x.mod === "drawPerTurn" && (x.when === undefined || holds[id] === true) ? x.delta : 0), 0), game.content.tuning.draw);
 };
 const wholeHand = (game: Game, chassis: number, waiting: readonly Waiting[]): boolean => tuned(game).dark > 0 && chassis + (everyCardBurns(game) ? MORE : 0) + drawBy(waiting) >= WHOLE_HAND;
-const takesCard = (es: EncSim, s: Fight, chassis: number): boolean => s.lit === 0 && s.dreads && wholeHand(es.game, chassis, s.waiting);
+const takesCard = (es: EncSim, s: Fight, chassis: number): boolean => s.lit === 0 && s.spent === undefined && s.dreads && wholeHand(es.game, chassis, s.waiting);
 /** Whether a dark lantern takes a card of the next fight's first hand. */
 export const shortHand = (game: Game, run: RunState, waiting: readonly Waiting[]): boolean => darkCosts(game, run) && wholeHand(game, cardsATurn(game, run), waiting);
 /** A win reads the energy as it is: with Double Wick and Smoulder counted there too, 37 of 38 fights were won lit and nobody had to think about it (a test player, 2026-12-22). */

@@ -208,7 +208,7 @@ it("a Dark Lantern run is offered nothing that needs a light", () => {
 // KEEP 81 (2026-12-28): on trial. Whoever has won five fights on exactly 1 energy has one great turn for them, and a dark road after it.
 it("the lights spent at a beacon give what the press says, each more than the one before, once, and leave the lantern dark", () => {
   const trial = gameForRun(game, { tuning: LIGHT_TRIAL }), press = "mech:wick:spend";
-  const begun = (lit: number, room = "1_quay") => { const s = fight(["firefly", ...FILL, ...FILL, ...FILL, "beam"], { room, lit, foes: [1] }); s.run.tuning = LIGHT_TRIAL; return s; };
+  const begun = (lit: number, room = "1_quay") => { const s = fight(["firefly", ...FILL, ...FILL, ...FILL, "beam"], { room, lit, foes: [1] }); return { ...s, run: { ...s.run, tuning: LIGHT_TRIAL } }; };
   const can = (s: GameState): boolean => legalAction(trial, s, press) !== null;
   const does = (s: GameState, key: string): GameState => { const r = step(trial, s, legalAction(trial, s, key)!.action); if (!r.ok) throw new Error(r.rejected.reason); return r.state; };
   const at = (s: GameState) => { const { screen } = observe(trial, s); if (screen.view !== "encounter") throw new Error(screen.view); return { energy: screen.energy, hand: screen.hand.length, wick: wickOf(screen)! }; };
