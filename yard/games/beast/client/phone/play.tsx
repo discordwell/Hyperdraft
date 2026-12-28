@@ -1532,7 +1532,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
     </>
   );
   return (
-    <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+    <EndsAsSaid o={o} then={waits ? undefined : props.then} free={props.free}>
       <ActionButton actionKey={o.sends ?? o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", ...HOLDS }}>
         {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
         {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
