@@ -7,6 +7,8 @@ import { HUNTER_SPECS } from "../../content/foes.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import { fallView } from "../../mechanics/fall/observe.ts";
 import { payloadText } from "../../mechanics/types.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
@@ -15,9 +17,9 @@ import { signOf } from "../board/signs.ts";
 import { engine } from "../engine.tsx";
 import { inkKey } from "../play.ts";
 import type { FallPayload, PgState } from "../shape.tsx";
-import { KEY, mechOf } from "../shape.tsx";
+import { DROP, KEY, mechOf } from "../shape.tsx";
 import { outcomeOf } from "../turn.tsx";
-import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf, took } from "./page.ts";
+import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf, took, viewOf } from "./page.ts";
 
 const boardIn = (s: PgState): Board => boardOf(modelOf(s))!;
 const fallIn = (s: PgState) => mechOf(engine.observe(s))!.fall;
@@ -211,6 +213,21 @@ describe("a Dazzle on a hunter that strikes three times", () => {
       expect([on(put), amount(put) < amount(lit)]).toEqual([[ref], true]);
       expect(go(put, turnOf(put).end.key).inner.run.hp).toBe(turnOf(put).outcome!.after.hp);
     }
+  });
+
+  // Regression (a player, 2026-12-28, three fights): the page showed it on another strike than it lay on, and no loss, for all of her turn.
+  // The number had come up under a mouse that lay still; a finger that rested on one and left it the focus did the same.
+  it("is shown elsewhere only while she looks there: by a mouse that moves on it or by the keys, not by a mouse that lay there nor by a finger's focus", async () => {
+    const page = await mounted(viewOf(storeOf(lit)), { setTimeout, clearTimeout }), is = page.says(), at = ["data-drop", DROP.light(others[0]!)] as const, mouse = { pointerType: "mouse" };
+    const shown = async (by: () => Promise<void>): Promise<boolean> => (await by(), page.says() !== is);
+    const focus = (kind: "keys" | "touch") => async (): Promise<void> => (setInputKind(kind), await page.focus(...at));
+    expect(await shown(focus("touch"))).toBe(false);
+    await page.unfocus();
+    expect(await shown(focus("keys"))).toBe(true);
+    expect(await shown(page.unfocus)).toBe(false);
+    expect(await shown(() => page.point(...at, mouse))).toBe(false);
+    expect(await shown(() => page.move(...at, mouse))).toBe(true);
+    expect(await shown(() => page.point("nowhere", "", mouse))).toBe(false);
   });
 
   // Regression (a stranger's run, 2026-12-24): the light lay on "a strike Jet Away had already made miss".

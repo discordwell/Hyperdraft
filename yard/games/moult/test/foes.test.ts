@@ -255,3 +255,13 @@ it("a relic taken back from The Porter is no moult: neither Shell, energy, Might
   const cracked = (x: GameState): number => enc(x).enemies[0]!.statuses.exposed ?? 0;
   expect(cracked(does(collars, (l) => l.key === key)) - cracked(collars), "the Chained Collars crack a foe who stands alone as soon as she has them again").toBe(2);
 });
+
+// 28: the first of the three lords fell with 31 to spare, the Chained Collars gave that to the suit they stand in, and it was gone while two of them were in it.
+it("what is left of a kill goes on to a foe within reach, and not into the suit round the lords", () => {
+  const s = fight("a3_nineteen", "crusher", { relics: ["couple"], might: 60 }), [suit, claw, , head] = enc(s).enemies;
+  suit!.block = 0;
+  head!.hp = 5;
+  const then = play(s, "crusher", "4"), left = (uid: number) => enc(then).enemies.find((e) => e.uid === uid)?.hp;
+  expect([left(suit!.uid), left(head!.uid)]).toEqual([suit!.hp, undefined]);
+  expect(left(claw!.uid)).toBeLessThan(claw!.hp);
+});
