@@ -2,6 +2,8 @@
 // what hangs and lies on her (trader.tsx) and for both pages: a card always hangs on its painted line.
 
 export const BOAT = { w: 1728, h: 898 } as const;
+/** Her photograph (../skin/stills.ts): it has the night on every side of her, for a window of another shape. */
+export const PHOTO = { x: -236, y: -142, w: 2200, h: 1040 } as const;
 type Spot = { readonly x: number; readonly y: number };
 
 /** Her two masts, where the line is tied. */

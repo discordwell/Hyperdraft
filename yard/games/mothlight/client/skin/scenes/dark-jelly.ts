@@ -25,16 +25,17 @@ function shaped() {
   return (shapes = { dome: grid(dome, di, 3), back: grid(dome.slice(0, dome.length / 2), di.slice(0, di.length / 2), 3), arms: strips(4, 22, () => 1), threads: strips(15, 18, (i) => 0.4 + ((i * 0.618) % 1) * 0.6) });
 }
 
-/** One as large as 1 from its middle to its margin, the crown up. `order`: which of them is drawn first. `long`: how far its threads hang. */
-export function jelly(l: Light, id: number, order: number, long = 2.2, tint = "#1f86c4", rimmed = "#a9e6ff"): Jelly {
+/** One as large as 1 from its middle to its margin, the crown up. `order`: which of them is drawn first. `long`: how far its threads hang. `water`: how high the water it floats in lies. What of it is under that is drawn as if on it, along the same line of sight: seen through the water, and hidden by whatever stands before it. */
+export function jelly(l: Light, id: number, order: number, long = 2.2, tint = "#1f86c4", rimmed = "#a9e6ff", water?: number): Jelly {
   const flash = { value: 0 }, much = { value: 1 }, root = new THREE.Group(), g = shaped();
   const uniforms = { clock: l.clock, lampAt: l.lamp, warmth: l.warm, power: l.power, moon: l.moon, id: { value: id }, flash, much, falls: { value: long }, tint: { value: new THREE.Color(tint) }, rimmed: { value: new THREE.Color(rimmed) } };
   const seen = { uniforms, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+  const seenAt = water === undefined ? "vec4 on(vec4 e) { return e; }" : `vec4 on(vec4 e) { float high = dot(viewMatrix[1].xyz, e.xyz - viewMatrix[3].xyz), over = cameraPosition.y - (${water.toFixed(3)}); return vec4(e.xyz * .97 * min(1., over / max(.01, cameraPosition.y - high)), 1.); }`;
   const skin = (side: THREE.Side) => new THREE.ShaderMaterial({
     ...seen, side,
-    vertexShader: `${HEAD} attribute vec3 of; varying vec3 q, n, p, v; ${BELL}
+    vertexShader: `${HEAD} attribute vec3 of; varying vec3 q, n, p, v; ${seenAt} ${BELL}
       void main() { q = of; vec3 c = bell(of.x, of.y, of.z), dx = bell(of.x + .02, of.y, of.z) - bell(of.x - .02, of.y, of.z), dy = bell(of.x, of.y + .01, of.z) - bell(of.x, max(0., of.y - .01), of.z); vec3 m = cross(dx, dy); if (of.y < .02) m = vec3(0., -1., 0.); if (dot(m, vec3(c.x, .35, c.z)) < 0.) m = -m;
-        vec4 w = modelMatrix * vec4(c, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normalize(m)); v = normalize(cameraPosition - p); gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vec4 w = modelMatrix * vec4(c, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normalize(m)); v = normalize(cameraPosition - p); gl_Position = projectionMatrix * on(viewMatrix * w); }`,
     fragmentShader: `${HEAD} varying vec3 q, n, p, v;
       void main() { float s = q.y, k = q.z, a = q.x; vec3 m = normalize(n); float face = abs(dot(m, v)), rim = pow(1. - face, 2.6), thin = 1. - face;
         // Fine canals run down it from the crown and fork on their way; a ring closes them at the margin.
@@ -59,11 +60,11 @@ export function jelly(l: Light, id: number, order: number, long = 2.2, tint = "#
   });
   const trails = (arm: boolean) => new THREE.ShaderMaterial({
     ...seen, side: THREE.DoubleSide,
-    vertexShader: `${HEAD} uniform float falls; attribute vec4 of; varying vec3 q, p; ${BELL}
+    vertexShader: `${HEAD} uniform float falls; attribute vec4 of; varying vec3 q, p; ${seenAt} ${BELL}
       vec3 hangs(float a, float t, float w) { ${arm ? `vec3 c = vec3(cos(a) * .13, .10, sin(a) * .13); float len = falls * .62; c += vec3(cos(a), 0., sin(a)) * .16 * sin(t * 3.); ` : `vec3 c = bell(a, .97, 0.); float len = falls * w; c.xz *= 1. - .25 * t;`}
         float b = beats(1.); c.y -= t * len * (1. - .10 * b); c.x += ${arm ? ".10" : ".15"} * t * sin(clock * .9 - t * 5. + a * 2. + id) + .05 * t * sin(clock * 2.1 - t * 11. + a * 5.); c.z += .13 * t * sin(clock * .8 - t * 4.4 + a * 3. + id * 2.); return c; }
       void main() { q = vec3(of.y, of.z, of.x); vec3 c = hangs(of.x, of.y, of.w), e = hangs(of.x, of.y + .03, of.w); vec4 w = modelMatrix * vec4(c, 1.); p = w.xyz; vec4 m = viewMatrix * w, k = modelViewMatrix * vec4(e, 1.); vec2 way = normalize(k.xy / -k.z - m.xy / -m.z + 1e-5), out_ = vec2(-way.y, way.x);
-        float size = length(modelMatrix[0].xyz), wide = ${arm ? "(.115 * sin(3.14159 * min(1., of.y * .8 + .2)) + .012) * (1. + .3 * sin(of.y * 38. + clock * .7 + of.x * 4.) * of.z)" : ".020 * (1.15 - .9 * of.y)"} * size; m.xy += out_ * of.z * wide; gl_Position = projectionMatrix * m; }`,
+        float size = length(modelMatrix[0].xyz), wide = ${arm ? "(.115 * sin(3.14159 * min(1., of.y * .8 + .2)) + .012) * (1. + .3 * sin(of.y * 38. + clock * .7 + of.x * 4.) * of.z)" : ".020 * (1.15 - .9 * of.y)"} * size; m.xy += out_ * of.z * wide; gl_Position = projectionMatrix * on(m); }`,
     fragmentShader: `${HEAD} varying vec3 q, p;
       void main() { float t = q.x, x = abs(q.y), f = flash * (.6 + .4 * sin(clock * 53. + t * 30.)); vec3 to = lampAt - p; float lamp = power * 1.4 / (.6 + dot(to, to) * 2.);
         ${arm ? `float frill = .5 + .5 * sin(t * 46. + q.z * 5. + 7. * x), mid = smoothstep(.30, .0, x); vec3 c = mix(tint, vec3(.72, .70, 1.), .45) * (.35 + .5 * frill * x + .9 * mid); float alpha = (.16 + .34 * mid + .30 * frill * smoothstep(.4, 1., x)) * (1. - t) * smoothstep(0., .05, t);`

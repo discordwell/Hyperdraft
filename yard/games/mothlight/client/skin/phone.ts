@@ -164,11 +164,11 @@ const CSS = `
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
 
 /* The road's pages */
-/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle. */
+/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle; so is who is at a cove. */
 .ph-aboard { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
 .ph-aboard::-webkit-scrollbar { display: none; }
-.shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
-.shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+.shore:is(.shore-cove, :has(> .ph-aboard)) > .shore-page { pointer-events: none; }
+.shore:is(.shore-cove, :has(> .ph-aboard)) .shore-foot > * { pointer-events: auto; }
 .shore[data-region="fence"][data-sea]::before { background: none; }
 /* Dark under the buttons; and under the strip, once a card has gone behind it. */
 .ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }

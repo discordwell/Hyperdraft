@@ -11,7 +11,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PAID, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, COMPANY, DEED, DOES, HOLDS, PACE, PAID, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -223,7 +223,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
-      ...inHand(o), [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "), ...(o?.screen.view === "reward" ? { [WARES]: o.screen.choice?.options.flatMap((x) => ("relic" in x ? [x.relic] : [])).join(" ") ?? "" } : {}),
+      ...inHand(o), [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "), [COMPANY]: o?.road.company.join(" ") ?? "", ...(o?.screen.view === "reward" ? { [WARES]: o.screen.choice?.options.flatMap((x) => ("relic" in x ? [x.relic] : [])).join(" ") ?? "" } : {}),
       ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],

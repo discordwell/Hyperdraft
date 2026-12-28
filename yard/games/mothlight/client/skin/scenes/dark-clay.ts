@@ -62,8 +62,8 @@ export function* sculpt(rule: Rule, low: V3, high: V3, cell: number): Generator<
   return g;
 }
 
-/** A piece of a scene that is too much for one frame: goes on with it at each step until it is done. For one scene, not for all of its kind. */
-export function slowly(work: (it: Making) => Generator<void, void>): (it: Making) => void | boolean {
+/** A piece of a scene, or of a cove, that is too much for one frame: goes on with it at each step until it is done. For one scene, not for all of its kind. */
+export function slowly<M = Making>(work: (it: M) => Generator<void, void>): (it: M) => void | boolean {
   let on: Generator<void, void> | null = null;
   return (it) => { on ??= work(it); const until = performance.now() + 5; while (on.next().done !== true) if (performance.now() > until) return true; return false; };
 }

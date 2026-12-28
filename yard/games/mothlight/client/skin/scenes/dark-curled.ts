@@ -10,9 +10,9 @@ import { bone, egg, fuzz, hairs, meld, sculpt, slowly, strand } from "./dark-cla
 import type { Making, Now } from "./scene.ts";
 
 /** Her fur: darker than on her quay, for the lantern is close by her. */
-const fur = { ...FUR, color: "#2b2939" };
+export const fur = { ...FUR, color: "#2b2939" };
 /** All of her but her head and her tail, in the measure she has on her quay: her back is away from us, 0 is under the middle of her. */
-function curled(x: number, y: number, z: number): number {
+export function curled(x: number, y: number, z: number): number {
   let d = egg(x, y, z, [0.44, 0.33, 0.06], [0.45, 0.37, 0.44]);
   d = meld(d, egg(x, y, z, [0.2, 0.39, -0.26], [0.46, 0.38, 0.34]), 0.2);
   d = meld(d, egg(x, y, z, [-0.2, 0.4, -0.27], [0.44, 0.37, 0.33]), 0.2);

@@ -14,7 +14,7 @@ import { faceOf } from "../table.tsx";
 import { Money } from "../token.tsx";
 import { PickCard } from "./dark.tsx";
 import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
-import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import { HIGH, Place, photoOfHer, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
 import { roadStyle } from "./skin/look.ts";
@@ -38,7 +38,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice, shut = may.length === 0 || short;
   return (
-    <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.covered ? { picture: pictureOf("shop", props.act) } : {})}>
+    <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.covered ? { picture: { ...pictureOf("shop", props.act), photo: photoOfHer(left * by, top * by, scale * by) } } : {})}>
       <style>{grows(roadStyle)}</style>
       <Trader act={props.act} stop={props.stop} aboard={aboard} goods={goodsOf(stock, gold, props.sold, props.light !== null)} form="desk" scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (

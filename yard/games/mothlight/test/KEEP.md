@@ -31,6 +31,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 16. `R` Nothing a run keeps gets better by staying in a fight that is won (5.160).
 17. `R` No two runs in a row meet the same keepers and the same first fights, and the dark water asks what the player never met before what they have (the owner, 2026-12-27).
 73. `R` Whom a run helped or robbed finds it again in a later act, once, and nobody else meets them (the owner, 2026-12-27: "You have to include pieces that, when you read them, they're connected").
+74. `R` Whom a run helped is there at every cove after it, in every act: to be seen, for nothing, the last met first and three at most (2026-12-28: one run in four met anybody again as 73 has it, and every run rests).
 18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145, 5.196).
 19. `C` What is picked up marks every place that takes it, and no other (5.148). A card for a foe is an arrow (5.137).
 20. `C` The map comes over every page of a run and leaves it as it was (5.138).

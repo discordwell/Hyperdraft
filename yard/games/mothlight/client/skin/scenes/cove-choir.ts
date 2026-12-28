@@ -178,7 +178,6 @@ function fish({ far, light, onFrame }: Making): void {
 
 export const choir = (): Cove => ({
   skies: { zenith: "#06071b", upper: "#1a2256", haze: "#4560a4", moon: "#c8e4ff", at: [-1.72, 1.3], size: 0.3, shine: 0.85, deep: "#050819", swell: 0.035, stars: 0.4, band: 0, cloud: [0.4, 0.8], fog: 1, shore: [0.12, 1] },
-  water: -1.24,
   moon: { color: "#a9c0ff", way: [-0.32, 0.6, -0.78], shine: 0.5 }, over: "#4a5cb0", under: "#0b0d22", dim: 0.34, along: 0.55, spill: [4.6, 0.8],
   pieces: [wall, tracery, nave, floors, hull, clothes, lamp, bench, silks, work, fire, candles, cloth, light_, fish, (it) => ridges(it, [[-60, 3.6, "#33477c", -50, 40]])],
 });

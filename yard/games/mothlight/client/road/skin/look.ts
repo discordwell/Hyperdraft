@@ -48,6 +48,9 @@ export const roadStyle = `${noStyle}
 .road-ropes{position:absolute;bottom:calc(100% - 9px);width:3px;height:108px;margin-left:-1px;background:linear-gradient(90deg,#c49a6c,#5d4236)}
 .road-quiet{padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0}
 .road-answers .road-quiet{position:relative}
+/* What lies under a page is reached past its empty places, and by the keyboard after all the page asks. */
+.road-page[data-over]{z-index:1;pointer-events:none}.road-page[data-over] > *{pointer-events:auto}
+.road-friend,.road-friend:is(:hover,:active){position:absolute;margin:0;padding:0;border:0;min-width:0;min-height:0;background:none;box-shadow:none;transform:none;filter:none;border-radius:24px;pointer-events:auto;cursor:default}
 .road-main{padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0}
 .road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
