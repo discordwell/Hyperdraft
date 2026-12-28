@@ -33,11 +33,11 @@ function dealer<T>(all: readonly T[], r: Rand): (n: number) => T[] {
 
 const signsIn = (events: readonly EventBlock[]): FoeSign[] => flat(events).flatMap((e) => signIn(e) ?? []);
 const inFight = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
-/** What each thing on the board is shown to do, as core reads it for the page (observe.ts `encounterView`). */
-const signs = (s: GameState): readonly PlanActor[] => {
+/** What each thing on the board is shown to do once he ends the turn so, as core reads it for the page (observe.ts `encounterView`). */
+const signs = (s: GameState, payload: "press" | "hold" = "press"): readonly PlanActor[] => {
   if (inFight(s) === null) return [];
   const es = read(s, game);
-  return planOf(es, forecastTurn(es)).actors.filter((a) => a.uid !== null && a.arrival === null);
+  return planOf(es, forecastTurn(es, { payload })).actors.filter((a) => a.uid !== null && a.arrival === null);
 };
 const signOf = (s: GameState, uid: number): IntentView | null => signs(s).find((a) => a.uid === uid)?.intent ?? null;
 const calls = (i: IntentView | null): boolean => i?.parts.some((p) => p.part === "mech" && p.ev === "call") === true;
@@ -66,7 +66,7 @@ function misread(events: readonly EventBlock[]): readonly string[] {
 /** The turn ended, held to what was shown before it: what is apart, and the fight after. */
 function turnOf(s: GameState, payload: "press" | "hold"): { readonly apart: readonly string[]; readonly signs: readonly FoeSign[]; readonly next: GameState } {
   const f: FoeFight = { game, s, things: [], hand: [] };
-  const before = shown(f, payload), actors = signs(s), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
+  const before = shown(f, payload), actors = signs(s, payload), then = press(f, payload), { state: after, events } = act(s, `endTurn:${payload}`, game);
   // What a thing that hides means to do is shown to nobody.
   const hidden = actors.some((a) => a.unknown);
   const apart: string[] = (hidden ? (["does", "heads"] as const) : (["signs", "does", "heads", "lost"] as const)).flatMap((k) => (JSON.stringify(before[k]) === JSON.stringify(then[k]) ? [] : [`${k} ${JSON.stringify(before[k])}, then ${JSON.stringify(then[k])}`]));

@@ -17,7 +17,7 @@ import type { HardNow, HardRule, LevelKept } from "../session/harder.ts";
 import { hardNow, hardWon, levelKept } from "../session/harder.ts";
 import { calledNow, levelName, withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings } from "../session/save.ts";
+import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSeed, readSettings, readSlot, storedPast, writeLast, writePast, writeSeed, writeSettings, writeSlot } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
@@ -27,6 +27,7 @@ import { stoodAt, stopOf } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
 import type { FightKept } from "../lookback/kept.ts";
+import type { Told } from "../lookback/talk.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
@@ -464,6 +465,15 @@ export class Store<G extends GameShape> {
     if (this.session !== null) return this.session.lostFight();
     const now = this.slot.env?.fights?.now ?? null;
     return now?.lost === true ? now : null;
+  }
+
+  /** What "Why did I lose?" found of a fight, whole: it is kept with that run, so that it stands on its last page in every later build too (lookback/kept.ts). One of a run he kept is no business of the slot's. */
+  whyTold(fight: FightKept<G>, told: Told): void {
+    if (this.session !== null) return this.session.whyTold(fight, told);
+    const { env } = this.slot;
+    if (env === null || this.deps.storage === null || this.lostFight() !== fight) return;
+    this.slot = { ...this.slot, env: { ...env, fights: { ...env.fights!, now: { ...fight, told } } } };
+    writeSlot(this.deps.storage, this.slot.env!);
   }
 
   /**
