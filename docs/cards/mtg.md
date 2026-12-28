@@ -46,6 +46,7 @@ Hard thinks through its whole turn, plays its creatures after the attack when th
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the most uneven pairings of the twelve games: Dimir over Golgari 83 ±21, Mono-Red over Dimir 81 ±19 and Dimir over Azorius 80 ±20 are surely beyond 60 to 40 (12 to 16 matches each). Regular beats Hard in 35 ±7 of 100, who begins wins 58 ±5; Deadly Cover-Up, Ultima and Day of Judgment lie in the hand more often than they are played.
 - **Landfall keeps its four Earthbender Ascension, though it is the strongest deck on Hard** (about 60 of 100). Without them it wins 24 of 99 on Regular, and on Hard still 31 of 45 against Izzet, Dimir, Jeskai and Azorius. Four Sentinel of the Nameless City in their place made it weaker, and not evener.
 - **A card's effect must never find its own spell by asking "is this the same function".** A move is tried on a copy of the game, which has copied functions: the answer is no, and the card does nothing. `make_tiered_resolve` in `src/engine/tiered.py` still asks so in two places. No card at the table uses it; the first one with Tiered needs it mended first, by name, as `src/engine/spree.py` does it.
 - **"End the turn" on Ultima is done in `_end_the_turn` in `src/ai/mtg/port.py`, and only there.** `src/engine/turn.py` does not know it: whoever compares the two leaves matches with Ultima out.
