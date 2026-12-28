@@ -675,8 +675,6 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(end), transition: "none", pointerEvents: "none" }} />}
           {gets !== null && props.takes != null && <TakesSlot place={ZONE.line} takes={props.takes} phone={phone} style={{ ...place(end), transition: "none", zIndex: n + 2 }} />}
         </span>
-        {/* Over the box her cards lie in, which reaches to the left end: pointed at or tapped, it says its own words and not the line's. */}
-        {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} counted={props.counted} style={{ position: "absolute", left: 0, bottom: u(below) }} />}
         {props.dealt && (
           <span {...{ [ON_HEAD]: hop }} style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, translate: hopped(hop), ...(lifted ? LIFTED : LIES_THERE), zIndex: 40 }}>
             {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} stars={stars} plate={plate} /> : (
@@ -687,6 +685,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           </span>
         )}
       </div>
+      {/* The kerb's too: it stays while a landing takes the line off it, for it stands still before the sum. Over the box her cards lie in, which reaches to the left end: pointed at or tapped, it says its own words and not the line's. */}
+      {v.wheel !== null && <WheelInLine wheel={v.wheel} size={wheel} counted={props.counted} style={{ position: "absolute", left: lies.x, top: lies.y + lies.h - wheel * k, zIndex: "var(--z-live)" }} />}
     </>
   );
 }
