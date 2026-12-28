@@ -410,6 +410,8 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
 const PAPER = { x: 0.6085, y: 0.1535, w: 0.0905, h: 0.214 } as const;
 const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
 const DRAWN_W = 1799;
+/** The leaves under today's, which hang out below its paper: a card under the calendar begins under them. */
+const LEAVES = 0.026;
 
 /** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */
 function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
@@ -418,7 +420,7 @@ function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; reado
   const teller = witnessOf(run.tuning?.name);
   return (
     <>
-      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h) * pic.h }}>
+      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h + LEAVES) * pic.h }}>
         <Owed run={run} />
       </span>
       <WallSays pic={pic} of={{ x: 0, y: 0, w: pic.w, h: pic.h }}>
