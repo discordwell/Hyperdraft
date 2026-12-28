@@ -138,9 +138,9 @@ const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
 const floorSays = (hard: boolean, her: number): string => `Each trick marks his floor. Each turn a mark costs him ${lords(LORD.him, hard)} health and you ${her}.`;
 
-// ---- The Town Clock ------------------------------------------------------------------------------------------------------
+// ---- The Gatehouse Clock ------------------------------------------------------------------------------------------------------
 
-/** The Town Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
+/** The Gatehouse Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
 export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
 /** The hour after this one: past twelve it is one again. */
 export const nextHour = (h: number): number => (h % 12) + 1;

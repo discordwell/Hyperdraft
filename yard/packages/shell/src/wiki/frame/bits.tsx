@@ -9,6 +9,7 @@ import { bare, runs, wayAt, wayName } from "../../../../wiki/src/entries.ts";
 import { tokens } from "../../../../wiki/src/find.ts";
 import { struck } from "../../ui/struck-out.tsx";
 import { ROOM } from "../room.ts";
+import type { FrameSign as FrameSignName } from "../signs.tsx";
 import { Sign as FrameSign } from "../signs.tsx";
 import { addressOf, byReason, cap, costs, entry, everywhere, lineOf, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
@@ -69,11 +70,11 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
   const own = props.pic !== null && /^[tvsdu]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
-  if (own === null || own.startsWith("glyph:")) {
+  if (own === null || /^(glyph|frame):/.test(own)) {
     const size = Math.min(props.w, props.h);
     return (
       <span className={cls("wk-pic wk-glyph", props.className)} style={box}>
-        {own === null ? <FrameSign name="book" size={size * 0.6} /> : <draw.Sign name={own.slice(6)} size={size} />}
+        {own === null ? <FrameSign name="book" size={size * 0.6} /> : own.startsWith("frame:") ? <FrameSign name={own.slice(6) as FrameSignName} size={size} /> : <draw.Sign name={own.slice(6)} size={size} />}
       </span>
     );
   }

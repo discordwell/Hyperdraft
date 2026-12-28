@@ -12,6 +12,14 @@ export function numberWord(n: number): string {
   return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
 }
 
+/**
+ * Who closes in on her: all of them, or by his name the only one who stands. Regression (a reader new to it, 2026-12-27):
+ * "They close in for 7" stood beside one clock.
+ */
+export const whoCloses = (alone: string | null): string => (alone === null ? "They close in" : `${alone} closes in`);
+/** A foe's name inside a sentence. */
+export const inside = (name: string): string => name.replace(/^The /, "the ");
+
 /** What `who` takes of her Block after an end of the turn, what it wears then where that is another number (a move of its own gives it more), and what else it does. */
 export const takesBlockWords = (who: string, n: number, wears: number, ...other: readonly string[]): string => `${who} ${andList([`takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;
 

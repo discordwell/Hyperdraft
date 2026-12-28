@@ -117,13 +117,17 @@ function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: De
     t = Math.min(ms, up + Math.max(0, (passes(shaft.downs[i - 1] === undefined ? shaft.h : shaft.downs[i - 1]!.y + shaft.downs[i - 1]!.h) - up) * 0.3));
   }
   stands(ms, lamp.x, lamp.y);
+  // Her lamp on the scale at the page's edge climbs as she does (frame.tsx `Depth`).
+  const scale = Array.from({ length: PARTS + 1 }, (_, i) => `${((100 * i) / PARTS).toFixed(1)}% { transform: translateY(calc(var(--deep) * ${(1 - climbed((ms * i) / PARTS)).toFixed(3)})); }`);
   const css = `@keyframes delve-climb { ${page.join(" ")} }
 @keyframes delve-climb-back { ${fight.join(" ")} }
 @keyframes delve-lamp-home { ${home.join(" ")} }
+@keyframes delve-climb-scale { ${scale.join(" ")} }
 @keyframes delve-climb-opens { to { clip-path: inset(${(grass * cell).toFixed(1)}px 0 0 0); } }
 [data-climbs] { transform-origin: 0 0; animation: delve-climb ${ms}ms linear both; will-change: transform; }
 [data-climbs] [data-shaft] { animation: delve-climb-opens ${opens}ms steps(${Math.ceil(grass / B)}) ${ms - opens}ms both; }
 [data-climbs] [data-lamp-home] { animation: delve-lamp-home ${ms}ms linear both; }
+[data-depth-lamp="home"] { animation: delve-climb-scale ${ms}ms linear both; }
 html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) { transform-origin: 0 0; animation: delve-climb-back ${ms}ms linear both; mix-blend-mode: normal; }`;
   return { ms, css, shaft, picture: shaftPicture(f, dug, high), grass, heard: heard.sort((a, b) => a.at - b.at) };
 }

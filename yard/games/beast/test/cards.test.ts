@@ -81,7 +81,7 @@ function said(text: string, what: keyof typeof GAIN): number | null {
     const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
     // With no number now, a count found nothing: the floor before it is all the card gives. One with no floor leaves it to what it finds, and one by each thing's own Fright to the thing.
     if (now === undefined && (/its Fright/.test(s) || (/for (each|every)/.test(s) && !/plus|, \+/.test(s)))) return null;
-    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/put one on top/.test(s) ? 1 : 0);
+    sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/keep one for next turn/.test(s) ? 1 : 0);
   }
   return sum;
 }

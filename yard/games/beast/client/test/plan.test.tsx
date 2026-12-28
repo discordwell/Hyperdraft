@@ -328,12 +328,13 @@ describe("an Unknown, from the room before it", () => {
     for (const [i, s] of BESIDE.entries()) for (const form of FORMS) {
       const markup = drawn(s, form), map = s.run.map!, next = new Set(nextStops(map).map((x) => x.id));
       for (const x of map.stops.filter((y) => y.kind === "odd" && y.row > stopAt(map)!.row)) {
-        const tag = withIt(markup, "data-stop", x.id)[0]!, line = attr(tag, "data-tip-line").toLowerCase(), kase = map.dealt?.[x.id], is = !next.has(x.id) ? "unknown" : ROOMS.has(kase!) ? "asleep" : "fight";
+        const tag = withIt(markup, "data-stop", x.id)[0]!, line = attr(tag, "data-tip-line").toLowerCase(), [word, name] = attr(tag, "data-tip").split(": "), kase = map.dealt?.[x.id], is = !next.has(x.id) ? "unknown" : ROOMS.has(kase!) ? "asleep" : "fight";
         const [sign, title, says] = { unknown: ["unknown", "Unknown", unknownSays()], asleep: ["lids", ASLEEP_WORD, ASLEEP_SAYS], fight: ["fight", "Fight", "what your cage pays"] }[is] as [string, string, string];
         seen[is]++;
-        expect([/data-glyph="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${x.id}"`)))?.[1], attr(tag, "data-tip")], `board ${i}, ${x.id}, a ${form}`).toEqual([sign, title]);
+        expect([/data-glyph="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${x.id}"`)))?.[1], word], `board ${i}, ${x.id}, a ${form}`).toEqual([sign, title]);
         expect(line).toContain(says.toLowerCase());
-        if (is !== "unknown") expect(line).toContain(caseDef(game.content, kase!).name.toLowerCase());
+        // Regression (a player, 2026-12-28): a fight called Held had its name at the head of the line, where it read as a state.
+        expect(name).toBe(is === "unknown" ? undefined : caseDef(game.content, kase!).name);
       }
     }
     for (const [is, n] of Object.entries(seen)) expect(n, is).toBeGreaterThan(3);

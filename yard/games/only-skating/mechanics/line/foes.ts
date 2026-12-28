@@ -617,6 +617,12 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   return KINDS.some((k) => print[k] > 0);
 }
 
+/** The name of the only foe who stands, or null where more do or none. `out`: who will be gone by then. */
+export function aloneOf(es: EncSim, out: (uid: EnemyUid) => boolean = () => false): string | null {
+  const up = es.enc.enemies.filter((e) => e.hp > 0 && !out(e.uid));
+  return up.length === 1 ? foeName(es, up[0]!.uid) : null;
+}
+
 /**
  * A foe as the screen names it: its cast name or its name, and its number beside a twin ("Wright 1"). A word said with
  * no foe (a test's) names none.
