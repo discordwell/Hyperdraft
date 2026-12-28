@@ -199,11 +199,11 @@
   "stands": {
    "file": "shield-1",
    "size": [
-    432,
+    413,
     607
    ],
    "foot": [
-    210,
+    209,
     604
    ],
    "tall": 640
@@ -215,7 +215,7 @@
     548
    ],
    "foot": [
-    317,
+    318,
     545
    ],
    "tall": 640
@@ -223,12 +223,12 @@
   "frightened": {
    "file": "shield-3",
    "size": [
-    415,
-    514
+    422,
+    516
    ],
    "foot": [
-    203,
-    511
+    207,
+    513
    ],
    "tall": 640
   }
@@ -394,7 +394,7 @@
   "stands": {
    "file": "researcher-1",
    "size": [
-    164,
+    172,
     645
    ],
    "foot": [
@@ -406,12 +406,12 @@
   "strikes": {
    "file": "researcher-2",
    "size": [
-    506,
-    623
+    501,
+    620
    ],
    "foot": [
-    431,
-    620
+    426,
+    617
    ],
    "tall": 640
   },
@@ -419,11 +419,128 @@
    "file": "researcher-3",
    "size": [
     313,
-    644
+    639
    ],
    "foot": [
-    136,
+    137,
+    636
+   ],
+   "tall": 640
+  }
+ },
+ "lizard": {
+  "high": 1.0,
+  "stands": {
+   "file": "lizard-1_1",
+   "size": [
+    860,
+    341
+   ],
+   "foot": [
+    418,
+    338
+   ],
+   "tall": 336
+  },
+  "strikes": {
+   "file": "lizard-1_2",
+   "size": [
+    860,
+    431
+   ],
+   "foot": [
+    515,
+    427
+   ],
+   "tall": 339
+  },
+  "frightened": {
+   "file": "lizard-1_3",
+   "size": [
+    860,
+    229
+   ],
+   "foot": [
+    420,
+    226
+   ],
+   "tall": 335
+  }
+ },
+ "gorilla-1": {
+  "high": 1.0,
+  "stands": {
+   "file": "gorilla-1_1",
+   "size": [
+    579,
+    645
+   ],
+   "foot": [
+    298,
     641
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "gorilla-1_2",
+   "size": [
+    749,
+    591
+   ],
+   "foot": [
+    510,
+    588
+   ],
+   "tall": 640
+  },
+  "frightened": {
+   "file": "gorilla-1_3",
+   "size": [
+    564,
+    579
+   ],
+   "foot": [
+    212,
+    576
+   ],
+   "tall": 640
+  }
+ },
+ "gorilla-2": {
+  "high": 1.0,
+  "stands": {
+   "file": "gorilla-2_1",
+   "size": [
+    701,
+    645
+   ],
+   "foot": [
+    362,
+    642
+   ],
+   "tall": 640
+  },
+  "strikes": {
+   "file": "gorilla-2_2",
+   "size": [
+    860,
+    649
+   ],
+   "foot": [
+    665,
+    646
+   ],
+   "tall": 556
+  },
+  "frightened": {
+   "file": "gorilla-2_3",
+   "size": [
+    664,
+    671
+   ],
+   "foot": [
+    278,
+    668
    ],
    "tall": 640
   }

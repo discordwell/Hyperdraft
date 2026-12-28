@@ -27,6 +27,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CardWorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
@@ -496,6 +497,8 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
         {corner && badge !== null && <span style={{ position: "absolute", left: 0, top: (c.over?.high ?? 0) - (tips ? 30 : 23), zIndex: 2 }}>{badge}</span>}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
+        {/* The shell knows its zones of offers; an Unknown's is ours. */}
+        {props.zone === "unknown" && <CardWorksWith face={faceOf(c.face, c.uid)} zone="offer" />}
       </ActionButton>
       {corner || badge === null ? c.under : <span className="row" style={{ gap: 8 }}>{c.under}{badge}</span>}
     </span>

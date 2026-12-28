@@ -46,6 +46,7 @@ import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
 import { closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
+import { roundTold, wheelNow, wheelSays } from "./wheel.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 import { inside, takesBlockWords, whoCloses } from "./say.ts";
@@ -673,7 +674,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const [waits, made, basics] = [holdsFor(es, s), stampOf(es, s), plainCounts(es, s)];
   const ride = ridePrice(es, s);
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(x.plain && basics ? { into: x.points } : (x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...((x.share ?? 1) < 1 ? { stale: x.share! } : (x.share ?? 1) > 1 ? { countsUp: x.share! } : {}), ...(x.lasts === undefined ? {} : { outlasts: x.lasts }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts, was: timesWas(es, s) },
     bar: { ...s.bar },
@@ -689,7 +690,8 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, ...(s.grabbedBy === null ? {} : { heldTo: heldTo(es, s) }), roped: s.roped, ...(s.ropedOff === undefined ? {} : { ropedOff: s.ropedOff }), whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled, lifted: [...s.lifted] },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
-    ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
+    ...(open ? wornNow(es, s) : { worn: {}, countsUp: {}, outlasts: {}, wornBefore: [] }),
+    wheel: wheelNow(es, s),
     brings: open ? handBrings(es, s) : {},
     skipped: open ? handSkipped(es, s) : {},
     idle: open ? Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), idleNow(es, s, h.uid)] as const).filter(([, x]) => x.length > 0)) : {},
@@ -780,6 +782,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${crowdCards(x.tricks)} in your deck)`).join(", ")}. Each card of that kind in a landing adds ${figure(c.step)} more than the last.`);
   if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : crowdCards(c.n)} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);
   out.push(...boardSays(v.board).map((x) => `  ${x}`));
+  if (v.wheel !== null) out.push(`  ${wheelSays(v.wheel)}`);
   if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
   if (v.ride.words !== "") out.push(`  ${v.ride.words}`);
   if (v.skate !== null) out.push("  You can skate with her.");
@@ -794,6 +797,8 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
   switch (ev.ev) {
     case LINE_EV.trick:
       return `+${ev.n} points.`;
+    case LINE_EV.round:
+      return roundTold(ev.n);
     case LINE_EV.landed: {
       const bar = barWords(unpackBar(ev.n));
       return bar === "" ? "You land the line." : `You land the line with ${bar}.`;

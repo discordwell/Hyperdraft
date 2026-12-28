@@ -10,7 +10,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 | A step leaves the fight it was given as it was; the same act has the same outcome; a fight that was saved goes on the same | `promises` |
 | Until it is won or lost there is something to do, and END TURN is there | `promises` |
 | What is shown before END TURN is what comes; the squares beside a sign are the weight that comes | `promises` |
-| The number over a head while a key or an end is held is what he wants once it is let go, and the sum under it comes out | `client/foretold` |
+| The number over a head while a key or an end is held is what he wants once it is let go, and the sum under it comes out; the piano hangs then as the pull leaves it | `client/foretold` |
 | What a rung says of a pull to it is what comes, on the two last floors too; the number on a key is what it takes; whoever slides is one whose sign says so | `client/foretold` |
 | A run, a deck and a profile saved by an older build open, with keys that are no more as well | `piano`, `stays` |
 | Every trade can be made by whoever has its price, and gives what its key says | `places` |

@@ -6,13 +6,15 @@ what is mended is crossed out with its commit.
 
 Who: **L** led the round and played one run first, from own.md, Regular, a desk of 1500 by 811, build c2d73d7f02. **M** read still pictures of
 the pages, one by one, build a7cbad6292. **D** had a desk, two runs on Regular, both won. **P** had a phone held sideways (844 by 390) and one
-finger, two runs on Regular, both won. **H** read the wiki first and played on Hard: the first run lost on floor 13, the second not over
-when the round closed. D, P and H had the game of thirteen floors, before the second act was up. **Nobody new has played floors 14 to 26 yet.**
+finger, two runs on Regular, both won. **H** read the wiki first and played on Hard: the first run lost on floor 13, the second
+won. D, P and H had the game of thirteen floors, before the second act was up. **Nobody new has played floors 14 to 26 yet.**
 
 ## What is wrong
 
 - ~~50. (P, floor 13, with the Goldfish Bowl) The sign of the next turn said her end can carry 6. With Crate Under It she carried 7 already.~~
   `6e0a33793e`: it counts the crate under an end and Double Straps, which it had left out: 8.
+- ~~56. (H, run 2, floor 9) Her end had been pulled down before; then his end was held as low for the throw that sends the last man home, and the lid lay level,
+  with "10 × 4" over the man.~~ `eb594317b6`: it slopes as that throw has it.
 - ~~24. (P, floor 12) The second Seesaw was tuned, and a moment later it stood in the list untuned again.~~ `8b7fdc65d6`: a tap where the arrow under
   the list had stood shut the list, and with it went the tuning.
 - ~~18. (D, H, floors 2, 6, 10, 13) The figures on his rungs run over the edge of their plate as soon as two or three go home.~~ `c970f88d91`
@@ -23,7 +25,9 @@ when the round closed. D, P and H had the game of thirteen floors, before the se
 - ~~22. (P, the rules) The black keys lay over the names of the tabs, and "How it goes" ran into the edge.~~ `c970f88d91`
 - ~~23. (H, the wiki, Ways) Three example keys lay on one another and hid each other's words.~~ `73b21153f3`
 - ~~25. (P, floor 12) The price figures in the list of keys were cut off at the top.~~ `8b7fdc65d6`
-- ~~26. (D, P, the title after a run) The line about the last run stood white on a white cloud.~~ `8b7fdc65d6`: it has a dark ground.
+- ~~26. (D, P, H, the title after a run) The line about the last run stood white on a white cloud.~~ `8b7fdc65d6`: it has a dark ground.
+- ~~57. (H, run 2, floor 13) The sign of the piano that comes down and the "−14" of the next pull lay on one another.~~ They stand side by side in the build
+  of `37914c22a9`; H had an older one.
 - ~~27. (P, floor 5, an open door) To and Fro's last line was cut: "That is 2", and "now" was missing.~~ `13438b003a`
 - ~~28. (P, floor 13) The tuner's fork covered half the price of a key paid by her.~~ `13438b003a`
 - ~~29. (D, floor 12) The large card wrote "PLAY-SOMETHING", one word broken in two.~~ `13438b003a`
@@ -54,7 +58,7 @@ when the round closed. D, P and H had the game of thirteen floors, before the se
   `13438b003a`: the sign says "The boy. Is in the way", and who can't slide until that place is free.
 - ~~39. (P, floor 10) A crate of Coming Through hit without its own "36 less".~~ `13438b003a`: "For the rest of this turn whoever a crate hits
   wants it 36 less besides."
-- ~~40. (D, floor 13) Seesaw+ cost nothing, and drawn again in the same turn it cost 1 and 1.~~ `8b7fdc65d6`: it says why.
+- ~~40. (D, floor 13; H, floor 7, with Lullaby) Seesaw+ cost nothing, and drawn again in the same turn it cost 1 and 1.~~ `8b7fdc65d6`: it says why.
 - ~~41. (P, floor 12) Of three tunings the page did not say how many were left.~~ `8b7fdc65d6`: "Which 2 keys are tuned?"
 - ~~42. (D, H, the rules) "On the eleventh 6 times as much as on the first, on Regular 14 times": which is the harder one?~~ `c970f88d91`
 - ~~43. (D, the stairs) The flights cross behind the doors, and nothing shows which door leads where.~~ `c970f88d91`: the stop pointed at lights its ways.
@@ -147,6 +151,13 @@ Health before and after says how low it went. "Not wanted" is a key or thing tha
 - H, Hard, run 1, floor 11: 3400 in all to take off; nine turns, 2 of 7. Not wanted: In You Go, New Grip.
 - H, Hard, run 1, floor 13, the cage: lost on turn 4 with 8 of 18 squares, begun with 6 rungs. No key in the hand took weight off her end.
 - H, Hard, run 2, floor 1: two turns, 16 of 16.
+- H, Hard, run 2, floor 3: a slope of 3 to 4 for the sailor, and no steeper, for the cake; three turns, 12 of 15. Not wanted: New Grip, Get On Then.
+- H, Hard, run 2, floor 6: the heavy ones into the others from the middle seat; three turns, 12 of 12. Not wanted: Get On Then.
+- H, Hard, run 2, floor 7, a whole floor: one heavy one a turn into somebody; four turns, 11 of 14. Not wanted: Ease It Down, New Grip.
+- H, Hard, run 2, floor 9: three throws in a turn with Foot Against It and Get On Then; five turns, 11 of 16. Not wanted: the second New Grip.
+- H, Hard, run 2, floor 10, a whole floor: three throws in one turn onto the seats that count four times; four turns, 3 of 13.
+- H, Hard, run 2, floor 13, the cage: her end as deep as the cage hangs, twice in one turn with Foot Against It and Get On Then; five turns, 20 of 18
+  squares, 5 of 10. **The run was won.** Not wanted: One More Crate, Put Your Back Into It.
 
 **Seen by all three:** New Grip, Brace and Get On Then of the first ten keys are what lies there unused, once a deck has found its way. Nothing is changed for
 it before the counts are read.

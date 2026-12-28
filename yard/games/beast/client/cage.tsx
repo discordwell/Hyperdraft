@@ -81,6 +81,7 @@ import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel, inTheDark 
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { HomeSign } from "./one-hand.tsx";
 import { useAwaited } from "./quiet.ts";
+import { OneMore, useCall } from "./video-call.tsx";
 import type { Awaited } from "./quiet.ts";
 import { barsDrawn, besides, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, spareGoes, thingFigure } from "./shape.tsx";
 import { IN_ITS_NUMBERS, asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -275,7 +276,8 @@ type BarsAsk = { readonly key: string; readonly words: string; readonly met: boo
  * What the things in the room ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
  * ask, beside the bars and the push it is judged on: at most so many to spare, or a wall at least so tall. `met`: the door
  * at this turn's end would hold it. With a card held, as the cage stands after it. `loose`: whoever asks it is not in the
- * cage yet, so it is said from the first turn and judged once it is in (2026-12-23).
+ * cage yet, so it is said from the first turn and judged once it is in (2026-12-23). One chip stands for all of a kind, so it
+ * wears their name without a number (a player, 2026-12-28: "SCP-7566 1").
  */
 export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
@@ -291,7 +293,7 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
     // One that is in says it for its like outside.
     if (!inside && out.has(key)) continue;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name.replace(/ \d+$/, ""), line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }
@@ -997,12 +999,15 @@ export function leftBy(o: EndOffer | null, hp: number): NonNullable<PlateModel["
 /** What an end's key says when pointed at: all it does past the door (end-words.ts `endLine`), and what the things' rules do behind that door alone (`EndOffer.own`). */
 export const endSays = (o: EndOffer, held?: DoorTrophies, noHold: string | null = null): string => [endLine(o, held, noHold), ...(o.own ?? [])].filter((x) => x !== "").join(" ");
 
+/** How many a burst lets out, whoever sat in the cage all act among them. */
+export const letsOut = (o: Pick<EndOffer, "out" | "sits">): number => o.out.length + (o.sits?.gone === undefined ? 0 : 1);
+
 /** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
 function doorSaid(o: EndOffer): string {
   if (o.does === "open") return `${STAYS_OPEN}${o.stays === undefined ? "" : ` ${heldIn(o)}`}`;
   if (o.stays !== undefined && o.does === "holds") return o.payload === "hold" ? "" : heldIn(o);
   if (o.stays !== undefined && o.does === "burst") return `${o.out.length === 0 ? "" : "The cage bursts and he gets out. "}${comesThrough(andHits(o).stays!)}.`;
-  if (o.does === "burst") return `The cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
+  if (o.does === "burst") return `The cage bursts and ${numberWord(letsOut(o))} ${letsOut(o) === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
   const slips = o.slips === 0 ? "" : `${o.caught.length === 0 ? ":" : ", but"} ${numberWord(o.slips)} ${o.slips === 1 ? "slips" : "slip"} out of it`;
   return `The door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}${slips}.`;
@@ -1202,7 +1207,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
       </>
     );
   const claims = props.air === true ? [] : endClaims(o);
-  if (o.does === "burst" && o.out.length === 0)
+  if (o.does === "burst" && letsOut(o) === 0)
     return (
       <>
         {breaks}
@@ -1212,7 +1217,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" {...fit} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
+        <Count glyph="burst" tone="warn" {...fit} n={letsOut(o)} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(letsOut(o)))} ${letsOut(o) === 1 ? "gets" : "get"} out`, line: o.stays === undefined && o.sits === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
         {o.tramples !== undefined && <Count glyph="scare" tone="his" {...fit} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
         {breaks}
       </Claimed>
@@ -1404,13 +1409,14 @@ const END_LIGHTS = "@keyframes beast-end-lights { 35% { transform: scale(1.16); 
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
-  const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
+  const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null, calls = useCall(props.waits ?? null);
   const gate = useEndGate(), points = useEndPointed(props.point);
   const held: DoorTrophies = { padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
   if (press === null && hold === null) return null;
+  const call = hold === null ? calls : null;
   // END TURN's own column at the box's right, whether or not the held door stands beside it: it is always in one place, and
   // UNDO at its right hand (asked 2026-12-23). Regression: it stood 60 px to the left on a turn with no door to hold.
   const discW = endTurnColumn(b);
@@ -1418,8 +1424,9 @@ export function Ends(props: EndsProps) {
   const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...points} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} alone={hold === null} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} alone={hold === null && call === null} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true && call === null} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} hp={props.hp} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {call !== null && <OneMore call={call} w={holdW} h={disc + LABEL_H + GAP} style={{ marginBottom: ENDS_UNDER }} />}
     </div>
   );
 }

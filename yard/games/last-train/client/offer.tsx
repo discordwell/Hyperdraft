@@ -17,6 +17,7 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { game } from "../content/index.ts";
 import { TrainSaid, withFitting } from "./train-said.tsx";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
@@ -35,6 +36,7 @@ import { closingOf } from "./said.ts";
 import type { Model, Shape, Won } from "./shape.tsx";
 import { ZONE, faceOf, pageObs } from "./shape.tsx";
 import { kindSays } from "./shop.tsx";
+import { SIZES } from "./sizes.tsx";
 import { cutOf, ticketPath } from "./ticket.tsx";
 import { brought, useWayOn } from "./way.tsx";
 
@@ -142,6 +144,12 @@ function Ticket(props: { readonly face: CardFaceView; readonly needs: readonly N
   );
 }
 
+/** How much of a fitting's picture is empty under it, but for what every one of them leaves: a wide thing is painted in the middle of its square, and it stands on the planks too. */
+function emptyUnder(relic: string): number {
+  const size = SIZES[`relic.${relic}`];
+  return size === undefined ? 0 : Math.max(0, (size.h - size.box[3]) / size.h - 1 / 32);
+}
+
 /** A fitting of the offer: the thing on the planks, its plate on the car's side under it, and the two together what takes it. */
 function Fitting(props: { readonly found: Found; readonly count: TrainCount | undefined; readonly l: FittingLay; readonly phone: boolean }) {
   const { found: f, l, phone } = props;
@@ -156,7 +164,7 @@ function Fitting(props: { readonly found: Found; readonly count: TrainCount | un
             <Corners out={`M0 0H${picture.w + 2 * over}V${picture.h}H0Z`} w={picture.w + 2 * over} h={picture.h} arm={phone ? 11 : 20} lines={phone ? [[DEEP, 4], [LEMON, 2.5]] : [[DEEP, 6], [LEMON, 4]]} />
           </span>
         )}
-        <Art artKey={`relic/${f.relic}`} w={Math.round(picture.w)} h={Math.round(picture.h)} fit="contain" style={{ objectPosition: "50% 100%" }} />
+        <Art artKey={`relic/${f.relic}`} w={Math.round(picture.w)} h={Math.round(picture.h)} fit="contain" style={{ objectPosition: "50% 100%", translate: `0 ${Math.round(emptyUnder(f.relic) * picture.h)}px` }} />
       </span>
       <span data-fitting-plate="" style={{ ...placed(plate), height: "auto", boxSizing: "border-box", padding: `${l.pad[1]}px ${l.pad[0]}px`, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `${phone ? 2 : 3}px solid ${DEEP}`, borderRadius: phone ? 5 : 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" }}>
         <span className="display" style={{ display: "block", fontSize: l.px.name, lineHeight: 1.05, marginBottom: 3 }}>
@@ -165,6 +173,7 @@ function Fitting(props: { readonly found: Found; readonly count: TrainCount | un
         <span data-words="rules" style={{ display: "block", fontSize: l.px.words, lineHeight: PLATE_LINE }}>
           <RulesText text={f.text} size={14} tips={!phone} />
         </span>
+        <WorksWith thing={f} />
       </span>
     </ActionButton>
   );

@@ -14,6 +14,8 @@ import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards, layHand, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
+import { feelLate } from "./damage.ts";
+import { lateIsDue } from "./late.ts";
 import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
@@ -134,6 +136,7 @@ export function openPlayerTurn(es: EncSim): void {
     enc.turnState.twice = enc.sleptOn;
     delete enc.sleptOn;
   }
+  lateIsDue(es);
   log.emit({ e: "turnStarted", turn: enc.turn });
   if (enc.turnState.twice !== undefined) log.emit({ e: "countsTwice", all: enc.turnState.twice === "all" });
   if (enc.roomLeft !== undefined) {
@@ -213,6 +216,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
   if (closesAfterBlows(es)) enc.closing = true;
+  if (enc.outcome === null && enc.closing !== true) feelLate(es);
   if (enc.outcome === null && enc.closing !== true) runHeld(es, goesOff);
   if (enc.outcome === null) {
     if (enc.closing !== true) discardHandAtEndOfTurn(es);

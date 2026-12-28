@@ -368,7 +368,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const velvet = velvetOf(es);
   const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
-  s.longest = Math.max(s.longest, tricksIn(s));
+  s.longest = Math.max(s.longest, tricksIn(es, s));
   const started = new Map(es.enc.enemies.map((e) => [e.uid as number, e.maxHp]));
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");

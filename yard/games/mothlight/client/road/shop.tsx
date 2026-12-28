@@ -7,6 +7,7 @@ import type { CardView, FenceView } from "../../../../packages/core/src/index.ts
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Plank } from "../plank.tsx";
 import { LIST_LEAST } from "../pages/face.ts";
@@ -51,7 +52,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
         {stock.relics.map((r, i) => (
           <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
             <ActionButton actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="trader-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} {...words(r.name, r.sold ? null : shortOf(r.price, gold))} style={{ left: -WORDS, top: -128, width: 2 * WORDS, height: 300 }}>
-              <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
+              <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /><WorksWith thing={r} style={{ top: 0, right: 0 }} /></span>
               <span className="trader-said" style={{ left: 0, right: 0, top: 160 }}>
                 <b style={{ fontSize: asText(25) }}>{r.name}<span><Price n={r.price} /></span></b>
                 <span className="rule" style={{ marginTop: 7, fontSize: asText(18), lineHeight: 1.3 }}><RulesText text={r.text} size={17} tips={false} /></span>

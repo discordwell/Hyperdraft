@@ -195,6 +195,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     // What a closed case gives him back comes with its coins.
     if (e.cause === "heal" && c.within.includes("reward")) return { dur: 300, gap: 0 };
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
+    if (e.cause === "late") return fixed(250);
     if (e.cause === "bleeding") return c.blow === undefined ? fixed(250) : felled(stopOf(weighs(e), null, { fells: c.blow.fells }));
     return gives(c, fixed(300));
   },
@@ -226,6 +227,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
   hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
   floor: () => ({ dur: 400, gap: 160, runsOn: true }),
+  late: (_e, c) => (c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200)),
+  matched: (e) => (e.wilds === 0 ? fixed(0) : { dur: 400, gap: 160, runsOn: true }),
   placed: (e) => {
     const lands = SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, e.n - 1);
     return { dur: lands, gap: lands + BREATH };

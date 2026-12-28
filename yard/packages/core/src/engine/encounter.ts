@@ -128,6 +128,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     intent: null,
     justIn: false,
     exposedFresh: false,
+    ...(arrival.beside === true ? { beside: true as const } : {}),
   };
   es.enc.enemies.splice(arrival.at ?? es.enc.enemies.length, 0, state);
   if (arrival.was !== undefined) es.enc.defeated = es.enc.defeated.filter((d) => d.caged !== arrival.was);
@@ -601,7 +602,7 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
   const boss = (id: EnemyId): boolean => enemyDef(es.game.content, id).role === "boss";
   if (!es.enc.defeated.some((d) => boss(d.enemy)) || es.enc.enemies.some((e) => boss(e.enemy) && e.hp > 0)) return [];
   for (const d of [...lying(es)]) takeAway(es, d.enemy.uid, "fled");
-  const left = es.enc.enemies.map((e) => e.uid);
+  const left = es.enc.enemies.flatMap((e) => (e.beside === true ? [] : [e.uid]));
   for (const uid of left) defeatEnemy(es, uid, "fled");
   return left;
 }
@@ -696,9 +697,9 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * the module lets out again (the Beast's burned cell, 2026-12-22): it is among the caged no more. `skip`: the moves into
  * its pattern it starts (content `EnemySlot.skip`). `opensWith`: the moves it makes before its order (`EnemySlot.opensWith`).
  * `acts`: it was in the room all along, so it is not just in, and makes its move in the enemy turn that comes (the Beast's
- * Group Photo, 2026-12-24).
+ * Group Photo, 2026-12-24). `beside`: it keeps no room open (state.ts `EnemyState.beside`).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true; readonly acts?: true };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true; readonly acts?: true; readonly beside?: true };
 
 /** The health a slot gives whoever stands in it (content `EnemySlot.hp`, `hardHp`); nothing where it is his kind's. */
 export function slotHealth(run: Pick<RunState, "difficulty">, slot: Pick<EnemySlot, "hp" | "hardHp">): { readonly hp?: number } {

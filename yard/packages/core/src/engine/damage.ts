@@ -11,8 +11,10 @@ import type { UnitRef } from "../events.ts";
 import type { Sel } from "../ops.ts";
 import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
-import { enemyByUid, enemyDef } from "./lookup.ts";
+import { hasStatic } from "./in-force.ts";
+import { enemyByUid, enemyDef, isHurt } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { feelLater, feelsLate, takeLate } from "./late.ts";
 import { applyStatus } from "./statuses.ts";
 import { firstHit } from "./triggers.ts";
 import { provoke } from "./second.ts";
@@ -29,8 +31,8 @@ const EXPOSED_BPS = 15000;
 const SHAKEN_BPS = 6667;
 const ONE_BPS = 10000;
 
-/** Rules 74 and 75's factors in basis points: a takes-more status's (Exposed's) and a deals-less status's (Shaken's). */
-export type HitFactors = { readonly exposed: Bps; readonly shaken: Bps };
+/** Rules 74 and 75's factors in basis points: a takes-more status's (Exposed's) and a deals-less status's (Shaken's); `half`: whoever hits does it half as hard. */
+export type HitFactors = { readonly exposed: Bps; readonly shaken: Bps; readonly half?: true };
 
 export const RULE_FACTORS: HitFactors = { exposed: EXPOSED_BPS, shaken: SHAKEN_BPS };
 
@@ -40,13 +42,21 @@ export function hitFactors(tuning: Tuning): HitFactors {
   return { exposed: tuning.exposedBps ?? EXPOSED_BPS, shaken: tuning.shakenBps ?? SHAKEN_BPS };
 }
 
+/** The factors of a hit of this one's as things stand: the game's, and an enemy's half where your `hurtHitHalf` holds him to it. */
+export function factorsOf(es: EncSim, by: UnitRef | null): HitFactors {
+  const f = hitFactors(es.game.content.tuning);
+  if (by?.unit !== "enemy" || !hasStatic(es, "hurtHitHalf")) return f;
+  const e = enemyByUid(es, by.uid);
+  return e !== null && isHurt(e) ? { ...f, half: true } : f;
+}
+
 /**
  * Rule 65 (attacks) / 66 (anything else), before Block: base, plus the
  * attacker's stacks of each status that adds to hits (Grit), times the
  * takes-more factor (3/2) for each takes-more status on the target (Exposed),
  * times the deals-less factor (2/3) for each deals-less status on the
  * attacker (Shaken), rounded down ONCE at the end (math.ts mulBps on the
- * product of the factors, not each). Not an attack: base unchanged. Never
+ * product of the factors, not each; halving what that leaves comes to the same). Not an attack: base unchanged. Never
  * below 0. Pure, so intents (rule 47) and text use it too. `table` is the
  * game's statuses (statuses.ts); a caller without a game reads the classic four.
  */
@@ -59,7 +69,8 @@ export function computeHit(base: number, attacker: StatusStacks | null, target: 
   let factor = ONE_BPS;
   for (const id of by.takesMore) if ((target[id] ?? 0) > 0) factor = mulBps(factor, f.exposed);
   if (attacker !== null) for (const id of by.dealsLess) if ((attacker[id] ?? 0) > 0) factor = mulBps(factor, f.shaken);
-  return Math.max(0, mulBps(withGrit, factor));
+  const hit = Math.max(0, mulBps(withGrit, factor));
+  return f.half === true ? Math.floor(hit / 2) : hit;
 }
 
 /**
@@ -98,7 +109,7 @@ export function twinsOf(es: EncSim, unit: UnitRef): UnitRef[] {
 }
 
 /** Takes up to `n` HP from a unit, never below 0, and emits `hp` (with `by` where the loss names its source). Returns the HP lost. */
-function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding", by?: EffectSource): number {
+function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding" | "late", by?: EffectSource): number {
   if (n <= 0) return 0;
   const e = enemyOrNull(es, unit);
   const before = e === null ? es.run.hp : e.hp;
@@ -135,7 +146,7 @@ function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, tar
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const e = enemyOrNull(es, target);
   const more = !attack ? 0 : e !== null ? mechHitBonus(es, e.uid, source) : attacker?.unit === "player" ? onAnybody(es, source) : 0;
-  return Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
+  return Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, factorsOf(es, attacker), statusTableOf(es.game)), source));
 }
 
 /** Whether your hit of `base` (as `dealHit` takes it) would fell an enemy as it stands, past its Block: what a module asks before it deals one. A `foeHit` that lets less of it land is not asked. */
@@ -175,13 +186,15 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const half = answer.half === true;
   const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed, answer.stops ?? Infinity) : 0;
   const spent = half ? absorbed * 2 : absorbed;
-  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
+  const through = passed - absorbed;
+  const late = e === null && attack && attacker?.unit !== "player" && through > 0 && feelsLate(es) ? { late: true as const } : null;
+  if (dealt > 0 || amount === 0) es.log.emit({ e: "hit", target, amount: dealt, attack, absorbed, ...(passed === dealt ? {} : { taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) }), ...late });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= spent;
     else e.block -= spent;
     es.log.emit({ e: "block", unit: target, delta: -spent, after: block - spent });
   }
-  const lost = takeHp(es, target, passed - absorbed, "damage");
+  const lost = late === null ? takeHp(es, target, through, "damage") : feelLater(es, through);
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
   if (e === null && attack && es.enc.turnState.tookFromYou !== undefined) es.enc.turnState.tookFromYou += lost;
   if (yours && source.src === "card") {
@@ -210,6 +223,14 @@ function flinch(es: EncSim, unit: UnitRef, source: EffectSource): void {
   const e = enemyOrNull(es, unit);
   const behind = e === null ? undefined : enemyDef(es.game.content, e.enemy).behind;
   if (behind?.flinch !== undefined) applyStatus(es, unit, behind.unless, behind.flinch, { source, target: null, subject: null, paired: false });
+}
+
+/** Your turn ends, and what blows took of you a turn ago comes off your health (engine/late.ts). */
+export function feelLate(es: EncSim): void {
+  const n = takeLate(es);
+  if (n <= 0) return;
+  takeHp(es, { unit: "player" }, n, "late");
+  settle(es);
 }
 
 /**

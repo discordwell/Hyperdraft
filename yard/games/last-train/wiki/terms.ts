@@ -97,6 +97,13 @@ const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  // Which of the player's cards a piece on offer works with goes by these words (packages/wiki speaks.ts).
+  goes: [T.heat, T.cinder, T.cows, T.loose, T.alight, T.highball, T.flagged, T.rattled, T.block, T.money],
+  kinds: [
+    // Whatever makes a carriage work once more than the train's one pass makes it repeat, and says "activate".
+    { forms: ["[Rr]epeat(?:s|ed)?"], says: "(?<!\\b(?:[Ww]hen|[Ii]f|[Tt]ime) (?:your train|a carriage|it) )(?<!n't |still )\\b[Aa]ctivates?\\b(?! every other time)|\\b[Hh]ighballs?\\b(?! costs)" },
+    { forms: ["extra cards?"], says: "\\b[Dd]raws? (?:you )?(?:a card|\\d|that many|until)" },
+  ],
   terms: [
     // ---- the train --------------------------------------------------------------------------------------------------
     row({

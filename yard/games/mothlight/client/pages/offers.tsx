@@ -11,6 +11,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { buttons } from "../../content/economy.ts";
 import type { Model, Shape } from "../engine.tsx";
 import { ASKS, LanternStand, lanternFire } from "../lantern.tsx";
@@ -113,10 +114,12 @@ export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; rea
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; /** Each is the front of a lantern on the water (float.tsx). */ readonly floats?: boolean; /** What is pointed at, for the place beside them (beside.tsx). */ readonly beside?: Pointed; /** What they are, for who does not see them, on a page with no line over them. */ readonly label?: string }) {
   const { face, size, gap, cols, scrolls } = props.fit;
   const w = face.w * size, floats = props.floats === true, low = face === FACE.phone;
+  /** How wide they lie. A list that rolls goes on to both edges of a phone: a finger beside the cards moved nothing (a new player, 2026-12-28). */
+  const laid = cols * w + (cols - 1) * gap;
   // A copy's edge is a mouse's to press: under a finger the pile is one press, and its copies are the same card.
   const reads = useReading() !== null;
   return (
-    <div className="deal" {...(props.label === undefined ? {} : { role: "group", "aria-label": props.label })} data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1), ...(floats ? floatVars(w, low) : {}) }}>
+    <div className="deal" {...(props.label === undefined ? {} : { role: "group", "aria-label": props.label })} data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, ...(scrolls && low ? { paddingInline: `max(12px, calc((100% + 8px - ${laid}px) / 2))` } : { maxWidth: laid + (scrolls ? 40 : 1) }), ...(floats ? floatVars(w, low) : {}) }}>
       {props.cards.map((c, n) => (
         <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} style={{ "--n": n } as CSSProperties} {...(props.beside === undefined || reads ? {} : props.beside.on(c.face.uid))}>
           {floats && <Float w={w} low={low} />}
@@ -298,6 +301,7 @@ export function Thing(props: { readonly relic: { readonly relic: string; readonl
     <>
       <span className="thing-picture" aria-hidden="true" data-body={`relic/${relic}`}>
         <Art artKey={`relic/${relic}`} w={300} h={300} fit="contain" />
+        <WorksWith thing={props.relic} style={{ top: 0, right: 0 }} />
       </span>
       <span className="thing-words">
         <b>{name}</b>
