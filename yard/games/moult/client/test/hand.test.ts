@@ -4,9 +4,10 @@ import { createElement } from "react";
 import { expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { Entry, sumOf, wordedOf } from "../hand/Entry.tsx";
-import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, wordsFrom } from "../hand/lay.ts";
+import { Entry, EntrySlip, sumOf, wordedOf } from "../hand/Entry.tsx";
+import { CLOSE_X, HEAD, WORDS_X, layDrawn, linesIn, slipIn, wordsFrom } from "../hand/lay.ts";
 import { measure } from "../hand/measure.ts";
+import { cardFace } from "../pack.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
 import { HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx";
 import type { Size } from "./page.tsx";
@@ -61,6 +62,18 @@ it("each entry has room for what it would say after the moult that is pointed at
     });
   }
   expect(wrong).toEqual([]);
+});
+
+// Pointed at the moult after a card, that card was still raised where its old words had stood, the new ones were too wide for it, and the page stopped (a player, 2026-12-28).
+it("a card raised or written where a word of it is too wide has a height all the same", () => {
+  const face = { ...cardFace("cut")!, text: "Deal 108 damage. (Might ×3)", was: { text: "Deal 10 damage twice.", cost: 1 } }, store = open(fight("a1_tempers"));
+  for (const w of [30, 60, 100, 190]) for (const close of [false, true]) {
+    const laid = slipIn(wordedOf(face), { w, h: 274 }, close, undefined, measure);
+    expect(Object.entries(laid).filter(([, n]) => typeof n === "number" && !Number.isFinite(n)), `${w} px`).toEqual([]);
+    expect(inStore(store, createElement(EntrySlip, { face, laid, paint: true }))).toContain("h-slip");
+    const as = close ? { form: "close", px: 16, head: { beside: true, lines: 3 }, whole: true } as const : { form: "long", px: 16, mini: 3 } as const;
+    expect(inStore(store, createElement(Entry, { face, w, h: HAND_H, written: as, paint: true, measure }))).not.toMatch(/Infinity|NaN/);
+  }
 });
 
 // It said "34 → 37": it counted from before the blow that was being told (a film, 2026-12-23).
