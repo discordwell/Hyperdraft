@@ -86,7 +86,8 @@ describe("the card on a rider's carriage", () => {
     const o: Setting = { hand: ["headbutt", "milk_it"] };
     const played = dealt(plain(o).play("headbutt"));
     expect(beside("ezra", o, (s) => dealt(s.end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE + played, 2 * ONE]);
-    expect(dealt(aboard("ezra", o).end({ lay: { 2: "headbutt" } }))).toBe(2 * ONE);
+    // One coupled elsewhere does not, with a card on Ezra's or none.
+    for (const cars of [[], ["brace", "brace", "brace"]] as const) expect(dealt(aboard("ezra", { ...o, cars }).end({ lay: { 4: "headbutt" } }))).toBe(2 * ONE);
     // Milk It has a card you couple do it once wherever it is.
     expect(beside("ezra", o, (s) => dealt(s.play("milk_it").end({ lay: { [HERS]: "headbutt" } })))).toEqual([2 * ONE + 2 * played, 2 * ONE + played]);
     // It is where the card lies as the turn ends that counts.
