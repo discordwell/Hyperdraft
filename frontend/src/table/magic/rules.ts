@@ -117,7 +117,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
     const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
+    const far = !!board?.foe.hand.includes(id) && !!card.cost; // a card of their hand that lies open shows its painting only: what it costs and how strong it is stands over its words
+    return { text: far ? `${card.cost}${card.power === undefined ? '' : `  ${card.power}/${card.toughness}`}\n${text}` : text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves ? `${text}\n${leaves}` : far ? text : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
