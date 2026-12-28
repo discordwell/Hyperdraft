@@ -484,6 +484,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
 .door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
 .door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
+.door-tag .day-sign { position: absolute; right: -11px; top: -13px; }
+.day-sign { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: var(--stroke-hair) solid var(--ink); border-radius: 50%; background: var(--spot); color: var(--ink); --cut: var(--spot); }
 .door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
 /* A price of three figures stays on its card on a small window too. */
 [data-form="desk"] .door-tag-price { font-size: min(var(--fs-xl), calc(var(--tag) * 0.17)); gap: min(6px, calc(var(--tag) * 0.03)); }
@@ -492,6 +494,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
 .at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
 .at-the-door-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.at-the-door-day { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1; text-transform: uppercase; }
 .at-the-door-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
 .at-the-door-good { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 300px; }
 .at-the-door-short { color: var(--mark); font-size: var(--fs-md); }
