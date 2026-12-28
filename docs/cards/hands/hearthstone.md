@@ -45,13 +45,6 @@ saw: "Rogue uses Out of the Fire on Ashborn F...", "Rogue plays Throwing Stars o
 
 ## CANNOT TELL
 
-### D12 CANNOT TELL: a sign in the top bar is gone, the one like three lines of wind
-where: match 2, turn 6, pictures 176 and 178
-did: pulled two attacks; the page did not answer (the machine had run out of memory just then, so I do not count that against the page); a minute later it answered again
-expected: the same five signs at the top right as before, as I had pressed none of them
-saw: four; the wind is missing. Of my two attacks neither was made, all else stands as it was. I had never pressed that sign and do not know what it does.
-Added to 12 (picture 180): the wind sign is back by itself after my next move.
-
 ### W11 CANNOT TELL: a small sign that is new at the top right of the first page  (also D10, P21)
 where: after match 1, first page, pictures 051 and 052
 did: rested the pointer on it
@@ -82,12 +75,6 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 
 
 ## UNFINISHED
-
-### P22 UNFINISHED: the figure on my hero's power has no head
-where: match 2, turn 1, picture 125
-did: held Moonbeam
-expected: a whole figure in the round window
-saw: a blue robe with arms and legs; where the head should be there is the diamond with the 2, and nothing of a head beside it
 
 
 ## Mended, or meant so
@@ -169,7 +156,15 @@ expected: that both come into my hand, or words saying that the hand holds ten a
 saw: ten cards in hand, the deck went from 11 to 9, the pile of gone cards from 4 to 5 with Scroll Keeper on top. In the list "What happened" the last line is "Shaman ends the turn"; no line about it, and no word on the table at any moment I was shown.
 Added to 11 (match 2, turn 6, picture 169): the list does say it, under "Shaman ends the turn": "You have a full hand, and the card is lost". In turn 5 (picture 152) the list opened with "Shaman ends the turn" as its lowest line and nothing showed that one more stood under it, so I took it to be missing. On the table itself I saw no word.
 Added to 9 (match 2, turn 6, picture 175): the same again while I hold The Moon Queen over the table: the shield "6" covers the skull and the minus, "13 (flame) -4" is left.
-**looked up:** mended in the landing after af0d7c4aeb: a card lost to a full hand is held up with "Hand is full", and "What happened" names it; with a test
+**looked up:** mended in 3fec53c8d8: a card lost to a full hand is held up with "Hand is full", and "What happened" names it; with a test
+
+### ~~D12 CANNOT TELL: a sign in the top bar is gone, the one like three lines of wind~~
+where: match 2, turn 6, pictures 176 and 178
+did: pulled two attacks; the page did not answer (the machine had run out of memory just then, so I do not count that against the page); a minute later it answered again
+expected: the same five signs at the top right as before, as I had pressed none of them
+saw: four; the wind is missing. Of my two attacks neither was made, all else stands as it was. I had never pressed that sign and do not know what it does.
+Added to 12 (picture 180): the wind sign is back by itself after my next move.
+**looked up:** mended in the landing after 3fec53c8d8, for all games: the wind (the sound of the place) came only at the first move after the page was loaded
 
 ### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
 where: before match 1, wiki, Words, picture 005
@@ -288,6 +283,13 @@ saw: the upper half of the board is empty; "Rogue's hero fell" stands at its low
 
 (added to 17: "What happened", picture 112, says "You attack Kuro Nightblade with Tetsu the Smith", so Tetsu is my hero and Kuro Nightblade the Rogue's)
 **looked up:** mended with af0d7c4aeb: on a phone held sideways the last page hangs larger and its words and buttons stand in it
+
+### ~~P22 UNFINISHED: the figure on my hero's power has no head~~
+where: match 2, turn 1, picture 125
+did: held Moonbeam
+expected: a whole figure in the round window
+saw: a blue robe with arms and legs; where the head should be there is the diamond with the 2, and nothing of a head beside it
+**looked up:** mended in the same: the diamond stands beside the figure's head, on the board too
 
 
 ## After each fight
