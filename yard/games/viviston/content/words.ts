@@ -46,7 +46,7 @@ export function told(lines: readonly string[]): string {
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
   lifeboat: "You know who is in the next escape pod",
-  ports: "You know what the docks ahead have, and for how much",
+  ports: "You know what the docks ahead have",
   graveyard: "You know what lies in the next wreck field",
   weak: BEGIN_WORDS.weak,
 };
