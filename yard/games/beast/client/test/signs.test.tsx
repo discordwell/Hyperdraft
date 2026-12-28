@@ -829,6 +829,7 @@ describe("he, she or it", () => {
     }
     expect(wrong).toEqual([]);
     expect(asWho("SCP-4723", saysOf("beast_a2_suit", false)!)).toBe("A card you aim at the man goes over the cat. Everything else finds the cat.");
+    expect(asWho("The Doorman", "Its cell, your dares and your cards all count it that way.")).toBe("His cell, your dares and your cards all count him that way.");
   });
 });
 

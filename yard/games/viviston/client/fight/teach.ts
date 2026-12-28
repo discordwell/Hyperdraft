@@ -156,7 +156,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // A ship that takes it does so before any blow comes: it was promised to stop what it did not (2026-12-26).
   const thief = box === undefined ? undefined : foeOf(f, rules.ends(f).events.find((e) => e.t === "seize" && e.id === box.id)?.by ?? null);
   say("stolen", thief === undefined ? undefined : box, `${rules.who(thief?.kind ?? "").replace(/^(The )?/, "The ")} takes it before any blow comes. Catch that ship first.`);
-  say("box", box?.rib == null || thief !== undefined ? undefined : box, "It stops blows at this bay. Pull it to any other: that is free.");
+  say("box", box?.rib == null || thief !== undefined ? undefined : box, /* "this bay", with a line that ended in the open sky: nobody knew which (a player on a phone, 2026-12-28) */ "This container stops blows at its bay. Pull it before any other: that is free.");
   // That a caught ship takes shots too, its own among them, was known to nobody who had not read it in the wiki (2026-12-22).
   if (rules.ends(f).events.some((e) => e.t === "block" && foeOf(f, e.id) !== undefined)) learnt("front");
   const before = (x: Foe): string => `put:${x.id}:${hit?.rib}`, stops = (x: Foe): boolean => rules.caught(f, x) && rules.can(f, before(x)) && rules.ends(rules.tries(f, before(x)).state).events.some((e) => e.t === "block" && e.id === x.id);

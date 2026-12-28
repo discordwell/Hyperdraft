@@ -79,6 +79,9 @@ const SHEET = [
   // A page that another lies over is on the glass no more, and its line has the same name as that one's. Regression (the
   // lead's look, 2026-12-24): with the map over the keepsakes the browser found the name twice and gave the turn up.
   'html[data-goes-from][data-goes-to] [inert] [data-region="run-bar"][data-line]{view-transition-name:none}',
+  // UNDO is gone with the press: the next page's stands elsewhere, or what it goes on by does. Regression (a player on a
+  // phone, 2026-12-28): two of them one over the other as a reward went, and one over the story's CONTINUE.
+  'html[data-goes-from][data-goes-to] [data-control="undo"]:not([data-press-fills]){visibility:hidden}',
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
   // Down goes through dark water: what was there has gone up into it before the next comes out of it, so she is never seen

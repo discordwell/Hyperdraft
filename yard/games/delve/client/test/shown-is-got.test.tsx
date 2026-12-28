@@ -22,14 +22,16 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState } from "../../mechanics/types.ts";
-import { COURSE } from "../../mechanics/types.ts";
-import { rowFace } from "../course.tsx";
+import { COURSE, NOISE } from "../../mechanics/types.ts";
+import { laidWords, rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { Sign } from "../event.ts";
+import { nextListed } from "../fight.tsx";
+import { heldPlaces } from "../held-places.tsx";
 import { heldBy, namedIn } from "../named.tsx";
 import { nextFace } from "../peek.tsx";
 import { tierPinned } from "../pins.ts";
-import type { DelveObs, DelveState } from "../shape.tsx";
+import type { DelveObs, DelveState, Model } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { inMetal, stallOf } from "../stall.tsx";
 import { faceOf, fireMarks } from "../table.tsx";
@@ -231,6 +233,58 @@ describe("a card says one level and one number wherever it stands", () => {
     const row = [{ uid: shift, at }, { uid: junk, at: at + 2 }], laid = { inner: observe(game, s), row, turn: turnOf(game, s, row) } as unknown as DelveObs;
     expect(laid.turn!.lifts, "a level given to Rubble").toEqual([]);
     expect(rowFace(laid, junk)!.said.line).not.toMatch(/level/i);
+  });
+
+  // Regression (a player by hand, 2026-12-28): the forge says a Double Shift of level 4 gives the next card 3 levels; a Chisel
+  // raised hers from 3 to 4, it gave 2, and its note said "The level changes none of its numbers." Its block had a "+1".
+  it("a Double Shift a Chisel raised gives what its own level gives, says so, and has no sign of a level that changes nothing", () => {
+    const cards = [kindId("chisel"), kindId("doubleshift"), kindId("pick")];
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 3 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const course = s.screen.enc.mech![COURSE] as unknown as CourseState, at = course.len - 4;
+    course.built = [];
+    const [chisel, shift, pick] = cards.map((card) => Number(Object.entries(s.run.deck).find(([, c]) => c.card === card)![0])) as [number, number, number];
+    const paged = (row: DelveState["row"]) => engine.observe({ inner: s, row } as DelveState);
+    const o = paged([{ uid: chisel, at }, { uid: shift, at: at + 1 }, { uid: pick, at: at + 3 }]), gives = o.turn!.lifts.find((l) => l.by === shift && l.to === pick)!.n;
+    expect(o.turn!.lifts.filter((l) => l.to === shift).map((l) => l.n)).toEqual([1]);
+    const note = laidWords(o, shift, rowFace(o, shift)!.said).line;
+    expect(note).toContain(`gains ${gives} level`);
+    expect(note).toContain("go by its own level");
+    expect(laidWords(o, pick, rowFace(o, pick)!.said).line, "all of a Pick rises").not.toContain("own level");
+    const held = paged([{ uid: chisel, at }]), gainsOf = (uid: number) => heldPlaces({ obs: held, shown: held, view: { ...engine.present({ inner: s, row: held.row } as DelveState), fired: 0 } } as unknown as Model, uid).gains.filter((g) => g.at === at + 1);
+    expect([gainsOf(shift), gainsOf(pick).length]).toEqual([[], 1]);
+  });
+
+  // Regression (a player by hand, 2026-12-28): with two loud cards laid her Loud Hammer gave 20 Guard, her box went from "64 → 50"
+  // to "64 → 64" while his sign still said 14, and nothing on the page said what stops it.
+  it("Guard a keepsake gives in the Work is named beside what the foes' hits take", () => {
+    const relic = keepsakeId("loudhammer"), cards = [kindId("featherplug"), kindId("featherplug")];
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 1 })), relics: [relic as RelicId], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // Strong enough that the Cracks of the two cards do not fell him before he hits.
+    for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 900, maxHp: 900 });
+    const [a, b] = Object.keys(s.run.deck).map(Number) as [number, number];
+    const line = (row: DelveState["row"]) => ((o) => ({ said: nextListed(o.turn!.after.hero, 0, false).line, block: o.turn!.after.hero.block, hits: o.turn!.after.hero.hits }))(engine.observe({ inner: s, row } as DelveState));
+    const quiet = line([]), loud = line([{ uid: a, at: 0 }, { uid: b, at: 2 }]);
+    expect([quiet.block, quiet.hits > 0, loud.block > 0]).toEqual([0, true, true]);
+    expect(quiet.said).not.toContain("Guard");
+    expect(loud.said).toContain(`${game.content.relics[relic as RelicId]!.name} gives you ${loud.block} Guard.`);
+  });
+
+  // Regression (a player by hand, 2026-12-28): the sign at the hole said a woken foe with 216 health, and a Stone Hound that bites for 16 bit for 36.
+  it("one the Work wakes shows how much harder each of its hits is, beside its health", () => {
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: [0, 1].map(() => ({ card: kindId("featherplug"), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    Object.assign(s.screen.enc.mech![NOISE] as object, { level0: 6 });
+    // The fight goes on after this Work, and so does the noise.
+    for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 900, maxHp: 900 });
+    const at = { inner: s, row: Object.keys(s.run.deck).map((uid, i) => ({ uid: Number(uid), at: 2 * i })) } as DelveState, woke = engine.observe(at).turn!.after.noise!.woke!;
+    expect(woke.rise).toBeGreaterThan(0);
+    for (const form of FORMS) {
+      const den = draw(at, form).split("data-den=")[1]!.split("data-block=")[0]!;
+      expect(den, form).toContain(`data-wait-rise="${woke.rise}"`);
+      expect(den, form).toContain(`${woke.hp} health, each hit ${woke.rise} harder`);
+    }
   });
 
   it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {

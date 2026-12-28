@@ -18,7 +18,7 @@ import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { broken, deckWorth, drawnFirst, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
 import { CARRIED, FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
-import { canAimAt, lastPlayed, outOfReach, takesTop } from "./foes.ts";
+import { canAimAt, fedOn, lastPlayed, takesTop } from "./foes.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 import { fightLines } from "./tells.ts";
 
@@ -372,10 +372,11 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   wave: (_es, s, n) => void (s.wave += n),
   // Flame and Exposed were counted in the blow.
   rolls(es, _s, n, ctx) {
-    const left = n * (es.enc.turnState.over ?? 0), on = foes(es);
-    if (left === 0 || on.length === 0) return;
-    emitMech(es, WICK, "wave", left, () => `The wave rolls on: ${left} damage.`);
-    for (const uid of on) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid }, left, false);
+    // Whoever came as it fell has had what is left of the blow once, as of any other.
+    const left = es.enc.turnState.over ?? 0, fed = fedOn(es), on = foes(es).flatMap((uid) => { const by = left * (fed.includes(uid) ? n - 1 : n); return by > 0 ? [{ uid, by }] : []; });
+    if (on.length === 0) return;
+    emitMech(es, WICK, "wave", on[0]!.by, () => `The wave rolls on: ${on[0]!.by} damage.`);
+    for (const { uid, by } of on) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid }, by, false);
   },
   decoy: (_es, s) => void (s.decoy = true),
   sip: (_es, s) => void (s.sips = (s.sips ?? 0) + 1),
@@ -602,10 +603,10 @@ function corked(es: EncSim): CardUid | null {
   const uid = holds(es, "cork") ? lastPlayed(es) : null, { hand, discard, window, unseen } = es.enc.piles;
   return uid !== null && [...hand.map((h) => h.uid), ...discard, ...window, ...unseen].includes(uid) ? uid : null;
 }
-/** A Harbour Wall: the Block that went as the turn began, to the first foe that can be hurt. */
+/** A Harbour Wall: the Block that went as the turn began, to the first foe. */
 function wallBreaks(es: EncSim, s: Fight): void {
   const lost = (s.kept ?? 0) - es.enc.player.block, relic = relicOf(es, "harbour");
-  const to = es.enc.enemies.find((e) => e.hp > 0 && !outOfReach(es, e.uid));
+  const to = es.enc.enemies.find((e) => e.hp > 0);
   if (relic === undefined || lost <= 0 || to === undefined) return;
   worked(es, "harbour", to.uid);
   dealHit(es, { src: "relic", relic }, PLAYER, { unit: "enemy", uid: to.uid }, lost, false);

@@ -528,8 +528,15 @@ export class Store {
   /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
   drawn: PageView = plainView(this);
 
+  /** While one press settles several choices (`pressAll`): the page he pressed it on. */
+  private together: Observation | null = null;
+
   private emit(): void {
     this.snap = this.build();
+    if (this.together === null) this.tell();
+  }
+
+  private tell(): void {
     for (const fn of this.listeners) fn();
   }
 
@@ -1358,16 +1365,27 @@ export class Store {
   // -------------------------------------------------------------------------
   // The one path every press takes
 
-  /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
+  /**
+   * Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops
+   * them. The page stands as he pressed it until the last has landed. Regression (28 December, an act played on the page by
+   * program): while the fifth card of a draft landed, the page stood there without the four before it, the ticks on others,
+   * and with the last card of the row among the five it went blank for good.
+   */
   pressAll(keys: readonly string[]): string | null {
     this.presses++;
-    for (const key of keys) {
-      this.timeline.finish();
-      this.inertUntil = this.endsFrom = 0;
-      const refused = this.send(key);
-      if (refused !== null) return refused;
+    this.together = this.session?.obs() ?? null;
+    try {
+      for (const key of keys) {
+        this.timeline.finish();
+        this.inertUntil = this.endsFrom = 0;
+        const refused = this.send(key);
+        if (refused !== null) return refused;
+      }
+      return null;
+    } finally {
+      this.together = null;
+      this.tell();
     }
-    return null;
   }
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
@@ -1434,7 +1452,7 @@ export class Store {
     } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.before);
     this.before = r.before;
-    this.shownObs = r.before;
+    this.shownObs = this.together ?? r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
     this.status = null;

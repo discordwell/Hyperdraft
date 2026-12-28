@@ -8,8 +8,10 @@ export const buttons = (n: number): string => `${n} ${n === 1 ? "button" : MONEY
 /** What stands under a purse. */
 export const SPENT = "Spent between fights.";
 
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 export const economy: Economy = {
-  maxHp: 64, startGold: 5, energy: 3, handCap: 10, playsPerTurn: { limit: 99, shownFrom: 80 },
+  maxHp: 64, startGold: 5, energy: 3, handCap: 10, playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // A won fight heals nothing of itself: the sign says "Win on 1: Flame. If not: heal", and every win healed 2 besides, so two
   // strangers could not tell what they were healed for (2026-12-23). What it gave a run is in the rests: 30% of the health before.
   healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3600,

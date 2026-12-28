@@ -16,7 +16,7 @@ const { economy, relics } = noir.content;
 const onRoad = (r: RelicDef): boolean => r.rarity !== "boss" && r.rarity !== "fence" && (r.place === undefined || (r.place.at === "case" && r.place.too === true));
 
 export const own: OwnPlan = {
-  taken: "No case has gone sour, a case that pays by how it ends is ended for its cards, and none of these is counted: what you find by an extra step, what a morning's visitor asks or gives, and the one boss's relic that can lie on a hard case's table in each act.",
+  taken: "No case has gone sour, a case that pays by how it ends is ended for its cards, and none of these is counted: what you find by an extra step, what a morning's visitor asks or gives, and the one boss relic in each act that can come sooner, on a hard case's table or among a visitor's relics.",
   // Without the road's finds (content `RelicDef.found`), which `taken` names: with them the reader's browser works a minute at
   // one relic's chance, where it works seconds, and hardly any draw is one.
   pools: { found: { leaves: "left", holds: Object.values(relics).filter(onRoad).map((r) => ({ id: `r:${r.id}`, weight: economy.relicOdds![r.rarity as "common" | "uncommon" | "rare"] })) } },

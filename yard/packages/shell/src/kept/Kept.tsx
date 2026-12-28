@@ -485,10 +485,10 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
 /** "Why did I lose?" of a kept run: its answer as it lies beside the run, or asked now, in the build that played it. */
 function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly story: KeptStory; readonly lost: FightKept | null; readonly phone: boolean }) {
   const store = useShell(), asking = askingOf(store);
-  const [fight, setFight] = useState<FightKept | null>(lost), [asked, setAsked] = useState<"read" | "none" | null>(null);
+  const [fight, setFight] = useState<FightKept | null>(() => lost ?? asking?.askedOf(run.runId) ?? null), [asked, setAsked] = useState<"read" | "none" | null>(null);
   const [, drawn] = useReducer((n: number) => n + 1, 0);
   const answer = fight === null || asking === null ? null : asking.of(fight);
-  useEffect(() => (fight === null ? undefined : asking?.read(drawn)), [asking, fight]);
+  useEffect(() => (fight === null ? undefined : asking?.read(fight, drawn)), [asking, fight]);
   const whole = answer?.told?.end != null ? answer.told.lines : null;
   // The answer goes beside the run, so that it stands there in every later build.
   useEffect(() => void (whole !== null && story.why === undefined && store.shelf.tell(run.runId, { ...story, why: whole })), [whole !== null]);
@@ -507,7 +507,7 @@ function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly 
     const of = fight ?? (await tellKept(store, run.runId, run.endedAt))?.lost ?? null;
     if (of === null) return setAsked("none");
     setFight(of);
-    asking!.ask(of);
+    asking!.ask(of, run.runId);
   };
   const button = (
     <TipButton words={ASK} data-control="why-lost" style={{ alignSelf: "flex-start", fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) }} onClick={() => void ask()}>
