@@ -192,8 +192,6 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
 - **F166** Act 3, page after Hagfish Knot. Three "+1" signs hung alone in the water before the cards they belong to came up.
 - **D49** Act 2, Cold Squid, the end. It sank with half its body beyond the right edge, and the last blows (-9, -8) stood under the round buttons. Look again: since
   `6f63f3cf` the numbers stop under the buttons. The body has not been looked at.
-- **F72, F89, F131** One page fading into the next. Two UNDO buttons one above the other after PASS. After the boss a card still hung over the picture, and UNDO lay on
-  CONTINUE, after Act 2 too.
 - **F66** Act 1, treasure at 115 m. The round buttons lie over the head of the big pale octopus. Look again: at `1d4a169e` its head is clear.
 - **F43** On a phone Maren's health bar lies over the back of whoever eats. Look again: at `1d4a169e` whoever eats is clear of it.
 - **F27** Act 1, first reward. Marine Snow's last line touches the frame of its card. A "+2" sticks out at Humboldt Squid's corner, and nothing says what it gives.
@@ -203,6 +201,8 @@ ann and cleo have played on `a31fca0b` from the first page to the last. What the
   only names who sells here.~~ `cc28d612` THE CLEANERS has no plate any more; the prices are dark.
 - ~~**F179, F140** Phone. On the map of Act 3 UNDO hides the word beside the blue shell, and at The Warm Water it lies on the corner of LEAVE ONE, TAKE ONE.~~
   `9f8ec164`
+- ~~**F72, F89, F131** One page fading into the next. Two UNDO buttons one above the other after PASS, and UNDO on CONTINUE after Act 1 and Act 2.~~ The page that goes takes
+  its UNDO with it at once. The card just taken still flies to the deck over the picture.
 - ~~**F73** Act 1, treasure at 165 m. The shell with Bit of Amber's four lines cuts through Maren's eyes.~~ On a phone they lie 12 px higher.
 - ~~**F145, F165, F190, D97** The big number of a blow (-26, -17, -59, -4) flies up behind the round buttons.~~ `6f63f3cf` They stop under the buttons.
 - ~~**D90** Act 3, Giant Isopod, end of turn 2. "SPEND 6 CARDS" does not count down, and lies with BACK over the numbers of those that eat. The cards slide as one
