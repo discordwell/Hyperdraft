@@ -10,6 +10,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { CardWorksWith, WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
@@ -157,7 +158,7 @@ function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactN
 /** A thing as it lies on the board: in ink, and the paint over it if she can have it. */
 export const Lies = (props: { readonly ware: Ware }): ReactNode => {
   const art = <Art artKey={props.ware.art} w={200} h={200} fit="contain" />;
-  return <span className="m-lies-on" data-goes={props.ware.id} data-paint={paintOf(props.ware)}><span className="h-ink" aria-hidden="true">{art}</span><span className="h-paint">{art}</span></span>;
+  return <span className="m-lies-on" data-goes={props.ware.id} data-paint={paintOf(props.ware)}><span className="h-ink" aria-hidden="true">{art}</span><span className="h-paint">{art}</span><WorksWith thing={{ name: props.ware.name, text: props.ware.says }} style={{ inset: "0 0 auto auto" }} /></span>;
 };
 
 /** A card on the cord. `u`: how large its penwork is drawn, or nothing on a phone, where it has none; `initial`: how large its initial is, px. */
@@ -182,6 +183,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
       {props.low?.bare !== true && <Mini face={face} style={{}} />}
       <span ref={says} className="m-hung-says" data-words="rules" style={props.low?.lines == null ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: props.low.lines, overflow: "hidden" }}><Marked text={face.text} /></span>
       {w.price}
+      <CardWorksWith face={face} zone="shop" />
     </span>
   );
 }

@@ -390,6 +390,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
     case "spent":
     case "hunch":
     case "floor":
+    case "matched":
     case "symbolsLost":
     case "meterFull":
     case "flag":

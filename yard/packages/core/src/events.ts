@@ -143,6 +143,8 @@ export type GameEvent =
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
+  /** Symbols that fit nothing are matched, two by two (`misfitsMatch`): so many wilds were made of them, none as one is counted, and `left` of them wait. */
+  | { readonly e: "matched"; readonly wilds: number; readonly left: number }
   /**
    * Symbols or wilds going onto a step. `optional` marks the optional step. `symbols` and `wilds`: which they are, where
    * they come out of a pool; `own`: how many of them are those of the cards put on this step by hand, the wilds these made with them.

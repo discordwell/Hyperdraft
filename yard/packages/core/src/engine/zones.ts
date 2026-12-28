@@ -12,8 +12,8 @@ import type { EncounterState, GameState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
-import { staticsOf } from "./in-force.ts";
+import { deckCards, defOf, dropFromRun, faceOf, newestOf } from "./lookup.ts";
+import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { aboutToPlay } from "./intents.ts";
@@ -25,18 +25,20 @@ import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
  * (rngKeys.shuffle(enc.key, 1), forced orders honoured), but for those a module
- * says sit out (mechanic.ts `sitsOut`). Window empty.
+ * says sit out (mechanic.ts `sitsOut`) and the newest one where a rule puts it in your hand (`newestInHand`). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
   const piles = es.enc.piles;
+  const newest = hasStatic(es, "newestInHand") ? newestOf(es.game, es.run) : undefined;
   const out = mechSitsOut(es.game, es.run);
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid]))).filter((uid) => uid !== newest?.uid);
   es.enc.shuffles = 1;
   piles.window = [];
   const dealt = dealtOf(es);
   piles.unseen = order.slice(0, dealt ?? order.length);
   if (dealt !== undefined) es.enc.undealt = order.slice(dealt);
   es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
+  if (newest !== undefined) toHandOrDiscard(es, newest.uid);
 }
 
 /** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */

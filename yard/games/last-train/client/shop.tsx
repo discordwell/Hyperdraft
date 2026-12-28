@@ -20,6 +20,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { game } from "../content/index.ts";
 import { TrainSaid, withFitting } from "./train-said.tsx";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
@@ -271,6 +272,7 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
         </span>
       </span>
       <FittingPicture relic={relic.relic} r={picture} />
+      <WorksWith thing={relic} />
       <PriceTag n={price} can={can} {...{ [WHY_AT]: "" }} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: grown(on.price, 14), padding: "0 11px", fontSize: asText(14) } : {}) }} />
     </>
   );
