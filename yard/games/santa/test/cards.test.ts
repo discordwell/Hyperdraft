@@ -112,7 +112,7 @@ it("a card that asks for cards of the hand takes none before he is done, and giv
   const three = mark(s, "check", "friday", "crunch"), kept = mark(three, "crunch");
   expect([hand(three), asks(three)!.marked!.length]).toEqual([hand(s), 3]);
   expect(observe(game, three).legal.some((l) => l.action.t === "chooseCard" && l.action.card === held(three, "fix"))).toBe(false);
-  expect(asks(kept)!.marked!.map((u) => s.run.deck[u]!.card)).toEqual(["check", "friday"]);
+  expect(asks(kept)!.marked!.map((u) => s.run.deck[u as never]!.card)).toEqual(["check", "friday"]);
   const then = after(kept, DONE);
   expect([enc(then).pending, enc(then).piles.discard.filter((u) => ["check", "friday"].includes(s.run.deck[u]!.card)).length, held(then, "crunch")]).toEqual([null, 2, held(s, "crunch")]);
   // One that has to be chosen is chosen before he is done, and another press chooses another.

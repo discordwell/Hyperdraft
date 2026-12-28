@@ -17,7 +17,7 @@ export function hangs(up = false): string {
 
 export const FOOT_CSS = `
 /* What goes on under it fades out there, and is not cut off as with a knife. */
-[role="dialog"] > div:has(+ [data-scroll-more]) { mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
+[role="dialog"] > div:has(+ [data-scroll-more]:not([data-scroll-end])) { mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
 [data-scroll-more] { background: none !important; border: none !important; }
 [data-scroll-more] > button, [data-scroll-more] > button:is(:hover, :active) { width: min(${WIDE}px, 100%) !important; height: ${HIGH}px !important; border: none; border-radius: 0 !important; box-shadow: none; outline: none !important; background: ${hangs()} 50% 0 / ${WIDE}px ${HIGH}px no-repeat; transition: translate .12s ease-out; translate: none; }
 [data-scroll-more] > button:hover { translate: 0 2px; } [data-scroll-more] > button:active { translate: 0 4px; }
