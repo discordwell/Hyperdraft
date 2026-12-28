@@ -27,15 +27,15 @@ const stream: readonly (readonly [Find, x: number, down: number, wide: number, a
 /** Round the three: beside the middle and over their feet, on a desk; how wide, how turned. The last ones hang nearest us. */
 const cloud: readonly (readonly (readonly [Find, x: number, up: number, wide: number, angle: number])[])[] = [
   [['scallop',207,38,36,-24],['bones',238,92,46,42],['spoon',200,136,46,-50],['button',238,176,24,0],['cup',202,222,42,-20],['pearl',172,262,18,0],['beak',240,276,42,60]],
-  [['whelk',302,322,46,20],['bones',386,306,58,-15],['key',470,340,58,40],['pearl',528,288,20,0],['scallop',582,236,56,30],['coins',626,322,42,20],['boot',648,150,64,-20],['beak',716,266,50,-40],['pearl',722,86,20,0],['bones',776,172,62,64]],
+  [['whelk',302,322,46,20],['bones',386,306,58,-15],['key',470,340,58,40],['pearl',528,288,20,0],['scallop',622,240,56,30],['coins',640,330,42,20],['boot',648,150,64,-20],['beak',736,274,50,-40],['pearl',722,86,20,0],['bones',776,172,62,64]],
   [['flask',118,338,50,-30],['bones',22,308,54,10],['scallop',-66,346,54,20],['coins',-142,296,42,-15],['key',-222,246,66,-43],['beak',-198,166,48,20],['pearl',-242,112,20,0],['whelk',-212,46,48,-20]],
-  [['plank',-300,336,84,-35],['bones',-404,302,78,12],['cup',-500,350,62,15],['boot',-596,262,88,30],['spoon',-668,372,86,-20],['scallop',-606,132,74,-25],['button',-566,56,28,0],['bones',-748,262,90,24],['flask',-802,372,74,-30],['pearl',-690,176,26,0]],
+  [['plank',-300,336,84,-35],['bones',-404,302,78,12],['cup',-500,350,62,15],['boot',-596,262,88,30],['spoon',-668,372,86,-20],['scallop',-648,132,74,-25],['button',-606,52,28,0],['bones',-748,262,90,24],['flask',-802,372,74,-30],['pearl',-690,176,26,0]],
 ]
 
 /** Where it all stands: the tear is under the water between the second thing's plate and the third's. */
 function place(w: number, h: number) {
   const phone = h < 1000, m = w/2, pitch = phone ? 520 : 434, feet = round(h*crest(h)), below = feet+(phone ? 205 : 139), lane = round(m+pitch/2)
-  const k = phone ? .79 : 1.06, angle = phone ? -6 : -10, a = angle*Math.PI/180, x = round(lane+3-k*(145*Math.cos(a)+119*Math.sin(a))), y = round(h-k*(phone ? 60 : 50))
+  const k = phone ? .86 : 1.06, angle = phone ? -6 : -10, a = angle*Math.PI/180, x = round(lane+3-k*(145*Math.cos(a)+119*Math.sin(a))), y = round(h-k*(phone ? 60 : 50))
   const lift = Math.min(1,(feet-12)/418), out: At = [round(x+k*(145*Math.cos(a)+119*Math.sin(a))),round(y+k*(145*Math.sin(a)-119*Math.cos(a)))]
   /** A point by the three, as it lies on a desk with the middle of their feet at 0 0. */
   const near = (u: number, up: number): At => [round(m+u*pitch/434),round(feet-up*lift)]
@@ -137,8 +137,8 @@ function hanging(q: Place): readonly Piece[] {
     ...rising(air,[[lane-7,out[1]-70,5],[lane+3,out[1]-96,7],[lane+10,out[1]-116,4.5]],{ up: 230,ms: 17300 }),
     ...cloud.flatMap((some,i) => lot(some.flatMap(([name,u,v,b,angle]) => {
       const [x,y] = near(u,v), wide = b*(phone ? .84 : 1)
-      // The page's title is over the middle, and on a phone the edges are soon there.
-      return y < .4*wide+8 || x < .3*wide || x > w-.3*wide || phone && Math.abs(x-m) < 240 && y < 104 ? [] : [put(name,x,y,wide,angle)]
+      // The page's title is over the middle; on a phone its buttons are over the right of the top, and the rope over the left edge.
+      return y < .4*wide+8 || x < (phone ? 118 : .3*wide) || x > w-.3*wide || phone && (Math.abs(x-m) < 240 && y < 104 || x > w-440 && y < 84+.4*wide) ? [] : [put(name,x,y,wide,angle)]
     }),i+1,[8,6,4,2][i]!)),
   ]
 }
