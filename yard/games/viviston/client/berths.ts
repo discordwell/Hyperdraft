@@ -34,7 +34,7 @@ export type Layout = ReturnType<typeof layout>;
 /** How large the pictures of the ships are that stand at a stop, by how many they are. */
 const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 104][n] ?? 46) * (phone ? 0.56 : 1);
 /** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
-const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
+const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : kind === "fight" ? 54 : 48);
 export const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
 /** How wide the ship is that lies across the end of an act. It is its own stop, larger than any other ship there, in its own picture or the dark outline of its people, and named from the first step (asked for so, 2026-12-23). */
 export const endWide = (phone: boolean): number => (phone ? 108 : 192);
@@ -55,7 +55,7 @@ export type Nearness = "far" | "middle" | "near";
 export type CityHangs = At & { readonly near: Nearness; readonly w: number; readonly number: At };
 /** It comes nearer from act to act (asked for so, 2026-12-24). In the first two it hangs in the lower right corner, under the planet, where no stop and no way ever lies; a phone has no room under the planet of the first, so there it is left of that one's lower edge. On a phone it is too small in the second for more than its forty lights. In the third it stands behind the last stops. */
 export function cityAt(act: number | undefined, { w, h }: Size, l: Layout): CityHangs {
-  if (act === 3) return l.phone ? { near: "near", x: w - 262, y: 206, w: 500, number: { x: w - 30, y: h - 20 } } : { near: "near", x: w * 0.68, y: l.y + l.h * 0.52, w: w * 0.6, number: { x: w - 108, y: h - l.strip - 26 } };
+  if (act === 3) return l.phone ? { near: "near", x: w - 262, y: 206, w: 500, number: { x: w - 30, y: h - 20 } } : { near: "near", x: w * 0.68, y: l.y + l.h * 0.52, w: w * 0.6, number: { x: w - 122, y: h - l.strip - 26 } };
   if (act === 2) return l.phone ? { near: "far", x: w - 66, y: h - 66, w: 120, number: { x: w - 66, y: h - 14 } } : { near: "middle", x: w - 204, y: h - 180, w: 360, number: { x: w - 204, y: h - 56 } };
   return l.phone ? { near: "far", x: w - 118, y: h - 53, w: 89, number: { x: w - 118, y: h - 16 } } : { near: "far", x: w - 132, y: h - 187, w: 197, number: { x: w - 132, y: h - 109 } };
 }

@@ -126,14 +126,14 @@ describe("a run", () => {
 });
 
 // The owner, 2026-12-28: "Instead of showing 'this is exactly what you get,' I think there can be some mystery to fights." A page and a player's program read the same.
-test("the chart tells how many ships wait at a stop and nothing by which one could know which, nor what is on them or who is locked up there; the last of an act it names", () => {
+test("the chart tells how many ships wait at a fight, and whose, and nothing by which one could know which, nor what is on them or who is locked up there; the last of an act it names", () => {
   for (const seed of seeds(12)) for (const difficulty of ["regular", "hard"] as const) {
     const s = { ...begin(seed), difficulty }, foesOf = (group: string): readonly string[] => groupOn(book.groups[group] as Group, difficulty).foes, names = new Set([...Object.keys(book.groups), ...Object.keys(book.foes), ...Object.keys(book.cards), ...Object.keys(book.people)]);
     const tells = quick.observe(s).chart.stops;
     for (const x of s.chart.stops) {
       if (x.group === null) continue;
       const told = tells.find((t) => t.id === x.id)!;
-      expect(told.ships).toBe(foesOf(x.group).length);
+      expect(told.whose).toHaveLength(x.kind === "hard" ? 0 : foesOf(x.group).length);
       if (x.kind === "boss") { expect(told.group).toBe(x.group); expect(told.foes.map((f) => f.id)).toEqual(foesOf(x.group)); }
       else expect(JSON.stringify(told).match(/"([^"]+)"/g)?.map((q) => q.slice(1, -1)).filter((id) => names.has(id)), x.group).toEqual([]);
       expect(told.pays?.person?.is).not.toBe("person");
