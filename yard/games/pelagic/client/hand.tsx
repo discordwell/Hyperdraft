@@ -4,7 +4,7 @@
 // Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -52,7 +52,7 @@ import { doneRect, wayRects, waysAt } from "./ways.tsx";
  * place of her floor, from 0, that it is over or was let go on, where its follower comes to stand; null for the first that
  * is free. `waits`: those it can be let go on before it has been told all (play.ts `withSeats`).
  */
-export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; /** The strikes its follower may guard as it joins, and the one it is over. */ readonly strikes: readonly StrikeRef[]; readonly guards: StrikeRef | null; readonly seat: number | null; readonly waits: readonly string[] };
+export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; /** The strikes its follower may guard as it joins, and the one it is over. */ readonly strikes: readonly StrikeRef[]; readonly guards: StrikeRef | null; /** It is at Maren, or was a moment ago. */ readonly atHer?: boolean; readonly seat: number | null; readonly waits: readonly string[] };
 
 /** The card the hand holds, with what it can do and would do where it is; null where it holds none, or she plans no turn. */
 export function heldNow(m: Model, now: HandNow): CardHeld | null {
@@ -77,10 +77,22 @@ export function heldNow(m: Model, now: HandNow): CardHeld | null {
   return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits, strikes, guards };
 }
 
+/** ms that what a card may do as ink stays open once it has left Maren. */
+const LEAVES_HER = 600;
+
 export function useCardHeld(m: Model): CardHeld | null {
   const now = useHandNow((n) => (n?.by === "read" ? null : n));
   const fall = mechOf(m.obs)?.fall;
-  const held = now === null ? null : heldNow(m, now);
+  const told = now === null ? null : heldNow(m, now);
+  // At Maren, and for a moment after it has left her: the way from her to one of the three may cut a corner.
+  const [left, setLeft] = useState<number | null>(null);
+  const at = told !== null && colourAt(told.now.over) !== undefined ? told.view.card : null;
+  useEffect(() => {
+    if (at !== null) return setLeft(at);
+    const soon = window.setTimeout(() => setLeft(null), LEAVES_HER);
+    return () => window.clearTimeout(soon);
+  }, [at]);
+  const held = told === null ? null : { ...told, atHer: (at ?? left) === told.view.card };
   // Told while the page is drawn, since all that is drawn of it now stands by it; it stays told as the card is played.
   if (held !== null) giveSeat(live.spots, held.seat === null ? null : { card: held.view.card, place: held.seat });
   const key = held?.key ?? null;
@@ -224,6 +236,22 @@ export function boxesAt(b: Board, u: Measure, yields: boolean): ReturnType<typeo
   return boxesOf(stands, u, restOf(stands, u, live.spots, live.scene?.hand?.id ?? null));
 }
 
+/**
+ * Whether what a card of no colour may do as ink opens out in the water, each of the three a place of its own: once it has come
+ * to Maren, and not over anybody it may name, whose place is theirs; given to her, it is asked there. Seen, 2026-12-28: they
+ * were places all along, unseen, and One Body let go on Bosun went into the ink.
+ */
+export function opensInk(held: CardHeld | null, b: Board, u: Measure, takes: number): boolean {
+  if (held?.atHer !== true || held.view.clouds.length > 0) return false;
+  const boxes = boxesAt(b, u, false);
+  const three = inkPlaces(u, takes, true).slice(1).map((p) => ({ x: p.rect.x * u.k, y: p.rect.y * u.k, w: p.rect.w * u.k, h: p.rect.h * u.k }));
+  const named = [...b.fish.flatMap((f) => [f, ...f.riders]).filter((f) => offers(held.plays, DROP.follower(f.id))), ...b.kin.filter((x) => offers(held.plays, DROP.foe(x.uid)))];
+  return !named.some((x) => {
+    const r = boxes.get(x.fig);
+    return r !== undefined && three.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+  });
+}
+
 /** Whether one of hers is out of its place: at a strike, a guard, the food. */
 export const isOut = (f: Fish): boolean => f.order.kind !== "w";
 /** The place of one of hers on the floor, in px of the water. */
@@ -277,7 +305,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   };
   const out = armsOut(fall, o.given);
   const does = (cs: readonly Colour[]): string => cs.map((c) => `${COLOUR_WORD[c]}: ${fall.ink.does[c]}.`).join(" ");
-  const ink = !o.planning ? [] : inkPlaces(u, fall.ink.takes, view?.clouds.length === 0 && out > 0, out === 0).map(({ drop, rect }): Place => {
+  const ink = !o.planning ? [] : inkPlaces(u, fall.ink.takes, out > 0 && opensInk(held, b, u, fall.ink.takes), out === 0).map(({ drop, rect }): Place => {
     const colour = colourAt(drop) ?? null;
     return {
       name: drop,
