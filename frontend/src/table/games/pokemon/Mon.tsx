@@ -284,7 +284,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       }}
     >
       <StrikeFace a={a} was={was} by={by} />
-      {mine && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {mine && target && !a.harmless && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }

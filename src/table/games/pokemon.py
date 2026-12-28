@@ -383,6 +383,9 @@ class Pokemon(TableGame):
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
+                if what == "find" and beat["seat"] == "you" and action.id == "|".join(self.only(before) or ()):  # nobody was asked: a Tool came with Arven's Item, and nothing said where from (2026-12-28)
+                    out.append({**beat, "kind": "look", "sought": before.asked.prompt, "arts": [picture(after.cards[c]) for c in shown or ()]})
+                    continue
                 if beat["seat"] == "you" and what in ("find", "recover", "discard", "draw"):
                     continue  # one's own hand shows it
                 beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
@@ -531,6 +534,8 @@ class Pokemon(TableGame):
                           "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
                 if n and not asks_on(g, m, a):
                     known["made_of"] = made_of(g, whose, m, target, known["damage"])
+                if not a.harms:
+                    known["harmless"] = True
                 if a.anywhere:
                     known["anywhere"] = True
                 if counters:
