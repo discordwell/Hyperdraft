@@ -11,7 +11,7 @@ chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
 
 def _climbs_out(s, i, r, p, gone):
     if gone.card.name != "Tinkerling":
-        C.build(s, i, C.card("Tinkerling"))
+        C.build(s, i, C.card("Tinkerling"), out_of=gone)
 
 
 def _loose_options(s, q):
@@ -150,7 +150,7 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "Build many small robots that make each other stronger, and attack with all of them at once.",
+    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "Builds many small robots that make each other stronger, and attacks with all of them at once.",
                "Hum-Swarm Alpha", (
         *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 2, *["Magenta Buzzer"] * 3,
         *["Affection-Bot"] * 2, *["Skitterswarm"] * 3, *["Crowd Marcher"] * 2, *["Joyful Walker"] * 2,

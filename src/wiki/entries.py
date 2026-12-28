@@ -255,15 +255,25 @@ def _worth(cost: str) -> int | None:
     return sum(int(s) if s.isdigit() else s != "X" for s in signs) if signs else sum(map(int, re.findall(r"\d+", cost)))
 
 
-def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
+# Its cards carry their keywords as signs over the sentence (`uses` of the client's module): they are not said a second time.
+_DRAWN = {"minecraft"}
+
+
+def _keys(c: WikiCard) -> list[str]:
+    """What a card can do that only its face at the table says: Wolf Cub has Pack, and its text is empty (a player who read the wiki first, 2026-12-27)."""
+    return [key for key in c.face.icons if key != c.group and key.lower() not in c.rules_text.lower()]
+
+
+def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str], drawn: bool) -> dict:
     own = f"c:{slug(c.face.name)}"
-    text = mark(c.rules_text, own)
+    keys = mark(" ".join(f"{key}." for key in _keys(c)), own)
+    text = "\n".join(filter(None, [None if drawn else keys, mark(c.rules_text, own)]))
     worth = _worth(c.face.cost) if c.face.cost else None
     tier = {**({"cost": c.face.cost} if c.face.cost else {}), **({"worth": worth} if worth is not None else {}), "text": [{"text": line} for line in text.split("\n") if line]}
     return {
         "id": slug(c.face.name), "name": c.face.name, "kind": c.face.type_line, "tiers": [tier], "does": kinds,
         **({"group": slug(c.group)} if c.group else {}),
-        "words": list(dict.fromkeys(re.findall(r"\[\[t:([^|\]]+)\|", text))),
+        "words": list(dict.fromkeys(re.findall(r"\[\[t:([^|\]]+)\|", f"{keys} {text}"))),
         **({"goes": goes[:3]} if goes else {}),
         **({"stats": [s.model_dump() for s in c.face.stats]} if c.face.stats else {}),
         **({"art": c.art} if c.art else {}), **({"flavor": c.flavor} if c.flavor else {}),
@@ -275,7 +285,7 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
     (`questions.json`); and the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
     out = [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
            for s in wiki.manual for i, q in enumerate(s.questions)]
-    where = lambda q: f"u:{slug(q.card[1:])}" if q.card.startswith("#") else cards[q.card]
+    where = lambda q: f"u:{slug(q.card[1:])}" if q.card.startswith("#") else q.card if q.card.startswith("d:") else cards[q.card]
     out += [{"id": f"of-{slug(q.card)}-{i + 1}", "on": where(q), "q": q.ask, "a": mark(q.answer, where(q))} for i, q in enumerate(wiki.about)]
     for a, q in zip(out, [*(q for s in wiki.manual for q in s.questions), *wiki.about]):
         if q.also:
@@ -398,7 +408,7 @@ def entries(wiki: WikiPayload) -> dict:
         "game": {"id": wiki.game, "title": wiki.title},
         "say": {"examples": [by if isinstance(by := QUESTIONS["games"][wiki.game][id], str) else QUESTIONS["asks"][id]["q"] for id in SIX]},
         "how": {k: v for k, v in steps.items() if v or k == "turn"},
-        "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line)) for c in wiki.cards],
+        "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line), wiki.game in _DRAWN) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
         "decks": [{"id": slug(d.id), "name": d.name, "line": d.line,
                    "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {})}

@@ -90,7 +90,8 @@ class Cats(TableGame):
         Sides read "you" and "foe"; a cat led unseen is not named. ``moves`` and ``leaves`` name the cat whose doing it is
         (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
-        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
+        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``; where a
+        cat is paid by each of several, it stands for that beat and names it (``paid``).
         A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
         what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
         ``works``: the cats whose doing in the other house has just begun, or grown.
@@ -110,7 +111,7 @@ class Cats(TableGame):
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
             for key, value in event.items():
-                if key in ("cat", "lead", "answer", "sent_by") and value is not None:
+                if key in ("cat", "lead", "answer", "sent_by", "hushed") and value is not None:
                     beat[key] = None if hidden else cat_id(value)
                 elif key in ("side", "to_side", "winner"):
                     beat[key] = WHO[value != me]
@@ -146,7 +147,7 @@ class Cats(TableGame):
                 counts = {"kind": "counts", "side": max(gains, key=lambda who: sum(n for _, parts in gains[who] for n in parts.values())),
                           "gains": gains, "set": {k: v for k, v in beat["set"].items() if k in numbers}}
                 beat["set"] = {k: v for k, v in beat["set"].items() if k not in numbers}
-                out += [counts] if beat["kind"] == "points" else [beat, counts]
+                out += [counts | {"paid": beat["cat"], "points": beat["points"]}] if beat["kind"] == "points" else [beat, counts]
             ends += [(event["kind"], stood)] * (len(out) - len(ends))
         out = _at_once(out, ends, before, me)
         if out and before.phase in (E.ANSWER, E.PLACE, E.CHOOSE) and action is not None:

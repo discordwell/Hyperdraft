@@ -49,7 +49,7 @@ export function Face({ card, size }: FaceProps<Card>) {
         </span>
       )}
       {floats && <Reach top={card.top} floor={card.floor} />}
-      {!large && <span className="dp-face-name">{card.name}</span>}
+      <span className="dp-face-name">{card.name}</span>
     </div>
   );
 }

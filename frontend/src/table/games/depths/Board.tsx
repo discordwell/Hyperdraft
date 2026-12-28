@@ -125,6 +125,8 @@ function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.Ref
       const taken: Box[] = [{ x: m.purse.right / 2, y: (m.purse.top + m.H) / 2, w: m.purse.right, h: m.H - m.purse.top }, ...(m.lies ? [{ x: m.W / 2, y: (m.hand + m.H) / 2, w: m.W - 380, h: m.H - m.hand + 12 }] : [])]; // the hand reaches up to Crush there
       const word = held?.depth == null ? undefined : root.current?.querySelectorAll<HTMLElement>('.dp-depth-name')[held.depth]; // where it goes to
       if (word) taken.push({ x: word.offsetLeft + word.offsetWidth / 2, y: word.parentElement!.offsetTop + word.offsetTop, w: word.offsetWidth, h: word.offsetHeight });
+      const arrow = root.current?.querySelector('.dp-step > .dp-again')?.parentElement; // the next tap is for it, and her own numbers lay over it and its price (2026-12-27)
+      if (arrow) taken.push(boxOf(root.current!, stepSigns(arrow)));
       const rank = (id: string) => (id === held?.id ? 0 : focus?.has(id) ? 1 : 2), signs = new Map<string, HTMLElement>();
       const all = [...boats.filter((b) => b.id !== held?.id || !held.lies), ...(held?.lies ? [held.lies(play.pointer.current.x)] : [])].flatMap((b): Tags[] => {
         const thing = held?.launches && b.id === held.id ? root.current?.querySelector<HTMLElement>('.dp-ghost') : play.el(`thing:${b.id}`), tags = thing?.querySelector<HTMLElement>('.dp-tags');
@@ -146,7 +148,15 @@ function useSpread(play: P, root: React.RefObject<HTMLElement>, stage: React.Ref
   return lie;
 }
 /** The side a card is let go at over the water, as near as a gap is looked for. */
-const sideAt = (x: number, m: Metrics): number => Math.round(clamp(x, m.left + 60, m.middle - 40) / 12) * 12;
+const sideAt = (x: number, m: Metrics): number => Math.round(clamp(x, m.left + 60, m.right - 60) / 12) * 12;
+/** What these signs cover together, on the board. */
+function boxOf(root: HTMLElement, signs: readonly Element[]): Box {
+  const { left, top } = root.getBoundingClientRect(), all = signs.map((e) => e.getBoundingClientRect());
+  const from = Math.min(...all.map((r) => r.left)), to = Math.max(...all.map((r) => r.right)), up = Math.min(...all.map((r) => r.top)), down = Math.max(...all.map((r) => r.bottom));
+  return { x: (from + to) / 2 - left, y: (up + down) / 2 - top, w: to - from, h: down - up };
+}
+/** An arrow, which is as large as the ring that the first tap lays round it, and its price. */
+const stepSigns = (step: Element): Element[] => [step, ...step.querySelectorAll(':scope > .dp-plate')];
 /** Where the numbers of every boat but one lie now. */
 const plates = (stage: Stage, lie: Map<string, Box>, but?: string): Box[] => [...lie].flatMap(([id, o]) => {
   const c = id === but ? null : stage.where(id);
@@ -159,12 +169,11 @@ function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Sta
   useLayoutEffect(() => {
     const signs = root.current?.querySelectorAll<HTMLElement>('.dp-step');
     if (!signs?.length || !stage.current) return;
-    const taken = plates(stage.current, lie.current!, held), { left, top } = root.current!.getBoundingClientRect(), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
+    const taken = plates(stage.current, lie.current!, held), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
     for (const sign of signs) {
       sign.style.translate = '';
-      const all = [sign, ...sign.querySelectorAll(':scope > .dp-plate')].map((e) => e.getBoundingClientRect()) /* it is as large as the ring that the first tap lays round it */, from = Math.min(...all.map((r) => r.left)) - left, to = Math.max(...all.map((r) => r.right)) - left;
-      const up = Math.min(...all.map((r) => r.top)) - top, down = Math.max(...all.map((r) => r.bottom)) - top, box = { w: to - from + 6, h: down - up + 6 };
-      const cost = (dx: number, dy: number) => (from + dx < start || to + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: (from + to) / 2 + dx, y: (up + down) / 2 + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
+      const at = boxOf(root.current!, stepSigns(sign)), box = { w: at.w + 6, h: at.h + 6 };
+      const cost = (dx: number, dy: number) => (at.x - at.w / 2 + dx < start || at.x + at.w / 2 + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: at.x + dx, y: at.y + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
       let best = { dx: 0, dy: 0, cost: Infinity };
       for (const dy of [0, -0.3, 0.3]) for (let k = -STEP_ASIDE; k <= STEP_ASIDE; k++) {
         const it = { dx: k * box.w / 4, dy: dy * m.pitch, cost: cost(k * box.w / 4, dy * m.pitch) };
@@ -380,7 +389,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-looks={play.preview?.move.kind === 'look' ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >

@@ -6,7 +6,7 @@ import { useEffect, type MutableRefObject } from 'react';
 import type { Grip, Look } from './here';
 import { TABLE, type Spot } from './kit/acting';
 import { overRow } from './kit/read';
-import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
+import { toldAt, boxOf, hushed, signOn, tappedAt, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
 const SIGN_MS = 260; // a sign is asked, and not only passed over
@@ -51,7 +51,13 @@ export const besideRead = (e: PointerEvent): Element | null => {
 export const lookOf = (it: Asked, pinned: boolean): Look => ('sign' in it ? { id: '', at: it.sign, pinned } : { id: it.id, at: it.at, on: signOn(it), pinned });
 export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
-export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
+/** Among the cards of the hand, and not only on the bench they lie on: whoever went from a card to a dial beside them left it standing up as if it were chosen (2026-12-27). */
+const inHand = (el: Element): boolean => {
+  const hand = el.closest('[data-hand]');
+  return !!hand && !hand.querySelector('.t-hand');
+};
+
+export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop, taps }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
   live: MutableRefObject<{ hold: unknown; by?: Grip | null; aim?: Spot | null; looking: Look | null }>;
@@ -61,6 +67,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
   setLooking: (look: Look | null) => void;
   setRaised: (id: string | null) => void;
   drop: () => void;
+  /** Nothing else hears a tap of a finger there (on a table `play.tsx` does): on a sign it is told what that says. */
+  taps?: boolean;
 }): void {
   useEffect(() => {
     const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
@@ -188,7 +196,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType !== 'mouse' || quiet) return;
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
-      if (dataset(target, 'hand') === null) setRaised(null);
+      if (!inHand(target)) setRaised(null);
       const card = cardAt(target, e.clientX), same = card?.id;
       if (on && !e.buttons && dataset(target, 'hand') === null && stays(e.clientX, e.clientY)) {
         const it = asked(e.clientX, e.clientY, false);
@@ -222,7 +230,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType === 'mouse') return;
       const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
       if (!target.closest(FIELD)) rests = { pointer: pointerId, x, y, at: e.timeStamp };
-      if (target.closest<HTMLElement>('[data-thing], [data-look]')?.dataset.thing !== undefined && (card || mount?.contains(target)) && !target.closest(OWN)) return; // `play.tsx`: it may yet be pulled
+      const thing = target.closest<HTMLElement>('[data-thing], [data-look]')?.dataset.thing !== undefined && !!card, onBoard = !!mount?.contains(target) && dataset(target, 'thing') !== null; // also what is fixed to a thing, a gun on a robot
+      if ((thing || onBoard) && !target.closest(OWN)) return; // `play.tsx`: it may yet be pulled
       press = setTimeout(() => {
         press = undefined;
         const it = asked(x, y, true);
@@ -249,7 +258,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       e.target!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType }));
     };
     const click = (e: MouseEvent) => {
-      if (!pressed) return;
+      if (!pressed) {
+        const on = e.target as Element, it = taps && pointer.current.touch && !live.current.hold && !live.current.looking && page && !on.closest(`${OWN}, [data-look]`) ? tappedAt(page, e.clientX, e.clientY, isCard) : null;
+        if (it && 'sign' in it) setLooking(lookOf(it, true));
+        return;
+      }
       pressed = false;
       e.preventDefault();
       e.stopPropagation();
