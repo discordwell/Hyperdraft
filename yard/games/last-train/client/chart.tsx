@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, CaseDef, CaseId, Difficulty, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Legal, Rect, RunLayer, Send, ViewProps, Size } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -438,7 +438,9 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   );
 }
 
-const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: m.view?.inner.hp ?? o.run.hp, deck: keptDeck(o.run.deck).length });
+// The run's last page has the health it ended with. Regression (a reader, 2026-12-27): the pictures of the end hold the last
+// fight's replay, so the bar said 68 of 80 under all five of them and the page after them 71, with what the win had healed.
+const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: o.screen.view === "over" ? o.run.hp : (m.view?.inner.hp ?? o.run.hp), deck: keptDeck(o.run.deck).length });
 
 /**
  * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.
@@ -882,25 +884,37 @@ export function Owes(props: { readonly said: string }) {
   );
 }
 
-/** How many slips stand whole at the sheet's foot; the rest are one more, which says them when pointed at. */
-const SLIPS = 3;
+/** A slip on what is owed: its words' size and line, the paper over and under them with its edges, at its two sides, and the gap to the next. */
+const SLIP = { px: 15.5, line: 19, high: 12, wide: 22, gap: 5 } as const;
+/**
+ * How many slips stand whole in the sheet's foot; the rest are one more, which says them when pointed at. Regression (a player at
+ * 1500 by 811, 2026-12-27): three stood whatever their words took, and lay over the name of whoever waits.
+ */
+export function slipsWhole(owes: readonly string[], room: Size, tx: TextPx): number {
+  const px = tx(SLIP.px), line = tx(SLIP.line);
+  const high = (said: string): number => Math.ceil((said.length * px * 0.42) / (room.w - SLIP.wide - (said.includes("bill of sale") ? 24 : 0))) * line + SLIP.high + SLIP.gap;
+  const upTo = (n: number): number => owes.slice(0, n).reduce((sum, x) => sum + high(x), 0) + (n < owes.length ? line + SLIP.high : -SLIP.gap);
+  let n = owes.length;
+  while (n > 0 && upTo(n) > room.h) n--;
+  return n;
+}
 /** What the run owes or is owed, each on a slip of its own under whoever waits at the end of the line. */
-function OwedSlips(props: { readonly owes: readonly string[] }) {
+function OwedSlips(props: { readonly owes: readonly string[]; readonly room: Size }) {
   const { owes } = props;
-  const whole = owes.length <= SLIPS ? owes : owes.slice(0, SLIPS - 1);
+  const whole = owes.slice(0, slipsWhole(owes, props.room, useTextPx()));
   const more = owes.slice(whole.length);
   const tip = useTip({ title: OWES_SAID.title, line: more.join(" ") });
   const slip: CSSProperties = { alignSelf: "flex-start", padding: "4px 9px", borderRadius: 5, background: INKS.bone, color: INKS.plum, border: `2px solid ${INKS.plum}` };
   return owes.length === 0 ? null : (
-    <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+    <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: SLIP.gap }}>
       {whole.map((x) => (
         <div key={x} data-owed={x} style={slip}>
           <Owes said={x} />
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: asText(15.5), lineHeight: asText(19) }}>
-          And {more.length} more
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: asText(SLIP.px), lineHeight: asText(SLIP.line) }}>
+          {whole.length === 0 ? `${OWES_SAID.title}: ${more.length}` : `And ${more.length} more`}
         </span>
       )}
     </div>
@@ -984,7 +998,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>
-          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false, tx)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false, tx)} w={sw} h={sh} foot={(room) => <OwedSlips owes={map.owes ?? []} room={room} />} />
         </div>
       )}
       {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
@@ -1041,7 +1055,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone, tx)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone, tx)} runTo={null} board={null} look w={w} h={h} foot={(room) => (phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} room={room} />)} />
     </div>
   );
 }

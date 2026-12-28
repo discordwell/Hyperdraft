@@ -30,6 +30,14 @@ function Whole({ is, u }: { readonly is: Sign; readonly u: number }) {
   return <span {...tip} role="img" aria-label={is.title} style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
 }
 
+/** About how wide the row is that says these, in px, for whoever has to know before it is drawn whether two rows have room beside each other. */
+export function rowWide(now: Intent | null, then: readonly Later[], u: number): number {
+  const small = Math.max(0.78, u / 1.6), digits = (c: Intent["chips"][number]): number => `${c.n ?? ""}${(c.times ?? 1) > 1 ? `x${c.times}` : ""}`.length;
+  const first = (now?.chips ?? []).map((c) => (31 + 8 * digits(c)) * u), after = then.map((t) => ((t.intent?.chips ?? []).length === 0 ? 10 * small + 13 : 10 * small + 4 + t.intent!.chips.slice(0, 4).reduce((n, c, i) => n + 17 * small + 9.5 * digits(c) * small + (i > 0 ? 5 * small : 0), 0)));
+  if (then.every((t) => (t.intent?.chips ?? []).length === 0) && first.length === 0) return now?.unread === true ? 40 * u : 0;
+  return [...first, ...after, ...(then.length > 0 ? [18 * small] : [])].reduce((n, w) => n + w + 4, -4);
+}
+
 export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: Sign | null; readonly u: number; readonly style: CSSProperties }) {
   const small = Math.max(0.78, props.u / 1.6);
   // One that does nothing in any of these turns has nothing over it: a drawer of the cupboard that another drawer acts for.

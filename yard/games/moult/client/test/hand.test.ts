@@ -72,3 +72,16 @@ it("a card taken up while a blow is told says what it leaves after both", () => 
   expect(after).toBeLessThan(health());
   expect(/data-region="play-says"[^>]*>\d+ → (\d+)/.exec(draw(store))?.[1]).toBe(`${after}`);
 });
+
+/** What a press on this place of the page meets: of all that takes one there, what is drawn last. */
+const metAt = (page: string, x: number, y: number): string | undefined =>
+  [...page.matchAll(/<\w+[^>]*style="position:absolute;left:([\d.]+)(?:px)?;top:([\d.]+)(?:px)?;width:([\d.]+)px;height:([\d.]+)px;[^"]*pointer-events:auto[^>]*>/g)]
+    .filter(([, left, top, w, h]) => x > +left! && x < +left! + +w! && y > +top! && y < +top! + +h!).at(-1)?.[0];
+// "Press again to use it" stood by a jar that was picked up to be read, and a press on the empty trees, to put it away, used it up (2026-12-27).
+it("on a phone a press beside what is picked up plays nothing", () => {
+  const store = open(holding(["plate"], 3));
+  store.send({ kind: "local", msg: { t: "aim", card: 1 } } as never);
+  const page = draw(store, "phone");
+  expect(page).toContain('data-control="play-here"');
+  expect(metAt(page, 425, 40)).not.toMatch(/data-action-key/);
+});
