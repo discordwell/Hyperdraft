@@ -53,7 +53,7 @@ export const book: Book<Mine> = {
   gold: { start: 30, won: { fight: [14, 20], hard: [26, 34], boss: [40, 50] } },
   // Nothing waits for a later act: a rare, a card with a plus, whoever is higher up and every piece of theirs can be met in the
   // first (the owner, 2026-12-27: "if you find a combo enabler early you can build your run around it").
-  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, boss: "rare", upgraded: [0.1, 0.1, 0.25, 0.4] },
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, boss: "rare", apart: true, upgraded: [0.1, 0.1, 0.25, 0.4] },
   shop: {
     price: { card: { common: 28, uncommon: 42, rare: 70 }, vary: 0.1, sale: 0.5 },
     shelf: { common: 2, uncommon: 2, rare: 1 }, removal: { price: 25, more: 15 },

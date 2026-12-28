@@ -23,6 +23,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
       case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
+      case "perDay": return `${hand} ${hours(n)} for every day this fight has lasted.`;
       case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
       case "again": return `Whoever stands before this one works again${times(k)}.`;
@@ -64,6 +65,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0): readonly
     case "perCall": return [g("hours"), t(n), o("×"), g("call")];
     case "perShrug": return [g("hours"), t(n), o("+"), ...more, g("shrug")];
     case "perHead": return [g("hours"), t(n), o("×"), g("person")];
+    case "perDay": return [g("hours"), t(n), o("× day")];
     case "emailsPerCall": return [g("hours"), t(n), o("+"), ...more, g("email"), o("×"), g("call")];
     case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];
     case "again": return [g("before"), g("work-again"), ...more];

@@ -77,9 +77,11 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   if (side === "up" && m.top === true) lines.push(buildingOf(f).top[1] > f.day ? `The boss. Comes down on day ${buildingOf(f).top[1]}, or sooner if nobody else is left. Fill that week and you have won.` : "The boss. Comes down once nobody else is left up here. Fill that week and you have won.");
   else if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
-  if (works !== undefined && [...works.keys()].some((id) => id > 0)) {
+  const opens = side === 0 && !s.late && (works?.get(0) ?? 0) > 1;
+  if (opens && works?.size === 1) lines.push("The first to work today, and so twice.");
+  else if (works !== undefined && [...works.keys()].some((id) => id > 0)) {
     const name = (id: number): string => ((q) => amid(q?.who ?? "intern"))([...f.crew, ...f.room, ...f.lift].find((x) => x.id === id));
-    lines.push(`Works ${[...works.values()].reduce((a, b) => a + b, 0)} times: ${[...works].map(([id, n]) => (id === 0 ? "once by themselves" : `${n === 1 ? "once" : `${n} times`} because of ${name(id)}`)).join(", ")}.`);
+    lines.push(`Works ${[...works.values()].reduce((a, b) => a + b, 0)} times: ${[...works].map(([id, n]) => (id === 0 ? (opens ? "twice as the first today" : "once by themselves") : `${n === 1 ? "once" : `${n} times`} because of ${name(id)}`)).join(", ")}.`);
   }
   if (side === 1 && m.top !== true && !m.full && turn !== null) {
     const x = moved(f, m.id), a = power(f), b = power(x);

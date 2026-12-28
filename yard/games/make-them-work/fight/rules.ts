@@ -333,7 +333,7 @@ export const owed = (f: Pick<Fight, "day" | "rules">, n: number, on = 0): number
 // Work.
 
 /** The jobs that hand over hours by themselves, and what a boss with another one hands over for each step when he is alone. */
-const HANDS: ReadonlySet<Does> = new Set<Does>(["strike", "perEmail", "perCall", "perShrug", "perHead", "emailsPerCall", "rent", "debt", "poach", "crunch"]);
+const HANDS: ReadonlySet<Does> = new Set<Does>(["strike", "perEmail", "perCall", "perShrug", "perHead", "perDay", "emailsPerCall", "rent", "debt", "poach", "crunch"]);
 export const ALONE_HANDS = 5;
 /** So many cards at the most are taken off a morning's hand. */
 const FEWER = 2;
@@ -384,6 +384,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     case "perCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand(n * k); break;
     case "perShrug": hand((n + T.shrug) * k); break;
     case "perHead": hand(n * k * row.length); break;
+    case "perDay": hand(n * k * f.day); break;
     case "emailsPerCall": for (let i = take(f, side, m, ev) + 1; i > 0 && f.over === null; i--) hand((n + T.emails) * k); break;
     case "callsToEmails": make("emails", n * k * Math.max(1, take(f, side, m, ev))); break;
     case "again": {

@@ -49,11 +49,11 @@ const offersOf = (book: Book): Offers => {
  * The cards after a fight, all different, and one at least of a build the deck holds least of: an offer always points
  * somewhere the deck has not been. Where the Book `leans`, a deck that holds so many of one build is shown one more of it
  * instead. The first of a run come from `offers.first`, where the Book has it. The chance of a rare starts low, climbs with every card shown and starts over when
- * one comes. After a boss they are all of the rarity the Book says, and the chance is left alone.
+ * one comes. After a boss they are all of the rarity the Book says, each of another build where it says `apart`, and the chance is left alone.
  */
 export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "boss", n: number): CardOffer[] {
   const d = die(s.dice, "rewards");
-  const { rare, uncommon, boss = "rare", leans = Infinity, first } = offersOf(book);
+  const { rare, uncommon, boss = "rare", apart, leans = Infinity, first } = offersOf(book);
   const held = builds(book, s);
   if (first !== undefined && rank !== "boss" && SOLD.every((r) => s.tally.seen[r] === 0)) {
     const met = first.filter((id) => s.meets?.includes(id)).slice(0, n);
@@ -73,7 +73,8 @@ export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "bo
       s.rare = rarity === "rare" ? rare.start : s.rare + rare.climb;
     }
     const astray = i === n - 1 && !ids.some((x) => toward.includes(book.cards[x]?.build ?? ""));
-    const id = (astray ? cardOf(book, s, d, rarity, ids, toward) : null) ?? cardOf(book, s, d, rarity, ids);
+    const others = apart === true && rank === "boss" ? [...held.keys()].filter((b) => !ids.some((x) => book.cards[x]?.build === b)) : undefined;
+    const id = (astray ? cardOf(book, s, d, rarity, ids, toward) : null) ?? cardOf(book, s, d, rarity, ids, others) ?? cardOf(book, s, d, rarity, ids);
     if (id !== null) ids.push(id);
   }
   return show(book, s, d, ids);

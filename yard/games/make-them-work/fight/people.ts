@@ -9,7 +9,7 @@ import { HERO, RIVAL, NY } from "../content/who.ts";
 export type Rung = "white" | "executive" | "owner";
 /** What somebody does each time they work; rules.ts `work` has each of these once. */
 export type Does =
-  | "strike" | "emails" | "calls" | "shrug" | "push" | "perEmail" | "perCall" | "perShrug" | "perHead" | "emailsPerCall" | "callsToEmails"
+  | "strike" | "emails" | "calls" | "shrug" | "push" | "perEmail" | "perCall" | "perShrug" | "perHead" | "perDay" | "emailsPerCall" | "callsToEmails"
   | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch";
 /**
  * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
@@ -65,6 +65,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   partner: white("Accountability Partner", 12, "again", 1, "Holding a stopwatch for somebody else.", "Mows your lawn"),
   runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
   poster: white("Thought Leader", 24, "perHead", 2, "Pressing return after every sentence.", "Writes the thank-you cards"),
+  // Good for anybody (the owner, 2026-12-27): he asks for no emails, calls, shrugs or neighbors, and only for time.
+  triathlon: white("Triathlete", 20, "perDay", 3, "In the pool, on a call.", "Brings the groceries, on a bicycle"),
   hand: white("Note Taker", 14, "callsToEmails", 2, "Her hand was up before you came in.", "Answers the phone"),
   vest: exec("Team Lead", 42, "again2", 1, "Rolling up the sleeping bag under his desk.", "Airs the beds"),
   night: exec("Senior Partner", 50, "emailsPerCall", 4, "Replying to all, at three in the morning.", "Drives the night bus"),
@@ -130,7 +132,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   slides: office1({ who: [["consultant", "intern"], ["hustles", "intern"]], top: ["growth", 0, 125] }),
   kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth*2", 0, 125] }),
   study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 125] }),
-  errands: office1({ who: [["runclub", "morning"], ["partner", "intern"]], top: ["poster", 0, 125] }),
+  errands: office1({ who: [["runclub", "morning"], ["partner", "triathlon"]], top: ["poster", 0, 125] }),
   golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "hand", "intern"]], top: ["night", 0, 210] }),
   homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "banker"]], top: ["brand", 0, 210] }),
   sauna: flat1({ who: [["morning", "intern"], ["recovery", "partner", "morning"]], top: ["efficiency", 0, 210] }),
@@ -144,7 +146,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   garage: office2({ who: [["intern", "runclub", "growth"], ["intern*2", "partner"]], top: ["vest", 0, 520] }),
   longtable: office2({ who: [["consultant", "intern", "intern"], ["growth", "hustles", "poster"]], top: ["chief", 0, 520] }),
   thesis: office2({ soft: true, who: [["hand", "banker", "partner"], ["lawyer", "banker*2"]], top: ["night", 0, 520] }),
-  standing: office2({ who: [["morning", "intern", "poster"], ["banker*2", "growth"]], top: ["efficiency", 0, 520] }),
+  standing: office2({ who: [["morning", "intern", "poster"], ["banker*2", "triathlon"]], top: ["efficiency", 0, 520] }),
   villa: flat2({ who: [["recovery", "banker", "intern"], ["lawyer*2", "morning*2", "hand"]], top: ["night", 2, 850] }),
   penthouse: flat2({ who: [["consultant", "intern*2", "morning"], ["hustles", "partner", "poster"]], top: ["chief", 2, 850] }),
   triplex: flat2({ who: [["morning", "recovery", "intern"], ["recovery", "morning*2", "growth"]], top: ["efficiency*2", 2, 850] }),
@@ -157,7 +159,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   boathouse: office3({ soft: true, who: [["runclub*2", "intern*2", "growth"], ["poster", "partner", "intern*3"]], top: ["vest*2", 2, 1250] }),
   places: office3({ who: [["morning*2", "recovery", "hand"], ["recovery*2", "intern*2", "partner"]], top: ["efficiency*2", 2, 1250] }),
   screens: office3({ who: [["banker*2", "lawyer", "intern"], ["banker*2", "lawyer*2", "intern*2"]], top: ["night*2", 2, 1250] }),
-  sleeplab: office3({ who: [["recovery", "recovery", "morning"], ["recovery*2", "morning*2", "banker*2"]], top: ["brand*2", 2, 1250] }),
+  sleeplab: office3({ who: [["recovery", "triathlon", "morning"], ["recovery*2", "morning*2", "banker*2"]], top: ["brand*2", 2, 1250] }),
   gym: flat3({ who: [["runclub*2", "growth", "intern*2"], ["partner", "morning*2", "intern*3"]], top: ["vest*2", 2, 1600] }),
   members: flat3({ who: [["poster", "growth", "banker*2"], ["lawyer", "partner", "intern*3"]], top: ["philanthropist", 3, 1100] }),
   heights: flat3({ who: [["banker*2", "consultant", "intern*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 1, 1600], first: 3 }),
@@ -167,7 +169,7 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   tower: office4({ soft: true, who: [["consultant", "intern*3", "intern*2"], ["hustles", "consultant*2", "growth*2"]], top: ["chief*2", 2, 1350] }),
   gala: office4({ soft: true, who: [["runclub*2", "poster", "growth"], ["poster*2", "intern*3", "partner"]], top: ["philanthropist", 3, 1200] }),
   summit: office4({ who: [["growth", "poster", "intern*3"], ["partner*2", "intern*3", "growth"]], top: ["vest*2", 2, 1600] }),
-  waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["recovery*2", "morning*2", "intern*3"]], top: ["efficiency*3", 2, 1600] }),
+  waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["triathlon*2", "morning*2", "intern*3"]], top: ["efficiency*3", 2, 1600] }),
   helpline: office4({ who: [["consultant", "consultant", "intern*2"], ["consultant*2", "hustles", "banker*2"]], top: ["chief*2", 2, 1600] }),
   plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "poster*2", "lawyer*2"]], top: ["brand*2", 2, 1600] }),
   winewall: flat4({ who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night*2", 2, 2000] }),
