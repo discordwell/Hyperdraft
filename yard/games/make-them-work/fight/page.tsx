@@ -169,7 +169,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
   return (
     <div data-region="fight" data-night={night ? "true" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <Behind {...props} at={placeOfFight(f.group)} building={f.group} />
+      <Behind {...props} at={placeOfFight(f.group)} building={f.group} part={phone ? LOWER : undefined} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{isLate(f) ? ". They all go up a step every morning now" : ""}</h1>}
@@ -190,6 +190,9 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     </div>
   );
 }
+
+/** On a phone the two rows stand higher than on a desk, and the room goes up with them, so that all of them stand on its floors. In its dots. */
+const LOWER = { y0: 16, y1: 219 } as const;
 
 /** A won fight ends with whoever it was about: he gets up, comes over and sits down (`seated`), and only then the words are there. */
 const GETS_UP = 420, IS_SAID = 1650;

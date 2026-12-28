@@ -12,13 +12,13 @@ Painted already, by the figures' module (`client/figure/drawn/`): Doug and all h
 - **Somebody**: as in `drawn/` (a sheet of 132 x 158, the feet at 148), or as pictures of that size: work (4), wait, signed (2), sit (2), mow (8 paces on the wider sheet), and a face of 56 x 58, calm and asleep. In colour; the grey is made from it.
 - **A card: 80 x 72 dots**, the floor's middle at 40, 44; what counts lies between 18 and 62 across, for a hand of ten shows no more.
 
-A painted file goes under its name here into `PAINTED` in client/figure/index.tsx, and the drawn one steps back; whoever leads the game connects a name that has no place there yet when its first file comes. One can come without the others.
+A painted file goes into client/figure/painted/ under its name here, and the drawn one steps back by itself: `room/slides.png` for the room of a fight, `dayton/street.png`, `elevator/pitch.png`, `opens/2.png`, `shop.png`. Whoever leads the game connects a name that has no place there yet when its first file comes. One can come without the others.
 
 ## 1. Not there at all, or somebody else stands in
 
 | No. | Name | What | Where in the game | What is seen now | Size |
 |---|---|---|---|---|---|
-| 1 | `covers` | **The Temp.** At somebody else's desk, with somebody else's badge. Does what whoever sits after him does. | fights of all four acts, from the first office on; may sit in the row for a whole run | the office worker of the sheet | somebody |
+| 1, done | `covers` | **The Temp.** At somebody else's desk, with somebody else's badge. Does what whoever sits after him does. | fights of all four acts, from the first office on; may sit in the row for a whole run | the office worker of the sheet | somebody |
 | 2 | `opens/2` | **Act 2 opens.** Tuesday, 5:30: he gets out of the bus before a city of three floors. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
 | 3 | `opens/3` | **Act 3 opens.** Thursday, 4:30: a larger one, it is still dark. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
 | 4 | `opens/4` | **Act 4 opens.** Friday, 3:00: New York or San Francisco, he very small in front of it. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
@@ -27,9 +27,9 @@ A painted file goes under its name here into `PAINTED` in client/figure/index.ts
 | 7 | `lunch` | **Lunch with Dad**: a laid table, two chairs, one with DAD on it; nothing at the right. | act 1, the last building | the terrace of all outdoor rooms | whole |
 | 8 | `breakfast` | **Second Breakfast**: a laid table, an empty chair; nothing at the right (it wants a second breakfast, much too large). | act 3, the last building | the same terrace | whole |
 | 9 | `closet` | **Where he dresses**: his mirror, a chair with what he has taken off. | the opening, and after every piece found | a striped wall and empty hangers | whole; clothes lie over the middle |
-| 10 | `robe` with gloves | **The Bathrobe with gloves on.** Its cuffs end like two clubs, and whatever gloves he wears are hidden (hands.md D4, D7). | the mirror, every fight | the robe without hands | the figure's |
-| 11 | `chinos` | **The Pressed Chinos** have the very colour of his hands: he looks as if he had no trousers on (D2). | the mirror, every fight | as said | the figure's |
-| 12 | `pass` with cards | **The last night**: he has none of the staff cards at his neck (D5). | the bed before the last building | as said | the scene's |
+| 10, done | `robe` with gloves | **The Bathrobe with gloves on.** Its cuffs end like two clubs, and whatever gloves he wears are hidden (hands.md D4, D7). | the mirror, every fight | the robe without hands | the figure's |
+| 11, done | `chinos` | **The Pressed Chinos** have the very colour of his hands: he looks as if he had no trousers on (D2). | the mirror, every fight | as said | the figure's |
+| 12, done | `pass` with cards | **The last night**: he has none of the staff cards at his neck (D5). | the bed before the last building | as said | the scene's |
 
 ## 2. The rooms of the fights (47 more)
 

@@ -19,7 +19,7 @@ export type PersonAsk = {
   /** Him only: the staff cards of the people he has signed, on their lanyards round his shoulder. Their ids (fight/people.ts) in the order they signed: each has the person's own colour and face; the last six are seen. A number does too, with any colours. */ readonly lanyards?: number | readonly string[];
 };
 export type SceneName = "first" | "last" | "tag" | "bus" | "lost" | "pass";
-export type SceneAsk = { readonly t?: number; readonly w?: number; readonly h?: number; readonly day?: number; readonly gear?: Gear; /** "last": who was signed, by the ids of fight/people.ts, the last first; nine at most are seen. */ readonly strivers?: readonly string[] };
+export type SceneAsk = { readonly t?: number; readonly w?: number; readonly h?: number; readonly day?: number; readonly gear?: Gear; /** "pass": whose staff cards he has, by the same ids, in their order. */ readonly lanyards?: readonly string[]; /** "last": who was signed, by the ids of fight/people.ts, the last first; nine at most are seen. */ readonly strivers?: readonly string[] };
 export type Mood = "calm" | "glad" | "angry" | "grit" | "asleep" | "startled";
 export const HERO: "doug";
 export const PLACES: readonly Place[];

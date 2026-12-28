@@ -84,7 +84,7 @@ export function drawPerson(canvas, who, o = {}) {
 }
 /** Runs a whole picture on a canvas: call it with a growing t. */
 export function drawScene(canvas, name, o = {}) {
-  const key = name + JSON.stringify([o.day, o.gear, o.strivers]), { w, h, t = 0 } = { ...SCENE_SIZE, ...o }; let s = last.get(canvas); if (!s || s.key !== key) last.set(canvas, (s = { key, scene: new SCENE[name](o), t: t - 1 / 12, c: soft(w, h) }))
+  const key = name + JSON.stringify([o.day, o.gear, o.strivers, o.lanyards]), { w, h, t = 0 } = { ...SCENE_SIZE, ...o }; let s = last.get(canvas); if (!s || s.key !== key) last.set(canvas, (s = { key, scene: new SCENE[name](o), t: t - 1 / 12, c: soft(w, h) }))
   if (s.c.width !== w || s.c.height !== h) s.c = soft(w, h); else if (t - s.t < 1 / 12 - 0.004 && s.drawn) return false
   s.scene.tick(clamp(t - s.t, 1 / 12, 0.25)); s.t = t; s.drawn = true; s.scene.paint(s.c, w, h); paint(canvas, { w, h, data: s.c.data }, o.k); return true
 }
