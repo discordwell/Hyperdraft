@@ -147,7 +147,7 @@ describe("the Shop", () => {
 });
 
 describe("Ruth's page", () => {
-  const STUDY = (cards: readonly KindKey[] = STARTER, does?: "remove", change: (s: GameState) => void = () => {}): S => {
+  const STUDY = (cards: readonly KindKey[] = STARTER, does?: "remove" | "copy", change: (s: GameState) => void = () => {}): S => {
     const s = structuredClone(newRun(game, { seed: seed(7), difficulty: "regular", deck: cards.map((k) => ({ card: kindId(k), upgraded: false })) }));
     Object.assign(s, { screen: does === undefined ? { screen: "study", left: 3, back: true } : { screen: "study", left: 1, does } });
     delete (s.run.map as { scenes?: unknown }).scenes;
@@ -194,6 +194,17 @@ describe("Ruth's page", () => {
     await page.press("data-region", "sheet", finger(at));
     await page.click(finger(at));
     expect(sheet(), "a tap beside the card").toHaveLength(0);
+  });
+
+  // Regression (a player, 2026-12-28): TAKE A SECOND stood under the card and the card made better, and nothing said which one he gets.
+  it.each([[undefined, 1], ["remove", 0], ["copy", 0]] as const)("shows a card made better beside the one held on a phone only where she makes it better (%s)", async (does, beside) => {
+    vi.useFakeTimers();
+    setInputKind("touch", undefined);
+    const page = await stand(STUDY(["surprise", "duck"], does), PHONE), at = { x: 5, y: 5 };
+    await page.press("data-study-place", page.having("data-study-place")[0]!.attrs.get("data-study-place")!, finger(at));
+    await page.after(() => void vi.advanceTimersByTime(TIP_PRESS_MS + 50));
+    expect(page.having("data-region", "sheet")).toHaveLength(1);
+    expect(page.having("data-region", "peek")).toHaveLength(beside);
   });
 
   // As asked, 2026-12-23. Regressions (2026-12-11, 12-22, 12-23): nothing said what a card is now; and a card made better left the row, so
