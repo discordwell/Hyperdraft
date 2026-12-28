@@ -17,8 +17,8 @@ three last fights. The evening's round is done and nothing is half built.
 - **What two cards or relics do together and nobody says** is wanted. Three relics were made for it: Rag Bag, Wrist Loop and Knotted Laces. Their pictures are ordered and not in;
   until then each shows its first letter.
 - **She wears what she broke.** Whoever has broken a boss of Act 1, in any run, may begin the next in its shell, and a moult is then another thing for the whole run. The Stag's throws the old shell at a foe for three
-  times what was in it and gives no Might. The Wallfish's is small, stands full at the start and grows with every fight won. In the Hornet's every card costs 1. The Dor's piles the old shells up in front of her.
-  Forty-legs' has 15 health and no hit takes more than 1. `deals/`, `mechanics/shells.ts`, `client/shells.ts`. It hangs for everybody who has broken one of those bosses, on
+  times what was in it and gives no Might. The Wallfish's is small, stands full at the start and grows with every fight won. In the Hornet's every card costs 1. The Dor's piles the old shells up in front of her,
+  and she walks into each fight without one. Forty-legs' has 15 health and no hit takes more than 1. `deals/`, `mechanics/shells.ts`, `client/shells.ts`. It hangs for everybody who has broken one of those bosses, on
   Regular and on Hard; a browser that had come to Act 2 before 28 December finds the shells of the bosses it had met by then. What is not won is a bare hook without a word, on the page before a run and once on the
   title, where the last shell won hangs, and where she wears the one that a waiting run is in. The address `?shells=all` hangs all five at once. Each was played by hand through Act 1. What they win stands in [own.md](own.md).
 - **A great find may come early** (the owner, 27 December; BRIEF 5.236): nothing is kept out of the first act any more because it is strong. A rare relic lies in its oysters and events,
@@ -28,17 +28,17 @@ three last fights. The evening's round is done and nothing is half built.
 
 1. **Three more new players.** One of them in the shells, from the page alone: do they understand what a moult is in each? One from a kept moment late in Act 3 on Hard, since few hands have seen the last
    fight there. Watch what they do with Rag Bag, Wrist Loop and Knotted Laces.
-2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own and has a higher price since 28 December. Forty-legs' won 7 of 40 on Hard, where her own won 2: chance alone could bring
+2. **The shells' balance.** The numbers are in own.md, and so is the condition they stand under. The Wallfish's won clearly more than her own for the strongest player, the Dor's for a first run, and both have a higher price since 28 December.
+   What the Dor's taught: the number a shell holds is a price for whoever plays well and hardly one for a newcomer; what a newcomer feels is the first turn. Forty-legs' won 7 of 40 on Hard, where her own won 2: chance alone could bring
    that, so it stays, and it is the next one to count with more runs. In the Hornet's a foe that takes limbs takes her energy with them, down to 1. The Old Claw Will Do with a big pile in the Dor's is worth a look. For each shell eight cards want
    counting: those that do little without it and are taken with it.
 3. **Pictures.** Asked for and not in: the gold chain on Loy's shell in the last fight and the King's door with the shell standing empty (139; it goes into `content/story.ts`, `DOOR`, as a second picture under the
    condition `boss`, `a3_loy_squire`); the three relics (140); the acres without what moves in front of them, Loy at the Hornet and Loy at the Porter (141; `client/pages/acts.ts` holds the parts that move over the first, look that they still
    fit). Not asked for yet, for the shells: her page and her front in each of the five (`page/her-…`, `book/cast/front-…`), the empty Dor and the empty Forty-legs. The story's pictures show her in blue whatever she wears.
-4. **Small things seen and left.** With the suit
-   round the lords still standing, the last lord does not count as alone for the Chained Collars. After Skin and All in the queue of Act 2 the page was once seen to say that a foe only winds up, and it hit as well; two tries to make it happen again found the signs right.
-5. **The kit's, told to those who keep it:** the steps of a run that went over two builds "can't be told any more" (the desk's 28; since 28 December it keeps the maps of all its acts); the wiki's picture of a fight opens the wrong foe's page (Hard's 7), "Better" stands beside every upgraded card of a kept run
-   (Hard's 19), and the page of a kept run looks like another game's and gives other costs than the deck (the phone's 52 and 53); `DealBook` opens a deal by Hard only; `leaves` cannot name jars; a boss broken in a run that is
-   given up is known only after the next run has begun.
+4. **Small things seen and left.** With the suit round the lords still standing, the last lord does not count as alone for the Chained Collars. After Skin and All in the queue of Act 2 the page was once seen to say that a foe only winds up, and it hit as well; two tries to make it happen again found the signs right.
+5. **The kit's, told to those who keep it:** the steps of a run that went over two builds "can't be told any more" (the desk's 28; since 28 December it keeps the maps of all its acts); the page of a kept run looks like another game's
+   (the phone's 52); `DealBook` opens a deal by Hard only; `leaves` cannot name jars; a boss broken in a run that is given up is known only after the next run has begun. Mended there on 28 December: the wrong foe's page out of the wiki's picture
+   of a fight (Hard's 7), "Better" beside every upgraded card (Hard's 19), other costs than the deck's (the phone's 53).
 6. Whole runs counted, Hard and Regular (below). **No number of the balance is changed** until the page with the owner's measure for it is there, and nothing is made harder.
 
 ## Tried, and it did not work
