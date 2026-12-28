@@ -108,9 +108,8 @@ export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }
 }
 
 /** The act's map as the shell draws it, and what a harness reads of it. */
-export function mapOf(m: Model): MapFacts | undefined {
-  const o = m.obs;
-  if (o === null) return undefined;
+export const mapOf = (m: Model): MapFacts | undefined => (m.obs === null ? undefined : mapIn(m.obs));
+export function mapIn(o: NonNullable<Model["obs"]>): MapFacts {
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
   const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.${o.act < DAYS.length ? " After that he sleeps on the night bus, and all his patience is back." : ""}`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {

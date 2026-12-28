@@ -5,7 +5,8 @@ import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/ga
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
 import { type Build, CARDS } from "../fight/cards.ts";
-import { cardPicture, hung, shownOn } from "./figure/index.tsx";
+import { PEOPLE } from "../fight/people.ts";
+import { cardPicture, headOf, hung, shownOn } from "./figure/index.tsx";
 import { INK } from "./skin.tsx";
 
 const FINALS: Readonly<Record<string, string>> = {};
@@ -29,7 +30,8 @@ const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="16
 
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
-  figure: () => null,
+  // Whoever is named by the shell has a face there: on the page of a kept run they were empty boxes (2026-12-28).
+  figure: (key) => ((id) => (id === undefined || PEOPLE[id] === undefined ? null : `data:image/svg+xml,${encodeURIComponent(headOf(id))}`))(/^enemy\/(.+)$/.exec(key)?.[1]),
   standIn(key) {
     const [kind, id = ""] = key.split("/");
     if (kind === "card" && CARDS[id] !== undefined) return (size) => cardPicture(id, size.w, GROUNDS[CARDS[id]!.build as Build]) ?? empty(key)(size);

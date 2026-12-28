@@ -2,7 +2,7 @@
 // player see. A step's log ends with `now`, the page's numbers as they are then; before it come the fight's moments, each
 // shown as long as it says. Needs no page, so a recorded run is replayed through it in Node.
 
-import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
@@ -110,6 +110,14 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
   }
 }
 
+/** What he did by a step whose button is no order: a line of his list is all that a pick is called. */
+function did(o: Observation<Mine>, key: ActionKey): Did | null {
+  const a = o.legal.find((x) => x.key === key), { page } = o;
+  if (a?.do !== "pick" || !("ask" in page) || page.ask !== "pick") return null;
+  const card = said(o, a), [does, was] = ({ remove: [`cross off ${card}`, `crossed off ${card}`], upgrade: [`underline ${card}`, `underlined ${card}`], copy: [`write ${card} twice`, `wrote ${card} twice`] } as const)[page.why];
+  return { do: does, did: was, done: page.why === "copy" ? `written ${card} twice` : was };
+}
+
 function told(e: PageEvent): string | null {
   switch (e.e) {
     case "gold":
@@ -157,6 +165,7 @@ export const engine: Engine<Shape> = {
     const act = o.legal.find((a) => a.key === key);
     return act === undefined ? "" : said(o, act);
   },
+  did,
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && ["end", "overtime"].includes((a.fight as FightAct).kind)),
   undoable: (_a, log) => eventsOf(log).every((e) => e.e !== "end" && !(e.e === "now" && e.reveals)),

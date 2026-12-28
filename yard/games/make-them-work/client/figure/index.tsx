@@ -191,6 +191,11 @@ export function shownOn(id: string, w: number, h: number): string {
     return ` viewBox="0 0 ${side} ${side}"><rect x="${-side}" y="${-side}" width="${side * 3}" height="${side * 3}" fill="#8791a0"/>${paths(side, side, (x, y) => inkOf(data, (y * side + x) * 4))}</svg>`;
   })}`;
 }
+/** Head and shoulders of one of the others, in colour, standing still: for where the shell shows a picture of somebody. */
+export const headOf = (id: string): string => once(`head ${id}`, () => {
+  const { w, h, data } = portrait(id, { w: 34, h: 36, mood: "calm" });
+  return `<svg ${crisp} width="${w * 4}" height="${h * 4}" viewBox="0 0 ${w} ${h}">${paths(w, h, (x, y) => inkOf(data, (y * w + x) * 4))}</svg>`;
+});
 /** The same as a small picture beside its words. */
 export const Shown = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: shownOn(props.id, props.h, props.h) }} />;
 export const Hanging = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: hung(props.id) }} />;
