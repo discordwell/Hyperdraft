@@ -9,6 +9,7 @@ import { AT, DOES } from "../skin/light.ts";
 import { isPlace, makeGates } from "../skin/places.ts";
 import { DARKS } from "../skin/scenes/darks.ts";
 import { Crossing } from "../skin/theatre.tsx";
+import { makeWares } from "../skin/wares.ts";
 
 const laid = vi.hoisted((): (() => unknown)[] => []);
 vi.mock("react", async (real) => ({
@@ -51,6 +52,22 @@ it("never sets Pip's time back, nor stops it, as the sea's clock begins again", 
     expect(time, `the sea at ${sea}`).toBeGreaterThan(was);
     expect(stirs, `the sea at ${sea}`).toBeGreaterThanOrEqual(0);
     was = time;
+  }
+});
+
+// KEEP 54 (2026-12-28): a won boss undone and won again, and the relics lay under a black sea.
+it("has what is offered come up again as the sea's clock begins again", () => {
+  const box = { left: 0, top: 0, width: 100, height: 100, bottom: 100 }, picture = { dataset: { body: "relic/moth_bell" }, getBoundingClientRect: () => box };
+  vi.stubGlobal("document", { querySelectorAll: () => [{ querySelector: () => picture, closest: () => null, matches: () => false }] });
+  vi.stubGlobal("getComputedStyle", () => ({ visibility: "visible" }));
+  try {
+    const wares = makeWares(), canvas = { getBoundingClientRect: () => box } as unknown as Element, at = (now: number) => wares.at(now, canvas, false)[0]!;
+    for (const now of [0, 99_000]) at(now);
+    expect(at(99_100)).toMatchObject({ under: 0, lit: expect.closeTo(0.95, 2) });
+    at(50);
+    expect(at(9000)).toMatchObject({ under: 0, lit: expect.closeTo(0.95, 2) });
+  } finally {
+    vi.unstubAllGlobals();
   }
 });
 
