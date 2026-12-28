@@ -689,7 +689,7 @@ const TROPHY_DRAWN: Readonly<Record<string, string | ((rest: number, work: numbe
   // Studio Audience: two rows of heads in their seats.
   studio_audience: [20, 40, 60, 80].map((x) => inked(ellipse(x, 34, 8, 8), PALETTE.creamLight, 2)).join("") + inked(box(8, 44, 84, 12), PALETTE.door, 2) + [30, 50, 70].map((x) => inked(ellipse(x, 66, 9, 9), PALETTE.cream, 2)).join("") + inked(box(8, 76, 84, 14), PALETTE.doorDark, 2),
   // Echo Chamber: a sound and its echoes, ring after ring off one wall.
-  echo_chamber: inked(box(8, 12, 12, 76), PALETTE.steel) + stroke("M30 38a14 14 0 0 1 0 24M42 28a28 28 0 0 1 0 44M54 18a42 42 0 0 1 0 64M66 10a56 56 0 0 1 0 80", PALETTE.ink, 3),
+  echo_chamber: inked(box(8, 12, 12, 76), PALETTE.steel) + [[PALETTE.ink, 8], [PALETTE.lilac, 4]].map(([c, w]) => stroke("M30 38a14 14 0 0 1 0 24M42 28a28 28 0 0 1 0 44M54 18a42 42 0 0 1 0 64M66 10a56 56 0 0 1 0 80", c as string, w as number)).join(""),
   // Blackout Curtains: a window of night with its heavy curtains drawn almost to.
   blackout: inked(box(16, 16, 68, 74), PALETTE.night) + flat(ellipse(58, 34, 6, 6), PALETTE.paper) + inked("M10 10h40c-6 30-6 54 0 84H10Z", PALETTE.dusk) + inked("M90 10H58c4 30 4 54 0 84h32Z", PALETTE.dusk) + stroke("M8 10h84", PALETTE.ink, 4),
   // The Prize Wheel: a wheel of coloured slices and its pointer at the top.

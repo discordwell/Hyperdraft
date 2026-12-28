@@ -138,7 +138,7 @@ import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import { snapsNow, staysFor, withEye } from "./its-eye.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, signNow, turnToEnd, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comersStand, comesNow, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
+import { faceDef, holdOut, signNow, turnToEnd, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comersStand, comesNow, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -2554,7 +2554,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // ten lines hold (table.tsx `hoverSays`).
         // One the held card can't go to says why and nothing more: with its moves the words found no room beside a held card, and waited.
         const why = key === null && lifted !== null ? staysOutOn(m, lifted, DROP.thing(t.uid)) : null;
-        const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
+        const also = key === null ? holdOut(e.enemy as string, cage) : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
         const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={body.get(t.figure) ?? figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={nameAndUnit(e.enemy as string, e.name)} line={line} />;
       })}

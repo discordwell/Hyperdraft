@@ -8,7 +8,8 @@ export const BROOD = 3;
 
 export const gull: Foe = {
   about: "The worse its meal, the more gulls come out of it. Its cell is built for five atmospheres.",
-  says: () => "In the cage, every card you play brings one more gull.",
+  // Regression (a player, 2026-12-28): with no limit in it he counted on six of them.
+  says: () => `In the cage, every card you play brings one more gull, ${BROOD} at most.`,
   spent: "It came out of the other gull. It's a plain gull, and brings nobody.",
   more: [
     `The card that runs it in brings none. Each card after that brings one, straight into the cage, ${BROOD} in a fight at most.`,

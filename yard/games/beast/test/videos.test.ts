@@ -9,7 +9,7 @@ import { legalActions, newRun, observe, seed } from "../../../packages/core/src/
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { turnEnd } from "../mechanics/cage/turn-end.ts";
-import { VIDEO_FLAGS, plaquesAt, videoFlag } from "../mechanics/cage/videos.ts";
+import { VIDEO_FLAGS, plaquesAt, videoFlag, videosOffered, videosShot } from "../mechanics/cage/videos.ts";
 import { PLAQUES } from "../mechanics/cage/videos-numbers.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState } from "../mechanics/types.ts";
@@ -117,6 +117,16 @@ describe("an act shot as a video", () => {
     // Its second half drives him in, and from in there he hands nothing back: the card said he would.
     const caged = playIn(foeFight([{ key: "gold", fright: 5 }], ["surprise"], marked), 0, 0);
     expect([lineOf(caged, 0).inCage, caged.signs.map((x) => x.kind)]).toEqual([true, []]);
+  });
+
+  // Regression (a player, 2026-12-28): the one shot in Act 1 was gone from among them before Act 2, and nothing said why.
+  it("is offered or named with the act it was shot in, before each act", () => {
+    const [a, b] = Object.keys(VIDEOS) as [string, string];
+    for (const [shot, act, says] of [[[], 1, []], [[a], 2, [{ id: a, act: 1 }]], [[a, b], 3, [{ id: b, act: 2 }]], [[a], 3, [{ id: a, act: 2 }]]] as const) {
+      const run = { before: [], shot };
+      expect(videosShot(run, act)).toEqual(says);
+      expect([...videosOffered(run), ...videosShot(run, act).map((x) => x.id)].sort()).toEqual(Object.keys(VIDEOS).sort());
+    }
   });
 
   it("is asked for before anything else, by a run begun with the videos and by no other", () => {

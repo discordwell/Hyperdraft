@@ -1,6 +1,6 @@
-# What first-time players of Everybody Back In stumbled over
+# What new players of Everybody Back In stumbled over
 
-People who had never seen the game played whole runs of it by hand from 27 December 2026 on: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
+The players are agents, not people. Each is told nothing of the game, sits at a real browser, sees only pictures of the page and makes every press itself (`yard/tools/hands/README.md`). They have played whole runs since 27 December 2026: every point here is a place where one of them met something wrong, or something they could not tell. A point keeps its number.
 
 ## Wrong
 
@@ -84,6 +84,20 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It finds her by that too (313119b727).
 83. ~~The last fight: Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67 (P50).~~
    They say what they do. The number was read on the gap in the wall, which no card reaches (9b5053469c).
+84. On a phone, act 3, stop 2: three signs over the narrowest line take two rows, and the upper one lies on the tag of what the thing pays, "$ 10".
+   Open. What I would do: hang the tag as much higher as the signs under it have rows (`PhoneLine` and its `CHIPS_OVER`, client/phone/play.tsx).
+87. ~~On a phone, the wall of cells on the ending's last pages: a finger on any cell opened the same list, which ends before the later cells (P53).~~
+   It says who is in that cell; a finger beside the cells opens the list (f64c5c2199).
+88. ~~After the last boss, "Take the W" was marked by a press that was for CONTINUE, and one more press there would have ended the run (D19).~~
+   The two ways come by themselves after some seconds, and that one lies where CONTINUE stood. The first press there is CONTINUE's now (ec237b8d9e).
+89. ~~A run kept, on a phone: a tap on a stop opened a note and not that stop, and the ring stood on another than the one told of (P56).~~
+   For the shell, and mended there: a tap goes to the stop, and the ring goes along (packages/shell/src/kept/Kept.tsx, 1e4ff0ea43).
+90. On a phone, the title after a run: PAST VIDEOS and THE BOOK lie over his hand, SETTINGS over his arm, THE STORY over the corner of the cage (P62).
+   Open, the Mac's: the title's picture and its buttons belong together.
+103. ~~I'll Pay You to Get In was grey, "Nothing is loose to aim it at right now", with SCP-4723 loose, whom ONE MORE! had called (V19).~~
+   Right that it is grey, for it is aimed, and what is aimed goes over him. It says so now, as his note and the button that calls him do (924a082704).
+106. ~~SCP-3586 in the cage: "every card you play brings one more gull", and after the third no more came (V21).~~
+   Three come in a fight. Its note says "3 at most" now (a8b066a084).
 
 ## Can't tell
 
@@ -163,6 +177,32 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Duct Tape adds its 1 to the 6 and to the other 6. It says "each time a card puts up bars" now (555e95c2b7).
 80. The last fight, turn 1: nobody is there to fight, and nothing says that the turn is there to get ready (P47).
    Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
+85. ~~The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).~~
+   That turn is free, and its end wins. The terminal's note says "You win as this turn ends" (b2dbde864e).
+86. The ending, "Day one!": over each cell on the wall stands a pink stroke and a number, "/ 35", which reads as the second half of "x / 35" (P52).
+   Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
+91. ~~The Doorman Unlocked, start of turn 2: the furnace held up a card nobody had played, and his page told only of the last one played (D18).~~
+   Until a card that burns is played he takes the biggest number in the hand, and both pages say so now (2f81ac845a).
+92. The ending: 42 cells in the bar, 39 with somebody in them on the wall (P54).
+   Open. Counted: the three are the Doorman's, the Doorman Unlocked's and that of the first fight behind the door, who are elsewhere in the ending. What I would do: three dark cells more that say where they are (`ELSEWHERE`, client/back_in.tsx).
+93. ~~The last page, "CAUGHT AT THE GATE: 2": which gate, and when, was not said (P55).~~
+   It says that they came back in the Doorman's fight and were shut in there (1428eb74b8).
+94. ~~The page that pays a video's gold plaque said only HIGH SECURITY, and nothing that the video had earned the two trophies (V15).~~
+   The sign says VIDEO: GOLD PLAQUE (ce5d836b40). In Act 3, where a plaque pays after any fight, it is still HIGH SECURITY, for nothing on the page tells the two apart.
+95. ~~Before Act 2 the video already shot was gone from among them, and nothing said why (V16).~~
+   It stands there in the dark, "Shot in act 1" (ac979fbc25).
+96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
+   The rule says "you may", and that it has to be frightened in; its note says who comes (1128cc6a8e).
+97. The title after a run: the box with a tick beside "You won your last run" does not say what a press on it does (P61).
+   For the shell, open. It opens that run. What I would do: say so in its note (`RunMark` in packages/shell/src/ui/Past.tsx).
+98. ~~A run kept, on a phone: eleven trophies in a row, and nothing said that five more lay to the right (P60).~~
+   For the shell, and mended there: they stand in two rows, all of them (packages/shell/src/kept/Kept.tsx, ed90ce1964).
+102. ~~ONE MORE!: everything in and the bars hold, and no button to call with, for one was still to come (V18).~~
+   The rule says "Nobody left outside, and the bars hold?", and its note that nobody may be still to come (04cdd7a88d).
+104. ~~With only SCP-4723 loose, the figure in brackets on two cards fell to "(0 now)" and "(2 now)", and nothing said why (V20).~~
+   It says "(0 now: it goes over)" and "(2 now: only its noise)" (924a082704). A number with no brackets still falls without a word.
+105. ~~The last fight, turns 1 and 2: nothing says what ends it, or how long it lasts (D20).~~
+   The terminal's note opens with it, and counts down: "Hold out for this turn and 5 more, and you win" (b2dbde864e). On turn 1 it is not at work yet (80).
 
 ## Unfinished
 
@@ -176,6 +216,12 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Open. The story pages are made elsewhere, so it is with whoever makes them.
 82. The story after the first fight behind the door: a grey hand with skin and hair stands in the cage, and the one caught was bare bone (P45).
    Open. The story pages are made elsewhere, so it is with whoever makes them.
+99. ~~A run kept: a square of dashes stood for six stops of the way, the first fight and the boss among them (P57).~~
+   They have the plan's marks (4cc73e3772).
+100. ~~A run kept: "Gold +2" in small letters where the round dollar sign stands everywhere else (P58).~~
+   The sign stands there too (4cc73e3772). The boxes of the turns that were empty say 0 now, by the shell.
+101. ~~A run kept: Echo Chamber's picture was a grey bar at the edge of an empty ring (P59).~~
+   Its rings were ink on a dark page, and are lilac with an edge of ink now (2eeb7e8c43).
 
 ## Great turns
 
