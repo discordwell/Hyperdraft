@@ -406,6 +406,20 @@ function signDown(p: Pen, x: number, y: number, far: number): void {
 /** Five in the morning: he is up, in the bed of whichever city it was, with a smoothie, and downloads the app; and whoever beat him is glad for him, outside the window. */
 /** The window of the room he sleeps in: where its pane begins, how wide it is and how high. */
 const PANE = { plain: [150, 20, 140, 76], good: [20, 4, 335, 112] } as const;
+/**
+ * A painted room with a window of its own: its pane, and where the feet of whoever has beaten him are in it. `hangs`: he stands
+ * where the windows are cleaned from; `round`: a porthole; else he stands outside on the ground, or bends down to a cellar.
+ */
+type Window = { readonly pane: readonly [x: number, y: number, w: number, h: number]; readonly feet: readonly [x: number, y: number]; readonly hangs?: true; readonly round?: true };
+const WINDOWS: Readonly<Record<string, Window>> = {
+  newyork: { pane: [20, 4, 320, 105], feet: [287, 124], hangs: true },
+  saltlake: { pane: [139, 16, 98, 64], feet: [206, 96] },
+  pittsburgh: { pane: [-97, -12, 570, 38], feet: [318, 68] },
+  austin: { pane: [-170, -5, 720, 138], feet: [318, 112] },
+  boston: { pane: [143, 5, 89, 89], feet: [188, 112], round: true },
+  washington: { pane: [330, -49, 68, 174], feet: [364, 96], hangs: true },
+  sanfrancisco: { pane: [293, -29, 61, 143], feet: [323, 86], hangs: true },
+};
 type GivesIn = { readonly beaten: string };
 /** Something to lie on, in each city's own way, with the town outside. */
 function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, gives?: GivesIn): void {
@@ -473,7 +487,7 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
 /** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
-const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139] };
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139], sanfrancisco: [363, 133] };
 function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
   const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
   if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
@@ -524,13 +538,19 @@ export function paintGivesIn(canvas: HTMLCanvasElement, t: number, w: number, h:
 /** The same over a painting of the bed in that city: the pane of its window lies where the drawing has it. */
 export function paintInGivesIn(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, beaten: string): void {
   if (!stale(canvas, w, h, at, him, beaten, Math.floor(t * 6))) return;
-  const p = sheet(canvas, w, h, PLACE), [x, y, wide, high] = PANE[at.act === 4 ? "good" : "plain"];
+  const p = sheet(canvas, w, h, PLACE), own = WINDOWS[at.city], [x, y, wide, high] = own?.pane ?? PANE[at.act === 4 ? "good" : "plain"];
   p.to.clearRect(0, 0, w, h);
   p.to.save();
   p.to.beginPath();
-  p.to.rect(x + p.x, y + p.y, wide, high);
+  if (own?.round === true) p.to.ellipse(x + p.x + wide / 2, y + p.y + high / 2, wide / 2, high / 2, 0, 0, 7);
+  else p.to.rect(x + p.x, y + p.y, wide, high);
   p.to.clip();
-  outside(p, t, at.act === 4, beaten);
+  if (own === undefined) outside(p, t, at.act === 4, beaten);
+  else {
+    if (own.hangs === true) for (const side of [-34, 34]) p.rect(own.feet[0] + side * 0.8, -300, 1, 300 + own.feet[1] - 26, G.line);
+    p.put(person(beaten, { grey: 1, pose: "signed", t, zoom: 0.8 }), ...own.feet);
+    if (own.hangs === true) (p.box(own.feet[0] - 40, own.feet[1] - 32, 80, 3, G.steel, G.line), p.box(own.feet[0] - 40, own.feet[1] - 20, 80, 40, G.near, G.line));
+  }
   p.to.restore();
   isUp(p, t, at, him, true);
 }

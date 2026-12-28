@@ -106,14 +106,14 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | 69 | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
 | 70 | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
 | 71 | `altoona/street` Altoona, Pennsylvania | 1 | Square pizza with a slab of yellow cheese on it. They know. |
-| 72 | `saltlake/street` Salt Lake City | 2 | Somebody walks down the corridor in ski boots. |
-| 73 | `raleigh/street` Raleigh | 2 | Somebody is defending his doctorate to the ice machine. |
+| 72, done | `saltlake/street` Salt Lake City | 2 | Somebody walks down the corridor in ski boots. |
+| 73, done | `raleigh/street` Raleigh | 2 | Somebody is defending his doctorate to the ice machine. |
 | 74, done | `pittsburgh/street` Pittsburgh | 2 | Six alarms next door, four minutes apart. |
 | 75, done | `austin/street` Austin | 3 | A man screams in an ice bath. Then he does it again for the camera. |
-| 76 | `boston/street` Boston | 3 | Rowers on the river, and somebody small with a megaphone. |
-| 77 | `washington/street` Washington | 3 | Through the wall: "Let's circle back." |
+| 76, done | `boston/street` Boston | 3 | Rowers on the river, and somebody small with a megaphone. |
+| 77, done | `washington/street` Washington | 3 | Through the wall: "Let's circle back." |
 | 78, done | `newyork/street` New York | 4 | A mower, far above you. |
-| 79 | `sanfrancisco/street` San Francisco | 4 | A calm voice through the wall, all night. |
+| 79, done | `sanfrancisco/street` San Francisco | 4 | A calm voice through the wall, all night. |
 
 ## 4. The elevators (12, and what comes of each choice)
 
@@ -148,7 +148,7 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 | 97 | `boston/bed` Boston | a good hotel |
 | 98 | `washington/bed` Washington | a good hotel |
 | 99, done | `newyork/bed` New York | a bed so wide that two never meet in it, and the whole city in the window |
-| 100 | `sanfrancisco/bed` San Francisco | a bed so wide that two never meet in it, and the whole city in the window |
+| 100, done | `sanfrancisco/bed` San Francisco | the house leans and books put it right; the steep street in seven panes; oranges have rolled into the corner |
 
 ## 6. Pages that come once or often
 
