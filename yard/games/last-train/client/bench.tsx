@@ -263,7 +263,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
         {t.billed === true && <BillOn h={r.h} tips={false} />}
         {/* It grows up, off the card's name under it. */}
         <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), translate: `0 calc(${phone ? -14 : -16}px * var(--text-more, 0))`, ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
-        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={named} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
+        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={named} short={phone} at={{ left: 6, bottom: phone ? -21 : -16 }} />}
         {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
       </span>
     </>

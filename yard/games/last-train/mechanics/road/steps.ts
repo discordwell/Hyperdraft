@@ -151,7 +151,8 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => OWED[s.what].worth * (s.what === "downed_tools" ? 1 / fightsLeft(at.run) : shareOf(at, termOf(at, s))),
   },
   tab: {
-    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn from now on pays it first. If you still owe any at the end of the act, its last station is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
+    // Regression (a player by hand, 2026-12-27): with 55 held they could not tell whether that would pay the 30.
+    gives: (at, s) => `You owe ${s.n} ${money(at.game)}. What you have stays yours, and what you earn from now on pays it first. If you still owe any at the end of the act, its last station is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
     worth: (at, s) => moneyWorth(at.run, -s.n),
   },
