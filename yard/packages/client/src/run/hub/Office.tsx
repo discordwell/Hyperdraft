@@ -656,8 +656,11 @@ const UNDER_TAG = 3;
 /** About how high the way's name is under the door. */
 const WAY_NAME = 28;
 
-/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size. */
-const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
+/**
+ * Where whoever stands behind the door's glass is pressed: all of him that is seen, down to a little over the door's own middle, which stays GO
+ * OUT's at every size. Regression (a new player on a phone, 2026-12-28): it was the glass's upper half, and a press on his chest opened the map.
+ */
+const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h * 0.92 });
 
 /** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */
 function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
