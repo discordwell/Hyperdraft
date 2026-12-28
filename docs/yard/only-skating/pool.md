@@ -237,7 +237,7 @@ The last three tables went in as one landing.
 
 ## The parts
 
-A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
+A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under one whose own words name a kind of card stands her deck as a strip of small cards, those of that kind lit and counted ("12 of 18"); under one that goes by coin, debts or how small the deck is, what it would do now. A card or a gift that names a kind has the count too, wherever she chooses. What else a piece goes with no page says (BRIEF 5.237): the kinds are a closed list, `mechanics/line/names.ts`. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
 
 A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, one card taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
