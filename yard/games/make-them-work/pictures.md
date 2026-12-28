@@ -25,7 +25,7 @@ A painted file goes into client/figure/painted/ under its name here, and the dra
 | 3, done | `opens/3` | **Act 3 opens.** Thursday, 4:30: a larger one, it is still dark. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
 | 4, done | `opens/4` | **Act 4 opens.** Friday, 3:00: New York or San Francisco, he very small in front of it. | after the night bus, before the calendar | nothing; the calendar comes at once | whole |
 | 5, done | `opens/1` | **Act 1 opens.** Saturday, 7:00, he in the door with the list and the sign, the street before him, Bryce mowing. | after the kitchen, before the first calendar | nothing | whole |
-| 6 | `lawn` | **Two Lawns**, the first fight of many runs: only the street; it wants Bryce's lawn beside Doug's, one like a carpet and one knee-high. | act 1, a fight | the plain street of the town | whole |
+| 6, done | `lawn` | **Two Lawns**, the first fight of many runs: only the street; it wants Bryce's lawn beside Doug's, one like a carpet and one knee-high. | act 1, a fight | the plain street of the town | whole |
 | 7 | `lunch` | **Lunch with Dad**: a laid table, two chairs, one with DAD on it; nothing at the right. | act 1, the last building | the terrace of all outdoor rooms | whole |
 | 8, done | `breakfast` | **Second Breakfast**: a laid table, an empty chair; nothing at the right (it wants a second breakfast, much too large). | act 3, the last building | the same terrace | whole |
 | 9 | `closet` | **Where he dresses**: his mirror, a chair with what he has taken off. | the opening, and after every piece found | a striped wall and empty hangers | whole; clothes lie over the middle |
@@ -39,11 +39,11 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 
 | No. | Name | Its own thing, as it is drawn now | Act | Kind | What waits at the top |
 |---|---|---|---|---|---|
-| 13 | `recoveryroom` The Recovery Room | a massage table, a tub of ice | 1, a fight | office | Biohacker |
-| 14 | `smoothie` The House with the Blender | a blender as large as a child on a kitchen island | 1, a fight | apartment | Morning Person |
+| 13, done | `recoveryroom` The Recovery Room | a massage table, a tub of ice | 1, a fight | office | Biohacker |
+| 14, done | `smoothie` The House with the Blender | a blender as large as a child on a kitchen island | 1, a fight | apartment | Morning Person |
 | 15, done | `slides` Consulting, Second Floor | a slide on a screen, 1 OF 94 | 1, a fight | office | Motivational Speaker |
-| 16 | `kitchen` The Office Kitchen | fridge, coffee machine, WASH YOUR CUP | 1, a fight | office | Motivational Speaker |
-| 17 | `study` The Study Room | a wall of books, a lamp | 1, a fight | office | First-Year Lawyer |
+| 16, done | `kitchen` The Office Kitchen | fridge, coffee machine, WASH YOUR CUP | 1, a fight | office | Motivational Speaker |
+| 17, done | `study` The Study Room | a wall of books, a lamp | 1, a fight | office | First-Year Lawyer |
 | 18 | `errands` The Run Club's Office | a shelf of running shoes, 5K | 1, a fight | office | Thought Leader |
 | 19, done | `golfhouse` The House on the Golf Course | a putting green, a bag of clubs | 1, a luxury apartment | apartment | Senior Partner |
 | 20 | `homeoffice` The House with the Home Office | three screens and a ring light | 1, a luxury apartment | apartment | Brand Coach |
