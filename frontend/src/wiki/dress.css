@@ -17,6 +17,10 @@
    Our cards stand beside each other in every list, and a phone never had it. */
 .wk-root .wk-hold { display: none !important; }
 
+/* Decks: the frame draws a deck's picture 180 px wide on a phone, and its tile is wider there (2026-12-27). */
+.wk-root:not([data-form=desk]) .wk-evt > .wk-pic { display: block; width: 100% !important; height: auto !important; aspect-ratio: 2.1; }
+.wk-evt > .wk-pic img { object-position: 50% 32%; } /* faces are above the middle, and boats below it */
+
 .gw-pic, .gw-img { display: block; }
 .gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
