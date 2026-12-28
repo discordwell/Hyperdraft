@@ -49,7 +49,7 @@ export function PickTile(props: { readonly actionKey: string | null; readonly ti
 }
 
 /** The card picked up, over everything: what it is and, where `up` is given, what it becomes; `press` does it. */
-export function PickedUp(props: { readonly actionKey: string; readonly label: string; readonly press: ReactNode; readonly now: CardFaceView; readonly up?: CardFaceView | undefined; readonly act: number; readonly frame: Frame }) {
+export function PickedUp(props: { readonly actionKey: string; readonly label: string; readonly press: ReactNode; readonly now: CardFaceView; readonly up?: CardFaceView | undefined; readonly foot?: ReactNode; readonly act: number; readonly frame: Frame }) {
   const { size, form } = props.frame;
   const { w, h } = skin.card.wide;
   const faces = props.up === undefined ? 1 : 2;
@@ -59,7 +59,7 @@ export function PickedUp(props: { readonly actionKey: string; readonly label: st
     <InHand actionKey={props.actionKey} label={props.label} press={props.press}>
       <div className="row" style={{ ["--face-k" as string]: k, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", gap: 16 }}>
         <div data-in-hand="" data-flies={`card:${props.now.card}`}>
-          <ScaledCard face={props.now} act={props.act} textFloor={floor} />
+          <ScaledCard face={props.now} act={props.act} textFloor={floor} foot={props.foot} />
         </div>
         {props.up !== undefined && (
           <>

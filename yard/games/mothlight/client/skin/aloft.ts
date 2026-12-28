@@ -28,7 +28,7 @@ const HER = { x: 0.46, y: 0.3, long: 9.2 };
 /** How far off the Eclipse is. */
 const IT_FAR = 150;
 /** The other two beacons on the glass, how far off they are, and how high their feet and they themselves are there. */
-const TOWERS = [{ x: -3.68, far: 165, foot: 0.3, high: 0.42 }, { x: 1.78, far: 200, foot: 0.22, high: 0.4 }] as const;
+const TOWERS = [{ x: -3.68, far: 165, foot: 0.3, high: 0.42, is: "church" }, { x: 1.78, far: 200, foot: 0.22, high: 0.4, is: "iron" }] as const;
 
 const IRON = "#24354c", RED = "#8f3a38", BRASS = "#a07a42", PLATE = "#2a4152";
 const WARM = new THREE.Color("#ffb75a");
@@ -123,15 +123,37 @@ function coast(): THREE.Mesh {
       last = row;
     }
   };
-  const tower = (x: number, far: number, foot: number, high: number) => {
-    const k = far / BACK, y = SEA + foot * k, part = (color: string, from: number, to: number, a: number, b: number) => land.post(color, x * k, y + from * high * k, BACK - far, a * high * k, b * high * k, (to - from) * high * k, 14);
-    part("#53707c", 0, 0.68, 0.12, 0.08), part("#203540", 0.68, 0.72, 0.13, 0.13), part("#0b1820", 0.72, 0.84, 0.07, 0.07), part("#203540", 0.84, 0.87, 0.11, 0.1), part("#203540", 0.87, 1, 0.09, 0.005);
+  /** Each as shores.ts builds it for its own act, seen from a whole act away: three slim lighthouses stood here, and the next two beacons were others (12-27). */
+  const tower = ({ x, far, foot, high, is }: (typeof TOWERS)[number]) => {
+    const k = far / BACK, tall = high * k, y = SEA + foot * k, z = BACK - far, stone = "#53707c", dark = "#203540", night = "#0b1820";
+    const at = (across: number, up: number, near = 0): V3 => [x * k + across * tall, y + up * tall, z + near * tall];
+    const block = (color: string, across: number, from: number, to: number, wide: number) => land.box(color, x * k + across * tall, y + ((from + to) / 2) * tall, z, wide * tall, (to - from) * tall);
+    if (is === "church") {
+      // Its bells hung where the lamp burns now, between four piers; what is left of the nave leans on it.
+      block(stone, 0, 0, 0.64, 0.3), block(dark, 0, 0.3, 0.33, 0.33), block(dark, 0, 0.62, 0.67, 0.37), block(night, 0, 0.67, 0.88, 0.2);
+      for (const side of [-1, 1]) block(stone, side * 0.13, 0.67, 0.88, 0.055), block(dark, side * 0.165, 0, 0.5, 0.06);
+      block(dark, 0, 0.87, 0.91, 0.36);
+      land.add(new THREE.ConeGeometry(0.25 * tall, 0.5 * tall, 4).rotateY(Math.PI / 4).translate(...at(0, 1.16)), dark, true);
+      land.bar(stone, at(0, 1.38), at(0, 1.56), 0.011 * tall).bar(stone, at(-0.05, 1.49), at(0.05, 1.49), 0.011 * tall);
+      block(stone, 0.3, 0, 0.34, 0.05), block(stone, 0.56, 0, 0.22, 0.05);
+      land.bar(stone, at(0.15, 0.44), at(0.3, 0.32), 0.026 * tall).bar(stone, at(0.3, 0.32), at(0.43, 0.38), 0.022 * tall);
+      return;
+    }
+    const leg = (side: number, up: number): V3 => at(side * (0.24 - 0.17 * (up / 0.68) ** 0.8), up);
+    for (let i = 0; i < 4; i++) {
+      const [from, to] = [i * 0.17, (i + 1) * 0.17];
+      for (const side of [-1, 1]) land.bar(stone, leg(side, from), leg(side, to), 0.02 * tall).bar(stone, leg(side, from), leg(-side, to), 0.009 * tall);
+      land.bar(stone, leg(-1, to), leg(1, to), 0.012 * tall);
+    }
+    const [mx, , mz] = at(0, 0), round = (color: string, from: number, to: number, a: number, b: number) => land.post(color, mx, y + from * tall, mz, a * tall, b * tall, (to - from) * tall, 14);
+    round(dark, 0, 0.68, 0.03, 0.03), round(dark, 0.68, 0.72, 0.12, 0.16), round(night, 0.72, 0.84, 0.08, 0.08), round(dark, 0.84, 0.87, 0.13, 0.11), round(dark, 0.87, 0.98, 0.1, 0.005);
+    land.bar(dark, at(0, 0.96), at(0, 1.12), 0.008 * tall);
   };
   ridge(-6, -1.6, 330, 0.24, "#28505c");
   ridge(-6.6, -3.0, 165, 0.36, "#1f424e");
   ridge(-0.5, 2.4, 380, 0.18, "#2c5662");
   ridge(0.8, 4.3, 200, 0.3, "#234853");
-  for (const { x, far, foot, high } of TOWERS) tower(x, far, foot, high);
+  for (const one of TOWERS) tower(one);
   return land.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
 }
 
@@ -300,7 +322,7 @@ export function makeAloft(canvas: HTMLCanvasElement, shadows: number): AloftStag
   moonOut.position.set(-2, 5, 1.5);
   out.add(afar, new THREE.HemisphereLight("#9fc4ff", "#0d1a30", 0.7), moonOut);
   const aboard = halo("#ffa84a"), crown = halo("#7a5cff"), lamps = TOWERS.map(({ x, far, foot, high }) => {
-    const k = far / BACK, lamp = new THREE.Vector3(x * k, SEA + (foot + 0.78 * high) * k, BACK - far + 4), glow = halo("#ffc46a"), core = halo("#fff2cc"), rays = [ray(), ray()];
+    const k = far / BACK, near = 1 - 4 / far, lamp = new THREE.Vector3(x * k * near, (SEA + (foot + 0.78 * high) * k) * near, BACK - far + 4), glow = halo("#ffc46a"), core = halo("#fff2cc"), rays = [ray(), ray()];
     out.add(glow, core, ...rays);
     return { k, lamp, glow, core, rays, x };
   });

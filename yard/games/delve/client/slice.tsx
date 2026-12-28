@@ -79,6 +79,10 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   if (after.view !== "encounter") return null;
   const act = events(step.shown).find((e): e is Extract<DelveEvent, { readonly e: "actStarted" }> => e.e === "actStarted");
   if (act !== undefined) return { over: `Act ${actWord(act.act)}`, title: act.name };
+  // Act one begins before its first fight, on the page of the starting cards, so its name comes up with that fight (a reader, 2026-12-28: it
+  // stood on no page, and it is the one that says why she goes down). The map is drawn as that fight opens.
+  const { run } = step.before.inner, first = game.content.acts[0]!;
+  if (step.before.inner.screen.view !== "encounter" && run.act === first.act && run.map === undefined) return { over: `Act ${actWord(first.act)}`, title: first.name };
   const was = step.before.inner.screen;
   const boss = after.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss");
   const fresh = was.view !== "encounter" || was.case.id !== after.case.id;
