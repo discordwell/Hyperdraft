@@ -22,7 +22,7 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState } from "../../mechanics/types.ts";
-import { COURSE } from "../../mechanics/types.ts";
+import { COURSE, NOISE } from "../../mechanics/types.ts";
 import { laidWords, rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { Sign } from "../event.ts";
@@ -269,6 +269,22 @@ describe("a card says one level and one number wherever it stands", () => {
     expect([quiet.block, quiet.hits > 0, loud.block > 0]).toEqual([0, true, true]);
     expect(quiet.said).not.toContain("Guard");
     expect(loud.said).toContain(`${game.content.relics[relic as RelicId]!.name} gives you ${loud.block} Guard.`);
+  });
+
+  // Regression (a player by hand, 2026-12-28): the sign at the hole said a woken foe with 216 health, and a Stone Hound that bites for 16 bit for 36.
+  it("one the Work wakes shows how much harder each of its hits is, beside its health", () => {
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: [0, 1].map(() => ({ card: kindId("featherplug"), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    Object.assign(s.screen.enc.mech![NOISE] as object, { level0: 6 });
+    // The fight goes on after this Work, and so does the noise.
+    for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 900, maxHp: 900 });
+    const at = { inner: s, row: Object.keys(s.run.deck).map((uid, i) => ({ uid: Number(uid), at: 2 * i })) } as DelveState, woke = engine.observe(at).turn!.after.noise!.woke!;
+    expect(woke.rise).toBeGreaterThan(0);
+    for (const form of FORMS) {
+      const den = draw(at, form).split("data-den=")[1]!.split("data-block=")[0]!;
+      expect(den, form).toContain(`data-wait-rise="${woke.rise}"`);
+      expect(den, form).toContain(`${woke.hp} health, each hit ${woke.rise} harder`);
+    }
   });
 
   it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {
