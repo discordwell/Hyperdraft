@@ -62,16 +62,16 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 32, done | `triplex` The Triplex | a spiral staircase, a bust | 2, a luxury apartment | apartment | Chief Efficiency Officer |
 | 33, done | `retreat` The Writing Retreat | a typewriter, crumpled paper | 2, the last building | apartment | Serial Founder |
 | 34, done | `thirteenth` The Thirteenth Car Wash | a car between the brushes, 13 | 2, the last building | office | King of the Car Washes |
-| 35 | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
-| 36 | `glassfloor` The Glass Floor | a floor of glass with the city under it, DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
-| 37 | `corridor` The Corridor | five doors, 41 to 45 | 3, a fight | office | Chief of Staff |
-| 38 | `boathouse` The Boathouse | two rowing boats on a rack, oars | 3, a fight | office | Team Lead |
-| 39 | `places` The Kindergarten Office | a slide, letter blocks, small chairs | 3, a fight | office | Chief Efficiency Officer |
-| 40 | `screens` Eight Screens | eight screens, one chair | 3, a fight | office | Senior Partner |
-| 41 | `sleeplab` The Sleep Lab | a bed with cables, curves on a screen | 3, a fight | office | Brand Coach |
-| 42 | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
-| 43 | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
-| 44 | `heights` Marina Heights | a telescope, a model yacht | 3, a luxury apartment | apartment | Passive Income Man |
+| 35, done | `studio` The Podcast Studio | ON AIR, foam on the wall, two microphones | 3, a fight | office | Brand Coach |
+| 36, done | `glassfloor` The Glass Floor | a floor of glass with the city under it, DO NOT LOOK DOWN | 3, a fight | office | Senior Partner |
+| 37, done | `corridor` The Corridor | five doors, 41 to 45 | 3, a fight | office | Chief of Staff |
+| 38, done | `boathouse` The Boathouse | two rowing boats on a rack, oars | 3, a fight | office | Team Lead |
+| 39, done | `places` The Kindergarten Office | a slide, letter blocks, small chairs | 3, a fight | office | Chief Efficiency Officer |
+| 40, done | `screens` Eight Screens | eight screens, one chair | 3, a fight | office | Senior Partner |
+| 41, done | `sleeplab` The Sleep Lab | a bed with cables, curves on a screen | 3, a fight | office | Brand Coach |
+| 42, done | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
+| 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
+| 44, done | `heights` Marina Heights | a telescope, a model yacht | 3, a luxury apartment | apartment | Passive Income Man |
 | 45 | `quiet` The Quiet Floor | two phone booths, SHH | 4, a fight | office | Senior Partner |
 | 46 | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
 | 47 | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
