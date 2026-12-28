@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { jarCards } from "../../content/potions.ts";
 import { engine } from "../engine.tsx";
+import { DRAWN, MOVES } from "../glyphs.tsx";
 import { cardFace, underRelics } from "../pack.tsx";
 import { useMeanings } from "../pages/meaning.tsx";
 import { encounterOf } from "../table.tsx";
@@ -45,4 +46,9 @@ it("a press on the tag of a card in play says what the card does, and leads to n
     expect(row).toContain('data-tip-line="Deal 1 damage."');
     expect(row).not.toContain("data-thing");
   }
+});
+
+// The sign over Perkin Loy as he gets up to go was the card's "Gone once played": two signs had one name, and the last one read was drawn (28).
+it("no move of a foe has the name of another sign", () => {
+  expect(Object.keys(MOVES).filter((name) => name in DRAWN)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-# Moult on Hard and on Regular (live 3f0ec2bcbf since 00:45 UTC on 28 December 2026), counted by 00:46 UTC on 28 December 2026
+# Moult on Hard and on Regular (live 83e0dc63be since 02:07 UTC on 28 December 2026: the Bit of Fence halves every blow in her own turn too, and a turn has no limit of cards; nothing else a run turns on), counted by 00:46 UTC on 28 December 2026
 
 - **Hard is too hard for a first run:** none of 40 won on 8ef3b4a4e5, where about 4 of 100 is the aim. 8 ended in Act 1, 20 in Act 2, 12 in Act 3. The two builds before it: none of 40 each.
 - **Regular is near its aim or a little under it:** 7 of 40 won on 8ef3b4a4e5, 11 of 40 on each of the two builds before; the aim is about 30 of 100, and the difference is within chance. 2 ended in Act 1, 11 in Act 2, 19 in Act 3.

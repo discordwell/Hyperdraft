@@ -17,6 +17,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { pageOfCall } from "../../shared/wiki/pages.ts";
+import { InDeck, givenWith } from "../InDeck.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
@@ -46,14 +47,15 @@ type Way = NonNullable<BoardView["caller"]>["ways"][number];
 /** What an answer costs and brings, in sentences: held, each word of it can be asked in its turn. */
 const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.gets === "" ? "" : `${capital(w.gets)}.`, w.later ?? ""].filter((s) => s !== "").join(" ");
 
-function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null }) {
-  const w = props.way;
+function Answer(props: { readonly way: Way; readonly given: boolean; /** The page of whoever asks. */ readonly page: string | null; /** Whoever asks, by name. */ readonly from: string }) {
+  const w = props.way, given = givenWith(useStore().game.content, props.from, w.label);
   const tip = useTip(w.owes === undefined ? { page: props.page, title: w.label, line: saidOf(w), only: null } : { ...favorTip(w.owes), page: props.page });
   return (
     <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
       <b>{w.label}</b>
       {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
       {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
+      {given !== null && <InDeck piece={given} />}
       {w.owes !== undefined && <span data-side="owes">{favorOnce(w.owes.text)}</span>}
       {w.later !== undefined && <i>{w.later}</i>}
     </ActionButton>
@@ -89,7 +91,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
-            <Answer key={w.label} way={w} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
+            <Answer key={w.label} way={w} from={name} page={pageOfCall(name)} given={w.key !== null && w.key === given.current} />
           ))}
         </div>
       </div>

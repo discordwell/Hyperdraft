@@ -89,7 +89,7 @@ describe("each laid card's face", () => {
     const wrong: string[] = [], held = new Set<string>(), statuses = new Set<string>(), reach = { rows: 0, guards: 0, digs: 0, again: 0, twice: 0, walls: 0 };
     const read = (x: Told, relics: readonly string[]): void => {
       reach.rows++;
-      const { hits, guard, dug } = doneBy(x.work), said = Object.values(x.turn.dealt).flat();
+      const { hits, guard, dug } = doneBy(x.work), said = [x.turn.dealt, x.turn.carried].flatMap((by) => Object.values(by).flat());
       const sum = (ns: readonly number[]): number => ns.reduce((a, n) => a + n, 0);
       if (sum(said.map((d) => d.amount)) !== sum(hits)) wrong.push(`${x.where}: says ${said.map((d) => d.amount)}, deals ${hits}`);
       // One given to the thing it lies on (the Anvil) is worked by nobody, and is its picture alone.
@@ -138,6 +138,33 @@ describe("each laid card's face", () => {
     expect(Object.entries(reach).filter(([, n]) => n === 0)).toEqual([]);
     expect(RELICS.filter((r) => !held.has(r)), "keepsakes no hit was made with").toEqual([]);
     expect(OWN_STATUSES.filter((d) => ["hitBonus", "takesMore", "dealsLess"].includes(d.behaviour ?? "") && !statuses.has(d.id)).map((d) => d.id), "statuses no hit was made with").toEqual([]);
+  });
+
+  // 28 December 2026: what the keepsakes of that day do stands in the forecast before the Work.
+  it("says the Guard of an empty block, the health of a card still waiting and the Guard she keeps, as the Work and her next turn have them", () => {
+    const wrong: string[] = [], reach = { strewn: 0, fed: 0, kept: 0, dark: 0 }, relics = (["bale", "supper", "tortoise"] as const).map(keepsakeId);
+    CASES.filter((_, i) => i % 4 === 0).forEach((c, i) => {
+      const s0 = fight(c.id, (["hail", "brace", "brace"] as const).map((k) => ({ k, tier: 3 })), relics, 700 + i);
+      // As it is, and with every foe at its last point, so that the first card wins it while the second waits.
+      for (const hp of [Infinity, 1]) {
+        const s = { ...s0, run: { ...s0.run, hp: 40 }, screen: { ...s0.screen, enc: { ...(s0.screen as { enc: { enemies: { hp: number }[] } }).enc, enemies: (s0.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies.map((e) => ({ ...e, hp: Math.min(e.hp, hp) })) } } } as unknown as GameState;
+        const seen = observe(game, s), hand = (seen.screen as EncounterView).hand, uid = (k: KindKey) => hand.find((h) => h.card === kindId(k))!.uid as unknown as number;
+        const x = told(c.id, s, seen, payloadOf([{ uid: uid("hail"), at: 0 }, { uid: uid("brace"), at: 2 }])), all = [...x.work, ...x.then];
+        const strewn = all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "strewn" ? [{ at: e.about!.block!, n: e.n }] : []));
+        if (JSON.stringify(x.turn.strewn) !== JSON.stringify(strewn)) wrong.push(`${x.where}: says ${JSON.stringify(x.turn.strewn)}, gives ${JSON.stringify(strewn)}`);
+        reach.strewn += strewn.length;
+        const from = all.findIndex((e) => e.e === "mech" && e.by === COURSE && e.ev === "fed"), fed = from < 0 ? undefined : all.slice(from).find((e) => e.e === "hp");
+        const heals = Object.values(x.turn.heals).reduce((a, n) => a + n, 0), healed = fed?.e === "hp" ? fed.delta : 0;
+        if (heals !== healed) wrong.push(`${x.where}: says ${heals} health, gives ${healed}`);
+        reach.fed += healed;
+        if (x.end.screen.screen !== "encounter" || x.end.screen.enc.outcome !== null) continue;
+        const { kept } = x.turn.after.hero, has = x.end.screen.enc.player.block, dark = darkActing((seen.screen as EncounterView).enemies, x.turn.after) > 0;
+        if (dark ? kept < has : kept !== has) wrong.push(`${x.where}: says she keeps ${kept}${dark ? " at the most" : ""}, and she has ${has}`);
+        reach[dark ? "dark" : "kept"] += has;
+      }
+    });
+    expect(wrong.slice(0, 12)).toEqual([]);
+    expect(Object.entries(reach).filter(([, n]) => n === 0)).toEqual([]);
   });
 
   // 2026-12-22 to 12-25: Ambush said 15 with nobody there it hits, Throw Ore lay there as if the pack could pay, and Build Higher as
@@ -205,6 +232,10 @@ describe("each laid card's face", () => {
     }
     expect(wrong.slice(0, 12), `${wrong.length} wrong`).toEqual([]);
     expect(refused.length, `never laid there: ${refused}`).toBeLessThan(POOL.length / 10);
+    // One spent on a stone before that blow had its turn: it is struck through, and has no flag.
+    const f = foeFight([{ key: "wolf", hp: 1, full: 9000 }], ["brace", "chisel", "pick"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as number }) });
+    const x = told("a Brace on a stone before the last blow", f.s, observe(game, f.s), f.payload);
+    expect([x.turn.idle, stoppedOn(x.o, f.uids[0]!)]).toEqual([[{ at: 2, uid: f.uids[2], why: "unfired" }], "all"]);
     const stands = foeFight([{ key: "wolf", hp: 9000, full: 9000 }], ["chisel", "hammer", "pick"]);
     for (const form of FORMS) expect(draw({ inner: stands.s, row: [...rowOf(stands.payload)!] }, form), form).not.toContain("data-late");
   });

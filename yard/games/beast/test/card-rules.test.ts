@@ -28,7 +28,7 @@ import { CAGE, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 import { act, cageIn, deckOf, edit, flat, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
-import { asShown, foeFight, keyBy, lineOf, plain, playIn, press, shown, thingId, viewOf } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, keyBy, lineOf, moveOf, plain, playIn, press, shown, thingId, viewOf } from "./helpers/foe-fight.ts";
 
 const TIERS = [0, 1] as const;
 const nerve = (key: string): number => enemyDef(game.content, thingId(key)).hp;
@@ -167,14 +167,22 @@ describe("what a card gives", () => {
     expect(hand(playIn(g, 0, 1))).not.toContain("got_your_nose");
   });
 
-  it.each(TIERS)("Just a Rehearsal gives back every card played this turn, louder, the better face each made better, and is used up (tier %i)", (tier) => {
-    const cards: readonly KindKey[] = ["surprise", "duck", "put_up_bars"];
-    const f = playIn(playIn(playIn(playIn(foeFight(["monitor", "eyes"], [["just_a_rehearsal", tier], ...cards]), 1, 0), 2), 3), 0);
-    const held = piles(f).hand.map((h) => [kindOf(f, h.uid), f.s.run.deck[h.uid]!.tier, cageOps(faceNow(now(f), h.uid)!.effect).at(-1)!.n]);
-    const more = (held[0]![2] as number) - loud("surprise");
+  // As asked, 2026-12-27 and 12-28: with the cage alone to count, it lay dark at a lone boss.
+  it.each(TIERS)("Just a Rehearsal takes back two cards of this turn and one more for each thing in the cage, those he picks, louder, the better face each made better, and is used up (tier %i)", (tier) => {
+    const cards: readonly KindKey[] = ["surprise", "duck", "put_up_bars", "duck", "put_up_bars"];
+    const after = (n: number, ...row: ThingPut[]): FoeFight => cards.slice(0, n).reduce((f, _, i) => playIn(f, i + 1, i === 0 ? 0 : null), foeFight(["monitor", ...row], [["just_a_rehearsal", tier], ...cards.slice(0, n)]));
+    const take = (f: FoeFight, ...at: number[]): FoeFight => at.reduce<FoeFight>((g, i) => then(g, `chooseCard:${f.hand[i]}`), playIn(f, 0));
+    const f = after(3), g = take(f, 3, 1);
+    const held = piles(g).hand.map((h) => [kindOf(g, h.uid), g.s.run.deck[h.uid]!.tier, cageOps(faceNow(now(g), h.uid)!.effect).at(-1)!.n]);
+    const more = held[0]![2] as number;
     expect(more).toBeGreaterThan(0);
-    expect(held).toEqual(cards.map((k) => [k, tier, loud(k) + more]));
-    expect(piles(f).exhausted).toContain(f.hand[0]);
+    expect(held).toEqual([["put_up_bars", tier, more], ["surprise", tier, loud("surprise") + more]]);
+    expect(piles(g).exhausted).toContain(f.hand[0]);
+    expect(now(g).enc.pending).toBeNull();
+    const five = after(5, caged("moth"), caged("moth")), four = take(five, 5, 1, 4, 2);
+    expect([piles(four).hand.map((h) => h.uid), now(four).enc.pending]).toEqual([[5, 1, 4, 2].map((i) => five.hand[i]), null]);
+    // With room for all of them nobody asks.
+    expect(hand(playIn(after(3, caged("moth"), caged("moth")), 0))).toEqual(cards.slice(0, 3));
   });
 
   it.each(TIERS)("I'll Pay You to Get In has a thing walk in calm, for prize money by what it still needs (tier %i)", (tier) => {
@@ -188,12 +196,12 @@ describe("what a card gives", () => {
 
   // 2026-12-17: with nothing below them, a card's draw took the cards put back.
   it("a card put back waits for the next hand, on a pile with nothing else in it too", () => {
-    let f = foeFight(["monitor"], ["give_away", "give_away", "duck", "put_up_bars", "surprise"], { pile: ["hello"] });
-    const [duck, bars, surprise, hello] = [f.hand[2]!, f.hand[3]!, f.hand[4]!, piles(f).unseen[0]!];
-    f = then(then(playIn(f, 0), `chooseCard:${duck}`), `chooseCard:${surprise}`);
+    let f = foeFight(["monitor"], ["triple_dog", "triple_dog", "surprise"], { pile: ["hello"] });
+    const surprise = f.hand[2]!, hello = piles(f).unseen[0]!;
+    f = then(playIn(f, 0), `chooseCard:${surprise}`);
     const pile = (): readonly CardUid[] => [...piles(f).window, ...piles(f).unseen];
     expect(pile()).toEqual([surprise]);
-    f = then(playIn(f, 1), `chooseCard:${bars}`);
+    f = playIn(f, 1);
     expect([piles(f).hand.map((h) => h.uid), pile()]).toEqual([[hello], [surprise]]);
     f = then(f, `chooseCard:${hello}`);
     expect(pile()).toEqual([hello, surprise]);
@@ -201,7 +209,7 @@ describe("what a card gives", () => {
 
   // 2026-12-23. The second half shows that this would find one.
   it("a turn ends, whatever draws or gives back: a card played stays out until the next", () => {
-    const pair = ["beast_musical_chairs", "beast_musical_chairs"], finder = (g: Game) => new LoopFinder(g, pieceCaseId({ key: "moths" }));
+    const pair = ["beast_encore", "beast_encore"], finder = (g: Game) => new LoopFinder(g, pieceCaseId({ key: "moths" }));
     expect(finder(game).endless(pair)).toBeNull();
     expect(finder(applyOverrides(game, { tuning: [{ path: ["playedStaysOut"], value: false }], content: [] })).endless(pair)).not.toBeNull();
   });
@@ -500,19 +508,24 @@ describe("who comes in or goes out by a card", () => {
   });
 });
 
-// 2026-12-25: "This fight, loose things take 3 more Fright when aimed at", and the Doorman, who came in after it, took no more.
+// 2026-12-25: "This fight, loose things take 3 more Fright when aimed at", and the Doorman, who came in after it, took no more. As asked, 2026-12-27: and
+// what is loose hits harder, as hard as its sign says.
 it("Nowhere to Hide holds for whoever is loose only later: one who comes in, and one who gets out of the cage", () => {
-  const takes = (first: readonly KindKey[]): readonly number[] => {
+  const row = (first: readonly KindKey[]): FoeFight => {
     const f = foeFight(["monitor", caged("monitor")], [...first, "surprise"]), g = first.length > 0 ? playIn(f, 0) : f;
     const later = change(g, (es, c) => {
       c.inCage = [];
       addEnemy(es, es.enc.enemies[0]!.enemy, { origin: es.enc.enemies[0]!.origin, cast: null, ownStep: null, from: null });
-      for (const e of es.enc.enemies) e.hp = e.maxHp;
-    }), row: FoeFight = { ...later, things: uidsOf(later) };
-    return row.things.map((_, i) => fright(playIn(row, first.length, i))[i]!);
+      for (const e of es.enc.enemies) [e.hp, e.intent, e.justIn] = [e.maxHp, es.enc.enemies[0]!.intent, false];
+    });
+    return { ...later, things: uidsOf(later) };
   };
-  const [bare, hunted] = [takes([]), takes(["musical_chairs"])], more = hunted.map((n, i) => n - bare[i]!);
+  const takes = (f: FoeFight): readonly number[] => f.things.map((_, i) => fright(playIn(f, f.hand.length - 1, i))[i]!);
+  const [bare, hunted] = [row([]), row(["musical_chairs"])], more = takes(hunted).map((n, i) => n - takes(bare)[i]!);
   expect([more.length, more[0]! > 0, new Set(more).size]).toEqual([3, true, 1]);
+  const hits = (f: FoeFight): readonly number[] => f.things.map((_, i) => Number(/\d+/.exec(moveOf(f, i))![0]));
+  expect([new Set(hits(bare)).size, new Set(hits(hunted)).size, hits(hunted)[0]! > hits(bare)[0]!]).toEqual([1, 1, true]);
+  expect(asShown(hunted).lost).toBe(hits(hunted).reduce((a, b) => a + b));
 });
 
 describe("a dare", () => {

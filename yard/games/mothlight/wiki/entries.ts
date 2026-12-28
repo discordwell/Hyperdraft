@@ -242,7 +242,7 @@ const stops: readonly StopEntry[] = [
   stop("cove", "Cove", `Resting heals ${percent(eco.restHeal)} of your health. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health.`, "There is a cove before every beacon."),
   stop("shop", "Shop", `It sells ${eco.fence.cards} cards and ${eco.fence.relics} relics, and takes a card out of your deck for ${buttons(eco.removal.base)} the first time. It buys the lights in your lantern, too, for ${SALE.each} each.`),
   stop("wreck", "Wreck", `You choose one of two relics, or ${WRECK_PAYS} ${MONEY}.`),
-  stop("beacon", "Beacon", `Its boss pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics that only bosses leave.`),
+  stop("beacon", "Beacon", `Its boss pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics of its own.`),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
@@ -315,7 +315,7 @@ export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
     acts: content.acts.map((a, i) => ({ name: a.name, ground: i === 0 ? "panel/sea" : `panel/sea-${i + 1}` })),
-    relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
+    relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "At a beacon. Some lie in a hard fight, a wreck or a shop, too, now and then. Most take something." },
     helper: { name: "Pip", pic: "panel/pip" },
     examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },

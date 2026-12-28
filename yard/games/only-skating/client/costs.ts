@@ -149,7 +149,7 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...hitsOf(x.bill), ...x.bill.parts.values()].filter((p) => !(place !== null && same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
   // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
-  // LAND has the hour the Town Clock's hand drops to in a sign of its own; here it is the hour it stays at, half of which she loses on Regular.
+  // LAND has the hour the Gatehouse Clock's hand drops to in a sign of its own; here it is the hour it stays at, half of which she loses on Regular.
   const about = ride?.end?.trick?.mark, will = endThen(would, END.ride)?.then?.mark ?? about?.n, stays = about?.most === true && typeof will === "string" && will !== UNSURE ? will : undefined;
   // Whose blow every LAND has as a number of its own has it here too, whole and never pale. Regression (2026-12-25, eight
   // pictures of the Two Brothers and the Giant read by somebody new): RIDE ON said 0 beside LAND's 42, 30 Block took a blow of

@@ -23,7 +23,7 @@
 // door shuts, by what he keeps for last, and the page shows it whole.
 
 import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, showRelics, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, oneOfAKind, relicPool, relicText, rngKeys, rollOffered, showRelics, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
 import { withPlays } from "./ops/turn.ts";
@@ -112,10 +112,10 @@ const gotOf = (room: OneHand, cells: readonly Pick<Cell, "heads" | "kinds">[], p
   return room.rungs.map(({ at }) => (typeof at === "number" ? heads >= at : typeof at === "string" ? cells.some((c) => c.kinds.includes(at)) : pushed >= at.push));
 };
 
-/** A card of his has been played: the last one of his deck is what a copy is made of. One the fight dealt him has none in the deck, and one that is only in his way is nobody's to want twice. */
+/** A card of his has been played: the last one of his deck is what a copy is made of. One the fight dealt him has none in the deck, one that is only in his way is nobody's to want twice, and of one he may hold one of there is no second. */
 export function playedIn(es: EncSim, s: CageState, card: CardUid): void {
   const own = es.run.deck[card];
-  if (s.oneHand !== undefined && own !== undefined && cardDef(es.game.content, own.card).type !== "junk") s.oneHand.last = card;
+  if (s.oneHand !== undefined && own !== undefined && cardDef(es.game.content, own.card).type !== "junk" && !oneOfAKind(es.game, own.card)) s.oneHand.last = card;
 }
 
 /** What a rung pays here: its own pay, or prize money where the run holds every trophy it could show. */

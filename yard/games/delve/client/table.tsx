@@ -2619,7 +2619,7 @@ export function scaleSize(data: CourseCardData | null, tier: number, t: CourseTu
 }
 
 /** "Bite", "Bite and Howl", "Bite, Howl and Lash". */
-const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+export const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
  * A foe's moves in order, for its hover (rule light.order; ask T3-moves-order, LN53, LN67): the dark hides which move

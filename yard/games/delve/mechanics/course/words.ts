@@ -819,6 +819,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A foe you felled joins your deck: a wall of ${n}.`;
     case "rose":
       return `A wall breaks and gets up with ${n} health.`;
+    case "strewn":
+      return `An empty block gives ${n} Guard.`;
+    case "carried":
+      return `What is left of the hit, ${n}, hits the next foe.`;
+    case "fed":
+      return n === 1 ? "The card still waiting heals you." : `The ${n} cards still waiting heal you.`;
+    case "guardKept":
+      return `${n} Guard stays from last turn.`;
     case "swung":
       return "A block breaks, and something hears it.";
     case "stirred":
@@ -838,7 +846,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
  * What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does), and
  * for the words that need them: the cards an edge is (Temper's), the noise one ring makes and the cards on a card's right.
  */
-export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number };
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number; /** The keepsake that did it. */ readonly relic?: string };
 
 /**
  * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
@@ -849,6 +857,13 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
   // A piece of the King's house is no card of hers, and is gone (port.ts `toppled`). Regression (2026-12-26): the log sent it to the discard pile.
   const discarded = card === PIECE ? "" : " and goes to the discard pile";
+  // What a keepsake does in the row, by its name (28 December 2026).
+  if (a.relic !== undefined) {
+    if (ev === "carried") return `${a.relic}: what is left of the hit, ${n}, hits ${foe ?? "the next foe"}.`;
+    if (ev === "strewn") return `${a.relic}: ${a.block === undefined ? "an empty block" : `block ${a.block + 1} is empty, and`} gives ${n} Guard.`;
+    if (ev === "fed") return `${a.relic}: ${n === 1 ? "the card still waiting heals" : `the ${n} cards still waiting heal`} you.`;
+    if (ev === "guardKept") return `${a.relic}: ${n} Guard stays from last turn.`;
+  }
   if (foe !== undefined) {
     // A3 r1: a status put on a foe, or dealt by one, names the foe.
     if (ev === "statused") return `${foe} gains ${n}${card === undefined ? "" : ` from ${card}`}.`;

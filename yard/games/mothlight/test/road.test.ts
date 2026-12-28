@@ -5,7 +5,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Choice } from "../content/road.ts";
 import { choices } from "../content/road.ts";
-import { choiceAt, roadOf } from "../mechanics/road.ts";
+import { choiceAt, companyOf, roadOf } from "../mechanics/road.ts";
 import { begin, enc, flame, legal, page, play, wick } from "./table.ts";
 
 const ACTS = [1, 2, 3] as const;
@@ -301,6 +301,22 @@ it.each(choices.filter((c) => c.after !== undefined).map((c) => [c.name, c] as c
     const met = standing(n, choice.act, (s) => s.kind === "dark", { done: [...earned(choice), { act: choice.act, stop: first![0]!.id, choice: choice.id, answer: "on" }] })!.state;
     expect(darkRows(met).flat().filter((s) => asked(met, s) === choice.id).map((s) => s.id), `run ${n}, met`).toEqual([first![0]!.id]);
   }
+});
+
+// KEEP 73 (2026-12-28): "Her answer waits in Act 3", and with two others to come back it was on no way at all of 145 charts in 400.
+it("who was promised in words waits before any other who comes back", () => {
+  const done = [["net", "cut"], ["bottle", "write"], ["jar", "open"]].map(([choice, answer], i) => ({ act: 1 as const, stop: `${i}`, choice: choice!, answer: answer! }));
+  for (let n = 1; n <= 40; n++) { const { state } = standing(n, 3, (s) => s.kind === "dark", { done })!; expect(new Set(darkRows(state)[0]!.map((s) => asked(state, s))), `run ${n}`).toEqual(new Set(["reply"])); }
+});
+
+// KEEP 74 (2026-12-28).
+it("whoever Pip helped is at every cove from then on, the last met first and three at most, and nobody else", () => {
+  const kind: Readonly<Record<string, readonly string[]>> = { cat: ["follow", "play"], net: ["cut"], jar: ["open"], bottle: ["read", "write"], hermit: ["give"], moths: ["give"] };
+  const company = (...met: readonly (readonly [choice: string, answer: string])[]) => companyOf(first(3, (s) => s.kind === "cove", { done: met.map(([choice, answer], i) => ({ act: choices.find((c) => c.id === choice)!.act, stop: `${i}`, choice, answer })) }).state.run.mech!["wick"]!);
+  for (const c of choices.filter((x) => x.after === undefined)) for (const answer of [...c.answers.map((a) => a.id), "on"]) expect(company([c.id, answer]).length, `${c.id}, ${answer}`).toBe(kind[c.id]?.includes(answer) === true ? 1 : 0);
+  expect(company(["cat", "play"], ["net", "cut"], ["jar", "open"], ["moths", "give"])).toEqual(["moths", "moth", "jelly"]);
+  // Met again, the cat is the last met.
+  expect(company(["cat", "play"], ["net", "cut"], ["jar", "open"], ["stowaway", "sleep"])).toEqual(["cat", "moth", "jelly"]);
 });
 
 // KEEP 17 (2026-12-25): one player's runs, each lost where it began.
