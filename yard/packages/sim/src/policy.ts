@@ -1919,7 +1919,7 @@ function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   // Each shelf's pool as core rolls it (run/fence.ts rollFenceStock): a card only the shop sells is on the second shelf alone.
   const cardPool = ofUse(game, b.deck, [], rewardCards(game));
   const secondPool = eco.fence.secondShelf === undefined ? [] : ofUse(game, b.deck, [], fenceOnlyCards(game));
-  const relicPool = Object.values(game.content.relics).filter((r) => (r.rarity !== "boss" || r.early === true) && !owned.has(r.id));
+  const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
   const shelf = (group: "card" | "second", pool: readonly RewardCard[], priceOf: (c: RewardCard) => number) => {
     for (const c of pool) {
       const price = priceOf(c);
