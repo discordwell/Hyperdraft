@@ -22,6 +22,7 @@ import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
 import { offDutyWhyNot } from "./day-off-why.ts";
+import { mustToday } from "./way-on.ts";
 
 /**
  * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics
@@ -257,6 +258,15 @@ function losesOne(board: BoardView, keep: readonly string[]): string {
 }
 
 /**
+ * Why none is left: a lead takes the last day there was for one, or they are spent. Regression (a player by thumb,
+ * 2026-12-28): he had come to the last free day with one to take, and the calendar said only that two never run together.
+ */
+function noneFits(board: BoardView): string {
+  const must = mustToday(board);
+  return must !== null && board.offDutyLeft > 0 ? `${must} After it, no day of this act is left to take off.` : "Resting, studying and shopping took them, a whole day each, or the act has no room for another.";
+}
+
+/**
  * How many days off can still be taken in the act (rule 109: one the days left have no room for is not his to spend), where
  * the days are chosen: beside the map's row of days, and on the calendar in the office. In red on a day when going out on a
  * lead would lose him one, its words say which. Regression (a player's first half hour, 2026-12-23): how many were left was
@@ -265,6 +275,6 @@ function losesOne(board: BoardView, keep: readonly string[]): string {
 export function DaysOff(props: { readonly board: BoardView; readonly size: number; readonly ground: "paper" | "dark" }) {
   const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
   const loses = losers.length > 0;
-  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : "Resting, studying and shopping take a whole day each. You can't take a day off two days running.";
+  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : usable === 0 ? noneFits(props.board) : "Resting, studying and shopping take a whole day each. You can't take a day off two days running.";
   return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }
