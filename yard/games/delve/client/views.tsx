@@ -107,6 +107,7 @@ import { inParting, oreWon } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
+import { raisedWith } from "../mechanics/course/keepsakes.ts";
 import { ofAlike, raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
@@ -180,6 +181,8 @@ export type ForgeOffer = {
   readonly to: number;
   /** The tier it will fire at then, under the keepsakes held (table.tsx `firesAtMetal`), as its face will say. */
   readonly fires: number;
+  /** How many cards go up with the raise (`goUpWith`). */
+  readonly many: number;
   readonly hub: HubView;
   /** The price as ore of a metal, or null when the module words it otherwise. */
   readonly ore: OrePrice | null;
@@ -211,7 +214,7 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
     const price = /^(\d+) (.+) ore$/.exec(h.price);
     const metal = price === null ? -1 : (TIER_NAMES as readonly string[]).indexOf(price[2]!);
     const to = card === null ? 0 : raisedTier(card, o.inner);
-    return [{ key, card, to, fires: card === null ? 0 : firesAtMetal(card.card, to, o.inner), hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
+    return [{ key, card, to, fires: card === null ? 0 : firesAtMetal(card.card, to, o.inner), many: card === null ? 1 : goUpWith(o.inner, card), hub: h, ore: price === null || metal < 0 ? null : { metal, n: Number(price[1]) } }];
   });
 }
 
@@ -229,8 +232,17 @@ const otherWays = (ore: OrePrice | null | undefined, ways: readonly Way[]): stri
     .map((w) => (w.held >= w.n ? ` With less than that it takes ${w.n} ${metalName(w.metal)} ore.` : ` ${w.n} ${metalName(w.metal)} ore would pay for it too, and you have ${w.held}.`))
     .join("");
 
+/** The run as the course's rules read it at the forge: its deck and the keepsakes held, which the observation has whole. */
+const runOf = (o: Observation): RunState =>
+  ({ deck: Object.fromEntries(o.run.deck.map((c) => [c.uid, { uid: c.uid, card: c.card, tier: c.tier, lifetime: "run", origin: String(c.uid) }])), relics: o.run.relics.map((r) => r.relic) }) as unknown as RunState;
+
+/** How many cards of the deck go up a level as this one is raised, itself among them: one, or under a Clay Mould every copy of it at its level (the course's `raisedWith`). */
+export const goUpWith = (o: Observation, c: Pick<CardView, "uid">): number => raisedWith(runOf(o), c.uid).length;
+/** That, as the words of a raise say it, where the deck holds `alike` just like it; nothing of a card that is the only one. */
+export const whoGoesUp = (n: number, alike = 1): string => (n > 1 ? `All ${n} copies go up. ` : ofAlike(alike));
+
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; /** Whether the forge here takes it no higher after this. */ readonly ends?: boolean; /** How many just like it the deck holds: the raise is one card's. */ readonly alike?: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; /** How many cards go up (`goUpWith`). */ readonly many: number; /** Whether the forge here takes it no higher after this. */ readonly ends?: boolean; /** How many just like it the deck holds. */ readonly alike?: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -239,7 +251,7 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
  */
 export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string; readonly reads: string } {
   const c = offer.card;
-  const cost = `${ofAlike(offer.alike ?? 1)}It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
+  const cost = `${whoGoesUp(offer.many, offer.alike)}It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing). One to the top of its act
   // too, before it is paid for (a player, 2026-12-27: with 6 ore left, neither of two raised cards was on the shelf again,
   // and nothing had said why).
@@ -278,10 +290,9 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   const top = t.seamMetal[Math.max(1, o.inner.run.act) - 1];
   if (top === undefined) return [];
   const metals = [...new Set(t.seamMetal)].filter((m) => m <= top).sort((a, b) => a - b);
-  const deck = Object.fromEntries(o.inner.run.deck.map((c) => [c.uid, { uid: c.uid, card: c.card, tier: c.tier, lifetime: "run", origin: String(c.uid) }]));
   // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with File the
   // Pick's tile said 3 ore while the pack held them and 4 while it was short.
-  const run = { deck, relics: o.inner.run.relics.map((r) => r.relic) } as unknown as RunState;
+  const run = runOf(o.inner), { deck } = run;
   const have = (m: number): number => o.ore[String(m)] ?? 0;
   const raisesWith = (ore: Readonly<Record<string, number>>): readonly ForgeRaise[] =>
     forgeMenu(played, run, { ore } as Json).flatMap((h): ForgeRaise[] => {
@@ -290,7 +301,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
       if (card === undefined) return [];
       const to = raisedTier(card, o.inner);
       const ore = oreOfPrice(h.price);
-      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore, ways: ore === null ? [] : [{ ...ore, held: have(ore.metal) }] }];
+      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), many: goUpWith(o.inner, card), hub: h, ore, ways: ore === null ? [] : [{ ...ore, held: have(ore.metal) }] }];
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).
@@ -315,7 +326,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   };
   const plenty = Object.fromEntries(metals.map((m) => [String(m), PLENTY]));
   // Whether the same menu has nothing more for the card once it stands at the raise's level.
-  const ends = (r: ForgeRaise): boolean => forgeMenu(played, { ...run, deck: { [r.card.uid]: { ...run.deck[r.card.uid]!, tier: r.to } } } as RunState, { ore: plenty } as Json).length === 0;
+  const ends = (r: ForgeRaise): boolean => forgeMenu(played, { ...run, deck: { [r.card.uid]: { ...deck[r.card.uid]!, tier: r.to } } } as RunState, { ore: plenty } as Json).length === 0;
   // In the module's order (best first), as asked with ore of every metal.
   return raisesWith(plenty).map((r) => ({ ...(nearest(r.card.uid) ?? r), alike: o.inner.run.deck.filter((c) => c.card === r.card.card && c.tier === r.card.tier).length, ...(ends(r) ? { ends: true } : {}) }));
 }

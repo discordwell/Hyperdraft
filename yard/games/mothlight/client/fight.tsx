@@ -275,7 +275,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {lured.map((x) => <Lured key={x.id} lured={x} at={l.figures.find((f) => f.id === x.id)} />)}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const marks = marksOf(tellerOf(m, e.uid), e.uid), plate = enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc)?.missing[e.uid]);
+        const marks = marksOf(tellerOf(m, e.uid), e.uid), plate = enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc));
         const would = onFoe(e.uid);
         const taken = tried === null ? aloneOn(would, e.uid) : tried.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.

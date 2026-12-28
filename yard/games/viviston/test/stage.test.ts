@@ -5,7 +5,7 @@ import { fightKeys } from "../client/engine.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Ev } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
-import { step } from "../fight/engine.ts";
+import { cubiclesIn, step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { board, BOOK, K } from "./board.ts";
@@ -388,6 +388,25 @@ test.each(phones)("a ship that hands hold and that can be taken somewhere is had
     expect(on.filter((q) => q === "f1").length / on.length, kind).toBeGreaterThan(phone ? 0.4 : 0.7); for (const a of ["a0", "a1", "a2", "a3", "a4"]) { const n = stage.onWrist(s.arms.find((q) => q.id === a)!); if (n !== null) expect(stage.under(n)?.[0]).toBe("a"); }
     stage.down(p); expect(stage.grab?.by).toBe("f1"); for (const to of [stage.frontOf(3), p, stage.frontOf(1)]) { stage.move(spot(to)); draw(3); expect([stage.grab?.by, stage.grab?.id]).toEqual(["f1", "f1"]); } stage.dispose();
   }
+});
+
+// From one hand to the next the ring that closes a wound lay where the ring of the container had been, and a container was lifted (a player, 2026-12-28).
+test.each(phones)("the two rings of a wound with a container over it lie at one place, whichever of the two the hand comes to, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 0: 9 }, crates: 9, turn: 3 }), { stage } = await page(s, { phone }), wound = spot((stage as unknown as { woundAt(i: number): { x: number; y: number } }).woundAt(0)), over = s.things.map((q) => q.id).filter((id) => Math.abs(stage.p(id).x - wound.x) < (phone ? 40 : 70)); expect(over.length).toBeGreaterThan(0);
+  const lie = (at: { x: number; y: number }): unknown => { goes(stage, spot(stage.p("a0")), at); draw(16); const all = stage.pop?.choices.map((c, i) => [c.title, Math.round(stage.pop!.rings[i]!.x), Math.round(stage.pop!.rings[i]!.y)]); stage.cancel(); draw(3); return all; };
+  const from = lie(wound); expect(from).toHaveLength(2); for (const id of over) expect(lie(spot(stage.p(id)))).toEqual(from); stage.dispose();
+});
+
+// Five hands went to a wound, and the ship they had broken lived on without a word (a player, 2026-12-28).
+test("whoever takes back that a ship breaks is told so before the hand is let go of, and the words lie inside their box", async () => {
+  const s = board({ hand: ["palm:6", "palm:6", "kettleLid"], foes: [{ kind: "bumboat", hull: 11, acts: [] }, "picket"], things: [{ kind: "crate", n: 5 }], on: { a0: "f1", a1: "f1" }, wounds: { 2: 9 }, crates: 3, turn: 3 }), { stage, written } = await page(s), says = (on: { x: number; y: number }, hand = "a0"): string => { goes(stage, spot(stage.p(hand)), on); draw(4); const all = written().map((q) => q.s).join(" "); stage.cancel(); draw(3); return all; };
+  expect(rules.ends(seen(s)).events.some((e) => e.t === "break" && e.id === "f1")).toBe(true); expect(says(spot((stage as unknown as { woundAt(i: number): { x: number; y: number } }).woundAt(2)))).toMatch(/no longer breaks/); expect(says(spot(stage.p("f2")), "a2")).not.toMatch(/no longer breaks/); stage.dispose();
+});
+
+// Three containers were held as the fight ended, the bar counted them, and they were lost for want of a cubicle (a player, 2026-12-28).
+test("containers for which no cubicle is free are told of before the fight is left", () => {
+  const all = cubiclesIn(board({ hand: ["palm"] })).length, held = (n: number): State => ({ ...board({ hand: ["palm", "palm", "palm"], things: Array.from({ length: n }, (_, i) => ({ kind: "crate" as const, n: 5, in: `a${i}` })), crates: all - 1, turn: 3 }), remains: true });
+  expect([held(1), held(3)].map((s) => rules.behind(seen(s)))).toEqual([0, 2]);
 });
 
 // An Override hung on a ship nothing can catch, nothing came of it, and no word said so (found 2026-12-27).
