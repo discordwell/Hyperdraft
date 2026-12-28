@@ -35,5 +35,9 @@ Nothing was changed for it. Nine matches are few: a reason to count, not a findi
 
 - On Regular that is a clear gain, most against Druid (53 to 65 of 100) and Mage (45 to 57 of 101). On Hard it is no more than luck.
 - The Master of the Forge has no part in it: with him as he was before, 484 of 823, now 486. What is left is what Stone Breaker does for Forge Maiden, Ember Blade and Plate Up; which of the three was not counted.
-- **A cure, counted and not made:** one Stone Breaker less and a second Red Mask in the Warrior's deck, 302 of 622 on Regular (49 of 100). It is the owner's to say.
+- **A cure that was counted and not made:** one Stone Breaker less and a second Red Mask in the Warrior's deck. On Regular 302 of 622 (49 of 100), on Hard 238 of 400 (60 of 100): it takes back
+  on Regular what the rule gave, and does nothing on Hard, where he won 59 of 100 before the rule was mended too. What makes him strong on Hard is something else, and was not looked for.
+  With that deck on Hard he won most against Shaman (36 of 50), Paladin (35) and Priest (34), least against Hunter and Mage (22 each).
+- Whoever does change the Warrior's or the Paladin's list deals the tutorial anew. With the list above whoever followed it lost; of 240 other deals tried, 223 forgives as much as today's but never comes to
+  the lines about Glow and Ember; 227 has both, and forgives little.
 - To count again: `python scripts/table/before_after.py hearthstone Warrior COMMIT`.
