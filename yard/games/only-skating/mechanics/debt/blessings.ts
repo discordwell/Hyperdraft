@@ -10,8 +10,8 @@ import type { BlessingId, DebtTuning, Kind } from "../types.ts";
 import { BLESSINGS } from "../types.ts";
 import { DEBT_TUNING } from "./tuning.ts";
 
-/** One blessing: its name, its god, its words at the game's numbers, the module that acts on it, the first act the gods show it in, and the kind of card its words name, where they name one (line/names.ts). */
-export type BlessingDef = { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly says: string; readonly by: "line" | "debt"; readonly from: number; readonly names?: Name };
+/** One blessing: its name, its god, its words at the game's numbers, the module that acts on it, and the kind of card its words name, where they name one (line/names.ts). */
+export type BlessingDef = { readonly id: BlessingId; readonly name: string; readonly god: Kind; readonly says: string; readonly by: "line" | "debt"; readonly names?: Name };
 
 /** A blessing's numbers, by what each does (`DebtTuning.blessings[id]`). */
 type Numbers = Readonly<Record<string, number>>;
@@ -28,12 +28,8 @@ function share(x: number): string {
 
 const cards = (n: number): string => (n === 1 ? "1 more card" : `${n} more cards`);
 
-/**
- * One blessing's words and data at its numbers. `from`: the first act the gods show it in (absent, Act 1), for one that
- * wins most fights by itself beside something Act 1 gives: the two are as strong as they were and met an act apart, so that
- * the first half is something to hope with (docs/yard/only-skating/pairs.md).
- */
-type Spec = { readonly name: string; readonly god: Kind; readonly by: "line" | "debt"; readonly from?: number; readonly names?: Name; readonly says: (n: Numbers) => string };
+/** One blessing's words and data at its numbers. */
+type Spec = { readonly name: string; readonly god: Kind; readonly by: "line" | "debt"; readonly names?: Name; readonly says: (n: Numbers) => string };
 
 /** The twelve, three a god. */
 const SPECS: Readonly<Record<BlessingId, Spec>> = {
@@ -46,7 +42,7 @@ const SPECS: Readonly<Record<BlessingId, Spec>> = {
   more: { name: "More", god: "flip", by: "debt", says: (n) => `Draw ${cards(n["cards"]!)} every turn.` },
   again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols on the bar twice." },
   afterglow: { name: "Afterglow", god: "flip", by: "line", names: "flip", says: (n) => `Ride: each flip keeps ${n["saves"]} more symbol. ${n["energy"]} more energy on turn 1 and after riding.` },
-  foresight: { name: "On Guard", god: "hands", by: "line", from: 2, says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
+  foresight: { name: "On Guard", god: "hands", by: "line", says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
   loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Bailiffs start hitting ${n["bailiffs"] === 1 ? "a turn" : `${n["bailiffs"]} turns`} late.` },
   upTheSleeve: { name: "Up the Sleeve", god: "hands", by: "debt", says: (n) => `The first card you play each turn costs ${n["less"]} less.` },
 };
@@ -60,5 +56,5 @@ export const blessingsOf = (t: DebtTuning = DEBT_TUNING): readonly BlessingDef[]
 /** One blessing's data. */
 export function blessingDef(id: BlessingId, t: DebtTuning = DEBT_TUNING): BlessingDef {
   const spec = SPECS[id];
-  return { id, name: spec.name, god: spec.god, says: spec.says(blessingNumbers(id, t)), by: spec.by, from: spec.from ?? 1, ...(spec.names === undefined ? {} : { names: spec.names }) };
+  return { id, name: spec.name, god: spec.god, says: spec.says(blessingNumbers(id, t)), by: spec.by, ...(spec.names === undefined ? {} : { names: spec.names }) };
 }

@@ -258,7 +258,7 @@ function asked(k: Kind): string {
 }
 const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
-  id: b.id, name: b.name, kind: b.god, ...(b.from > 1 ? { act: b.from, waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
+  id: b.id, name: b.name, kind: b.god, pic: `relic/gift_${b.id}`,
   text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
 }));
 
@@ -364,7 +364,7 @@ export const entries: OwnEntries = {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
     rarities: { fence: "shop" },
-    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
+    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight or a shop has one." },
     helper: { name: "Wheels", pic: "person/mentor" },
     examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },

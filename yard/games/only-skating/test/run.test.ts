@@ -1,15 +1,15 @@
-// What a run is offered between its fights: its first three parts, the cards after the first fight, a shop, a fight's coin, and how far apart
-// lie the halves of what breaks the game. Whole runs from stop to stop, each fight won where it stands.
+// What a run is offered between its fights: its first three parts, the cards after the first fight, a shop, a fight's coin, and that
+// nothing waits for a later act. Whole runs from stop to stop, each fight won where it stands.
 
 import { expect, it } from "vitest";
 import type { GameState, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, capitalize, profileAfterRun, rewardCards } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, capitalize, profileAfterRun, rewardCards, roadRelics } from "../../../packages/core/src/index.ts";
 import { FIRST_PARTS, game } from "../content/index.ts";
 import { PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
-import type { CardKey, PartKey } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
-import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
-import { POOL } from "../mechanics/line/cards.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { offerPlace, shownAt } from "../mechanics/debt/hub.ts";
+import { debtRunInit } from "../mechanics/debt/run.ts";
 import { lineOffersCard } from "../mechanics/line/data.ts";
 import { cardFit, fitOf, giftFit, heldOf, lineSuits } from "../mechanics/line/fit.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
@@ -17,7 +17,8 @@ import { NAMES } from "../mechanics/line/names.ts";
 import { partWords } from "../mechanics/line/parts.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineCardText } from "../mechanics/line/words.ts";
-import type { BlessingId } from "../mechanics/types.ts";
+import { debtRunOf } from "../mechanics/state.ts";
+import { BLESSINGS } from "../mechanics/types.ts";
 import { fightOf, lineIn } from "./helpers/fight.ts";
 import { keysOf, run, stepped, until, wonHere } from "./helpers/stops.ts";
 
@@ -66,28 +67,18 @@ it("the cart sells what no fight pays, and a fight's coin varies", () => {
   expect(paid.size).toBeGreaterThan(1);
 });
 
-/** The strongest two together, worth the most beyond the two alone, as players/pairs.ts counts them. */
-const TOGETHER = `flat_bar nine_hundred, flat_bar triple_flip, blood_tape triple_flip, flat_bar impossible, sawdust powerslide, sawdust bank_it, pro_model too_easy,
-  sawdust push, wood_chipper nine_hundred, sponsors_sticker triple_flip, flat_bar long_rail, pro_model red_mist, double_set broken_record, flat_bar double_flip,
-  pro_model kinetic, double_set bolts, patchwork_deck kitchen_sink, swellbow loose_trucks, bald_grip_tape foresight, foresight afterglow, primo seeing_stars,
-  take_the_hit primo, showboat juggling_act`.split(/,\s+/).map((x) => x.split(" ") as [PartKey | BlessingId | CardKey, PartKey | BlessingId | CardKey]);
-/** The first act a run can hope for it in: a boss's part and a rare card come after the first boss. */
-const from = (x: string): number =>
-  x in PARTS ? (PARTS[x as PartKey].rarity === "boss" ? 2 : (PARTS[x as PartKey].since ?? 1)) : x in POOL ? (POOL[x as CardKey].rarity === "rare" ? 2 : 1) : blessingDef(x as BlessingId).from;
-
-// 5.111, the owner, 2026-12-23: "it feels good to break the game; I guess I'm just a little disappointed because I got it in like my first couple of
-// fights". With the Wood Chipper 15 of the 21 cards the first fight can give won the second by turn 2.
-it("two that break the game together are never both at hand in Act 1, and the Wood Chipper, which needs no second, isn't there either", () => {
-  for (const pair of TOGETHER) expect(Math.max(...pair.map(from)), pair.join(" and ")).toBeGreaterThan(1);
-  expect([FIRST_PARTS.includes(part("wood_chipper")), from("wood_chipper") > 1]).toEqual([false, true]);
-  const later = new Set<string>(PART_KEYS.filter((k) => (PARTS[k].since ?? 1) > 1).map(part));
-  for (let n = 1; n <= 12; n++)
-    for (const s of run(n)) {
-      if (s.run.act > 1) break;
-      const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
-      const shown = s.screen.screen === "fence" ? s.screen.stock.relics.map((r) => r.relic) : head?.choice === "prizeRelic" || head?.choice === "eliteRelic" ? head.options : [];
-      expect(shown.filter((r) => later.has(r)), `run ${n}`).toEqual([]);
-    }
+// BRIEF 5.236, the owner, 2026-12-27: "if you find a combo enabler early you can build your run around it. ... it's totally fine to allow a
+// skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh". What the first act's fights, shops and
+// gods never lay before anybody is a place's own, or on the page of that act's boss.
+it("no part and no gift of the gods waits for a later act", () => {
+  const met = new Set<string>();
+  for (let n = 1; n <= 80; n++) {
+    const s = until(n, (x) => x.run.map !== undefined && offerPlace(game, x.run) !== null);
+    for (const x of [...roadRelics(game, s.run), ...shownAt(game, s.run, debtRunOf(s.run) ?? debtRunInit(game, s.run), offerPlace(game, s.run)!)]) met.add(x);
+  }
+  expect(BLESSINGS.filter((b) => !met.has(b))).toEqual([]);
+  expect(PART_KEYS.filter((k) => !met.has(part(k)) && PARTS[k].from === undefined && PARTS[k].rarity !== "boss")).toEqual([]);
+  expect(PART_KEYS.filter((k) => PARTS[k].found === true && !met.has(part(k)))).toEqual([]);
 });
 
 // Regression (2026-12-22): All-Nighter "suited" every deck with a card still to fix, so nine runs in ten were offered it.
