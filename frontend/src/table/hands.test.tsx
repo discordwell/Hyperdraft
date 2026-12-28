@@ -124,6 +124,15 @@ describe('a place', () => {
     expect([note(), made()]).toEqual(['Not before tomorrow', []]);
   });
 
+  // 27, Minecraft: a Villager let go over the forest, where it cannot come, went into the cave, two lanes further down.
+  it('that says why it will not have a card is not taken for the only one there is', async () => {
+    server.match = page([step(0)], [move('go', { source: 'rock', placement: 'field' }), move('no', { source: 'rock', placement: 'fire', why_not: 'Too bright' })]);
+    await sit('rock');
+    drag(el('rock'), place('fire'));
+    await later(20);
+    expect([note(), made()]).toEqual(['Too bright', []]);
+  });
+
   // 24, SCP: "Break in past one door" let go on the cell behind the door went back without a word.
   it('that answers for another one takes the card as that does, gives its reason, or says where the card goes', async () => {
     two(HIT, move('no', { source: 'cub', targets: ['orc'], why_not: 'Not this one' }), move('kiln', { source: 'rock', placement: 'kiln' }));

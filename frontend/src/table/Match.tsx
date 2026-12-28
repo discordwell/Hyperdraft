@@ -29,7 +29,7 @@ import { Motion } from './kit/motion';
 import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
-import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
+import { Back, BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
 import { PLACE_LOUD, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
 import { Sounds } from './Sounds';
 
@@ -278,7 +278,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
       {calls && <button type="button" className="t-button t-main t-strip-call" data-opens="call" onClick={() => setPanel('call')}>Call it back</button>}
-      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
+      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}><Back />{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <SoundSwitch game={game.id} />
