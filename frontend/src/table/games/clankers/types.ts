@@ -135,6 +135,8 @@ export interface Attack {
   lanes: Lane[];
   /** What the fight leaves of the workshop; below 0 by how much it is lost. */
   workshop_after: number;
+  /** And of the workshop of whoever attacks: a Containment Sergeant that stands in the way answers each part that comes off. A match on an older server does not say it. */
+  own_workshop_after?: number;
   /** How many attacks more the machines last that hit those on their way, by their ids; at 0 one is empty, and goes. */
   water_after?: Record<string, number>;
   /** And once what stands ready on the attacking side has fired at the end of the turn. */

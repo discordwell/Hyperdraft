@@ -10,7 +10,7 @@ const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 /** A cat that does something in the house it does not lie in, and at which place there. */
 export interface Work { cat: string; side: Who; place: PlaceName }
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; /** Who gets the points that are counted out here, where it is one cat. */ paid?: string; /** Of the two that fight, the one whose power the other stops. */ hushed?: string | null; works?: readonly Work[] };
+export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; /** As how many cats it counts where it lies. */ counts?: number; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; /** Who gets the points that are counted out here, where it is one cat. */ paid?: string; /** Of the two that fight, the one whose power the other stops. */ hushed?: string | null; works?: readonly Work[] };
 
 /** The room in this window. */
 export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
@@ -85,7 +85,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? { cat: other as string } : null;
       return { ...bare, kind: 'bout', home, down: true, lasts: lastsOf(theirs), says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}${b.hushed ? `. ${name(b.hushed)} had no power against ${name(b.hushed === best ? other : best)}` : ''}` };
     }
-    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
+    case 'lies': return { ...b, lasts: during(0.95) + last, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}${b.counts === 2 ? ' and counts as two' : ''}: ${house} ${b.place}` }; // a sunbeam rose by 6 for the two that lay down, and nothing said why (a player, 2026-12-28)
     case 'moves': return { ...b, lasts: during(1.1), says: `${sent ?? `${cat} goes`} to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
     case 'leaves': return { ...b, lasts: 1.2, says: sent ? `${sent} away` : `${cat} runs off` };
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };

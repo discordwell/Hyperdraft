@@ -11,27 +11,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E8 WRONG: the figures of the end stand over cats in their sunbeam, and the pointer cannot reach them
-where: match 2, the end, "Look back" open, picture 128
-did: rested the pointer at 675,257, where a cat lay in their sunbeam, to read Toby the Tubster
-expected: his note; "Look back" is there for looking at the houses again
-saw: the note of Sir Reginald Loafington. He with his 37 stands before the lower right of the sunbeam also while I look back
-- cleared up (7): the book says of Toby the Tubster "Counts as two cats" (picture 129). 13 and 26 are right. On the table nothing had told me so: he came out of their hidden hand, and the history says only "Toby the Tubster lies down: their sunbeam"
-
 
 ## CANNOT TELL
-
-### E7 CANNOT TELL: their sunbeam rose by 6 for two cats, and the summary counts one cat more than lie there
-where: match 2, turn 9, pictures 117 to 120, and the end, pictures 125 and 127
-did: lost Princess Mayhem the Fourth to Toby the Tubster in their sunbeam, then rested the pointer on round 9 in the strip at the end
-expected: 24 there, 2 for each of 12 cats (10 lay there and were worth 20; Princess Mayhem the Fourth and Toby the Tubster came)
-saw: 26, and "makes each of the 13 cats in their sunbeam worth 2 points. 6 points their way". I count 12 in picture 120, and the history names only two that lay down in round 9
-
-### Q12 CANNOT TELL: the ball of wool "Undo" is pink at the start of some of my turns and grey at the start of others, and nothing says what it would take back
-where: match 2, rounds 5, 7 and 9 pink (pictures 089, 108, 116); rounds 6, 8 and 10 grey (pictures 097, 112, 119)
-did: looked at it; did not press it
-expected: a word on how far back it goes (my last cat, the whole round) and why it is not there now
-saw: "Undo" in both colours. It seems to be pink when my last cat was an answer to theirs, and grey when I had played first
 
 
 ## UNFINISHED
@@ -426,12 +407,13 @@ expected: a "+1" at my couch, because her note says "Counts on your couch as wel
 saw: only "+3 ... 6" at my points and "0 ... +3" at theirs; the couch stood at "+4" without a sign. After she had won, the couch went to "+5"
 **looked up:** mended in 94603642ee with a test: held over the bowl, the couch now shows the +1 … 2 as well; the same for every cat that makes a couch better from another place
 
-### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~
+### ~~E2 WRONG: the cat I woke stands in my hand without the couch counted, the others beside her have it counted~~  (also Q14)
 where: match 1, turn 10, picture 062
 did: woke The Shadow Loaf with Midnight Pancake, "Wake this one"
 expected: 6 on her, because the couch says "+5", her own number is 1, and the three beside her (8, 13, 7) carry the +5
 saw: 1 on her, while the two houses were counted up for the end
 **looked up:** mended in 05404bb62e with a test: the woken cat shows what she is worth with the couch
+**looked up:** Q14: the same: played again from the same position in the newest build she has her 8 from the first moment; the page had been opened before that landed
 
 ### ~~E3 CANNOT TELL: nothing shows that The Alley Phantom will come back when I hold her over a round she loses~~
 where: match 1, turn 6, picture 046, and turn 8, picture 050
@@ -461,6 +443,21 @@ expected: "both", because his note says "When he wins, you may send both cats to
 saw: "Send this one to their bowl". Only The Bedraggled Earl sits up in my sunbeam; I cannot tell whether Sir Reginald Loafington II goes too
 - cleared up: with the pointer on the button (picture 106) only The Bedraggled Earl shows pale at their bowl, "+3" for them and "-2" for me. Sir Reginald Loafington II, who is Fluffy, stays in their sunbeam. The note's "both cats" does not hold here and does not say so; the "+3" does
 **looked up:** mended in 609bbadb86: "Send only this one to their bowl" where the other one does not go
+
+### ~~E7 CANNOT TELL: their sunbeam rose by 6 for two cats, and the summary counts one cat more than lie there~~
+where: match 2, turn 9, pictures 117 to 120, and the end, pictures 125 and 127
+did: lost Princess Mayhem the Fourth to Toby the Tubster in their sunbeam, then rested the pointer on round 9 in the strip at the end
+expected: 24 there, 2 for each of 12 cats (10 lay there and were worth 20; Princess Mayhem the Fourth and Toby the Tubster came)
+saw: 26, and "makes each of the 13 cats in their sunbeam worth 2 points. 6 points their way". I count 12 in picture 120, and the history names only two that lay down in round 9
+**looked up:** mended in 3134c98391: "lies down and counts as two" stands in the history, and the line of a round no longer counts cats ("makes each cat in their sunbeam worth 2 points")
+
+### ~~E8 WRONG: the figures of the end stand over cats in their sunbeam, and the pointer cannot reach them~~
+where: match 2, the end, "Look back" open, picture 128
+did: rested the pointer at 675,257, where a cat lay in their sunbeam, to read Toby the Tubster
+expected: his note; "Look back" is there for looking at the houses again
+saw: the note of Sir Reginald Loafington. He with his 37 stands before the lower right of the sunbeam also while I look back
+- cleared up (7): the book says of Toby the Tubster "Counts as two cats" (picture 129). 13 and 26 are right. On the table nothing had told me so: he came out of their hidden hand, and the history says only "Toby the Tubster lies down: their sunbeam"
+**looked up:** mended in 3134c98391: with "Look back" the two heads and their numbers go home, and every cat can be read
 
 ### ~~X1 CANNOT TELL: the wiki's page "How to play" does not say what three of the four breeds do~~
 where: before match 1, wiki, pictures 004 and 005
@@ -607,6 +604,22 @@ added under 7: match 2, round 7, picture 110: I had to press a cat in their sunb
 added under 8: the same again with "Take this one" over the clock and "Take nobody" touching its lower edge (match 2, round 7, picture 111).
 **looked up:** mended in 0d1ba478b7: the couch says "-1…+2" as their score does; how good the cats get is told by the worst of all cats they are seen to hold (Loud Kevin, who sends the others on); with a test; and its words no longer say "brings them nothing" there
 
+### ~~Q12 CANNOT TELL: the ball of wool "Undo" is pink at the start of some of my turns and grey at the start of others, and nothing says what it would take back~~
+where: match 2, rounds 5, 7 and 9 pink (pictures 089, 108, 116); rounds 6, 8 and 10 grey (pictures 097, 112, 119)
+did: looked at it; did not press it
+expected: a word on how far back it goes (my last cat, the whole round) and why it is not there now
+saw: "Undo" in both colours. It seems to be pink when my last cat was an answer to theirs, and grey when I had played first
+
+added under 12: my guess does not hold: in round 3 (picture 084) my last cat had been an answer too, and "Undo" was grey. So I cannot tell.
+**looked up:** meant so: held or pointed at, the ball says it: "Take the last move back", or why not ("The other side has moved", "Something hidden was shown"); grey is after they have moved or something hidden was seen
+
+### ~~Q13 CANNOT TELL: the head above the line on the last page is not the cat that won, and at round 9 it is a cat of theirs on my side~~
+where: match 2, end page, pictures 123 and 125
+did: pressed the ninth place in the row of ten
+expected: on my side a cat of mine, there The Shadow Loaf, who won that round
+saw: Doctor Naptime's head, their cat, above the line with a green edge; words: "The Shadow Loaf beat Doctor Naptime, who sent Sergeant Snuggles from their bowl to their sunbeam. 2 points your way." At round 6 The Landlord's head stands below the line though he was not played in it. It seems to be the cat that moved the points
+**looked up:** mended in 3134c98391: the head is the cat that moved the points (a player of 24 December asked for that), and the line now names it first: "Doctor Naptime lost to The Shadow Loaf, and sent ..."
+
 
 ## After each fight
 
@@ -741,4 +754,13 @@ added under 8: the same again with "Take this one" over the clock and "Take nobo
 - Nothing to decide: rounds 1, 3 and 5. All my cats lost, and The Alley Phantom, who comes back to my hand, was the plain choice each time.
 - My best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 6, the smaller number wins. She traded my empty sunbeam for their five cats, two of them Tabithas at 5 points each: 3 to 25 became 28 to 2 ("48 points your way"). It needed Toby gone, my lost round 7 (I gave them my own Tabitha to get her back), nothing in my sunbeam, and the lead.
 - Their best turn: round 7, The Magnificent Bartholomew led for the sunbeam as a 15 and won, brought a further cat out of the deck, and with my Tabitha made 9 into 25. It needed a couch of 5.
+
+# Match 2: Hard, my Shadow Cats against Naptime Denial. Lost 8 to 27, 10 rounds
+- Asked of me: to read their open hand and pick a round I was sure to win; to choose the place for it; from round 6 on to weigh my big couch against their Landlord, who earns 1 for each cat on it.
+- Standing: 0 to 0 at the start. Furthest behind 5 to 23 after round 8. Closest 6 to 7 after round 7. End 8 to 27.
+- Knew how it would end: from round 8 on. Princess Mayhem led for the sunbeam and the smaller number won; with 6 from my couch every cat of mine was too big. All three answers I tried showed 16 or 18 points for them. In round 9 my own Princess showed 0 of 3.
+- Card I did not want by then: my own Princess Mayhem the Fourth: 10 with the couch, so she could not win when she led, and in round 10 they led a cat for which the smaller number wins. She stayed in my hand.
+- Nothing to decide: round 10 (all my cats lost, one of them cost me nothing), and nearly round 8.
+- My best turn: round 7, The Cat Burglar led for the bowl as a 7 and beat Loud Kevin; I took The Landlord out of their sunbeam: 5 to 15 became 6 to 7. It needed the lead, 4 cats on my couch, and their Landlord lying where I could take him.
+- Their best turn: round 8, Princess Mayhem the Fourth led for the sunbeam as a 4 and traded sunbeams; both Landlords went to them, each worth 6 for the 6 cats on my couch: 6 to 7 became 5 to 23. It needed my full couch, both Landlords in my sunbeam, and the lead.
 
