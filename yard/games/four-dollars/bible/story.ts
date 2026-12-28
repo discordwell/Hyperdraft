@@ -584,7 +584,7 @@ const strings: Bible["strings"] = [
   { path: "panel.a1.pages: the witness column, every row", text: "A. Sloane", story: true },
   { path: "panel.ledger: Act 2's closing headline", text: "MAYOR LOST IN MINE FLOOD", story: true },
     { path: "panel.a3.paper: the paper's band", text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", story: true },
-    { path: "panel.ledger: the ending's headline", text: "ASHWORTH TRUST CLOSES ITS DOORS", story: true },
+    { path: "panel.ledger: the ending's headline", text: "ALDERMAN ASHWORTH DEAD", story: true },
     { path: "client/src/run/Room9.tsx: From the Top (from-the-top)", text: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", story: true },
     { path: "client/src/run/Room9.tsx: Where It Says Witness (strands-pen)", text: "Sign it where it says witness.", story: true },
   { path: "client/src/run/Over.tsx: the lost run's button", text: "AGAIN, FROM THE TOP", story: true },

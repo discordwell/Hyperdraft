@@ -11,7 +11,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [
       { by: "ida", text: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
       { by: "ida", text: "That's my Dot. She's run off from the Ragman. Will you bring her home?" },
-      { by: "ida", text: "I put my X on that paper, and a policeman signed it for me." },
+      { by: "ida", text: "I put my X on Mr. Ashworth's paper, and a policeman signed it for me." },
       { by: "augie", text: "I read her all of it but my name." },
     ],
   },
