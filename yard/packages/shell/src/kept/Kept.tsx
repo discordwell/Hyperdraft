@@ -36,7 +36,7 @@ import { fileName, saveFile } from "./file.ts";
 import type { KeptRun } from "./shelf.ts";
 import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold, TurnTold } from "./story.ts";
-import { logOf, tellKept, useTold } from "./telling.ts";
+import { logOf, tellKept, useFar, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
 import { DELETE_WORDS, KEEP_WORDS, TOLD_WORDS } from "./words.ts";
 
@@ -65,7 +65,7 @@ export function KeptRunPage(props: { readonly runId: string; readonly room: Room
 
 function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly room: Room; readonly phone: boolean }) {
   const store = useShell();
-  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null;
+  const told = useTold(store, run.runId, run.endedAt), story = told?.story ?? null, far = useFar(run.runId);
   // The act it ended in has its map also where none of its steps could be told.
   const acts = story === null ? [] : [...new Set([...story.stops, ...(story.whole ? [] : story.acts)].map((s) => s.act))].sort((a, b) => a - b);
   const [picked, pick] = useState<number | "deck" | null>(null);
@@ -74,7 +74,7 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
   const head = phone ? PHONE.tap + 4 : 46, body: Room = { w: room.w, h: room.h - head };
   const tabs = story !== null && <Tabs acts={acts} at={act} pick={pick} phone={phone} />;
   const note = told === undefined ? null : told === null ? TOLD_WORDS.noLines : told.from === "summed" ? TOLD_WORDS.old : told.story.whole ? null : TOLD_WORDS.part;
-  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{TOLD_WORDS.coming}</Looking></div>;
+  const own = store.game.kept?.own, reads = <div role="status" style={{ margin: "auto" }}><Looking>{far === null ? TOLD_WORDS.coming : `${TOLD_WORDS.coming}: ${far}%`}</Looking></div>;
   return (
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />

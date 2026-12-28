@@ -160,8 +160,8 @@ type OwnUndo = { readonly line?: string | undefined; readonly first?: boolean; r
 /** The room the word over the button takes, design px: where there is less, at the window's top, it stands under it. */
 const WORD = 40;
 /**
- * As the last step of a turn has been taken back, the button says for a moment that the next press goes into the turn before. (A player by hand in
- * Make Them Work!, 2026-12-27: pressed once too often it went back over all the foes had done, without a word.)
+ * As the last step of a turn has been taken back, the button says for a moment that the next press goes into the turn before. (A player by hand,
+ * 2026-12-27: pressed once too often it went back over all the foes had done, without a word.)
  */
 function useTurnBefore(by: RefObject<HTMLButtonElement | null>): void {
   const store = useStore(), { undoDepth, aheadDepth = 0, way } = useSnap().shell;
