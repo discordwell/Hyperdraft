@@ -146,7 +146,7 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 | 95 | `pittsburgh/bed` Pittsburgh | a motel room, narrow, the town's thing has come in with him |
 | 96 | `austin/bed` Austin | a good hotel |
 | 97 | `boston/bed` Boston | a good hotel |
-| 98 | `washington/bed` Washington | a good hotel |
+| 98, done | `washington/bed` Washington | a state room far too large, a bed like a ministry for one person, a door behind a rope |
 | 99, done | `newyork/bed` New York | a bed so wide that two never meet in it, and the whole city in the window |
 | 100, done | `sanfrancisco/bed` San Francisco | the house leans and books put it right; the steep street in seven panes; oranges have rolled into the corner |
 

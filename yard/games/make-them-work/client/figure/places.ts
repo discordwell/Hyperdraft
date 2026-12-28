@@ -487,7 +487,7 @@ function isUp(p: Pen, t: number, at: Scenery, him: Today, painted = false): void
   p.line(x + 16, 159, x + 19, 152, G.line);
 }
 /** The clock beside the bed: in a painting it stands where the painter has put the table, its middle and its foot. */
-const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139], sanfrancisco: [363, 133] };
+const CLOCKS: Readonly<Record<string, readonly [x: number, foot: number]>> = { raleigh: [325, 134], newyork: [345, 139], sanfrancisco: [363, 133], washington: [325, 138] };
 function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
   const [bx, w] = bedOf(at.act), [x, foot] = (painted ? CLOCKS[at.city] : undefined) ?? [bx + w + 21, HIGH + 3];
   if (painted) p.box(x - 10, foot - 11, 20, 11, G.dark, G.line);
@@ -496,6 +496,8 @@ function bedside(p: Pen, at: Scenery, says: string, painted: boolean): void {
 function inBed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean, painted = false): void {
   const he = { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, sign: false, slippers: him.slippers } as const, [x, w] = bedOf(at.act), hour = at.hour ?? "";
   if (lying) p.put(person("doug", { ...he, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5) }), at.act === 1 ? 194 : x + 92, at.act === 1 ? 160 : HIGH + 7);
+  // The front columns of that bed stand before him.
+  if (painted && lying && at.city === "washington") for (const [from, to] of [[153, 160], [227, 235]] as const) p.to.clearRect(from + p.x, 60 + p.y, to - from, 120);
   if (at.act === 1) {
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
