@@ -38,7 +38,7 @@ import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { grantMark } from "../shared/theme/symbols.ts";
+import { grantMark, words } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
@@ -277,6 +277,7 @@ export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo;
     <div className="receipt-facts">
       {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `${healing > 0 ? `Each case you close in Act ${props.act} gives back ${healing}.` : "As the case closed."} HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
       {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} was={r.usual?.gold} tip={{ title: `$${r.gold}`, line: r.usual === undefined ? "" : usualLine(game, { ...goldBounds(r.usual.gold), by: r.usual.by }) }} data={{ "paid-gold": r.gold }} />}
+      {r.tip === true && <Fact sym="tip" tip={words("tip")} data={{ "paid-tip": "true" }} />}
       {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
   );

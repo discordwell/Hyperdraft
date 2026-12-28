@@ -9,7 +9,7 @@ import type { Delivered } from "../../../packages/shell/src/game.ts";
 import type { Rect } from "../../../packages/shell/src/page.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { game } from "../content/index.ts";
-import type { PartKey } from "../content/keys.ts";
+import { type PartKey, part } from "../content/keys.ts";
 import { mostKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
@@ -32,7 +32,8 @@ export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "r
   const c = d.cue;
   if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return pops;
   const relic = c.event.about?.relic;
-  if (relic === undefined) return pops;
+  // The wheel in her line has turned on and says it itself, over the line where the trick has gone (brakes.tsx).
+  if (relic === undefined || relic === part("no_brakes")) return pops;
   const still = pops.filter((p) => d.at - p.at < POP_MS);
   const same = still.find((p) => p.relic === relic);
   const up = still.filter((p) => p !== same);

@@ -19,7 +19,7 @@ import { WELD } from './weld.js'
 import { SWINGS } from './alongside.js'
 import { TAKES } from './there.js'
 import { chart as space, OPENS, RISES, STANDS } from './chart.js'
-import { mark, starter } from './marks.js'
+import { mark, berth, starter } from './marks.js'
 import { named as plussed, takesBack } from './named.js'
 import { take } from './take.js'
 import { notches, ship as cutOpen } from './frame.js'
@@ -303,7 +303,7 @@ export function makeRoad(table, toy, words) {
   /** The run has not begun: she lies where she was built, and one card goes with her. */
   const berthed = () => s.place === 'stop' && !s.act && !s.at && !!s.here?.offer
   /** The ships of captains she has beaten: at the first stop one says in which of them one sets out. Each plate has the captain as one met him, and beside him the ship as it begins: small, with what it has yet to earn dashed. */
-  const fleet = () => (!berthed() || !s.ships?.length || side !== 'stop' ? '' : `<div class="ships" role="group" aria-label="The ship">${['hers', ...s.ships].map((id) => { const w = words.ships[id], on = (s.want.ship ?? 'hers') === id, { beaten } = R.starters[id] ?? {}; return `<button data-road="ship:${id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><i>${beaten ? `${mark({ kind: 'end', id: R.captain(beaten).great })}<s></s>` : ''}${starter(id)}</i><b>${esc(w.name)}</b><small>${esc(w.line)}</small></button>` }).join('')}</div>`)
+  const fleet = () => (!berthed() || !s.ships || side !== 'stop' ? '' : `<div class="ships" role="group" aria-label="The ship">${['hers', ...s.ships].map((id) => { const w = words.ships[id], on = (s.want.ship ?? 'hers') === id, { beaten } = R.starters[id] ?? {}; return `<button ${s.ships.length ? `data-road="ship:${id}" aria-pressed="${on}"` : 'tabindex="-1"' /* there is nothing to choose yet */} class="${on ? 'on' : ''}"><i>${beaten ? `${mark({ kind: 'end', id: R.captain(beaten).great })}<s></s>` : ''}${starter(id)}</i><b>${esc(w.name)}</b><small>${esc(w.line)}</small></button>` }).join('')}${Object.keys(R.starters).some((id) => !s.ships.includes(id)) ? `<span class="berth" aria-hidden="true">${berth()}</span>` /* somebody's ship can lie there: that one is to be had says the place, and no word (the owner, 27 December 2026: "if you beat the boss ... you get to start in the starter version") */ : ''}</div>`)
   /** Her hull is that of the ship she has set out in, on every page of the run. */
   const sails1 = (q) => table.scene.flagship?.(R.starters[q.ship]?.great ?? null, T.arms?.(q.ship, q.parts) ?? null)
   /** What can be had here hangs in cranes. */

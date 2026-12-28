@@ -50,6 +50,15 @@ export function cardWords(f: CardFaceView, now?: CardNow, mark?: { readonly titl
   return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }), ...(mark === undefined ? {} : { mark }) };
 }
 
+/**
+ * The same where a card stands by its name or its picture alone: what it says is under the pointer too. Regression (a
+ * newcomer, 2026-12-28): on the last page he could read of none of his cards what it did.
+ */
+export const pictureWords = (f: CardFaceView) => {
+  const words = cardWords(f);
+  return { ...words, line: [words.line, f.text].filter((x) => x !== "").join(" ") };
+};
+
 /** Whether its mark is a miss to be explained: one that hits the whole room instead says so itself (Drunk and Disorderly). */
 export const doesMiss = (miss: HandCardView["miss"]): boolean => miss !== null && miss !== "sweeps";
 

@@ -861,6 +861,24 @@ export function groundOf(l: FightLayout, place: FightPlace): Ground {
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
+/** Whom a round of No Brakes goes round (skin/ring.ts): how far off the last of them stands and how far under her ground theirs lies, in her heights. */
+function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Record<string, number>> {
+  if (foes.length === 0) return {};
+  const last = Math.max(...foes.map((f) => f.feet.x + f.height * 0.2)), low = foes.reduce((n, f) => n + f.feet.y, 0) / foes.length;
+  return { ringFar: Math.max(1.6, (last - hero.feet.x) / hero.height), ringDown: Math.max(0, (low - hero.feet.y) / hero.height), ringBold: Math.min(2, Math.max(1, 100 / hero.height)) };
+}
+
+/**
+ * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
+ * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
+ */
+function freed({ obs, view: v }: Presented, enc: EncounterView, there: FightLayout, local: (p: Point) => Point): readonly StageFigure[] {
+  const it = enc.enemies.find((e) => e.enemy === foe("receiver"));
+  if (it === undefined || encounterOf(obs) !== null || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
+  const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
+  return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) }];
+}
+
 /**
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
@@ -878,7 +896,7 @@ export const sceneOf: SceneOf = (m, box) => {
   const drawn = (art: string) => { const over = drawnOver(art); return over === null ? {} : { drawn: over }; };
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
-  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
@@ -894,6 +912,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
+      ...freed(m, enc, there, local),
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,

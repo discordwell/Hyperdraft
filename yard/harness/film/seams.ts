@@ -1,6 +1,7 @@
 // `pnpm yard film seams NAME [URL] [PART]`: both sides of every break of a run, in the order a player meets them, and what a
 // reader who knows nothing makes of them (../../tools/lead/cold.py): the title to the first turn of the first fight, the last
-// blow at each act's boss to the road after it, the last blow of a run that is won and of one that is lost to the last page.
+// blow at each act's boss to the road after it, who comes into a run's last fight late, and the last blow of a run that is won and of
+// one that is lost to the last page.
 //
 // A fight, a page and a picture are each made and looked at by themselves, on days of their own. Twelve games in twelve had a
 // step missing before the first fight, and in ten the last enemy fell and was somewhere else on the next page (2026-12-27).
@@ -41,8 +42,8 @@ const STEP_MS = 50;
 /** The page's time in every one of its frames, as slow.js gives it: `hold` it, let it go on `to`, `wake` it so far behind. */
 type FilmClock = { hold(at: number): void; to(at: number): Promise<unknown>; wake(behind: number): void };
 
-/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. `told`: only what the page tells there, and before it the fight's end and the page behind it. `whole`: each page as one comes to it, and what is played there is gone past. */
-export type Stretch = { readonly name: string; readonly opens?: number; readonly told?: true; readonly whole?: true; readonly steps: readonly Step[] };
+/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. `told`: only what the page tells there, and before it the fight's end and the page behind it. `whole`: each page as one comes to it, and what is played there is gone past, but for the turn on which somebody comes late into its last fight. */
+export type Stretch = { readonly name: string; readonly opens?: number; readonly told?: true; readonly whole?: true; /** Before them, the turn on which the one who is beaten last came into that fight, and the one after it. */ readonly comes?: readonly [Step, Step]; readonly steps: readonly Step[] };
 
 const actOf = (x: Step): number => Number(/^act (\d+)/.exec(x.name)?.[1] ?? 0);
 const fights = (x: Step): boolean => / fight( |$)/.test(x.name);
@@ -54,9 +55,21 @@ const onward = (x: Step, act: number): boolean => actOf(x) > act && (fights(x) |
 /** Where in a run each act's last fight ends: its last step. */
 const bossesIn = (run: readonly Step[]): readonly number[] => run.flatMap((x, i) => (fights(x) && !run.slice(i + 1).some((y) => fights(y) && actOf(y) === actOf(x)) ? [i] : []));
 
+/** Who stands in a step's fight; nobody where a game has rules of its own. */
+const standing = (x: Step): readonly number[] => (x.state as { readonly screen?: { readonly enc?: { readonly enemies?: readonly { readonly uid: number; readonly hp: number }[] } } }).screen?.enc?.enemies?.flatMap((e) => (e.hp > 0 ? [e.uid] : [])) ?? [];
+/**
+ * The turn of a fight that ends at step `last` on which somebody came who stands to its end, and the turn after it. Of a run's
+ * last fight a reader saw the end alone, and took what had come out of Only Skating's Velvet for a stranger (2026-12-28).
+ */
+function comesLate(steps: readonly Step[], last: number): readonly [Step, Step] | null {
+  const there = standing(steps[last]!);
+  for (let i = last - 1; i >= 0 && pageOf(steps[i]!) === pageOf(steps[last]!); i--) if (there.some((uid) => !standing(steps[i]!).includes(uid))) return [steps[i]!, steps[i + 1]!];
+  return null;
+}
+
 /** The stretches round the breaks of the run of `seed`, and the end of a run that is `lost`. */
 export function stretchesOf(seed: number, run: readonly Step[], lost: readonly Step[] | null): readonly Stretch[] {
-  const end = (steps: readonly Step[]): readonly Stretch[] => ((how) => (how == null ? [] : [{ name: `the end of a run that is ${how}`, steps: steps.slice(steps.findLastIndex(fights)) }]))(steps.at(-1)?.end);
+  const end = (steps: readonly Step[]): readonly Stretch[] => ((how) => (how == null ? [] : ((last, comes) => [{ name: `the end of a run that is ${how}`, ...(comes === null ? {} : { comes }), steps: steps.slice(last) }])(steps.findLastIndex(fights), comesLate(steps, steps.findLastIndex(fights)))))(steps.at(-1)?.end);
   const last = run.findLastIndex(fights), bosses = bossesIn(run).filter((i) => i < last);
   return [
     { name: "the opening", opens: seed, steps: run.slice(0, run.findIndex(fights) + 1) },
@@ -114,7 +127,7 @@ type Camera = {
 };
 
 /** Goes through a stretch on the page, whose clock is held, and has a picture taken of each page of it. */
-async function walk(page: Page, { opens, told: brief, whole, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
+async function walk(page: Page, { opens, told: brief, whole, comes: late, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
   const yard = <R, A>(f: (y: Win["__yard"], a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__yard, ${JSON.stringify(a ?? null)})`) as Promise<Awaited<R>>;
   const seen = (sel: string) => page.locator(sel).filter({ visible: true });
   const any = async (sel: string): Promise<boolean> => (await seen(sel).count()) > 0;
@@ -169,6 +182,16 @@ async function walk(page: Page, { opens, told: brief, whole, steps }: Stretch, {
     return true;
   };
 
+  /** The turn on which somebody comes into a fight, played from where the page stands. */
+  const comesInto = async (x: Step, keys: readonly string[]): Promise<void> => {
+    for (const key of keys) await act(key);
+    await take(`${pageOf(x)}, somebody comes into it`);
+  };
+  if (late !== undefined) {
+    const [before, then] = late;
+    await yard((y, s) => y.loadSave(s), before.state);
+    await comesInto(before, before.did.slice(before.after, then.after));
+  }
   if (opens !== undefined) {
     const begun = async (): Promise<boolean> => (await kind()) !== "title";
     await take("the title");
@@ -179,6 +202,7 @@ async function walk(page: Page, { opens, told: brief, whole, steps }: Stretch, {
   } else await yard((y, s) => y.loadSave(s), steps[0]!.state);
 
   let past = false;
+  const last = steps.findLastIndex(fights), came = whole === true && last >= 0 ? comesLate(steps, last)?.[0] : undefined;
   for (const [i, x] of steps.entries()) {
     const keys = x.did.slice(x.after, steps[i + 1]?.after ?? x.after), arrives = i === 0 || pageOf(x) !== pageOf(steps[i - 1]!), goes = steps[i + 1] === undefined || pageOf(steps[i + 1]!) !== pageOf(x);
     const comes = (): Promise<void> => until(async () => !fights(x) || (await kind()) === "fight");
@@ -190,7 +214,7 @@ async function walk(page: Page, { opens, told: brief, whole, steps }: Stretch, {
       await act(keys.at(-1)!);
       continue;
     }
-    if (whole === true && !arrives && !goes) {
+    if (whole === true && !arrives && !goes && x !== came) {
       past = true;
       continue;
     }
@@ -200,6 +224,7 @@ async function walk(page: Page, { opens, told: brief, whole, steps }: Stretch, {
     await comes();
     // The page behind the fight is the other side of the break: Pelagic's hunters fall on it, and whom they held swims home there.
     if (arrives && (brief !== true || x.end !== null || i === 1)) await take(pageOf(x));
+    if (x === came) await comesInto(x, keys);
     if (whole === true && !goes) {
       past = true;
       continue;

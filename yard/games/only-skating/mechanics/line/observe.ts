@@ -45,12 +45,13 @@ import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, pay
 import type { SpotHeard } from "./spot-verbs.ts";
 import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
+import { closes } from "./in-place.ts";
 import { closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
 import { roundTold, wheelNow, wheelSays } from "./wheel.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
-import { inside, ofNoCard, takesBlockWords, whoCloses } from "./say.ts";
+import { ofNoCard, takesBlockWords, whoCloses } from "./say.ts";
 
 // ---- names -------------------------------------------------------------------------------------------------------------
 
@@ -613,7 +614,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const paid = sure.flatMap((h) => (h.ev === DEBT_EV.letGo && feats.includes(h.n) ? [h.n] : [])), pays = letGoWords(es, paid);
   const words: string[] = [];
   const hit = takes - more;
-  const health = s.cards.length === 0 && closing > 0 ? `${alone === null ? "they close" : `${inside(alone)} closes`} in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
+  const health = s.cards.length === 0 && closing > 0 ? `${closes(alone)} for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
   const free = !s.deathGrip.spent && after.deathGrip.spent;

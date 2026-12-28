@@ -29,7 +29,7 @@ import { ScrollMore } from "../../shared/ui/ScrollMore.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { printedCard } from "../../shared/wiki/pages.ts";
 import { Plus } from "../../shared/ui/card/Name.tsx";
-import { cardName, cardWords } from "../../shared/ui/card/words.ts";
+import { cardName, pictureWords } from "../../shared/ui/card/words.ts";
 import type { TipWords } from "../../shared/ui/Tip.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { MapGround } from "../hub/CityMap.tsx";
@@ -385,7 +385,7 @@ function faceOf(story: KeptStory, c: CardKey): CardFaceView | null {
 /** A card by its picture; where one points at it, all it says. */
 function CardPicture(props: { readonly face: CardFaceView; readonly act: number; readonly n?: number; readonly as?: "taken" | "left" }) {
   const { face, n = 1 } = props;
-  const tip = useTip(cardWords(face)), name = cardName(face);
+  const tip = useTip(pictureWords(face)), name = cardName(face);
   return (
     <span {...tip} className="kept-card" data-kept-card={props.as ?? ""} role="img" aria-label={n > 1 ? `${name}, ${n}` : name}>
       <Art assetKey={`card/${face.card}`} act={props.act} within={{ w: 120, h: 90 }} />

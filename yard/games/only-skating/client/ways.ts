@@ -5,6 +5,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
+import { part } from "../content/keys.ts";
 import { PACE } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -30,9 +31,9 @@ const toGate = (at: At): boolean => {
 };
 
 /** What a step gives her for her press, where no fight is on, or null: read from the two pages it lies between. */
-export function givesHer(was: SkateObs | null, is: SkateObs | null): "card" | "part" | null {
+export function givesHer(was: SkateObs | null, is: SkateObs | null): "card" | "part" | "wheel" | null {
   if (was === null || is === null || was === is || was.screen.view === "encounter") return null;
-  if (is.run.relics.length > was.run.relics.length) return "part";
+  if (is.run.relics.length > was.run.relics.length) return is.run.relics.at(-1)?.relic === part("no_brakes") ? "wheel" : "part";
   return is.run.deck.length > was.run.deck.length ? "card" : null;
 }
 
@@ -43,7 +44,7 @@ const GIVES = "gives";
 export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : givesHer(step.before, step.after) !== null ? [GIVES] : []);
 
 /** What she stands still for with motion off, ms: she is there at once, and it is seen that she is; nothing else moves, so nothing is waited for. */
-const STILL = { ride: PACE.way, gate: PACE.way, card: 0, part: 0 } as const;
+const STILL = { ride: PACE.way, gate: PACE.way, card: 0, part: 0, wheel: 0 } as const;
 const holds = (what: keyof typeof HOLDS, at: At): Beat => ({ beat: "hold", ms: (at.level === "off" ? STILL : HOLDS)[what], press: "ends" });
 
 /** She rides there (ride.tsx), and the page opens as she stops in the ring. */
@@ -82,7 +83,7 @@ export function waysBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardGained":
       return [holds("card", at)];
     case "relic":
-      return [holds("part", at)];
+      return [holds(e.relic === part("no_brakes") ? "wheel" : "part", at)];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: FIG.hero, amount: e.delta }, ...(atRest(at) ? [{ beat: "hold", ms: STANDS.rest, press: "ends" } as const] : [])] : [];
     case "cardUpgraded":
