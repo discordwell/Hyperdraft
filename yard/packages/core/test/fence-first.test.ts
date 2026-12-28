@@ -7,7 +7,8 @@ import { openFence } from "../src/run/fence.ts";
 import { noir } from "../../content-noir/src/index.ts";
 
 const plain = noir as unknown as Game, HALF = relicId("half");
-const first = { id: HALF, name: "Half", rarity: "common", passives: { triggers: [], statics: [{ mod: "economy", field: "fenceFirst", delta: 50 }] } } as unknown as RelicDef;
+// Of an act of its own, so no shelf of the first has it: with it held and without, the shop sells the same.
+const first = { id: HALF, name: "Half", rarity: "common", acts: [2], passives: { triggers: [], statics: [{ mod: "economy", field: "fenceFirst", delta: 50 }] } } as unknown as RelicDef;
 const fence: FenceDef = { ...plain.content.economy.fence, halfPrice: 0, stays: "open" } as FenceDef;
 const game: Game = { ...plain, content: { ...plain.content, relics: { ...plain.content.relics, [HALF]: first as never }, economy: { ...plain.content.economy, fence } } };
 const shop = (relics: readonly string[]): GameState => {
