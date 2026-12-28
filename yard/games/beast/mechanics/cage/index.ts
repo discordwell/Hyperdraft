@@ -65,7 +65,7 @@ import { goesOn } from "./to-come.ts";
 import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { SHOOT, closeVideo, picksVideo, startVideos, videoInto } from "./videos.ts";
+import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto } from "./videos.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
@@ -263,7 +263,7 @@ const WALK = "walk";
 function pressRefusal(es: EncSim, payload: "shut" | "burst"): string | null {
   const does = endForecast(es)?.press ?? "none";
   // In a room one hand long the control says "Shut the door" once somebody is awake, with nobody in the cage too.
-  return does === payload || (payload === "shut" && does === "none" && walksNow(es) === false) ? null : REFUSED.press(payload, does);
+  return does === payload || (payload === "shut" && does === "none" && walksNow(es) === false) ? null : REFUSED.press(payload, does, stateIn(es)!);
 }
 
 /** Whether the door can be held as the turn ends, the cage as the door will judge it (foes/forecast.ts). */
@@ -810,6 +810,14 @@ export const cage: Mechanic = {
   // Until 2026-12-25 the goal said in the last fights was to cage everybody who stood there.
   fellToWin: (es: EncSim, s: Json) => (s === null ? [] : gateWonBy(es, cageOf(s))),
   wonWhen: (_es: EncSim, s: Json) => (s === null ? null : gateWonWhen(cageOf(s))),
+  // ONE MORE! (videos.ts): weighed with the cards and undone like one.
+  acts: {
+    menu: (es: EncSim, s: Json) => callsMore.menu(es, cageOf(s)),
+    problem: (es: EncSim, s: Json, payload: string) => callsMore.problem(es, cageOf(s), payload),
+    name: (es: EncSim, s: Json) => callsMore.name(es, cageOf(s)),
+    apply: (es: EncSim, s: Json) => callsMore.apply(es, cageOf(s)),
+    play: true,
+  },
   endTurn: {
     none: () => "press",
     menu: menuOf,

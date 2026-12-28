@@ -46,6 +46,7 @@ import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
 import { STRUCK, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endSays, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
+import { OneMore, useCall } from "../video-call.tsx";
 import { LastOpens, LastSigns, roomGoes, signsStand } from "../last-signs.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
@@ -1455,7 +1456,7 @@ function FightSheet(props: { readonly bits: PhoneFightBits; readonly card: HandC
 function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly hp: number; readonly point: NonNullable<EndsProps["point"]>; /** The ends the card in the air changes (cage.tsx `endsAir`). */ readonly then: CageTurn["ends"]; /** Whom what the end costs waits for (quiet.ts). */ readonly waits: Awaited; /** Why the door is not his to hold (cage.tsx `heldOffLine`). */ readonly noHold: string | null; readonly free: Free | null; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit: boolean; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
   const press = props.ends.find((x) => x.payload === "press") ?? null;
   const over = props.ends.find((x) => x.payload === "hold") ?? null;
-  const gate = useEndGate(), points = useEndPointed(props.point);
+  const gate = useEndGate(), points = useEndPointed(props.point), calls = useCall(props.waits), call = over === null ? calls : null;
   if (press === null && over === null) return null;
   const then = (o: CageTurn["ends"][number]) => props.then.find((x) => x.payload === o.payload);
   const { split } = props.l.phone, whole = props.l.ends;
@@ -1465,7 +1466,8 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly hp: number
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...points} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
       {over !== null && <EndButton o={over} hp={props.hp} then={then(over)} waits={props.waits} noHold={null} free={null} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
-      {press !== null && <EndButton o={press} hp={props.hp} then={then(press)} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
+      {press !== null && <EndButton o={press} hp={props.hp} then={then(press)} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit && call === null} r={over === null && call === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
+      {call !== null && <OneMore call={call} w={top.w} h={top.h} flat style={{ position: "absolute", left: top.x - whole.x, top: top.y - whole.y }} />}
     </div>
   );
 }

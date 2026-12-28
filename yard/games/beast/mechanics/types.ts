@@ -1039,6 +1039,8 @@ export type CageEvent =
   | "back" | "gone" | "woken"
   // The videos' (cage/videos.ts): the first thing shut in sits down in the cage for the act, and it got out for good.
   | "sitsDown" | "sitsOut"
+  // The door stays open for one he called who is not in yet.
+  | "awaits"
   // What a thing does by a rule of its own, whole in the event's `about.own` (`FoeSign`; `CagePort.sign` emits it).
   | "sign"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
@@ -1051,7 +1053,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "faced", "fell",
-  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sitsDown", "sitsOut", "sign",
+  "unlocked", "script", "derealized", "fieldUp", "fieldGone", "beastMode", "replaced", "stunned", "ruthComes", "terminalWakes", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sitsDown", "sitsOut", "awaits", "sign",
 ];
 
 /**

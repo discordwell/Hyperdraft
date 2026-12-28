@@ -210,7 +210,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
 
 /** The video the act is shot as (mechanics/cage/videos.ts): nothing in a run without them. */
 function videoOf(state: GameState): Pick<BeastObs, "video"> {
-  const video = videoView(state.run, (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null, cageIn(state));
+  const video = videoView(state.run, (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null, cageIn(state), state.screen.screen === "encounter" ? encSim({ game: gameOf(state), state, log: createLog(false) }) : null);
   return video === null ? {} : { video };
 }
 

@@ -77,6 +77,7 @@ import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel } from "./e
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { HomeSign } from "./one-hand.tsx";
 import { useAwaited } from "./quiet.ts";
+import { OneMore, useCall } from "./video-call.tsx";
 import type { Awaited } from "./quiet.ts";
 import { barsDrawn, besides, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { IN_ITS_NUMBERS, asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -1388,13 +1389,14 @@ const END_LIGHTS = "@keyframes beast-end-lights { 35% { transform: scale(1.16); 
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
-  const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
+  const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null, calls = useCall(props.waits ?? null);
   const gate = useEndGate(), points = useEndPointed(props.point);
   const held: DoorTrophies = { padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
   if (press === null && hold === null) return null;
+  const call = hold === null ? calls : null;
   // END TURN's own column at the box's right, whether or not the held door stands beside it: it is always in one place, and
   // UNDO at its right hand (asked 2026-12-23). Regression: it stood 60 px to the left on a turn with no door to hold.
   const discW = endTurnColumn(b);
@@ -1402,8 +1404,9 @@ export function Ends(props: EndsProps) {
   const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...points} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} alone={hold === null} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} alone={hold === null && call === null} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true && call === null} waits={props.waits ?? null} hp={props.hp} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} hp={props.hp} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {call !== null && <OneMore call={call} w={holdW} h={disc + LABEL_H + GAP} style={{ marginBottom: ENDS_UNDER }} />}
     </div>
   );
 }

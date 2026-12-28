@@ -122,7 +122,32 @@ const DRAWN: Readonly<Record<string, (act: number) => ReactNode>> = {
       <Loud text="Last to leave" x={48} y={868} w={1500} fill={YELLOW} turn={-3} />
     </>
   ),
+  "one-more": (act) => (
+    <>
+      <Rays x={560} y={380} of={["#d1123f", "#f5315e"]} mid="#ff9db3" />
+      <Him x={1240} y={1250} h={1240} flip />
+      <Cage x={40} y={40} w={640} h={640} bars={5}>
+        <Crammed who={[...peopleOf(act), peopleOf(act)[1]]} size={500} over={350} />
+      </Cage>
+      <div style={{ ...at(640, 190, 480, 480), ...cutOut(9) }}>
+        <ThingPicture enemy={peopleOf(act)[0]} size={480} who={1} />
+      </div>
+      <Arrow from={[900, 170]} to={[640, 215]} bend={-0.55} />
+      <Loud text="One more!" x={60} y={876} w={1200} fill={WHITE} turn={-3} />
+    </>
+  ),
 };
+
+/** Several of them crammed into the cage, each over the shoulder of the one before. */
+const Crammed = (props: { readonly who: readonly string[]; readonly size: number; readonly over: number }) => (
+  <>
+    {props.who.map((enemy, i) => (
+      <span key={i} style={{ flex: "none", marginLeft: i === 0 ? 0 : -props.over, transform: `translateY(${i % 2 === 0 ? 0 : -props.size * 0.12}px)`, zIndex: i % 2 === 0 ? 1 : 0 }}>
+        <ThingPicture enemy={enemy} size={props.size} who={i} />
+      </span>
+    ))}
+  </>
+);
 
 /** The thumbnail of a video, `w` wide. */
 export function Thumb(props: { readonly id: string; readonly act: number; readonly w: number; readonly style?: CSSProperties }) {

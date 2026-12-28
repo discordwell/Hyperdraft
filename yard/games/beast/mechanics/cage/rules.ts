@@ -27,7 +27,7 @@ import { copyState } from "../../../../packages/core/src/index.ts";
 import { IDLE_WHY, cageHears, key } from "../types.ts";
 import { keepsReach } from "./progress.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
-import { ajarNow, bracedNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
+import { ajarNow, bracedNow, doorBars, jamNow, staysFor, tugNow } from "./ops/build.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
@@ -38,7 +38,7 @@ import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
 import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
 import { cameFree, isLetIn } from "./let-in.ts";
-import { sits, sitsCalm, sitsDown, sitsHarder, sitsHeads } from "./videos.ts";
+import { countsShut, ownHeads, sits, sitsCalm, sitsDown, sitsHarder, sitsHeads } from "./videos.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -170,9 +170,10 @@ export function pairOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView
   return mine === undefined ? null : mine.over === true ? "leftOver" : "paired";
 }
 
-/** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
+/** How many heads a thing counts as in the cage: one, two where he called it to the door (videos.ts), or what the families' `heads` point makes it (A3 r1: Special Guest). */
 export function headsOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
-  return acts("heads") ? at.heads({ s, ctx, th }, 1) : 1;
+  const own = ownHeads(s, th.uid);
+  return acts("heads") ? at.heads({ s, ctx, th }, own) : own;
 }
 
 /** The heads in the cage: each thing in it by `headsOf`. */
@@ -684,6 +685,7 @@ function forget(s: CageState, uids: readonly number[]): void {
   s.inCage = s.inCage.filter((u) => !uids.includes(u));
   s.spooked = s.spooked.filter((u) => !uids.includes(u));
   s.prized = s.prized.filter((u) => !uids.includes(u));
+  if (s.video?.called !== undefined) s.video.called = s.video.called.filter((u) => !uids.includes(u));
   if (s.letIn !== undefined) s.letIn = s.letIn.filter((u) => !uids.includes(u));
   for (const u of uids) {
     delete s.panic[key(u)];
@@ -895,6 +897,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   };
   s.cells.push(cell);
   if (s.oneHand !== undefined) s.oneHand.pushed = Math.max(push, s.oneHand.pushed ?? 0);
+  countsShut(s, who);
   forget(s, who);
   if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
@@ -1410,7 +1413,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.inCage.length === 0) return idle(port, "shutEmpty");
       if (shutsOn(s) === 0) return idle(port, "shutStays");
       if (short(s, port, ctx) > 0) return idle(port, "shutShort");
-      if (ajarNow(s)) return port.emit("build:footIn", 0);
+      if (ajarNow(s)) return port.emit(staysFor(s), 0);
       door(s, port, caged(s, port).map((th) => th.uid), { held: false, mid: true, own: null }, ctx);
       return;
     case "lockOne": {
@@ -1477,7 +1480,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   const who = caged(s, port).map((th) => th.uid);
   /** Those of the cage the door shut in: what it did not is loose again on the board. */
   const shutIn = (): readonly number[] => who.filter((uid) => viewOf(port, uid) === undefined);
-  // Foot in the Door: nobody is shut in and every bar stays up, but those that what is in there for good breaks (2026-12-24).
+  // Foot in the Door, or one he called who is not in yet (videos.ts): nobody is shut in and every bar stays up, but those that what is in there for good breaks (2026-12-24).
   if (ajarNow(s) && short(s, port, ctx) === 0) {
     const broken = brokenOpen(s, port, ctx);
     s.bars -= broken;

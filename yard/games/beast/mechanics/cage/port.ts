@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, settle, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, settle, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
@@ -157,6 +157,9 @@ export function nerveOn(es: EncSim, enemy: string): { readonly hp?: number } {
   const hp = es.run.difficulty === "hard" ? (size?.hard ?? size?.nerve) : size?.nerve;
   return hp === undefined ? {} : { hp };
 }
+
+/** The nerve and the push a thing of this kind would have in this fight. */
+export const sizeOf = (es: EncSim, enemy: string): { readonly nerve: number; readonly push: number } => ({ nerve: nerveOn(es, enemy).hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemyId(enemy)), caseDef(es.game.content, es.enc.caseId)), push: pushOn(es, enemy, thingDataOf(es.game, enemy)?.push ?? 0) });
 
 /** What a thing's first move hits for as the next turn starts, before anything but Hard adds to it. */
 function firstBlow(es: EncSim, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {

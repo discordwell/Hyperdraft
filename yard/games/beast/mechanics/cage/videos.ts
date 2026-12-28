@@ -9,13 +9,22 @@
 //   line each: rules.ts (the door, the burst, the push, the turn's end), pays.ts and words.ts.
 
 import type { EncSim, EnemyId, HubOffer, RngKey, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, enemyId, gainGold, relicPool, rngKeys, rollOffered } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, enemyId, gainGold, relicPool, rngKeys, rollFrom, rollOffered } from "../../../../packages/core/src/index.ts";
+import { PREFIX } from "../../content/keys.ts";
 import { VIDEOS } from "../../videos/index.ts";
 import type { CageRun, CageState } from "../types.ts";
+import { ruleCtx } from "./data.ts";
+import { foesEnter } from "./foes/index.ts";
 import { lastActOf } from "./last-fight.ts";
+import { isLetIn, placesLeft } from "./let-in.ts";
 import { oneHandOf } from "./one-hand.ts";
+import { pointOf } from "./point.ts";
+import { cagePort, sizeOf } from "./port.ts";
+import { caged, headsOf, loose, short } from "./rules.ts";
+import { goesOn } from "./to-come.ts";
+import { cellPay } from "./value.ts";
 import type { Plaque } from "./videos-numbers.ts";
-import { COUNTS_TO, GIFTS, LAST_TO_LEAVE, PLAQUES } from "./videos-numbers.ts";
+import { COUNTS_TO, GIFTS, LAST_TO_LEAVE, ONE_MORE, PLAQUES } from "./videos-numbers.ts";
 
 /** Whoever sits in the cage all act (LAST TO LEAVE THE CAGE): by enemy id, and the rooms he has come through since he was shut in. */
 export type Sitter = { readonly enemy: string; readonly rooms: number };
@@ -45,9 +54,12 @@ export type VideoFight = {
   sits?: { readonly uid: number; readonly enemy: string; readonly harder: number };
   /** He got out, so the video is over with what it had counted. */
   over?: true;
+  /** ONE MORE!: those he has called to the door who are in the room still, by uid; how many he has called in this fight, and the last one's kind. */
+  called?: number[];
+  calls?: { readonly n: number; readonly last: string };
 };
 
-const LAST = "last-to-leave";
+const LAST = "last-to-leave", MORE = "one-more";
 
 // ---- the run ---------------------------------------------------------------------------------------------------------
 
@@ -132,6 +144,50 @@ export function sitsCalm(s: CageState): void {
   if (s.video?.sits !== undefined) delete s.panic[String(s.video.sits.uid)];
 }
 
+/**
+ * ONE MORE!: who would come if he called one now, by enemy id, seen before he calls; null while he can't. He can while
+ * everything is in, the bars hold, nobody is still to come and the floor has a place left. Never the one he called last.
+ */
+export function callsNow(es: EncSim, s: CageState): EnemyId | null {
+  if (s.video?.id !== MORE || s.gate !== undefined || goesOn(es, s) || placesLeft(es, s) === 0) return null;
+  const port = cagePort(es, null);
+  if (loose(s, port).length > 0 || caged(s, port).length === 0 || short(s, port, ruleCtx(es)) > 0) return null;
+  const { n, last } = s.video.calls ?? { n: 0, last: null };
+  const pool = (ONE_MORE.calls[es.run.act] ?? []).map((k) => enemyId(`${PREFIX}${k}`)).filter((id) => id !== last);
+  return rollFrom(es.run, rngKeys.calls(es.enc.key, CALLS_FROM + n), pool, String) ?? null;
+}
+/** Its rolls stand apart from those of what calls somebody in by a move of its own (rng-keys.ts `calls`). */
+const CALLS_FROM = 1000;
+
+/** The act that calls one more, in his turn: `mech:cage:one-more`. */
+export const callsMore = {
+  menu: (es: EncSim, s: CageState): readonly string[] => (callsNow(es, s) === null ? [] : [MORE]),
+  problem: (es: EncSim, s: CageState, payload: string): string | null => (payload === MORE && callsNow(es, s) !== null ? null : "you can call one more once everything is in the cage and the bars hold"),
+  name: (es: EncSim, s: CageState): string => ((id) => (id === null ? "One more" : `One more: call ${es.game.content.enemies[id]!.name} to the door`))(callsNow(es, s)),
+  /** Whoever comes is none of the room's own, as whoever moved in from an earlier fight is not. */
+  apply: (es: EncSim, s: CageState): void => {
+    const enemy = callsNow(es, s);
+    if (enemy === null) return;
+    const port = cagePort(es, null), uid = port.bring(enemy);
+    (s.video!.called ??= []).push(uid);
+    s.video!.calls = { n: (s.video!.calls?.n ?? 0) + 1, last: enemy };
+    s.cameAlong = [...(s.cameAlong ?? []), { uid, enemy }];
+    foesEnter(pointOf(es, s));
+    port.emit("arrived", 1, uid);
+  },
+};
+
+/** Whom he called that is not in the cage yet: the door stays open for it, and with nobody it shuts as ever. */
+export const awaited = (s: Pick<CageState, "video" | "inCage">): number | null => s.video?.called?.find((uid) => !s.inCage.includes(uid)) ?? null;
+/** Whether he called this one to the door. */
+export const isCalled = (s: Pick<CageState, "video">, uid: number): boolean => s.video?.called?.includes(uid) === true;
+/** The heads a thing counts as in the cage before any card makes it more. */
+export const ownHeads = (s: Pick<CageState, "video">, uid: number): number => (isCalled(s, uid) ? ONE_MORE.heads : 1);
+/** A door shuts on these: those he called among them are what the video counts. */
+export function countsShut(s: Pick<CageState, "video">, who: readonly number[]): void {
+  if (s.video?.called !== undefined) s.video.n += who.filter((uid) => isCalled(s, uid)).length;
+}
+
 /** What losing him is worth to the players that search. */
 export const videoValue = (s: Pick<CageState, "video">): number => (s.video?.sits === undefined ? 0 : LAST_TO_LEAVE.worth);
 
@@ -175,10 +231,21 @@ export function closeVideo(es: EncSim, s: CageState | null, kept: CageRun): { re
   return { video: { ...video, now: then }, paid };
 }
 
+/** Whom he can call to the door now, seen before he does (ONE MORE!); `pays`: what the cell pays with it in there too. */
+export type Call = { readonly enemy: string; readonly name: string; readonly nerve: number; readonly push: number; readonly pays: number };
+function callView(es: EncSim, s: CageState): Call | null {
+  const enemy = es.enc.outcome !== null ? null : callsNow(es, s);
+  if (enemy === null) return null;
+  const port = cagePort(es, null), ctx = ruleCtx(es);
+  const heads = caged(s, port).reduce((n, th) => n + (isLetIn(s, th.uid) ? 0 : headsOf(s, th, ctx)), ONE_MORE.heads);
+  return { enemy, name: es.game.content.enemies[enemy]!.name, ...sizeOf(es, enemy), pays: cellPay({ heads }) };
+}
+
 /** The act's video as a page shows it now: what it has counted, this fight's in it, and whether it is over. Null with none. */
-export type VideoView = { readonly id: string; readonly n: number; readonly over: boolean; readonly sits: string | null };
-export function videoView(run: Pick<RunState, "act">, kept: CageRun | null, s: CageState | null): VideoView | null {
+export type VideoView = { readonly id: string; readonly n: number; readonly over: boolean; readonly sits: string | null; readonly calls?: Call };
+export function videoView(run: Pick<RunState, "act">, kept: CageRun | null, s: CageState | null, es: EncSim | null): VideoView | null {
   const now = shootingIn(kept?.video, run.act);
   if (now === undefined) return null;
-  return { id: now.id, n: now.n + (s?.video?.n ?? 0), over: now.over === true || s?.video?.over === true, sits: s?.video?.sits?.enemy ?? now.sits?.enemy ?? null };
+  const calls = es === null || s === null ? null : callView(es, s);
+  return { ...(calls === null ? {} : { calls }), id: now.id, n: now.n + (s?.video?.n ?? 0), over: now.over === true || s?.video?.over === true, sits: s?.video?.sits?.enemy ?? now.sits?.enemy ?? null };
 }
