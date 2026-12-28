@@ -2971,14 +2971,36 @@ export function faceSoft(o: DelveObs, uid?: number): Soft | null {
  */
 export function digFires(o: DelveObs, uid?: number): FaceDig | null {
   const on = onFace(o, uid);
-  const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
-  const took = fires.reduce((a, n) => a + n, 0);
-  const blast = blastName(o);
-  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length, ...(blast === null ? {} : { blast }) };
+  return on === null ? null : digOf(o, on.uid);
 }
 
-/** What `digFires` says of the face's dig; `blast`: whose blast that ore goes up in. */
-export type FaceDig = { readonly took: number; readonly hits: number; readonly blast?: string };
+/** The ore the card or thing `uid` takes in the Work as laid, from wherever it lies or stands, or null for none. */
+function digOf(o: DelveObs, uid: number): FaceDig | null {
+  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0);
+  if (took === 0) return null;
+  const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card, blast = blastName(o);
+  // Only a dig that takes the place of the card's hit leaves a hit where it digs nothing (a Pick, not a Digging Cairn).
+  const instead = card !== undefined && keptData(heldOf(o), cardData(playedGame(o.inner), card)!, card).digs !== undefined;
+  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }) };
+}
+
+/**
+ * Who digs in the Work as laid with nothing at the ore to say it, by its first block: a thing that stands, and on a phone, whose tiles hold no words, a card
+ * laid. Regression (a player on a phone, 2026-12-28): a Digging Cairn on the first block took 3 ore, and later 7, and the ore said what was left of it as ever.
+ */
+export function digsAfar(o: DelveObs, phone: boolean): ReadonlyMap<number, FaceDig> {
+  const { turn } = o, out = new Map<number, FaceDig>(), at = onFace(o)?.uid;
+  if (turn === null) return out;
+  const stand = turn.course.blocks.flatMap((b) => (b.stands === null ? [] : [{ uid: b.stands.uid, at: b.at }]));
+  for (const x of [...(phone ? o.row : []), ...stand]) {
+    const dig = x.uid === at || [...out.keys()].some((k) => turn.course.blocks[k]?.stands?.uid === x.uid) ? null : digOf(o, x.uid);
+    if (dig !== null && !out.has(x.at)) out.set(x.at, dig);
+  }
+  return out;
+}
+
+/** What `digFires` says of a dig: the ore it takes, and how often the card hits in its place, or null for one that never does; `blast`: whose blast that ore goes up in. */
+export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string };
 
 /**
  * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so

@@ -105,9 +105,8 @@ describe("each laid card's face", () => {
           reach.guards++;
           if (Number(says) !== (guard.get(l.uid) ?? 0)) wrong.push(`${x.where}: ${name} says Guard ${says}, gives ${guard.get(l.uid) ?? 0}`);
         }
-        // What digs the seam from its own block says its own number, and takes what is left there.
-        const digs = /^Dig (\d+)$/.exec(f.face.first ?? "")?.[1], took = dug.get(l.uid) ?? 0, out = data.ops.some((op) => op.op === "digSeam") && sum([...dug.values()]) >= x.turn.course.seam.ore;
-        if (digs !== undefined && f.face.stopped !== true && ++reach.digs && (out ? Number(digs) < took : Number(digs) !== took)) wrong.push(`${x.where}: ${name} says Dig ${digs}, digs ${took}`);
+        const digs = /^Dig (\d+)$/.exec(f.face.first ?? "")?.[1], took = dug.get(l.uid) ?? 0;
+        if (digs !== undefined && f.face.stopped !== true && ++reach.digs && Number(digs) !== took) wrong.push(`${x.where}: ${name} says Dig ${digs}, digs ${took}`);
         // Regression (2026-12-22): under a Fold a wall hit for 5 and its words never said that it hits.
         if (data.wall !== undefined && dealt.length > 0 && ++reach.walls && !/it hits for/.test(laidWords(x.o, l.uid, f.said).line)) wrong.push(`${x.where}: ${name} hits and its words do not say so`);
       }
@@ -452,6 +451,20 @@ it("a foe who falls before he can move, to the row or to his Cracks, has his mov
       const page = draw({ inner: f.s, row: x.row }, form), over = page.split(`data-head-of="${fig}"`)[1]!.split("data-head-of=")[0]!, plate = page.split(`data-plate-of="${fig}"`)[1]!.split("data-plate-of=")[0]!;
       expect(over, `${x.where}, ${form}: over him`).toContain('data-glyph="void"');
       if (form === "phone" || by === "row") expect(/data-(?:value-of="[^"]*after[^"]*"|after-cracks="[^"]*")[^>]*>(\d+)</.exec(plate)?.[1], `${x.where}, ${form}: what is left of him`).toBe("0");
+    }
+  }
+});
+
+// Regression (a player on a phone, 2026-12-28): a Digging Cairn on the first block dug 3 ore, and 7 in another fight, and nothing on the page had said so.
+it("ore that is dug from another block than its own is told over whoever digs it: by a card laid, by one that stands, and of the last of it no more than is left", () => {
+  for (const ore of [9, 1]) for (const cairn of ["claimcairn" as const, { stands: "claimcairn" as const }]) {
+    const f = foeFight([{ key: "tor" }], [cairn, "brace", null], { lit: true, len: 5, before: (_, c) => void Object.assign(c.seam, { ore }) });
+    const x = told(`${typeof cairn === "string" ? "laid" : "standing"}, ${ore} ore`, f.s, observe(game, f.s), f.payload), dug = x.work.reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "dug" ? e.n : 0), 0);
+    expect(dug, x.where).toBe(ore === 1 ? 1 : 2);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), over = words(page.split('data-marks-at="0"')[1]?.split("data-marks-at=")[0] ?? "");
+      // On a desk the card laid says it itself.
+      expect(typeof cairn === "string" && form === "desk" ? words(page.split(`data-laid="${f.uids[0]!}"`)[1]!) : over, `${x.where}, ${form}`).toMatch(typeof cairn === "string" && form === "desk" ? new RegExp(`Dig ${dug}\\b`) : new RegExp(`\\+ ?${dug}\\b`));
     }
   }
 });
