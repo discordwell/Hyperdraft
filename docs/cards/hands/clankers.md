@@ -11,20 +11,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### E12 WRONG: a robot shown for a line of the list stands in the middle of a wreck
-where: match 2, after the end, pictures 140 to 142
-did: rolled "What happened", the pointer resting on lines that name Mortar Lieutenant and Bulwark Frame
-expected: to see the robot by itself
-saw: it appears small on top of the wreck of my Sentinel Crane, its signs over the wreck's parts, so that it looks like one robot; Bulwark Frame, theirs, shows on my side
-
 
 ## CANNOT TELL
-
-### E11 CANNOT TELL: "What happened" says two robots are mended "by 1 or 2"
-where: match 2, after the end, looking back at turn 3, picture 137
-did: read the list
-expected: how much each was mended
-saw: "Embankment and Vault Chassis are mended by 1 or 2": which got 1 and which got 2 it does not say
 
 
 ## UNFINISHED
@@ -547,6 +535,20 @@ expected: to see on the robots which one is 1 and which is 2
 saw: "Ethos welds Containment Lattice on Sentinel Crane 2", "Sentinel Crane 1 takes 2"; both Cranes stand there without a number, I had to find out by where the Lattice hung
 **looked up:** mended in 9c9f1d7645, with a test: pointing at a robot of which there are two says "Sentinel Crane 2", as the lines do; pointing at a line has shown its robot since d15
 
+### ~~E11 CANNOT TELL: "What happened" says two robots are mended "by 1 or 2"~~
+where: match 2, after the end, looking back at turn 3, picture 137
+did: read the list
+expected: how much each was mended
+saw: "Embankment and Vault Chassis are mended by 1 or 2": which got 1 and which got 2 it does not say
+**looked up:** mended in 39d5ac4989, with a test: each of several has its own number ("Embankment is mended by 1, Vault Chassis is mended by 2"), and one whose Logic Buffer stopped it "takes nothing"
+
+### ~~E12 WRONG: a robot shown for a line of the list stands in the middle of a wreck~~
+where: match 2, after the end, pictures 140 to 142
+did: rolled "What happened", the pointer resting on lines that name Mortar Lieutenant and Bulwark Frame
+expected: to see the robot by itself
+saw: it appears small on top of the wreck of my Sentinel Crane, its signs over the wreck's parts, so that it looks like one robot; Bulwark Frame, theirs, shows on my side
+**looked up:** mended in 39d5ac4989: a robot shown beside a line of What happened stands on a sheet of its own
+
 ### ~~X1 CANNOT TELL: under every hint stands a line "Begins with ..." and I do not know what begins with these cards~~
 where: before match 1, wiki, page Hints, picture 010
 did: read the hints
@@ -750,6 +752,17 @@ saw: the Logic Buffer lies on the Bastion Frame, just above the Containment Latt
 - Turns with nothing to decide: turn 1 (one chassis for 2 or a card draw for 1, chassis was plain), turn 5 (send all). Both times their attack came I had one robot able to block, and blocking would have cost me my best one.
 - Best turn, mine: turn 3 with 4 compute. Subroutine Core (3), Heuristic Loop (1, drew a second Scrap Salvo), Reroute Power on the fresh Core (0), Scrap Salvo twice on Containment Sergeant (0 and 0, destroyed), then all three robots attacked an empty side. Containment Scribe took 8 by the programs, the attack took 16. What had to be there: Scribe since turn 2, three programs saved up, the Loop drawing a fourth, and the Sergeant tired from its own attack.
 - Best turn, theirs: turn 4 with 5 compute. Riot Mortar (3) and my own fallen Logic Lance (1) both on Vault Chassis, then it attacked for 9: 32 to 23. What had to be there: my Lance lying on the floor from their block the turn before, and my other two robots tired.
+
+# Match 2: Hard, I played Bulwark against Ethos. LOST on turn 9, in their turn.
+
+- What it asked of me: which robot to put before which attacker, on which robot to weld the parts lying in the yard before they took them back, and how many robots to keep ready for blocking.
+- How I stood: 40 to 40 at the start; 35 after their first turn; 26 after turn 4; 21 after turn 5; then 21 to the end while they went from 36 to 12. At the end 0 to 12; so my lowest before the last blow was 21.
+- I knew how it would end only in their turn 9: when Containment Lattice was welded on my one ready robot. Until then I took it that I would win on turn 9 or 10.
+- Card I did not want by then: Burnout Protocol (5), "Every part comes off every robot": most parts on the floor were mine. Two copies of the 3-cost part with the oil sign lay in my hand unused too; every part from the yard cost 1 and did as much.
+- Turns with nothing to decide: turn 2 (one chassis to build), turn 9 of theirs (nothing of mine could block, I was not asked).
+- Best turn, mine: turn 8 with 9 compute. Riot Mortar from the yard for nothing on Sentinel Crane (Crane's own effect), Decoder Spike and Logic Lance from the yard on Containment Sergeant (1 and 1), a second Sentinel Crane (5), Reactive Shielding on it (1), then 11 and 7 attacked: Recursive Sentinel destroyed, workshop 27 to 18, Riot Mortar picked up again for 1. What had to be there: four parts in the yard from the block just before, and two of their three robots tired.
+  It also left me with one single ready robot.
+- Best turn, theirs: turn 9 with 10 compute. Containment Lattice (2) on my only ready robot, Subroutine Cascade twice (3 and 2), which knocked Logic Lance off my Sergeant and raised Subroutine Core each time, Heuristic Lance (2) and that same Logic Lance (1) on Loop Engine, Reroute Power once more through Loop Engine, then 13 and 9: 21 to 0. What had to be there: both of my attackers tired from my own attack, one card against the third, Logic Lance back in the yard, Loop Engine alive with 1 left.
 
 ### X
 
