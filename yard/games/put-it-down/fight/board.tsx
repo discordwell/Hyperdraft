@@ -141,11 +141,11 @@ export function tried(f: Fight, key: string | null): Then {
   return { fight: h !== null && endOf(fight) === "won" ? { ...fight, h, down: null } : fight, end, still, weigh, left, how, later, hands: handsOn(f, key, (done?.events ?? []) as readonly Shown[]), stuck: pull === null ? [] : stuckIn(f, fight), crashes: ((done?.events ?? []) as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "tell" && ev.crash !== undefined ? [ev.crash] : [])) };
 }
 
-/** How high the painted piano is for its length (../art/grand.py): its lid is seen from a little over it. */
-const GRAND = 169 / 1656;
+/** How high the painted piano is for its length (../art/grand.py): its lid is seen from a little over it. And the water on its lid, painted over it from its top edge down. */
+const GRAND = 169 / 1656, WATER = 120 / 1656;
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
 const tries = (glides: boolean): string => (glides ? "120ms ease-out" : "0ms");
-export function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[]; readonly skate?: End | null; /** The cake slides off it. */ readonly falls?: boolean }) {
+export function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[]; readonly skate?: End | null; /** The cake slides off it. */ readonly falls?: boolean; readonly wet?: boolean }) {
   const { l, h } = props;
   const long = l.x[1] - l.x[0];
   const ink = props.down === true ? "var(--hot)" : INK.ivory;
@@ -159,6 +159,7 @@ export function Grand(props: { readonly l: Lay; readonly h: readonly [number, nu
           {LEGS.map((t) => <image key={t} href={whole("grand.leg")!} x={long * t - 16} y={THICK + LEG - 43} width={32} height={43} />)}
           {/* Who sits on it sits in the middle of its lid: the back of the lid goes on behind him. */}
           <image href={whole("grand")!} x={0} y={THICK - long * GRAND} width={long} height={long * GRAND} />
+          {props.wet === true && whole("lid.wet") !== null && <image href={whole("lid.wet")!} x={0} y={THICK - long * GRAND} width={long} height={long * WATER} />}
           <Things lid={props.lid ?? []} long={long} leans={tilt(l, h)} k={h[1] - h[0]} falls={props.falls === true} />
           {props.skate != null && <Skateboard at={props.skate} long={long} />}
           {Array.from({ length: keys }, (_, i) => <rect key={i} x={36 * (long / 1656) + (i * (long - 72 * (long / 1656))) / keys} y={THICK - long * 0.0465} width={(long - 72 * (long / 1656)) / keys - 1} height={long * 0.031} rx={1.5} fill={INK.ochre} opacity={0} style={{ mixBlendMode: "multiply" }} data-ivory="" />)}
@@ -656,12 +657,15 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
   const speak = f.who.filter((w) => !isThing(w) && !caged(f).includes(w) && before?.has(w.uid) !== true), wide = speak.map((w) => saysOf(w));
   /** On a phone whoever has another beside him says it on two lines, and may say it before the bar where that has nothing in it. */
   const two = new Set(phone === undefined ? [] : wide.filter((a) => told(f.who.find((w) => w.uid === a.uid)!) && wide.some((b) => b !== a && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + APART)).map((a) => a.uid));
+  const grip = phone === undefined ? 60 : 36 / fit.k;
   /** What stands there besides, and nobody's words may lie on or under: the numbers of those who wear theirs before them, a crate over whoever hangs, and the sign over the cage. */
   const read: readonly Box[] = [
     // On a phone the held key hangs over the finger, and the finger is over the lid: whoever is in the piano says beside it what that key takes, at his left, for the hammer is at his right.
     ...(phone === undefined ? [] : f.who.filter((w) => w.inside !== undefined).map((w): Box => ((at, half) => [at.x - half, 0, at.x + half + BODY / 2, at.y])(poseOf(l, drawnNow, w), HELD / 2 / fit.k))),
     ...sat.flatMap((w): Box[] => { const by = before?.get(w.uid); if (by === undefined) return []; const at = saidAt(poseOf(l, drawnNow, w)), half = wornWide(w, told(w) ? leaves(w) : null, then === null || told(w) ? null : meansOf(now, w.uid), then === null || told(w) ? null : slidesAt(f, w), laterOf(w)) / 2; return [[at.x + by - half, at.y - 26 - WORN_AT - 76, at.x + by + half, at.y - 26 - WORN_AT]]; }),
     ...cratesOver(l, drawnNow, f.who),
+    // Whoever hangs from the low end of the corner has his head as high as the grip there.
+    ...(f.corner !== undefined && f.who.some((w) => w.hung === true) ? ENDS.map((e): Box => ((x, y) => [x - grip / 2, y - grip / 2, x + grip / 2, y + grip / 2])(l.x[e] + (e === 0 ? 44 : -44), yOf(l, drawnNow.h[e]) - THICK / 2)) : []),
     ...(f.cage === undefined ? [] : [((c, top): Box => [c.x, top, c.x + c.w, top + CABIN.sign])(cabinIn(l), l.floor - CABIN.h - CABIN.sign)]),
   ];
   const talk = talks(phone === undefined ? wide : speak.map((w) => ((a) => (onFloor(w) || a.x - a.w / 2 < phone.free[0] || a.x + a.w / 2 > phone.free[1] ? a : { ...a, top: 3 / fit.k }))(saysOf(w, two.has(w.uid)))), f.lesson && phone === undefined ? 118 : f.lesson ? 4 / fit.k : bar + 4, q, read);
@@ -669,7 +673,6 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
   /** The fight whose people stand there pale: when the turn ends, or right after an act that moves somebody itself. */
   const soon = then === null || then.still ? end : now;
   /** How large the grip on each end is: on a phone as large as a thumb sees beside itself, with room round it. */
-  const grip = phone === undefined ? 60 : 36 / fit.k;
   const grabbed = useRef(0);
   /** The end that is in the hand: every rung it can go to is marked, and another way where somebody goes home. */
   const [inHand, setInHand] = useState<End | null>(null);
@@ -733,7 +736,7 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} glide="0ms" />)}
       <Under l={l} f={now} />
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} glide={glide} />)}
-      <Grand l={l} h={lain(now)} glide={glide} lid={f.lid} skate={now.skate} falls={then !== null && f.lid.includes("cake") && !end.lid.includes("cake")} />
+      <Grand l={l} h={lain(now)} glide={glide} lid={f.lid} wet={f.wet !== undefined} skate={now.skate} falls={then !== null && f.lid.includes("cake") && !end.lid.includes("cake")} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Seats l={l} h={lain(now)} marks={props.seats ?? null} held={seatsHeld(f)} best={(p) => timesFrom(now, p) > 1} q={q} />
       {ev !== null && was?.who.filter((w) => w.inside !== undefined && f.who.every((x) => x.uid !== w.uid || x.inside === undefined)).map((w) => <Shuts key={w.uid} spot={spotOf(l, { ...was, h: now.h }, w)} />)}

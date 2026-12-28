@@ -6,13 +6,14 @@ import { TO_AN_ACT } from "../content/says.ts";
 
 /** The pictures by their keys, the last floor each stands on, and which stands in where it is not painted yet. A new one is cut in with `python3 games/put-it-down/art/take_in.py SHEET.png bg.fight.low --whole`. */
 const STAIRS = [{ key: "bg/fight/low", to: 4 }, { key: "bg/fight", to: 8 }, { key: "bg/fight/high", to: 13 }, { key: "bg/fight/siesta", to: 20, or: "bg/fight/high" }, { key: "bg/fight/wash", to: Infinity, or: "bg/fight/high" }] as const;
-/** Where they are all of one mind, and where an act's last fight is: from the first floor on, and from the second act on. */
-const WHOLE = [{ key: "bg/fight/whole" }, { key: "bg/fight/hot", or: "bg/fight/whole" }] as const, LAST = [{ key: "bg/fight" }, { key: "bg/fight/corner", or: "bg/fight/high" }] as const;
+/** Where they are all of one mind, and where an act's last fight is: from the first floor on, and from the second act on, where the stairs of that floor stand in, asleep or washed as they are. */
+const WHOLE = [{ key: "bg/fight/whole" }, { key: "bg/fight/hot" }] as const, LAST = [{ key: "bg/fight" }, { key: "bg/fight/corner", or: "bg/fight/high" }] as const;
 
 /** The picture's key. `kind`: what the stop is on the map. `painted`: whether a picture is there; the first act's middle one stands in for one that is not and names no other. */
 export function landingOf(at: { readonly floor: number; readonly kind: string | undefined }, painted: (key: string) => boolean): string {
-  const act = at.floor > TO_AN_ACT ? 1 : 0, one: { readonly key: string; readonly or?: string } = at.kind === "boss" ? LAST[act] : at.kind === "hard" ? WHOLE[act] : STAIRS.find((x) => at.floor <= x.to)!;
-  return [one.key, one.or].find((key) => key !== undefined && painted(key)) ?? STAIRS[1].key;
+  type Hung = { readonly key: string; readonly or?: string };
+  const act = at.floor > TO_AN_ACT ? 1 : 0, stairs: Hung = STAIRS.find((x) => at.floor <= x.to)!, one: Hung = at.kind === "boss" ? LAST[act] : at.kind === "hard" ? WHOLE[act] : stairs;
+  return [one.key, one.or, stairs.key, stairs.or].find((key) => key !== undefined && painted(key)) ?? STAIRS[1].key;
 }
 
 /** The red door at the left, which every landing has at the same place: the middle of its frame and its leaf, and how wide the note on it is, in shares of the picture's width; and the least it is, in px. */
