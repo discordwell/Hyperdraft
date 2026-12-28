@@ -18,6 +18,7 @@ import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { moreOf } from "../content/more.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import { NO_HUSH } from "../mechanics/fall/observe.ts";
+import { numberWord } from "../mechanics/fall/words.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
@@ -152,6 +153,9 @@ const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly ActionKe
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
 
+/** What a card that takes several says once it is up: how many it has. Played, 2026-12-27: let go on one of two for One Body, it still said "Click where it goes.", and the click let that one go again. */
+const picksMore = (asks: HandView["asks"], has: number): { readonly next?: string } => (asks === null || asks.least < 2 || has >= asks.least ? {} : { next: has === 0 ? `Pick ${numberWord(asks.least)}.` : `${has} of ${asks.least}. Pick ${numberWord(asks.least - has)} more.` });
+
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
 export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn as it begins, while what it brings is told still. */ readonly dawns: FallView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
@@ -195,7 +199,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       // arrow"). Whoever swims out, and what the open water takes, goes with the pointer.
       ...(view.kind !== "follower" && any === undefined && !at.has(DROP.stage) && namesOf(view).length > 0 ? { aims: true } : {}),
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
-      ...(view.places.length > 0 && view.aims.followers.length === 0 ? { next: "No room: pick who sinks." } : {}),
+      ...(view.places.length > 0 && view.aims.followers.length === 0 ? { next: "No room: pick who sinks." } : picksMore(view.asks, mine?.now.marked.length ?? 0)),
       ways: [...at].filter(([drop]) => mine !== null || (drop !== DROP.pool && drop !== DROP.rule)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       // Let go on an empty place, one that has more to be told waits there.
