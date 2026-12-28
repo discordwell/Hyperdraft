@@ -1,5 +1,5 @@
 // Draws the pictures a run opens on (client/skin/stills.ts) to client/pictures/ and the cover to cover.webp, with Pip alone
-// for the pages and what the wiki shows (the acts' seas, the places in the dark water); and everyone who stands in a painting of the road (client/skin/figures.ts) to client/pictures/cast/, with
+// for the pages, what the wiki shows (the acts' seas, the places in the dark water) and what stands in for a cove and a shop until they are built (`cove-1`, `cove-1-wide`, `shop-1`); and everyone who stands in a painting of the road (client/skin/figures.ts) to client/pictures/cast/, with
 // what each is made of in cast.json. Every lantern and find goes to client/pictures/find/ (client/skin/portraits.ts). Names draw no more than those: `finds`
 // is all of these and `find/coat` one of them, `cast` is all of the road's, `cast/names` one picture's.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -22,7 +22,8 @@ try {
   for (const id of (await page.evaluate(() => Stills.stills)).filter(wanted)) {
     const url = await page.evaluate((key) => {
       const canvas = document.body.appendChild(document.createElement("canvas"));
-      canvas.style.cssText = `position:absolute;inset:0;width:${{ cover: "1440px", pip: "1080px", sea: "2000px" }[key] ?? "1600px"};height:900px`;
+      const [w, h] = Stills.sizeOf(key) ?? [{ cover: 1440, pip: 1080, sea: 2000 }[key] ?? 1600, 900];
+      canvas.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
       const drawn = Stills.drawStill(key, canvas);
       canvas.remove();
       return drawn;

@@ -424,8 +424,8 @@ const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   move and puts up n bars). 2026-12-24: `backIfCalm` (where its thing runs in with no panic, n cards drawn and the card is back in his hand).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
  *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `hypeByLeft`, `blockByLeft`, `leftBack`,
- *   `creepByQuiet`, `leftAlone` (Cardboard Box). 2026-12-24: `takeBack` (every card played this turn that lies in his discard pile comes back to his hand, and for
- *   this fight each is Loud n more), `takeBetter` (the same, each made better too until the fight closes).
+ *   `creepByQuiet`, `leftAlone` (Cardboard Box).
+ *   2026-12-27: `drawFewer` (his next turn deals n fewer), `barsByTraded` (n bars for each card discarded for the trade).
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
@@ -434,20 +434,23 @@ const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `scareByBlow` (n times all the move it shows would hit him for; Boo!, 2026-12-24).
  * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
  *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
- *   `pickNewBetter` (the same, made better).
+ *   `pickNewBetter` (the same, made better). 2026-12-27: `backByHeads` (two of the cards played this turn and one more for each
+ *   thing in the cage, each Loud n more this fight), `betterByHeads` (the same, each made better too).
+ * - 2026-12-27, two prices: marks' `rile` (this fight, what is loose hits harder, as often as a thing that got out n times),
+ *   giveaway's `giveMoney` (n prize money gone).
  */
 export const POOL_WORDS = {
-  marks: ["jitter", "jitterLoose", "scareByStar", "unstar", "uncount", "hushNext", "drawMore"],
+  marks: ["jitter", "jitterLoose", "scareByStar", "unstar", "uncount", "hushNext", "drawMore", "rile"],
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore", "trend", "hypeByHits", "hypeHolds"],
   volume: ["mosh", "stack", "loudUp", "calmAfter", "loudAsTop", "saves", "wall", "catcher"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise", "alone", "eitherSide"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareClass", "passOn", "passBoth", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "runAgain", "letIn", "letInByHeads", "stepBack", "stepBackHalf", "moveOut", "moveIn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareExact", "blockHolds", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast", "shutFit"],
-  giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "takeBack", "takeBetter"],
+  giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName", "giveMoney"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "drawFewer", "barsByTraded"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars", "unstarLoose", "scareByBlow"],
-  picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter"],
+  picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter", "backByHeads", "betterByHeads"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
 export type FamilyId = keyof typeof POOL_WORDS;
@@ -635,7 +638,7 @@ export type CageState = {
   loudMore?: number;
   /** The cage does not hear the card being played (Hold It In's better face). Absent between cards. */
   unheard?: true;
-  /** The prize money he has paid things in this fight (I'll Pay You to Get In), for the worth of the position alone (value.ts). Absent: none. */
+  /** The prize money he has paid things in this fight (I'll Pay You to Get In) or given away (Give It Away), for the worth of the position alone (value.ts). Absent: none. */
   spentOnThem?: number;
   /** The prize money the doors of this fight got back out of who had eaten it (cage/foes/lizard.ts), for the sum on the prize page. */
   gaveBack?: number;

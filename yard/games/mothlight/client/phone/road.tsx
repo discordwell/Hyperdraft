@@ -23,11 +23,13 @@ import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, DealCard, OnButton, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
+import { Company } from "../road/company.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { BED, bedShown, useCove } from "../road/cove.tsx";
 import { restSaid } from "../../mechanics/tells.ts";
 import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
+import type { Friend } from "../../content/road.ts";
 import type { Sale, Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
@@ -73,7 +75,7 @@ export function PhoneRoad(props: Props) {
   const deed = deedNow(model);
   if (o.road.choice !== null) return <><PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} given={deed?.answer ?? null} />{deed !== null && <Deeds deed={deed} act={act} pace={paceOf(model)} send={send} />}</>;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
-  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} company={o.road.company} />;
   if (map === undefined) return bar;
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) && map.at !== null ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
@@ -190,7 +192,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
   );
 }
 
-function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
+function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number; readonly company: readonly Friend[] }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
   const [picked, setPicked] = useState<string | null>(null), ground = useCove(props.act);
   // The bed is for sale: a smaller board with a price (road/cove.tsx), whose place stays empty once it was slept in.
@@ -206,7 +208,8 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open} {...(ground.picture === undefined ? {} : { ground: <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} /> })}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide open={ground.open}
+      ground={<>{ground.picture !== undefined && <Ground box={props.box} of={ground.picture} goes={ground.goes} {...(ground.open ? {} : { shade: ground.shade })} />}{ground.open && <Company box={props.box} act={props.act} who={props.company} />}</>}
       foot={
         <div className="ph-three">
           {props.bed.slept ? <div /> : stay(3, "bed", props.bed.key, BED, `${props.bed.does}.`, [["gold", `${props.bed.gold}`], ["health", `+${props.bed.heals}`]], "Sleep here")}

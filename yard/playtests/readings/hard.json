@@ -1,0 +1,791 @@
+{
+ "last-train": {
+  "strong": {
+   "build": "4d5ec135a3",
+   "won": 12,
+   "n": 40,
+   "lost": [
+    2,
+    7,
+    19
+   ],
+   "note": "",
+   "counted": "2026-12-26 12:00"
+  },
+  "habits": {
+   "build": "ddde15632",
+   "won": 3,
+   "n": 10,
+   "lost": [
+    0,
+    2,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-25 06:40"
+  },
+  "blind": {
+   "build": "17f4e30e4",
+   "won": 0,
+   "n": 40,
+   "lost": [
+    40,
+    0,
+    0
+   ],
+   "note": "",
+   "counted": "2026-12-24 17:04"
+  },
+  "beginner": {
+   "build": "4902ce810",
+   "won": 8,
+   "n": 40,
+   "lost": [
+    13,
+    14,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-24 22:03"
+  },
+  "overlooks": {
+   "build": "f7f98fdde",
+   "won": 6,
+   "n": 20,
+   "lost": [
+    0,
+    9,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-25 03:52"
+  },
+  "genre-regular": {
+   "build": "0d4214528",
+   "won": 16,
+   "n": 42,
+   "lost": [],
+   "floors": "its lead counted",
+   "note": "",
+   "counted": "2026-12-25 12:29"
+  },
+  "genre": {
+   "build": "4d5ec135a3",
+   "won": 3,
+   "n": 40,
+   "lost": [
+    1,
+    13,
+    23
+   ],
+   "note": "",
+   "counted": "2026-12-26 12:00"
+  }
+ },
+ "four-dollars": {
+  "strong": {
+   "build": "7ccb60314",
+   "won": 17,
+   "n": 40,
+   "lost": [
+    0,
+    15,
+    8
+   ],
+   "note": "",
+   "counted": "2026-12-25 15:04"
+  },
+  "habits": {
+   "build": "7ccb60314",
+   "won": 16,
+   "n": 40,
+   "lost": [
+    0,
+    13,
+    11
+   ],
+   "note": "",
+   "counted": "2026-12-25 15:51"
+  },
+  "beginner": {
+   "build": "f7918c032",
+   "won": 2,
+   "n": 40,
+   "lost": [
+    7,
+    26,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-25 05:32"
+  },
+  "genre": {
+   "build": "7ccb60314",
+   "won": 5,
+   "n": 40,
+   "lost": [
+    5,
+    20,
+    10
+   ],
+   "note": "",
+   "counted": "2026-12-25 15:57"
+  },
+  "genre-regular": {
+   "build": "0a3669f96",
+   "won": 14,
+   "n": 40,
+   "lost": [
+    1,
+    7,
+    18
+   ],
+   "note": "",
+   "counted": "2026-12-25 11:25"
+  }
+ },
+ "pelagic": {
+  "strong": {
+   "build": "5d4b98324",
+   "won": 24,
+   "n": 40,
+   "lost": [
+    0,
+    5,
+    11
+   ],
+   "note": "",
+   "counted": "2026-12-26 02:37"
+  },
+  "habits": {
+   "build": "b946005ba",
+   "won": 5,
+   "n": 40,
+   "lost": [
+    2,
+    17,
+    16
+   ],
+   "note": "",
+   "counted": "2026-12-25 02:22"
+  },
+  "beginner": {
+   "build": "b946005ba",
+   "won": 1,
+   "n": 40,
+   "lost": [
+    6,
+    31,
+    2
+   ],
+   "note": "",
+   "counted": "2026-12-25 02:26"
+  },
+  "overlooks": {
+   "build": "b946005ba",
+   "won": 3,
+   "n": 20,
+   "lost": [
+    1,
+    14,
+    2
+   ],
+   "note": "",
+   "counted": "2026-12-25 04:48"
+  },
+  "genre-regular": {
+   "build": "96d8616de",
+   "won": 11,
+   "n": 20,
+   "lost": [
+    0,
+    0,
+    9
+   ],
+   "note": "",
+   "counted": "2026-12-25 11:58"
+  },
+  "genre": {
+   "build": "f1f7caa1de",
+   "won": 9,
+   "n": 40,
+   "lost": [
+    0,
+    11,
+    20
+   ],
+   "note": "",
+   "counted": "2026-12-28 02:02"
+  }
+ },
+ "mothlight": {
+  "strong": {
+   "build": "d034fc48b",
+   "won": 23,
+   "n": 60,
+   "lost": [
+    1,
+    9,
+    27
+   ],
+   "note": "its lead played 96 starts of its own with this player: 29 won.",
+   "counted": "2026-12-24 22:59"
+  },
+  "beginner": {
+   "build": "d034fc48b",
+   "won": 0,
+   "n": 200,
+   "lost": [
+    110,
+    88,
+    2
+   ],
+   "note": "",
+   "counted": "2026-12-24 23:01"
+  },
+  "habits": {
+   "build": "d034fc48b",
+   "won": 13,
+   "n": 60,
+   "lost": [
+    1,
+    17,
+    29
+   ],
+   "note": "its lead played 96 starts of its own with this player: 18 won.",
+   "counted": "2026-12-24 22:59"
+  },
+  "overlooks": {
+   "build": "d034fc48b",
+   "won": 3,
+   "n": 20,
+   "lost": [
+    1,
+    11,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-25 03:53"
+  },
+  "genre": {
+   "build": "6d988b6c3",
+   "won": 7,
+   "n": 40,
+   "lost": [
+    0,
+    19,
+    14
+   ],
+   "note": "",
+   "counted": "2026-12-25 07:28"
+  },
+  "genre-regular": {
+   "build": "6d988b6c3",
+   "won": 18,
+   "n": 40,
+   "lost": [
+    0,
+    6,
+    16
+   ],
+   "note": "",
+   "counted": "2026-12-25 08:04"
+  }
+ },
+ "delve": {
+  "strong": {
+   "build": "4b6991940",
+   "won": 4,
+   "n": 20,
+   "lost": [
+    0,
+    9,
+    7
+   ],
+   "note": "15 of 40 on 9aa85a4b8, before three rooms of Act 2 were made kinder.",
+   "counted": "2026-12-26 12:00"
+  },
+  "beginner": {
+   "build": "9aa85a4b8",
+   "won": 1,
+   "n": 40,
+   "lost": [
+    13,
+    25,
+    1
+   ],
+   "note": "",
+   "counted": "2026-12-25 06:20"
+  },
+  "habits": {
+   "build": "9aa85a4b8",
+   "won": 13,
+   "n": 40,
+   "lost": [
+    0,
+    15,
+    12
+   ],
+   "note": "",
+   "counted": "2026-12-25 07:05"
+  },
+  "genre": {
+   "build": "4b6991940",
+   "won": 0,
+   "n": 40,
+   "lost": [
+    4,
+    31,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-26 12:00"
+  },
+  "genre-regular": {
+   "build": "9aa85a4b8",
+   "won": 24,
+   "n": 40,
+   "lost": [
+    2,
+    6,
+    8
+   ],
+   "note": "its lead played the same 40 starts on 906d2c3db, live now, with this player: 16 won.",
+   "counted": "2026-12-25 07:31"
+  }
+ },
+ "viviston": {
+  "strong": {
+   "build": "7957bc957",
+   "won": 242,
+   "n": 384,
+   "lost": [
+    0,
+    19,
+    123
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  },
+  "habits": {
+   "build": "7957bc957",
+   "won": 29,
+   "n": 96,
+   "lost": [
+    0,
+    9,
+    58
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  },
+  "beginner": {
+   "build": "a99a79c2b",
+   "won": 0,
+   "n": 96,
+   "lost": [
+    56,
+    40,
+    0
+   ],
+   "note": "",
+   "counted": "2026-12-25 02:55"
+  },
+  "genre": {
+   "build": "7957bc957",
+   "won": 13,
+   "n": 200,
+   "lost": [
+    8,
+    97,
+    82
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  },
+  "genre-regular": {
+   "build": "7957bc957",
+   "won": 96,
+   "n": 200,
+   "lost": [
+    0,
+    60,
+    44
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  }
+ },
+ "broadside": {
+  "beginner": {
+   "build": "d750b09e9",
+   "won": 3,
+   "n": 40,
+   "lost": [
+    16,
+    16,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-25 09:08"
+  },
+  "habits": {
+   "build": "d1f34ca14",
+   "won": 9,
+   "n": 40,
+   "lost": [
+    5,
+    9,
+    17
+   ],
+   "note": "",
+   "counted": "2026-12-24 17:13"
+  },
+  "strong": {
+   "build": "a959c927b",
+   "won": 16,
+   "n": 40,
+   "lost": [
+    5,
+    6,
+    13
+   ],
+   "note": "",
+   "counted": "2026-12-25 12:40"
+  },
+  "genre": {
+   "build": "a959c927b",
+   "won": 1,
+   "n": 40,
+   "lost": [
+    12,
+    18,
+    9
+   ],
+   "note": "",
+   "counted": "2026-12-25 12:47"
+  },
+  "genre-regular": {
+   "build": "d750b09e9",
+   "won": 60,
+   "n": 200,
+   "lost": [
+    33,
+    64,
+    43
+   ],
+   "note": "no ship lost before",
+   "counted": "2026-12-25 08:51"
+  }
+ },
+ "put-it-down": {
+  "strong": {
+   "build": "18d396549",
+   "won": 26,
+   "n": 96,
+   "lost": [
+    0,
+    0,
+    70
+   ],
+   "note": "",
+   "counted": "2026-12-25 00:57",
+   "floors": "floors 9 to 11: 30, floor 13: 40"
+  },
+  "habits": {
+   "build": "18d396549",
+   "won": 18,
+   "n": 96,
+   "lost": [
+    0,
+    0,
+    78
+   ],
+   "note": "",
+   "counted": "2026-12-25 00:57",
+   "floors": "floors 9 to 11: 29, floor 13: 49"
+  },
+  "beginner": {
+   "build": "18d396549",
+   "won": 0,
+   "n": 96,
+   "lost": [
+    0,
+    0,
+    96
+   ],
+   "note": "",
+   "counted": "2026-12-25 00:57",
+   "floors": "floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4"
+  },
+  "genre": {
+   "build": "0c2510e2e",
+   "won": 12,
+   "n": 200,
+   "lost": [
+    12,
+    113,
+    63
+   ],
+   "note": "",
+   "counted": "2026-12-25 07:07",
+   "floors": "floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63"
+  },
+  "genre-regular": {
+   "build": "d6a683698",
+   "won": 92,
+   "n": 200,
+   "lost": [
+    0,
+    77,
+    31
+   ],
+   "note": "",
+   "counted": "2026-12-25 08:26",
+   "floors": "floors 9 to 11: 77, floor 13: 31"
+  }
+ },
+ "only-skating": {
+  "strong": {
+   "build": "b34f8f3f6",
+   "won": 8,
+   "n": 40,
+   "lost": [
+    0,
+    9,
+    7,
+    16
+   ],
+   "note": "",
+   "counted": "2026-12-25 12:20"
+  },
+  "beginner": {
+   "build": "e381be605",
+   "won": 11,
+   "n": 40,
+   "lost": [
+    9,
+    16,
+    4
+   ],
+   "note": "",
+   "counted": "2026-12-24 19:41"
+  },
+  "habits": {
+   "build": "b34f8f3f6",
+   "won": 7,
+   "n": 40,
+   "lost": [
+    2,
+    8,
+    15,
+    8
+   ],
+   "note": "",
+   "counted": "2026-12-25 12:39"
+  },
+  "genre-regular": {
+   "build": "5a91c8ab3",
+   "won": 22,
+   "n": 40,
+   "lost": [
+    0,
+    1,
+    10,
+    7
+   ],
+   "note": "",
+   "counted": "2026-12-25 12:06"
+  },
+  "genre": {
+   "build": "b34f8f3f6",
+   "won": 5,
+   "n": 40,
+   "lost": [
+    1,
+    17,
+    11,
+    6
+   ],
+   "note": "",
+   "counted": "2026-12-25 13:10"
+  }
+ },
+ "beast": {
+  "beginner": {
+   "build": "78a214e1c",
+   "won": 0,
+   "n": 40,
+   "lost": [
+    16,
+    23,
+    1
+   ],
+   "note": "",
+   "counted": "2026-12-24 23:54"
+  },
+  "strong": {
+   "build": "68d9b275d",
+   "won": 12,
+   "n": 20,
+   "lost": [
+    0,
+    1,
+    7
+   ],
+   "note": "26 of 40 on 93da6247f. Since 25 December it looks to the end of the fight; without that it won 12 on the same forty starts",
+   "counted": "2026-12-26 12:00"
+  },
+  "habits": {
+   "build": "93da6247f",
+   "won": 4,
+   "n": 40,
+   "lost": [
+    5,
+    23,
+    8
+   ],
+   "note": "",
+   "counted": "2026-12-25 11:57"
+  },
+  "genre": {
+   "build": "68d9b275d",
+   "won": 5,
+   "n": 40,
+   "lost": [
+    4,
+    25,
+    6
+   ],
+   "note": "",
+   "counted": "2026-12-26 12:00"
+  },
+  "genre-regular": {
+   "build": "68d9b275d",
+   "won": 22,
+   "n": 40,
+   "lost": [
+    2,
+    8,
+    8
+   ],
+   "note": "",
+   "counted": "2026-12-26 12:00"
+  }
+ },
+ "moult": {
+  "strong": {
+   "build": "3e3b1730d",
+   "won": 4,
+   "n": 22,
+   "lost": [
+    0,
+    3,
+    15
+   ],
+   "note": "counted by its lead with its own player; ours won 14 of 40 on 2492a99ef.",
+   "counted": "2026-12-28 00:51"
+  },
+  "habits": {
+   "build": "3e3b1730d",
+   "won": 0,
+   "n": 40,
+   "lost": [
+    5,
+    17,
+    18
+   ],
+   "note": "counted by its lead with its own player; ours won 3 of 37 on 2492a99ef.",
+   "counted": "2026-12-28 00:51"
+  },
+  "beginner": {
+   "build": "0574a5107a",
+   "won": 0,
+   "n": 72,
+   "lost": [
+    69,
+    3,
+    0
+   ],
+   "note": "",
+   "counted": "2026-12-25 01:42"
+  },
+  "genre": {
+   "build": "8ef3b4a4e",
+   "won": 0,
+   "n": 40,
+   "lost": [
+    8,
+    20,
+    12
+   ],
+   "note": "0 of 40 on 7df92b09c and on 3e3b1730d too.",
+   "counted": "2026-12-28 00:48"
+  },
+  "genre-regular": {
+   "build": "8ef3b4a4e",
+   "won": 7,
+   "n": 39,
+   "lost": [
+    2,
+    11,
+    19
+   ],
+   "note": "11 of 40 on 7df92b09c and on 3e3b1730d; one more run was cut off with no end.",
+   "counted": "2026-12-28 00:48"
+  }
+ },
+ "santa": {
+  "strong": {
+   "build": "71f4e4038",
+   "won": 27,
+   "n": 40,
+   "lost": [
+    0,
+    0,
+    6,
+    7
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  },
+  "habits": {
+   "build": "4089847a0",
+   "won": 2,
+   "n": 40,
+   "lost": [
+    10,
+    18,
+    10
+   ],
+   "note": "",
+   "counted": "2026-12-25 18:22"
+  },
+  "genre": {
+   "build": "71f4e4038",
+   "won": 4,
+   "n": 40,
+   "lost": [
+    5,
+    15,
+    11,
+    5
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  },
+  "genre-regular": {
+   "build": "71f4e4038",
+   "won": 19,
+   "n": 40,
+   "lost": [
+    4,
+    8,
+    6,
+    3
+   ],
+   "note": "",
+   "counted": "2026-12-27 12:00"
+  }
+ }
+}
