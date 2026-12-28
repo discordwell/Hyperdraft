@@ -39,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechEnergyStays, mechFoeTraitsOver, mechGoesOn, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextAlso, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardCost, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechEnergyStays, mechFoeTraitsOver, mechGoesOn, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextAlso, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords, mechWonWhen } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -1119,11 +1119,13 @@ function costInHand(es: EncSim, uid: CardUid): number | null {
   return face === null || !hasEnergyPool(es.game) || face.keywords.includes("unplayable") ? null : playCost(es, uid, face);
 }
 
-/** What a face costs to play in this game: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
-function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
+/** What a face costs to play in this game: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). `held`: by the relics somebody holds (`mechCardCost`); absent, as printed. */
+function faceCost(game: Game, def: CardDef, upgraded: boolean, held?: readonly string[]): number | null {
   if (def.type === "junk" || !hasEnergyPool(game)) return null;
   const face = upgraded ? def.upgraded : def.base;
-  return face.keywords.includes("unplayable") ? null : priceOf(game, face.cost);
+  if (face.keywords.includes("unplayable")) return null;
+  const cost = priceOf(game, face.cost);
+  return held === undefined ? cost : mechCardCost(game, def, upgraded ? 1 : 0, cost, held);
 }
 
 /** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
@@ -1149,7 +1151,7 @@ const headAt = (game: Game, def: CardDef, tier: number, now?: CardNow): Pick<Pri
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(paysGold(tc.game) ? { paysGold: true as const } : {}), ...headAt(tc.game, def, tier, tc.now), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded, tc.relics), ...(paysGold(tc.game) ? { paysGold: true as const } : {}), ...headAt(tc.game, def, tier, tc.now), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
 }
 
 /**
@@ -1161,8 +1163,8 @@ function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly str
   const words = mechCardText(game, def, tier, held, now);
   if (words === null) return tier > 0 ? null : upgradeOf(game, def);
   if (tier >= topTier(game)) return null;
-  const cost = faceCost(game, def, tier > 0);
-  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1, held, now) ?? words, ...headAt(game, def, tier + 1, now) } };
+  const cost = faceCost(game, def, tier > 0, held);
+  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true, held), text: mechCardText(game, def, tier + 1, held, now) ?? words, ...headAt(game, def, tier + 1, now) } };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[], whose: Pick<CardView, "foes"> = {}): CardView {
@@ -1244,7 +1246,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const foot = { ...(after.join() === symbols.join() ? {} : { symbols: after }), ...head(up) };
   return {
     ...view,
-    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up), ...foot } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up), ...foot } },
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up), ...foot } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true, es.run.relics), text: text(up), ...foot } },
   };
 }
 

@@ -257,7 +257,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.wipe-out", text: `With no Grip to spend, you wipe out: you lose ${t.wipeOut.hp} more health and have ${numberWord(t.wipeOut.energy)} energy less next turn. You keep the line.` },
     {
       id: "line.decay",
-      text: "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
+      text: "After a turn you ride, the bar loses a spin, a grind and a hand trick, if it has them. Each flip on it goes in place of one of those. Points never decay.",
     },
     ...godTrickRules(),
     { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens. After that it stands in the top left corner as a sign, small pictures with their numbers. Point at the sign or hold it, and it is said again with what each picture means. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
