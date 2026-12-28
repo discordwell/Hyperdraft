@@ -52,6 +52,8 @@ export const BAR = {
   /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
   /** What is done now takes back that a ship breaks as the turn ends. */
   lives: (name: string, hull: number): string => `${name.replace(/^./, (c) => c.toUpperCase())} no longer breaks: ${hull} left.`,
+  /** The act that broke it is taken back by what is done now. */
+  again: (name: string, hull: number): string => `${name.replace(/^./, (c) => c.toUpperCase())} is back: ${hull} left.`,
   price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Weapons for Viviston. Throw them, pay with them: each one you deliver is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
