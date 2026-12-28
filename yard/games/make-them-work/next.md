@@ -1,34 +1,47 @@
 # Where this game stands, for whoever takes it over
 
 What the game is stands in `own.md`, and what players by hand have found in `hands.md`. This page is the rest: what is open, in what order, what
-did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 00:01 UTC.
+did not work, how one plays and counts it by program, and what surprised. Last written on 28 December 2026, 02:11 UTC.
 
 ## Where it stands
 
-- The branch is `work/run`. Every push goes to the page the owner plays within two minutes, so only what builds and plays is pushed. It goes onto
-  `yard-trunk` when main says so, and not before.
-- It can be played from the title to both ends. Two people carried a whole run by hand on 27 December and both won, one on Regular at a desk, one
-  on Hard on a phone. Neither run was without a wince; the first that is, is named to main with its commit.
-- Two work on it. The fight (`fight/`) has a builder of its own, on `work/fight`, who mends the F lines of `hands.md`, crosses them out and pushes
-  in small steps. Whoever leads mends the P lines (`client/`, `content/`), merges `work/fight` whenever it has moved, and writes new lines in.
-  In `hands.md` the crossed-out line wins a conflict, whoever crossed it out.
+- The branch is `work/run`, and one person leads all of it, the fight too. Every push goes to the page the owner plays within two minutes, so only
+  what builds and plays is pushed. It goes onto `yard-trunk` when main says so, and not before.
+- It is a whole game from the title to both ends. Thirteen people have played it by hand, each new to it, at a desk and on a phone, on Regular and on
+  Hard; six of them have won the last building, four on Hard. Their rounds are told in `hands.md`, worst first, crossed out when mended, and
+  under them the great turns and what they had cost.
+- After a win the title changes and nothing says so: whoever has won on Hard sees Saturday, 11:40, he asleep and the strivers mowing; whoever has won on
+  Regular the first street with his own lawn mown (`client/figure/won.js`). There is no third step of difficulty (main, 28 December).
+- `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
+- `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
+  nine on the branch `work/pictures`; they take their places by name in `PAINTED` (`client/figure/index.tsx`).
+
+## The one large thing under way: whoever comes along costs patience
+
+Main counted all 680 threes on the chairs (28 December): the three chairs decide the run, and they cost nothing. The best three as they come win 90 of 100
+on Hard. So whoever sits on a chair costs him patience once as each fight begins, 2 each, and 4 for the five higher up; it is seen before anybody
+sits down, and a chair may stay empty. The best row comes down to 73 and stands level with plain people. It is built behind a switch: a run begun with
+`?bears` in the address has `own.bears` (`fight/people.ts` `bearing`, `fight/along.ts`, `fight/chairs.tsx`, and why each is hard to
+bear in `content/words.ts`).
+
+- Counted beside it on Regular (60 whole runs of a first-time player each): 20 won as it is, 15 with the price, 23 with the price and 30 patience more
+  (145). The aim there is 35 to 40 of 100, so the price goes together with `MORE_ON_REGULAR` 70 > 100.
+- By hand on Hard (desk7 in `hands.md`): the price made them weigh a chair twice in the first two acts, when a dearer one stood against a cheap
+  one; later "-8 is what the machine costs". It annoyed nobody.
 
 ## What is open, in this order
 
-1. The F lines of `hands.md` that are not crossed out: F146 to F153 came from the third round. Most of them are one thing: a number, a chip or a sentence
-   lies on another one, once many sit in the row (F146, F147, F148, F152).
-2. The third round of players by hand is on its way: a whole run on Hard by somebody who knows deckbuilders, a whole run on a phone by somebody who
-   does not, act 4 on Hard, and acts 3 and 4 on Hard by somebody who takes no email cards. The last fight on Hard is played, three times, and won three
-   times. What they find goes into `hands.md`.
-3. Rows that win by themselves, each met by several players. Calls before the Senior Partner, a step for her, The Seating Plan: won on day 1 in act 4.
-   Cans for everybody from the Chief Efficiency Officer with somebody who works again. Steps for the Brand Coach, who raises whoever is lowest. On Hard
-   half of the fights of acts 3 and 4 are over by day 3. No number is changed for it until the tool that measures how a great turn is earned has come
-   from main; what was tried in a copy, one rule at a time, stands at the end of `hands.md`. What the players ask for is no curb but an answer: a boss who
-   turns against the row, the steps, the emails or the cans, and who gets to do it before he is full (the Passive Income Man and the Philanthropist do).
-4. Regular is too easy for whoever knows it (99 of 100), and Hard too hard for a first run (2 of 100, the aim is 5 to 10). The strongest wins 58 of 100 on
-   Hard, and the aim is about half.
-5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4, D5 and D6 are for main. The owner has still to choose
+1. Rows that win by themselves. On Regular one plan won all seventeen fights of a run, and no patience was lost in act 4: a Morning Person before the
+   Biohacker, somebody behind him who makes him work again, Promotion on him, cans, one night. On Hard: the Chief Efficiency Officer, the Thought Leader and
+   the Accountability Partner, with The Seating Plan. Main's count says that there is no one engine, so none of them is curbed by itself. What the players ask
+   for is a boss who turns against a row before he is full, as the Philanthropist (takes the highest back) and the Investor (a clock) do; the Team Lead,
+   the Brand Coach and the Chief of Staff as bosses "never got to show their rule, because their room is empty when they come down" (F209, F210, F217).
+2. F163, F184: the same boss up to four times in a run, while he sits in one's own row: a calendar knows nothing of the one before it.
+3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows names and no words.
+4. P110: on some calendars of act 4 long roads run side by side for a while.
+5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4 to D9 are for main. The owner has still to choose
    between these figures and painted ones; `client/figure/` is the only place that knows how anybody is drawn.
+6. What is not crossed out in `hands.md` besides these is small.
 
 ## What was tried and did not work
 
@@ -37,9 +50,13 @@ did not work, how one plays and counts it by program, and what surprised. Last w
   most (80 runs of 100 in place of 65).
 - To take the Senior Partner's emails away in one rule. Half of them each morning lands near half of the runs won and leaves her as far ahead as before; the
   harder rules make a run without her the better one.
+- An order of first, second and third made of the presses before: only the first was shown, and players tapped about until the number was good. Now it is
+  the one who is pressed, and then from left to right (`aim` in `fight/rules.ts`).
+- To reckon how wide a name is from its letters: the page broke it elsewhere, and it lay on the next sign. It is measured in the page's own letters now.
 - A drawn list that hangs in a window with a sleeping head beside it was read as the beaten boss, asleep. Whoever gives something has to be awake and hold it.
 - Words that explain a picture. Where a reader who knew nothing did not follow, another picture helped (the last night bus, the chair kept for
-  Dad, the broom), and a sentence more did not.
+  Dad, the broom), and a sentence more did not. A rule was understood by one example with names: "If the Intern outdoes the Lawyer, the Intern works each
+  time the Lawyer does", after six players had stumbled over a general sentence.
 - A name that gets longer in place. Whatever grows by a sign or a line moves all that stands under it: rows keep their height (`client/list.tsx`).
 - `drawScene` answers false when nothing was drawn anew. Whatever is painted over it must then not be painted either, or it is laid on twice.
 - Sounds with a "small layer first": drawing the noises takes sixteen times as long as all the rest, so they are drawn ahead in a worker.
@@ -48,20 +65,25 @@ did not work, how one plays and counts it by program, and what surprised. Last w
 
 All from `yard/`:
 
-- `node harness/bin/yard.ts playable --game make-them-work`: whether it can be played through; about a minute. The one check before a push, with
+- `node harness/bin/yard.ts playable --game make-them-work`: whether it can be played through; three minutes. The one check before a push of any size, with
   the three `tsc -p` (`client/`, the game, `audio/`) and `vitest run games/make-them-work packages/run`.
 - `node harness/bin/yard.ts heads --game make-them-work --difficulty hard`: 60 whole runs of the newcomer and of the one who knows, half a minute.
-- `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day by day), `players/great.ts` (a great turn to show),
-  `players/run.ts` `keepsTo(1)` (whoever knows it, with cards of one kind).
-- `players/states.ts OUT.json`: runs as they stand at each kind of page. With `?hooks=1` the page takes one: `window.__yard.loadSave(state)`. So any
-  page is looked at in seconds, in both sizes (1440x800 and 844x390).
-- By hand: `tools/hands` on `yard-trunk`. Chromium started with `--disable-gpu --disable-software-rasterizer` is some fifteen times as fast on a
-  machine without a graphics card. This game draws on 2D canvases and loses nothing by it.
+- `players/tell.ts` (what runs are like, fight by fight; `--without night,copier` for the strongest without those), `players/last.ts` (the last fight, day
+  by day), `players/great.ts` (a great turn to show), `players/evening.ts` (one fight as a list of what was pressed), `players/run.ts` `keepsTo(1)`
+  (whoever knows it, with cards of one kind). Twenty runs tell little: seven wins of 60 either way may be chance.
+- `players/states.ts OUT.json`: runs as they stand at each kind of page. `players/look.mjs` takes them to a picture of any page in seconds, in both
+  sizes (1440x800@1 and 844x390@2), and to a film of what one press does. `players/cities.ts` and `look.mjs --names`: whether a name lies on
+  anything on the plans of all twenty cities.
+- By hand: `tools/hands` on `yard-trunk`, somebody new each round.
 
 ## What surprised
 
 - What a player says of a build is said of the page as it was loaded. A run of an hour outlives five builds: each finding is checked on the newest one first.
 - People love what is told without a word and miss what is told in small print, even when the small print is the joke.
-- Both who played by hand on 27 December called the tense fights the good ones, and those were the ones that had made them wait or lose something: the
-  Apartment with the Pool on both seats.
-- The last building was the easiest fight of its act on Hard, since nobody was left whom Vivian could make work.
+- The fights they call the good ones made them wait, lose something or choose whom to hold back: the Apartment with the Pool, the King of the Car Washes
+  ("the first boss who asks something new of me"), the Philanthropist, the Investor.
+- The greatest night of a run was over "between two blinks" for as long as it ran ever faster from its first job to its last; each round begins slower
+  again now (`fight/pace.ts`).
+- Whoever plays by hand does better than the program that plays as if for the first time: on Regular it wins a third of its runs, and of the three people
+  who took a run there to its last building so far one lost, to the Twelve Founders.
+- The last page counted all but the last fight, since the kit tells a game's book nothing of it: the hook `last` does (`packages/run/src/book.ts`).
