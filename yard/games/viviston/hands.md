@@ -1,28 +1,28 @@
 # What new players ran into
 
 Whole runs played by hand by test players who did not know the game: D on a desk, H on Hard with the wiki read, P on a phone with one finger, L with intent. The numbers stay as they were given.
-Crossed out is mended, with its commit. 75 of 151 so far.
+Crossed out is mended, with its commit. 84 of 151 so far.
 
 - D1 the ships drawn beside the first two circles on the map say nothing when I point at them: with the new map and loot
 - D2 the name "The Winch" runs into the edge of the planet: with the new map and loot
-- D3 the Snatcher's hook lies over the first letter of its name: with the new map and loot
+- ~~D3 the Snatcher's hook lies over the first letter of its name~~ 1e4fe85910, the map tells how many wait and not which
 - D4 the enemies at the top are cut off by the bar: LEFT, the tips of the engines of two kinds go under the bar: below there is no room for their rings
 - ~~D5 the small grey words "7 after next" cannot be read~~ 5ce194b7b8
 - ~~D6 a Sling that carries a container is drawn as a plain hand~~ 68319426b0
 - ~~D7 a ship I caught cannot be thrown the turn after~~ e7087ecea8
 - D8 the two ways a part can get better stand crooked at the foot
 - D9 a small oval in the row of containers
-- D10 pictures of the parts in the prison ship's box are cut off: with the new map and loot
+- ~~D10 pictures of the parts in the prison ship's box are cut off~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D11 the Cargo Vise does not squeeze harder with a wreck beside it~~ 5ce194b7b8
 - ~~D12 a hand let go on a container closes the wound below it instead~~ fe22cafb1f, 5008a5fcf8
 - D13 the Cargo Vise did not come back the turn after its ship broke: LEFT, it did come back: the save of that moment shows it on the wreck of the ship it had broken
 - ~~D14 a hand let go on the wound lifts a container instead~~ fe22cafb1f, 5008a5fcf8
-- D15 the box over the dock lies on the big ship: with the new map and loot
-- D16 bits of the city's words stick out from behind the box: with the new map and loot
+- ~~D15 the box over the dock lies on the big ship~~ afc8b8e5c9
+- ~~D16 bits of the city's words stick out from behind the box~~ afc8b8e5c9
 - D17 pressing the Keelhaul takes hold of the Sling beside it
 - D18 how the Keelhaul drags what it holds
 - D19 the ship on the page of the second act is not my ship
-- D21 the little box "A fight 2" hides the picture of the person beside that stop
+- ~~D21 the little box "A fight 2" hides the picture of the person beside that stop~~ afc8b8e5c9
 - ~~D23 the hand in the Great Shoulder does not act twice after a throw~~ f423278cc5
 - ~~D24 a Chain Stopper and two Twin Lances that hold a wreck are drawn as plain hands~~ 68319426b0, with D6
 - ~~D25 the Heavy Lid on the Swift does not stop its largest blow~~ 05ffd4e4ca
@@ -35,7 +35,7 @@ Crossed out is mended, with its commit. 75 of 151 so far.
 - ~~D32 three containers I held at the end of a fight were lost~~ 05ffd4e4ca
 - D33 Doctor Weight is see-through on the page after act 2: with the comic of the run
 - D34 the words under the city run into the frame of the map: with the new map and loot
-- D35 the last line in Absolute's box is cut by its lower edge: with the new map and loot
+- ~~D35 the last line in Absolute's box is cut by its lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~D36 whether the count of my broken ships is right~~ 68319426b0
 - ~~D37 a hand let go on a shutter goes to the wreck piece hanging below it~~ 5ce194b7b8
 - ~~D38 a shutter still shows that it puts a light out when it no longer does~~ 5ce194b7b8
@@ -50,10 +50,10 @@ Crossed out is mended, with its commit. 75 of 151 so far.
 - ~~H3 the mark of rarity cannot be seen for uncommon and rare~~ 3052e06d83
 - H4 the picture of Chain is of another kind than all the others
 - ~~H5 ships' pictures lie over their names~~ d97af9c0ab
-- H6 the parts in the card of The Muster are cut off at their sides: with the new map and loot
+- ~~H6 the parts in the card of The Muster are cut off at their sides~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H7 the card "Now" lies under Undo and Back and runs out of the picture~~ d97af9c0ab
 - H8 "+0 with your hands" on Shared Tendon
-- H9 the last line in the card of a prison ship lies on the card's lower edge: with the new map and loot
+- ~~H9 the last line in the card of a prison ship lies on the card's lower edge~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H11 numbers and hands lie on one another when several hands hold one ship over one bay~~ 5ce194b7b8
 - H12 the page did not answer after "The whole wiki", and a minute later the title stood there
 - ~~H13 drifting wrecks lie under the button "End the turn" and over the count of the next hands~~ e7087ecea8
@@ -66,7 +66,7 @@ Crossed out is mended, with its commit. 75 of 151 so far.
 - ~~H20 when a Station Keeper gives the Long Lance its second act~~ 05ffd4e4ca
 - H21 one press on "eat" did nothing, the second did it: LEFT, meant so: the wreck came under a pointer that lay still, and the first press only picks it, or a double press would eat two
 - ~~H22 pictures lie over the first letters in the wiki's search~~ 3052e06d83
-- H23 the card of Appeal runs out below its frame and out of the page: with the new map and loot
+- ~~H23 the card of Appeal runs out below its frame and out of the page~~ 1e4fe85910, the map tells how many wait and not which
 - ~~H24 a container broken under a Station Keeper+ did not come back~~ 05ffd4e4ca
 - ~~H25 the Cargo Vise+ adds nothing for the container before my bay~~ 5ce194b7b8
 - ~~H26 a hand that lies under others is not taken where it is drawn~~ 5ce194b7b8, with P62
