@@ -14,9 +14,9 @@ import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
 import type { GroundFacts } from "./plan.ts";
 import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
-import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintMown, paintPlace } from "./places.ts";
+import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintOver, paintPlace } from "./places.ts";
 import { drawBroom, paintHome, paintStop } from "./ends.ts";
-import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
+import { KITCHEN, WINDOW, paintInKitchen, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
 import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
@@ -230,10 +230,12 @@ function Frame(props: Framed & { readonly name: string; readonly size: { readonl
   const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = painted?.w ?? odd(Math.max(at.x, w - at.x)), high = painted?.h ?? odd(Math.max(at.y, h - at.y));
   const left = (mid: number, n: number): number => Math.round((mid - (n * dot) / 2) * sharp) / sharp;
   const stands = { position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot } as const;
+  // Whoever is drawn over a painting has a sheet as large as what is seen of it, on the painting's own dots: its size is even, as the painting's is.
+  const even = (n: number): number => 2 * Math.ceil(n / dot), over = { w: even(Math.max(at.x, w - at.x)), h: even(Math.max(at.y, h - at.y)) };
   return (
     <div role="img" aria-label={props.says} data-region={`picture-${name}`} style={{ position: "relative", flex: "none", overflow: "hidden", width: w, height: h }}>
       {painted === undefined ? <Painted act={name} style={stands} paint={(canvas, t) => props.paint(canvas, t, wide, high)} /> : <img alt="" src={painted.src} style={{ ...stands, maxWidth: "none", imageRendering: "pixelated" }} />}
-      {painted !== undefined && props.people !== undefined && <Painted act={name} style={stands} paint={(canvas, t) => props.people!(canvas, t, wide, high)} />}
+      {painted !== undefined && props.people !== undefined && <Painted act={name} style={{ position: "absolute", left: left(at.x, over.w), top: left(at.y, over.h), width: over.w * dot, height: over.h * dot }} paint={(canvas, t) => props.people!(canvas, t, over.w, over.h)} />}
     </div>
   );
 }
@@ -242,7 +244,7 @@ const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
 export type { GroundFacts, PlaceName, Scenery };
 /** A place of the city he is in, all grey but for the lawns that are mown, as large as its box: what a page stands before. */
 export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly town: Scenery; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} {...(town.tight === true && roomIsPainted(town.building) ? { part: ROOM_LOW } : {})} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} {...(at === "street" && town.building === undefined ? { people: (canvas: HTMLCanvasElement, _: number, wide: number, high: number) => paintMown(canvas, wide, high, town) } : {})} />
+  <Frame {...box} {...(town.tight === true && roomIsPainted(town.building) ? { part: ROOM_LOW } : {})} name={at} size={PLACE} painted={PAINTED[`room/${town.building ?? ""}`] ?? PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} {...(town.building === undefined && (at === "street" || at === "shop") ? { people: (canvas: HTMLCanvasElement, _: number, wide: number, high: number) => paintOver(canvas, wide, high, at, town) } : {})} />
 );
 /** A fight's room that is painted has two floors, one for each row. */
 export const roomIsPainted = (building: string | undefined): boolean => PAINTED[`room/${building ?? ""}`] !== undefined;
@@ -328,7 +330,7 @@ export const Opens = ({ act, city, him, ...box }: OnBus & { readonly act: number
   <Frame {...box} part={OPENS_PART[act] ?? {}} name="opens" size={OPENS_SIZE} painted={opening(act, city)} says={act === 1 ? `${NAME} stands in his front door, and Bryce mows next door` : `${NAME} gets out of the night bus and looks at the city`} paint={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), true)} people={(canvas, t, w, h) => paintOpens(canvas, t, w, h, act, city, today(him), false)} />
 );
 /** The kitchen on the first morning: on the fridge hangs his list, and he takes it along as he goes out (letter 699). */
-export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} />;
+export const Kitchen = (props: { readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => <Frame {...props} name="kitchen" size={KITCHEN} painted={PAINTED["kitchen"]} says={`${NAME} takes an old list off the fridge and goes out`} paint={paintKitchen} people={paintInKitchen} />;
 /** After a fight: somebody holds a list of their own out of the window, draws the curtain and turns over. `nth`: a new one is somebody else; `tall`: in a city, and not a small town. */
 export function Neighbour({ nth, tall, taken, ...box }: { readonly w: number; readonly h: number; readonly nth: number; readonly tall: boolean; /** A line of it is taken. */ readonly taken: boolean }) {
   const since = useRef<number | null>(null);

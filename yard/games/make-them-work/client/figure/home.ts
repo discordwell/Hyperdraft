@@ -64,12 +64,7 @@ function kitchen(p: Pen, hangs: boolean): void {
   p.box(x + 5, y + 50, 3, 34, H.steel, LINE);
   p.rect(x + 4, y + 166, 8, 4, LINE);
   p.rect(x + 78, y + 166, 8, 4, LINE);
-  // Where it hung, the door has stayed white.
-  const [a, b] = [x + 18, y + 52];
-  if (hangs) list(p, a, b);
-  else p.rect(a + 1, b + 1, 63, 62, "#e8e6de");
-  p.rect(a + 29, b - 2, 7, 5, LINE);
-  p.rect(a + 30, b - 1, 5, 3, "#b8483a");
+  hung(p, hangs);
   // The door stands open on his own grass, which nobody has cut.
   p.box(262, 26, 84, 158, H.white, LINE);
   p.rect(268, 32, 72, 152, "#cdd3d4");
@@ -81,6 +76,14 @@ function kitchen(p: Pen, hangs: boolean): void {
   p.line(364, 18, 364, 199, LINE);
   p.line(346, 26, 364, 18, LINE);
   p.rect(350, 108, 3, 4, H.white);
+}
+/** The list on the fridge under its magnet; where it hung, the door has stayed white. */
+function hung(p: Pen, hangs: boolean): void {
+  const [a, b] = [144, 70];
+  if (hangs) list(p, a, b);
+  else p.rect(a + 1, b + 1, 63, 62, "#e8e6de");
+  p.rect(a + 29, b - 2, 7, 5, LINE);
+  p.rect(a + 30, b - 1, 5, 3, "#b8483a");
 }
 function list(p: Pen, x: number, y: number): void {
   p.box(x, y, 65, 64, LIST.paper, LINE);
@@ -97,9 +100,20 @@ function list(p: Pen, x: number, y: number): void {
 
 /** `t`: seconds since it began. He reads it, takes it, and goes out of the door with it in his hand. */
 export function paintKitchen(canvas: HTMLCanvasElement, t: number, w: number, h: number): void {
-  const p = sheet(canvas, w, h, KITCHEN), gone = Math.max(0, t - HANGS), end = (WAY.to - WAY.from) / WAY.pace, walks = gone > 0 && gone < end;
+  const p = sheet(canvas, w, h, KITCHEN);
+  kitchen(p, t <= HANGS);
+  leaves(p, t);
+}
+/** The same over a painting of the kitchen, which has neither him nor the list. */
+export function paintInKitchen(canvas: HTMLCanvasElement, t: number, w: number, h: number): void {
+  const p = sheet(canvas, w, h, KITCHEN);
+  p.to.clearRect(0, 0, w, h);
+  hung(p, t <= HANGS);
+  leaves(p, t);
+}
+function leaves(p: Pen, t: number): void {
+  const gone = Math.max(0, t - HANGS), end = (WAY.to - WAY.from) / WAY.pace, walks = gone > 0 && gone < end;
   const x = WAY.from + Math.min(gone, end) * WAY.pace, pose = walks ? { pose: "walk", t: gone } : { pose: "stand", t };
-  kitchen(p, gone === 0);
   p.put(person("doug", { ...pose, day: 0, zoom: 1.2, slippers: true }), x, WAY.floor);
   if (gone > 0) (p.box(x + 15, WAY.floor - 68, 10, 13, LIST.paper, LINE), [0, 1, 2].forEach((i) => p.rect(x + 17, WAY.floor - 65 + i * 3, 6, 1, LIST.ink)));
 }
