@@ -9,8 +9,8 @@ import { TALL } from './tricks.ts';
  * round behind her and past the last of them.
  */
 const RING = { tilt: .12, past: .78, back: 1.3 } as const;
-/** Where they stand, from her feet, in her heights: how far off the last of them is, and how far under her ground theirs lies. `bold`: how much broader the lines are than on a large page, where she is drawn small. */
-export type Round = { readonly far: number; readonly down: number; readonly bold: number };
+/** Where they stand, from her feet, in her heights: how far off the last of them is, and how far under her ground theirs lies. `bold`: how much broader the lines are than on a large page, where she is drawn small. `stands`: where on the page she does. */
+export type Round = { readonly far: number; readonly down: number; readonly bold: number; readonly stands: number };
 /** How much of the way from her ground down to theirs is behind her `x` heights along. */
 export const slopes = (x: number, far: number): number => { const k = Math.min(1, Math.max(0, (x-.7)/Math.max(.4, far-1.7))); return k*k*(3-2*k); };
 /** From so much on there is nothing between the two grounds to scratch. */
@@ -51,9 +51,11 @@ export function ringOf(rig: T.Object3D) {
   const base = rig.getObjectByName('stance')!, root = new T.Group();
   root.name = 'ring'; root.scale.copy(base.scale); root.position.set(0, -.5, -RING.back*TALL*base.scale.z); base.parent!.add(root);
   const passes: ReturnType<typeof pass>[] = [];
-  let lain: Round = { far: 3.9, down: 0, bold: 1 };
+  let lain: Round = { far: 3.9, down: 0, bold: 1, stands: 0 };
   /** How many passes lie there, and since when the turn has had another number of rounds than that, s. */
   let lies: number | null = null, other: number | null = null;
+  /** Where she stood as it was scratched: it stays there while the stage moves her over to them. */
+  const home = new T.Vector3(), feet = root.position.clone(), off = new T.Vector3(); let homeOf: number | null = null;
   return {
     /** `rounds` of this turn lie there; `rides`: she is so much of the way round that one. */
     draw(rounds: number, round: Round, rides: { readonly n: number; readonly at: number } | null, time: number) {
@@ -64,6 +66,8 @@ export function ringOf(rig: T.Object3D) {
       const gone = other === null || lies! < rounds ? 0 : Math.min(1, Math.max(0, (time-other-GOES.after)/GOES.in));
       if (other !== null && (gone === 1 || (lies! < rounds && time-other > GOES.after))) { lies = rounds; other = null; }
       const n = Math.min(PASSES, lies!);
+      if (rides || n === 0 || time < 1 || homeOf !== round.stands) { root.parent!.getWorldPosition(home); homeOf = round.stands; }
+      root.position.copy(feet).add(root.parent!.worldToLocal(off.copy(home)));
       // It goes round whoever stands there as the first of them is ridden, and stays where it was scratched.
       if (n <= 1 && (Math.abs(lain.far-round.far) > .02 || Math.abs(lain.down-round.down) > .02 || lain.bold !== round.bold)) { lain = round; for (const m of passes.splice(0)) { m.geometry.dispose(); m.material.dispose(); m.removeFromParent(); } }
       while (passes.length < n) { const m = pass(passes.length, lain); root.add(m); passes.push(m); }
