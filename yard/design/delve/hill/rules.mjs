@@ -157,7 +157,14 @@ export function forecast(s) {
   return { boss, bear, asleep, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
 /** What the bear takes from her if they meet now: only `hit` of it for each time the hill has hit it. A stone that lies on its den hits it as soon as the den is open. */
-const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(bearOf(s) * NUM.hit ** hits - 1e-9); };
+const bearCost = (s) => Math.ceil(bearOf(s) * NUM.hit ** (s.bear.hurt + onDen(s)) - 1e-9);
+/** How many loose stones come down on the bear when its den is opened: all that lie over it, one on another too. */
+export function onDen(s) {
+  const den = denOf(s);
+  let n = 0;
+  if (!den.open) for (let x = 0; x < 3; x++) for (let i = den.cells[x] - W; i >= W && s.rock[i] === R.LOOSE; i -= W) n++;
+  return n;
+}
 const denOf = (s) => s.rooms.find((r) => r.kind === "den");
 /**
  * What the page says of the bear if she stays where she is: what it takes from her now, in how many noises it is with her (`null`
@@ -311,6 +318,14 @@ function onward(s, to, i) {
   let best = -1, least = Infinity;
   for (const j of sides(i)) { const c = strides(s, j) + to[j]; if (c < least) { least = c; best = j; } }
   return best;
+}
+/** The hill as it would be if the next noise woke the bear and she stayed where she is. `bearSign` of that says how soon it would be with her, while it still sleeps. */
+export function woken(s) {
+  const t = copy(s), ev = [], q = [];
+  if (t.bear.up) return t;
+  wakes(t, ev, q);
+  comes(t, ev, q, 1);
+  return t;
 }
 /** So many noises bring it nearer: one block of rock each, or `pace` of open ground. */
 function comes(s, ev, q, n) {

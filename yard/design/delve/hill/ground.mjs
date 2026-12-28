@@ -37,7 +37,7 @@ export const KINDS = {
 };
 /** The next hill is of another kind. */
 export const kindOf = (seed) => ["powder", "wet", "deep"][seed % 3];
-/** Two hills were chosen block for block, the first one anybody opens and the one the page shows its great dig in: they lie as they lay before hills had kinds. */
+/** Two hills were chosen block for block, the first one anybody opens and the one the page shows its great dig in: they lie as they lay before hills had kinds, and have none. */
 const CHOSEN = [1, SHOWN.seed];
 
 /** The rooms of the five shelves. The first and the third hold nothing but fights, so every way through the hill has its fights. */
@@ -65,7 +65,7 @@ const CALM = (d) => [
 export function hill(seed, met = {}) {
   const d = dice(seed), kind = kindOf(seed), lean = CHOSEN.includes(seed) ? null : KINDS[kind];
   const g = { rock: new Array(W * H).fill(R.SLATE), left: new Array(W * H).fill(0), has: new Array(W * H).fill(0), rooms: [], rails: [], chests: d.mix(KEEPSAKES) };
-  g.kind = kind;
+  g.kind = lean === null ? null : kind;
   (lean === null ? SHELVES : CALM)(d).forEach((kinds, b) => rooms(d, g, b, d.mix(kinds)));
   const plan = share(d, met), deep = dice(seed * 31 + 17);
   if (lean !== null) { leans(d, plan, kind); under(deep, g, lean); }

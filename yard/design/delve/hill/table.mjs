@@ -47,7 +47,7 @@ const mean = (list) => (list.reduce((a, b) => a + b, 0) / Math.max(1, list.lengt
 const its = { sneak: (r) => r.won && !r.up && !r.hers, race: (r) => r.won && r.up, hunt: (r) => r.won && r.hers };
 /** How often each player wins the hills of each kind, as lines of a table; the three ways only where it was that way that won. */
 export function kinds(by) {
-  const names = Object.keys(by), first = by[names[0]], row = (what, at) => `${what.padEnd(8)} ${String(at.length).padStart(4)} hills  ${names.map((n) => `${n} ${share(at.map((i) => by[n][i]), its[n] ?? ((r) => r.won)).padStart(4)}`).join("  ")}`;
+  const names = Object.keys(by), first = by[names[0]], row = (what, at) => `${String(what ?? "none").padEnd(8)} ${String(at.length).padStart(4)} hills  ${names.map((n) => `${n} ${share(at.map((i) => by[n][i]), its[n] ?? ((r) => r.won)).padStart(4)}`).join("  ")}`;
   return [...new Set(first.map((r) => r.kind))].sort().map((k) => row(k, first.flatMap((r, i) => (r.kind === k ? [i] : [])))).concat(row("all", first.map((_, i) => i)));
 }
 export function print(by) {

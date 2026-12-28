@@ -10,7 +10,7 @@
 //
 // The last four are one program with another purpose: it weighs each way in sight by how the hall is likely to end after it.
 
-import { BANDS, H, HALL_Y, HAS, NUM, R, SHELF, W, ROWS, bandAt, bearSign, byWater, canMeet, deep, dig, forecast, forgeAt, glint, ground, known, layerAt, reach, risen, route, settles, round, shelfAt, sign, way } from "./rules.mjs";
+import { BANDS, H, HALL_Y, HAS, NUM, R, SHELF, W, ROWS, bandAt, bearSign, byWater, canMeet, deep, dig, forecast, forgeAt, glint, ground, known, layerAt, onDen, reach, risen, route, settles, round, shelfAt, sign, way } from "./rules.mjs";
 
 /** The rooms of the next shelf, or the hall's roof, each with the cell of it that is cheapest to get to. */
 function doors(s, map, b = deep(s)) {
@@ -196,7 +196,7 @@ function walk(s, n, b, line, gain, meet, hers, calm = false) {
 function hits(s) {
   if (s.trap !== undefined) return s.trap;
   let n = s.bear.hurt;
-  if (!s.bear.up) { const den = s.rooms.find((r) => r.kind === "den"); if (den.cells.some((i) => s.rock[i - W] === R.LOOSE)) n++; }
+  if (!s.bear.up) n += onDen(s);
   else n += bearSign(s).hits.length;
   // One that is known of and not on its way yet may still get it.
   let traps = 0;
