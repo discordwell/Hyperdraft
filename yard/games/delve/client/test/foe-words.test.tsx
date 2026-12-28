@@ -179,6 +179,24 @@ describe("a foe's own rule", () => {
   });
 });
 
+// Regression (a player by hand, 2026-12-27): two Fieldstones with 3 ore in them each fell from the other's block, and until the press
+// both blocks said "3 ore". He counted on 6 and none came.
+it("the ore on the block a stone faces goes from there once the row as laid fells that stone, and stands on the card that has it out", () => {
+  const fight = (row: Parameters<typeof foeFight>[1]) => foeFight([{ key: "pebble", hp: 5 }, { key: "pebble", hp: 5 }], row, { room: "delve_a1_vein", len: 4, lit: true });
+  const signs = (row: Parameters<typeof foeFight>[1]) => {
+    const s = fight(row);
+    return FORMS.map((form) => [...draw({ inner: s.s, row: rowOf(s.payload)! }, form).matchAll(/data-sign="(faces|opens|crumbles)"/g)].map((x) => x[1]!).sort());
+  };
+  // The first faces block 4 and the second block 3; a Pick fells the first that stands.
+  expect(signs(["pick", "pick", null, null]), "from two other blocks").toEqual([["crumbles", "crumbles"], ["crumbles", "crumbles"]]);
+  expect(signs([null, null, null, "chisel"])[0], "the last foe, from the first one's block").not.toContain("opens");
+  expect(signs([null, null, "chisel", null])[0], "the last foe, from its own").toContain("opens");
+  // And its words told twice over how it rolls.
+  const o = engine.observe({ inner: fight([null]).s, row: [] }), e = encounterOf(o.inner)!.enemies[0]!, f = courseOf(o)!.foes[0]!;
+  const said = foeSaid(e.name, e.intent, false, false, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "" }, e.enemy).line.split(/(?<=[.!?])\s+/);
+  expect([f.has, new Set(said).size], said.join(" ")).toEqual([f.brief, said.length]);
+});
+
 // Regression (a reader, 2026-12-26): The King's hover said "Call the Rows: it heals 5." beside "Each turn he takes the card that hurt
 // most": what is written once for every foe called him an it, and the Den Mother and fourteen others with him.
 it("whoever is a he or a she in his own rule is one in every other sentence about him", () => {
