@@ -7,6 +7,7 @@ import { evenIn, gives, groupOn, hitsIn, meetingOf } from "../rules/reckon.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { hardSheetOf, sheetOf } from "../wiki/source.ts";
 import { board, K } from "./board.ts";
+import { keysOf } from "./boards.ts";
 import { begin } from "./quick.ts";
 
 const alone = (kind: string, act: number, on: Difficulty, seed: number): State => ({ ...board({ hand: ["palm"], foes: [kind], hard: on === "hard", hits: hitsIn(book, act, on), blood: 99999, seed }), act, max: 99999, ...gives(book, act, on) });
@@ -46,4 +47,18 @@ it("the wiki has the numbers that the fight has, for a ship of each act and on b
     const sheet = on === "hard" ? (hardSheetOf(kind, act) ?? sheetOf(kind, act)) : sheetOf(kind, act), said = [...JSON.stringify(sheet.rounds.map((r) => r.moves.map((m) => m.words[on]))).matchAll(/\d+/g)].map((m) => Number(m[0]));
     expect(said, `${kind} in act ${act} on ${on}`).toContain(strikes(kind, act, on).most);
   }
+});
+
+// The Eider burned for 5.2 on Hard: from that fight on her blood stood on every page as 59.599999999999994 (a player, 2026-12-28).
+it("her blood and every hull are whole numbers after each of ten turns, whichever ship is there, on both difficulties", () => {
+  const broken: string[] = [];
+  for (const kind of Object.keys(book.foes)) for (const hard of [false, true]) {
+    let s = board({ hand: ["palm", "greatArm"], foes: [kind], hard, hits: hitsIn(book, 2, hard ? "hard" : "regular"), blood: 900 });
+    for (let turn = 1; turn <= 10 && s.foes.length > 0; turn += 1) {
+      const holds = keysOf(s).find((k) => /^grab:a\d:f/.test(k)); if (holds !== undefined) s = step(K, s, holds).state;
+      s = step(K, s, "end").state; const odd = [s.blood, ...s.foes.flatMap((f) => [f.hull, ...f.acts.map((a) => a.n ?? 0)])].filter((n) => !Number.isInteger(n));
+      if (odd.length > 0) broken.push(`${kind}${hard ? " on Hard" : ""}, turn ${turn}: ${odd.join()}`);
+    }
+  }
+  expect(broken).toEqual([]);
 });

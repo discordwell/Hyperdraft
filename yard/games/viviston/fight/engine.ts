@@ -1045,7 +1045,8 @@ export class Fight implements C {
     }
     return y;
   }
-  lose(x: number): void {
+  lose(n: number): void {
+    const x = Math.round(n);
     if (x <= 0) return;
     this.s.blood -= x;
     this.s.now.bled += x;
@@ -2978,7 +2979,8 @@ export class Fight implements C {
    */
   private sized(f: Foe, x: Act, turn: number, first: boolean): Act {
     const { s } = this;
-    if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x;
+    // What burns is whole too, as it is said and as it is taken: the Eider's 5.2 left 64.8 blood on the page (a player, 2026-12-28).
+    if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x.n === undefined || Number.isInteger(x.n) ? x : { ...x, n: Math.round(x.n) };
     if (x.counts === true) return { ...x, n: Math.max(0, x.n - f.weak) };
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;

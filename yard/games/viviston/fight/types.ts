@@ -691,6 +691,9 @@ export type FoeOf<N> = {
   readonly fruits?: Readonly<Record<string, { readonly name: string; readonly text: string; when(x: SeenThing, n: N): string }>>;
 };
 export type FoeKind = FoeOf<any>;
+/** A number of a run that an older build saved, whole: until 2026-12-28 the Eider burned for 5.2 on Hard, and what was left of her blood stood on every page after it as 59.599999999999994. Whoever has any blood has 1. */
+export const whole = (n: number): number => (Number.isInteger(n) ? n : n > 0 ? Math.max(1, Math.round(n)) : Math.round(n));
+export const wholes = (of: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(of).map(([k, n]) => [k, whole(n)]));
 /** So much of the blood that a ship once took is hers again when it breaks. */
 export const repays = (blood: number): number => Math.ceil(blood / 2);
 /** The hull a ship begins with where every hull is multiplied by `share`. */
