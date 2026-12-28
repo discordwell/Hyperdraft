@@ -382,7 +382,10 @@ describe("Buck's carriage", () => {
     const seen = trainSeen(game, fights(s));
     expect(whose(seen)).toEqual([`${seen.flatcars.length} Buck's`]);
     expect(seen.flatcars.at(-1)!.whose).toEqual({ rider, name: "Buck's", says: says(rider), bucks: true });
-    // What the Hangman took comes back as it was.
+    // What the Hangman took is said to be his, and comes back as it was.
+    const lineOf = (backCar: "taken" | "home"): string => renderObservation(observe(game, between({ act: 1, train: { backCar, bucks: rider } })));
+    expect(lineOf("taken")).toContain("Buck's carriage, which the Hangman has: ");
+    expect(lineOf("home")).toContain("Buck's carriage: ");
     const beaten = trainRunOf(winFight(inFight(between({ act: 1, train: { backCar: "taken", bucks: rider } }), "a1_hangman")).state);
     expect([beaten.backCar, beaten.bucks]).toEqual(["home", rider]);
   });
