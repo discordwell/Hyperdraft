@@ -1,14 +1,14 @@
 {
- "commit": "668fb3e3a52cd5ea80c08074a2ffb97d61ab1d95",
+ "commit": "da71efb254eab5a5104b61b36adc933a4150b88f",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-28T04:37:10Z",
+ "moved": "2026-12-28T05:11:10Z",
  "news": {
-  "said": "END TURN and your health agree",
-  "at": "2026-12-28T04:37:10Z"
+  "said": "Where that mana came from",
+  "at": "2026-12-28T05:11:10Z"
  }
 }
