@@ -357,6 +357,22 @@ describe('a finger', () => {
     await waitFor(() => expect(made()).toEqual(['burn']));
   });
 
+  // 28, Magic, twice: a wide wall was pulled up into the fight, let go over the head of its own place, and went back without a word.
+  it('that has pulled a large thing well away lets it go where it goes, though part of its own place is still there', async () => {
+    server.match = page([step(0)], [move('fight', { source: 'imp', placement: 'fire' })]);
+    await sit('imp');
+    lies(el('imp'), 0, 100, 300, 230);
+    lies(place('fire'), 0, 0, 400, 260);
+    document.elementFromPoint = () => el('imp');
+    for (const [to, done] of [[160, []], [110, ['fight']]] as const) {
+      point('pointerdown', el('imp'), 150, 220, 'mouse');
+      for (const y of [200, 180, to]) point('pointermove', window, 150, y, 'mouse');
+      letGo('mouse', [150, to]);
+      await later(30);
+      expect(made()).toEqual(done);
+    }
+  });
+
   // 27, Cats on a phone held sideways, twice: a cat pulled flat onto the couch sat in the hand again, and no word why. That game draws its hand itself, as Pokémon does.
   it('that goes flat out of a hand the game draws itself takes the card along', async () => {
     plays({ Board: () => <><Thing id="imp" /><div data-hand=""><Thing id="bolt" /><Thing id="rock" /></div></> });
