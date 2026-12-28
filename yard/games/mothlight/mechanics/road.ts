@@ -5,7 +5,7 @@
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, cardDef, cardId, cardTextAt, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drawWeighted, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, relicText, relicWeight, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicText, relicWeight, removableAt, restHealOf, rngKeys, roadRelics, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -192,7 +192,7 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
  */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
   const { shown: _, ...unshown } = run;
-  const pool = relicPool(game, unshown, ["common", "uncommon", "rare"]), key = keyAt(run, stop, "relic");
+  const pool = roadRelics(game, unshown), key = keyAt(run, stop, "relic");
   for (let left = change.pick ?? 0; ; left--) {
     const relic = drawWeighted(chartSeed(run.map!), key, 0, pool, id => id, id => relicWeight(game, run, id));
     if (relic === undefined || left === 0) return relic ?? null;

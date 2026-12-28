@@ -17,8 +17,8 @@ const cards = (delta: number, when?: While): StaticMod => ({ mod: "drawPerTurn",
 const first = (...effect: Op[]): Trigger => ({ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect });
 const keep = (which: "leftmost" | "all"): StaticMod => ({ mod: "endOfTurnKeep", which, to: "hand" });
 
-/** A beacon's that a whole deck can be built on: it may be found before one too, seldom (`RelicDef.early`). The beacon's others only pay in energy, cards or health. */
-const early = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), early: true });
+/** A beacon's that a whole deck can be built on: it may be found before one too, seldom, one an act at most (`RelicDef.found`). The beacon's others only pay in energy, cards or health. */
+const early = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), found: true });
 /** `acts: []` keeps a lantern out of what is found later. */
 const lantern = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), acts: [] });
 /** The turns the Turning Lamp comes round on: further than any fight goes. */

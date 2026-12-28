@@ -1002,7 +1002,7 @@ export const terms: GameTerms = {
       short: "The last stop of a chart, where a boss waits. Beat it and the beacon is lit.",
       page: [
         `There are ${word(game.content.acts.length)}, one at the end of each act. Light them all and you have won.`,
-        `It pays ${pays("boss")} buttons, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics found nowhere else. The last one ends the run instead.`,
+        `It pays ${pays("boss")} buttons, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics you seldom find anywhere else. The last one ends the run instead.`,
         `Before the next act you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
         `Win it with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light in your lantern, and as much healed. Then all but one go out.`,
       ],
