@@ -403,7 +403,7 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
-    const fit = (): void => setSize(Math.max(FITTING_LEAST, Math.min(FITTING, Math.floor(el.clientWidth / n) - HELD_GAP)));
+    const fit = (): void => setSize(Math.max(FITTING_LEAST, Math.min(FITTING, Math.floor(el.clientWidth / n) - HELD_GAP / 2)));
     fit();
     const seen = new ResizeObserver(fit);
     seen.observe(el);

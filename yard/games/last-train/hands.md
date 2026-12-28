@@ -34,7 +34,15 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P21~~ | act 1, after stop 7, on the map | The count of stops went out of the bar as the third thing came in. | It stays; her train's picture gives way: 44083c4ac5 |
 | P16 | act 1, stops 8 and 10, the offers | Golden Calf without its head, Straw Cow without hers. | The calf's head is in the window now: 86be7fbec1. The straw cow is painted from below, without one: told to who makes the pictures |
 | P20, P24 | act 1, the dead yard; between act 1 and 2 | Clinker speaks and only Buck is seen. A box of speech lies on the rider's hat, and the answer stands left of the question. | The story's pages: told to who makes them |
-| P25 | act 2, stop 4, a card held | Beside "Take Semaphore" stood another card, Semaphore+, and no word said that this is what it becomes. | Open |
+| ~~P25~~ | act 2, stop 4, a card held | Beside "Take Semaphore" stood another card, Semaphore+, and no word said that this is what it becomes. | "Once upgraded" stands over it, on the trunk since 27 December |
+| ~~P35~~ | act 2, stop 12, turn 2, the lever | HIGHBALL said 90 and END TURN 9, and nothing said why. | END TURN promised that the whole train activates, where all of it had burnt up by then. It says now what burns up and what is left: 837796e6bb |
+| ~~P33~~ | act 2, stop 11, the engine shed | The sign of the berth lay on the last line of the card that rides in it. | It hangs under the card: 837796e6bb |
+| ~~P32~~ | act 2, stop 11 | Eight fittings in the bar lay one over the next. | Their signs get smaller first: 837796e6bb |
+| ~~P27~~ | act 2, stop 5 | The heading PICK-UP lay on the locomotive's chimney. | It stands at the right, over the lever: 837796e6bb |
+| ~~P28~~ | act 2, stop 7, the Company Store | With 55 held, whether that would pay the 30 on the tab. | "What you have stays yours, and what you earn from now on pays it first.": 837796e6bb |
+| ~~P29~~ | act 2, stop 8, Bigger Whistle | "Rattles" was not bold, and could not be looked up. | It is a word of the book like the others: 837796e6bb |
+| P30, P31 | act 2, after stop 9 | Boxes of speech over the middle of the train, one line far below the rest, and neither Buck nor Bright drawn. | The story's pages: told to who makes them |
+| P34 | act 2, stop 11, the engine shed | A tap upgraded the card at once, without a question and without a word on the map. | UNDO takes it back, and the card has its + in the next fight, where it was found. Stays |
 | P26 | act 2, stop 5, the Devil's offer | How long the card and the carriage are gone, and what "back before the rim" is. | The offer says for good by saying nothing else. Open |
 | D8 | act 2, stops 10 and 12, Swing Coupling | Its 1 damage for each card coupled is not to be seen as one couples. | A card couples as the turn ends, and the damage comes then: it is in the number the foe's bar goes to. Watched |
 | H6 | act 2, stop 6, the Company Band, turn 1 | Which carriage a foe climbs aboard is only shown once a card is on one. | With an empty train there is none; resting on the sign says which he goes for. Stays |
