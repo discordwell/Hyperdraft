@@ -13,7 +13,7 @@ Work goes on the branch `cards/main`; `main` is what is deployed. The row on the
 |---|---|---|---|
 | Kindling | `kindling` (page: `kin.md`) | feed small creatures until they are enormous; six candles | dead small creatures late in a match (`LATER.md`) |
 | Pokémon | `pokemon` | the real card game, six decks, printed cards | Regular never beats a newcomer, Hard always did; decided after turn 8 of 12 |
-| Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | the Shadow Cats win 40 of 100 |
+| Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | Princess Mayhem's trade decides many matches; the Shadow Cats win 40 of 100 |
 | Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | Shaman 40 of 100; Regular's Warrior won 7 of 100 more since a rule was mended |
 | Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | 22 of 100 matches of Mirth end in one turn, a third of those by turn four |
 | SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | new players are burned out in round 4 before they know their hand is their life |
@@ -37,6 +37,7 @@ The round of 27 and 28 December 2026 is over; nothing is half done. **What to do
 2. **The balance.** No page of numbers comes from outside for the card games; the lead decides, by the owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant". What is known: `count.md` (whole matches of all twelve games) and what players said, `hands/<game>.balance.md`. In this order:
    - Depths: the Wolfpack against Carrier (28 ±12 of 100). Its turn that wins out of nothing asks for more since 28 December, and what was tried and left out stands in `depths.md`.
    - Clankers: Ethos can deal 15 and more in its second turn (4 of 120 hands), with nothing to answer it, since a program that finds nobody to hit still counts for the ones after it; then Mirth's early turns.
+   - Cats: Princess Mayhem trading two places was the great round in 8 of the new players' 12 matches; in our own bots' matches she makes a third of the largest swings. See whether she is the one trick.
    - Pokémon: nothing lies between Regular and Hard, and a match is decided long before it ends.
    - Magic: the three uneven pairings.
 3. **The road** (`ROAD.md`), one deck through six others, stands in Nine Fires alone, by the owner's word: the other games wait until he has said what he thinks of it. SCP's and Clankers' lie ready on `cards/road-scp` and `cards/road-clankers`. How hard it is has been counted there; on `cards/road-weaker` the first two decks one meets are weaker. That goes in when a new player loses twice before the third deck; the first one who walked it did not.
