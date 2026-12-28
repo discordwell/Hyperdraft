@@ -94,6 +94,10 @@
   .t-road.t-road > b { font-size: 17px; } .rd-far { --face: 14px; } .rd-far > i { box-shadow: 0 0 0 1px rgb(255 255 255 / .5); font-size: 0; } .rd-far > i[data-is=beaten] { box-shadow: 0 0 0 1.5px var(--t-can); }
 }
 @media (max-height: 500px) and (min-width: 701px) { .t-ways:has(.t-road) { flex-wrap: nowrap; } }
+@media (max-width: 700px) { /* all four in one line of an upright phone: with the tutorial in a line of its own the bar lay over the decks (2026-12-28) */
+  .t-door-foot > .t-ways:has(.t-road) { flex-wrap: nowrap; gap: 6px; } .t-door-foot > .t-ways:has(.t-road) > .t-button.t-button { padding-inline: 7px; font-size: 16px; } .t-door-foot > .t-ways:has(.t-road) > .t-start.t-start { font-size: 19px; }
+  .t-door-foot .rd-far { --face: 11px; }
+}
 @media (max-width: 700px), (max-height: 500px) { /* small cards: whose it was lies where nothing is printed, and only on your own */
   .rd-whose { left: auto; right: -5px; top: 36%; width: 18px; margin: 0; } :is(.rd-took, .rd-theirs) .rd-whose { display: none; }
   .rd-n { right: -5px; min-width: 20px; padding: 0 3px; font-size: 14px; }

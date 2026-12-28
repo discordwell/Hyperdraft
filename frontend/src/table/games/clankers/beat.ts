@@ -272,6 +272,9 @@ const name = (board: Clankers, id: string | undefined): string => {
   return (card as Robot | undefined)?.called ?? card?.name ?? 'a robot';
 };
 const list = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
+/** Of several at once each has its own number: "are mended by 1 or 2" did not say which of them got the 2 (a new player, 2026-12-28). */
+const each = (board: Clankers, ids: readonly string[], by: readonly number[], one: string, more: string): string =>
+  [...new Set(by)].map((n) => ids.filter((_, i) => by[i] === n)).map((who) => `${list(who.map((id) => name(board, id)))} ${who.length > 1 ? more : one} ${by[ids.indexOf(who[0])] || 'nothing'}`).join(', ');
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
 /** The program a move runs: the one that is played, or an old one that a robot runs once more. */
@@ -420,10 +423,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (water && !(step.beats as unknown as Told[]).slice(0, nth).some((x) => x.machine === wets)) set[`${wets}.water`] = water - 1; // an attack takes one, however many go
       const off = all.flatMap((x) => beside(-1, 'off', x)?.off ?? []), broken = targets.filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot).parts?.includes(p))));
       const hits = targets.map((id) => sum(all.filter((x) => x.robot === id))), one = targets.length < 2, source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
-      const reach = [...new Set(targets.map((id) => sum(all.filter((x) => x.robot === id).map((x) => ({ ...x, amount: x.arrives ?? x.amount })))))], stops = one ? all.find((x) => x.stops)?.stops : undefined;
+      const reach = targets.map((id) => sum(all.filter((x) => x.robot === id).map((x) => ({ ...x, amount: x.arrives ?? x.amount })))), stops = one ? all.find((x) => x.stops)?.stops : undefined;
       return withAnswers({
         kind: 'shot', source, targets, set, hit: Math.max(...hits), ...(group && { hits, wave, lasts: lastsFor(waveMs(wave!), group.run) }), broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
-        says: `${list(targets.map((id) => name(board, id)))} ${one ? 'takes' : 'take'} ${stops && !reach[0] ? `nothing: its ${stops} stops the hit` : reach.join(' or ')}${!broken.length ? '' : one ? ` and breaks${climb()}` : `; ${breaks(broken)}`}${off.length ? `; ${comeOff(board, off)}` : ''}`,
+        says: `${each(board, targets, reach, 'takes', 'take')}${stops && !reach[0] ? `: its ${stops} stops the hit` : ''}${!broken.length ? '' : one ? ` and breaks${climb()}` : `; ${breaks(broken)}`}${off.length ? `; ${comeOff(board, off)}` : ''}`,
       });
     }
     case 'off': {
@@ -462,7 +465,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!targets.length) return null;
       const by = targets.map((id) => sum(all.filter((x) => x.robot === id)));
       targets.forEach((id, i) => (set[`${id}.body`] = board.cards[id].body! + by[i]));
-      return { kind: 'repair', targets, set, good: true, lasts: 0.72, says: `${list(targets.map((id) => name(board, id)))} ${targets.length > 1 ? 'are' : 'is'} mended by ${[...new Set(by)].join(' or ')}` };
+      return { kind: 'repair', targets, set, good: true, lasts: 0.72, says: each(board, targets, by, 'is mended by', 'are mended by') };
     }
     default:
       return null;

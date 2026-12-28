@@ -6,23 +6,23 @@ Keep it true as you go and push it every couple of hours: a machine may go at an
 
 ## Where it stands
 
-Twelve games are live, each with Regular, Hard and a tutorial on its door, a wiki, sounds of its own, and a seat for a person's own AI (build of 25 December 2026, `8a518fc864`).
+Twelve games are live, each with Regular, Hard and a tutorial on its door, a wiki, sounds of its own, and a seat for a person's own AI (build 111 of 28 December 2026, `fbaf45665a`).
 Work goes on the branch `cards/main`; `main` is what is deployed. The row on the front page has this order (`ORDER` in `frontend/src/shelf/cards.ts`):
 
 | Game | id in the code | In one line | Weakest today |
 |---|---|---|---|
-| Kindling | `kindling` (page: `kin.md`) | feed small creatures until they are enormous; six candles | one pairing 64 to 36 on Hard |
-| Pokémon | `pokemon` | the real card game, six decks, printed cards | Hard plays a stalled match poorly |
-| Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | on Regular the Shadow Cats win 38 of 100 |
-| Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | Priest 40 and Shaman 42 on Hard |
-| Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | Mirth can win in one attack on turn four |
-| SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | on Regular the Corridor 35 against the Red Rite, an old count |
-| Depths | `depths` | submarines; you cannot shoot what you cannot see | small shapes under the numbers on a phone |
-| Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Bear Raid 34 and 37 in two pairings on Hard |
-| Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Burn against Goat Control, 37 on Hard and 68 on Regular |
+| Kindling | `kindling` (page: `kin.md`) | feed small creatures until they are enormous; six candles | dead small creatures late in a match (`LATER.md`) |
+| Pokémon | `pokemon` | the real card game, six decks, printed cards | Regular never beats a newcomer, Hard always did; decided after turn 8 of 12 |
+| Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | Princess Mayhem's trade decides many matches; the Shadow Cats win 40 of 100 |
+| Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | Shaman 40 of 100; Regular's Warrior won 7 of 100 more since a rule was mended |
+| Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | 22 of 100 matches of Mirth end in one turn, a third of those by turn four |
+| SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | new players are burned out in round 4 before they know their hand is their life |
+| Depths | `depths` | submarines; you cannot shoot what you cannot see | the Wolfpack: 20 of 100 matches end in one turn, and it wins 28 of 100 against Carrier |
+| Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Old Money 45 of 100; the judge of a position is too sure of itself |
+| Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Goat Control holds cards it cannot play; Burn against it 37 on Hard, 68 on Regular |
 | Minecraft | `minecraft` | two bases, three lanes, night and light | crowded lanes on small phones |
-| Magic | `mtg` | eight tournament decks on the shared engine | 15 of 28 pairings beyond 60 to 40 |
-| Draft | `draft` | four people, packs of a cube, then three matches | Spells beats Ninjas 64 |
+| Magic | `mtg` | eight tournament decks on the shared engine | three of 28 pairings surely beyond 60 to 40 |
+| Draft | `draft` | four people, packs of a cube, then three matches | the card one wins is an eighth in the first hand, and going first one discards it at once |
 
 Nobody has heard the sounds or seen the games on a graphics card. Two rulings hold for all twelve and stand in no other page: **no kettle and no teapot** anywhere, nor
 anything that looks like one; and **nothing out of a printed Magic, Pokémon or Yu-Gi-Oh! card goes into the repository**, not the painting, not a cut-out, not a photograph of a board that shows it (the server fetches them, the browser paints with them).
@@ -31,11 +31,19 @@ anything that looks like one; and **nothing out of a printed Magic, Pokémon or 
 
 The lead keeps this part.
 <!-- hands -->
-Begun on 27 December 2026, as it stands at 01:30 on the 28th (builds 104 to 106 live, 107 and 108 up):
-1. **New players, by hand.** Three a game who have seen nothing of it, two matches each (a desk on Regular, then Hard; one who reads the wiki first, Hard, then Regular; a phone held sideways). What is wrong or cannot be told is mended while they play. The first round is on in all twelve games and over in Cats; then a second one with other players, for each game as soon as its first list is mended. The lists: `docs/cards/hands/<game>.md`. How a player gets a seat: `scripts/table/hands/README.md`; the only thing a player is given to read: `PAPER.md` beside it.
-2. **The road**, the one large thing for the whole shelf, because a card game here was the same two ready decks on the tenth evening: one deck through six others, whom to meet is chosen each time, and out of every beaten deck come up to three cards for three of one's own; the decks one meets grow the same way; two losses end it. It stands in Nine Fires (how a game joins: `ROAD.md`; `src/table/road.py`, `src/server/routes/road.py`, `src/ai/hearthstone/road.json`, `frontend/src/table/road/`). A game joins by its `Way`: its decks as lists, how many of a card a deck may hold, a card's face, and what a card is worth (`scripts/table/road_learn.py`). Next: Kindling, Clankers and SCP, each by whoever mends that game; the others when the first new player and the owner have said what they think of it.
-3. **The count of whole matches is done** (`count.md`: all twelve side by side, what not to trust, how it is made again). What most needs a hand: Depths (31 of 100 matches of the Wolfpack end in one turn that takes 15 or more of 25 hull, and playing well pays little), then Pokémon (decided after turn 8 of 12), then Magic (three pairings of 28 surely beyond 60 to 40). **No number of the balance is changed before the owner's page for it has come**; hands never judge how hard or how even a game is.
-4. Done when two rounds of new players find nothing wrong and nothing they cannot tell. Nothing is begun because there is room for it.
+The round of 27 and 28 December 2026 is over; nothing is half done. **What to do first when there is work again:**
+
+1. **New players, by hand: the second round.** Three a game who have seen nothing of it, two matches each (a desk on Regular, then Hard; one who reads the wiki first, Hard, then Regular; a phone held sideways), and a mender who mends while they play. It found far more than critics and tests ever did: some 700 points in one night, nearly all of them mended or answered. The first round is through in all twelve games. A second one with other players and other decks is through in Cats and Clankers and half through in Depths; **the other nine still owe one**. A game is done when two rounds of new players find nothing wrong and nothing they cannot tell. The lists, with what became of each point: `hands/<game>.md`. How a player gets a seat: `scripts/table/hands/README.md`; the only thing a player is given to read is `PAPER.md` beside it.
+2. **The balance.** No page of numbers comes from outside for the card games; the lead decides, by the owner's rule (28 December 2026): "It's fun to hit big combos and chunk through enemies but you have to earn it", and never "one trick that's dominant". What is known: `count.md` (whole matches of all twelve games) and what players said, `hands/<game>.balance.md`. In this order:
+   - Depths: the Wolfpack against Carrier (28 ±12 of 100). Its turn that wins out of nothing asks for more since 28 December, and what was tried and left out stands in `depths.md`.
+   - Clankers: Ethos can deal 15 and more in its second turn (4 of 120 hands), with nothing to answer it, since a program that finds nobody to hit still counts for the ones after it; then Mirth's early turns.
+   - Cats: Princess Mayhem trading two places was the great round in 8 of the new players' 12 matches; in our own bots' matches she makes a third of the largest swings. See whether she is the one trick.
+   - Pokémon: nothing lies between Regular and Hard, and a match is decided long before it ends.
+   - Magic: the three uneven pairings.
+3. **The road** (`ROAD.md`), one deck through six others, stands in Nine Fires alone, by the owner's word: the other games wait until he has said what he thinks of it. SCP's and Clankers' lie ready on `cards/road-scp` and `cards/road-clankers`. How hard it is has been counted there; on `cards/road-weaker` the first two decks one meets are weaker. That goes in when a new player loses twice before the third deck; the first one who walked it did not.
+4. **A large thing nobody has begun:** a look back at the turn that decided the match (`LATER.md`, at the top). Three menders named it, each by itself.
+
+Nothing is begun because there is room for it.
 <!-- /hands -->
 
 ## What was tried and did not work

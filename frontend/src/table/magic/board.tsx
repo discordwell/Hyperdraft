@@ -33,7 +33,7 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf, unsaid } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { answerSays, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
+import { answerSays, asking, awayIn, countersSay, layingSays, lifeSays, pastBy, throughSays } from './says';
 import { SignOf, Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
@@ -197,11 +197,12 @@ function Horizon({ who }: { who: Who }) {
 function Mana({ who }: { who: Who }) {
   const { board, preview } = usePlay<MagicBoard>();
   const mana = board[who].mana;
-  const then = (preview?.board as MagicBoard | undefined)?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
+  const next = preview?.board as MagicBoard | undefined, later = !!next && next.active !== board.active; // it goes on into the next turn, in which all lands stand up: no price of this card
+  const then = later ? undefined : next?.[who].mana, colours = COLOURS.filter((c) => (then ?? mana)[c]); // the colours of as much as stands there: what a land that is held will give, and none that is spent by then
   if (!board[who].lands.length && !then?.total) return null; // before the first land there is none to count
   return (
     <div className="mx-mana" aria-label={`${mana.total} mana`} title="Mana still to be had">
-      <Stat of={`${who}.mana.total`} floats={false} />
+      {later ? <span className="t-stat">{mana.total}</span> : <Stat of={`${who}.mana.total`} floats={false} />}
       {colours.map((c) => <Pip key={c} of={c} />)}
     </div>
   );
@@ -509,13 +510,6 @@ export function Uses() {
   );
 }
 
-/** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
-function asking(prompt: string, text = ''): string {
-  const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
-  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
-  return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
-}
-
 const TO: Readonly<Record<string, string>> = { top: 'Keep it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
 
 /** The top cards of the library, looked at. One or two, it is one question and has one shape (2026-12-24): over each where it comes to lie, under it the
@@ -583,6 +577,8 @@ const SHORT: Record<string, string> = { '["pick",true]': 'Yes', '["pick",false]'
 function answerOf(m: Move, asks = '', some = false): ReactNode {
   if (m.kind === 'mulligan') return <span className="mx-new-hand">New hand<small>seven cards, and each time one goes to the bottom</small></span>;
   const said = m.label.replace(`${asks}: `, '');
+  const many = /^(\d+) Myr tapped$/.exec(said)?.[1];
+  if (many) return <span aria-label={said}>{many}</span>; // "Tap how many Myr?": one row of numbers, clear of the Myr
   return SHORT[m.id] ?? (/^no more$/i.test(said) ? (some ? 'No more' : 'None') : withSigns(said[0].toUpperCase() + said.slice(1)));
 }
 
@@ -645,8 +641,8 @@ function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, 
     const all = [...board[who].creatures, ...board[who].others], n = Math.max(1, all.length);
     return { all: all.length, out: all.flatMap((id, i) => (out.has(id) ? [i] : [])), stays: rows[who].wide.map((w, i) => ({ wide: w + APART, at: rows[who].bunches[i] ? Math.max(0, all.indexOf(rows[who].bunches[i].cards[0].id)) : n })) };
   };
-  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, lanes = wide.reduce((a, b) => a + b, 0);
-  const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : 7.4) ? standAside(attack, guard, 2) : one;
+  const [attack, guard] = [row(by), row(other(by))], small = window.innerWidth < 700, flat = window.innerHeight <= 500, lanes = wide.reduce((a, b) => a + b, 0);
+  const one = standAside(attack, guard, 1), aside = lanes + 0.74 * (one.left + one.right) > (small ? 2.3 : flat ? 11 : 7.4) ? standAside(attack, guard, 2) : one;
   return { spots: { [by]: aside.attack, [other(by)]: aside.guard } as Record<Who, Spot[]>, style: { ...ranks(wide), '--west': aside.left, '--east': aside.right, '--lines': aside === one ? 1 : 2 } as CSSProperties };
 }
 

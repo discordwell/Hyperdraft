@@ -66,5 +66,4 @@
 /* A phone on its side: in the stencil's wide letters the two fleets' names took three lines beside "Continue". */
 @media (max-height: 480px) and (min-width: 701px) {
   .t-table[data-game=depths] .t-door-foot > .t-continue { padding-inline: 9px 6px; } .t-table[data-game=depths] .t-door-foot > .t-continue span { font: 600 12.5px/1.15 var(--t-font); letter-spacing: 0; text-transform: none; }
-  .t-table[data-game=depths] .t-continue ~ .t-door-ai > .t-button { padding-inline: 8px; max-width: 80px; }
 }

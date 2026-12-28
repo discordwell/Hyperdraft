@@ -5,6 +5,8 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 - D = depths-desk: knows card games, at a desk, Regular and then Hard
 - W = depths-wiki: reads the wiki first and plays to win, Hard and then Regular
 - P = depths-phone: on a phone held sideways, Regular and then Hard
+- E = depths2-desk: knows card games, at a desk; one match with the Wolfpack on Regular
+- X = depths2-wiki: reads the wiki first; one match against the Wolfpack on Hard
 
 ## WRONG
 
@@ -363,6 +365,116 @@ expected: to read its words whole
 saw: "LOST ON HARD", pale, its lower part cut off by the bottom edge
 **looked up:** mended in 13919c5ce9 (h-clankers, all games): where the page ends the words stand over the sign; looked at on this very page
 
+### ~~E1 CANNOT TELL: Quick Reload stays grey for a boat I have just launched, though that boat's shell is grey with an hourglass on it~~
+where: match 1, turn 3, pictures 038, 039, 040
+did: launched The Ace at Mid for 4 of my 6 torpedoes, to play Quick Reload on it and fire it in the same turn
+expected: that Quick Reload would load it. The card says "Load one of your boats, not the Flagship", and the fresh boat's power stands on a grey shell with an hourglass, which I read as "not loaded"
+saw: Quick Reload stayed grey and said "It is not for the Flagship, and all your other boats are loaded". Only the boat's own plate says why it cannot fire: "Launched this turn. It fires and moves from your next turn on, and can guard before that". Before the launch the card had said the very same words, when I had no other boat at all. Undo is offered, so nothing was lost
+**looked up:** mended in b57fdf366e: Quick Reload says "your other boats have their torpedoes. One launched this turn waits with its own until your next turn", and with no other boat it says that
+
+### ~~E2 CANNOT TELL: The Ace gets no more power from the shot fired before it, though my fleet is said to work that way~~
+where: match 1, turn 4, pictures 053, 054, 056
+did: fired my Flagship first, then pulled The Ace onto their Flagship as the second shot of the turn
+expected: 1 more for The Ace. The first page says of the Wolfpack "find one boat, then fire several of yours at it in one turn. Each shot after the first hits harder"
+saw: The Ace stood at 6 before and after the first shot and would hit for 5 (6, less 1 for the depth). Only the Flagship's plate has the line "Pack: +1 power for each shot its side has already fired this turn"; The Ace's plate has no such line, and none says that it lacks it. The order of my shots hangs on this: Flagship first 17 damage, Flagship last 20, and their Flagship had 19. Undo took the shot back
+**looked up:** mended in b57fdf366e: "Boats with Pack hit harder with each shot before their own."
+
+### ~~E3 WRONG: three boats of mine at one depth lie on one another~~
+where: match 1, turn 4, pictures 051, 056, 058
+did: launched the Pack Leader at Mid and raised The Ace to Mid, where my Flagship stood
+expected: three boats side by side, as their three boats at the Surface stand
+saw: The Ace covers the bow and the torpedo of my Flagship, and its own bow lies over the stern and tower of the Pack Leader. All numbers could be read, and each boat could still be taken hold of
+**looked up:** mended in b57fdf366e: boats of one depth lie side by side; looked at on the desk and both phones, with three of mine and with six of theirs
+
+### ~~E4 CANNOT TELL: a big word DEEP stands beside their Flagship while it goes down~~
+where: match 1, turn 4, picture 066-2, seen on the way after the last shot
+did: fired the shot that sank their Flagship at Periscope
+expected: nothing in words, or the name of the boat
+saw: the two halves of the boat sinking, and beside them DEEP in large letters. I took it for the depth the wreck was passing, but nothing says so
+
+# The two greatest turns of match 1
+
+## Mine: turn 4 (pictures 044 to 066)
+What it did: 20 damage in one turn to a Flagship that had 19. The Ace fired three times for 5 each, my Flagship last for 5.
+Laid out a turn before: The Ace, launched at Deep in turn 3 for 4 torpedoes, loaded by turn 4 and not found. My Flagship at Mid, loaded. 1 torpedo more than The Ace needed was not spent, so I had 5.
+Out of the hand: the Pack Leader (3 torpedoes, +1 for The Ace and the Flagship at Mid) and two Quick Reloads (1 each). One Quick Reload I had held from the first hand, the other I drew this very turn. Without the second it would have been 14 damage.
+Raising The Ace from Deep to Mid cost nothing. Looking cost nothing either: their Flagship had been in sight since it fired in turn 2, and lay in the light at Periscope.
+Could they see it coming: in part. They saw a dark shape at Deep that had cost 4 torpedoes, and my 2 torpedoes left. They could not know that it was The Ace, nor see the Quick Reloads.
+What they could have done: in their turn 3 they raised their Flagship from Mid to Periscope, one round before the light came down to Periscope, and fired everything they had loaded: Bomber, Frigate and Flagship, for 5 damage together. So their Escort Frigate, which guards against any shot, was empty in my turn. They had 2 sonar and spent none. Had they dived the Flagship to Deep for 1 and not fired the Frigate, I would have paid all my 3 sonar to look, would have had none left for Saturation Strike, and the Frigate could have taken one of The Ace's shots: by my count about 16 damage and not 19. Either of the two alone would not have been enough. They could not look at The Ace: that costs 3 at Deep and they had 2.
+
+## Theirs: turn 2 (pictures 033 to 035)
+What it did: found my Pack Leader at Deep and sank it, 4 hull, with three shots: Escort Frigate 1, Flagship 1, Crash Boat 2.
+Laid out a turn before: the Escort Frigate at the Surface and the Crash Boat at Periscope, both launched in turn 1. In turn 1 they had also found the Pack Leader with Periscope Sweep, so that I spent 1 sonar on diving it away. They had kept 1 sonar, which with 2 new ones made the 3 that a look at Deep costs.
+Out of the hand: only the Patrol Bomber, which did nothing yet in that turn. The blow itself was all on the table.
+Could I see it coming: yes, all of it. The Frigate stood in the light, I had looked at the Crash Boat myself, and their 1 sonar stood at the top of the page. I counted that a look at Deep would cost them all they had, and thought they would not pay it.
+What I could have done: little. At Mid the Pack Leader was already found and would have been hit harder by the Crash Boat (3 and not 2). Firing it at the Crash Boat would have sunk that boat, but its answer would have left the Pack Leader with 1 hull for the Frigate. Launching it in turn 1 at Deep and not at Mid would have cost my first shot 1 damage. What I did do: I pulled the Pack Leader into the way of their Flagship's torpedo, and it fired back for 1. The turn cost them all their sonar and the Crash Boat, and left their Flagship found and empty at Mid, where I hit it for 2 without an answer.
+**looked up:** mended in b57fdf366e: no word stands beside the wreck
+
+### ~~X1 UNFINISHED: the sign for "Which depths the boat can go to" runs out of its box~~
+where: before match 1, wiki, page Words, picture 018
+did: opened Words, rolled down to "Beside it"
+expected: a sign inside its dark box like all the others beside it
+saw: five small steps that begin in the box and go on below it, onto the paper, where the last ones can hardly be seen
+**looked up:** mended in b57fdf366e: the five steps lie in their box
+
+### ~~X2 CANNOT TELL: one press on the green circle did not look, and no words said that a second press is needed~~
+where: match 1, turn 2, pictures 039 and 040
+did: pressed the green circle with the 2 on their Flagship, then pulled my Stalker onto it
+expected: the Flagship found; the wiki says "Press the green circle on a dark shape. It costs as much Sonar as the number says, and then you see the boat"
+saw: the picture went darker and a bigger circle with a 2 stood on the Flagship; my Stalker was then told "You cannot fire at what you do not see. Looking costs 2 Sonar"
+**looked up:** mended in b57fdf366e: the wiki says "and then once more"
+
+### ~~X3 WRONG: the round button STAY DARK lies on the words beside it~~
+where: match 1, turn 2, picture 045
+did: let my Stalker go on their Flagship
+expected: to be able to read the help at the right edge while I choose
+saw: STAY DARK covers the beginning of "A BOAT WITH A SHIELD CAN TAKE THE HIT AND FIRE BACK": only "A SHIELD CAN" and "AND FIRE BACK" can be read
+**looked up:** mended in b57fdf366e: while the two buttons stand, the help stands at the foot of the page
+
+### ~~X4 WRONG: a boat I pulled up one depth fired instead of rising, because a boat of theirs lay where I let go~~
+where: match 1, turn 4, pictures 067-1 and 068
+did: pulled my Jammer Boat from Deep straight up to Mid (885,543 to 885,430) and let go
+expected: it rises to Mid, as my Stalker had done with the same pull a moment before
+saw: it stayed at Deep, spent its torpedo on the Pack Leader that lay there (4 hull to 1) and was seen; a pull upwards means one thing or the other by a few dots, and nothing asked me before the shot was gone
+**looked up:** mended in b57fdf366e: where a boat could also go, only the middle of an enemy hull is fired at; its ends and the water beside it are the depth's. The name of a depth stands there only when the boat goes. Pulled again in this very match: it rose to Mid
+
+### ~~X5 CANNOT TELL: a pale lump stands beside the sentence that says who sank the Flagship~~
+where: match 1, after the end, picture 077
+did: nothing, the page of the win came by itself
+expected: a picture of the boat that is named, "THE FLAGSHIP WAS SUNK BY LISTENING POST"
+saw: a flat cream coloured lump with no drawing in it; by its outline I take it for the Listening Post, but it could be a stone or a missing picture
+**looked up:** mended in b57fdf366e: the sign shows the painting of the boat
+
+### ~~X6 CANNOT TELL: the record speaks of a "Contact 2" that nothing on the table was called~~
+where: match 1, after the end, Look back, round 2, picture 081
+did: rolled the record "WHAT HAPPENED" up
+expected: the boats by names I had met, or as "a boat", as in "WOLFPACK LAUNCHES A BOAT AT MID FOR 3 TORPEDOES"
+saw: "WOLFPACK RAISES CONTACT 2 TO THE SURFACE", and in the next line "WOLFPACK FIRES COASTAL RAIDER AT YOUR FLAGSHIP"; that both are the same boat I had to work out from the picture of that turn
+**looked up:** mended in b57fdf366e: "a dark boat"
+
+### ~~X7 CANNOT TELL: the sheet of my Jammer Boat ends with "AIRCRAFT: CANNOT GUARD."~~
+where: match 1, after the end, Look back, picture 080
+did: the pointer rested on a line of the record that names the Jammer Boat
+expected: only what holds for this boat
+saw: after "IT HAS NO TORPEDO, SO IT CANNOT STEP IN FOR ANOTHER BOAT" comes "AIRCRAFT: CANNOT GUARD."; at first it reads as if the Jammer Boat were an aircraft and could never guard, though the line above it says that it guarded. It explains the word aircraft in its card text.
+
+# The two greatest turns of match 1
+
+## Mine: round 4, the last turn
+- What it did: their Flagship went from 9 to 0 by three shots (Stalker 5, Flagship Umbra 2, Listening Post 2). Before that the other Listening Post sank the Echo Repeater, their only loaded guard. The Jammer Boat's shot went into the Pack Leader by a wrong pull (point 4), and it was enough without it.
+- Laid out a turn before: Stalker, Jammer Boat and a second Listening Post, launched in round 3; the first Listening Post since round 1; my Flagship dived to Deep. Their Flagship had been found in round 2 and never dived.
+- Out of the hand: one card, Whisper Below, held since the first hand. It made the three boats they had seen dark again, +2 power each (Stalker, Jammer Boat, the post at Deep).
+- Could they see it coming: the boats yes. Stalker, Jammer Boat and one post had been seen, my Flagship and the other post were shapes. Whisper Below no. Without it the same boats had 9 power between them instead of 15.
+- What they could have done: not fire the Flagship, the Raider, one Echo Repeater and the Scout at a Listening Post in round 3. That emptied their guards, and the Jammer Boat's return shot cost the Flagship 3. They also ended that turn with 2 Sonar unspent and the Flagship lying found at Mid. A dive to Deep alone would not have hidden it, because my post lay there with 1 hull left; sinking that post first would have.
+
+## Theirs: round 2
+- What it did: it sank two of my boats and hit my Flagship for 2 (25 to 23). Sea Scout sank the Stalker (1 hull left), the Flagship with Pack hit for 3 and sank the Diesel Whisper, the Coastal Raider rose to the Surface and hit my Flagship from there.
+- Laid out a turn before: Sea Scout at Mid, and the Coastal Raider at Periscope as a dark shape for 2 Torpedoes.
+- Out of the hand: two Echo Repeaters for all 4 Torpedoes. Because of them the Diesel Whisper, found for 2 Sonar, lost its torpedo and could not guard.
+- Could I see it coming: that the Stalker would be shot, yes, it was seen and had 1 hull. The shape for 2 could have been a Raider, a Pack Runner or an Echo Repeater. The Echo Repeaters from the hand, no.
+- What I could have done: keep my Flagship's torpedo as a guard instead of firing it for 2, or keep the Sonar to dive the Stalker after its shot instead of paying to stay dark. The Diesel Whisper gave me 2 cards as it was found, one of them the Jammer Boat of round 3.
+**looked up:** mended in b57fdf366e: "Aircraft: a boat that flies: a Drone or a bomber. It cannot guard."
+
 
 ## After each fight
 
@@ -434,4 +546,31 @@ saw: "LOST ON HARD", pale, its lower part cut off by the bottom edge
 - Best turn, mine: round 2. Triton raised to Periscope and fired at Hunter-Killer; their Flagship took the hit in its place (25 to 19), Crash Boat sank from Triton's 2 damage around, then my Flagship fired for 1 and dived. It needed: Resupply Run in round 1 to pay for Triton at once, and their Flagship and Crash Boat near the surface.
   Round 3 was close to it: one shot of Triton sank Escort Frigate and two Drones.
 - Best turn, theirs: round 5. Looked at Deep and found Triton, looked at Crush and found my Flagship, each time 2 damage from each of two Hunter-Killers: Triton sunk, Flagship 23 to 19; then both Hunter-Killers fired, 19 to 11. It needed: two Hunter-Killers alive at the surface, and the light brought down to Mid by Dawn Sortie the round before, so that they could pay for both looks.
+
+### E
+
+# Fights
+
+## Match 1: Regular, Wolfpack (me) against Carrier: WON in turn 4
+- What it asked of me: when to pay sonar for looking and when for hiding; at which depth to launch, since a shot loses 1 for each depth and a look costs more further down; in which order to fire; whether to let a hit go through or fire back.
+- Hull, mine and theirs: 25 and 25 as it began. After turn 1: 23 and 22. After turn 2: 22 and 21. After turn 3: 17 and 19. At the end: 17 and 0. My lowest was 17, the end.
+- From when I knew how it would end: from the start of my turn 4 on. Their Flagship lay in the light at Periscope, it and the Escort Frigate had both fired, and I had drawn the second Quick Reload. My first order of shots would have fallen 2 short; I saw that when I pulled The Ace onto the target, took the first shot back with Undo and fired the Flagship last.
+- The card I did not want: Saturation Strike, two of them in the hand from the first turn to the last. Each costs 1 sonar, which I needed for looking and diving, and in the turn that counted nobody was left who could guard.
+- Turns with nothing to decide: none. The nearest was turn 2: every boat in my hand cost 4 and I had 3 torpedoes, so only sonar and shots were left to decide.
+- My best turn: turn 4. Pack Leader launched at Mid, The Ace raised to Mid, The Ace fired, Quick Reload, fired, Quick Reload, fired, then the Flagship: 5 + 5 + 5 + 5. It needed The Ace launched the turn before and not found, 5 torpedoes, both Quick Reloads, and their Frigate empty.
+- Their best turn: turn 2. Looked at Deep for 3 sonar, found my Pack Leader, sank it with Frigate, Flagship and Crash Boat. It needed the two boats launched in turn 1 and 1 sonar kept from it.
+- After the match: "You won", "The Flagship was sunk by Flagship Fenris", then Look back (the whole match in lines), then Other decks to the first page. There a small sign now stands on the Wolfpack: "Won 1 on Regular".
+
+### X
+
+# Fights
+
+## Match 1: Hard, Silent Hunter (me) against Wolfpack: won in round 4, on my fourth turn; I began
+- What it asked of me: when to pay Sonar to find the Flagship, when to fire my own Flagship and be seen, which boat should guard, and in the last turn to count whether it is enough.
+- How I stood: began at 25 against 25. My lowest was 22, from round 3 on, and I ended there. Their Flagship: 20 (Magnetic Mine 5), 15 (Stalker 5), 13 (Flagship 2), 12 (Listening Post 1), 9 (Jammer Boat, guarding, 3), 0.
+- From when I knew the end: during their turn in round 3. Their Flagship had fired, stood at 9 and was still found, and only one Echo Repeater was left loaded. For certain when round 4 began and it had not dived.
+- The card I did not want by then: Nightfall, drawn in round 4. The light had not reached Mid, and all my Sonar went into Whisper Below.
+- Turns with nothing to decide: none. In my last turn only the order was left.
+- My best turn: round 4. Whisper Below, one Listening Post sinks the loaded Echo Repeater, then Stalker 5, Flagship 2, Listening Post 2, for the last 9. It needed the boats of round 3 alive, their Flagship found at Mid, and 2 Sonar.
+- Their best turn: round 2. Two Echo Repeaters launched, Diesel Whisper found and without torpedo, Stalker and Diesel Whisper sunk, 2 on my Flagship. It needed Sea Scout and Coastal Raider from the round before, 4 Torpedoes and 3 Sonar.
 

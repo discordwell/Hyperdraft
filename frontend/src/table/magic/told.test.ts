@@ -35,6 +35,9 @@ it('the last page names all who hit in the last fight, blocked or not, or that t
     step('damage', '', at(-1, lands), { by: 'foe', beats: [blow(['a', 'p1', 3]), blow(['b', 'elf', 2], ['elf', 'b', 1]), blow(['c', 'p1', 3], ['h', 'p1', 2])] }), step('over', '', at(-1, lands))];
   expect(lastSaid(fight(), false)).toBe('Hellrider and two Goblins hit you for 10');
   expect(lastSaid(fight(3), false)).toBe('3 lands in 7 turns.');
+  // 2026-12-28: "Elf Warrior, ? and Myr hit them for 8": a token that dies in the fight is on no board after it.
+  const without = (gone: string, b: MagicBoard) => ({ ...b, cards: Object.fromEntries(Object.entries(b.cards).filter(([id]) => id !== gone)) });
+  expect(lastSaid(fight().map((s) => (s.kind === 'attack' ? s : { ...s, board: without('h', s.board) })), false)).toBe('Hellrider and two Goblins hit you for 10');
   expect(lastSaid([step('damage', '', at(7), { beats: [blow(['h', 'p1', 2])] }), step('resolve', '', at(0)), step('over', '', at(0))], false)).toBeNull();
 });
 
