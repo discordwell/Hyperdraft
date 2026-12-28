@@ -464,10 +464,11 @@ export const easierOf = (key: FightKey): Easier => HUNTER_SPECS[key]?.easier ?? 
  * whale's stop a first run on Hard was won 11 times of 19, and about one in five is meant; docs/yard/BRIEF.md 5.199: never
  * health alone). Its health and each strike of its own in hundredths of the row's; and the row's turn `without` is not there,
  * so that from then on it strikes each turn as the row has it a turn later, and its frenzy is a turn sooner too. Turn 2 is as
- * soft as ever: it is the turn that says what this hunt is. Mother Holdfast keeps her first squeeze.
+ * soft as ever: it is the turn that says what this hunt is. Mother Holdfast keeps her first squeeze,
+ * and the Hagfish Knot its only meal.
  */
 export const MORE_ON_HARD = { health: 110, strike: 110, without: 3 } as const;
-const WITHOUT: Partial<Readonly<Record<FightKey, number>>> = { "boss-2b": 4 };
+const WITHOUT: Partial<Readonly<Record<FightKey, number>>> = { "boss-2b": 4, "a3-first-slime": 4 };
 const raised = (n: number, by: number): number => Math.round((n * by) / 100);
 export const hasMore = (key: FightKey): boolean => FIGHTS.some((f) => f.key === key && (f.tier === "boss" || (f.act === 3 && f.tier === "normal")));
 /** A fight's hunter as it is on Hard. Its rule's marks on its health stay as they are written (mechanics/fall/foes.ts `onHealth`). */
