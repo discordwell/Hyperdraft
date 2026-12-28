@@ -50,7 +50,7 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 20, done | `homeoffice` The House with the Home Office | three screens and a ring light | 1, a luxury apartment | apartment | Brand Coach |
 | 21, done | `sauna` The House with the Sauna | a sauna of planks, 90 degrees | 1, a luxury apartment | apartment | Chief Efficiency Officer |
 | 22, done | `phones` The House with the Three Phones | three old phones ringing | 1, a luxury apartment | apartment | Chief of Staff |
-| 23, done | `boxes` The House with the Moving Boxes | moving boxes with labels, a mattress on the floor | 1, a luxury apartment | apartment | Team Lead |
+| 23, done | `boxes` The House with the Moving Boxes | a white empty house, the sun throws a window cross over everything; sofa, bed and television are still boxes | 1, a luxury apartment | apartment | Team Lead |
 | 24, done | `lawoffice` The Law Office | shelves of files | 2, a fight | office | Senior Partner |
 | 25, done | `nightdesk` The Night Desk | three clocks, a camp bed under them | 2, a fight | office | Team Lead |
 | 26, done | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
@@ -68,8 +68,8 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 38, done | `boathouse` The Boathouse | two rowing boats on a rack, oars | 3, a fight | office | Team Lead |
 | 39, done | `places` The Kindergarten Office | a slide, letter blocks, small chairs | 3, a fight | office | Chief Efficiency Officer |
 | 40, done | `screens` Eight Screens | eight screens, one chair | 3, a fight | office | Senior Partner |
-| 41, done | `sleeplab` The Sleep Lab | a bed with cables, curves on a screen | 3, a fight | office | Brand Coach |
-| 42, done | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
+| 41, done | `sleeplab` The Sleep Lab | the ward of an old lung hospital in the stripes of its blinds; a paper strip that has never stopped hangs over all the beds | 3, a fight | office | Brand Coach |
+| 42, done | `gym` The House with the Gym | a barn made over; in every stall a dumbbell, each larger than the last, with a blanket and a bucket | 3, a luxury apartment | apartment | Team Lead |
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
 | 44, done | `heights` Marina Heights | a white round room of 1967 over a harbour, a pit to sit in; a telescope that looks at a model yacht in a bowl | 3, a luxury apartment | apartment | Passive Income Man |
 | 45, done | `quiet` The Quiet Floor | an old flat with stucco where nothing may make a sound: the clock wears a coat, the door handles wear mittens; SHH | 4, a fight | office | Senior Partner |
