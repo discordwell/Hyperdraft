@@ -49,6 +49,8 @@
 //   train's hits and the hand's, and dark from the hit that takes it to half its health until its order has begun again; and
 //   what she kept of the turn, its energy (`next`) and its cards (`Leaf.kept`), as the plays it adds to the next. What the
 //   hand of a later turn would keep is not read: there it spends all it has.
+// - What asks as a turn ends how much energy is left (the night shift's carriage, Coal Scuttle, Chew the Cud), at what the
+//   hand's plays leave of a turn's.
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
 // - What the fight carries into the run (promise 17: lingering earns nothing): under fork F6's arms `run` and `flatcar` the
@@ -464,7 +466,11 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
 function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof passOf>, hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
-  if (energyStays(c.ctx)) c.ctx.port.spendEnergy(c.ctx.port.energy());
+  // The hand's plays are paid for by now. Regression (2026-12-28): every turn thought of ended with all of its energy left, so
+  // the players took the night shift's carriage to work each turn for nothing, and lost 6 fights of 17 in Act 3 with it where
+  // they lose 2 without.
+  const { port } = c.ctx;
+  port.spendEnergy(energyStays(c.ctx) ? port.energy() : Math.min(port.energy(), hand.plays * hand.cost));
   const lever = hand !== leaf.hand && leaf.energy + turn.energy - added(leaf, hand, turn) * hand.cost >= highballCost(c.ctx) ? "highball" : "end";
   besideStays(c.s, () => whistle(c.ctx, { lays, lever }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];

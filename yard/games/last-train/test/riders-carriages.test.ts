@@ -7,13 +7,14 @@ import type { Game, GameState, Profile } from "../../../packages/core/src/index.
 import { NEW_PROFILE, legalAction, newRun, observe, profileAfterRun, seed, withOpened } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { STARTER } from "../content/keys.ts";
+import { STARTER, card } from "../content/keys.ts";
 import { drag, hit, onCar, word } from "../content/foes/rows.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { stopNow } from "../mechanics/road/index.ts";
 import { carriageWords, ownersName } from "../mechanics/road/terms.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { trainValue } from "../mechanics/train/value.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { Act, ActKind, StandingName, TrainRun } from "../mechanics/types.ts";
 import { winFight } from "./helpers/chart-walk.ts";
@@ -171,6 +172,24 @@ describe("the card on a rider's carriage", () => {
     const none = after([]);
     expect([after(["old_milkers"]), after(["old_milkers"], "old_milkers"), after(["nell"], "old_milkers")].map((h) => h - none)).toEqual([n, 2 * n, n]);
   });
+});
+
+// ---- what the players that are programs take it for ------------------------------------------------------------------
+
+it("the night shift's is worth nothing more to a player whose hand spends every turn's energy, and more to one with some left", () => {
+  const worth = (s: Scene): number => trainValue(read(s.s, s.game), trainIn(s.s, s.game));
+  const cars = ["brace", "brace", "headbutt"] as const;
+  // Ten Braces to draw, five a turn at 1 energy each.
+  const [hers, other] = beside("night_shift", { cars }, worth);
+  expect(hers).toBe(other);
+  // Every card but the coupled ones is a Cut Loose, which costs nothing.
+  const free = (s: Scene): Scene => {
+    const { cars: on } = trainIn(s.s, s.game);
+    for (const c of Object.values(s.s.run.deck)) if (!Object.values(on).includes(c.uid as number)) Object.assign(c, { card: card("cut_loose") });
+    return s;
+  };
+  const [works, rests] = beside("night_shift", { cars }, (s) => worth(free(s)));
+  expect(works).toBeGreaterThan(rests);
 });
 
 // ---- when it does nothing ----------------------------------------------------------------------------------------------
