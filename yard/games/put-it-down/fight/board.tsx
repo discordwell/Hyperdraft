@@ -3,7 +3,7 @@
 // shows where it will hang when the turn ends, pale people where they will be, and under each of the two stands what weighs on that end
 // over what is there to hold it.
 
-import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -486,10 +486,20 @@ function Free(props: { readonly l: Lay; readonly e: End; readonly h: Two; readon
   return <span {...tip} data-free={e} role="img" aria-label={`${e === 0 ? "his" : "her"} end is taken up for nothing`} className="display" style={{ position: "absolute", left: x, top: y + THICK / 2, transform: `translate(-50%, -50%) rotate(${turn}deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 11px 2px 7px", borderRadius: 9, background: "var(--focus)", color: INK.lacquer, border: `3px solid ${INK.lacquer}`, fontSize: 25, lineHeight: 1.15, whiteSpace: "nowrap", pointerEvents: "auto", zIndex: 3 }}><Glyph name="up" size={24} />0<Room fit={fit} w={62} h={35} /></span>;
 }
 
+/** Who is in the way of one who would slide. Pressed, it says so: a press on it opened his ladder (a new player on a phone, 12-28). */
+function Stuck({ who, by, style }: { readonly who: Body; readonly by: Body; readonly style: CSSProperties }) {
+  const tip = useTip({ title: kindOf(by).name, line: `Is in the way. ${kindOf(who).name} can't slide until that place is free.` });
+  return (
+    <span {...tip} data-stuck={who.uid} data-by={by.uid} role="img" aria-label={`${kindOf(by).name} is in the way`} style={style}>
+      <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="still" size={24} /></span>
+      <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={by.id} size={34} /></span>
+    </span>
+  );
+}
 /** The crates that stand under an end and carry it. */
 function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly glide: string }) {
   const { l, e } = props, top = yOf(l, props.h);
-  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 104, y: top, w: 70, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, boxSizing: "border-box", border: `4px solid ${INK.brass}`, borderRadius: 4, background: `repeating-linear-gradient(0deg, ${INK.ochre} 0 22px, ${INK.brass} 22px 26px)` })} />;
+  return <div data-prop={e} role="img" aria-label="a crate under it" style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 116, y: top, w: 82, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1, background: `url("${whole("foe.crate.sits")!}") 50% 100% / 100% auto repeat-y` })} />;
 }
 /** How steeply it slopes, which is what each place takes off whoever slides; or that it is level. */
 function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for level. */ readonly asked: boolean; readonly fit: Fit }) {
@@ -772,10 +782,7 @@ export function Board(props: { readonly shown: Shown; /** The run is over with t
       ))(saidAt(poseOf(l, drawnNow, by(to))), by(from)))(then.hands, (uid: string) => f.who.find((w) => w.uid === uid)!)}
       {/* And who is in the way of one who would slide: his head, and that it goes no further, between the two of them, for as long as they stand so. It was there only while an end was held (12-24). */}
       {stuck.map(({ uid, by }) => ((a, b) => (
-        <span key={`${uid} ${by.uid}`} data-stuck={uid} data-by={by.uid} aria-hidden="true" style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2 + /* Clear of the grip on that end. */ (ENDS.some((e) => Math.abs((a.x + b.x) / 2 - l.x[e]) < 120 * q) && f.tips > 0 ? 88 : 36), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: b.x < a.x ? "row-reverse" : "row", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
-          <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="still" size={24} /></span>
-          <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={by.id} size={34} /></span>
-        </span>
+        <Stuck key={`${uid} ${by.uid}`} who={f.who.find((w) => w.uid === uid)!} by={by} style={{ position: "absolute", left: (a.x + b.x) / 2, top: (a.y + b.y) / 2 + /* Clear of the grip on that end. */ (ENDS.some((e) => Math.abs((a.x + b.x) / 2 - l.x[e]) < 120 * q) && f.tips > 0 ? 88 : 36), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: b.x < a.x ? "row-reverse" : "row", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "auto" }} />
       ))(saidAt(poseOf(l, drawnNow, f.who.find((w) => w.uid === uid)!)), saidAt(poseOf(l, drawnNow, by))))}
       {f.wet !== undefined && whole("bg.fight.wash") === null && <Puddles l={l} />}
       {f.wet !== undefined && props.glides && !won && <Drops l={l} h={lain(now)} />}

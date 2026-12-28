@@ -341,7 +341,8 @@ function Turn({ turn, phone }: { readonly turn: FightTold["turns"][number]; read
   return (
     <span {...tip} data-kept-turn={turn.n} style={{ boxSizing: "border-box", minWidth: phone ? 40 : 34, minHeight: phone ? 40 : 34, padding: "2px 5px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1, border: "var(--stroke-hair) solid currentColor", borderRadius: "calc(var(--radius) / 2)" }}>
       <small style={{ opacity: 0.75 }}>{turn.n}</small>
-      <b style={{ visibility: turn.cost === 0 ? "hidden" : "visible" }}>{signed(-turn.cost)}</b>
+      {/* An empty box said nothing (two new players, 2026-12-28). */}
+      <b style={{ opacity: turn.cost === 0 ? 0.6 : 1 }}>{turn.cost === 0 ? 0 : signed(-turn.cost)}</b>
     </span>
   );
 }
@@ -432,7 +433,7 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const { end } = story, { glyphs } = useStore().game;
+  const { end } = story, { glyphs, words } = useStore().game;
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
   const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
   const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
@@ -448,7 +449,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
       <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
-        {end !== null && held("gold", String(end.gold))}
+        {end !== null && held("gold", words.purse?.(end.gold, story.acts.at(-1)?.act ?? 1) ?? String(end.gold))}
         {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />

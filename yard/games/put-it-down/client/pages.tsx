@@ -528,7 +528,9 @@ function Ran({ run, phone, opens }: { readonly run: PastRun; readonly phone: boo
 /** The runs before this one, the newest first: how far up each came. They stood there as LAST RUNS and a cross, which said nothing until one pointed at the cross, and people pressed the words (12-24). */
 export function Before({ phone, runs, opens }: { readonly phone: boolean; readonly runs: readonly PastRun[]; /** What opens the page of one he kept. */ readonly opens?: (run: PastRun) => (() => void) | undefined }) {
   return runs.length === 0 ? null : (
-    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
+    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", alignItems: "center", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
+      {/* Two new players took the floor of the run before for the one they had just won (12-28). */}
+      <span style={{ fontSize: phone ? 14 : 17, color: INK.lacquer }}>{runs.length === 1 ? "Your last run" : "Your last runs"}</span>
       {runs.slice(0, phone ? 5 : 8).map((run, i) => <Ran key={`${run.at ?? ""}:${i}`} run={run} phone={phone} opens={opens?.(run)} />)}
     </div>
   );
