@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { table as api } from './api';
 import type { Page } from './types';
 import {
-  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, made, move, note, open, page, press, pull,
-  server, sit, step, thing,
+  beats, board, button, can, CARDS, cleared, drag, eachPicture, el, END, escape, held, HIT, holding, laid, later, letGo, made, move, note, open, page, press, pull, ROCK,
+  server, sit, step, table, thing,
 } from '../test/table';
 
 beforeEach(laid);
@@ -110,6 +110,19 @@ describe('while the last move is on its way', () => {
     if (!early) letGo();
     await back();
     expect(made()).toEqual(moves);
+  });
+
+  // 28, Magic: a land let go on the table still lay unseen over the next card of the hand. That one was pressed, and the land's own ability was paid for.
+  it('a card let go on the board no longer lies in the hand, where the next one is pressed', async () => {
+    const back = holding();
+    server.match = page([step(0)], [ROCK, END]);
+    await sit('rock');
+    pull(el('rock'), table());
+    expect(el('rock')).toBeVisible(); // it is still on the way, and can go back to its place
+    letGo();
+    await waitFor(() => expect(made()).toEqual(['rock']));
+    expect(el('rock')).not.toBeVisible();
+    await back();
   });
 });
 

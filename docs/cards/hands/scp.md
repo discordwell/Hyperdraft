@@ -107,7 +107,36 @@ where: match 1, after the last turn, pictures 117, 118 and 124
 did: won, and looked at the table behind the board, also with the log open
 expected: the cells as they stood, only darkened like the office beside them, which still shows its picture
 saw: hard black boxes in place of all cells and doors, while the office, the hands and the cards at the top are still drawn; the end board also cuts through the sign "0 /6" at its upper right corner
+added after match 2 (pictures 185 to 189): when I lost, the wall was red and a red beam of light turned in the dark office. So the black cells seem to be meant as the light going out. In match 1 I did not understand it that way.
 **looked up:** mended in 3fd212e9bb; the sign "0 /6" is W13
+
+### ~~D16 UNFINISHED: when the thieves come by The Counterfeit Oracle, the choice at the door looks quite different from all other doors~~
+where: match 2, turn 8, picture 168; compare pictures 144 and 149
+did: my turn to close or leave open The Camera Choir
+expected: the two yellow strips "Close it free" and "Leave it open" at the foot of the door, as at every door before
+saw: a green plate "Choose one" with two plain buttons, "Close The Camera Choir: 0" and "Leave The Camera Choir open"; it covers the lower part of the door and threshold, the Oracle card is cut off at the lower edge, and the row with what would burn is missing at the right
+**looked up:** mended in 32e6c92096; that nothing would burn is right: the Oracle says so
+
+### ~~D17 CANNOT TELL: holding a card over a cell that is already full shows a price, but not what a press there would do~~
+where: match 2, turn 12, picture 182
+did: took The Midnight Budget and held it over cell 1, where a lie of mine already lay, to lay the new card in its place
+expected: either the yellow outline as at the free cells, or a sign that nothing can be laid here
+saw: no outline, but my money goes from 5 to 3, a card leaves my hand and an action goes out; over a free cell the same card costs no money. I guess that it would be played openly and not laid in the cell, but nothing says so
+**looked up:** mended in 8a8f3a70f7: the shelf it goes onto (for an order the discard) lights up yellow like a free cell
+
+### ~~D18 WRONG: the strength sign of one crew member lies on that of the next~~
+where: match 2, turns 7 and 9, pictures 165-1 and 171 (written down only after the match)
+did: looked at the thieves standing before my door, with their leader in front
+expected: to read each one's sign, as in picture 145
+saw: Chief Sato's sign with "3" is half hidden behind Rook Team Helix's sign with "1"; only the edge of the 3 is left
+**looked up:** mended in 4b7fa3dcc6: the signs stand over their heads, each further back one higher
+
+### ~~D19 WRONG: the row of small pictures at the lower left is cut off by the edge of the page after a lost match~~
+where: match 2, after the last turn, pictures 185, 186 and 187
+did: looked at the table after losing
+expected: to see what stands under the thieves' points, money and cards
+saw: four tiny dark pictures, and under them the tops of letters that run out of the page; the nine squares for the points and the crew are gone
+**looked up:** mended in b4d785a43c, as W13 and W14 (the page was from before it); looked at again in the same match: the four cards stand whole
 
 ### ~~W1 WRONG: on the wiki's Hints page three cards lie on one another, so a name is cut and two prices are hidden~~
 where: wiki before match 1, Hints, picture 007
@@ -315,6 +344,19 @@ saw: "Lock up" covers "The" and part of "Basement"; what is left reads "Basement
 - Turns with nothing to decide: none altogether. In turns 10 to 12 the last action was the same each time: into the office for 1 money, because there was nothing else to go for.
 - My best turn: turn 8. The Crowded Safehouse, then into cell 3 (a lie, two cards drawn), then The Door That Opens Sideways past The Black Vault into cell 2: a monster worth 2 (from 4 to 6 points) for 1 money. It needed the Sideways door in hand and the guards leaving the second door open.
 - The other side's best turn: turn 6 with The Amnestic Broadcast: three cards burned out of my hand at once.
+
+## Match 2
+- Strength: Hard. My deck: The Long Corridor (guards). Other side: The Wrecking Crew (thieves).
+- Lost in turn 12 of 30. The thieves had 9 of 9 points, I had locked up 4 of 6.
+- What it asked of me: to choose between a real monster and a lie for the cell, to decide door by door whether to close it, and to watch what lay in my hand, because the office can be broken into as well.
+- As it began: 0 locked up, 5 money. After turn 3 I stood at 4 of 6 and the thieves at 0.
+- At my lowest: turn 12. The thieves had 6 points and two cards worth 3 (The Basement Ocean, twice) lay in my hand, so that one lucky break-in into the office was enough for them.
+- At the end: 4 of 6, 5 money. The Concrete Saint, worth the 2 I still needed, lay unopened in cell 2; I would have heated it three times and locked it up in the next turn.
+- I knew how it would end: only with the last break-in. From turn 11 on I knew that it hung on which card they drew out of my office. In turn 11 it was The Midnight Budget, in turn 12 The Basement Ocean.
+- The card I did not want by then: The Basement Ocean. It takes 4 heat, so it could not be locked up in the turn I drew it, and in my hand it was worth exactly the 3 points the thieves lacked.
+- Turns with nothing to decide: none quite, but turns 6, 7, 9 and 10 were the same turn four times: lay a lie in cell 1 and heat it three times, because I did not want to risk a monster or had none that I could protect.
+- My best turn: turn 3. Two heats on The Basement Ocean, locked it up (from 1 to 4), then laid The Concrete Saint. It needed The Silver Lattice and The Black Vault before cell 1 in turn 2: the first cost the thieves 5 money, at the second they turned back.
+- The other side's best turn: turn 12. Into cell 3 (my lie burned 3 cards), then into the office past The Front Desk for 1 money: The Basement Ocean, from 6 to 9. It needed Chief Sato on the table and the Ocean in my hand. Before that, turn 3: The Burning Elevator wrecked The Black Vault, and The Concrete Saint was stolen from the open cell.
 
 ### W
 

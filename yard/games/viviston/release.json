@@ -1,14 +1,14 @@
 {
- "commit": "db40e2db77d7302e530fca35cdfc402b969772f3",
+ "commit": "a6889f29bcbc8e4617cddf1295721dca5c3b0e74",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T01:06:06Z",
+ "moved": "2026-12-28T02:21:14Z",
  "news": {
-  "said": "What you let a hand go on is what it takes, and a ship with many hands on it is easy to grab.",
-  "at": "2026-12-28T01:06:06Z"
+  "said": "Wrecks are a surprise now: one part always comes off that very ship, the rest is luck, and the map no longer tells you who is waiting.",
+  "at": "2026-12-28T02:21:14Z"
  }
 }

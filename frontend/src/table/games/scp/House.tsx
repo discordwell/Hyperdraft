@@ -228,7 +228,10 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
 }
 
 function Upstairs({ s }: { s: Site }) {
-  const { board, table, bind } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
+  const { board, table, bind, aimed } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
+  // Where a card goes that is held over the wall and no free cell: onto the next shelf, or to what is thrown away (2026-12-28: over a full cell only its price was seen).
+  const openly = who === 'you' && aimed?.kind === 'play' && aimed.placement === null && !aimed.targets.length ? board.cards[aimed.source ?? '']?.kind : undefined;
+  const goes = openly === 'post' ? h.posts[side.table.length] : openly === 'order' ? h.gone : undefined;
   const rooms = side.table.length <= h.posts.length ? h.posts : side.table.map((_, i): Rect => {
     const [x0, y0] = h.posts[0], x1 = h.posts[h.posts.length - 1][2], w = (x1 - x0) / side.table.length;
     return [x0 + i * w, y0, x0 + (i + 1) * w - 4, h.posts[0][3]];
@@ -254,6 +257,7 @@ function Upstairs({ s }: { s: Site }) {
           </span>
         ))}
       </div>
+      {goes && <span className="scp-goes" style={box(goes)} aria-hidden />}
       {s.phone && <span className="scp-vault-n scp-cut" data-say={SAYS.lockedUp(side.score, side.target)} style={box([h.vault[0][0], h.vault[0][3] + 1, h.vault[h.vault.length - 1][2], h.places[0][1]])}><Sign is="lock" /><Stat of={`${who}.score`} label="Locked up" /><i>/{side.target}</i></span>}
       {!s.phone && (
         <>

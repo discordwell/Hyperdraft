@@ -59,7 +59,8 @@ export function countersSay({ power, toughness, counters }: Card): string {
 }
 
 /** The number on a shield: how far a class has come, or what lies on it. */
-export function marksSay({ level, counters }: Card): string {
+export function marksSay({ level, counters, room }: Card): string {
+  if (level && room) return 'Both doors are open.';
   if (level) return `Level ${level}. What stands there up to level ${level} works.`;
   return Object.entries(counters ?? {}).map(([kind, n]) => `${n} ${kind} counter${n === 1 ? '' : 's'} on it.`).join(' ');
 }
