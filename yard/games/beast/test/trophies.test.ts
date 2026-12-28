@@ -16,7 +16,7 @@ import { famOf } from "../mechanics/cage/ops/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageEvents, cageIn, edit, endTurn, fightOf, frighten, inHand, play, putIn, thingAt } from "./helpers/cage-fixture.ts";
-import { foeFight, plain, press } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, plain, playIn, press, viewOf } from "./helpers/foe-fight.ts";
 
 /** What a fight comes to, or the pay after it. Hype alone is nothing to a deck without a card for it. */
 function comesTo(s: GameState, withHype: boolean): string {
@@ -185,4 +185,18 @@ describe("a trophy offered and left", () => {
     }
     expect(signs).toBeGreaterThan(0);
   });
+});
+
+// Regression (2026-12-28): what gives him Block or Hype as his turn ends does so before the door, and the door was foretold without it. With Brace Yourself
+// played the page said that the cage bursts, and sold him a held door for his health, where the door then shut by itself.
+it("the door is told with what his cards and trophies give him before it", () => {
+  const row = [{ key: "gorilla", in: true }, { key: "gorilla", in: true }, { key: "eyes", in: true }, "monitor"] as const, push = viewOf(foeFight(row, [])).push;
+  for (const [trophies, hand] of [[["oven_mitts"], ["brace", "duck"]], [["hard_hat"], ["brace"]], [[], ["brace", "wait_for_it", "duck"]]] as const) {
+    let f = foeFight(row, hand, { trophies, bars: push - 7 });
+    for (let i = 0; i < Math.max(1, hand.length - 1); i++) f = playIn(f, i);
+    expect(asShown(f).does, `${trophies}${hand}`).toBe("shut");
+    expect(legalActions(f.game, f.s).map((l) => l.key).filter((k) => k.startsWith("endTurn"))).toEqual(["endTurn:press"]);
+  }
+  const f = playIn(playIn(foeFight(row, ["crowd_barrier", "wait_for_it", "duck"], { bars: push - 30 }), 0), 1), { door } = viewOf(f);
+  expect([`hypeSpent:${door.hype}`, `held:${door.hold}`]).toEqual(cageEvents(press(f, "hold").events).filter((e) => /^(hypeSpent|held):/.test(e)));
 });
