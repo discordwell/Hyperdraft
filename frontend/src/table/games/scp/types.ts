@@ -103,6 +103,8 @@ export interface Lie {
 export interface Run {
   place: string;
   office: boolean;
+  /** The guards can close no more doors this time (The Broken Curfew). */
+  dark?: boolean;
   at: number;
   met: number;
   path: string[];

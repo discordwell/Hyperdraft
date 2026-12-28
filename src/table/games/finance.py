@@ -51,7 +51,7 @@ class Finance(TableGame):
     passing = {"Floor.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
+        return [Deck(name, name, DECK_LINE[name], art=DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 42 of 100 with theirs, 51 with Old Money
@@ -181,14 +181,16 @@ class Finance(TableGame):
     @staticmethod
     def _tape(f: Floor, me: int) -> list[dict[str, Any]]:
         """The days shown: the Rate of each, and each side's own Rate and bill on it if nobody does anything more (None: it
-        has paid that day already), and whether it has nothing left by then."""
+        has paid that day already), whether it has nothing left by then, and the Debt that cards put on it until then."""
         both = C.evenings(f, C.TAPE_SHOWN)
         days = []
         for i, (you, they) in enumerate(zip(both[me], both[1 - me])):
-            yours, your_bill, you_out = you or (None, None, False)
-            theirs, their_bill, they_out = they or (None, None, False)
+            yours, your_bill, you_out, on_you = you or (None, None, False, {})
+            theirs, their_bill, they_out, on_them = they or (None, None, False, {})
             days.append({"day": f.day + i + 1, "rate": f.tape[f.day + i], "your_rate": yours, "their_rate": theirs,
-                         "your_bill": your_bill, "their_bill": their_bill, "you_out": you_out, "they_out": they_out})
+                         "your_bill": your_bill, "their_bill": their_bill, "you_out": you_out, "they_out": they_out,
+                         "your_debt_from": [{"name": name, "n": n} for name, n in on_you.items()],
+                         "their_debt_from": [{"name": name, "n": n} for name, n in on_them.items()]})
         return days
 
     def _attack(self, f: Floor, me: int) -> dict[str, Any] | None:

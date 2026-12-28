@@ -12,7 +12,8 @@ A bet is plain values for the board::
      "won": {"you": {"points": [3, 6, 8], "better": [0, 0, 0]}, "foe": {...}},   # what each house changes by: the least,
      "lost": {...},                                                   # the usual and the most. None: it cannot come to that
      "asks": ["foe"],                         # who may have something to choose then
-     "answered": {"you": {"points": 3, "better": 0}, "foe": {...}}}   # of a lead: what each house changes by when they answer it well
+     "answered": {"you": {"points": 3, "better": 0, "by": "knives"}, "foe": {...}}}   # of a lead: what each house changes by when they
+                                              # answer it well, and with which cat, where only one of those as good for them brings that
 """
 from __future__ import annotations
 
@@ -54,7 +55,7 @@ def swing(end: Worth) -> float:
     return end[0] - end[2] + BETTER_IS * (end[1] - end[3])
 
 
-def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str, int]]:
+def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str, Any]]:
     """What comes of a lead when they answer it as well as they can: by their best cat among as many as they hold, drawn
     from those ``me`` cannot rule out, so that with a chance of ``LIKELY`` they hold one that is as good for them. ``met``:
     what comes of each cat they may answer with, once everybody has chosen."""
@@ -67,9 +68,17 @@ def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str,
         so_far.append(met[cat])
         if 1 - none >= LIKELY:
             break
-    end = met[cat]
+    # As good for them is as likely: of answers that weigh the same, the points are those of the worst for ``me``.
+    alike = {c: end for c, end in met.items() if swing(end) == swing(met[cat])}
+    equal = list(alike.values())
+
+    def told(points: int, better: int, at: int) -> dict[str, Any]:
+        by = [h.cats[c].key for c, end in alike.items() if end[at] == points]
+        return {"points": points, "better": better, "by": by[0] if len(by) == 1 else None}
+
     # How good the cats get is told beside the points and not weighed against them: the worst of these answers for ``me``.
-    return {"you": {"points": end[0], "better": min(e[1] for e in so_far)}, "foe": {"points": end[2], "better": max(e[3] for e in so_far)}}
+    return {"you": told(min(e[0] for e in equal), min(e[1] for e in so_far + equal), 0),
+            "foe": told(max(e[2] for e in equal), max(e[3] for e in so_far + equal), 2)}
 
 
 def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:

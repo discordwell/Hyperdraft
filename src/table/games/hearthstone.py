@@ -1,14 +1,12 @@
 """Nine Fires on the table (its id stays ``hearthstone``, which it grew out of): nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
-import json
 import random
 import re
 import time
 from functools import lru_cache
 from heapq import heapify, heappop, heappush
 from itertools import combinations
-from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
@@ -33,7 +31,6 @@ LOOKS, ENOUGH = 160, 40  # positions looked at for the most that what stands the
 SILENT = frozenset({"price", "tax", "burns", "embers", "bright", "still", "freezes", "taken", "burned", "dimmed", "melted"})
 REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 #: What one copy adds to the chance of winning, measured (``scripts/table/road_learn.py``).
-ROAD: dict[str, float] = json.loads((Path(registry.__file__).with_name("road.json")).read_text())
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards whose words count something, or ask whether something is so: what the rules make of them now (``_comes_to``) stands on them.
 # Each says where it is seen: the enemy hero's loss, armor won, minions brought, or what the card itself has become.
@@ -90,8 +87,6 @@ class Fires(Way):
         return {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "printed_cost": d.cost, "art": picture(d), "tribe": d.tribe,
                 **printed(d), **body, **({"ways": [_way(d, o, 0, d.atk, d.hp) for o in d.options]} if d.options else {})}
 
-    def worth(self, card: str) -> float:
-        return ROAD.get(card, 0.0)
 
 
 def _way(d: Def, o: Option, bonus: int, atk: int, hp: int) -> dict[str, Any]:
@@ -114,7 +109,7 @@ class Hearthstone(TableGame):
     way = Fires()
 
     def decks(self) -> list[Deck]:
-        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
+        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, art=picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
         return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)

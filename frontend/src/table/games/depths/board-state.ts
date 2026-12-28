@@ -130,6 +130,8 @@ export interface DepthsBoard extends Board {
   depths: Water[];
   light: number;
   light_sinks_in: number | null;
+  /** So many depths deeper than the rounds alone would have it, or higher: what cards have done to it. */
+  light_by_cards?: number;
   room: number;
   cap: number;
   you: Side;

@@ -72,7 +72,7 @@ export const DESK: Plan = {
     },
     foe: {
       edge: 552, faces: -1, front: [1106, 630], bench: (i) => [1656 - i * 101, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196, over: 168 }, shadows: [[1312, 470, -30], [976, 470, 84]], aside: [[1636, 226, 0], [1458, 226, 0]], read: [], clear: 208, hand: [1420, 40],
+      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196, over: 168 }, shadows: [[1312, 470, 32], [976, 470, 84]], aside: [[1636, 226, 0], [1458, 226, 0]], read: [], clear: 208, hand: [1420, 40],
     },
   },
 };

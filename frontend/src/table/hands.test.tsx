@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -37,6 +47,19 @@ describe('one target', () => {
     await waitFor(() => expect(looked()).toContain('hit'));
     expect(made()).toEqual([]);
     press(el('orc'), 'touch', 203, 84);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers: an old program was touched, and nobody was asked yet what it runs on; the red line to it looked as if one were aiming already.
+  it('on a phone the first touch does it where the game asks on only after it', async () => {
+    plays({ Board: () => <><Thing id="imp" data-asks="next" /><Thing id="orc" /><Hand /></> });
+    two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    press(el('orc'), 'touch', 300, 80);
+    await waitFor(() => expect(looked()).toContain('other'));
+    expect(made()).toEqual([]);
+    press(el('imp'), 'touch', 200, 80);
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
@@ -176,6 +199,19 @@ describe('more than one thing to choose', () => {
     expect(made()).toEqual([]);
     press(button('Done'));
     await waitFor(() => expect(made()).toEqual(['imp']));
+  });
+
+  // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
+    two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
+    await sit();
+    drag(el('bolt'), el('imp'), by);
+    await later(20);
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
+    expect([note(), made()]).toEqual([undefined, []]);
+    wanders();
+    await waitFor(() => expect(made()).toEqual(['join']));
   });
 
   // 22: Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for.

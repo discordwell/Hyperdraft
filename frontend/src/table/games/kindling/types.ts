@@ -63,6 +63,8 @@ export interface Card {
   /** Of a charm in the hand that aims at nobody: which of your creatures it does something to now. */
   acts_on?: string[];
   /** Of a creature in the hand: the lights it gives, as it is laid, to another that one picks. */
+  /** So many of the newest lights of the first one it is let go on go to the second. */
+  hands_over?: number;
   hands_on?: Light[];
   /** In play only, from here on. */
   full_health?: number;

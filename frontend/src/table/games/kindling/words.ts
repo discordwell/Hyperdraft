@@ -87,7 +87,7 @@ export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board:
     guard: () => `Attacks do ${n} less damage to ${it}`,
     rage: () => `${it} does ${n} more damage this turn`,
   };
-  if (b.kind === 'draw') return { says: `draws ${b.came === 1 ? 'a card' : `${b.came} cards`}${b.gave ? `: ${name(b.gave)}` : b.lost ? ` for losing ${name(b.lost).replace(/^Ghost of /, '')}` : ''}`, by: b.who };
+  if (b.kind === 'draw') return { says: `draws ${b.came === 1 ? 'a card' : `${b.came} cards`}${b.gave ? ` through ${name(b.gave)}` : b.lost ? ` for losing ${name(b.lost).replace(/^Ghost of /, '')}` : ''}`, by: b.who };
   return { says: said[b.kind]?.() || null };
 }
 
@@ -103,7 +103,7 @@ export function tell(step: Step<KinBoard>, before: KinBoard): string {
   if (step.kind === 'end_turn') return 'ends the turn';
   if (step.kind === 'grow') {
     const form = step.placement?.replace(/^form_/, '') ?? '';
-    return `turns ${name(step.source)} into ${step.board.cards[form]?.name ?? before.cards[form]?.name ?? step.board.cards[step.source ?? '']?.name}`;
+    return `${before.cards[step.source ?? '']?.asleep ? 'wakes' : 'turns'} ${name(step.source)}${before.cards[step.source ?? '']?.asleep ? ' and turns it' : ''} into ${step.board.cards[form]?.name ?? before.cards[form]?.name ?? step.board.cards[step.source ?? '']?.name}`;
   }
   if (step.kind === 'attack') {
     const on = step.placement ? null : step.targets[0];

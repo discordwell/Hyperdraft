@@ -7,7 +7,7 @@
 .t-table:has(.mc-end) :is(.mc-foot, .mc-foe, .mc-clock, .mc[data-phone] .mc-life, .mc-plate, .mc-life strong) { opacity: 0; transition: opacity .25s; }
 /* and what somebody has lost by stands clear of the words: eight drops lay under the Y (27 December 2026) */
 .t-table:has(.mc-end) .mc-life .mc-life-more { position: absolute; top: calc(100% + 10px); left: 0; padding-top: 0; }
-.t-table:has(.mc-end) .mc-life[data-who=foe] .mc-life-more { left: auto; right: 0; }
+.t-table:has(.mc-end) .mc-life[data-who=foe] .mc-life-more.mc-life-more { left: auto; right: 0; padding-top: 0; }
 .t-table:has(.mc-end) .mc-life strong { position: absolute; }
 .mc-end-oil { display: inline-flex; align-items: center; gap: 4px; margin-left: 14px; color: #123b30; }
 .mc-end-words { color: #fffaf0; font: 400 96px/1 Blockhand, monospace; text-shadow: 5px 5px 0 #231a33; filter: drop-shadow(0 7px 0 rgb(35 26 51 / .3)); }

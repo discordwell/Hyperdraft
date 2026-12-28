@@ -12,7 +12,7 @@ interface Pair { in: string | null; out: string | null }
 const count = <T,>(all: readonly T[], one: T): number => all.filter((x) => x === one).length;
 
 export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule; strip: ReactNode; onGo: (swaps: [string, string][]) => Promise<string | null> }) {
-  const stop = road.stops[road.stops.length - 1], beaten = stop.offers[stop.matches[stop.matches.length - 1].foe], { faces, takes, decks } = road;
+  const stop = road.stops[road.stops.length - 1], met = stop.offers[stop.matches[stop.matches.length - 1].foe], beaten = met.lies ?? met, { faces, takes, decks } = road;
   const theirs = useMemo(() => pilesOf('theirs', beaten.cards.map((c) => [c, null] as const), faces), [beaten, faces]);
   const mine = useMemo(() => pilesOf('mine', road.cards, faces), [road.cards, faces]);
   const [past, setPast] = useState<Pair[][]>([]); // for Undo
@@ -71,7 +71,7 @@ export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule
 
   const room = Math.max(theirs.length, mine.length), foe = decks[beaten.deck], from = (whose: string | null) => (whose ? decks[whose] : undefined);
   const lie = (piles: Pile[], whose: (p: Pile) => string | null) => piles.map((p) => <Place key={p.id} name={p.id} exact className="rd-place"><RoadCard id={p.id} n={left(p)} whose={from(whose(p))} gone={left(p) === 0} /></Place>);
-  const took = useMemo(() => new Map(beaten.took), [beaten]);
+  const took = useMemo(() => new Map(met.lies ? [] : met.took), [met]);
   return (
     <Laid road={road} game={game} cards={cards} moves={moves} act={act} undo={undo} strip={strip}>
       <div className="rd-take">

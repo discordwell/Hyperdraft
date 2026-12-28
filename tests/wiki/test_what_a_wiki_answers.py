@@ -103,6 +103,14 @@ def test_a_question_has_one_answer_and_a_sign_can_be_asked_for(game):
     assert [s["sign"] for s in wiki(game)["signs"] if not {any_number(s["sign"]), any_number(f"{s['sign']} {s['under']}")} & drawn] == [], "nobody can ask for it"
 
 
+# 27: "How do I win with Warriors?" on the page of Warriors was answered with the line that stands over it, and so on every page of a deck in twelve games.
+@pytest.mark.parametrize("game", GAMES)
+def test_no_question_on_the_page_of_a_deck_says_its_line_again(game):
+    lines = {f"d:{d['id']}": d["line"] for d in wiki(game)["decks"]}
+    assert [a["q"] for a in wiki(game)["asks"] if a["on"] in lines and re.sub(r"\[\[[^|]+\|([^\]]+)\]\]", r"\1", a["a"]) == lines[a["on"]]] == []
+    assert all(any(f"how do I play {d['name']}" in (*a.get("asks", ()), *a.get("also", ())) for a in (*wiki(game)["decks"], *wiki(game)["asks"])) for d in wiki(game)["decks"]), "and it is found all the same"
+
+
 #: By the game and the question: the words of a card that is an exception to what the answer says.
 EXCEPTIONS = {
     "cats": {"Where did my cat go?": r"Win or lose|even when they lose|When (she|he) loses, (she comes|the cat)",

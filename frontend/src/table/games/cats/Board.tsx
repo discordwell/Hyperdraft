@@ -120,7 +120,7 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
 
 function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const fx = useRef<HTMLDivElement>(null), stands = useRef(false);
-  const [yours, sewYours] = useState<HTMLElement | null>(null), [theirs, sewTheirs] = useState<HTMLElement | null>(null), patches = { you: yours, foe: theirs }, sews = { you: sewYours, foe: sewTheirs };
+  const [yours, sewYours] = useState<HTMLElement | null>(null), [theirs, sewTheirs] = useState<HTMLElement | null>(null), patches = { you: yours, foe: theirs }, sews = { you: sewYours, foe: sewTheirs }, [leaves, pin] = useState<HTMLElement | null>(null);
   useEffect(() => {
     stands.current = true;
   }, []);
@@ -155,8 +155,9 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} late={dusk * 0.5} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} patches={patches[s.who]} />)}
+      {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} patches={s.where === 'ears' ? leaves : patches[s.who]} />)}
       {(['foe', 'you'] as const).map((who) => <div key={who} ref={sews[who]} className="cats-patches" style={{ zIndex: who === 'foe' ? Z.foe + 3 : Z.signs - 1 }} />)}
+      <div ref={pin} className="cats-patches" style={{ zIndex: Z.gone }} />
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div className="cats-told" style={{ zIndex: Z.fx }} aria-hidden><Chips chips={counting.chips} at={at} spots={spots} /></div>
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
@@ -359,7 +360,7 @@ function Places({ who, at, board, stake, house: now, tells, grown, leading, over
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={over} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={leading ? over : undefined} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} tall={mine ? [house.touch[p].y - house.signs[p].y, house.touch[p].y + house.touch[p].h - house.signs[p].y] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
       <Head who={who} house={house} score={side} told={tells} grown={grown} late={late} board={board} s={s} mine={mine} over={over} />
     </>
   );
@@ -431,8 +432,8 @@ function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: strin
 const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
-  const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes, stays = [] } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
-  const pass = table.moves.find((m) => m.kind === 'pass'), go = table.watching || !!marked || !!pass;
+  const { table, bind, marked, fires } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes, stays = [] } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
+  const pass = table.moves.find((m) => m.kind === 'pass'), does = !!marked || !!fires, go = table.watching || does || !!pass;
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
@@ -440,8 +441,8 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
-        {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
+      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+        {!at.phone && <Drawing name={undo || fires ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls>{marked && pass && <MoveButton move={pass} className="cats-keep">{pass.label}</MoveButton>}</Controls>
       </div>

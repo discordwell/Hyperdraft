@@ -58,7 +58,7 @@ SKY.fognight = { ...SKY.night, sunCol: [.09, .13, .20], skyUp: [.075, .105, .17]
   bands: [0x141b2c, 0x1b2538, 0x243044, 0x2e3c50, 0x3a495c], ridge: [0x2f3e52, 0x283549, 0x202c3f], cloud: [0x3a485b, 0x2f3c4f, 0x263244], disc: [0x6f7f92, 0x4c5b70], star: 0 };
 for (const k in SKY) SKY[k].name = k;
 
-export function paintFog(cv, w, h, px, rows) {
+export function paintFog(cv, w, h, px, rows, stand = []) {
   const W = Math.ceil(w / px), H = Math.ceil(h / px), g = cv.getContext('2d'); if (!g) return; cv.width = W; cv.height = H;
   rows.forEach((y, n) => {
     for (let x = -hash(n, 1) * 40, k = 0; x < W; k++) { // bank beside bank, with gaps
@@ -69,5 +69,11 @@ export function paintFog(cv, w, h, px, rows) {
       });
       x += wide * (.75 + hash(n, k, 5) * .7);
     }
+  });
+  g.globalCompositeOperation = 'destination-out'; // who stands where was not to be seen in it (27 December 2026): around each it gives way, in steps
+  for (const box of stand) [[4, .4], [2, .5], [0, .7]].forEach(([more, a]) => {
+    const x = Math.round(box.left / px) - more, y = Math.round(box.top / px) - more, wide = Math.round(box.width / px) + more * 2, high = Math.round(box.height / px) + more * 2;
+    g.fillStyle = `rgba(0, 0, 0, ${a})`;
+    g.beginPath(); g.rect(x + 2, y, wide - 4, high); g.rect(x, y + 2, wide, high - 4); g.fill();
   });
 }

@@ -201,8 +201,9 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
     depths = [{"name": DEPTH_NAMES[d], "lit": d <= sea.light or d in flares, "look": 0 if sea.lit[1 - me][d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
                "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
+    by_cards = sea.light - min(C.CRUSH, (sea.round - 1) // C.LIGHT_EVERY)
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
-            "light": sea.light, "light_sinks_in": sea.sinks_in(),
+            "light": sea.light, "light_sinks_in": sea.sinks_in(), **({"light_by_cards": by_cards} if by_cards else {}),
             "room": C.ROOM, "cap": C.CAP, "you": you, "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
 
 
@@ -364,7 +365,7 @@ class Depths(TableGame):
     passing = {"Sea.events": None, "DepthsGame.last": []}
 
     def decks(self) -> list[Deck]:
-        return [Deck(f.id, f.name, f.line, f.art) for f in FLEETS.values()]
+        return [Deck(f.id, f.name, f.line, art=f.art, across=f.across) for f in FLEETS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "wolfpack", "silent"

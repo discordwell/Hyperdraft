@@ -63,7 +63,7 @@ class Minecraft(TableGame):
     passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, *NAMES[key]) for key in DECKS]
+        return [Deck(key, name, line, across=across) for key in DECKS for name, line, across in [NAMES[key]]]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "compleated"  # 26 of 40 won on Regular, against the Miner 18 (2026-12-24)
@@ -139,7 +139,9 @@ class Minecraft(TableGame):
         def ground(i: int, lane: int) -> dict[str, Any]:
             s = w.seats[i]
             depth, (now, then) = s.depth[lane], C.digs(w, i, lane)
-            return {"depth": depth, "gives": _named(now), "gives_deeper": _named(then) if depth < C.DEEPEST else None,
+            by = [m for m in C.mobs(w, i, lane) if not m.fresh and not m.tired and C.can_work(w, m)]
+            return {"idle": w.me == i and s.acted and not s.mined[lane] and not by,  # on this side's own turn: nobody is left who can mine it now
+                    "depth": depth, "gives": _named(now), "gives_deeper": _named(then) if depth < C.DEEPEST else None,
                     "mined": s.mined[lane], "mobs": [piece(m) for m in C.mobs(w, i, lane)]}
 
         dark, first = C.night(w), w.turn

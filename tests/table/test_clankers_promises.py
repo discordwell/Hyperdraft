@@ -79,6 +79,30 @@ def test_while_you_block_the_number_is_what_the_turn_leaves():
     assert told(lost, "p2")["you"]["workshop"] == max(0, lost.seats[1].life)
 
 
+def test_a_part_that_is_hit_and_stays_on_shows_what_is_left_of_it():
+    """The ring said 8 to 7, and nobody could tell that it was the Baton, welded on last, and not the Lance above it (28)."""
+    s = floor()
+    tank, guard = stand(s, 0, "Vault Chassis", "Logic Lance", "Riot Baton"), stand(s, 1, "Heuristic Sentry")
+    was = {p.id: p.body for p in tank.parts}
+    C.do(s, ("send", tank.id))
+    C.do(s, ("fight",))
+    C.do(s, ("block", guard.id, tank.id))
+    left = told(s, "p2")["attack"]["lanes"][0]["parts_after"]
+    C.do(s, ("hold",))
+    assert left == {p.id: p.body for p in C.find(s, tank.id)[1].parts if p.body != was[p.id]} and list(left) == [tank.parts[-1].id]
+
+
+def test_an_attack_that_somebody_can_stop_still_shows_what_comes_back():
+    """All four were sent, for it would have won with nobody in the way; nothing stood over the own workshop, and the next attack ended the match (28)."""
+    s = floor()
+    mine, _ = stand(s, 0, "Tungsten Walker"), stand(s, 1, "Carbon-Steel Drudge")
+    s.seats[1].life = 1
+    C.do(s, ("send", mine.id))
+    assert told(s)["foe"]["workshop"] == 1 and told(s)["attack"]["ends_the_match"] and told(s)["you"][STRIKE_BACK] < s.seats[0].life
+    s.seats[1].floor[0].ready = False
+    assert told(s)["attack"]["ends_the_match"] and told(s)["you"][STRIKE_BACK] == s.seats[0].life  # nobody can stop it: it is won
+
+
 def nothing(s: C.State) -> None:
     while s.asks and s.phase != "over":
         picks = C.moves(s)
@@ -97,7 +121,8 @@ def their_turn(s: C.State) -> int:
     s, i = C.clone(s), s.active
     if s.sent:
         C.do(s, ("fight",))
-        if s.phase == "block":
+        if s.phase == "block":  # and as long as somebody can stand in the way it is not won
+            s.seats[1 - i].life += 1000
             C.do(s, ("hold",))
         nothing(s)
     if s.phase == "main":
@@ -358,6 +383,7 @@ def test_a_program_that_can_be_run_again_says_what_it_costs_and_does():
             s.seats[0].hand.clear(), s.seats[0].spent.append(old)
             card, s.log = told(s)["cards"][old], []
             C.do(s, next(m for m in C.moves(s) if m[0] == "act" and m[1] == engine.id))
+            assert bool(s.asks) == card["asks_next"], name
             if s.asks:
                 C.do(s, ("pick", engine.id if name == "Reroute Power" else other.id))
             assert s.seats[0].compute == 7 - card["cost_again"], name

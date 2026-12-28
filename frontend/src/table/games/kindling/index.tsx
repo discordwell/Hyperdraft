@@ -62,8 +62,15 @@ export default defineGame<KinBoard>({
   // Whoever stands in front is the front: one of the bench that is let go anywhere on it changes places with it.
   leads: (spot, spots, board) => (spot === `thing:${board.you.front}` && spots.has('place:front') ? 'place:front' : null),
   // Whoever a blow strikes takes it, also on the bench: the second one Forked Lightning hits, and each that Downpour falls on. It is the same move.
-  moves: (all, board) => all.flatMap((m) => (m.kind !== 'attack' || m.why_not !== null || m.placement !== null ? [m]
-    : [m, ...[...m.targets.slice(1), ...(board.cards[m.source ?? '']?.attacks?.[m.modes[0] ?? 0]?.also ?? [])].filter((id) => board.foe.bench.includes(id)).map((id) => ({ ...m, targets: [id] }))])),
+  // And who can go to the front by a power of its own does so for nothing: that is what bringing it there means, and not to step there for the lights of the other.
+  // A charm that brings something to one of yours is let go on that one as well, and then asks what: The Wake, let go on who should eat the ghost, said only
+  // "Choose what it goes for, or put it back" (a new player, 2026-12-28).
+  moves: (all, board) => all.filter((m) => m.kind !== 'step' || !all.some((p) => p.kind === 'power' && p.source === m.source && p.placement === 'front')).flatMap((m) => {
+    const mine = (id: string) => id === board.you.front || board.you.bench.includes(id), [first, second] = m.targets;
+    if (m.kind === 'play' && m.targets.length === 2 && !mine(first) && mine(second)) return [m, { ...m, targets: [second, first] }];
+    if (m.kind !== 'attack' || m.why_not !== null || m.placement !== null) return [m];
+    return [m, ...[...m.targets.slice(1), ...(board.cards[m.source ?? '']?.attacks?.[m.modes[0] ?? 0]?.also ?? [])].filter((id) => board.foe.bench.includes(id)).map((id) => ({ ...m, targets: [id] }))];
+  }),
   sole: () => true, // with one creature there to be lit, Lamplighter lights that one: it was a pull and two taps (2026-12-24)
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.kind === 'attack' ? 'Attack' : m.label),
   endsToo: (m) => m.kind === 'attack',

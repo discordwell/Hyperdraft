@@ -98,6 +98,13 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def idle(tool: str, holder: Card) -> Optional[str]:
+    """Why this Tool does nothing for whoever holds it."""
+    if tool == "Sparkling Crystal" and "tera" not in holder.tags:
+        return f"{holder.name} is not a Tera Pokémon"
+    return f"{holder.name} is not a Basic Pokémon" if tool == "Bravery Charm" and holder.stage else None
+
+
 def down(g: Game) -> list[str]:
     """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
     rules take them away after the last answer, but there is no need to wait for that to see them fall."""
@@ -243,7 +250,11 @@ def only_asks(g: Game, me: int, i: int) -> bool:
 
 
 def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
-    """The Ability that this step uses, as a ``strike`` that does no harm."""
+    """The Ability that this step uses, or the attack that touches nobody of the other side, as a ``strike`` that does no harm."""
+    begun = next((b for b in after.beats if b["do"] == "attack"), None)
+    if begun is not None and (m := before.mon(begun["on"])) and any(a.name == begun["name"] and not a.harms for a in before.attacks(m)):
+        at = [before.stadium[0]] if begun["name"] == "Blazing Destruction" and before.stadium else []
+        return {"kind": "strike", "by": m.id, "name": begun["name"], "at": at, "n": 0}
     begun = next((b for b in after.beats if b["do"] == "ability"), None)
     if begun is not None:
         at = [begun["at"]] if begun["at"] and begun["name"] != "Adrena-Brain" else []  # the counters go over at its last answer
@@ -296,7 +307,7 @@ class Pokemon(TableGame):
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
+        return [Deck(key, key, LINES[key], art=picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
         return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
@@ -327,8 +338,8 @@ class Pokemon(TableGame):
         if a is None:
             return None
         answers = C.moves(g)
-        if g.phase == "setup" and g.seats[a.seat].bench:
-            return None  # whoever was laid on the Bench can still be taken back, and "Ready" begins the match
+        if g.phase == "setup":
+            return None  # who had one Basic found it in front and the match begun (2026-12-28): you lay it down, can take it back, and "Ready" begins the match
         if len(answers) == 1 or a.then is C._pick_more and must_all_go(a):
             return answers[0]
         if a.idle and len(a.options) == 1:
@@ -366,6 +377,9 @@ class Pokemon(TableGame):
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
+            if what == "counters" and out and all(out[-1].get(k) == beat.get(k) for k in ("kind", "on", "by")):
+                out[-1] |= {"n": out[-1]["n"] + beat["n"], "left": beat["left"]}  # laid one by one, and all on the only one there is
+                continue
             if what == "damage":
                 beat["type"] = TYPES[self._face(before, after, b["by"]).type]
             elif what == "look":
@@ -376,6 +390,9 @@ class Pokemon(TableGame):
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
+                if what == "find" and beat["seat"] == "you" and action.id == "|".join(self.only(before) or ()):  # nobody was asked: a Tool came with Arven's Item, and nothing said where from (2026-12-28)
+                    out.append({**beat, "kind": "look", "sought": before.asked.prompt, "arts": [picture(after.cards[c]) for c in shown or ()]})
+                    continue
                 if beat["seat"] == "you" and what in ("find", "recover", "discard", "draw"):
                     continue  # one's own hand shows it
                 beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
@@ -524,6 +541,8 @@ class Pokemon(TableGame):
                           "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
                 if n and not asks_on(g, m, a):
                     known["made_of"] = made_of(g, whose, m, target, known["damage"])
+                if not a.harms:
+                    known["harmless"] = True
                 if a.anywhere:
                     known["anywhere"] = True
                 if counters:
@@ -545,7 +564,7 @@ class Pokemon(TableGame):
             **printed(card), "side": "you" if whose == me else "foe", "place": "active" if front else "bench",
             "hp": g.max_hp(m), "printed_hp": card.hp, "hp_left": max(0, g.max_hp(m) - m.damage + unseen), "damage": m.damage - unseen,
             "energy": [{"id": e, "type": TYPES[g.cards[e].type]} for e in m.energy],
-            "tool": {**printed(g.cards[m.tool]), "id": m.tool} if m.tool else None,
+            "tool": {**printed(g.cards[m.tool]), "id": m.tool, "idle": idle(g.cards[m.tool].name, card)} if m.tool else None,
             "attacks": [strike(i, a) for i, a in enumerate(g.attacks(m))],
             "retreat": g.retreat_cost(m), "printed_retreat": card.retreat, "conditions": statuses,
             "notes": [MARKS[what] for what, _, last in m.marks if what in MARKS and g.turn <= last],

@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
-import { Choice } from './Choice';
+import { AskedChoice, Choice } from './Choice';
 import { covered, upFrom, type Box } from './clear';
 import { Painting } from './face';
 import { flies } from './flies';
@@ -152,6 +152,36 @@ describe('a choice held out', () => {
     y = 600; // it lies there by now, and the hand has moved up
     rerender(drawn());
     expect(top()).toBe(first);
+  });
+
+  // 28, the draft on a phone held sideways: a card of the graveyard, low at the side, asked whether it goes without a target, over the creature it was for.
+  it('of a card that lies low stands beside it, where over it stands what that can be aimed at', () => {
+    const card = document.createElement('i'), one = document.body.appendChild(document.createElement('div')), size = { offsetWidth: 440, offsetHeight: 80 };
+    const spies = Object.entries(size).map(([side, n]) => vi.spyOn(HTMLElement.prototype, side as 'offsetWidth', 'get').mockReturnValue(n));
+    Object.assign(one, { className: 't-thing', getBoundingClientRect: () => new DOMRect(300, innerHeight - 220, 100, 70) });
+    card.getBoundingClientRect = () => new DOMRect(18, innerHeight - 130, 84, 116);
+    const left = (can: string) => {
+      one.dataset.can = can;
+      const { unmount } = render(at(seat({ el: () => card }), <Choice moves={[...take]} at="thing:tip" />)), { style } = screen.getByRole('dialog'), of = [parseFloat(style.left), parseFloat(style.top)];
+      unmount();
+      return of;
+    };
+    expect(left('move')).toEqual([8, innerHeight - 220]);
+    expect(left('spot')).toEqual([112, innerHeight - 130]);
+    one.remove();
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
+  // 28, Yu-Gi-Oh!: Tribe-Infecting Virus was taken up, a face-down monster was clicked, and the strip with what the Virus can do itself had come up under the
+  // pointer there: "Aqua" was chosen, and nothing attacked.
+  it('of what is held can do stays with that, whatever the pointer comes to', () => {
+    const stood: Record<string, DOMRect> = { 'thing:tip': new DOMRect(400, 300, 100, 100), 'thing:pig': new DOMRect(700, 60, 100, 100) };
+    const el = (key: string) => Object.assign(document.createElement('i'), { getBoundingClientRect: () => stood[key] });
+    const drawn = (aim: string | null) => at(seat({ el, aim, hold: { source: 'tip', picked: [] }, beside: [take[1]], table: { steps: [], step: null, moves: [], yours: true } }), <AskedChoice />);
+    const { rerender } = render(drawn(null)), strip = screen.getByRole('dialog'), place = strip.style.cssText;
+    rerender(drawn('thing:pig'));
+    expect(screen.getByRole('dialog')).toBe(strip);
+    expect(strip.style.cssText).toBe(place);
   });
 
   // 24, Magic: thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
