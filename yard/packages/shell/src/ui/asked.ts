@@ -12,11 +12,18 @@ export const OFFER_ZONES: readonly string[] = ["reward", "offer", "shop"];
 /** The cards that lie there: those that say so themselves, and those in a place of the page's that does (`data-zone`), as the ones a page draws itself are (ui/card/page.tsx `CardOf`). */
 export const OFFERED_CARDS: string = OFFER_ZONES.flatMap((zone) => [`[${ATTR.cardZone}="${zone}"]`, `[data-zone="${zone}"] [data-card]`]).join(", ");
 
-/** One of them, or a thing on offer (`data-offer`: ui/Offer.tsx, and what a page draws itself). */
-const OFFERED = `${OFFERED_CARDS}, [data-offer]`;
+/** One of them seen large, where a page brings it up to be read: its zone is the place's with more behind it ("shop-closer"). */
+const LARGE = OFFER_ZONES.map((zone) => `[${ATTR.cardZone}^="${zone}-"]`).join(", ");
 
-/** A control, or a part of the page, that takes every tap in it for itself (ui/Tip.tsx `TAP_WHOLE`, `TAKES_CLICKS`). */
-const WHOLE = "[data-tap-whole], [data-takes-clicks]";
+/** One of them, or a thing on offer (`data-offer`: ui/Offer.tsx, and what a page draws itself). */
+const OFFERED = `${OFFERED_CARDS}, ${LARGE}, [data-offer]`;
+
+/**
+ * A part of the page that takes every tap in it for itself (ui/Tip.tsx `TAKES_CLICKS`): what was picked up waits for a place in it.
+ * A control that is pressed whole (`TAP_WHOLE`) gives way to a word as any other does: that mark is for lists of one's own cards.
+ * Regression (the kit's look at every game, 2026-12-28): one game's rewards have it, and a tap on an underlined word chose the card.
+ */
+const WHOLE = "[data-takes-clicks]";
 
 /** What is on offer under `at`: the card or the thing, or the control that holds it; null where nothing is. */
 export function offeredAt(at: Element | null | undefined): Element | null {

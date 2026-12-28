@@ -229,15 +229,15 @@ describe("a tap on a word of a card on offer", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals()));
 
-  /** A card on offer with its words, each 30 by 14 round its middle, and what a finger at `x`, `y` does to it: what is open then, and how often the card was taken. */
-  const offered = (words: Readonly<Record<string, readonly [number, number]>>, line = "1px") => {
+  /** A card on offer with its words, each 30 by 14 round its middle, and what a finger at `x`, `y` does to it: what is open then, and how often the card was taken. `whole`: its control is pressed whole. */
+  const offered = (words: Readonly<Record<string, readonly [number, number]>>, line = "1px", whole = false) => {
     vi.stubGlobal("getComputedStyle", () => ({ textDecorationLine: "none", borderBottomStyle: "dotted", borderBottomWidth: line, borderBottomColor: "rgb(0, 0, 0)" }));
     const p = page();
     const said = Object.entries(words).map(([id, [x, y]]) => {
       const el: object = { isConnected: true, getAttribute: (a: string) => (a === "data-term" ? id : null), hasAttribute: () => false, contains: () => false, getClientRects: () => [{ left: x - 15, right: x + 15, top: y - 7, bottom: y + 7 }], closest: (sel: string) => card.el.closest(sel) };
       return el;
     });
-    const card = p.thing("The card", true, { matches: (sel: string) => !sel.startsWith("[data-tap"), querySelectorAll: () => said, contains: (x: unknown) => x === card.el || said.includes(x as object), closest: (sel: string): unknown => (/data-tap-whole|data-tip-through|explain|#/.test(sel) ? null : card.el) });
+    const card = p.thing("The card", true, { matches: (sel: string) => !sel.startsWith("[data-tap"), querySelectorAll: () => said, contains: (x: unknown) => x === card.el || said.includes(x as object), closest: (sel: string): unknown => ((/data-tap-whole/.test(sel) ? !whole : /data-takes-clicks|data-tip-through|explain|#/.test(sel)) ? null : card.el) });
     p.tips.setMeaning((word) => ({ words: { title: word.getAttribute("data-term")!, line: "" }, page: null }));
     return (x: number, y: number, ms = 0) => {
       const at = { target: card.el, clientX: x, clientY: y };
@@ -261,6 +261,12 @@ describe("a tap on a word of a card on offer", () => {
     const tap = offered({ Block: [100, 100], Weak: [100, 124] });
     expect([tap(100, 81), tap(100, 111), tap(100, 113), tap(100, 143)]).toEqual([["Block", 0], [null, 0], ["Weak", 0], [null, 0]]);
     expect([tap(100, 79), tap(100, 145)]).toEqual([[null, 1], [null, 2]]);
+  });
+
+  // One game's rewards are pressed whole, and a word on them stood underlined and chose the card (the kit's look at every game, 2026-12-28).
+  it("explains it on a control that is pressed whole too", () => {
+    const tap = offered({ Block: [100, 100] }, "1px", true);
+    expect([tap(100, 100), tap(100, 200), tap(100, 200)]).toEqual([["Block", 0], [null, 0], [null, 1]]);
   });
 
   // A hold and a right click are for the card and what it becomes (LN528). A game that marks its words by weight alone draws no line under them.
