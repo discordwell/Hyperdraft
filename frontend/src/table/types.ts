@@ -105,6 +105,8 @@ export interface Deck {
   id: string;
   name: string;
   line?: string;
+  /** The same to whoever plays against it: "Put out their torches" stood under "Against" (27 December 2026). */
+  across?: string;
   art?: string | null;
   side?: string | null;
   /** The pictures of the five cards that make it, its face in the middle. */
@@ -173,6 +175,8 @@ export interface GameOnTable {
   decks: Deck[];
   first: Record<Who, string>;
   levels: Level[];
+  /** One deck can go through six others here, and take cards out of them (`road/`). */
+  road?: boolean;
 }
 
 export interface OpenMatch {

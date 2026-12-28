@@ -603,6 +603,9 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-figure[data-main] { --px: 0px; --py: 0px; --ps: 1; z-index: 3; }
 .scp-figure:not([data-main]) { filter: brightness(.6); }
 .scp-figure img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 16px 18px rgb(0 0 0 / .45)); pointer-events: none; }
+.scp-figure { pointer-events: none; } /* only where they can be seen (`shapeOf`) */
+.scp-figure::before { content: ''; position: absolute; inset: 0; clip-path: var(--shape, none); }
+.scp-figure:not([data-held], [data-taken]) .scp-tag, .scp-figure:not([data-held], [data-taken])::before { pointer-events: auto; }
 .scp-figure[data-can] { cursor: grab; }
 .scp-figure[data-can]:hover { --dx: calc(10 * var(--u)); filter: none; }
 .scp-figure .scp-tag { bottom: calc(24 * var(--u)); font-size: calc(46 * var(--u)); }
@@ -982,6 +985,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp[data-phone] .scp-tape { font-size: calc(12 * var(--u)); }
 .scp[data-phone] .scp-meant { bottom: calc(4 * var(--u)); }
 .scp[data-phone] .scp-lock { bottom: calc(5 * var(--u)); left: 3%; }
+.scp[data-phone] .scp-meant ~ .scp-lock:not([data-move]) { display: none; } /* "+1" stands there now */
 .scp[data-phone] .scp-tag { font-size: calc(14 * var(--u)); }
 .scp[data-phone] .scp-score { font-size: calc(19 * var(--u)); }
 .scp[data-phone] .scp-bulbs { gap: calc(4 * var(--u)); }
