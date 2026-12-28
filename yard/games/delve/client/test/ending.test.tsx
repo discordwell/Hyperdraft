@@ -102,6 +102,22 @@ describe("the page after a run", () => {
     expect(pageOf(won)).toContain('data-ending="credits"');
     expect(has(won)).toEqual([CONTROL.toTitle, "again"]);
   });
+
+  // Regression (a reader, 2026-12-28): she stood by her house, and the lamp on the scale of how deep she is hung at the bottom still.
+  it("has her lamp on the scale over every depth once she is home, and where she fell on a lost run's", () => {
+    const won = storeAt(frame(FRAME.summary)), credits = storeAt(frame(FRAME.summary));
+    credits.send({ kind: "local", msg: { t: "credits" } });
+    for (const form of FORMS) {
+      const lamp = (page: string) => /data-depth-lamp="([^"]*)" style="[^"]*?top:(-?[\d.]+)px/.exec(page)!.slice(1), [, first] = lamp(draw(frame("fight"), form));
+      for (const store of [won, credits]) {
+        const [at, top] = lamp(pageOf(store, form));
+        expect(at, form).toBe("home");
+        expect(Number(top), form).toBeLessThan(Number(first));
+        expect(pageOf(store, form), form).not.toContain("rows down");
+      }
+      expect(Number(lamp(draw(frame("ending-lost"), form))[0]), form).toBeGreaterThan(0);
+    }
+  });
 });
 
 // 2026-12-23, as asked: "a press anywhere else ends the climb at the top. No second press for anybody."

@@ -27,7 +27,7 @@ The rest, one line each:
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
 - On a phone the sentence told once beside RIDE ON lies over the last card of the hand till the first press.
-- The Town Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
+- The Gatehouse Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
   a phone.
 - When the Framer ends a run the small frame that shuts round her melts away before she falls; some of it could lie about her.
 - On Fast Suet has his lid before his face in one picture, and the fire comes at once.
@@ -63,7 +63,7 @@ The rest, one line each:
 - On its fall page the Giant still stands with its eyes lit while the line says it is down.
 - The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
-- The Town Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
+- The Gatehouse Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
   place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
 - On Hard, when the Receiver is given what it wants, only the number, the health running down and its struck-out hit say so: it makes no gesture and no
   sound of its own as it takes it.

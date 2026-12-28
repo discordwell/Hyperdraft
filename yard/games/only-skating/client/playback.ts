@@ -60,7 +60,7 @@ export function landingOn(o: Observation | null | undefined, foe: number | null)
  * of its own but a step of the place she comes up by (the Deep End): the one she reaches, and what she lands so far, which
  * each step adds the whole landing to once more.
  */
-export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number }; /** The hour of the Town Clock, which comes into the sum once every trick is in it. */ readonly hour?: number };
+export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number }; /** The hour of the Gatehouse Clock, which comes into the sum once every trick is in it. */ readonly hour?: number };
 
 export type Playback = {
   readonly landing: Landing;
@@ -84,7 +84,7 @@ const LINE_MS = 1500;
 /** A step of the place on the way up, and all of them at most; of a very deep one the last are shown. */
 const MARK_MS = 190;
 const MARKS_MS = 950;
-/** The Town Clock's hour on its way off the dial into the sum, and how long the sum then stands with it. */
+/** The Gatehouse Clock's hour on its way off the dial into the sum, and how long the sum then stands with it. */
 export const HOUR = { flies: 300, stands: 260 } as const;
 /** From so many tricks on there is a sum to wait for. */
 const BREATH_FROM = 3;

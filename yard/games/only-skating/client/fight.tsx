@@ -47,7 +47,6 @@ import { setLinePoints } from "../mechanics/line/counts.ts";
 import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
-import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { againLine, wornFx } from "../mechanics/line/stale.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
@@ -206,7 +205,7 @@ export function StageTake(props: { readonly card: string; readonly actionKey: Ac
   const tip = useTip({ title: `Play ${props.card}`, line: props.touch ? "Tap here to play it." : "Click here to play it." });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>
-      {props.says && <span style={{ position: "absolute", /* Between her plate and the first foe's landing, which it would lie on. */ left: props.touch ? "43%" : "46%", top: "50%", transform: "translate(-50%, -50%)", padding: "6px 14px", borderRadius: "var(--radius)", background: "var(--ink)", color: "var(--paper)", whiteSpace: "nowrap" }}>{props.touch ? "TAP TO PLAY" : "CLICK TO PLAY"}</span>}
+      {props.says && <span style={{ position: "absolute", /* Between her plate and the first foe's landing, which it would lie on. */ left: props.touch ? "43%" : "46%", top: "50%", transform: "translate(-50%, -50%)", padding: "6px 14px", borderRadius: "var(--radius)", background: "var(--ink)", color: "var(--paper)", whiteSpace: "nowrap" }}>{props.touch ? "TAP HERE TO PLAY" : "CLICK HERE TO PLAY"}</span>}
     </ActionButton>
   );
 }
@@ -711,7 +710,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
     case "receiver":
       return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
     case "enough":
-      return ENOUGH_SAYS.map((text) => ({ by: null, text }));
+      return (said.told ?? "").split(/(?<=\.) /).map((text) => ({ by: null, text }));
   }
 }
 
@@ -748,14 +747,21 @@ export function saidBy(lines: readonly Line_[], foes: readonly Pick<EnemyView, "
  * Where a line stands that one of them says: over his own signs, whose head is `foot`, about his middle `x`, and as far from
  * the place's sentence (`from`) and the page's end as that leaves it. Null where there is no room for it: it stands where hers do.
  * Regression (played by somebody new, 2026-12-24): a Trooper's line stood over Scuff's head, 700 px from him, and was read as her answer.
- * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner.
+ * `alone`: nobody is to come after them, so the page's top row is free up to the signs at its corner. `signs`: how far each
+ * one's reach, his own among them. Where he is so tall that not all of it has room over him, it stands from the page's top down beside his signs.
+ * Regression (seen on a page of the last fight, 2026-12-28): the Receiver's first words, who it is, were cut off at the page's top.
  */
-function overSpeaker(at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean }, u: number, box: DesignBox): CSSProperties | null {
+export function overSpeaker(lines: readonly Line_[], at: { readonly x: number; readonly foot: number; readonly from: number; readonly alone?: boolean; readonly signs: readonly Pick<OverOne, "x" | "wide">[] }, u: number, box: DesignBox): CSSProperties | null {
   const { wide, two, least, gap } = SPOKEN, foot = at.foot - gap * u;
   // One as tall as the page's top row has his line beside what stands in that row.
   const to = foot - two * u >= TOP_ROW * u ? box.size.w - gap * u : at.alone === true ? cornerSizes(box.size.w, false).x - 2 * gap * u : nextFrom(box), w = Math.min(wide * u, to - at.from), left = Math.max(at.from, Math.min(at.x - w / 2, to - w));
-  return w < least * u || foot < least * 0.2 * u ? null : { position: "absolute", left, width: w, bottom: box.size.h - foot };
+  if (w >= least * u && saidHigh(lines, w / u) * u <= foot) return { position: "absolute", left, width: w, bottom: box.size.h - foot };
+  const end = Math.min(...at.signs.filter((s) => s.x === at.x).map((s) => s.x - s.wide / 2)) - gap * u, clear = Math.max(at.from, ...at.signs.filter((s) => s.x < at.x).map((s) => s.x + s.wide / 2 + gap * u)), beside = Math.min(wide * u, end - clear);
+  return beside < least * u || !Number.isFinite(end) ? null : { position: "absolute", left: end - beside, width: beside, top: gap * u };
 }
+/** How high these lines stand in a box so wide, in px of the page as drawn (the shell's ui/Caption.tsx): a letter of it, what is round a line and beside its name, a row, and what is between two lines. */
+const saidHigh = (lines: readonly Line_[], w: number): number =>
+  lines.reduce((high, { by, text }) => high + 6 + 26 * Math.ceil((text.length * 8) / (w - 24 - (by === null ? 0 : Math.min(by.length * 8, w * 0.4) + 8))), (lines.length - 1) * 6);
 /** In px of the page as drawn: the widest a line stands and the narrowest, two rows of it, what is between it and his signs; and how far down the page its top row goes, with the signs at the corner. */
 const SPOKEN = { wide: 420, least: 230, two: 66, gap: 10 } as const, TOP_ROW = 64;
 /** What is said over the stage as a fight begins is said by one who is there: not before the first of them has come in and stands. */
@@ -813,13 +819,13 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
   const her = { hp: o.run.hp, block: enc.block }, all = costsOf(turn, would, asked, her, trick?.sign.tags === undefined ? costOf((trick?.sign.marks ?? []).filter(onSign)) : "tags");
-  // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
+  // What stands over the Gatehouse Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
   const priced = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;
   const costs = each.size === 0 ? priced : { ...priced, blows: blowsOn(priced, turn, each, on, her) };
   const moves = new Map(enc.enemies.map((e): [number, ThenOverHim] => {
     const uid = e.uid as number, his = DROP.foe(uid), w = on === null || on === his ? each.get(his) : undefined, to = w === undefined ? null : turnsTo(w, uid);
-    // What the place has on him goes on with the card whoever that is for: the Town Clock's hour.
+    // What the place has on him goes on with the card whoever that is for: the Gatehouse Clock's hour.
     const any = would ?? each.get(on ?? his), stands = any === undefined ? null : standsWith(any, uid);
     return [uid, { ...(to === null ? {} : { intent: to }), ...(stands === null ? {} : { traits: stands }) }];
   }).filter(([, then]) => Object.keys(then).length > 0));
@@ -843,7 +849,7 @@ export const landedOn = (turn: SkateObs["turn"], key: ActionKey | null): number 
 type ThenOverHim = Partial<Pick<EnemyView, "intent" | "traits">>;
 /**
  * What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him, and with a card looked at as
- * that leaves it. Regression (2026-12-24, somebody new to the Town Clock): a card held up had LAND and RIDE ON at -10 and the
+ * that leaves it. Regression (2026-12-24, somebody new to the Gatehouse Clock): a card held up had LAND and RIDE ON at -10 and the
  * sign over the clock at -9.
  */
 export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null {
@@ -1028,7 +1034,7 @@ export function Fight(props: Props) {
   const styles = hung ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : under;
   const styled = hung ? 0 : stylesFoot(under, held.inPlay), words = saidUnder(under, styled, saidRect(l, box).h);
   const spoken = (lines: readonly Line_[]): CSSProperties => {
-    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker({ x: rows.get(who)!, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, alone: comes === null || comes.next.length === 0 }, l.u, box);
+    const who = saidBy(lines, foes), over = who === null ? null : overSpeaker(lines, { x: rows.get(who)!, signs, foot: placeOf(l, who).intent.y - BLOW_H * l.u, from: opens === undefined ? saidRect(l, box).x : opens + SPOKEN.gap * l.u, alone: comes === null || comes.next.length === 0 }, l.u, box);
     return over ?? at(words);
   };
   return (

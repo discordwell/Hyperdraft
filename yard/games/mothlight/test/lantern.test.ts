@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, mechOfferCards, observe, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, mechOfferCards, observe, relicId, relicPool, rewardCards, roadRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
@@ -115,19 +115,20 @@ it("the dark takes no card from a hand that a relic has made short, and nothing 
   expect(holder.foesFlame).toBe(bright.foesFlame);
 });
 
-// KEEP 65 (the owner, 2026-12-23).
-it("Act 1 gives one rare thing, card or relic, and no second", () => {
-  const rare = (act: 1 | 2, deck: string[], relics: string[] = []) => { const run = { ...fight([...deck, ...FILL], { relics }).run, act }; return [mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare"), relicPool(game, run, ["rare"]).length > 0]; };
-  expect([rare(1, []), rare(1, ["sunrise"]), rare(1, [], ["fireflyjar"]), rare(2, ["sunrise"], ["fireflyjar"])]).toEqual([[true, true], [false, false], [false, false], [true, true]]);
+// KEEP 65 (the owner, 2026-12-27).
+it("Act 1 offers what a deck can be built on, whatever the run has already", () => {
+  const run = { ...fight([...FILL, "sunrise"], { relics: ["fireflyjar"] }).run, act: 1 as const };
+  expect(mechOfferCards(game, run, rewardCards(game)).some((c) => c.rarity === "rare")).toBe(true);
+  // A beacon's relic lies on the road of an act too, one and no second, and none that only pays.
+  const lies = Array.from({ length: 80 }, (_, n) => roadRelics(game, { ...run, seed: seed(n + 1) }));
+  for (const road of lies) { expect(road).toContain(relicId("moth_doublewick")); expect(road.filter((r) => game.content.relics[r]!.rarity === "boss")).toHaveLength(1); }
+  expect(new Set(lies.flat())).toEqual(new Set([...relicPool(game, run, ["common", "uncommon", "rare"]), ...["dark", "candle", "bell", "coat", "grate", "glass", "chain"].map((r) => relicId(`moth_${r}`))]));
 });
 
 // KEEP 41 (2026-12-24).
-it("a Dark Lantern run is offered nothing that needs a light, and Act 1 no second half of a pair that breaks the game", () => {
+it("a Dark Lantern run is offered nothing that needs a light", () => {
   const all = rewardCards(game), offered = (act: 1 | 2, deck: string[], relics: string[] = []) => mechOfferCards(game, { ...fight([...deck, ...FILL], { relics }).run, act }, all).map((c) => c.name);
   for (const name of ["Leave a Light On", "Blow Out the Lamp", "Lightkeeper"]) expect([offered(1, []).includes(name), offered(1, [], ["dark"]).includes(name)], name).toEqual([true, false]);
   const relics = relicPool(game, fight(FILL, { relics: ["dark"] }).run, ["common", "uncommon", "rare", "boss"]).map((r) => game.content.relics[r]!);
   expect(relics.filter((r) => /your lantern/.test(r.says ?? "")).map((r) => r.name)).toEqual([]);
-  for (const [held, other] of [["ashmoths", "Tinderbox"], ["ashmoths", "Daybreak"], ["ashmoths", "Flying Cinders"], ["tinder", "Ash Moths"]] as const) {
-    expect([offered(1, []), offered(1, [held]), offered(2, [held])].map((names) => names.includes(other)), `${held} and ${other}`).toEqual([true, false, true]);
-  }
 });
