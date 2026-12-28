@@ -2,6 +2,7 @@
 // shadow. Every figure is drawn from its feet at (0, 0), up is minus. The colours are night.ts's.
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import { inksOf } from "./night.ts";
 import { PICTURES, painted } from "./painted.ts";
 
@@ -98,11 +99,11 @@ export function Falls(props: { readonly n: number; readonly w: number; readonly 
 }
 
 /** Snow in the air: it hangs there, and falls where things move. */
-export function Snow(props: { readonly size: Size; readonly n: number; readonly falls: boolean }) {
-  const { w, h } = props.size;
+export function Snow(props: { readonly size: Size; readonly n: number; readonly falls: boolean; /** What it falls behind, unseen: words that stand on the bare sky (a player, 2026-12-27: flakes among the letters read as dots and commas). */ readonly behind?: Rect }) {
+  const { w, h } = props.size, b = props.behind, clear: CSSProperties = b === undefined ? {} : { clipPath: `path(evenodd, "M0 0H${n1(w)}V${n1(h)}H0ZM${n1(b.x)} ${n1(b.y)}h${n1(b.w)}v${n1(b.h)}h${n1(-b.w)}Z")` };
   const flakes = (at: number): ReactNode => <g key={at} transform={`translate(0 ${n1(at)})`}><Falls n={props.n} w={w} h={h} seed="snow" /></g>;
   return (
-    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", ...clear }}>
       <svg width={w} height={2 * h} style={{ position: "absolute", left: 0, top: 0, ...(props.falls ? { animation: "i-fall 60s linear infinite" } : {}) }}>{flakes(0)}{flakes(h)}</svg>
     </div>
   );
