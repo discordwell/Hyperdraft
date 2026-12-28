@@ -9,7 +9,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { act3FightId } from "../../content/act3/index.ts";
 import { fightId } from "../../content/fights.ts";
-import { OWN_STATUSES } from "../../content/statuses.ts";
+import { CRACKS, OWN_STATUSES } from "../../content/statuses.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { signSaid } from "../../mechanics/course/foes/said.ts";
 import { KEEP, keepsakeId } from "../../mechanics/course/keepsakes.ts";
@@ -343,7 +343,12 @@ describe("in every fight on Hard", () => {
         if (digs > 0 && ++reach.drawnDigs) expect(words((form === "desk" ? page.split(`data-laid="${face}"`)[1]!.split("data-card-line=") : [marks(x.row.at(-1)!.at)])[0]!), `${x.where}, ${form}: the seam`).toMatch(new RegExp(form === "desk" ? `Dig ${digs}\\b` : `\\+ ?${digs}\\b`));
         if (after.hero.next !== x.s.run.hp) expect(valuesOf(page, VALUE.afterHp(HERO)), `${x.where}: her tag`).toContain(`${after.hero.next}`);
         expect(page.includes(`data-after-dark="${HERO}"`), `${x.where}: the dark's sign`).toBe(darkActing(foes, after) > 0);
-        for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}: foe ${f.uid}`).toContain(`${f.hp}`);
+        // What is left of a foe has his Cracks beside it, or off it already where his plate has no room for them, as on every phone.
+        for (const f of after.foes) if (!f.down && f.hp !== foes.find((e) => (e.uid as unknown as number) === f.uid)!.hp) {
+          const off = new RegExp(`data-after-cracks="${foeFigure(f.uid)}"[^>]*>(\\d+)<`).exec(page)?.[1];
+          if (off === undefined) expect(valuesOf(page, VALUE.afterHp(foeFigure(f.uid))), `${x.where}, ${form}: foe ${f.uid}`).toContain(`${f.hp}`);
+          expect(off, `${x.where}, ${form}: foe ${f.uid} with his Cracks off`).toBe(off === undefined && (form === "desk" || cracksTake(f) === 0) ? undefined : `${Math.max(0, f.hp - cracksTake(f))}`);
+        }
         // His bar is hatched for all his Cracks will have taken as her next turn starts.
         for (const f of after.foes) if (!f.down && cracksTake(f) > 0) {
           const from = new RegExp(`data-plate-of="${foeFigure(f.uid)}".*?data-hp-soon="[^>]*?left:([\\d.]+)%`).exec(page)?.[1], { maxHp } = foes.find((e) => (e.uid as unknown as number) === f.uid)!;
@@ -431,6 +436,22 @@ it("whoever flees as the boss falls is said to, with no number, and one who fall
     for (const form of FORMS) {
       const page = draw({ inner: f.s, row: x.row }, form), fig = foeFigure(wolf);
       expect([page.includes(`data-after-flees="${fig}"`), valuesOf(page, VALUE.afterHp(fig))], `${x.where}, ${form}`).toEqual(how === "fled" ? [true, []] : [false, ["0"]]);
+    }
+  }
+});
+
+// Regression (a player on a phone, 2026-12-28): "-> 8" stood over the Great Tor's health and it fell, by its Cracks; and with both foes at
+// "-> 0" The Geode's sign went back to what it throws with nothing laid.
+it("a foe who falls before he can move, to the row or to his Cracks, has his move crossed out over him, and on a phone nothing left of him", () => {
+  for (const key of ["tor", "wolf", "foreman", "geode"]) for (const by of ["row", "Cracks"] as const) for (const beside of [[], [{ key: "tor", hp: 90 }]]) {
+    const f = foeFight([{ key, hp: by === "row" ? 1 : 90 }, ...beside], ["sledge", "pick"], { lit: true, before: (es) => void (by === "Cracks" && Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 90 })) });
+    const x = told(`${key}, felled by ${by}, ${beside.length} beside him`, f.s, observe(game, f.s), f.payload), uid = f.foes[0]!, fig = foeFigure(uid);
+    const fell = (of: readonly GameEvent[]): boolean => of.some((e) => e.e === "defeated" && (e.enemy as unknown as number) === uid);
+    expect([fell(x.work), fell(x.then)], x.where).toEqual([by === "row", by !== "row"]);
+    for (const form of FORMS) {
+      const page = draw({ inner: f.s, row: x.row }, form), over = page.split(`data-head-of="${fig}"`)[1]!.split("data-head-of=")[0]!, plate = page.split(`data-plate-of="${fig}"`)[1]!.split("data-plate-of=")[0]!;
+      expect(over, `${x.where}, ${form}: over him`).toContain('data-glyph="void"');
+      if (form === "phone" || by === "row") expect(/data-(?:value-of="[^"]*after[^"]*"|after-cracks="[^"]*")[^>]*>(\d+)</.exec(plate)?.[1], `${x.where}, ${form}: what is left of him`).toBe("0");
     }
   }
 });

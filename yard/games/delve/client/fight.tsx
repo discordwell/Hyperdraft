@@ -141,13 +141,13 @@ const lostIntent = (w: Called) => ({ chips: [{ glyph: "lost", n: null, times: 1,
 function AfterTag(props: { readonly figure: FigureId; /** What the foe is called by. */ readonly who: Called; readonly after: After; /** All of it, for its words, where `after` is what the plate has room for. */ readonly whole?: After; readonly u?: number; readonly won: boolean; readonly justIn?: boolean; /** On its plate on a phone, whose ground it stands on: ink alone. */ readonly bare?: boolean }) {
   const { hp, block, down, lost, hit, back, sent, bones = [], guarded = 0, comes = 0, flees, drops } = props.after, leaves = flees !== undefined || drops !== undefined, cracks = cracksTake(props.after);
   const arrived = useArrived(props.figure);
-  const line = afterLine(props.whole ?? props.after, props.who, props.won, props.justIn === true);
+  const whole = props.whole ?? props.after, line = afterLine(whole, props.who, props.won, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
   const u = props.u ?? 0.8;
   // The last chip of a foe's line, at its right, or beside the chip of one who waits.
   const phone = useForm() === "phone";
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${leaves ? "" : `${hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${leaves ? "" : `${whole.hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       {/* The log's own word: the door and arrow of its glyph, after the tag's arrow, read as two arrows. */}
       {drops !== undefined ? (
@@ -156,7 +156,7 @@ function AfterTag(props: { readonly figure: FigureId; /** What the foe is called
           <Glyph name="health" size={Math.max(12, 16 * u)} />
           {drops}
         </span>
-      ) : leaves ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>{flees === "bone" ? "leaves" : "flees"}</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
+      ) : leaves ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>{flees === "bone" ? "leaves" : "flees"}</span> : <span {...(hp === whole.hp ? { "data-value-of": VALUE.afterHp(props.figure) } : { "data-after-cracks": props.figure })}>{hp}</span>}
       {block > 0 && (
         <>
           <Glyph name="guard" size={Math.max(12, 16 * u)} />
@@ -164,7 +164,7 @@ function AfterTag(props: { readonly figure: FigureId; /** What the foe is called
         </>
       )}
       {/* 2026-12-22: Cracks are damage that waits, so the tag says what they take before the foe moves, and with Splitting Wedges
-          as her next turn starts too. A phone's leaves it to the bar and the column (`phoneAfter`). */}
+          as her next turn starts too. A phone's has them off his health already (`phoneAfter`). */}
       {cracks > 0 && !down && (
         <span data-after-bite={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name="cracks" size={Math.max(12, 16 * u)} />
@@ -563,9 +563,13 @@ function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (glyph: 
 
 /** What hits it in the foes' turn and after, left out of a tag with no room for it. */
 const NO_BLOWS = { back: [], bones: [], guarded: 0 } as const;
-const NO_CRACKS = { bite: 0, splits: undefined } as const;
-/** What the row laid leaves of a foe as a phone's plate says it. What comes in the foes' turn is in the bar and the column. */
-const phoneAfter = (a: After): After => ({ ...a, ...NO_CRACKS, ...NO_BLOWS });
+/**
+ * What is left of him once his Cracks have taken theirs, for a tag with no room to say them beside his health. Regression (a player by hand, 2026-12-28): a
+ * phone said "→ 8" of the Great Tor, whose Cracks took the 8 before he moved.
+ */
+const cracksOff = (a: After): After => (a.down ? a : { ...a, hp: Math.max(0, a.hp - cracksTake(a)), bite: 0, splits: undefined });
+/** What the row laid leaves of a foe as a phone's plate says it. What the walls and the like do to him in the foes' turn is in the bar and the column. */
+const phoneAfter = (a: After): After => ({ ...cracksOff(a), ...NO_BLOWS });
 
 /**
  * A foe's line as its plate holds it: the one sign of his rule, whatever room there is, and after it what he carries now, as many as
@@ -587,7 +591,8 @@ function foeLineHeld(signs: readonly LineSign[], after: After | null, line: Pick
     if (held.shown.some((x) => isOf(x, glyph))) held = drawn(held.shown.filter((x) => !isOf(x, glyph)), held.after);
   }
   // On the narrowest plates what is left of its blow goes to its words too, and so on, before its health is drawn smaller.
-  for (const less of [{ hit: null }, NO_BLOWS, NO_CRACKS, { block: 0 }]) if (held.u < least && held.after !== null) held = drawn(held.shown, { ...held.after, ...less });
+  const less: readonly ((a: After) => After)[] = [(a) => ({ ...a, hit: null }), (a) => ({ ...a, ...NO_BLOWS }), cracksOff, (a) => ({ ...a, block: 0 })];
+  for (const of of less) if (held.u < least && held.after !== null) held = drawn(held.shown, of(held.after));
   // Its health goes down to a phone's least text beside his rule's sign, and under that it is his column's and his bar's.
   return phone && held.u < HEAD_U_LEAST && held.after !== null && held.shown.some(isRule) ? drawn(held.shown, null) : held;
 }
