@@ -282,10 +282,9 @@ export const MORE_TALES = {
   },
   oldestHuman: {
     acts: [2, 3],
-    about: ["foe"],
+    // Of no fight by name: five Raiders stood on the table under "your fight with the Snatcher" (a player, 2026-12-28).
     picture: "Painted lead figures on a gaming table: you and five warships. Behind them, like a mountain, the face of a very old man.",
-    says: ["Edwin Meduso is the oldest human alive, and he is bored.", "He has set up your fight with {foe} in little figures, to show you what you did wrong."],
-    plain: ["Edwin Meduso is the oldest human alive, and he is bored.", "He has set up your last fight in little figures, to show you what you did wrong."],
+    says: ["Edwin Meduso is the oldest human alive, and he is bored.", "He has set up one of your fights in little figures, to show you what you did wrong."],
     choices: [
       { id: "learn", label: "Let him explain it for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
       { id: "swap", label: "Swap a weapon with his collection", price: [{ v: "giveBack" }, { v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
