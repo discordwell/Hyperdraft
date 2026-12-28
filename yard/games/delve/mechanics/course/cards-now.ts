@@ -60,8 +60,8 @@ export const jarLights = (n: number): string => `It counts as ${n === 1 ? "1 lig
 /** Whether a card reads the lights lit for the levels it gives, as Light the Room does. */
 export const readsLights = (data: CourseCardData): boolean => data.kind === "spike" && data.ops.some((x: CourseOp) => x.op === "tierPer" && x.count === "light");
 
-/** How many lights are lit, and what that does for her. */
-export const lightsSaid = (n: number): string => `${n === 1 ? "1 light is lit" : `${n} lights are lit`}, so ${n > 0 ? "every foe is lit" : "a light you set lights every foe"}.`;
+/** How many lights are lit, one at the least, and what that does for her. */
+export const lightsSaid = (n: number): string => `${n === 1 ? "1 light is lit" : `${n} lights are lit`}, so every foe is lit.`;
 
 /**
  * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark

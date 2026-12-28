@@ -448,6 +448,8 @@ describe("on every fight's page", () => {
       expect(/data-status-of="hero" data-status="lamp"[\s\S]{0,600}?aria-label="Lights lit (\d+)\./.exec(page)?.[1] ?? /aria-label="Lights lit (\d+)\.[^>]*data-status-of="hero" data-status="lamp"/.exec(page)?.[1], `${id}, ${form}`).toBe(`${lights}`);
       expect(names, id).toEqual([...names].sort((a, b) => a.localeCompare(b)));
       expect(names, id).toHaveLength(enc.unseenCount);
+      // Regression (a player on a phone, 2026-12-28): "Lights lit 0 0 lights are lit".
+      expect(/aria-label="[^".]* (\d+)\. \1 [^"]*/.exec(page)?.[0], `${id}, ${form}: a number said twice on end`).toBeUndefined();
       counts.add(lights);
     }
     expect([...counts].sort()).toEqual(expect.arrayContaining([0, 1]));

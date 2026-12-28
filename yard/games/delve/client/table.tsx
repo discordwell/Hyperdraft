@@ -34,7 +34,7 @@ import { besideBlocks } from "../mechanics/course/ops/counts.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, growsTo, levelName, raiseTells, timesWord } from "../mechanics/course/words.ts";
-import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lightsSaid, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
+import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { pinnedOf } from "./pins.ts";
@@ -1858,8 +1858,9 @@ export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block =
 export function lightsChip(n: number): StatusChip {
   // The lamp, as a card's face draws the count of lights (ops/counts.tsx `countGlyph`), so the plate's number and a face's
   // read as one count. A4 carry (2026-12-19; ADDENDUM 10 item 5): titled for what it counts, the lights lit; it took the
-  // lamp's name, "Lampstone", with no Lampstone in hand.
-  return { glyph: "lamp", n, title: LIGHTS_TITLE, tip: `${lightsSaid(n)} Every card that counts lights counts these.` };
+  // lamp's name, "Lampstone", with no Lampstone in hand. The number stands by the name, on the plate and in its sheet, so the
+  // line has none: "Lights lit 0 0 lights are lit" (a player on a phone, 2026-12-28).
+  return { glyph: "lamp", n, title: LIGHTS_TITLE, tip: `${n > 0 ? "Every foe is lit." : "A light you set lights every foe."} Every card that counts lights counts these.` };
 }
 
 /** The lights count's name, its tooltip's title (`lightsChip`). */
