@@ -795,7 +795,8 @@ const RISE_READ = 1200;
 /**
  * How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and
  * gone at the first press after it is read. On a phone it stands at the top of the water, over nobody: at its foot it lay on
- * the food for a whole turn (2026-12-23).
+ * the food for a whole turn (2026-12-23). Once one of hers strikes there it goes down to the right, past the food (a player,
+ * 2026-12-28: it covered the upper row of them and who held them).
  */
 function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number; readonly math: Rect | null }) {
   const { board: b, k, stage, math } = props;
@@ -813,7 +814,7 @@ function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: n
     return () => window.removeEventListener("pointerdown", press, true);
   }, [says, turn]);
   if (!says || read === turn) return null;
-  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
+  const stands: CSSProperties = math === null ? { left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)" } : b.fish.some((x) => x.order.kind === "s") ? { left: stage.x + stage.w - 8, top: stage.y + stage.h - 8, transform: "translate(-100%, -100%)" } : { left: math.x - 8, top: stage.y + 3, transform: "translateX(-100%)" };
   return (
     <div role="status" data-region="rise-hint" style={{ position: "absolute", ...stands, zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
       <Glyph name="rise" size={Math.round(props.size * 1.5)} />
