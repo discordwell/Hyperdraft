@@ -129,11 +129,12 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 }
 
 function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
-  const initial = head.beside ? CLOSE_INITIAL : UNDER_INITIAL, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
+  const initial = head.beside ? CLOSE_INITIAL : UNDER_INITIAL, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14, named = closeName(name, w, head, m);
   const under = from + (whole ? linesOf(face.text, size, wide, "book", m, face.was?.text) : 0) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
   return {
     initial, foot: end + 6,
-    name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
+    // On three lines it is higher than the initial: it goes down over the words' first bare line, and not up into the frame.
+    name: { left, width: w - left, fontSize: px(named.px), ...(head.beside ? { top: 0, height: Math.max(CLOSE_INITIAL, named.lines * named.px * 1.02) } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
     words: whole ? { left: CLOSE_X, width: wide, top: from + 3, fontSize: px(size), lineHeight: px(LINE) } : null,
     figure: whole ? null : { at: { left: CLOSE_SUM.x, top: 0, height: initial, flexDirection: "column" }, size: CLOSE_SUM.px },
     mini: drawn ? { left: CLOSE_X, width: wide, top: under, height: foot - under } : null,

@@ -35,7 +35,7 @@ three last fights. The owner has called for a round of new players on every game
 - **More company in the rooms of Act 2** costs whoever goes by habit three to six times what it costs the strongest player. It is not the way to ask that one more.
 - **Counted 27 December** (214 runs, before the great finds came early). Won on Hard: `knows` 4 of 22, `keen` 0 of 40, `blind` 0 of 40; on Regular `knows` 84, `keen` 48 and `blind` 0 of 100. These three are the game's own
   (`players/run.ts`) and are not the kit's of the same kind, so their numbers are not laid beside the table's. The rules have not become harder since 25 December: on the same forty starts all forty runs of
-  `blind` and 31 of `keen` end as they did then. `blind`'s nought says how weakly it plays. For a first run take the kit's `genre` (`packages/sim/bin/play-build.ts --player genre`): 10 of 39 on Regular, on both builds;
+  `blind` and 31 of `keen` end as they did then. `blind`'s nought says how weakly it plays. For a first run take the kit's `genre` (`packages/sim/bin/play-build.ts --player genre`): 11 of 40 on Regular and 0 of 40 on Hard (4 lost in Act 1, 23 in Act 2, 13 in Act 3), on both builds;
   the aim there is about 30 of 100. **Nothing is made softer because of the noughts.** What the great finds of the first act do is to be read from the kit's three players on the same starts, before and after. The first act's
   ordinary fights cost whoever plays well nothing in the median. Nobody takes The Key to Your Room, The Hornet's Jaws, The Wallfish's Tongue or Everything Must Go: the players in `players/` may simply not know what to do with them.
 - Not tried, and not to be: a cap on a card that wins too much. Another foe asks another question, or the card gets a price.
