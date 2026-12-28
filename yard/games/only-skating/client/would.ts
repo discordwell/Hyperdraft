@@ -135,7 +135,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
-    draw: o.screen.unseenCount,
+    draw: o.screen.window.length + o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
