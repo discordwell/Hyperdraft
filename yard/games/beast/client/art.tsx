@@ -399,7 +399,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
-  beast_scp_096: 0.92,
+  // A third taller than a man as it stands; seldom, for it sits (2026-12-28, by the wiki's 2.38 m).
+  beast_scp_096: 1.2,
   beast_scp_1048: 0.5,
   beast_bear: 0.34,
   // Its ears are as long as its neck and its head together; its body is as large as it was at 0.86 (2026-12-25).
