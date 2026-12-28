@@ -1,12 +1,12 @@
-// What the player may see of a run, as data for the page. What is hidden (who sits in a lifeboat ahead, which parts a
-// wreck will show, what a port will want) is not in the state either, until it is shown.
+// What the player may see of a run, as data for the page. Most of what is hidden (who sits in a lifeboat ahead, which parts a
+// wreck will show, what a port will want) is not in the state either, until it is shown. Whom she meets at a stop is, and `TELLS` says what the chart tells of it.
 
 import type { Book } from "./book.ts";
 import type { About } from "./about.ts";
 import { journeys } from "./chart.ts";
-import type { Meeting, Since } from "./fight-door.ts";
+import type { Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, offersOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, offersOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { WHOLE, fallen, harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -36,9 +36,20 @@ export type No =
 /** Whether it can be pressed now, and why not. */
 export type Can = { readonly open: boolean; readonly why: No | null };
 
+/**
+ * What the chart tells of whom she meets at a stop, by its kind, and THE ONE PLACE that decides it. `ships`: which they are; else only how many. `prisoner`: who is locked up there; else only that somebody is.
+ * What they may carry, what the fight will cost and what hits they ask for is told of none. (The owner, 2026-12-28: "Instead of showing 'this is exactly what you get,' I think there can be some mystery to fights.
+ * It just becomes something you have to learn, like Spire. You just have to learn what the elites are per act." The boss keeps its name, for one builds toward it; and how many ships lie at a fight stays to be seen, for a
+ * way is planned by it, with somebody aboard who keeps the smallest wreck.)
+ */
+export const TELLS: Readonly<Record<Rank, { readonly ships: boolean; readonly prisoner: boolean }>> = {
+  fight: { ships: false, prisoner: false },
+  hard: { ships: false, prisoner: false },
+  boss: { ships: true, prisoner: false },
+};
+
 /** What fighting there pays for each wreck she holds at the end. */
 export type Pay = {
-  /** How many of its parts a wreck shows. */
   /** How many parts a wreck shows, the least first: a ship that is called shows fewer than the great one that calls it (2026-12-24). */
   readonly shows: readonly number[];
   /** Blood for eating it, containers for stripping it. */
@@ -48,13 +59,13 @@ export type Pay = {
   readonly feasts: boolean;
   /** Somebody aboard keeps the smallest wreck of the fight. `all`: there is only that one, and nothing pays. Null: each one pays. */
   readonly kept: { readonly by: string; readonly all: boolean } | null;
-  /** Who is locked up in there and will ask to come aboard, or what lies there instead; null: nothing. */
+  /** Who is locked up in there and will ask to come aboard, somebody, or what lies there instead; null: nothing. */
   readonly person: Prisoner | null;
   /** Another arm. */
   readonly arm: boolean;
 };
 
-export type SeenFoe = { readonly id: string; /** Every part it may carry, card ids. */ readonly parts: readonly string[]; /** The turn it comes with, where it is not there from the start. */ readonly comes?: number };
+export type SeenFoe = { readonly id: string; /** The turn it comes with, where it is not there from the start. */ readonly comes?: number };
 
 /** What she was told of a stop before she made it. */
 export type Told =
@@ -67,7 +78,9 @@ export type Told =
 /** What she has once a press is done. */
 export type After = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly racks: number; readonly lights: number; readonly day: number };
 
-export type SeenStop = Stop & {
+export type SeenStop = Omit<Stop, "group"> & {
+  /** The group she meets there, where the chart tells which it is (`TELLS`); null: it does not, or nobody waits there. */
+  readonly group: string | null;
   /** Open water: she was there. */
   readonly been: boolean;
   readonly here: boolean;
@@ -80,12 +93,12 @@ export type SeenStop = Stop & {
   readonly halts: string | null;
   /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on for the containers she unloads, at the city; 0 everywhere else. `fallen`: the city has fallen before she is there, and the run is lost. */
   readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number; readonly fallen: boolean };
+  /** Which ships wait there, where that is told, and how many of them wherever a fight waits. */
   readonly foes: readonly SeenFoe[];
+  readonly ships: number;
   /** Who would come back there if she went now, the first of them first. */
   readonly back?: readonly ComesBack[];
   readonly pays: Pay | null;
-  /** What she would come to the fight there with, if it can be gone to now: the page reckons from it what that would about cost. Nothing in it is hidden from her. */
-  readonly meets: Meeting | null;
   readonly told: Told | null;
   /** Somebody has come back and stands there, by the signal they are met with; null: nobody. */
   readonly returns: string | null;
@@ -247,15 +260,17 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
     const j = to.get(x.id);
     const rank = x.kind === "fight" || x.kind === "hard" || x.kind === "boss" ? x.kind : null;
     const last = rank === "boss" && s.act === book.numbers.acts;
-    const open = j !== undefined && j.halts === null, then = arriving(book, s, x, j?.days ?? 0);
+    const open = j !== undefined && j.halts === null, all = foesIn(book, s, x.group), told = rank !== null && TELLS[rank].ships, by = rank === null || x.group === null ? null : prisoner(book, s, rank, x.group);
     return {
-      ...x,
+      ...x, group: told ? x.group : null,
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
-      after: then,
-      foes: foesOf(book, s, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
-      pays: rank === null || last ? null : { shows: showsIn(book, foesIn(book, s, x.group), rank).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, foesIn(book, s, x.group)), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
-      meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
+      after: arriving(book, s, x, j?.days ?? 0),
+      foes: told ? foesOf(book, s, x.group) : [], ships: all.length, ...(told && x.group !== null ? backIn(book, s, book.groups[x.group]) : {}),
+      pays: rank === null || last ? null : {
+        shows: (told ? showsIn(book, all, rank) : [book.numbers.shows[rank]]).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, all),
+        person: by?.is === "person" && !TELLS[rank].prisoner ? { is: "stranger" } : by, arm: rank === "boss",
+      },
       told: toldOf(s, rules, x),
       returns: s.returns.find((r) => r.stop === x.id)?.id ?? null,
     };
@@ -271,7 +286,7 @@ function keptOf(book: Book, s: RunState, foes: readonly string[]): Pay["kept"] {
 /** Who waits at a stop, and which of them is there only from a later turn on. */
 function foesOf(book: Book, s: RunState, group: string | null): SeenFoe[] {
   const dealt = group === null ? undefined : book.groups[group], g = dealt && groupOn(dealt, s.difficulty);
-  return (g?.foes ?? []).map((id, i) => { const later = g?.arrives?.find((x) => x.foe === i); return { id, parts: book.foes[id]?.parts ?? [], ...(later === undefined ? {} : { comes: later.turn }) }; });
+  return (g?.foes ?? []).map((id, i) => { const later = g?.arrives?.find((x) => x.foe === i); return { id, ...(later === undefined ? {} : { comes: later.turn }) }; });
 }
 
 /** What a choice gives now, without whom it brings back: that is a sign of its own. */

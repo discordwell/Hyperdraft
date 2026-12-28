@@ -143,7 +143,7 @@ export const RUN_WORDS: RunWords = {
   arm: () => "One arm more, for the rest of the run",
   landing: (gives) => `As you land at Viviston: ${small(gives.replace(/Next fight: /g, "In the last fight "))}`,
   giveBack: (name) => `${name ?? "The part you took off a wreck last"} leaves you`,
-  wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part ${names.length === 1 ? "it" : "they"} can have`,
+  wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part of ${names.length === 1 ? "its" : "their"} own and one more`,
   leads: (to) => (to.length === 1 ? `Else ${outcome(to[0] as string)}` : `${sentence(either(to.map(outcome)))}. Nobody knows which`),
   risk: (to, of) => `1 in ${of}: ${outcome(to)}, and you get nothing`,
   off: (name) => `${name ?? "Whoever came aboard first"} leaves you`,

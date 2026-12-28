@@ -20,6 +20,7 @@ export const NUMBERS: Numbers = {
   more: 1,
   extra: ["fight", "port"],
   shows: { fight: 2, hard: 3, boss: 3 },
+  stolen: 0.2,
   // Since a hand stows what it took in the same turn, a run brings home 29 wrecks where it was 26: each feeds her so much less (counted, asked for so by the lead, 2026-12-27).
   eat: [5, 6, 8],
   heal: 22,

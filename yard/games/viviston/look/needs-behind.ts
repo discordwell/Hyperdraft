@@ -5,6 +5,7 @@ import type { CardOffer } from '../rules/types.ts';
 import { GROUPS } from '../content/groups.ts';
 import { aboutOf } from './about.ts';
 import { NAMES, url } from './art.ts';
+import { soonAt } from './soon.ts';
 import { CALLS } from './calls/index.ts';
 import { inked, newBody } from './dress.ts';
 import { shows } from './drift.tsx';
@@ -54,12 +55,12 @@ export function needsAt(obs: Observation): readonly Need[] {
   }
 }
 
-/** What waits at a stop of the chart, as far as the page tells of it. */
+/** What waits at a stop of the chart. */
 function waits(obs: Observation, stop: Observation['chart']['stops'][number]): readonly string[] {
   // Whoever came back is met there before all else, and the chart says who it is.
   if (stop.returns !== null && stop.returns in EVENT_SHOTS) return person(stop.returns);
   switch (stop.kind) {
-    case 'fight': case 'hard': case 'boss': return at(one(stop.foes.flatMap((f) => ofKind(f.id))));
+    case 'fight': case 'hard': case 'boss': return at(one(soonAt(stop.id).flatMap(ofKind)));
     case 'port': return station(obs.act, stop.id, stop.told?.of === 'port' ? (stop.told.deals as readonly Goods[]) : [{ goods: { kind: 'blood' } }]).map((q) => q.src);
     case 'quiet': return drifts(obs);
     default: return [];
@@ -81,7 +82,7 @@ export function comesNext(obs: Observation | null): readonly string[] {
     const { page, chart: { stops } } = obs, foes = 'at' in page && page.at === 'fight' ? (page.fight as unknown as Fight).foes : [], on = stops.filter((s) => !s.been).sort((a, b) => a.way.length - b.way.length || a.days - b.days), open = on.filter((s) => s.open), later = on.filter((s) => !s.open);
     /* the flagship comes with one press from the page of the arrival */ const behind = 'at' in page && page.at === 'arrival' ? (GROUPS[page.flagship]?.foes ?? []) : [];
     near = [...needsAt(obs).filter((n) => typeof n === 'string'), ...at(one(behind.flatMap(ofKind))), ...at(foes.flatMap((f) => (isPainted(f.kind) ? brokenOf(f.kind) : []))), ...hands, ...open.flatMap((s) => waits(obs, s)), /* who ends the act is known as its chart opens, and is met by whoever goes on: all of it is here long before (asked for so, 2026-12-24) */ ...later.filter((s) => s.kind === 'boss').flatMap((s) => waits(obs, s)), ...FIRST_CHART, ...later.flatMap((s) => waits(obs, s))];
-    kin = stops.flatMap((s) => s.foes).map((f) => f.id).filter(isPainted).slice(0, 1).flatMap(kinOf);
+    kin = stops.flatMap((s) => soonAt(s.id)).filter(isPainted).slice(0, 1).flatMap(kinOf);
   }
   last = { obs, near, all: one([...near, ...at(kin.flatMap(wholeOf)), ...REST]) }; return last.all;
 }

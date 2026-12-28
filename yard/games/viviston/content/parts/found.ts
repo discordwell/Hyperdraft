@@ -1,7 +1,8 @@
-// Where the taken parts are found: what each wreck may carry, and the parts that have one place of their own. A foe's
-// record takes its `parts` from CARRIES; the run asks `mayShow` before it shows a part anywhere but on a wreck.
+// Where the taken parts are found: which are a ship's own, what else its wreck may show, and the parts that have one place of their own. A foe's
+// record takes its `parts` from CARRIES; the run asks `beside` for the rest of a wreck, and `mayShow` before it shows a part anywhere else.
 
-import { MADE } from "./peoples.ts";
+import { peopleOf } from "../whose.ts";
+import { CITYS, MADE } from "./peoples.ts";
 import type { SIGNALS } from "../../story/signals.ts";
 import type { StopKind } from "../../rules/types.ts";
 
@@ -24,65 +25,67 @@ export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOr
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
- * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the three last ships are not here.
- * A wreck carries the parts of its own people (client/whose.ts): Melk iron holds on and crushes, Bitaxi ceramic does not stay, the Court's white
- * gives orders and takes back. Some Melk carry one stolen piece as well, the Catcher two. No part is on more than seven.
+ * A ship's own parts, by the kind of foe, those that rest last: what one sees on it, and what it does to her. Each wreck shows one of these first, one as likely as the other, however rare it is; what else it shows is
+ * anybody's guess (`beside`). So who has met a ship knows what may be cut out of it, and the chart says nothing of it any more. (Asked for so by the owner, 2026-12-28: "I'd like the loot that ships drop to be a bit
+ * more random. Maybe it's a part from a list and then parts from sort of a random list." "It just becomes something you have to learn, like Spire.") A few Melk carry a stolen piece here, too.
+ * The last fight pays nothing, so the three last ships are not here.
  */
 const ROWS = {
   // Melk of the Approach.
-  picket: ["bootScraper", "coldHands", "pileUp", "goodBoots", "tugOfWar"],
-  grinder: ["frontDoor", "goodSilver", "dogLead", "tugOfWar"],
-  bailiff: ["keelhaul", "coatHooks", "coldHands", "looseOne"],
-  tagalong: ["niceGun", "bagOfBolts", "stillTicking", "bigLoudOne"],
-  bumboat: ["bagOfBolts", "readingLamp", "longNose", "tinOpener"],
-  wrecker: ["niceGun", "coatHooks", "cargoVise", "doorstop"],
-  limpet: ["keelhaul", "coldHands", "jackInTheBox"],
-  fireship: ["dogLead", "stillTicking", "burningGlass"],
+  picket: ["bootScraper", "pileUp"],
+  grinder: ["goodSilver", "frontDoor"],
+  bailiff: ["coatHooks", "keelhaul", "coldHands"],
+  tagalong: ["bigLoudOne", "stillTicking"],
+  bumboat: ["bagOfBolts", "readingLamp"],
+  wrecker: ["niceGun", "cargoVise", "somebodysAnchor"],
+  // It sticks to a hand of hers, and a Perch does: so a chain of hands can be begun in act 1 (counted 2026-12-27: it could not).
+  limpet: ["hatStand", "jackInTheBox"],
+  fireship: ["stillTicking", "dogLead"],
   // Melk in Bitaxi pay.
-  boom: ["keelhaul", "dogLead", "pileUp", "halfABridge", "somebodysAnchor", "tugOfWar"],
-  loft: ["jackInTheBox", "dogLead", "bagOfBolts"],
-  bouncer: ["bootScraper", "frontDoor", "readingLamp"],
-  tick: ["niceGun", "coatHooks", "teaUrn"],
-  pressBoat: ["keelhaul", "coldHands", "readingLamp", "tugOfWar"],
+  boom: ["tugOfWar", "keelhaul", "somebodysAnchor", "halfABridge"],
+  loft: ["jackInTheBox", "dogLead"],
+  bouncer: ["frontDoor", "bootScraper"],
+  tick: ["teaUrn", "coldHands"],
+  pressBoat: ["cargoVise", "goodBoots"],
   // Bitaxi.
-  greaser: ["sorryGun", "looseOne", "bigLoudOne", "hatStand"],
-  kettle: ["longNose", "inTow", "bigLoudOne"],
-  cutter: ["tinOpener", "looseOne", "sorryGun"],
-  bosun: ["looseOne", "longNose", "sorryGun", "hatStand"],
+  greaser: ["sorryGun", "hatStand"],
+  kettle: ["longNose", "bigLoudOne"],
+  cutter: ["tinOpener", "looseOne"],
+  bosun: ["looseOne", "inTow"],
   // The Court, and two kinds of Melk.
-  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "dinnerGong", "trapeze"],
-  oyster: ["letterbox", "convoyLine", "captainsChair"],
-  hospital: ["bilgePump", "doorstop", "letterbox"],
-  blockship: ["doorstop", "convoyLine", "kettleLid"],
-  duellist: ["sundayBest", "letterbox", "oneWithButtons", "trapeze"],
-  relief: ["captainsChair", "doorstop", "oneWithButtons", "trapeze"],
-  ram: ["bootScraper", "readingLamp", "pileUp", "goodBoots"],
-  lighter: ["cargoVise", "keelhaul", "jackInTheBox", "tinOpener"],
+  monitor: ["burningGlass", "kettleLid"],
+  oyster: ["letterbox", "convoyLine"],
+  hospital: ["bilgePump", "doorstop"],
+  blockship: ["convoyLine", "doorstop"],
+  duellist: ["sundayBest", "letterbox"],
+  relief: ["captainsChair", "trapeze"],
+  ram: ["bootScraper", "pileUp", "goodBoots"],
+  lighter: ["cargoVise", "coatHooks"],
   // Ships with a prisoner.
-  seenAndNotHeard: ["niceGun", "frontDoor", "teaUrn", "letterbox"],
-  ifEveryoneDidThat: ["goodBoots", "dogLead", "pileUp", "sorryGun"],
-  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul", "tugOfWar"],
-  knowYourStation: ["politeCough", "coldHands", "goodBoots"],
-  thankYouForWaiting: ["sundayBest", "oneWithButtons", "doorstop", "trapeze"],
-  leastSaid: ["paperweight", "inTow", "tinOpener"],
-  lightsOutAtNine: ["convoyLine", "kettleLid", "bilgePump", "dinnerGong", "trapeze"],
-  wipeYourFeet: ["bilgePump", "letterbox", "convoyLine"],
-  weDontDoThatHere: ["kettleLid", "captainsChair", "oneWithButtons"],
-  sentence: ["doorstop", "captainsChair", "kettleLid"],
+  seenAndNotHeard: ["letterbox", "frontDoor", "niceGun"],
+  ifEveryoneDidThat: ["sorryGun", "goodBoots", "dogLead"],
+  handsToYourself: ["goodSilver", "keelhaul", "tugOfWar"],
+  knowYourStation: ["politeCough", "coldHands"],
+  thankYouForWaiting: ["sundayBest", "oneWithButtons", "trapeze"],
+  leastSaid: ["paperweight", "tinOpener"],
+  lightsOutAtNine: ["dinnerGong", "kettleLid"],
+  wipeYourFeet: ["convoyLine", "bilgePump"],
+  weDontDoThatHere: ["captainsChair", "oneWithButtons", "kettleLid"],
+  sentence: ["kettleLid", "captainsChair"],
   // At the end of an act.
-  usualChannels: ["niceGun", "frontDoor", "stillTicking", "captainsChair", "somebodysAnchor"],
-  capstan: ["keelhaul", "coldHands", "cargoVise", "goodBoots", "tugOfWar"],
-  muster: ["bootScraper", "bagOfBolts", "jackInTheBox", "oneWithButtons"],
-  properDistance: ["longNose", "inTow", "bigLoudOne", "sorryGun", "churchOrgan"],
-  orchard: ["cargoVise", "coatHooks", "teaUrn", "burningGlass"],
-  glasshouse: ["bootScraper", "frontDoor", "pileUp", "somebodysAnchor"],
+  usualChannels: ["somebodysAnchor", "stillTicking", "captainsChair"],
+  capstan: ["keelhaul", "tugOfWar", "somebodysAnchor"],
+  muster: ["oneWithButtons", "bagOfBolts", "jackInTheBox"],
+  properDistance: ["longNose", "inTow", "churchOrgan"],
+  orchard: ["coatHooks", "cargoVise", "teaUrn"],
+  glasshouse: ["frontDoor", "somebodysAnchor"],
   // Those that come only when they are called, and the line to The Heron.
-  clerk: ["bootScraper", "frontDoor", "jackInTheBox"],
-  porter: ["looseOne", "tinOpener", "longNose"],
-  cable: ["sorryGun", "inTow", "bigLoudOne"],
+  clerk: ["bootScraper", "jackInTheBox"],
+  porter: ["looseOne", "tinOpener"],
+  cable: ["inTow", "sorryGun"],
 } as const satisfies Record<string, readonly FoundId[]>;
 export type Carrier = keyof typeof ROWS;
-/** What each wreck may carry: its row, without what rests. */
+/** A ship's own parts, without what rests. */
 export const CARRIES = Object.fromEntries<readonly FoundId[]>(Object.entries<readonly FoundId[]>(ROWS).map(([foe, row]) => [foe, row.filter((id) => !rests(id))])) as Readonly<Record<Carrier, readonly FoundId[]>>;
 
 type Signals = typeof SIGNALS;
@@ -140,5 +143,10 @@ export function mayShow(id: string, at: Extract<StopKind, "port" | "quiet" | "gr
  * 2026-12-26). So each dock and each wreck field of acts 1 and 2 has one of them: with act 2 alone who had only the Court's reached the city with 3.4 of them, and with iron only with 10.
  */
 export const sure = (at: "port" | "graveyard", act: number): string[] => (act <= 2 ? MADE.court.filter((id) => mayShow(id, at) && !rests(id as FoundId)) : []);
+/** What a wreck of this ship may show beside its own part: all that its people make, and what they can only have stolen, from the others or from Viviston. What has one place of its own, or rests, is in neither. */
+export function beside(foe: string): { readonly made: readonly string[]; readonly stolen: readonly string[] } {
+  const who = peopleOf(foe), may = (ids: readonly string[]): string[] => ids.filter((id) => !rests(id) && !(id in PLACED)), made = who === null ? [] : MADE[who];
+  return { made: may(made), stolen: may([...Object.values(MADE).flat(), ...CITYS]).filter((id) => !made.includes(id)) };
+}
 /** Grown parts that a graveyard of this act may show beside the taken ones that `mayShow` allows it. */
 export const lies = (act: number): string[] => Object.entries<Place>(PLACED).filter(([, at]) => at.graveyard !== undefined && act >= at.graveyard).map(([id]) => id);

@@ -43,7 +43,7 @@ export type Hands = {
   wins(per: number): void;
   /** The part she took off a wreck last leaves her. */
   giveBack(): void;
-  /** Whole wrecks of these ships: each shows every part that it may carry. */
+  /** Whole wrecks of these ships: each shows every part of its own, and one more. */
   wreck(foes: readonly string[]): void;
   /** Shows parts, one to take or none; of one family and one rarity, or any. */
   parts(family: Exclude<Family, "start"> | null, rarity: Shown | null, n: number): void;

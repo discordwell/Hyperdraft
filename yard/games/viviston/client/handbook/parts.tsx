@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useContext, useMemo, useState } from "react";
 import type { Shown, Way } from "../../rules/types.ts";
-import { inField, among, atPort, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
+import { inField, among, atPort, onWreck, othersOn, partsOf, poolOf, reckon } from "../../wiki/odds.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
@@ -13,6 +13,8 @@ import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, carriersOf, entryAt, leadsTo, o
 import { actsOf, book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { HERS_SAY, PARTS_SAY, words } from "../../wiki/words.ts";
+import { makerOf } from "../../content/parts/peoples.ts";
+import { PEOPLES } from "../whose.ts";
 import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { Grain } from "../card.tsx";
@@ -30,8 +32,10 @@ const pools = { port: new Set(ACTS.flatMap((_, i) => [...atPort(book, i + 1).key
 const openSignals = (id: string): string[] => signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
 /** Signals show parts of a family and a rarity; a few parts are never among them. */
 const bySome = (id: string): boolean => (cards[id]?.family === "grown" || cards[id]?.family === "taken") && book.mayShow(id, "signal") && Object.values(book.signals).some((s) => s.after === undefined && s.choices.some((c) => c.gain.some((u) => u.v === "parts" && (u["family"] == null || u["family"] === cards[id]?.family) && (u["rarity"] == null || u["rarity"] === cards[id]?.rarity))));
+/** A ship that has none of these of its own and whose wreck can show this one beside it: a ship of the people who made it, or of anybody, where it was the city's. It stands for all of them, in a plain fight. */
+const wreckOf = (id: string): string | null => Object.keys(book.foes).find((f) => { const { made, stolen } = book.beside(f), who = makerOf(id); return rankOf(f) === "fight" && !carriersOf(id).includes(f) && (who === null ? stolen : made).includes(id); }) ?? null;
 const sourcesOf = (id: string): From[] => [
-  ...(cards[id]?.rarity === "burden" ? (["made"] as const) : []), ...(book.starter.includes(id) ? (["start"] as const) : []), ...(shown.has(id) && carriersOf(id).length > 0 ? (["wreck"] as const) : []), ...(["quiet", "port", "graveyard"] as const).filter((k) => pools[k].has(id)), ...(signalsWith(id).length > 0 || bySome(id) ? (["signal"] as const) : []),
+  ...(cards[id]?.rarity === "burden" ? (["made"] as const) : []), ...(book.starter.includes(id) ? (["start"] as const) : []), ...(shown.has(id) && (carriersOf(id).length > 0 || wreckOf(id) !== null) ? (["wreck"] as const) : []), ...(["quiet", "port", "graveyard"] as const).filter((k) => pools[k].has(id)), ...(signalsWith(id).length > 0 || bySome(id) ? (["signal"] as const) : []),
 ];
 /** The words of the fight that a part's own words use, as it comes or further. */
 const speaks = once((): ReadonlyMap<string, ReadonlySet<string>> => new Map(ALL.map((id) => [id, new Set((tongue.more(id) ? ([null, "own", "metal"] as const) : [null]).flatMap((way) => leadsTo(tongue.card(id, way).text, `c:${id}`, true)))])));
@@ -119,12 +123,14 @@ function Side({ list }: { readonly list: readonly string[] }) {
 function Sources({ id }: { readonly id: string }) {
   const { port } = numbers, rarity = cards[id]?.rarity as Shown;
   const starts = startsWith(id);
-  const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: among(book, book.foes[f]?.parts ?? [], showsOf(book, rankOf(f))).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
+  const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: onWreck(book, f, rankOf(f)).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
   /** Graveyards of the later acts hold more, so an act without it does not count. */
   const grave = ACTS.findIndex((_, i) => poolOf(book, "graveyard", i + 1).includes(id)) + 1;
   const at = (kind: "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? ((kind === "graveyard" ? inField(book, grave) : among(book, poolOf(book, kind, grave), n)).get(id) ?? 0) : null);
   const rows: { readonly to: string; readonly p: number; readonly line: string }[] = [];
   const add = (to: string, p: number | null, line: string): void => { if (p !== null) rows.push({ to, p, line }); };
+  const other = shown.has(id) ? wreckOf(id) : null, who = makerOf(id);
+  add("t:wreck", other === null ? null : (othersOn(book, other, "fight").get(id) ?? 0), who === null ? PARTS_SAY.perStolen : PARTS_SAY.perOther(PEOPLES[who]));
   /** What a port can sell changes with the act: a line for each chance there is, with the acts it holds in. */
   const inPorts = new Map<number, string[]>();
   for (const [i, act] of ACTS.entries()) { const p = atPort(book, i + 1).get(id) ?? 0; if (p > 0) inPorts.set(p, [...(inPorts.get(p) ?? []), act]); }
