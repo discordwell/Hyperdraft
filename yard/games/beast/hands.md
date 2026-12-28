@@ -221,6 +221,9 @@ The players are agents, not people. Each is told nothing of the game, sits at a 
    The terminal's note opens with "You win as this turn ends" (b2dbde864e). The hole in the wall still says nothing.
 115. ~~The last fight: "Enemies that burst are stunned", and the limb that got out stood there in the next turn with 35 over it (H29).~~
    It had made no move as that turn ended, as END TURN said, and the 35 was its next one. The limb's page in the wiki says now which move is lost (b324a2354e).
+116. After a won run, the three contracts over the buttons: nothing says that one of them is signed for the next run, or on which level that run would be (H30).
+   Open. The player guessed it from NEXT VIDEO, NO DEAL beside them. One line over the three, or in the note of each, as the buttons have theirs ("Start a new run on Regular now."). The page is the shell's (`Deals.tsx`), its words for
+   this game are given in `client/deals.tsx` (`DEALS_DRESS`).
 
 ## Unfinished
 
