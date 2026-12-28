@@ -754,7 +754,7 @@ function SaidBody(props: { readonly title: string; readonly text: string; readon
         <CardName label={props.title} />
         {props.n > 1 && <span data-copies-chip={props.n}>×{props.n}</span>}
       </span>
-      <span data-words="rules" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
+      <span data-words="rules" data-said-words="" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
         <RulesText text={props.text} size={SAID_TAB.words} tips={false} />
       </span>
     </>
