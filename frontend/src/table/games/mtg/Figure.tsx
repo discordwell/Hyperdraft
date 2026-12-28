@@ -86,10 +86,10 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   );
 }
 
-/** The sign on one of several that are chosen: another click takes it back. */
-export function Chosen({ id }: { id: string }) {
-  const { ask } = usePlay<MagicBoard>().board;
-  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" data-say="Chosen. Press it again to take it back.">✓</b> : null;
+/** The sign on one of several that are chosen: another click takes it back. `lies`: it is a card of the hand, where one that is only pointed out has no light of its own. */
+export function Chosen({ id, lies = false }: { id: string; lies?: boolean }) {
+  const { board: { ask }, marked } = usePlay<MagicBoard>();
+  return ask?.kind !== 'divide' && (ask?.picked.includes(id) || (lies && marked?.targets.includes(id))) ? <b className="ty-chosen" data-say="Chosen. Press it again to take it back.">✓</b> : null;
 }
 
 /** An aura or a weapon it wears: a round of its painting at its shoulder. */
