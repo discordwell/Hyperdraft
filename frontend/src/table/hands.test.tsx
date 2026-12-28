@@ -40,6 +40,19 @@ describe('one target', () => {
     await waitFor(() => expect(made()).toEqual(['hit']));
   });
 
+  // 28, Clankers: an old program was touched, and nobody was asked yet what it runs on; the red line to it looked as if one were aiming already.
+  it('on a phone the first touch does it where the game asks on only after it', async () => {
+    plays({ Board: () => <><Thing id="imp" data-asks="next" /><Thing id="orc" /><Hand /></> });
+    two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    press(el('orc'), 'touch', 300, 80);
+    await waitFor(() => expect(looked()).toContain('other'));
+    expect(made()).toEqual([]);
+    press(el('imp'), 'touch', 200, 80);
+    await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it('keeps the place it had before what is foreseen moved it', async () => {
     await sit();
@@ -122,6 +135,15 @@ describe('a place', () => {
     drag(el('bolt'), place('tray'), 'touch', [8, 5]);
     await later(20);
     expect([note(), made()]).toEqual(['Not before tomorrow', []]);
+  });
+
+  // 27, Minecraft: a Villager let go over the forest, where it cannot come, went into the cave, two lanes further down.
+  it('that says why it will not have a card is not taken for the only one there is', async () => {
+    server.match = page([step(0)], [move('go', { source: 'rock', placement: 'field' }), move('no', { source: 'rock', placement: 'fire', why_not: 'Too bright' })]);
+    await sit('rock');
+    drag(el('rock'), place('fire'));
+    await later(20);
+    expect([note(), made()]).toEqual(['Too bright', []]);
   });
 
   // 24, SCP: "Break in past one door" let go on the cell behind the door went back without a word.

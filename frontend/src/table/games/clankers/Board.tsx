@@ -220,6 +220,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       if (from && Math.hypot(x!, y!) > 2) el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(sizeOf(board.cards[id], from!).w / sizeOf(board.cards[id], to).w) }, { translate: '0 0', scale: '1' }], { duration: 280, delay: 130, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' });
     }
   }, [begun, places, lying, el, s]);
+  // Who is meant by the line of "What happened" that is pointed at, or whose moment is looked at: of three alike a number said nothing (2026-12-28).
+  const line = play.looking?.at?.closest('.t-log') ? play.looking.id : table.lookingBack ? table.step?.source : null;
   const shops: Record<Who, ReturnType<typeof shopOf>> = { you: shopOf(board.cards[board.you.core]?.name), foe: shopOf(board.cards[board.foe.core]?.name) };
   const mine = hold?.source ? board.you.robots.includes(hold.source) : false;
   const lifts = hold?.source ? board.you.hand.includes(hold.source) || board.yard.includes(hold.source) : !!table.coming && /^(weld|yard)$/.test(table.coming.kind);
@@ -244,7 +246,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
-        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} meets={met.get(id)} sets={setting?.get(id)} home={home?.get(id)} /> : null;
+        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} meant={!ghost && id === line} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} meets={met.get(id)} sets={setting?.get(id)} home={home?.get(id)} /> : null;
       })}
     </>
   );
