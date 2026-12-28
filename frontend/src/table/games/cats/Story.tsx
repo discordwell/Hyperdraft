@@ -50,7 +50,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
           </button>
         ))}
       </div>
-      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {tellOf(told, cat).line}.{told.swing !== 0 && ` ${wentBy(told.swing)}.`}</button>}
+      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {tellOf(told, cat).line}.{` ${wentBy(told.swing) || 'Nobody gained on the other'}.`}</button>}
     </div>
   );
 }
