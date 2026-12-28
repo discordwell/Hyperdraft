@@ -50,7 +50,8 @@
     77,
     643
    ],
-   "tall": 640
+   "tall": 640,
+   "flip": true
   },
   "strikes": {
    "file": "ruth-2",
@@ -62,7 +63,8 @@
     73,
     643
    ],
-   "tall": 640
+   "tall": 640,
+   "flip": true
   },
   "frightened": {
    "file": "ruth-3",
@@ -74,8 +76,62 @@
     75,
     644
    ],
-   "tall": 640
-  }
+   "tall": 640,
+   "flip": true
+  },
+  "more": [
+   {
+    "file": "ruth-sits",
+    "size": [
+     298,
+     524
+    ],
+    "foot": [
+     146,
+     521
+    ],
+    "tall": 640
+   },
+   {
+    "file": "ruth-1",
+    "size": [
+     167,
+     646
+    ],
+    "foot": [
+     77,
+     643
+    ],
+    "tall": 640,
+    "flip": true
+   },
+   {
+    "file": "ruth-2",
+    "size": [
+     167,
+     646
+    ],
+    "foot": [
+     73,
+     643
+    ],
+    "tall": 640,
+    "flip": true
+   },
+   {
+    "file": "ruth-3",
+    "size": [
+     179,
+     647
+    ],
+    "foot": [
+     75,
+     644
+    ],
+    "tall": 640,
+    "flip": true
+   }
+  ]
  },
  "moth-1": {
   "high": 1.05,
@@ -1750,6 +1806,21 @@
    "foot": [
     104,
     641
+   ],
+   "tall": 640
+  }
+ },
+ "ruth-chair": {
+  "high": 1.0,
+  "stands": {
+   "file": "ruth-chair",
+   "size": [
+    197,
+    342
+   ],
+   "foot": [
+    96,
+    338
    ],
    "tall": 640
   }

@@ -18,6 +18,8 @@ export type Shot = { readonly file: string; readonly foot: readonly [x: number, 
   /** The corners of a hole in it, from the top left round, and the two photographs of what is seen through it, with every door shut and with every door open. */
   readonly through?: readonly (readonly [x: number, y: number])[];
   readonly behind?: readonly [shut: string, open: string];
+  /** It is seen turned over. */
+  readonly flip?: true;
 };
 /** `high`: how high he stands upright of the drawn man's measure, which was taken as that one stood, with his helmet and his pole: so his health and his next move hang over his head as they did. */
 export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot; /** What else its rule has it be: `Pose` 3 and on. */ readonly more?: readonly Shot[] };
@@ -62,7 +64,8 @@ const lowered = ({ pin, knob, top, wrist, shoulder }: Lever): string => {
 
 /** A photograph of him, his feet at the origin and his height 1, that can be bent. */
 function sheet(shot: Shot, high: number, uniforms: Readonly<Record<string, THREE.IUniform<number>>>, map: THREE.Texture, light: number, lever?: Lever): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
-  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate((w / 2 - x) / tall, (y - h / 2) / tall, 0);
+  const { size: [w, h], foot: [x, y] } = shot, tall = shot.tall / high, plane = new THREE.PlaneGeometry(w / tall, h / tall, ...(lever === undefined ? [10, 24] as const : [36, 64] as const)).translate(((w / 2 - x) / tall) * (shot.flip === true ? -1 : 1), (y - h / 2) / tall, 0);
+  if (shot.flip === true) { const uv = plane.getAttribute("uv"); for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
   const material = new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(light), transparent: true, depthWrite: false, toneMapped: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -200,17 +203,19 @@ export function jumping(): { readonly goes: (at: Spot, took: number, leans: numb
 const LUNGES = { far: 0.2, within: 0.15 } as const;
 /** How much of its way home it still has as it is seen to be there. */
 const LEAVES = 0.6;
+/** Where somebody is in a room he goes about in by himself, in what he stands in's own heights, from the middle of its floor; and how large. */
+export type Placed = { readonly here: boolean; readonly x: number; readonly y: number; readonly size: number };
 /** So long, in seconds, somebody has to have been on his way home before he is seen to be: the stage throws whoever lands a blow back a little. */
 export const RECOILS = 0.12;
 /** How far he leans into a blow before he is seen in it. Regression (filmed, 2026-12-28): it was 0.35, and whoever strikes from where it stands goes a seventh of the way: SCP-3092 shot and was never seen to. */
 const LEANS = 0.05;
 /** Which of his he is in: as he stands, as he strikes, as he is frightened, and what else there is of him. */
-export type Pose = 0 | 1 | 2 | 3;
+export type Pose = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** As he strikes, on his way there, and as he is frightened: hit, on the run, or behind a door. */
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > LEANS && mood.goes < HOME ? 1 : 0);
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null): Worn {
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 } };
   const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
@@ -257,6 +262,7 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
       last = time;
       // Which of them he is in, and how far into it.
       const wants = pose(leans), to = pictures[wants]?.here === true ? wants : 0;
+      if (to !== wants) pictures[wants]?.hurry();
       all.forEach((one, k) => {
         const on = Number(k === to);
         seen[k] = still || took === 0 ? on : seen[k]! + Math.max(-1, Math.min(1, on - seen[k]!)) * Math.min(1, took / TURNS);
@@ -267,7 +273,12 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         if (hole != null) [hole.visible, hole.material.opacity, hole.position.z] = [one.visible, one.material.opacity, one.position.z - 0.002];
         for (const { much, of } of behind) [of[k]!.visible, of[k]!.material.opacity] = [one.visible, seen[k]! * there * much];
       });
-      group.position.x = goes ? reads() - rest : 0;
+      const at = places?.() ?? null;
+      if (at !== null) {
+        group.visible = at.here;
+        group.position.set(at.x, at.y - 0.5, 0);
+        group.scale.setScalar(at.size);
+      } else group.position.x = goes ? reads() - rest : 0;
       uniforms.breath.value = still ? 0 : BREATHES.much * Math.sin(2 * Math.PI * (time / BREATHES.every + own));
       uniforms.shift.value = still ? 0 : SHIFTS.much * Math.sin(2 * Math.PI * (time / SHIFTS.every + own));
       const way = looks();
