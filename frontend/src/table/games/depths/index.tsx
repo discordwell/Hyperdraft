@@ -64,6 +64,7 @@ export default defineGame<DepthsBoard>({
   ],
   lesson: lesson as Lesson, // a step of it ends with their turn: who does it is only a word to the file
   terms: { ...TERMS, ...WORDS },
+  spoken: { ...TERMS, ...WORDS, Aircraft: 'A boat that flies: a Drone or a bomber. It cannot guard.' }, // "Aircraft: Cannot guard." under Jammer Boat, which speaks of them, was read as said of her (X7, 2026-12-28)
   plain: Object.keys(WORDS).filter((word) => word !== 'Guard'), // they are in most sentences: one that is held open says them, one after another. What guarding is, nobody could tell from the board (2026-12-27)
   wiki: true,
   signs: (text) => {

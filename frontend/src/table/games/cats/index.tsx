@@ -87,7 +87,7 @@ export default defineGame<CatsBoard>({
   wiki: true,
   heads: (zone, { trick }) => (zone === 'gone' ? 'Ran off' : !trick || !/^trick\.(lead|answer)$/.test(zone) ? undefined : (trick.by === 'you') === (zone === 'trick.lead') ? 'Yours' : 'Theirs'),
   terms: rules.words,
-  plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
+  plain: Object.keys(rules.words).filter((word) => word !== 'Next place'), // they are in most sentences: one that is held open says them, one after another. That one only Loud Kevin has, and says it at once
   calmDeck: true,
   intro: [
     { title: 'Play a cat for a place', text: 'One of you plays a cat and says for which place. The other answers with a cat. The bigger number wins, and both cats go to live at that place in the winner’s house. In the next round the other one plays first.', picture: <TrickPicture /> },

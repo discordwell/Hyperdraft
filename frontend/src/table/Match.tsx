@@ -1,7 +1,7 @@
 /** `/play/<match>`: a board with the frame around it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DRAFT, doorOf } from '../routes';
+import { DRAFT, decksOf, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
 import { useWikiHere, useWikiSoon } from '../wiki/here';
 import { table as server, type TableError } from './api';
@@ -178,7 +178,7 @@ function Framed({ table: now, game, pace, setPace }: { table: Table; game: GameM
           {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
-              seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(decksOf(game.id))}
               onLookBack={(n) => {
                 setEnded('aside');
                 if (n === undefined) setPanel('log');
@@ -354,7 +354,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        {table.over ? <Link className="t-button" to={doorOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
+        {table.over ? <Link className="t-button" to={decksOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}

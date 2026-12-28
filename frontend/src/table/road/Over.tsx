@@ -1,7 +1,7 @@
 /** The end of a road: how far it went, whom it beat and with what, and the deck that came of it. */
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { doorOf } from '../../routes';
+import { decksOf } from '../../routes';
 import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board } from '../types';
@@ -26,7 +26,7 @@ export function Over({ road, game, strip, opening: { busy, open } }: { road: Roa
           <p>{decks[road.deck].name} on {LEVEL_WORDS[road.level!]}: {won} of {matches}</p>
           <div className="t-ways">
             <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={() => open('again', async () => ({ to: roadOf(await roads.begin(road.game, road.deck)) }))}>A new road</button>
-            <Link className="t-button" to={doorOf(road.game)}>Other decks</Link>
+            <Link className="t-button" to={decksOf(road.game)}>Other decks</Link>
           </div>
         </header>
         {beaten.length > 0 && (

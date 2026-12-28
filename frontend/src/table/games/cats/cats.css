@@ -116,7 +116,8 @@
 .cats-ticket:has(> .cats-of) { grid-auto-flow: column; column-gap: .22em; }
 .cats-ticket b { display: flex; align-items: center; gap: .16em; }
 .cats-ticket > .cats-mark { margin: -.1em 0 .16em; }
-.cats-danger { position: absolute; left: -.5em; top: -.62em; rotate: -4deg; }
+.cats-danger { position: absolute; right: calc(100% - .3em); top: -.5em; rotate: -4deg; }
+.cats[data-phone] .cats-danger { right: auto; left: .5em; top: auto; bottom: calc(100% - .3em); } /* beside it is the number */
 .cats-danger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 2px var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 /* two ends of one trick: two halves of a ticket, torn along the dots */
 .cats-torn { position: relative; z-index: 3; display: flex; }
@@ -290,6 +291,8 @@
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
 .cats[data-phone] .cats-tools .t-controls:has(> .cats-keep) { grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1fr); }
+.cats[data-phone] .cats-tools .t-controls:has(> .t-yes) { grid-template-columns: 70px minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px; }
+.cats[data-phone] .cats-tools .t-controls:has(> .t-yes) .t-button { padding: 0 6px; font-size: 14.5px; line-height: 1.04; }
 .cats[data-phone] .cats-tools .cats-keep { position: static; height: 100%; line-height: 1.04; white-space: normal; }
 .cats[data-phone] .cats-tools :is(.t-yes, [data-picks] .t-end) { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
