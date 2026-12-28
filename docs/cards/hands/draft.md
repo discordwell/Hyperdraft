@@ -65,6 +65,12 @@ expected: the button "Damage", because on turn 5 it came at this point after the
 saw: the damage fell at once and the button already said "End turn"; my press ended the turn with six lands unused and Archangel of Thune in hand. The second press was my own haste: I had sent both without looking in between. What I cannot tell is when the stop comes; on turn 5 I held Restoration Angel, which can be played at any time, on turn 6 only the Clue could be used
 **looked up:** meant so: the stop comes when you hold something that could be played just then (Restoration Angel on turn 5, nothing on turn 6). The wiki says it ("You are asked when you hold something that can answer"), and "More buttons" in the menu asks you every time
 
+### D29 CANNOT TELL: Prey Upon asks "Choose what it goes for" and means which of my own creatures shall fight
+where: second draft, match against Ada, turn 3, picture 242
+did: pressed Prey Upon, then Ada's Wall of Omens
+expected: the Wall to be taken as the one it goes for, since that is what the spell is for
+saw: a red line runs from the card to the Wall, but only my own two creatures are framed in red; the words "Choose what it goes for, or put it back" do not say that my own fighter comes first. The box also covers the upper part of the Wall
+
 ### P12 CANNOT TELL: my new creature wears a snail
 where: match 1 (Ada), turn 2, picture 108
 did: played Thornweald Archer
@@ -82,12 +88,6 @@ saw: a red arrow from the card to her and a crack over her picture; the only big
 
 (to 15: a second tap on the target sent it off, picture 121)
 **looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
-
-### P29 CANNOT TELL: why the same crew choice needs one press on one turn and two on another
-where: match 1 (Bruno), turn 6, picture 193, against turn 4, picture 182
-did: pressed "Crew", then the Overseer, on both turns
-expected: the Copter to be manned at the one press, as on turn 4
-saw: this time a red tick and "This one" to press as well
 
 
 ## UNFINISHED
@@ -539,6 +539,13 @@ saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring loo
 
 (to 17: this time the box with the question lies at the bottom left over my hand, not over the creatures I choose from, picture 181)
 **looked up:** mended in bb1e3ff769: "Crew" goes under its own card where over it stands a creature of theirs
+
+### ~~P29 CANNOT TELL: why the same crew choice needs one press on one turn and two on another~~
+where: match 1 (Bruno), turn 6, picture 193, against turn 4, picture 182
+did: pressed "Crew", then the Overseer, on both turns
+expected: the Copter to be manned at the one press, as on turn 4
+saw: this time a red tick and "This one" to press as well
+**looked up:** mended in 9ffb9c291c: on their turn one touch on who crews is the answer too, as on your own; Undo takes it back on both
 
 
 ## After each fight
