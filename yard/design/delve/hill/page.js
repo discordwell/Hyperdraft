@@ -3,6 +3,7 @@
 import * as Q from "./rules.mjs";
 import * as A from "./art.ts";
 import { FINDS } from "./ground.mjs";
+import { HEAP } from "./grid.mjs";
 import { makeView } from "./view.js";
 import { mute, play as sound, rushing, wake } from "./sound.js";
 
@@ -128,7 +129,7 @@ const DEAF = `<svg viewBox="0 0 14 14" width="1em" height="1em" shape-rendering=
 const air = { ore: 0, gold: 0 };
 function bars(state, now = false) {
   if (now) air.ore = air.gold = 0;
-  shown = { ...shown, ore: state.ore - air.ore, gold: state.gold - air.gold, health: state.health, level: state.level, moss: state.moss, ahead: state.ahead, kept: state.kept.slice(), lamp: state.lamp, ...(now ? { breath: state.breath } : {}), bear: bearIn(Q.known(state)) };
+  shown = { ...shown, ore: state.ore - air.ore, gold: state.gold - air.gold, health: state.health, level: state.level, moss: state.moss, ahead: state.ahead, kings: state.carried / HEAP, kept: state.kept.slice(), lamp: state.lamp, ...(now ? { breath: state.breath } : {}), bear: bearIn(Q.known(state)) };
   v.trail = trailOf(Q.known(state));
   draw();
 }
@@ -154,7 +155,8 @@ function draw() {
   el("cart").dataset.says = `Her ore: ${n.ore}. ${Q.forgeAt} of it make a level at the next anvil, and every room has one`;
   el("level").dataset.says = `Her pick, level ${n.level}. Each level takes ${per.per} off every fight, down to 1, and ${per.bossPer} off the hall, down to ${per.least}.${lowered(1) === 0 ? " The hall takes its least already" : ""}${to > 0 ? ` The +${to} is ore for the next anvil, and the signs count it already` : ""}`;
   el("den").dataset.says = bearSays();
-  el("ahead").innerHTML = Array.from({ length: n.ahead }, () => `<span data-says="Awake, and waiting in her next fight">${img(A.dozer(2, 0).img)}</span>`).join("");
+  // Who waits for her has his own face: the King's men bring ore, a stone man none (2026-12-28: both had looked the same, and one of them "brought no ore").
+  el("ahead").innerHTML = Array.from({ length: n.ahead }, (_, i) => (i < n.kings ? `<span data-says="One of the King's men, awake. He waits in her next fight, with three ore">${img(FINDPIC.gallery())}</span>` : `<span data-says="A stone man, awake. He waits in her next fight, and has no ore">${img(A.dozer(2, 0).img)}</span>`)).join("");
   el("kept").innerHTML = [...n.kept.map((k) => `<span class="pic" data-says="${SAYS[k]}">${img(KEEP[k]())}</span>`), ...(n.lamp ? [`<span class="pic" data-says="Her lamp lights four blocks round">${img(A.thing("lamp", "fell", 0))}</span>`] : [])].join("");
   ends();
   retell();
@@ -201,7 +203,7 @@ const undoable = () => past.length > 0 && watching === null && !undoing;
 function undoes() {
   const e = el("undo");
   e.classList.toggle("off", !undoable());
-  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "Only her last way can be taken back";
+  e.dataset.says = undoable() ? "Takes back her last way" : s.swings === 0 ? "Nothing to take back yet" : "No further back. What has come to light stays known";
   retell();
 }
 
@@ -469,7 +471,7 @@ const SEEN = {
     v.s.has[at] = 0; sound("wakes");
     v.crumbs(at, [A.I.mantleDeep, A.I.crown], 8, 1.4);
     v.say(at % W + 0.5, Math.floor(at / W) + 0.2, "!", A.I.hit, 2.6);
-    shown.ahead++; draw();
+    shown.ahead++; shown.kings++; draw();
     return later(260);
   },
   gone({ at, who }) {
@@ -909,7 +911,7 @@ function saysOf(i) {
   if (s.has[i] === HAS.SEAM) return "A thick seam. Three ore at once";
   if (s.seen[i] < 2) { const what = s.seen[i] === 1 ? Q.glint(s, i) : null; return what === "blue" ? `Something ${A.ORE_IS[v.place]}: ore, one or more` : GLINTS[what] ?? null; }
   const what = named(s, i);
-  if (what === "sleeper" && s.has[i] === HAS.SLEEPER) return s.kept.includes("boots") ? "The stone man. He does not hear felt boots" : `The stone man, asleep. ${noises(s.left[i])} more near him, and he is up and in her next fight`;
+  if (what === "sleeper" && s.has[i] === HAS.SLEEPER) return s.kept.includes("boots") ? "The stone man. He does not hear felt boots" : `The stone man, asleep. ${noises(s.left[i])} more near him, and he is up and in her next fight. He has no ore`;
   return what === "chest" ? `A box. ${SAYS[boxed()]}` : TELLS[what];
 }
 const GLINTS = { gold: "Something golden: coins, or a box", eyes: "Two eyes. Whoever it is, awake he is in her next fight", odd: "Something white. She can't tell from here" };
@@ -918,7 +920,7 @@ const named = (k, i) => (k.seen[i] < 2 ? null : { [R.KEG]: "keg", [R.SPRING]: "w
 /** Each find's one rule, in one breath. */
 const TELLS = {
   geode: "A geode. Three ore at once, and it rings", loose: "A loose stone. Falls once nothing is under it", water: "Water. Runs down through earth. Beside it nobody hears a swing",
-  keg: "A keg of powder. Blows open two blocks round it", sleeper: "The stone man. Three noises near him, and he is in her next fight", gallery: "The King's man. Break in, and he is in her next fight, with his ore",
+  keg: "A keg of powder. Blows open two blocks round it", sleeper: "The stone man. Three noises near him, and he is in her next fight. He has no ore", gallery: "The King's man. Break in, and he is in her next fight, with three ore",
   gold: `Coins. ${Q.NUM.price} buy a level at a stall`, heap: "",
   rail: "A cart. Runs to its rail's end, through rock", anvil: "An old anvil. A level for nothing", chest: "A box with something she keeps", lamp: "A better lamp. Lights four blocks round", great: `A great dig: ${Q.greatAt} ore and more in one swing, and nobody hears it`, moss: `Moss. Nobody hears her next ${Q.NUM.muffled} swings`,
 };

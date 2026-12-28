@@ -699,7 +699,7 @@ export function makeView(canvas) {
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
       const parts = r.kind === "den" ? [["paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
-      if (small && 3 * S * K < 90 * u) parts.length = 1;
+      if (small && 3 * S * K < 90 * u) { if (r.kind === "den") parts.shift(); parts.length = 1; }
       board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
     }
   }
