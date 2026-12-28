@@ -177,7 +177,7 @@ const GROUPS: OwnEntries["groups"] = [
 /** What a card does, by its text, as one looks for it. */
 const DOES: readonly (readonly [string, RegExp])[] = [
   ["damage", /\bdeals? /i], ["everybody", /all enemies|every enemy/i], ["block", /\bgain[^.]*Block|Block equal/i], ["grit", /\bgain[^.]*Grit|Double your Grit/i], ["energy", /\bgain[^.]*energy/i], ["draw", /\bdraws?\b[^.]*cards?/i],
-  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheal/i], ["drink", /\bDrink\b/],
+  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheals?\b/i], ["drink", /\bDrink\b/],
 ];
 
 /** The words that pair cards, what says so over the ones that give it and over the ones that use it. */
