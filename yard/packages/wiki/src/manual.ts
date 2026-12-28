@@ -216,24 +216,14 @@ export function packManual(model: Model): Manual {
 }
 
 /**
- * A glossary term in the manual: its short line, or its defining rule's number, since the manual quotes the rule in
- * full, when its own rule names it in bold and the line runs past 20 words (Her Mark 4a, 2026-12-09: to stay under 12,000
- * words with rules 41 and 187 and the seam's 101, 107, 133 and 186; Both, Bystander, Exposed, Floor, Just in, On-fill,
- * Paired, Passing by fighting, Scry and Wave point to their rules), or when the line runs past 24 words (Her Mark 4b,
- * 2026-12-10: to stay under 12,000 words with rule 188 and the late case's rules 107, 108, 120, 132 and 158; Drunk,
- * Elite, Hard, Hot tip, Midpoint lead, Miss, Off duty and Spend point to their rules), and now whenever the line runs
- * past 18 words (Her Mark 4c, 2026-12-10: to stay under 12,000 words with the kit's rules 189 to 193 and the piece
- * clauses of 105, 107, 139 and 141; Bleeding, Dead symbols, Defeat step, Discard, Draw, Energy, Follow-up lead, Habit,
- * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules), and now past 17
- * (Her Mark 5, 2026-12-12: to stay under 12,000 words with rule 182's growth; Piece, Profile, Scene, Street case, Trait,
- * Wild and Window point to their rules), and now past 15 (2026-12-22, with the rooms' own rules of Harrow's second and
- * third acts the manual was 12,035 words; Exposed, Pocket, Skill, Red track, Grit, Both, Attack, Scene, Who is coming,
- * Day, Shop, Card reward, Piece and Rare cards point to their rules). The site's glossary keeps every line.
+ * A glossary term in the manual: its short line, or its defining rule's number where the line runs past 11 words, for the
+ * manual quotes the rule in full. Lower it when the manual outgrows the words the owner asked for (build.ts MANUAL_WORDS).
+ * The site's glossary keeps every line.
  */
 function glossaryLine(model: Model, t: Model["terms"][number]): string {
   const own = model.book.rules.find((r) => r.n === t.rules[0]);
   if (own === undefined) return t.short;
-  return wordCount(t.short) > 15 ? `Rule ${own.n}.` : t.short;
+  return wordCount(t.short) > 11 ? `Rule ${own.n}.` : t.short;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */

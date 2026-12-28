@@ -23,5 +23,7 @@ it("the plan of a run says the chances the game deals by, names everything it gi
   expect(shut.length).toBeGreaterThan(0);
   expect(shut.filter((name) => open.includes(name))).toEqual([]);
 
-  expect(held(plan, coreDeal(source, own), { runs: 400 }).apart).toEqual([]);
+  // The plan leaves the road's finds out and says so (wiki/plan.ts), so the game deals none here.
+  const { finds: _, ...economy } = game.content.economy;
+  expect(held(plan, coreDeal({ ...source, game: { ...game, content: { ...game.content, economy } } }, own), { runs: 400 }).apart).toEqual([]);
 }, 200_000);
