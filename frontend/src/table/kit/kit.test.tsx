@@ -154,6 +154,24 @@ describe('a choice held out', () => {
     expect(top()).toBe(first);
   });
 
+  // 28, the draft on a phone held sideways: a card of the graveyard, low at the side, asked whether it goes without a target, over the creature it was for.
+  it('of a card that lies low stands beside it, where over it stands what that can be aimed at', () => {
+    const card = document.createElement('i'), one = document.body.appendChild(document.createElement('div')), size = { offsetWidth: 440, offsetHeight: 80 };
+    const spies = Object.entries(size).map(([side, n]) => vi.spyOn(HTMLElement.prototype, side as 'offsetWidth', 'get').mockReturnValue(n));
+    Object.assign(one, { className: 't-thing', getBoundingClientRect: () => new DOMRect(300, innerHeight - 220, 100, 70) });
+    card.getBoundingClientRect = () => new DOMRect(18, innerHeight - 130, 84, 116);
+    const left = (can: string) => {
+      one.dataset.can = can;
+      const { unmount } = render(at(seat({ el: () => card }), <Choice moves={[...take]} at="thing:tip" />)), { style } = screen.getByRole('dialog'), of = [parseFloat(style.left), parseFloat(style.top)];
+      unmount();
+      return of;
+    };
+    expect(left('move')).toEqual([8, innerHeight - 220]);
+    expect(left('spot')).toEqual([112, innerHeight - 130]);
+    one.remove();
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
   // 24, Magic: thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
   it('how much of one and the same is a strip of numbers under one word', () => {
     const xs = [0, 1, 2].map((x) => ({ id: `x${x}`, kind: 'cast', label: `Rhythm, X = ${x}`, source: 'tip', targets: [], modes: [], placement: null, x, why_not: null }) as unknown as Move);
@@ -211,6 +229,17 @@ describe('a number', () => {
     box(ground, 120, 130); box(body, 120, 170); box(me, 120, 170);
     document.elementsFromPoint = () => [body, me, ground];
     expect(toldAt(document.body, 60, 60, false, () => false)).toEqual({ sign: me });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  // 28, Nine Fires: on the last page a player rested the mouse on the sign of a match, and the words of a card behind the page covered "You won".
+  it('tells nothing of a card that lies behind the last page', () => {
+    render(at(seat(), <><Thing id="imp"><i data-testid="body" /></Thing><div className="t-ending"><i data-testid="mark" /></div></>));
+    const drawn = [screen.getByTestId('mark'), screen.getByTestId('body')], told = () => toldAt(document.body, 1, 1, false, (id) => id === 'imp');
+    document.elementsFromPoint = () => drawn;
+    expect(told()).toBeNull();
+    drawn.shift();
+    expect(told()).toMatchObject({ id: 'imp' });
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 });
