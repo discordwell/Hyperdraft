@@ -32,7 +32,7 @@ In an ordinary deck it is a good part: each flip in the hand is worth more than 
 | **every one of the kind, by the turn** | **13.6 ±1.9** | 2,325, 6,538 | 8, or 10 with a Scout |
 | for comparison: Cracked Deck; Heavy Wheels | 14.0; 11.7 | 779, 1,802; 1,338, 2,642 | |
 
-The first does nothing for whoever finds it with twenty cards. By the line, one deck in ten lands seven to fourteen times as much after a ride or two: the find alone would win, and nobody would have earned it. By the turn it is worth what the best parts are, is felt in seven tough fights of ten, and a round still asks for a small deck. Never going stale and no more needs a deck of six. A kind chosen once, at the find, is worth no more and needs a question on every page that hands out a part.
+The first does nothing for whoever finds it with twenty cards. By the turn it is worth what the best parts are, is felt in seven tough fights of ten, and a round still asks for a small deck. **Line or turn is a judgment:** in health saved the two are level, also for a player who always rides on (by the line 3.6 ±3.9 better, 59 fights). The turn is chosen because by the line a pair goes round in eleven cards, more easily than was asked, and because one deck in ten then lands seven to fourteen times as much after a ride or two, enough to fell any boss with the find alone. Those landings are a program's, before a foe that neither falls nor kills her. Never going stale and no more needs a deck of six. A kind chosen once, at the find, is worth no more and needs a question on every page that hands out a part.
 
 **What goes round.** Fights won of 20 on Hard against 3,400 health (the Prizefighter's), by a simple player; the rest of the deck is starting cards.
 
