@@ -282,6 +282,15 @@ it('the page stands while a preview cannot say what the hand or a number will be
   expect(force({ name: 'Photon Blaster', cost: [], text: '', printed: '220', now: unsure, now_most: unsure } as never)?.n).toBe('220');
 });
 
+// Buddy-Buddy Poffin put two of them there, and What happened named one (2026-12-28).
+it('What happened names each Pokémon that a card has put on the Bench', async () => {
+  const { tell } = (await loadGame('pokemon'))!, before = fight as unknown as PokemonBoard, dreepy = { name: 'Dreepy', kind: 'Pokémon', place: 'bench' };
+  const after = { ...before, foe: { ...before.foe, bench: [...before.foe.bench, 'n1', 'n2'] }, cards: { ...before.cards, n1: dreepy, n2: dreepy } };
+  const told = (kind: string, label: string) => tell!({ n: 1, by: 'foe', kind, label, source: null, targets: ['n2'], placement: null, board: after, beats: [], undoes: null } as never, before as never);
+  expect(told('pick', 'Put Dreepy on the Bench')).toBe('puts 2 Dreepy on the Bench');
+  expect(told('stop', 'No more')).toBe('puts 2 Dreepy on the Bench');
+});
+
 // With less motion an animation is over at once: the cards the other side took were never seen (2026-12-23).
 it('whoever asked for less motion sees all that is told', () => {
   const css = process.getBuiltinModule('fs').readFileSync('src/table/games/pokemon/pokemon.css', 'utf8');

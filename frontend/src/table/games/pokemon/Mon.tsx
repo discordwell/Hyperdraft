@@ -10,7 +10,7 @@ import { Gives } from './gives';
 import { Ground } from './Ground';
 import { Chosen, LaidOn, useHarm, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
-import { MARKS, abilitySays, conditionSays, markSays, strikeSays, worthSays } from './says';
+import { MARKS, abilitySays, conditionSays, markSays, strikeSays, toolSays, worthSays } from './says';
 import { Bead, COLOURS, CONDITIONS, ConditionSign, Counters, FlagSign, Glyph, MarkSign, PersonSign, WeakSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
@@ -284,7 +284,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
       }}
     >
       <StrikeFace a={a} was={was} by={by} />
-      {mine && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {mine && target && !a.harmless && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }
@@ -431,7 +431,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   );
 }
 
-/** `comes` is who would stand here instead after the previewed move. */
+/** `comes` is who would stand here instead after the previewed move. Not where this one is Knocked Out: it is hit, and the "KO" lies over its own card (2026-12-28: it lay over Manaphy, who comes in after Dreepy). */
 export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
   const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>(), told = useTold(id);
   const evolves = useEvolves(id, active), now = find(id), card = evolves && !evolves.open ? evolves.was : now;
@@ -445,21 +445,21 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const whose = card.side ?? 'you';
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
   const becomes = then && typeof then.name === 'string' && then.name !== card.name && then.art ? then : null;
-  const instead = becomes ?? (comes ? find(comes) : undefined);
+  const next = comes && preview?.fate(id)?.kind !== 'dies' ? comes : undefined, instead = becomes ?? (next ? find(next) : undefined);
   // Who has pressed an attack presses whom it is to hit.
   const struck = !hold && whose === 'foe' && aimed?.kind === 'attack' && aimed.targets.includes(id) ? aimed : null;
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [], worn = evolves?.was ?? card; // its Hit Points climb when it is back in its place
   return (
     <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-small={active ? undefined : board.ask?.where === 'play' ? 'no' : '' /* while one of them is to be chosen it is told in words: the large card lay over the others */} data-fallen={card.fallen ? '' : undefined}
-      data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
+      data-evolves={evolves ? (evolves.open ? 'open' : 'glows') : undefined} data-great={evolves?.is.stage === 'Stage 2' ? '' : undefined} data-leaves={next ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? FRONT : 150} />
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
         {active && <b className="pk-title" style={{ '--n': (instead ?? card).name.length } as CSSProperties} aria-hidden>{(instead ?? card).name}</b>}
-        {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} {...(active && card.tool ? told(tool.name, tool.text) : undefined)}><Painting art={tool.art} width={150} /></span>}
+        {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} data-idle={card.tool?.idle ? '' : undefined} {...(active && card.tool ? told(tool.name, toolSays(card.tool)) : undefined)}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
         {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}
         <Beads id={id} card={card} />
