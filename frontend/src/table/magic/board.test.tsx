@@ -348,3 +348,14 @@ it('a newcomer sees the first hand at once, who begins, and one line of what to 
   await soon(() => expect(introSeen('draft')).toBe(true));
   expect(told()).toBeNull();
 });
+
+// 2026-12-28: three Treefolk stood as "5/3 ×3" after one of them had been hurt.
+it('tokens of one kind stand one behind the other only while they are the same', async () => {
+  const folk = (damage?: number) => card('Treefolk', 5, 6, { token: true, damage }), counts = () => [...document.querySelectorAll('.ty-count')].map((e) => e.textContent).filter((t) => t?.startsWith('×'));
+  const own = (...cards: Card[]) => board({ you: side('p1', { creatures: ['seer', ...cards.map((_, i) => `t${i}`)] }), cards: Object.fromEntries(cards.map((c, i) => [`t${i}`, c])) });
+  await sit('mtg', own(folk(), folk(), folk()));
+  expect(counts()).toEqual(['×3']);
+  cleanup();
+  await sit('mtg', own(folk(), folk(3), folk()));
+  expect(counts()).toEqual(['×2']);
+});

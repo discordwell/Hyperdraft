@@ -387,6 +387,7 @@
 .pk-spread-card[data-read] { scale: 1.05; z-index: 3; } .pk-spread[data-rows='2'] .pk-spread-card[data-read] { scale: 1.2; }
 .pk-spread-card[data-can=spot]::after { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can); opacity: 1; }
 .pk-spread-card:is([data-aimed], [data-chosen], [data-held]) { scale: 1.05; z-index: 3; }
+.pk-spread-card[data-held]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; } /* an Energy that waits for its Pokémon: nothing showed that the press had been heard (2026-12-28) */
 .pk-spread-card:is([data-aimed], [data-chosen], [data-held])::after { opacity: 1; box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(7 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { filter: saturate(.4) brightness(.6); }
 .pk-spread-card[data-fan]:not([data-read]) { z-index: auto; } /* the mark and the count are at the left, and the next one lies over the right */

@@ -1,4 +1,10 @@
 {
+ "cores": {
+  "BULWARK-9": "end:shop -1",
+  "ETHOS-7": "program:price -1",
+  "FORGE-Δ": "part:price -1",
+  "MIRTHBOT-1": "breaks:builds +1"
+ },
  "parts": {
   "Affection Module": "part:wakes",
   "Anvil Drone": "attacks:grows +2",
@@ -33,7 +39,7 @@
  "chassis": {
   "Affection-Bot": "part:others +1",
   "Bastion Frame": "guards",
-  "Bulwark Frame": "program:repairs",
+  "Maintenance Frame": "program:repairs",
   "Carbon-Steel Drudge": "returns",
   "Containment Scribe": "program:shop -2",
   "Containment Sergeant": "off:shop -1",

@@ -150,13 +150,11 @@ def test_the_dark_and_the_light():
 
 
 def test_a_boat_loads_again():
-    s = ready({"Hammerhead": MID}, {"Triton": MID}, ("Quick Reload", "Wolf Admiral", "Wolf Cub"), seen=("Triton", "f1"))
+    s = ready({"Hammerhead": MID}, {"Triton": MID}, ("Quick Reload",), seen=("Triton", "f1"))
     assert not on(s, "Quick Reload")
-    fire(s, "Hammerhead", "Triton"), fire(s, "f0", "f1")
-    assert on(s, "Quick Reload") == {("Hammerhead",), ("f0",)}
+    fire(s, "Hammerhead", "Triton")
+    assert on(s, "Quick Reload") == {("Hammerhead",)}
     fire(order(s, "Quick Reload", "Hammerhead"), "Hammerhead", "Triton")
-    play(s, Move("launch", "Wolf Cub", depth=MID)), play(s, Move("launch", "Wolf Admiral", depth=MID))
-    assert [bool(fires(s, n)) for n in ("Hammerhead", "f0", "Wolf Admiral", "Wolf Cub")] == [True, True, True, False]
     s = ready({"Shadow Vector": CRUSH}, {"Triton": CRUSH}, ("Emergency Blow",), seen=("Triton",))
     fire(s, "Shadow Vector", "Triton"), play(s, Move("rise", "Shadow Vector", depth=DEEP)), fire(s, "Shadow Vector", "Triton")
     order(s, "Emergency Blow", "Shadow Vector")
@@ -166,6 +164,34 @@ def test_a_boat_loads_again():
     fire(s, "The Ace", "Wolf Cub"), play(s, Move("guard", "Sea Scout", ("The Ace",)))
     assert s.boats["The Ace"].loaded, "the guard that it sinks counts too"
     assert not fire(s, "The Ace", "Triton").boats["The Ace"].loaded
+
+
+def test_a_pack_that_fires_twice_was_laid_out_a_turn_before():
+    """Wolf Admiral came out of the hand and loaded a pack that had just fired, and Quick Reload fired the Flagship three times: a whole hull in one
+    turn, found by new players in their first match (28)."""
+    pack = ("Hammerhead", "Wolf Cub", "f0")
+    s = ready({"Hammerhead": MID, "Wolf Cub": MID}, {"Triton": MID}, ("Wolf Admiral", "Quick Reload"), seen=("f1",))
+    for name in pack:
+        fire(s, name, "f1")
+    assert ("f0",) not in on(s, "Quick Reload"), "nobody has to bring the Flagship there"
+    play(s, Move("launch", "Wolf Admiral", depth=MID))
+    assert not any(fires(s, name) for name in (*pack, "Wolf Admiral")), "it lies there first, for a turn of theirs"
+    play(play(s, END), END)
+    s.put(0, CARDS["Wolf Admiral"], MID, "second").fresh = False
+    s.boats["f1"].damage, s.boats["f1"].found, s.boats["f1"].loaded, s.boats["Triton"].loaded = 0, True, False, False
+    for name in pack:
+        fire(s, name, "f1")
+    fire(s, "Wolf Admiral", "f1")
+    assert all(fires(s, name) for name in (*pack, "second")) and not fires(s, "Wolf Admiral")
+    fire(s, "second", "f1"), fire(s, "Wolf Admiral", "f1")
+    assert not fires(s, "second") and not fires(s, "Wolf Admiral"), "each calls once a turn, or two would load each other without end"
+    s = ready({"Hammerhead": MID, "Wolf Cub": MID}, {}, ("Wolfpack Doctrine",), seen=("f1",))
+    grown = lambda: [s.power(s.boats[n]) - CARDS[n].power for n in ("Hammerhead", "Wolf Cub")]
+    fire(order(s, "Wolfpack Doctrine"), "f0", "f1")
+    assert grown() == [0, 1], "played in the turn it strikes, the Doctrine gives nothing yet"
+    play(play(s, END), END)
+    s.boats["f1"].found, s.boats["f1"].loaded = True, False
+    assert fire(s, "f0", "f1") and grown() == [1, 2]
 
 
 def test_who_can_guard_and_who_cannot():

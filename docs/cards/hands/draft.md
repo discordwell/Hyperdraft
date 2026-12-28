@@ -26,6 +26,18 @@ later (picture 040): after the page was loaded anew both cards have their pictur
 **looked up:** the lead: the players' server was started anew at 23:04:07, that second; a deploy does the same on the site. The refusal and its words are right. What stands: a picture that could not be fetched once stays a grey tile until the page is loaded anew. Ask for it again after a moment (shared: every game's pictures), with a test. P5 is probably the same (look at the time).
 **looked up:** the server was started anew that second (23:04:07); its words were right, and pressing again worked. The grey tiles in its picture: P5.
 
+### P35 WRONG: the forecast of my life lies over the word "You"
+where: match 1 (Cleo), turn 5, picture 242
+did: pressed "All attack"
+expected: name and forecast side by side, as with "24" on the turns before
+saw: "22-31" over the Y, only "ou" left to read, and the lamp is gone
+
+### P37 WRONG: the green tag "4" lies over both fighters
+where: match 1 (Cleo), turn 5, picture 243
+did: attacked; Cleo blocked with everything
+expected: the tag in a free place
+saw: it covers the lower half of Murmuring Mystic's "1/5", the end of the name Adanto and half of the counter "4" on the Vanguard
+
 
 ## CANNOT TELL
 
@@ -83,11 +95,11 @@ saw: a red arrow from the card to her and a crack over her picture; the only big
 (to 15: a second tap on the target sent it off, picture 121)
 **looked up:** h-yugioh mends it for all: the big button says and does what the second touch does
 
-### P29 CANNOT TELL: why the same crew choice needs one press on one turn and two on another
-where: match 1 (Bruno), turn 6, picture 193, against turn 4, picture 182
-did: pressed "Crew", then the Overseer, on both turns
-expected: the Copter to be manned at the one press, as on turn 4
-saw: this time a red tick and "This one" to press as well
+### P36 CANNOT TELL: why my life might stay at 22 after this attack
+where: match 1 (Cleo), turn 5, picture 242
+did: attacked with Adanto Vanguard (Armadillo Cloak, 9 when attacking) and the Ooze
+expected: 31 for certain, since the Cloak gives me life for whatever damage is dealt, to a blocker too; two turns ago it said plainly 24 while Cleo's own number was a range
+saw: "22-31"
 
 
 ## UNFINISHED
@@ -275,6 +287,41 @@ expected: the table, or something that says it is coming, as on the first draft 
 saw: a blank cream-coloured page without a word or a sign of waiting; on the next look the table was there. The machine was slow at that time
 **looked up:** mended in 7ac1b4db9f, for every page of the site: the server had been put up anew since that page was opened (00:57, new at 01:16), so the match was loaded as a whole new page, and that was empty and cream until its scripts came. Now the dark ground of a table and a wheel stand there from the first moment
 
+### ~~D29 CANNOT TELL: Prey Upon asks "Choose what it goes for" and means which of my own creatures shall fight~~  (also W12)
+where: second draft, match against Ada, turn 3, picture 242
+did: pressed Prey Upon, then Ada's Wall of Omens
+expected: the Wall to be taken as the one it goes for, since that is what the spell is for
+saw: a red line runs from the card to the Wall, but only my own two creatures are framed in red; the words "Choose what it goes for, or put it back" do not say that my own fighter comes first. The box also covers the upper part of the Wall
+**looked up:** mended in f3298ee136: a spell for two is given to either of them first; their creature is framed too, and when it is chosen your own two are asked for. Both in the draft and in Magic
+**looked up:** W12: the same cause, mended in f3298ee136 (the server lists each pair once, and the page took it for an order): the Hydra first and then any of the three Thopters goes now, looked at in this very match
+
+### ~~D30 WRONG: Lotleth Troll died in the block and I was given no moment to regenerate it, with two black mana open~~
+where: second draft, match against Ada, turn 4 (Ada's attack), pictures 251, 252-1 and 252
+did: blocked Attended Knight with Lotleth Troll and Merfolk Branchwalker, kept two swamps for "Regenerate Lotleth Troll", pressed "Block" once
+expected: a stop after the blocks and before the damage, as there was one before damage in my own attacks ("Damage", pictures 115 and 190), since the Troll's ability costs one black and I had two
+saw: "First strike" came at once and the Troll was dead; my two mana were still there. Whether it could have been used before pressing "Block" I did not try; nothing on the page said it would be the last moment
+**looked up:** mended in 0631d0acd6 (a test holds it): the table asks after the blocks when a card would do more now than after the blows, but it had reckoned that Ada would hit the Branchwalker first, and she hit the Troll. Now each of the two that block together counts as the one that is hit; "Blocks are made" stands there, the Troll is lit and can be regenerated before "Damage"
+
+### ~~D31 CANNOT TELL: I lost from 12 life with five untapped creatures, was asked for no block and was told no reason~~
+where: second draft, match against Ada, turn 7 (Ada's attack), pictures 260-1 to 260
+did: played Myr Battlesphere with four Myr and ended my turn
+expected: the page "They attack" with my creatures to put in the way, as at each attack before
+saw: the attack ran through to "Combat damage: you take 9", then "-3" and 0 life, without a stop. Only from the pictures on the way I worked it out: Cloudgoat Ranger had tapped three Kithkin to fly, so all three attackers flew and nothing of mine could block; the last 3 came from Indulging Patrician, because Ada had gained 3 life in that turn. No word said that I had no block to make, nor what the 3 were for
+
+   added to 31: the page after it does say what the 3 were for: "Your life ran out. Indulging Patrician's ability: you lose 3 life" (picture 261). That I could not block flying attackers is still said nowhere.
+
+   added to 27: after the first match "Hard" stands at the top right of the deck page (picture 262).
+**looked up:** mended in 0ca3bde594: nobody is asked where nobody can block (meant so); but an attacker that comes past all that stand ready now has the sign of why beside its number, a wing here, and pointing at it says "None of yours can block it: flying". Magic has it too
+
+### ~~D32 WRONG: in the row of the four players Cleo's result and mine run into each other~~
+where: second draft, deck page after match 1, picture 262
+did: came back to the deck page after losing to Ada
+expected: four results apart from one another, as "Ada 1–0" and "Bruno 0–1" stand
+saw: "1–0 0–1" as one string with hardly a gap; "You" stands lower than the other three names and has no picture
+
+   added to 30: when I attack, the stop is there: "Before the blows", with Lotleth Troll outlined in green and the button "Damage" (match against Bruno, turn 4, picture 274). When I blocked with it (match against Ada, turn 4) no such stop came.
+**looked up:** mended in 0ca3bde594: the four results stand apart, and "You" stands as high as the others
+
 ### ~~W1 WRONG: On the wiki's Hints page the cards lie on one another, so the cost, name and text of all but the last are cut off~~
 where: before match 1, wiki, Hints, picture 007
 did: pressed "Hints" in the wiki's left column
@@ -341,6 +388,13 @@ to 8, later (match against Cleo, turn 4, picture 134): the small card at the bot
 to 9, later (match against Cleo, turn 6, picture 144): the tick now stands beside the counters, which read "2 4" (now and then)
 **looked up:** mended in bb1e3ff769: the rule stays (a hand holds seven at the end of your turn), but "End turn" now carries a red card with how many you discard, before you press; the card won for a match is told so too (P22). What the eighth card does to the first turn stands in draft.balance.md
 **looked up:** P25: the same: "End turn" shows it before you press (bb1e3ff769)
+
+### ~~W13 WRONG: The minus buttons lie on the creatures' names while counters are given out~~
+where: third match of the first draft, against Bruno, turn 8, picture 186
+did: gave one of Verdurous Gearhulk's four counters to each of my four creatures
+expected: the names to stay readable, as they are before the first press (picture 185)
+saw: a round white "–" on the beginning of each name: "opter", "nclave Mentor", "durous Gearhulk"
+**looked up:** mended in 5a8fc9ff94: the minus stands above the line of the name (on a phone, where the name is at the top, it was clear of it)
 
 ### ~~P1 WRONG: the white Wiki button lies over the top edges of two of the small landscape pictures~~
 where: before match 1, first page, picture 002
@@ -540,6 +594,58 @@ saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring loo
 (to 17: this time the box with the question lies at the bottom left over my hand, not over the creatures I choose from, picture 181)
 **looked up:** mended in bb1e3ff769: "Crew" goes under its own card where over it stands a creature of theirs
 
+### ~~P29 CANNOT TELL: why the same crew choice needs one press on one turn and two on another~~
+where: match 1 (Bruno), turn 6, picture 193, against turn 4, picture 182
+did: pressed "Crew", then the Overseer, on both turns
+expected: the Copter to be manned at the one press, as on turn 4
+saw: this time a red tick and "This one" to press as well
+**looked up:** mended in 9ffb9c291c: on their turn one touch on who crews is the answer too, as on your own; Undo takes it back on both
+
+### ~~P30 WRONG: a red "-5" lies over my enemy's attack number~~
+where: match 1 (Bruno), turn 7, picture 205
+did: pressed "Block" with the deadly preview showing
+expected: the mark beside the 9/7
+saw: "-5" on top of the 9, only "/7" left to read. (A tag "Once more" with a skull came over the button; that I understood.)
+
+(to 23: after the second game the plate stands on the new card alone, picture 207)
+**looked up:** mended in 0ca3bde594: on a phone the number a creature takes lies at its left side, clear of 9/7
+
+### ~~P31 WRONG: part of a card's cost in my hand lies under the cost of the next card~~
+where: match 1 (Cleo), first hand, picture 211
+did: nothing, looked
+expected: the whole cost, as it is the one thing I see of every card
+saw: Cloudgoat Ranger reads "3" and one sun, the rest is under the "1" of Adanto Vanguard; on the card itself (and on my list) there are two suns
+
+(to 25: in this game "End turn" carried a small red card and "-2" before I had played my land, picture 212; so now something says it beforehand)
+
+(to 15: now a green "Cast" and a small "Put back" stand there while a card is lifted, pictures 216 and 217)
+
+(to 18: "End turn" is now a small button in the line beside my name, clear of the creatures, picture 221)
+**looked up:** mended in 0ca3bde594: the signs of a cost keep to what is free of the card, a little smaller and closer together where there are three or more; Magic has it too
+
+### ~~P32 WRONG: names and numbers of the stacked Goblins shine through one another~~
+where: match 1 (Cleo), turn 5, picture 236
+did: cast Verdurous Gearhulk, whose question makes Cleo's side pale
+expected: three cards, the front one readable, as before (picture 234)
+saw: "GobliGobliGoblin" and three "1/1" mixed over each other
+**looked up:** mended in 98186a4020: a bunch of like creatures pales as one thing, and the front one is readable
+
+### ~~P33 WRONG: on a new creature the number plate covers half of a badge~~
+where: match 1 (Cleo), turn 5, picture 236; also Inspiring Overseer against Bruno, picture 178
+did: nothing, looked
+expected: both badges whole
+saw: beside the snail only the left half of the second round badge, the rest under "4/4"
+**looked up:** mended in 98186a4020: two or three signs on so small a creature are a little smaller and end where its numbers begin
+
+### ~~P34 WRONG: three more taps on Adanto Vanguard took its first counter away instead of making four~~
+where: match 1 (Cleo), turn 5, pictures 237 and 238
+did: one tap on the Vanguard (4/4, one red dot, "3 more"), then three quick taps on the same creature, above the minus
+expected: 7/7 and four red dots
+saw: 3/3, no dot, "4 more"
+
+(to 34: the round minus at the lower left catches taps well outside its circle: at 640,390, on the name of the creature, a tap takes one away; at 700,385, by its right edge, a tap adds one, pictures 239 and 240)
+**looked up:** mended in 98186a4020: on a phone the minus took nearly half of the creature; now it takes touches only where its circle is, and four quick taps on the Vanguard make 7/7
+
 
 ## After each fight
 
@@ -579,6 +685,20 @@ saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring loo
 - My best turn: 7. Island, Wall of Omens, the card it drew was Cloudgoat Ranger, played with the last five lands; then Hero and the Archangel attacked for 13, I gained 6 and every creature of mine grew by one. It needed the Archangel alive from turn 5 and his attack with five creatures, which left him one blocker.
 - His best turn: 4. With a Treasure he played Phantasmal Dragon and Hangarback Walker in one turn; the Dragon then took 10 life from me in two attacks. It needed the Treasure that Prosperous Thief had brought the turn before.
 
+# Draft 2, Hard
+
+## Match against Ada: lost, 7 turns
+- Strength Hard. My deck: black-green, called "Graveyard" by the page (23 spells, 11 forests, 6 swamps). Hers: white-black with Attended Knight, Indulging Patrician, Charming Prince, Flickerwisp, Cloudgoat Ranger, Gorging Vulture.
+- What it asked of me: whether to keep a hand with three swamps and one black card; whether Strangleroot Geist goes to the graveyard on turn 2; how to block the Knight and the Soldier on turn 4; -1/-1 or a Treasure for the Ghast; which attacker to block on turn 6.
+- Life: 20 against 20 at the start; my lowest 0; at the end 0 against 26.
+- I knew it only when it was over; on turn 6 I saw it going badly: she had six creatures, I had none after the block.
+- Card I did not want by then: the swamps; I drew six lands in six draws except Lotleth Troll and never saw a second creature for three mana. Myr Battlesphere lay in hand from turn 1 to turn 7.
+- Turns with nothing to decide: 5 and 6 (a land each and nothing to pay for).
+- My best turn: 4, in her attack: three blocks killed Attended Knight and the Soldier for Lotleth Troll and Shambling Ghast, and left a Treasure. It needed three untapped creatures. The Troll need not have died (point 30).
+- Her best turn: 7. Cloudgoat Ranger tapped three Kithkin to fly, Gorging Vulture gave her 2 life, three flyers dealt 9, and Indulging Patrician took the last 3. It needed the three Kithkin from the turn before and 3 life gained in the same turn.
+
+(Correction to the match above: of my six draws five were lands and one was Lotleth Troll; the lands were four forests and a swamp.)
+
 ### W
 
 ## Match 1: Hard, against Ada (first of the three people of the draft)
@@ -615,4 +735,14 @@ saw: "Crew" in a red ring over Cemetery Reaper, its 2/2 hidden; the red ring loo
 - Nothing to decide: turn 1 (one land), turn 3 (land and Unicorn).
 - My best turn: 7. Ooze ate Thornweald Archer and Good-Fortune Unicorn from my graveyard (two green), and with Archangel of Thune on the table each life gained put a counter on both: 7/7 to 11/11 and 5/6 to 7/8; Banisher Priest shut away the 6/6; both hit for 18. It needed the two dead creatures, the Archangel from the turn before, and five lands.
 - Ada's best turn: 7. Burning Sun's Avatar, 6/6: I went from 26 to 23, my Unicorn 3/3 died, and her Krasis grew to 4/3. It needed her seventh land.
+
+## Match 1 (Regular), second game: against Bruno, lost in 7 turns
+- My deck: the same white and green, with Smuggler's Copter won from Ada as an eighth card in the first hand. Bruno: white and black, small creatures that grow.
+- Asked of me: from turn 5 on only how to block so as to live one turn longer: which three of four attackers, who mans the Copter.
+- Life: began 20 to 20; 15 to 20, 18 to 17, 10 to 17, 11 to 14, 6 to 14, 3 to 14, end 0 to 14.
+- Knew it from turn 6 on: 3 life, one creature of mine against 7/5, 3/3, 3/3; Hammer on the Overseer would have left me at 2 after a full attack, Glorious Anthem made it exactly 0.
+- Card I did not want: Managorger Hydra, 1/1 for three; it lay in hand all game and I threw it away to the Copter on turn 6.
+- Nothing to decide: turn 1 (one land, though I had to throw a card away), turn 2 (Seeker, the only good two).
+- My best turn: 3. Copter for two woke Seeker of the Way (3/3 and life for each hit), 20 to 17 and 15 to 18; Bruno's one untapped creature cannot block. It needed the Copter in hand as a card that is no creature.
+- Bruno's best turn: 5. Blade Splicer with its Golem 3/3 behind an attack of 6, 2 and 3: I had one blocker, went from 11 to 6 and lost Seeker. It needed Luminarch Aspirant alive since turn 2, a counter more each turn, and Bonesplitter on it.
 

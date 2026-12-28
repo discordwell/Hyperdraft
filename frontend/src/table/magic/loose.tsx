@@ -1,6 +1,6 @@
 /** Mana made and not spent lies loose beside the lands as its own signs, until it is spent or the step ends (the critic, 2026-12-24: three colourless
  *  lay ready after an ability, and no place on the page said so). */
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePlay } from '../kit';
 import { Pip } from './mana';
 import { COLOURS, type MagicBoard, type Side } from './shape';
@@ -24,8 +24,28 @@ export function useLoose(who: Who): Bit[] {
   return looseOf(board[who].pool, (preview?.board as MagicBoard | undefined)?.[who].pool);
 }
 
+/** What was left as the step ended, for as long as it falls: it was gone without a sign (a player, 2026-12-28). */
+function useLost(who: Who): Bit[] {
+  const { board } = usePlay<MagicBoard>(), step = `${board.turn} ${board.step}`, bits = looseOf(board[who].pool), last = useRef({ step, bits }), [lost, setLost] = useState<Bit[]>([]);
+  useEffect(() => {
+    const was = last.current;
+    last.current = { step, bits };
+    if (was.step !== step && was.bits.length && !bits.length) setLost(was.bits);
+    // Told by the board alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board]);
+  useEffect(() => {
+    if (!lost.length) return;
+    const timer = setTimeout(() => setLost([]), LOST_MS);
+    return () => clearTimeout(timer);
+  }, [lost]);
+  return lost;
+}
+const LOST_MS = 1300; // `mx-lets-go` in magic.css
+
 export function Loose({ who }: { who: Who }) {
-  const bits = useLoose(who);
+  const bits = useLoose(who), lost = useLost(who);
+  if (!bits.length && lost.length) return <span className="mx-loose" data-lost="" aria-hidden>{lost.map((b, i) => <span key={`${b.of}${i}`}><Pip of={b.of} />{b.n > 1 && <b>{b.n}</b>}</span>)}</span>;
   if (!bits.length) return null;
   return (
     <span className="mx-loose" data-who={who} role="img" aria-label={`Mana ready: ${bits.map((b) => `${b.n > 1 ? `${b.n} ` : ''}${b.of}`).join(', ')}`}

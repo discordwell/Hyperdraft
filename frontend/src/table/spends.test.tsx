@@ -83,16 +83,17 @@ describe('what is pressed', () => {
     expect(made()).toEqual(['rock']);
   });
 
-  // 24, Magic: one press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back.
+  // 24, Magic: one press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back. 28, Yu-Gi-Oh!: the question
+  // goes while the answer is on its way, and the word stood in the middle of the table instead of at the button to press.
   it.each(['a button', 'a card let go on its target'])('what loses the match takes a second press: %s', async (how) => {
-    const pays = move('pay', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] });
-    if (how === 'a button') server.match = page([step(0)], [pays, move('no', { kind: 'pick', label: 'Discard a card' })], { ask: 'choice' });
+    const pays = move('pay', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] }), pressed = how === 'a button';
+    if (pressed) server.match = page([step(0)], [pays, move('no', { kind: 'pick', label: 'Discard a card' })], { ask: 'choice' });
     const { moved } = server;
     server.moved = () => (server.sent.at(-1)!.body.line ? { ...(server.match as Page), steps: [], loses: true } : moved);
-    await sit(how === 'a button' ? 'imp' : 'bolt');
-    const act = () => (how === 'a button' ? press(button(/^Pay 3 life/), 'mouse', 600, 500) : drag(el('bolt'), el('imp')));
+    await sit(pressed ? 'imp' : 'bolt');
+    const act = () => (pressed ? press(button(/^Pay 3 life/), 'mouse', 600, 500) : drag(el('bolt'), el('imp')));
     act();
-    await screen.findByText('Once more');
+    expect(!!(await screen.findByText('Once more')).closest('button')).toBe(pressed);
     await later();
     const asked = server.sent.length;
     act();
@@ -271,6 +272,18 @@ describe('a button', () => {
     await points();
     press(button('Play'));
     await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Nine Fires on a phone: a hero's power went on saying only "Put back" when the rest had their word, and so did a Pokémon's retreat.
+  it.each([['power', 'Use'], ['retreat', 'Retreat']])('with a word for a %s too', async (kind, word) => {
+    server.match = page([step(0)], [move(`${kind} at the imp`, { kind, source: 'bolt', targets: ['imp'] }), END]);
+    await sit();
+    press(el('bolt'), 'touch', 30, 300);
+    await later();
+    press(el('imp'), 'touch');
+    await later();
+    press(button(word));
+    await waitFor(() => expect(made()).toEqual([`${kind} at the imp`]));
   });
 
   it('and where the card was pulled to a place that then asked for a target', async () => {

@@ -1,9 +1,11 @@
 /** Who stands where in a fight, and with which number: what one looks at moves nobody, and nothing is pressed by accident. */
 import { expect, it } from 'vitest';
-import type { Step } from '../types';
+import { answer, question, thing } from '../kit/acting';
+import type { Move, Step } from '../types';
 import { standsBeside, type Laid } from './beside';
 import { between, lays, withLaid } from './lay';
 import { standAside, widest } from './ranks';
+import { magic } from './rules';
 import { athome, fightOf, lastTold, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
@@ -70,4 +72,25 @@ it('the second way to use a card stands in the window, on no button, and never o
     expect(p.left >= 0 && p.top >= 0 && p.left + l.label.width <= l.window.width && p.top + l.label.height <= l.window.height).toBe(true);
     expect(boxes.filter(meets)).toEqual([]);
   }
+});
+
+// Prey Upon, held over a creature of theirs, said only "Choose what it goes for, or put it back": it wanted one's own fighter first (a new player, 2026-12-28).
+it('a spell for two is given to either of them first, but where the first one gets something else than the second', () => {
+  const made = (pairs: string[][], ...spots: string[]) => {
+    const all = magic.moves!(pairs.map((targets) => ({ id: targets.join(' and '), kind: 'cast', label: '', source: 'card', placement: null, targets, modes: [], x: null, why_not: null }) as unknown as Move), {} as MagicBoard);
+    let hold = { source: 'card', picked: [] as readonly string[] };
+    for (const spot of spots) {
+      const got = answer(all, hold, thing(spot));
+      if (got?.kind !== 'more') return got?.kind === 'move' ? got.move.id : got;
+      hold = got.hold as typeof hold;
+    }
+    return [...question(all, hold).spots.keys()].sort();
+  };
+  const prey = [['mine', 'theirs'], ['other', 'theirs']], set = [['a', 'b'], ['a', 'c'], ['b', 'c']], ordered = [['a', 'b'], ['b', 'a']];
+  expect(made(prey, 'theirs')).toEqual([thing('mine'), thing('other')]);
+  expect(made(prey, 'theirs', 'other')).toBe('other and theirs');
+  expect(made(prey, 'other', 'theirs')).toBe('other and theirs');
+  expect(made(set, 'c', 'a')).toBe('a and c');
+  expect(made(ordered, 'b', 'a')).toBe('b and a');
+  expect(made([[], ['a'], ['a', 'b']])).toEqual([thing('a'), thing('b')]); // let go on the open board it goes for nobody only by its button
 });

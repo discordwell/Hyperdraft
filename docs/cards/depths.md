@@ -53,7 +53,7 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 
 ## What each fleet wants
 
-- **Wolfpack**: find one boat and let everybody fire at it. Every shot makes the next Pack shot bigger, and Saturation Strike takes the guards out of the sum for a turn.
+- **Wolfpack**: find one boat and let everybody fire at it. Every shot makes the next Pack shot bigger, and Saturation Strike takes the guards out of the sum for a turn. The greatest turn is laid out one turn ahead, where the other side can see it: Wolf Admiral lies in the water and Wolfpack Doctrine is played a turn before they count.
 - **Silent Hunter**: stay unfound. Its boats hit harder while they are dark. A den in a Cold Layer, a Phantom that grows for every turn nobody finds it, and Black Sea Doctrine, which hurts the enemy Flagship for every boat still dark.
 - **Carrier**: hide nothing and show everything. It holds the Surface with Drones and frigates, lights the depths from above, and its torpedoes lose nothing to distance.
 - **Deep Strike**: go down for profit. Its boats pay, draw, strike or come back when they dive, and hit hardest at Crush.
@@ -78,18 +78,24 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 
 ## For whoever builds on
 
-- **Counted in whole matches (28 December 2026, [count.md](count.md)):** 31 ±7 of 100 matches with the Wolfpack end in one turn that takes 15 hull or more, on Regular as on Hard; it is two thirds of all its wins, and yet the fleet wins least (45 ±8). Regular beats Hard in 36 ±8: here the balance needs a hand most.
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** 31 ±7 of 100 matches with the Wolfpack ended in one turn that takes 15 hull or more, on Regular as on Hard; it was two thirds of all its wins, and yet the fleet won least (45 ±8). Regular beats Hard in 36 ±8.
+- **That turn has to be earned (the owner, 28 December 2026).** Wolf Admiral loads the others when it is fired and no longer as it is launched, Wolfpack Doctrine counts from the next turn on, and Quick Reload does not load the Flagship, which nobody has to bring there. No cost, power, hull or list was touched. On the same 165 deals: 29 one-turn ends of 100 before, 20 after (9 ±7 fewer), in rounds 1 to 3 8 before and 3 after; the Wolfpack wins 45 before, 41 after (5 ±7 fewer). Against the Carrier it wins only 28 ±12 (34 ±12 before). In a quarter of the turns that are left the whole blow lay in the water a turn before. In the others a card out of the hand made up the rest: mostly Quick Reload on a strong boat, or a Pack Runner, launched and fired last.
 - **Do not write over `src/ai/depths/judge.json` with what `scripts/table/learn.py` gives alone.** A second step came after it, which the repository does not hold: the weights shaken at random in 4,248 quick matches, and who won fitted on the shake. That took the hoarding out, and the result won 55 of 100 on Hard against the weights before it (292 matches). The scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/depths/` (`es2.py`, `esfit.py`).
 - **Charge Pattern cannot be aimed at the Surface,** where all boats of the Carrier fleet live: the Carrier won 32 of 100 when it could, 43 since. It costs 1 Torpedo and 1 Sonar on purpose, to be payable beside a boat: it is Deep Strike's answer to the one big turn of the Wolfpack (33 of 100 at a dearer price, 43 at this one).
 - **The Flagship hides, and starts at Mid.** From the Surface 72 of 100 shots went at it and hiding had no point; from Mid it is 53.
 - **Income is a flat 3 Torpedoes a turn.** With 2 the hands clogged and cards of 5 and more were never launched; with one more for each depth of light the hands ran empty.
 - **A Listening Post takes a torpedo only from a boat launched at its depth,** not from one that moves there: when it took from both, Silent won 71 to 79 of 100 against the Wolfpack.
 - **Do not take cards from the old set as they are** (`src/cards/depths/submarine_fleet`): it has names of real officers, and paintings with eagles and iron crosses. That is why many cards wear a painting made for another card.
+- **Whatever is drawn over the water must be told to `scene/crowd.ts`,** or a boat's numbers and names lie on it. Five points of 28 December were this one cause (P7, P15, P16, P19, P20 in `hands/depths.md`): the dive arrow, the other side's counters, the names of the depths, the small card on a phone and the post with the flags.
+- **Where a boat lies is remembered in two ways** (`Berths` in `scene/layout.ts`): where she stood this turn, and where she would like to lie. The second is written down for a boat that nobody put anywhere too, so ask whether somebody did before you ask where.
+- **A new hull: look at both its ends.** Four were cut off straight by the edge of their painting. Players saw it on the Night Hunter and on Aurora.
+- `client-tests` can end with exit 1 though every test passed ("document is not defined", from `stands` in `frontend/src/turning.ts`, after the last test of Depths). It comes by chance: run it again.
 
 **Tried, and did not work**
 
 - Keeping the Flagship down or in the dark: a price on every rise into sight 42 and 44 of 100 on Hard, a ban on Regular 41 (512 matches). Only a rise for a shot of 1 has a price, and only on Hard.
 - A small net as the judge: it foretells the winner better and wins 49 (100 matches). A Hard that sees everything wins 52, a search for the enemy's win 46 and took half as much time again.
 - Counting pairings without play-outs: Carrier against Wolfpack 46 of 100, with the real Hard 66. The fast table tells which way a card pushes, not where a pairing stands.
+- Pack only for a boat that has neither moved nor been launched this turn, on top of the Admiral that must be fired: 36 wins of 100 after 46, and 24 one-turn ends after 28 (the same 99 deals). Pack not in the turn of the launch alone, which hits only the Pack Runner: 33 wins and 17 one-turn ends (75 deals, on top of what stands).
 - Weakening Wolf Admiral to hold the Wolfpack: 61 of 100 after 64. Answers in the other fleets work; but a third Bathyscaphe in Deep Strike took the Carrier from 37 to 15 against it.
 - Choosing cards by "won with this card in the opening hand": off by 13 to 20 points by chance alone.

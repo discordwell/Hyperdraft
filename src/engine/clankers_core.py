@@ -165,8 +165,13 @@ def _asker(s: "State", q: Ask, *_: Any) -> str:
     return q.by
 
 
+#: Cards that were called otherwise: a match that was kept goes on. A card of Ethos called Bulwark Frame was taken for one of the deck
+#: Bulwark by three of six new players (2026-12-28).
+RENAMED = {"Bulwark Frame": "Maintenance Frame"}
+
+
 def card(name: str) -> Card:
-    return catalog()[name]
+    return catalog()[RENAMED.get(name, name)]
 
 
 def decks() -> dict[str, DeckList]:
@@ -246,7 +251,7 @@ class Seat:
 
 class State:
     __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
-                 "cause", "next_id", "log", "seen", "paid", "dealt")
+                 "cause", "next_id", "log", "seen", "paid", "dealt", "kept")
 
     def __init__(self) -> None:
         self.seats: list[Seat] = []
@@ -265,12 +270,14 @@ class State:
         self.seen = [0, 0]  # how many cards each seat has turned up
         self.paid: Optional[tuple[str, int]] = None  # the card the last move played, and the compute it took
         self.dealt: dict[tuple[int, str, str], int] = {}  # (whose workshop, a card or "overtime", its robot or "") -> what it took off; a bot's copies do not go on with it
+        self.kept: tuple[str, ...] = ()  # the robots that stayed exhausted as this turn began, for the page to say so
 
     def __getstate__(self):
         return {k: getattr(self, k) for k in self.__slots__}
 
     def __setstate__(self, values):
         self.dealt = {}  # a match kept before 24 December 2026 has not counted it
+        self.kept = ()  # nor one before 28 December 2026 this
         for k, v in values.items():
             setattr(self, k, v)
 
@@ -285,6 +292,7 @@ def clone(s: State) -> State:
     c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
     c.asks, c.off = s.asks[:], []
     c.winner, c.cause, c.next_id, c.log, c.seen, c.paid, c.dealt = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid, s.dealt
+    c.kept = s.kept
     return c
 
 
@@ -574,10 +582,9 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
         return 0
     came = n
     r.hits += 1
-    if r.hits == 1 and flag_on(r, "ignores_first"):
-        n = 0
-    else:
-        n = max(0, n - r.card.hard - sum(p.card.hard for p in r.parts))
+    stops = next((c.name for c in _cards(r) if "ignores_first" in c.on), None) if r.hits == 1 else None
+    n = 0 if stops else max(0, n - r.card.hard - sum(p.card.hard for p in r.parts))
+    arrives = n
     while r.parts and n > 0 and not needle:
         p = r.parts[-1]
         have = p.body
@@ -595,7 +602,7 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
         took = min(n, r.body)
         r.dmg += took
         n -= took
-    note(s, "hit", robot=r.id, amount=came, left=n, by=by[1].id if by else None)
+    note(s, "hit", robot=r.id, amount=came, arrives=arrives, stops=stops, left=n, by=by[1].id if by else None)
     return n
 
 
@@ -606,7 +613,8 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: 
         if 0 < s.seats[i].life <= n:
             s.cause = cause
         if s.log is not None and s.seats[i].life > 0:
-            key = i, cause, by or ""
+            itself = fires if fires and card(cause).kind == CHASSIS else ""  # and no part or AI that has it fire
+            key = i, cause, by or itself
             s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)
@@ -830,12 +838,15 @@ def hits_for(s: State) -> dict[str, int]:
     return hits
 
 
-def turn_ended(s: State, to_the_end: bool = False) -> State:
+def turn_ended(s: State, to_the_end: bool = False, surely: bool = False) -> State:
     """A copy in which the side whose turn it is does nothing more: its cards have done what they do at the end of it. ``to_the_end``:
-    also where a workshop is down by then, for who asks by how much."""
+    also where a workshop is down by then, for who asks by how much. ``surely``: without what a robot does at the end that can be
+    exhausted for something else before ("14 or less" was told, a Mortar Lieutenant shot at a robot, and 15 were left: 2026-12-28)."""
     c = clone(s)
     if c.phase != "over" or to_the_end:
         c.asks = []
+        for r in c.seats[c.active].floor if surely else ():
+            r.ready = r.ready and not any(act.exhaust for card in _cards(r) for act in card.acts)
         fire(c, c.active, "end")
         settle(c)
     return c
@@ -959,6 +970,7 @@ def start_turn(s: State) -> None:
     seat = s.seats[i]
     for _, r in robots(s):
         r.hits = 0
+    s.kept = tuple([r.id for r in seat.floor if r.stuck])
     for r in seat.floor:
         r.ready, r.stuck = not r.stuck, False
         r.fresh = r.quick = r.used = False
