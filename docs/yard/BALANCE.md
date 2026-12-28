@@ -20,7 +20,7 @@ is still a run: not "click to win" beside "cannot win one fight".
    100. So getting rid of a card has a price that rises. A shop that pays for cards, a gift that eats them or a boss that takes one turns the price round: say so, and set
    the last act by a deck of ten.
 5. **A combination** has several cards that fit each of its places, or it is luck: two named uncommons are both offered by the end of Act 2 in one run of
-   five, any of three for each place in two of three. Its halves are met far apart.
+   five, any of three for each place in two of three. Each half is rare, or asks something; none waits for a later act (BRIEF 5.236).
 6. **The loop is stopped by a foe, not by a ban:** a few that end the turn at the twelfth card, or lose no more than so much a turn. Most fights stay free to break.
 7. **A run costs a health bar an act,** and an act gives it back. What one fight takes is what the next choice is about.
 8. **Who does not pop off** meets the same last act with half the deck. What helps him and not the other: health back between acts, one certain offer before

@@ -4,6 +4,7 @@
 //   node tools/pairs/runs.ts careful|habits FROM N BOARDS     a line a run on the output; the boards into BOARDS
 //
 // Both players fight by the same quick search (fight.ts QUICK); `habits` lives between fights as a person tends to.
+// REGULAR=1: on Regular.
 
 import { appendFileSync } from "node:fs";
 import { deckCards, legalAction, newRun, observe, seed, step } from "../../packages/core/src/index.ts";
@@ -14,16 +15,18 @@ import { makeBot } from "../../packages/sim/src/task.ts";
 import { QUICK, kindOf, noir } from "./fight.ts";
 
 const [row, from, n, file] = process.argv.slice(2) as [string, string, string, string];
+const difficulty = process.env["REGULAR"] === undefined ? "hard" : "regular";
 const bot = makeBot(noir, parseFlags([...QUICK, ...(row === "habits" ? ["--habits", "full"] : [])]).spec);
 
 /** What came in, at which act, day and how many fights were behind him, and on which screen he got it. */
 type Got = { readonly is: "relic" | "card"; readonly id: string; readonly act: number; readonly day: number; readonly fights: number; readonly at: string };
 
 for (const s of seedsOf("dev", Number(n), Number(from))) {
-  let state = newRun(noir, { seed: seed(s), difficulty: "hard" });
+  let state = newRun(noir, { seed: seed(s), difficulty });
   bot.reset();
   const t0 = Date.now(); const got: Got[] = []; let fights = 0, inFight = false, hpIn = 0;
-  const costs: [number, string, number][] = [];
+  /** Of each fight: its act, which it was, the health it cost, its turns, and the health he came in with. */
+  const costs: [number, string, number, number, number][] = [];
   for (let i = 0; i < 20000 && state.screen.screen !== "over"; i++) {
     const enc = state.screen.screen === "encounter" ? state.screen.enc : null;
     if (enc !== null && !inFight) {
@@ -36,7 +39,7 @@ for (const s of seedsOf("dev", Number(n), Number(from))) {
     const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     state = r.state;
-    if (enc !== null && state.screen.screen !== "encounter") { fights++; costs.push([was.run.act, enc.caseId, hpIn - state.run.hp]); }
+    if (enc !== null && state.screen.screen !== "encounter") { fights++; costs.push([was.run.act, enc.caseId, hpIn - state.run.hp, enc.turn, hpIn]); }
     const { act, day } = was.run; const at = was.screen.screen;
     const held = new Set(was.run.relics);
     for (const id of state.run.relics) if (!held.has(id)) got.push({ is: "relic", id, act, day, fights, at });
