@@ -77,7 +77,7 @@ export function ChairsPage(props: Props) {
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
-          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{stays ? ownerStays(first) : asksAlong(turnOf(obs))}&rdquo;</span></span>}
+          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{stays ? ownerStays(first, obs.own.signed) : asksAlong(turnOf(obs))}&rdquo;</span></span>}
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
@@ -93,7 +93,7 @@ export function ChairsPage(props: Props) {
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_)}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_, obs.own.signed)}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><span style={{ visibility: held !== null && held.chair === null ? "hidden" : undefined }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></span><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
