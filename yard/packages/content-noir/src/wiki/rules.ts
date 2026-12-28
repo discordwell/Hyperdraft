@@ -167,7 +167,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). Common, uncommon and rare relics are drawn ${ODDS.common} to ${ODDS.uncommon} to ${ODDS.rare}, and one boss relic in each act may lie on a hard case's table: ${FINDS}. A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
+  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). Common, uncommon and rare relics are drawn ${ODDS.common} to ${ODDS.uncommon} to ${ODDS.rare}, and one boss relic in each act may be among them, here or where a caller lets you choose a relic: ${FINDS}. A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.

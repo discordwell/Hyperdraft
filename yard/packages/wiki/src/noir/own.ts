@@ -73,7 +73,7 @@ export const noirOwn: WikiOwn = {
   manual: noirManual,
   lines: {
     quickStart: "Play a card for its effect or spend it for symbols at no energy cost. Fill the last step to close the case, even if enemies are still standing.",
-    relics: " Beat bosses for boss relics; a few of them may lie on a hard case's table too. Only the shop sells shop relics. Regular and Hard use the same relics.",
+    relics: " Beat bosses for boss relics; a few of them can come sooner (rule 100). Only the shop sells shop relics. Regular and Hard use the same relics.",
     cards: " Regular and Hard use the same cards.",
     // The legend of the rarity corners (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a visual indication").
     rarity: (c) => ` A card reward offers commons, uncommons and rares (rule ${c.refs([123])}); a boss offers only rares (rule ${c.refs([101])}).`,

@@ -299,7 +299,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                 const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
                 const short = Math.max(0, r.price - gold);
                 const under = keptBack(r.relic);
-                const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
+                const line = `$${r.price}. ${short > 0 ? `You need $${short} more. ` : ""}${under ? "He keeps one of these under the counter. Bosses leave them, too." : short > 0 ? "" : "A relic works for the rest of the run."}`.trim();
                 return (
                   <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                     {r.sold ? (
