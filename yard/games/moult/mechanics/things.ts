@@ -587,10 +587,11 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
+      const set = fight !== null && holdsRule(fight, "noShell");
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns")) ||
         // Don't Let It Set: Borrowed Door+ and Layer on Layer+ still promised Shell beside it (2026-12-25).
-        (card.type !== "habit" && fight !== null && holdsRule(fight, "noShell"));
-      const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
+        (card.type !== "habit" && set);
+      const dry = none ? reword(said, RASPED) : said, words = on("grease") ? reword(said, GREASY) : on("bed") || set ? reword(dry, UNSET) : dry;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
       const health = face !== null && slipsOut(fight, face) ? shoeHealth(fight) : 0;
@@ -826,6 +827,11 @@ const RASPED: typeof GREASY = [
   [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "Gain 0 Shell"],
   [/\d+ more Shell(?= (?:for|and))/g, "0 more Shell"],
   [/(?<=Gain 0 Shell\.) Might (?:adds to it|counts twice)\./g, ""],
+];
+/** What comes straight after a moult, where a moult is followed by none (the Tongue leaves it: it is not the card that gives it). */
+const UNSET: typeof GREASY = [
+  [/gain \d+ Shell straight after/g, "gain 0 Shell"],
+  [/gain back half the Shell you shed, \d+ at least/g, "gain 0 Shell"],
 ];
 const reword = (words: string, by: typeof GREASY): string => by.reduce((w, [from, to]) => w.replace(from, to), words);
 
