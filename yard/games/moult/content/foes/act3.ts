@@ -294,7 +294,7 @@ export const beasts3: EnemyDef[] = [
     order: { opener: ["all"], cycle: ["cuts"] },
     rules: [{ is: "dressed", all: "all" }, { is: "knows" }, { is: "steps", parts: 4 }], grows: { cuts: 4 },
   }),
-  beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
+  beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("departs"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
 /** What Loy asks of her as her squire: a card in her hand for the length of that fight. */

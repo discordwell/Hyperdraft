@@ -1425,9 +1425,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "clock-land-or-ride",
-      q: "Do I land or ride on at the Town Clock?",
+      q: "Do I land or ride on at the Gatehouse Clock?",
       a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
-      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
+      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Gatehouse Clock?"],
     },
   ],
   "e:brother": [

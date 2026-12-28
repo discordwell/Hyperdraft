@@ -209,12 +209,12 @@ const LETTERS = { ["--fs-md" as string]: "17px" } as const;
  * have to decide on the map."
  */
 export function RunCorner({ model: { obs } }: Props) {
-  const n = obs?.deck.length ?? 0;
+  const n = obs?.deck.length ?? 0, phone = useForm() === "phone";
   return (
     <div style={LETTERS}>
-      {/* On a phone they lie over the painted landing, with nothing behind them. */}
-      {useForm() === "phone" && <style>{`[data-region="corner"] button { background: transparent; }`}</style>}
-      <Corner h={useBar()} gap={14} edge={12} deck={{ n, tip: { title: `Your deck, ${n} keys`, line: "Every key you have." } }} map={{ tip: { title: WAY.name, line: "Every stop, and the ways between them." } }} />
+      {/* On a phone they lie over the painted landing, with nothing behind them, and close beside each other: whoever sits at her end stands as high, and had the deck's sign in the face (12-28). */}
+      {phone && <style>{`[data-region="corner"] button { background: transparent; }`}</style>}
+      <Corner h={useBar()} gap={phone ? 2 : 14} edge={phone ? 6 : 12} deck={{ n, tip: { title: `Your deck, ${n} keys`, line: "Every key you have." } }} map={{ tip: { title: WAY.name, line: "Every stop, and the ways between them." } }} />
     </div>
   );
 }

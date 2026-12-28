@@ -42,6 +42,7 @@ import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp, useDayPrice } from "./PickedUp.tsx";
 import type { Good } from "./goods.ts";
 import { drawn, useGoods } from "./goods.ts";
+import { InDeck } from "./InDeck.tsx";
 import { useKeptScroll, visitOf } from "./kept-scroll.ts";
 import { Fact, Price, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -140,6 +141,7 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
         <span className="tx" data-words="rules">
           <Words text={r.text} />
         </span>
+        <InDeck piece={{ relic: r.relic as RelicId }} />
       </span>
     </span>
   );
@@ -287,7 +289,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                         tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                       >
                         <Find rarity={c.card.rarity}>
-                          <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
+                          <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} foot={<InDeck piece={c.card} />} />
                         </Find>
                       </Ware>
                     )}
@@ -319,7 +321,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
           {!phone && <ScrollMore list={shelves.ref} name="fence" />}
         </section>
       </div>
-      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} now={heldCard.card} act={act} frame={props.frame} />}
+      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} foot={<InDeck piece={heldCard.card} />} now={heldCard.card} act={act} frame={props.frame} />}
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)}>
           <span className="relic-in-hand">

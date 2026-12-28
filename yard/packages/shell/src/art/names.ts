@@ -32,10 +32,11 @@ function fileOfUrl(url: string): string | null {
 
 /**
  * Whether a URL loads the final `name`: its file is the name, or the name with the content hash a build adds (vite's
- * `[name]-[hash]`, a dash and eight characters of base64url: `assets/char.eel.idle-B1x9_q2Z.webp`).
+ * `[name]-[hash]`, a dash and eight characters of base64url: `assets/char.eel.idle-B1x9_q2Z.webp`). A picture that was
+ * changed has a new file, with a number behind the name (`scene.dome.2.webp`).
  */
 export function loadsFinal(url: string, name: string): boolean {
   const stem = fileOfUrl(url);
   if (stem === null) return false;
-  return stem === name || (stem.startsWith(`${name}-`) && /^[A-Za-z0-9_-]{8}$/.test(stem.slice(name.length + 1)));
+  return stem.startsWith(name) && /^(?:\.\d)?(?:-[A-Za-z0-9_-]{8})?$/.test(stem.slice(name.length));
 }

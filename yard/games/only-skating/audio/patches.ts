@@ -693,7 +693,7 @@ export const PATCHES = {
     band(s, { at: 0.004, dur: 0.5, freq: [[0.004, 2500], [0.12, 1700], [0.5, 900]], q: 0.7, loud: [[0.004, 0], [0.05, 1.7], [0.18, 0.8], [0.5, 0]], shake: { hz: 55, depth: 0.6 } });
     chips(s, 0.05, 0.42, 34, [-18, -7], [900, 3600]);
   }),
-  // The Town Clock's bell, struck: the iron on it, and D with its hum under it, as the track has it.
+  // The Gatehouse Clock's bell, struck: the iron on it, and D with its hum under it, as the track has it.
   "clock.strikes": fx(3400, -3, (s0) => {
     const s = room(s0, { long: 2.2, wet: 0.32, bright: 2400, near: 0.02 });
     knock(s, 0, 1500, 1, 0.012);

@@ -14,7 +14,7 @@ import { beamed, beams, countsAsOne, holds, rules, wouldBeam } from "./beam.ts";
 import { giveFirefly, isFirefly, make } from "./made.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { MONEY } from "../content/economy.ts";
-import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
+import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
 import { CARRIED, FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
@@ -37,13 +37,15 @@ export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out: each light in it heals you 3.";
 /** The same by the button, under its own name: with the rest of the rules after it nobody read it to the end (a stranger, 2026-12-23). */
 export const stakeRule = `Your lantern stays lit: the next fight starts with ${WICK_TUNING.carry} Flame, and ${WICK_TUNING.more} more for each win like it in a row. If not, it goes out, and each light in it heals you ${WICK_TUNING.warm}.`;
+/** What a win brings under a North Star, whose lantern never grows (a new player, 2026-12-28: "I could not tell why it did not grow"). */
+export const oneRule = `Your lantern stays lit: the next fight starts with ${WICK_TUNING.carry} Flame. The North Star keeps it at 1 light. If not, it goes out, and that light heals you ${WICK_TUNING.warm}.`;
 export const darkBrief = "In the dark you start with 1 card fewer, and foes with Flame.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
 export const darkRule = "From Act 2 on, a dark lantern takes 1 card from a first hand of 5 or more, and every foe starts with Flame.";
 /** For a lantern that is never lit (`darkCosts`). */
-export const neverRule = "Your lantern never stays lit. The dark takes no card from you and gives foes no Flame.";
+export const neverRule = "Your lantern never stays lit, but the dark no longer takes a card from you or gives foes Flame.";
 /** What the dark costs, between fights; `card`: also a card of the next first hand (`shortHand`). */
 export const darkShort = (card: boolean): string => (card ? "You start with 1 card fewer, foes with Flame" : "Foes start with Flame");
 /** The first hand the dark takes a card from. With a Tide Clock or a Black Candle it left 3 cards for 5 energy: three guests of three met it, and one lost the run there (2026-12-23). */
@@ -70,6 +72,8 @@ export type WickView = {
   readonly dark: boolean;
   /** Keep It Lit: every win gives a light, and a turn ended on another energy puts out the lantern and all Flame. */
   readonly everyWin: boolean;
+  /** A North Star: the lantern holds one light and no more. */
+  readonly one: boolean;
   /** The most health this fight's beacon gives for each light it takes, or 0 where the lights stay yours. */
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
@@ -603,16 +607,6 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   return evalCondition(es, need.is, ctx);
 };
 
-const inFirstAct = (game: Game, run: RunState): boolean => run.act === game.content.acts[0].act;
-/**
- * Whether the first act has given this run the one rare card or relic it gives. Two that break the game together stay as
- * strong as they are and are met an act apart, so no run is settled in its first fights (the owner, 2026-12-23). The
- * lantern it set out with is none of them.
- */
-const hasItsRare = (game: Game, run: RunState): boolean =>
-  inFirstAct(game, run) &&
-  (Object.values(run.deck).some((c) => game.content.cards[c.card]!.rarity === "rare") || run.relics.some((id) => { const r = relicDef(game.content, id); return r.rarity === "rare" && r.acts?.length !== 0; }));
-
 const GROUND = [key("beam"), key("wake")];
 const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
@@ -698,8 +692,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     },
   },
   offersCard: (game, run, card) =>
-    !(inFirstAct(game, run) && ((game.content.cards[card]!.rarity === "rare" && hasItsRare(game, run)) || completes(Object.values(run.deck), card))) && (heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true) && !(holdsOnce(game, card) && Object.values(run.deck).some((c) => c.card === card)),
-  offersRelic: (game, run, relic) => !(relicDef(game.content, relic).rarity === "rare" && hasItsRare(game, run)) && (heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true),
+    (heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true) && !(holdsOnce(game, card) && Object.values(run.deck).some((c) => c.card === card)),
+  offersRelic: (game, run, relic) => (heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true),
   // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
   offerWeight: (game, run, card, { place }) => {
     // One it has already comes as often as any other: Feeding Frenzy was shown four times more to whoever had bought it (a guest, 2026-12-23).
@@ -721,7 +715,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   narrate: (view) => fightLines(view as unknown as WickView),
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
-    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
+    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, one: holds(es, "star"), everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     ...(holds(es, "neverLit") || endsRun(es) ? { won: null, wins: null } : { won: lightsAfter(es, s, es.enc.player.energy), wins: { none: lightsAfter(es, s, 0), one: lightsAfter(es, s, 1), more: lightsAfter(es, s, 2) } }), called: called(es), takes: takesOf(es), top: es.enc.piles.window.map((uid) => kindSaid(es.game, es.run.deck[uid]!.card, es.run.deck[uid]!.tier)), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
     dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),

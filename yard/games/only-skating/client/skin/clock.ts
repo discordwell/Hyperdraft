@@ -1,5 +1,5 @@
 /// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
-// The Town Clock (docs/yard/only-skating/bosses.md): a black gate tower with one pale dial as large as its head, as it is
+// The Gatehouse Clock (docs/yard/only-skating/bosses.md): a black gate tower with one pale dial as large as its head, as it is
 // painted (final/vigil/pieces/town_clock.webp). The dial has a single thick hand, and the
 // hour's number in the middle of it. In a lit niche under the dial hangs the bell, and beside it stands the iron man who
 // strikes it: the later the hour, the higher his hammer. Nobody else is in it. What the hand and the hammer do is asked
