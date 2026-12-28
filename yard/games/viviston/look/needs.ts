@@ -1,7 +1,7 @@
 // What of ours a page cannot be seen without, for the pages that can be told before another script is here: she herself, the chart, a fight (`needs-behind.ts` has the others, `client/needs.ts` says when they are asked for). By the run as
 // it is there, the most important first (asked for so, 2026-12-24: on a slow line a fight was an empty sky for ten seconds, and the ships of other fights had the line before its own).
 import { inked, newBody } from './dress.ts';
-import { drawnIn, PAINTED } from '../client/berths.ts';
+import { drawnOf, PAINTED } from '../client/berths.ts';
 import { craftOf } from '../client/craft.tsx';
 import type { Fight } from '../client/fight/seam.ts';
 import { type Body, partsOf } from '../client/her.ts';
@@ -42,8 +42,8 @@ export const ofKind = (kind: string): readonly string[] => { const wall = WALLS[
 export const fighting = ({ foes, arms }: Drawn): readonly string[] => at(one([...foes.flatMap((f) => ofKind(f.kind)), ...handNames(), ...arms.flatMap((a) => [...some(gripPicture(a.card)), ...ownPictures(a.card)])]));
 /** The chart from its first moment: the ships that lie on it, its stops, the city and the planet with its moons; none of it comes one after the other (asked for so, 2026-12-24). */
 function charted({ act, last, chart: { stops } }: Observation): readonly string[] {
-  const drawn = drawnIn(stops), small = (id: string, n: number, own: boolean, afar: boolean): readonly string[] => smallShip(id, n, own, afar) ?? some(own ? null : craftOf(id));
-  return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawn(s).flatMap((f, i) => small(f.id, i, false, false)))),
+  const small = (id: string, n: number, own: boolean, afar: boolean): readonly string[] => smallShip(id, n, own, afar) ?? some(own ? null : craftOf(id));
+  return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawnOf(s).flatMap((f, i) => small(f.id, i, false, false)))),
     ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([inked ? CITY_PICTURE : `city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`]), ...some(beforeOf(last, act === 3 ? 'near' : 'far')?.src), ...at(SKY)]);
 }
 /** What can be told of this page before the script of all other pages is here (`client/rest.tsx`); of one of those only she herself. */

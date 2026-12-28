@@ -73,8 +73,10 @@ it.each(["desk", "phone"] as const)("nothing that is said in a boss's room lies 
   for (const [key, says] of Object.entries(ROOM_LINES)) {
     const store = storeAt(inRoom(key)), m = modelOf(store), kase = room(key) as string, name = signNow(m, kase);
     if (name === null) continue;
-    const l = fightLayout(DRESS, m, boxAt(form))!, things = encounterOf(pageObs(m))!.enemies, sign = nameBox(name, { l, kase });
+    const l = fightLayout(DRESS, m, boxAt(form))!, things = encounterOf(pageObs(m))!.enemies, sign = nameBox(name, { l, kase, filmed: false });
     if (over(sign, l.undo)) wrong.push(`${key}: UNDO`);
+    // Its count and its plaques lay on the first letters (2026-12-28).
+    if (form === "phone" && nameBox(name, { l, kase, filmed: true }).y < BAR_H) wrong.push(`${key}: the act's video`);
     const at = { ...scriptRoom({ m, l, things, enemyOf: (uid) => things.find((e) => Number(e.uid) === uid)?.enemy as string, g: game, dares: null }), m };
     for (const lines of [says.in ?? [], says.changed ?? [], NAME_DARK]) {
       const page = inPage(store, boxAt(form), createElement(TalkAt, { lines: lines.map((line) => ({ line, since: 9000 })), room: at, onPress: () => {} }));

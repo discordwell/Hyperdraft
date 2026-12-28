@@ -103,6 +103,8 @@ const HOLD = {
   power: 300,
   /** What a thing does by its own rule lands (skin/foe-acts.ts). */
   foe: FOE_LEAD,
+  /** Somebody stays in the cage as its door shuts (LAST TO LEAVE THE CAGE). */
+  stays: 700,
   /** From the mark on one that has popped to its scream landing on the others: they start at it while it is still going. */
   pops: 120,
   /** A dare is taken, won, lost or owed. */
@@ -1168,6 +1170,15 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   back: () => [],
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
   woken: numberHold(HOLD.cage),
+  // It stays there as the door has shut, and its video says so with it (video-corner.tsx).
+  sitsDown: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return [...(foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.sits, at)), hold(HOLD.stays, at)];
+  },
+  sitsOut: (_e, _cue, at) => [hold(HOLD.power, at)],
+  worksTwice: () => [],
+  passedOver: () => [],
+  awaits: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.

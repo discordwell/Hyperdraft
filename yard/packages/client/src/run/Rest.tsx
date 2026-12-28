@@ -12,7 +12,18 @@ import { StoryLines } from "./hub/parts.tsx";
 import { Fact } from "./parts.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
 import { DayMark } from "./hub/dayoff.tsx";
-import { OfficeStill } from "./hub/Office.tsx";
+import { OfficeStill, officeRect } from "./hub/Office.tsx";
+
+/** How near the cot is drawn (hub/style.ts `.rest-scene`). */
+const NEAR = 1.7;
+/**
+ * The point the room is drawn nearer about: its right wall comes to the page's right edge. Regression (a player by thumb,
+ * 2026-12-28): on a phone, where the room stands with a strip free on either side, a quarter of the page was left empty.
+ */
+const toTheCot = (frame: Frame): number => {
+  const pic = officeRect(frame);
+  return (NEAR * (pic.x + pic.w) - frame.size.w) / (NEAR - 1);
+};
 
 export function Rest(props: { readonly frame: Frame; readonly heal?: number; readonly look?: boolean; readonly children?: ReactNode }) {
   const snap = useSnap();
@@ -23,7 +34,7 @@ export function Rest(props: { readonly frame: Frame; readonly heal?: number; rea
   const line = restLine(act);
   return (
     <div data-region={look ? "rest-look" : "rest"} className="rest-scene">
-      <div className="hub-pic" data-to-the-cot={look ? "true" : undefined}>
+      <div className="hub-pic" data-to-the-cot={look ? "true" : undefined} style={{ transformOrigin: `${toTheCot(props.frame)}px 88%` }}>
         <OfficeStill frame={props.frame} act={act} day={run?.day ?? 1} />
       </div>
       {look && run !== null && (

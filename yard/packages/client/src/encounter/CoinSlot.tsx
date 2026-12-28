@@ -10,6 +10,8 @@ import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 
+/** The price in the words the rest of the page uses. */
+const PRICE = { gold: (n: number) => `$${n}`, health: (n: number) => `${n} health`, energy: (n: number) => `${n} energy` } as const;
 /** What it is paid in, each in its own colour. */
 const SYMBOL = { gold: ["coin", "var(--paper)"], health: ["heart", "var(--hot)"], energy: ["energy", "var(--burst)"] } as const;
 
@@ -20,7 +22,7 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
   const sale = (m.enc.mech?.["case"] as CaseView | undefined)?.sale;
   const pays = sale?.pays ?? "gold";
   const blood = pays === "health";
-  const words = { title: `${sale?.price ?? 0} ${pays} puts 1 on this`, line: sale?.enough !== true ? "You have not got it." : blood ? "Press to give a pint. The next one costs more." : sale.left !== undefined ? `Press to pay, ${sale.left} more ${sale.left === 1 ? "time" : "times"}.` : sale.onceATurn === true ? "Press to pay, once a turn." : "Press to pay, as often as you like." };
+  const words = { title: `${PRICE[pays](sale?.price ?? 0)} puts 1 on this`, line: sale?.enough !== true ? "You have not got it." : blood ? "Press to give a pint. The next one costs more." : sale.left !== undefined ? `Press to pay, ${sale.left} more ${sale.left === 1 ? "time" : "times"}.` : sale.onceATurn === true ? "Press to pay, once a turn." : "Press to pay, as often as you like." };
   const tip = useTip(words, { reduced: props.reduced, acts: true });
   const pad = useTapPad(true);
   if (sale === undefined || !sale.steps.some((s) => s.key === props.step)) return null;
@@ -33,7 +35,7 @@ export function CoinSlot(props: { readonly m: EncounterModel; readonly step: str
       onClick={(ev) => {
         ev.stopPropagation();
         if (sale.enough) store.press(`mech:case:buy:${props.step}`);
-        else store.refuse(`That is ${sale.price} ${sale.pays}. You have not got it.`);
+        else store.refuse(`That is ${PRICE[sale.pays](sale.price)}. You have not got it.`);
       }}
       style={{
         ...chipColours("board"),

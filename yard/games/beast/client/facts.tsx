@@ -39,7 +39,7 @@ import type { Housed } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { playsLeft } from "./fight.tsx";
-import { freeNow, harderBy, hypeDrawn, statusesShown } from "./cage.tsx";
+import { freeNow, harderBy, hypeDrawn, letsOut, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { counted, engine } from "./engine.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, ruthHeld } from "./acts.ts";
@@ -120,6 +120,7 @@ function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"
 
 function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
+  if (turn !== null && turn.ends.length > 0 && turn.cage.things.some((t) => t.uid === uid && t.sits === true)) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.does === "open") && turn.cage.things.some((t) => t.uid === uid && t.inCage)) return { unread: false, chips: [{ glyph: "waits", n: null, times: 1 }] };
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
@@ -228,7 +229,7 @@ export const facts: FactsTable<Shape> = {
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.empty ?? d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
     // Each end of the turn offered now: the health it takes in all, the things it lets out and the bars it breaks or leaves.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: letsOut(end), [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the

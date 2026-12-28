@@ -30,6 +30,7 @@ import { BAR_GAP, BAR_ITEM, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { CONTROL, VALUE } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
+import { VideoItem } from "./video-corner.tsx";
 
 /** Words that stand on the picture itself: bright, with the ink line round them, so they read on a lamp and on the dark. */
 const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}, 0 1px 5px ${PALETTE.ink}` };
@@ -246,7 +247,7 @@ export function Finder(props: {
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 5 : 6, textPx);
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], video: "video" in o, deal: useDealName(variant), unsaved }, props.live ? 5 : 6, textPx);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>
@@ -265,6 +266,7 @@ export function Finder(props: {
           `trophyRoom`). Regression (2026-12-25): the counts had no box of their own there, and with fifty trophies the cells' sign lay on the bell's number. */}
       <div className="display" style={{ position: "absolute", left: ROW.edge, right: countsEnd(size, head.to, textPx), top: 57, height: 24, display: "flex", alignItems: "center", gap: ROW.gap, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <div style={{ ...WHOLE, position: "relative", top: -1, gap: 16 }}>
+          <VideoItem o={o} />
           {(bar?.items ?? []).map((it, i) => (
             <DressMark key={i} item={it} />
           ))}

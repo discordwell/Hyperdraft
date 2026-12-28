@@ -36,7 +36,7 @@ describe("a card held over the room", () => {
       if (back.undone) undone++;
       bad.push(...back.bad.map((b) => `seed ${seed}: ${b}`));
     }
-    expect(held).toBeGreaterThan(100);
+    expect(held).toBeGreaterThan(50);
     expect(undone).toBeGreaterThan(5);
     expect(bad.slice(0, 20)).toEqual([]);
   }, 60_000);

@@ -28,6 +28,8 @@ import { undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { behindCount } from "../behind.ts";
+import { VideoItem } from "../video-corner.tsx";
+import { VideoPick, videosAsked } from "../video-page.tsx";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE } from "../dress.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
@@ -72,7 +74,7 @@ import { drawerBodyW, phonePlanOver, phoneRestLayout, phoneRewardLayout, phoneRu
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { rowsOf } from "../plan-lies.ts";
-import { SAID_TAB, TAP, lineH } from "./rect.tsx";
+import { SAID_TAB, SIDE, TAP, lineH } from "./rect.tsx";
 import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
 import { heldWords, trophyThing } from "./trophies.tsx";
@@ -96,7 +98,7 @@ export function barNeedsOf(o: BeastObs, unsaved = false, undo = false): BarNeeds
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, undo, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, video: o.video !== undefined, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, undo, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -128,6 +130,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
         held={
           <>
             <PhoneHeld o={o} />
+            <VideoItem o={o} />
             {!folds.has("behind") && <BehindItem o={o} />}
             {!folds.has("owed") && <OwedItem o={o} />}
           </>
@@ -332,6 +335,23 @@ export function PhoneRun(props: Dressed) {
       )}
       {choice.plain.length > 0 && <div style={{ position: "absolute", left: l.plan.x, top: l.plan.y, zIndex: 2 }}><Plain legal={choice.plain} /></div>}
       <HowHeComes o={o} at={placeOnPlan(map, l.geometry)} />
+    </PhonePage>
+  );
+}
+
+/** The page before an act of a run with videos on a phone (video-page.tsx): all of them side by side, under the bar. */
+export function PhoneVideos(props: Dressed) {
+  const o = pageObs(props.model), { w, h } = props.box.size;
+  if (o === null) return null;
+  const at = { x: SIDE + 6, y: PHONE.bar + 4, w: w - 2 * (SIDE + 6), h: h - PHONE.bar - 8 };
+  return (
+    <PhonePage {...props} region="run">
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: w, height: h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
+        <Wall model={props.model} w={w} h={h} over={{ x: 0, y: PHONE.bar }} />
+      </div>
+      <div style={{ ...box(at), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <VideoPick offers={videosAsked(props.model)} o={o} w={at.w} h={at.h} />
+      </div>
     </PhonePage>
   );
 }

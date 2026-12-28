@@ -13,6 +13,7 @@ import { Money, Sums } from "../token.tsx";
 import type { Friend } from "../../content/road.ts";
 import type { Sum } from "../../mechanics/road.ts";
 import { Company } from "./company.tsx";
+import type { MothObs } from "../engine.tsx";
 import type { Stands } from "./stands.ts";
 import { useStands } from "./stands.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
@@ -24,10 +25,13 @@ import { asText } from "../../../../packages/shell/src/theme/text.ts";
 export type Bed = { readonly key: ActionKey | null; readonly slept: boolean; readonly does: string; readonly gold: number; readonly heals: number };
 /** Of a cove, with the Anchor Chain. */
 const SLEPT = "You have slept";
-export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number): Bed {
+/** Whether the bed of the cove the run stands in was slept in. */
+export const sleptAt = ({ road: { given }, run }: MothObs): boolean => given?.answer === "bed" && given.act === run.act && given.stop === run.map?.at;
+export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number, /** Tonight, in this cove. */ paid: boolean): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
-  const { hp, gold } = bedOf(run, rest), why = key !== null ? null : rest === 0 ? UNHURT : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : SLEPT;
-  return { key, slept: why === SLEPT, gold, heals: hp, does: why ?? `Pay ${buttons(gold)} and heal ${hp}. You still rest or practise after it` };
+  // What cannot be paid for shows its whole price: "0 buttons, +0" was read as a bed for nothing.
+  const { hp, gold } = bedOf(run, rest), whole = hp > 0 ? { hp, gold } : bedOf({ gold: Infinity }, rest), why = key !== null ? null : paid ? SLEPT : rest === 0 ? UNHURT : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : SLEPT;
+  return { key, slept: why === SLEPT, gold: whole.gold, heals: whole.hp, does: why ?? `Pay ${buttons(gold)} and heal ${hp}. You still rest or practise after it` };
 }
 
 /** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */

@@ -229,8 +229,8 @@ const act2: Scene[] = [
     lines: [
       host("How's it going?"),
       say("keeper", "I'm not in the challenge."),
-      host("Oh! You're crew!"),
-      host("Don't tell the others.", { when: "whispering, the door in his hand" }),
+      host("Oh! Then I'll let you out!"),
+      host("Don't tell the others. They'd all want out.", { when: "whispering, a finger on his lips, the door in his hand" }),
     ],
   },
   {
@@ -244,9 +244,9 @@ const act2: Scene[] = [
     ],
   },
   {
-    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took.
+    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took, and stands in the cage behind the two of them in the one he takes now.
     key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "Only the Old Ones",
-    lines: [say("keeper", "Is SCP-1471 still in your pictures?"), host("Only the old ones! Smile!")],
+    lines: [say("keeper", "SCP-1471 was in every picture you took."), host("Not any more! Smile!")],
   },
   {
     // The same in a run that ended on SCP-3199.

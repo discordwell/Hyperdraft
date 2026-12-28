@@ -55,6 +55,10 @@ number to watch: those four stand together at the top right (The corner, below).
 sum it comes from over it. Without a line only the wax is seen. Each shows its picture above a dark band with its number, never under it. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
 to read so lies as one pile that adds up. Dragged, the tricks and the total themselves go along under the pointer, on the iron under whoever would take
 them. Where her part is too narrow for it (the Last Park) it stands on the iron's free left end.
+With No Brakes under her board its wheel (`client/brakes.tsx`) lies at the left end of the line, before the first card and as high as one, and keeps that place
+however close the cards lie, on a phone too. Until her first trick of the turn it is bare and still. Then its band has that kind's colour and signs, it turns, and
+its hub says how often the next one of the kind counts (×2, ×3, ×4), faster and heard a step higher with each. A card of the kind in her hand has its real
+numbers, and the wheel's sign with ×3 where a stamp stands. It does not glow, and with motion off it only changes.
 
 **Who is next in** (`client/next-in.tsx`) hangs at the top, left of the corner: one head for each who steps in, the blow of the way in as a red splash, whoever comes
 later smaller behind a stroke. Where there is no room for a head each it counts them. What they hit for once they are in is under the pointer.

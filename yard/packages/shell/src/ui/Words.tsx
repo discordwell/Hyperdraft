@@ -29,6 +29,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
 import type { Held, TipProps, TipWords } from "./Tip.tsx";
+import { TIP_PRESS_MS } from "./hold.ts";
 import { struck } from "./struck-out.tsx";
 import { ACTING, RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
@@ -72,6 +73,9 @@ export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipPr
   return wordOnPage(useTip(words, { focusable: false, acts: true }));
 }
 
+/** So far over and under its line a word in an explanation takes a finger's tap, in px. */
+const REACH = 14;
+
 // A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
 // under a finger its padding is 14 px deep, and the border stood at the padding's foot. The border stays, unseen, so the
 // word's reach keeps its height (44 px under a finger). Regression (the kit's
@@ -83,7 +87,7 @@ const LINK_CSS = `
 .kw.kw-in:not(.kw-chip) { border-bottom-color: transparent; }
 .kw-in:hover, .kw-in[data-in-open] { text-decoration-style: solid; }
 .kw-in[data-in-open] { text-decoration-thickness: 2px; }
-:root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: 14px 3px; margin: 0 -3px; }
+:root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: ${REACH}px 3px; margin: 0 -3px; }
 `;
 let installed = false;
 function installWordsCss(): void {
@@ -167,12 +171,17 @@ type Lined = { getClientRects(): Iterable<Pick<DOMRect, "left" | "right" | "top"
  * Of the words whose boxes a finger came down in, the one on whose line it did. Under a finger a word reaches 14 px over
  * and under its line, so over the word on the line above it too, and the later of the two lies on top. Regression
  * (2026-12-23): a tap on "ore" in the forge's words opened "farthest foe", which stood a line below it.
+ *
+ * One that rested there (`ms`) is reading, and only the line itself is the word's. Regression (a player by hand,
+ * 2026-12-28): a finger at rest between two lines opened the nearest word's note in the first's place, and the next tap
+ * went to the wiki where the first one's cross had been.
  */
-export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number): W | null {
+export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number, ms = 0): W | null {
+  const less = ms >= TIP_PRESS_MS ? REACH : 0;
   let best: { readonly word: W; readonly off: number } | null = null;
   for (const word of words)
     for (const r of word.getClientRects()) {
-      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      if (x < r.left || x > r.right || y < r.top + less || y > r.bottom - less) continue;
       const off = Math.abs(y - (r.top + r.bottom) / 2);
       if (best === null || off < best.off) best = { word, off };
     }
@@ -193,7 +202,7 @@ export function InWord(props: { readonly text: ReactNode; readonly words: TipWor
   installWordsCss();
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
-  const by = useRef("");
+  const by = useRef(""), at = useRef(0);
   const ref = useRef<HTMLSpanElement>(null);
   const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
   const open = chain[props.depth]?.el === ref.current && ref.current !== null;
@@ -227,13 +236,16 @@ export function InWord(props: { readonly text: ReactNode; readonly words: TipWor
       onPointerLeave={(e) => e.pointerType === "mouse" && tips.outWord(props.depth, id.current)}
       onPointerDown={(e) => {
         by.current = e.pointerType;
+        at.current = e.timeStamp;
       }}
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
         if (by.current === "mouse" || e.detail === 0) return void tips.wiki(props.page);
-        const under = props.chip === undefined ? document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)) : [];
-        (taps.get(wordTapped(under, e.clientX, e.clientY) ?? e.currentTarget) ?? tap)();
+        if (props.chip !== undefined) return tap();
+        const ms = e.timeStamp - at.current, word = wordTapped(document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)), e.clientX, e.clientY, ms);
+        if (word !== null) taps.get(word)?.();
+        else if (ms < TIP_PRESS_MS) tap();
       }}
       onFocus={(e) => {
         if (!deepest && e.currentTarget.matches(":focus-visible")) tips.goIn(props.depth + 1, held(e.currentTarget), "keys");

@@ -74,6 +74,8 @@ import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from ".
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, IN_THE_AIR, ForfeitFlies, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
+import { filmedThen, stillIn } from "./video-corner.tsx";
+import { Marked } from "./video-marked.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, overHim, useCounted } from "./door.tsx";
 import type { Tally } from "./pay.tsx";
@@ -951,7 +953,7 @@ function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, 
  * the cage's plate kept "6 / 8, 2 bars short" over an empty cage for up to 1.5 s, until the replay settled.
  */
 export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): CageTurn["cage"] | null {
-  const cage = cageSoFar(m);
+  const cage = stillIn(cageSoFar(m), m);
   // He is in there from the moment that is told till he is told to come out, whatever else of it is the newest (2026-12-24).
   const hides = m.told?.hides ?? cageOf(pageObs(m))?.heHides === true;
   if (cage === null || hides === (cage.heHides === true)) return cage;
@@ -2462,7 +2464,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The bar's counts wait for the door that wins, and go up from where they stood before this fight.
   const counts = shutNow !== null && wonByThisStep(m);
   const before = cageOf(o)?.caged ?? 0;
-  const barObs: BeastObs = !counts ? o : { ...o, inCells: o.inCells - before + Math.round((before + shutNow.heads) * (tally === null ? 1 : counted / tally.prices.length)) };
+  const barObs: BeastObs = filmedThen(!counts ? o : { ...o, inCells: o.inCells - before + Math.round((before + shutNow.heads) * (tally === null ? 1 : counted / tally.prices.length)) }, offers, thenEnds, onEnd, heldPlays);
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
@@ -2850,6 +2852,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
                     {draws !== null && <HatMark n={draws} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
+                    {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}
