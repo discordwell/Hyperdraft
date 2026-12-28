@@ -170,7 +170,7 @@ function dresses(a: At): void {
 /** He makes no move this turn: a shell that has still to come down does so on the next. */
 const waits = (a: At): boolean => a.e.intent?.hesitate === true;
 /** A blow she put off, as it lands next turn. */
-const putOff = (a: At, move: string): readonly Blow[] => a.opens(a.e.enemy as string, move).each.map(({ n, times }) => ({ n: n * 2 ** a.s.waiters.filter((w) => w.foe === a.e.uid).length, times }));
+const putOff = (a: At, move: string): readonly Blow[] => a.opens(a.e.enemy as string, move).each;
 /** How many turns of hers end before he is in the next one, this one with them: a shell that is put off comes a turn later, and out of the King's he has a turn to run. */
 const turnsOff = (a: At): number => 1 + Number(waits(a)) + Number(comesDown(a.s.beasts.loy) === "tumbles_king");
 /**
