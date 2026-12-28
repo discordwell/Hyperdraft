@@ -30,12 +30,11 @@ Last changed: 28 December 2026, 04:18 UTC.
    - **The large card held covers the line that says what to do next** (Make Them Work! F173, `ui/hand/Hand.tsx`).
 2. **WHY DID I LOSE? in Pelagic on a slow device.** Its player by program plays too badly with less thought (`full` in its `Rules`), so there the answer is cut by the clock after a minute and a half and not made with fewer steps. Not measured in a browser.
 3. **The number on an offer (BRIEF 5.237)** is as true as the words it is read from: the cards' and the game's own `kinds`, `goes` and `foes` in `games/<id>/wiki/terms.ts`. After a game's words have changed, read `node packages/wiki/bin/speaks.ts --game ID` through
-   once. Put It Down, HOLD FAST and Make Them Work! show none until they say what a run holds (`kept.look`); Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is not told it yet
-   (`packages/players/src/words.ts`), and by the owner's rule on tests at the interface he ought to be.
+   once. Put It Down, HOLD FAST and Make Them Work! show none until they say what a run holds (`kept.look`); Only Skating says it in its own way (`worksWith: "own"`). Whoever plays by reading is told the same sentence
+   (`packages/players/src/works.ts`), but not what Only Skating's own strip says.
 4. **A run begun on an older build than it ended on** is kept with the maps of its acts and its last deck (`kept/acts.ts`, by Santa Claude's lead), and its fights can't be told. UNDO finds its way over a new build (`session/way.ts`, `test/way-newer.test.ts`), and that could be the pattern.
 5. **On Only Skating's phone a tap on the large card goes through it** to the card under it (its own hand, `client/phone/fight.tsx`); told to its lead.
-6. **HOLD FAST's new rules are unknown to the players by program** (`packages/players/src/hold`): five of their tests are red for it since 27 December.
-7. The ideas in LATER.md. Nobody has begun one.
+6. The ideas in LATER.md. Nobody has begun one.
 
 ## What was tried and did not work
 
