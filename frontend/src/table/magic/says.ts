@@ -97,6 +97,13 @@ export const layingSays = {
   neither: 'Both go under your library, and your next draw is another card.', both: 'They are the next two cards you draw.', one: 'It is the next card you draw. The other goes under your library.', first: 'It is the next card you draw, and the other comes after it.',
 } as const;
 
+/** What lies on a creature and what it gets from that: of a card under it only the edge is seen, and nothing said where +2 and trample came from (2026-12-28). */
+export const wornSays = (id: string, board: MagicBoard | null): string => [...(board?.you.others ?? []), ...(board?.foe.others ?? [])].filter((o) => board!.cards[o]?.on === id).map((o) => {
+  const { cards } = board!;
+  const gives = cards[o].text.split('\n').find((line) => /^(Enchanted|Equipped) creature /.test(line))?.replace(/^\w+ creature/, 'it');
+  return `${cards[o].name} is on it${gives ? `: ${gives}` : '.'}`;
+}).join('\n');
+
 /** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
 export function asking(prompt: string, text = ''): string {
   const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));

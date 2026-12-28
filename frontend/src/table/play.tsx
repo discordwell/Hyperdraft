@@ -168,7 +168,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Asked | null>(null);
-  const [fatal, setFatal] = useState<string | null>(null); // the move whose button has said that it loses the match
+  const [fatal, setFatal] = useState<{ move: Move; at: string | null } | null>(null); // the move that was not made, because it loses the match
   const [promised, setPromised] = useState<Promised | null>(null); // what was in sight of the move that was let go
   const [put, setPut] = useState<{ hold: Hold; board: Board } | null>(null); // the board once what is held stands where it was put
   const [mount, setMount] = useState<HTMLElement | null>(null);
@@ -298,13 +298,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) {
         clear();
         setPromised(null);
-        if (why === LOSES && el(`move:${move.id}`)?.isConnected) { // the button says it, and what it does stays in sight
-          setFatal(move.id);
-          rest(move);
-        } else note(why, at);
+        if (why === LOSES) setFatal({ move, at });
+        else note(why, at);
       } else setTimeout(() => setMade((now) => (now === move ? null : now)), 0);
     });
-  }, [act, line, whole, note, clear, keep, el, rest]);
+  }, [act, line, whole, note, clear, keep]);
+  // Its button says so, and what it does stays in sight. Looked for once the answer is drawn: a board may take its question away while a move is on its way.
+  useLayoutEffect(() => {
+    if (!fatal) return;
+    if (el(`move:${fatal.move.id}`)?.isConnected) rest(fatal.move);
+    else {
+      setFatal(null);
+      note(LOSES, fatal.at);
+    }
+  }, [fatal, el, rest, note]);
 
   const most = (board && game.gathers?.most?.(board)) ?? Infinity;
   const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && most > 1 && can(m), [game, most]);
@@ -1259,7 +1266,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Whether a press on it takes it along with what is held (`game.together`). */
   const along = useCallback((id: string) => !!hold?.source && !hold.picked.length && !!game.together?.(id, hold.source, moves, board).some((m) => m.source === hold.source), [game, hold, moves, board]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, fatal, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, fatal: fatal?.move.id ?? null, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : along(id) ? 'use' : null)) ?? (lit.has(id) ? 'use' : null),

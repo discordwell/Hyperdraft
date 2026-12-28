@@ -7,7 +7,7 @@ import { can, eitherFirst } from '../kit/acting';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { between, lays } from './lay';
-import { asking, heldSays, keepsSays } from './says';
+import { asking, heldSays, keepsSays, wornSays } from './says';
 import { has, isRoom, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
@@ -113,11 +113,11 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'moves' | 'lays' 
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : isRoom(card) ? ['name', 'line'] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
-  about: (card, _id, board) => {
+  about: (card, id, board) => {
     const text = card.text.replace(/ ?\([^)]*\)/g, '').replace(/\n\/\/\n/g, '\n' /* between two doors */), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now: [leaves, tapped, heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
+    return { text, now: [leaves, tapped, wornSays(id, board), heldSays(card), keepsSays(card, board)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase()) || (t === 'Planeswalker' && has(card, t))) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
