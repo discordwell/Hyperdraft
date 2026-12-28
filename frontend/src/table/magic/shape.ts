@@ -92,6 +92,8 @@ export interface Lane {
   maybe?: string[];
   /** Somebody could still block it. */
   open?: boolean;
+  /** It attacks you, and none of yours that stand ready can block it. */
+  past?: boolean;
   /** It has struck: nothing more gets through. Sent of a first strike, and set by the page as each blow lands. */
   struck?: boolean;
   /** While a move is weighed: who takes the attacker's place (a ninja). The page's own, never sent. */

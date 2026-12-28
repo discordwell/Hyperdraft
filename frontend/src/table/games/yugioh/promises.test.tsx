@@ -227,3 +227,10 @@ it('while they may answer every card that could stirs, and they are told apart o
   expect([seen({ by: 'foe', kind: 'pass', source: null }), seen({ by: 'foe', kind: 'answer', source: 'q' })]).toEqual([['lies', 'lies', undefined], ['lies', 'springs', undefined]]);
   expect(waitOf(strikes(null).board, { ...table, coming: null, beats: [] })).toBeNull();
 });
+
+// 28: "Goat Control plays a face-down card on Call of the Haunted", while Raigeki Break lay open in the middle.
+it('the line at the top names the card that was turned up to be played, and not one it goes for that stays unseen', () => {
+  const down = { name: '', kind: 'trap', hidden: true, down: true }, before = duel({ trap: down, mine: down });
+  const said = step(duel({ trap: { ...down, name: 'Raigeki Break', hidden: false }, mine: { ...down, name: 'Sakuretsu Armor', hidden: false } }), [], { by: 'foe', kind: 'play', source: 'trap', targets: ['mine'] });
+  expect(yugioh.tell!(said, before)).toBe('plays Raigeki Break on a face-down card');
+});
