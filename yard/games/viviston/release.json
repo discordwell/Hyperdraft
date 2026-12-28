@@ -1,14 +1,14 @@
 {
- "commit": "db40e2db77d7302e530fca35cdfc402b969772f3",
+ "commit": "9b930e882defdbb20ccd75990882d2db19380177",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-28T01:06:06Z",
+ "moved": "2026-12-28T02:08:04Z",
  "news": {
-  "said": "What you let a hand go on is what it takes, and a ship with many hands on it is easy to grab.",
-  "at": "2026-12-28T01:06:06Z"
+  "said": "Cards keep their word: a Heavy Lid holds back the blow even when the ship slips away, and a hand that throws with a Station Keeper on it can act again.",
+  "at": "2026-12-28T02:08:04Z"
  }
 }
