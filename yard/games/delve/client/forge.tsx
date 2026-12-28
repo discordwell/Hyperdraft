@@ -22,6 +22,7 @@ import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
 import { LISTED, LOW, STRIP, Strip, changed, markedNew, stripPic, useListed } from "./listed.tsx";
 import type { Say } from "./listed.tsx";
+import { useStirs } from "./keeps.tsx";
 import { useFilms, usePace } from "./lively.ts";
 import { Peekable, nextFace } from "./peek.tsx";
 import { lineW, wrap } from "./phone/rect.tsx";
@@ -32,7 +33,7 @@ import type { DelveObs, Raised } from "./shape.tsx";
 import { SHELF, onPlank, shelved } from "./shelves.ts";
 import { cardFrame } from "./skin.tsx";
 import { faceOf, firesAtMetal } from "./table.tsx";
-import { CARD, CARD_BUTTON, FREE, OTHERS_CLEAR, TOP_TIER, forgeLists, forgePrices, forgeStands, forgeWords, offerWords } from "./views.tsx";
+import { CARD, CARD_BUTTON, FREE, OTHERS_CLEAR, TOP_TIER, forgeLists, forgePrices, forgeStands, forgeWords, goUpWith, offerWords } from "./views.tsx";
 import type { ForgeOffer, ForgeRaise, ForgeStand, ForgeTile, OrePrice } from "./views.tsx";
 import { largeOf } from "./wide.ts";
 import { widthOf } from "./plays.ts";
@@ -62,6 +63,10 @@ const raisedFace = (offer: Offered, o: Observation) => {
   return nextFace(c, c.uid as unknown as number, o, { tier: offer.to, text: offer.hub.gives ?? "" }) ?? faceOf(c, c.uid, o);
 };
 const nameOf = (t: ForgeStand): string => ("made" in t ? t.made.name : ("open" in t ? t.open.card?.name : t.short.card.name) ?? "");
+/** How many cards it raises, or raised (views.tsx `goUpWith`). */
+const manyOf = (t: ForgeStand, o: Observation): number => ("made" in t ? goUpWith(o, t.made) : "open" in t ? t.open.many : t.short.many);
+/** Its name with that beside it, as its head stands. */
+const headOf = (name: string, many: number): string => (many > 1 ? `${name} ×${many}` : name);
 const tierOf = (t: ForgeStand): number => ("made" in t ? t.made.tier : ("open" in t ? t.open.card?.tier : t.short.card.tier) ?? 1);
 /** The room a card's level and price take beside its name, one price or more. */
 const TAKES_W = 96;
@@ -108,7 +113,7 @@ export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
   const fit = Math.max(1, Math.floor((room + GAP) / (FORGE_W + GAP))), cols = Math.max(1, Math.ceil(first.length / Math.max(1, Math.ceil(first.length / fit))));
   const inner = FORGE_W - STRIP.pic - STRIP.round;
-  const says = first.map((t) => [nameOf(t), textOf(saysOf(t, o.inner))] as const);
+  const says = first.map((t) => [headOf(nameOf(t), manyOf(t, o.inner)), textOf(saysOf(t, o.inner))] as const);
   const high = (by: number): number => {
     const px = STRIP.desk * by, tall = says.map(([name, text]) => Math.max(14 + (LEDGE_ROW - 14) * by, 14 + 20 * by * (lineW(name, px, "display") + TAKES_W * by > inner ? 2 : 1) + 20.2 * by * wrap(text, px, inner).lines));
     const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
@@ -171,8 +176,8 @@ function Takes(props: { readonly now: number; readonly fires: number; readonly t
   );
 }
 
-/** What a list gives each of its cards: how it is laid out, and the observation it is read against. */
-type Placed = { readonly o: Observation; readonly says: readonly Say[]; readonly named: boolean; readonly w: number; readonly h: number; readonly narrow: boolean; readonly low?: number; readonly by?: number | undefined };
+/** What a list gives each of its cards: how it is laid out, how many it raises, and the observation it is read against. */
+type Placed = { readonly o: Observation; readonly many: number; readonly says: readonly Say[]; readonly named: boolean; readonly w: number; readonly h: number; readonly narrow: boolean; readonly low?: number; readonly by?: number | undefined };
 /** A card in the metal it is made of; a raise to the top of the ladder in that metal's. */
 const inMetal = (c: CardView, to: number): CSSProperties => (to === TOP_TIER ? cardFrame(TOP_TIER) : {});
 
@@ -181,7 +186,7 @@ const waysOf = (offer: ForgeOffer) => (offer.hub.price === FREE ? [{ metal: offe
 const takesOf = (offer: ForgeOffer, c: CardView, props: Placed) => <Takes now={firesAtMetal(c.card, c.tier, props.o)} fires={offer.fires} top={offer.to === TOP_TIER} ways={waysOf(offer)} price={offer.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />;
 
 /** How much wider a card of a phone's one row stands once it is taken up: its button has that room, and hides none of its words. */
-const KEY_W = 104;
+const KEY_W = 104, KEY_ALL_W = 148;
 /**
  * The button that pays for the card taken up, where its price stands. As asked, 2026-12-24: "only that button ... pays", in
  * place of the press on the card itself.
@@ -191,7 +196,7 @@ function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   useEffect(() => void at.current?.querySelector?.("button")?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), []);
   const key = (style: CSSProperties) => (
     <ActionButton pays actionKey={offer.key} control="raise" tip={null} style={{ position: "absolute", zIndex: 2, visibility: "visible", pointerEvents: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: small ? PHONE.tap : 30, padding: "0 10px", whiteSpace: "nowrap", fontSize: small ? 14 : "var(--fs-md)", ...style }}>
-      <span className="display" style={props.narrow ? { fontSize: 13, lineHeight: 1 } : {}}>Raise</span>
+      <span className="display" style={props.narrow ? { fontSize: 13, lineHeight: 1 } : {}}>{props.many > 1 ? (props.narrow ? `All ${props.many}` : `Raise all ${props.many}`) : "Raise"}</span>
       {offer.ore === null ? offer.hub.price : <OreCount metal={offer.ore.metal} n={offer.ore.n} size={small ? 16 : 18} />}
     </ActionButton>
   );
@@ -200,7 +205,7 @@ function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   return (
     <span ref={at} style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(small ? {} : { visibility: "hidden" }) }}>
       {small ? key(props.narrow ? { left: -2, top: -2, width: stripPic(true).w + 8, minHeight: Math.max(PHONE.tap, stripPic(true).h + 4), flexDirection: "column", gap: 1, padding: 0 } : { right: 6, top: "50%", translate: "0 -50%" }) : (
-        <Strip card={c} o={props.o} says={props.says} by={props.by} aside={<span style={{ position: "relative", display: "inline-flex" }}>{takesOf(offer, c, props)}{key({ right: 0, bottom: -1 })}</span>} />
+        <Strip card={c} o={props.o} says={props.says} goUp={props.many} by={props.by} aside={<span style={{ position: "relative", display: "inline-flex" }}>{takesOf(offer, c, props)}{key({ right: 0, bottom: -1 })}</span>} />
       )}
     </span>
   );
@@ -219,7 +224,7 @@ function ForgeButton(props: Placed & { readonly offer: ForgeOffer }) {
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD} note={words}>
       <ActionButton goods={offer.hub.price !== FREE} actionKey={offer.key} tip={tip} label={`${words.title}. ${words.line}${words.reads}`} style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
-        <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} by={props.by} style={inMetal(c, offer.to)} aside={takesOf(offer, c, props)} />
+        <Strip card={c} o={o} says={props.says} goUp={props.many} narrow={props.narrow} low={props.low} by={props.by} style={inMetal(c, offer.to)} aside={takesOf(offer, c, props)} />
       </ActionButton>
     </Peekable>
   );
@@ -240,7 +245,7 @@ function ShortTile(props: Placed & { readonly raise: ForgeRaise }) {
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD} note={said}>
       <span {...tip} role="img" aria-label={`${said.title}. ${said.line}${words.reads}`} data-raise-short={c.uid} data-list-card="" style={{ display: "block", height: "100%" }}>
-        <Strip card={c} o={o} says={props.says} narrow={props.narrow} low={props.low} by={props.by} dim style={{ ...inMetal(c, raise.to), borderStyle: "dashed" }} aside={<Takes now={firesAtMetal(c.card, c.tier, o)} fires={raise.fires} top={raise.to === TOP_TIER} ways={raise.ways.map((w) => ({ ...w, paid: true }))} price={raise.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />} />
+        <Strip card={c} o={o} says={props.says} goUp={props.many} narrow={props.narrow} low={props.low} by={props.by} dim style={{ ...inMetal(c, raise.to), borderStyle: "dashed" }} aside={<Takes now={firesAtMetal(c.card, c.tier, o)} fires={raise.fires} top={raise.to === TOP_TIER} ways={raise.ways.map((w) => ({ ...w, paid: true }))} price={raise.hub.price} named={props.named} narrow={props.narrow || props.low !== undefined} />} />
       </span>
     </Peekable>
   );
@@ -249,7 +254,7 @@ function ShortTile(props: Placed & { readonly raise: ForgeRaise }) {
 /** The card the forge just raised, in its place in the list: what it says now, with the level it stands at, in the room it took before. */
 function RaisedTile(props: Placed & { readonly card: CardView; readonly from: number; /** What the card the last blow fell on answers with (raise.tsx `struck`). */ readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties }) {
   const { card: c, o } = props, f = faceOf(c, c.uid, o), fires = firesAtMetal(c.card, c.tier, o);
-  const said = { title: `${c.name}, raised to level ${c.tier}`, line: "It stays raised for the rest of the run." };
+  const said = props.many > 1 ? { title: `${props.many} copies of ${c.name}, raised to level ${c.tier}`, line: "They stay raised for the rest of the run." } : { title: `${c.name}, raised to level ${c.tier}`, line: "It stays raised for the rest of the run." };
   const tip = useListed(said), over: CSSProperties = { gridArea: "1/1" };
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={props.h} grows face={CARD}>
@@ -258,6 +263,7 @@ function RaisedTile(props: Placed & { readonly card: CardView; readonly from: nu
           card={c}
           o={o}
           says={props.says}
+          goUp={props.many}
           done
           narrow={props.narrow}
           low={props.low}
@@ -336,6 +342,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   const page = box?.size ?? { w: 1024, h: 768 }, large = paneFace(overBelt(page, "desk"));
   const stands = forgeStands(o, props.tiles, raised?.places);
   const list = useRef<HTMLDivElement>(null);
+  useStirs();
   const [over, setOver] = useState<number | null>(null);
   const lists = forgeLists(props.tiles, raised);
   // The raise under way: its card is still on offer on the page as it is drawn, at the tier it goes to.
@@ -345,10 +352,10 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   const pointed = pane === undefined || raising !== undefined || shows === null ? null : (stands[shows] ?? null);
   const shown: Offered | null = pointed === null || "made" in pointed ? null : "open" in pointed ? pointed.open : pointed.short;
   const placed = (t: ForgeStand, i: number): Placed => {
-    const says = saysOf(t, o.inner), named = i === 0;
-    if (!row) return { o: o.inner, says, named, w: lay.w, h: STRIP.least, narrow, by: lay.by };
-    const { w, words, says: said } = inRow(says, `${nameOf(t)}${"+".repeat(tierOf(t) - 1)}`, "made" in t ? 1 : "open" in t ? (t.open.ways?.length ?? 1) : t.short.ways.length, lay.room, named && labels);
-    return { o: o.inner, says: said, named, w: w + (i === upAt ? KEY_W : 0), h: lay.row, narrow, low: words };
+    const says = saysOf(t, o.inner), named = i === 0, many = manyOf(t, o.inner);
+    if (!row) return { o: o.inner, many, says, named, w: lay.w, h: STRIP.least, narrow, by: lay.by };
+    const { w, words, says: said } = inRow(says, headOf(`${nameOf(t)}${"+".repeat(tierOf(t) - 1)}`, many), "made" in t ? 1 : "open" in t ? (t.open.ways?.length ?? 1) : t.short.ways.length, lay.room, named && labels);
+    return { o: o.inner, many, says: said, named, w: w + (i === upAt ? (many > 1 ? KEY_ALL_W : KEY_W) : 0), h: lay.row, narrow, low: words };
   };
   const places = stands.map(placed);
   // A phone's one row stands on its ledge and has no room under it for a shelf.

@@ -118,11 +118,11 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
 /**
  * A card as a strip, as wide as its place and as tall as its words: its picture in the frame of its metal, with the notches
  * of its level, its name, how many just like it there are or what else the list says of it (`aside`), and all it says.
- * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `narrow`: its words
+ * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `goUp`: how many go up with it, beside its name and not beside its price, which it does not change. `narrow`: its words
  * under its picture and its name, for a phone's column; `low`: in a phone's one row, as tall as that is, its words at this size. `rarity`: with the corner of its rarity, where a list goes by that. `children`: what the list says of it under that.
  * `by`: how many times as large its name and its words stand, where the list reckons that (forge.tsx `onLedge`): else as many as the player has the text. One in a phone's one row has no room for more.
  */
-export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly by?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly goUp?: number; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly by?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { card: c, narrow = false, low, alike = 1 } = props, desk = useForm() !== "phone";
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
   const says = props.says ?? changed(face, face), larger = useTextFactor(), by = low !== undefined ? 1 : (props.by ?? (desk ? larger : stripBy(c.name, says, narrow, larger)));
@@ -150,6 +150,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : low === undefined ? "4px 8px" : "2px 8px" }}>
           <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: (desk ? STRIP.desk : narrow ? 13 : low === undefined ? STRIP.name : LOW.name) * by, lineHeight: 1.1 }}>
             <span data-tile-name="">{c.name}<Pluses of={face} /></span>
+            {(props.goUp ?? 1) > 1 && <span data-go-up={String(props.goUp)} aria-label={`all ${props.goUp}`}>×{props.goUp}</span>}
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>
                 {props.aside}

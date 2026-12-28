@@ -139,8 +139,8 @@ function rowGift(e: DelveEvent): Beat | null {
   return e.ev === "strewn" ? goes("guard", HERO) : e.ev === "carried" && e.about.foe !== undefined ? goes("hit", foeFigure(e.about.foe)) : e.ev === "fed" ? goes("health", HERO) : null;
 }
 
-/** What the log tells of the event's place in it: a foe's own act, or else whether block 1 has fired just once before in this Work; and of a hit on her that is a foe's blow and no snap, whether it goes past her walls. */
-export type Within = ({ readonly theirs: true } | { readonly theirs: false; readonly again: boolean }) & { readonly blow: { readonly past: boolean } | null };
+/** What the log tells of the event's place in it: a foe's own act, or else whether block 1 has fired just once before in this Work; and of a hit on her that is a foe's blow and no snap, whether it goes past her walls; `copy`: a card goes up with another like it (raise.tsx `upAsCopy`). */
+export type Within = ({ readonly theirs: true } | { readonly theirs: false; readonly again: boolean }) & { readonly blow: { readonly past: boolean } | null; readonly copy: boolean };
 
 /**
  * The keepsakes that have a part in what the event tells and give nothing by themselves: the one its rule names, those
@@ -155,6 +155,7 @@ export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonl
       if (within.blow === null) return ["apron"];
       return ["hardhat", ...(turnIn(at.view) <= KEEP.pocketmirror.turns ? (["pocketmirror"] as const) : []), ...(within.blow.past ? (["apron"] as const) : [])];
     }
+    if (within.copy) return ["mould"];
     if (e.e !== "mech") return [];
     if (e.by === COURSE) return e.ev === "fired" && e.about?.block === 0 ? ["plumb", ...(!within.theirs && within.again ? (["doublehook"] as const) : [])] : [];
     // A mark passed lifts every card under the Echo Stone; who comes in is heavier for the Night's Bargain.
@@ -187,6 +188,20 @@ function placeOf(to: Lands, l: FightLayout): { readonly x: number; readonly y: n
 const CSS_GIFTS = "@keyframes delve-gift{from{opacity:1;transform:translate(-50%,-50%) translate(var(--from-x),var(--from-y)) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) translate(var(--from-x),calc(var(--from-y) + 14px)) scale(1.15)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes delve-gift-lands{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}";
 const SIZE = { desk: 36, phone: 24 } as const;
 
+/** A keepsake that acts swings on its loop, where her belt has it; `k`: how much slower than Normal the page goes. */
+const stirs = (gift: Gift, k: number): void => void document.querySelector(loopOf(gift.relic))?.animate(SWINGS, { duration: STIRS * k, delay: gift.waits * k, easing: "ease-out" });
+
+/** That alone, on a page with no fight on it (the forge's: a raise under a Clay Mould). */
+export function useStirs(): void {
+  const store = useStore(), lively = useLively(), k = speedFactor[useSnap().shell.settings.speed];
+  useEffect(() => {
+    if (!lively) return;
+    return store.replayer.subscribe((d) => {
+      if (!d.snap) for (const gift of d.beats.flatMap((b) => giftOf(b) ?? [])) stirs(gift, k);
+    });
+  }, [store, lively, k]);
+}
+
 /** What the keepsakes give, over the fight's page, each on its way as the replay tells that it acts. */
 export function Gifts(props: { readonly l: FightLayout }) {
   const store = useStore(), lively = useLively(), k = speedFactor[useSnap().shell.settings.speed], at = useRef(props.l);
@@ -200,7 +215,7 @@ export function Gifts(props: { readonly l: FightLayout }) {
       for (const gift of d.beats.flatMap((b) => giftOf(b) ?? [])) {
         const from = keptAt(gift.relic);
         if (from === null) continue;
-        document.querySelector(loopOf(gift.relic))!.animate(SWINGS, { duration: STIRS * k, delay: gift.waits * k, easing: "ease-out" });
+        stirs(gift, k);
         if (gift.to.length > 0) setFlights((was) => [...was.slice(-7), { key: `${d.at}-${++n}`, gift, from, to: gift.to.flatMap((to) => placeOf(to, at.current) ?? []), ms: gift.ms * k, each: gift.each * k, waits: gift.waits * k }]);
       }
     });
