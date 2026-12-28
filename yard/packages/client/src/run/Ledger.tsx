@@ -1,6 +1,6 @@
 // The Harrow Ledger's front page (`panel.ledger`), painted blank (art-acts): its masthead and headlines are set here in
-// its two bands, by the cutscene that shows it (story v3 7.3 and 7.4): Act 2's closing sets the masthead, STORY's
-// headline and the smaller line under it; the ending keeps the page stage 1 built. Each band is measured on the painting
+// its two bands, by the cutscene that shows it (story v3 7.3 and 7.4): the masthead, the headline and the smaller line
+// under it. Each band is measured on the painting
 // (Her Mark 4b, W11): the words lie along the paper, which falls about 4 degrees to the left, and scale with the picture
 // as every set word does (SetWords.tsx). Words on a picture count apart from the screen's (`data-words="rules"`).
 
@@ -8,13 +8,17 @@ import type { PictureWords, Quad, Run, WordBlock } from "./set-words.ts";
 import { quadBox } from "./set-words.ts";
 import { WordsOn } from "./SetWords.tsx";
 
-/** What the front page says: its headline and an optional smaller line under it. */
-export type LedgerPage = { readonly headline: string; readonly below: string | null };
+/** What the front page says: its headline and the smaller line under it. */
+export type LedgerPage = { readonly headline: string; readonly below: string };
 
-/** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. */
+/**
+ * The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. A headline gives nobody a title
+ * the run has not given him (he is Mr. Ashworth on every page before it). The ending's plays however the run was won, in his house, in court or in
+ * the cable car, so it is where the papers Sloane set out with turn up (a stranger, 28 December 2026).
+ */
 export const LEDGER_PAGES = {
   "2-closing": { headline: "MAYOR LOST IN MINE FLOOD", below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
-  ending: { headline: "ALDERMAN ASHWORTH DEAD", below: null },
+  ending: { headline: "ASHWORTH DEAD", below: "COURT PAPERS FOUND IN HIS COAT" },
 } as const satisfies Readonly<Record<string, LedgerPage>>;
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;
@@ -41,12 +45,9 @@ const line = (text: string, size: number): Run[] => [{ text, ink: "print", size 
 function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
   const head = [line(page.headline, 46)];
   const masthead = block(MASTHEAD_BAND, 10, [line("THE HARROW LEDGER", 76)], 76);
-  // With a smaller line, the headline takes the band's upper two thirds and the line its foot.
-  const blocks =
-    page.below === null
-      ? [masthead, block(HEADLINE_BAND, 8, head, 46)]
-      : [masthead, block(slice(HEADLINE_BAND, 0, 0.68), 6, head, 46), block(slice(HEADLINE_BAND, 0.68, 1), 5, [line(page.below, 29)], 29)];
-  return { set: { size: [1672, 941], blocks }, names: ["masthead", "headline", "below"].slice(0, blocks.length) };
+  // The headline takes the band's upper two thirds and the smaller line its foot.
+  const blocks = [masthead, block(slice(HEADLINE_BAND, 0, 0.68), 6, head, 46), block(slice(HEADLINE_BAND, 0.68, 1), 5, [line(page.below, 29)], 29)];
+  return { set: { size: [1672, 941], blocks }, names: ["masthead", "headline", "below"] };
 }
 
 export function LedgerType(props: { readonly page: LedgerPageId }) {

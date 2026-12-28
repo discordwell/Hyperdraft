@@ -29,7 +29,9 @@
 // - Dot asks Sloane for work when Act 2 begins, over the miners' papers.
 // - Sloane's office is one room: the map of Harrow, the calendar, the cot under the window, the green lamp and a
 //   candlestick telephone on the desk.
-// - Sloane's tie is red. The mayor's hands are bare. The gray gloves are Ashworth's.
+// - Sloane's tie is red. White tape is on his left hand, over the knuckles, in every picture of 1931; his right is bare, and
+//   in 1921 both are. The mayor's hands are bare. The gray gloves are Ashworth's.
+// - He is Mr. Ashworth, or Corwin Ashworth, wherever a player reads his name, and a headline has no title for him.
 
 import type { Bible, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { told } from "./told.ts";
@@ -134,7 +136,7 @@ const facts: Bible["facts"] = [
   { id: "hill-stakes-ragman", says: "The Hill stakes the Ragman, and the note's original went back up to it.", tie: { from: "ragman", to: "ashworth", how: "staked by" } },
   { id: "marked-for-the-hill", says: "Some of the Ragman's names are marked for the Hill in another hand, Dot's too." },
   { id: "book-unexplained", says: "The book's back pages hold marks that hurt to look at, and a man in gray gloves on the Hill feels the book burn." },
-  { id: "ashworth-house", says: "The big house is Alderman Ashworth's, and even his maid is in debt." },
+  { id: "ashworth-house", says: "The big house is Mr. Ashworth's, and even his maid is in debt." },
   { id: "letter-fenn-stake", says: "Ashworth's letter sends silver up the Hill every Friday, and the Ragman's stake renewed.", tie: { from: "ragman", to: "ashworth", how: "staked by" } },
   { id: "homburg-chalks", says: "A gray homburg chalked the water tower from a Packard with a city plate." },
   { id: "cil-mirrors", says: "Crates of silver hand mirrors go up the Hill consigned to the C.I.L." },
@@ -615,7 +617,7 @@ export const story: Bible = {
   // Graves, and the Reflection is Ashworth's own figure, silvered.
   onePerson: [
     { names: ["butler", "Graves"], why: "Her Mark 4c's ruling 11: the butler at the door is Graves" },
-    { names: ["Alderman Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
+    { names: ["Corwin Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
   ],
   // Section 7: the order between acts. The heal is rule 186's, as the content sets it (economy.bossHealMissing: all
   // missing HP on Regular, 90% on Hard; Her Mark 4d made the bible true of it, where it said 80%).

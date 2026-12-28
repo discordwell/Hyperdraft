@@ -190,7 +190,7 @@ const callAGuest = action("call_a_guest", "Call a Guest", [summon(GUEST_FROM_BEL
  */
 export const act3Boss: readonly EnemyDef[] = [
   {
-    id: ASHWORTH, name: "Alderman Ashworth", acts: [3], role: "boss", hp: 260,
+    id: ASHWORTH, name: "Corwin Ashworth", acts: [3], role: "boss", hp: 260,
     pattern: cycle([], [hisReflectionStirs, shutsAWindow, hideInTheDark, hisReflectionStirs, action("show_you_yourself", "Make You Look", [attack(8), apply("shaken", 2, player), apply("exposed", 2, player), apply("grit", 1, self)], "reach"), callAGuest], [
       { when: { swap: "piece", kind: "chant" }, from: hisReflectionStirs, to: action("the_hymn_holds_it_back", "The Hymn Holds It Back", [attack(6)], "knife"), says: "Ashworth's reflection never steps out of the glass" },
       { when: { swap: "piece", kind: "candle" }, from: hideInTheDark, to: action("the_candle_finds_him", "The Candle Finds Him", [attack(6)], "knife"), says: "Ashworth never Blocks" },
