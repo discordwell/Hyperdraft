@@ -45,8 +45,9 @@ def losertown(im):
         for off, color in ((3.5, "#2a1231"), (0, "#8b6f9e" if n == len(SIGN) - 2 else "#ff7fae")):
             words(im, box(x0 + n * each + off, 124 + off, x0 + (n + 1) * each + off, 190 + off), [c], face="words", color=color, fill=1.0, high=0.98, most=88, wide=1.0 if c == "W" else 1.28)
     tag(im, box(822, 652, 841, 671))
-    # The key he gives her is that of the last door, the only one that is shut.
-    words(im, box(614, 628, 654, 698), ["6"], face="words", color="#fff6ea", fill=0.9, high=0.7)
+    # A key for each door, and he has not chosen yet: he is asking (a stranger, 2026-12-27: he held out the sixth as he asked).
+    for n, x in enumerate((434, 475.5, 518, 562, 606, 646.5)):
+        words(im, box(x - 13, 724, x + 13, 760), [str(n + 1)], face="words", color="#fff6ea", fill=0.95, high=0.62)
     words(im, box(1486, 606, 1526, 660), ["6"], face="words", color="#c9c4e6", fill=0.9, high=0.6)
 
 
@@ -101,6 +102,10 @@ def a2_open(im):
     im.paste(car, (934, 792 - car.height), car)
 
 
+def act3_open(im):
+    tag(im, [(763, 270), (780, 268), (782, 281), (765, 283)])
+
+
 def a3_camp(im):
     # A second mug hung in the air before the engine, on a pipe: what is left of it goes on up to the boiler.
     a = np.asarray(im).astype(float)
@@ -112,6 +117,14 @@ def a3_camp(im):
 def a3_mid(im):
     # Turned about: where CONTINUE stands, at the lower right, stood Buck.
     im.paste(ImageOps.mirror(im))
+    # Bright came along at the end of the act before (a reader of a whole run, 2026-12-28): behind Buck, seen where only sky and smoke are.
+    ox = ImageOps.mirror(Image.open(RUN / "final/night-line/char.bright.idle.webp").convert("RGBA"))
+    ox = ox.resize((146, round(146 * ox.height / ox.width)), Image.LANCZOS)
+    x, y = 62, 770 - ox.height
+    behind = np.asarray(im.crop((x, y, x + ox.width, y + ox.height))).astype(int)
+    sky = (behind[..., 1] > behind[..., 0] + 14) & (behind[..., 1] >= behind[..., 2] - 6)
+    mask = np.asarray(ox)[..., 3] * sky
+    im.paste(ox.convert("RGB"), (x, y), Image.fromarray(mask.astype("uint8")))
 
 
 def a3_end_5(im):
@@ -122,15 +135,29 @@ def a3_end_5(im):
     words(im, box(380, 655, 411, 689), ["Daisy"], face="words", color="#4a2a3f", fill=0.92, high=0.9)
 
 
+def daisy():
+    """She in the last field, among those who came with her: her figure of the fights at twice its size, so that her name can be read on her tag."""
+    im = Image.open(RUN / "final/night-line/char.player.idle.webp").convert("RGBA")
+    im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    seen = im.convert("RGB")
+    words(seen, box(499, 176, 547, 219), ["Daisy"], face="words", color="#4a2a3f", fill=0.94, high=0.9)
+    seen.putalpha(im.getchannel("A"))
+    seen.save(RUN / "final/night-line/char.daisy.idle.webp", quality=90, method=6)
+
+
 # Her number on the pictures that have nothing else to be set: where the lower half of her tag is.
-TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691),
+TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_late_land": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691),
         "a1_desk": (1504, 371, 1523, 389), "a1_points": (1540, 298, 1563, 317), "a2_bar": (265, 413, 297, 444), "a3_auction": (146, 262, 161, 276), "a3_tent": (131, 338, 148, 355),
         "a1_deal": (530, 262, 551, 281), "a1_form": (578, 380, 599, 397), "a1_sorry": (510, 301, 532, 320), "a2_store": (241, 440, 263, 459)}
 
-PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a2_open, a3_camp, a3_mid, a3_end_5)}
+# Those named `_land` are the second paintings of scenes whose first shows the Company Town, for runs with another boss.
+PICTURES = {"a2_open_land": a2_open} | {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a2_open, act3_open, a3_camp, a3_mid, a3_end_5)}
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or [*PICTURES, *(n for n in TAGS if n not in PICTURES)]:
+    for name in sys.argv[1:] or [*PICTURES, *(n for n in TAGS if n not in PICTURES), "daisy"]:
+        if name == "daisy":
+            daisy()
+            continue
         im = Image.open(RUN / f"raw/night-line/{'panel' if name[0] == 'a' else 'opening'}.{name}.png").convert("RGB")
         if name in PICTURES:
             PICTURES[name](im)

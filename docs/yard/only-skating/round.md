@@ -113,6 +113,7 @@ What one sees, as it was built (`client/brakes.tsx`, `client/rounds.ts`):
 - **A later turn's first round is no slower than the second of the first turn,** and is told without the breath and the words: the run's diary knows whether she has gone round in this fight.
 - **The part's plaque over the stage is left out** ("Counts ×4"): the wheel in her line has just turned on and says it, and no part lights up for it.
 - **In the landing a round is one step of the count,** from the trick that closed the one before to the one that closes it, and she rides each again. What she laid after the last round comes in trick by trick, up to three. The tally's steps carry `round` for it (`TallyStep`), as the line's cards do.
+- **The number of such a landing is twice as large on a desk and 1.4 times on a phone,** where twice is higher than the stage. The wheel stays on the kerb while the landing takes the line off it: it stands still there before the sum.
 - **The most rounds in a turn** are in the run's diary, not in its state: a run saved before knows of none.
 - **Offered, the wheel is one seen from its side,** `thing.wheel`, sculpted (`client/skin/frameshots.ts`) until the painter's comes: a wheel at an angle can't turn in a flat picture.
 
