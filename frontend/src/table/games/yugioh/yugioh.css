@@ -616,14 +616,14 @@
 .yg[data-phone] .yg-pile[data-side=foe] > .t-pile .yg-count { bottom: 6%; } /* clear of the monster before it */
 .yg[data-phone] :is(.yg-danger, .yg-spared), .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { left: 0; top: auto; bottom: -16px; font-size: 20px; }
 .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { bottom: -21px; }
-.yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; top: auto; bottom: -26px; }
+.yg[data-phone] .yg-life[data-side=you] .yg-more { left: 0; top: auto; bottom: -16px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
 .yg[data-phone] .yg-turns { padding: 0; transform: translate(-50%, -96%); }
 .yg[data-phone] .yg-turns .t-button { padding: 7px 10px; }
 .yg[data-phone] .yg-life:has(.yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; bottom: auto; }
-.yg[data-phone] .yg-life[data-side=you] .yg-loss { top: 90%; }
+.yg[data-phone] .yg-life[data-side=you] .yg-loss { top: auto; bottom: 98%; } /* under it stands what they can take (28 December 2026) */
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .t-table:has(.yg[data-phone]) .t-float:is([data-of$='.atk'], [data-of$='.def']) { margin-top: -22px; font-size: 22px; -webkit-text-stroke-width: 5px; } /* over the numbers: beside its own stands that of the next one */
