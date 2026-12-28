@@ -673,7 +673,7 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `Whoever comes in first comes ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody joins the fight but whoever the case is about." : `The first people to join the fight come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} late.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
@@ -758,13 +758,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
     case "restHeal": {
-      // Nothing where it leaves the setting's own Rest as it is.
-      const on = (difficulty: RunState["difficulty"], begins: string): string[] => {
+      // Nothing where it leaves the setting's own Rest as it is, and once where both settings have the same.
+      const on = (difficulty: RunState["difficulty"]): string => {
         const own = restOn(eco, difficulty);
         const now = mod.set ?? own + delta;
-        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`];
+        return now === own ? "" : `${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`;
       };
-      return (run !== undefined ? on(run.difficulty, "A") : [...on("regular", "On Regular a"), ...on("hard", "On Hard a")]).join(" ");
+      const [regular, hard] = run !== undefined ? [on(run.difficulty), on(run.difficulty)] : [on("regular"), on("hard")];
+      return (regular === hard ? [["A", regular]] : [["On Regular a", regular], ["On Hard a", hard]]).flatMap(([begins, says]) => (says === "" ? [] : [`${begins} ${says}`])).join(" ");
     }
   }
 }

@@ -16,7 +16,11 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    It has its rows clear of that line, with CONTINUE beside it too (8a58f63834).
 19. ~~Act 1, stop 2, turn 1: the note on the hollow fist over SCP-3092 was headed "Hits next turn" and said "hits for 11 the turn after next" (H4).~~
    Its head is "Hits later", and its line says which turn (246c29870f).
-17. Act 1, stop 2, on a phone: after a finger had rested on an open note, its cross opened the wiki. The lifted finger had closed the note, and the book lies under the cross (P8).
+17. Act 1, stop 2, on a phone: a finger that rested between two lines of an open note opened the note on the nearest word, elsewhere on the page. The next tap, where the first one's cross had been, met the wiki's book (P8).
+20. ~~Between Act 1 and Act 2, "YOU HEALED BETWEEN ACTS.": a second key for the sound lay on the health bar, and round the picture stood a strip of the next room (D6).~~
+   The key stands on the one in the row at the top, and the picture reaches the window's edges (3a60a7447b).
+21. ~~In every fight: the number on Block's shield was a dark blot (P12).~~
+   The dark that keeps the white numbers clear of the room lay round it too. It lies round the white ones alone now (85c661ecdc).
 
 ## Can't tell
 
@@ -38,13 +42,21 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    "This fight, cards that give Hype are N louder for each Hype they give" (900ab8530e).
 14. ~~After stop 2, a card to take out: Hello, Everybody!+ lay grey among the others and nothing said why (P9).~~
    On a phone a card that stays says why in place of its words; a tap still opens it whole (d5bad5e281).
-15. Act 1, map after stop 1: three ways to the same room lie against one another, so where the middle room leads is seen only by pointing at it (H3).
-16. Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note says that it hits 2 harder once it is out again (P4).
+15. ~~Act 1, map after stop 1: three ways to the same room lay against one another, so where the middle room leads was seen only by pointing at it (H3).~~
+   Every way begins with a knob at its room's side, and the knobs lie over all the ways (6c982f2fb4).
+16. ~~Act 1, stop 1, turn 1: the fist over a thing went from 4 to 6 as it was driven into the cage, and only the fist's own note said that it hits 2 harder once it is out again (P4).~~
+   The sign for "hits harder", which the thing wears once it is out, stands beside the 6 (fdb6247910).
+22. ~~The words for Hype said "with one card it holds the door for you", and not with which (P10).~~
+   They name it: Crowd Barrier (252bc22705).
 
 ## Unfinished
 
 18. ~~On a phone, the note on a card one may take said its words twice, and to tap it for them (P6).~~
    Once, and no more (d5bad5e281).
+23. ~~On a phone, after a fight: "Leave them an enormous tip" and its price filled their button from edge to edge (P13).~~
+   The button is as high as its three lines need, with room over and under them (389799e24c).
+24. ~~On a phone, in the Shop: Triple Dog Dare, raised with its tray, had no picture and an empty space for it (P15).~~
+   A raised tray is as tall as the page, so the card with the most words has its picture, larger in the others too (285cbfdbca).
 
 ## Great turns
 
