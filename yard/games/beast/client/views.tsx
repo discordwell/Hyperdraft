@@ -64,7 +64,7 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
-import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
+import { BackIn, PhoneBackIn, outAgain, useCaughtPictures, whoIsIn } from "./back_in.tsx";
 import { CameraMenu } from "./camera-menu.tsx";
 import { Cover, LETTERS, NAME } from "./cover.tsx";
 import type { Lit } from "./lights-up.tsx";
@@ -237,7 +237,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       listed={props.model.removing === true}
       counts={
         <>
-          <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
+          <CellsItem block={block} out={outAgain(o, gameAt(o))} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
         </>

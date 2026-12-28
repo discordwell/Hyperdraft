@@ -15,7 +15,7 @@ import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, Stroke, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { blockRows } from "./phone/views.tsx";
 import { listedWords } from "./phone/parts.tsx";
-import type { BlockCell } from "./shape.tsx";
+import type { BeastObs, BlockCell } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import type { Seat } from "./skin/back_in.ts";
@@ -29,6 +29,15 @@ const ELSEWHERE: ReadonlySet<string> = new Set([foeId("gate_one"), ...Object.val
 /** The cells of a block with somebody in them on day one, each with its place in the block and its things. */
 export const whoIsIn = (block: readonly BlockCell[]): readonly { readonly i: number; readonly cell: BlockCell; readonly things: readonly string[] }[] =>
   block.map((cell, i) => ({ i, cell, things: cell.kinds.filter((k) => !ELSEWHERE.has(k)) })).filter((c) => c.things.length > 0);
+
+/**
+ * On a won run, each cell nobody is in any more, by who was: the count of his cells says so (grid.tsx `CellsItem`).
+ * Regression (a player, 2026-12-28): "37 cells" stood over a picture of 34, and nothing said where the other three were.
+ */
+export function outAgain(o: BeastObs, game: Game): readonly string[] {
+  if (o.screen.view !== "over" || o.screen.result !== "won") return [];
+  return (o.block ?? []).filter((c) => c.kinds.length > 0 && c.kinds.every((k) => ELSEWHERE.has(k))).map((c) => cellTip(c, game).title);
+}
 
 /** Asks for the pictures of everything in a block, so that they are drawn before its page is reached; draws again as each comes. */
 export const useCaughtPictures = (block: readonly BlockCell[]): void => usePicturesOf(whoIsIn(block).flatMap((c) => c.things));
