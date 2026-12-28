@@ -12,12 +12,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## CANNOT TELL
 
-### P24 CANNOT TELL: why the two enemy Old Rivers cannot be chosen as targets
-where: match 2, turn 9, picture 184
-did: burned Red Sky Dragon through Star Charts; its Ember says "Deal 2 damage to any target"
-expected: a red outline on all four enemy minions
-saw: the outline is on both heroes, The Green Star and the winged minion, not on the two Old Rivers; their card said only "Taunt. Gets 2 cheaper with each turn in their hearth, not 1." (picture 181-3), and the heading gives no reason
-
 
 ## UNFINISHED
 
@@ -120,12 +114,13 @@ saw: only the first two stones stand free; the plate covers the other five, with
 Added to 13 (picture 193): the covered stones can still be pointed at through the plate (the arrow goes to it, their mana shows 8 to 7), but one has to know from before which lies where.
 **looked up:** mended in 89d588664a: the plate lies over your own stones when one of theirs is to be chosen
 
-### ~~D14 CANNOT TELL: whether the minions in the iron frame (Taunt) can be chosen~~
+### ~~D14 CANNOT TELL: whether the minions in the iron frame (Taunt) can be chosen~~  (also P24)
 where: match 2, turn 8, picture 205 (the same in turn 5, picture 155)
 did: played Echo, chose Red Sky Dragon's Ember; the page says "Red Sky Dragon: choose a target"
 expected: the thin red line round everything I may choose, as it stands round the heroes and all other minions
 saw: none round the two Fox Spirits and the Stone Spirit, so they look forbidden. In turn 5 the spirit without the line could be chosen after all.
 **looked up:** mended in e4e72ce527: the red line goes round the iron of Taunt, and is stronger round every minion one may choose
+**looked up:** P24: the same: the iron of Taunt lay over the red line
 
 ### ~~D15 CANNOT TELL: where the other side's Temple Guardian came from~~  (also D16)
 where: match 2, turn 9, picture 212
@@ -288,7 +283,7 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 (added to 13: yes, a second tap on the target does it)
 
 (added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
-**looked up:** mended by h-yugioh in 79927f3b8a; looked at: the big button says "Play" and does it, "Put back" stands where Undo was
+**looked up:** mended by h-yugioh in 79927f3b8a, for the hero's power (and a Pokémon's retreat) in SHA13: the big button says "Play", "Burn", "Use" and does it, "Put back" stands where Undo was
 
 ### ~~P15 WRONG: the text of a card the other side plays runs off the bottom of the page~~
 where: match 1, turn 3 of the Rogue, picture 051-3
@@ -351,6 +346,13 @@ saw: "Something hidden could change this", and ? on the enemy hero and its minio
 (added to 18: still so after the page was brought up to date, match 2, pictures 127 and 155: the red label is wider than my discard pile and the number lies on it, "6" over the flame)
 **looked up:** mended in e4e72ce527: nothing was hidden, chance was meant; the sentence is gone (it lay over the enemy stones as well), the ? on each one that may be hit says it
 
+### ~~P25 WRONG: the preview of my armor lies on the number that tells what will strike me~~
+where: match 2, turn 9, picture 191
+did: held The Moon Queen over the table
+expected: to read how much damage is still coming, and beside it the 3 armor I would get
+saw: the green shield "3" and the white shield "0" cover the skull, the minus and part of the red label; only "21" is left to read, and the skull is gone
+**looked up:** mended in 2b4ddc229b (the page was from before it): the red number moves up over the Armor as it will be; looked at in this match on both phones
+
 ### ~~R1 CANNOT TELL: the dark diamond at the end of each row of slots says 1 for me and 2 for the other side, and I do not know what it counts~~
 where: match 1, opening hand, picture 005
 did: pressed "Regular" and looked at the first page of the match
@@ -371,14 +373,14 @@ where: match 1, turn 7, pictures 067 to 070
 did: pulled Molten Steel onto a stone, pressed the other side's dragon, then under "Which stone do you melt?" pressed my dragon's stone and went on with other orders
 expected: melted by that press, as with Anvil Brute in turns 3 and 4, where one press on the stone was enough
 saw: the stone was only marked and a button "Melt Red Sky Dragon" came at the bottom right (picture 069-1); my next presses elsewhere took the mark away again without a word, and the question stood there as before (picture 069)
-**looked up:** mended: with a mouse one press answers now wherever Undo can take it back, for pointing has shown what it does; a finger still sees it first
+**looked up:** mended in 73c4d77952: with a mouse one press answers now wherever Undo can take it back, for pointing has shown what it does; a finger still sees it first
 
 ### ~~R4 WRONG: Forge Maiden gives no further burn when I melt a stone with Stone Breaker~~
 where: match 1, turn 7, pictures 073, 076, 077
 did: with Forge Maiden in play, played Stone Breaker and melted the other side's stone Silent Visitor
 expected: one more burn, since the Maiden says "Whenever you melt a stone, you may burn one more card this turn" and Stone Breaker says "Melt a stone in the enemy's hearth"; it had come a moment before when I melted my own stone with Molten Steel
 saw: the stone is gone, but the fire stays dark and Red Mask and Hearth Keeper in my hand cannot be burned; nothing says that only my own stones count
-**looked up:** mended: whoever melts a stone has melted it, whosever it was: the Maiden gives the burn, Ember Blade and Plate Up count it, Master of the Forge brings you their card; what the enemy melts of yours is no longer counted as your doing
+**looked up:** mended in 73c4d77952: whoever melts a stone has melted it, whosever it was: the Maiden gives the burn, Ember Blade and Plate Up count it, Master of the Forge brings you their card; what the enemy melts of yours is no longer counted as your doing
 
 
 ## After each fight
