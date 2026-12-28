@@ -862,6 +862,17 @@ export function groundOf(l: FightLayout, place: FightPlace): Ground {
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
 /**
+ * Velvet on the ground where the Receiver stood, from the moment it goes down: she fades in there as it falls.
+ * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
+ */
+function freed(enc: EncounterView, v: View | null, there: Pick<FightLayout, "foes">, local: (p: Point) => Point): readonly StageFigure[] {
+  const it = enc.enemies.find((e) => e.enemy === foe("receiver"));
+  if (it === undefined || (v?.encounter ?? null) === null || standing(enc, v).some((e) => e.uid === it.uid)) return [];
+  const { feet, height } = placeOf(there, it.uid as number), art = look.figureArt("velvet");
+  return [{ id: FIG.free, art, faces: "left", feet: local(feet), height: (height * FOE_SCALE["velvet"]!) / FOE_SCALE["receiver"]!, weight: "small", kind: "bystander", dark: false, ready: "sit", staysReady: true, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) }];
+}
+
+/**
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
@@ -894,6 +905,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(held ? { staysReady: true as const } : {}), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : coming ? { value: ON_HIS_WAY.value } : {}), ...lifts(figure), ...drawn(figure) };
       }),
+      ...freed(enc, m.view, there, local),
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,
