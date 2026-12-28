@@ -27,13 +27,19 @@ export function nameShare(game: Game, enemy: string): number {
 /** The Fright that puts the name out of one who can take so much in all. */
 export const putsOut = (nerve: number, share: number): number => Math.ceil((nerve * share) / BPS);
 
-/** A turn begins: every letter of the boss who is here is lit. */
+/**
+ * A turn begins: every letter of the boss who is here is lit. What puts them out is the same from his first turn to his last.
+ * Regression (counted over whole runs, 2026-12-28): SCP-3199's sank with each of it that was shut in, from 120 to 60, and one deck
+ * put the name out on seven turns in a row.
+ */
 export function lights(es: EncSim, s: CageState): void {
+  const was = s.air;
   delete s.air;
   const boss = es.enc.enemies.find((e) => nameShare(es.game, e.enemy) > 0);
   if (boss === undefined) return;
   const all = es.enc.enemies.filter((e) => e.enemy === boss.enemy);
-  s.air = { who: all.map((e) => e.uid as number), needs: putsOut(all.reduce((n, e) => n + e.maxHp, 0), nameShare(es.game, boss.enemy)), given: 0 };
+  const needs = was?.of === boss.enemy ? was.needs : putsOut(all.reduce((n, e) => n + e.maxHp, 0), nameShare(es.game, boss.enemy));
+  s.air = { of: boss.enemy, who: all.map((e) => e.uid as number), needs, given: 0 };
 }
 
 /** So much Fright has landed on a thing. */

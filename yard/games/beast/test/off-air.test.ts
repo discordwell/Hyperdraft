@@ -28,6 +28,14 @@ it("the whole name in one turn takes the boss's move, and the same Fright over t
   expect(asShown(playNext(once.after)).lost).toBeGreaterThan(0);
 });
 
+// Regression (counted over whole runs, 2026-12-28): the number sank with each of it that was shut in, and one deck put its name out seven turns running.
+it("what puts out the name of a boss who is several stays the same however many of it are shut in", () => {
+  const all = (f: FoeFight): number => read(f.s, f.game).enc.enemies.reduce((n, e) => n + e.maxHp, 0);
+  const two = foeFight(["scp_3199", { key: "scp_3199", in: true }], [], { bars: 99 }), one = asShown(two).after;
+  expect(all(one)).toBeLessThan(all(two));
+  expect(viewOf(one).air?.needs).toBe(viewOf(two).air!.needs);
+});
+
 it("whoever loses the turn it winds up in winds up again, and the blow comes a turn later", () => {
   const winds = { key: "director", move: "Reach for the Switch" };
   const prized = foeFight([winds], ["prize"]);

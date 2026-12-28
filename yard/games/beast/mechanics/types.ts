@@ -777,9 +777,9 @@ export type CageState = {
   /**
    * A boss's name in lit letters over the door, this turn (cage/off-air.ts; 2026-12-28): whose it is, by uid, the Fright that puts
    * it out and how much of that has landed on them since the turn began. `off`: it is dark, and each of them has lost its move.
-   * `over`: the things are moving, and nothing changes it any more. Absent: no boss with a name was here as the turn began.
+   * `over`: the things are moving, and nothing changes it any more. `of`: the enemy it names. Absent: no boss with a name was here as the turn began.
    */
-  air?: { readonly who: readonly number[]; readonly needs: number; given: number; off?: true; over?: true };
+  air?: { readonly of: string; readonly who: readonly number[]; readonly needs: number; given: number; off?: true; over?: true };
   /** The blows that come a turn later for a wind-up lost this turn (port.ts `loseMove`), for the worth of the position alone (value.ts). Absent: none. */
   putOff?: number;
   /**

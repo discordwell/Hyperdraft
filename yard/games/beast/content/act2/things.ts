@@ -231,7 +231,8 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // SCP-3199, the act's third (2026-12-24): as big as the other two, and alone as the fight opens. It lays, and its nerve and
   // its push halve three times, so both are eights. Which of its moves each of them makes is its rule's (mechanics/cage/foes/scp_3199.ts).
   scp_3199: {
-    // 2026-12-28: half of all of it that stands puts its name out: what frightens any of it counts for the one name.
+    // 2026-12-28: half of what it has as the fight begins puts its name out, however many of it are shut in by then (mechanics/cage/off-air.ts
+    // `lights`), and what frightens any of it counts for the one name.
     name: "SCP-3199", role: "boss", nerve: 176, push: 32, cls: "keter", offAir: 5000,
     moves: [{ ...hit(BROOD.lays, "reach", PECKS[0]), lays: true }],
     // The quarter's comes last, so a fight saved before it had one of its own finds the others where they were.
