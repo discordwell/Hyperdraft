@@ -61,7 +61,15 @@ export function thingsMove(s: CageState): void {
 export const isOffAir = (s: CageState, uid: number): boolean => s.air?.off === true && s.air.who.includes(uid);
 
 /** The name over the door as a screen reads it. */
-export const nameShown = ({ air }: CageState): Partial<Pick<CageView, "air">> => (air === undefined ? {} : { air: { needs: air.needs, given: air.given, ...(air.off === true ? { off: true as const } : {}) } });
+export const nameShown = ({ air }: CageState): Partial<Pick<CageView, "air">> => (air === undefined ? {} : { air: { who: air.who, needs: air.needs, given: air.given, ...(air.off === true ? { off: true as const } : {}) } });
 
 /** How many of a name's letters are out, from the left: the last goes with the last of the Fright it needs. A space is none. */
-export const lettersOut = (name: string, { needs, given }: NonNullable<CageView["air"]>): number => Math.floor(([...name].filter((c) => c.trim() !== "").length * given) / needs);
+export const lettersOut = (name: string, { needs, given }: Pick<NonNullable<CageView["air"]>, "needs" | "given">): number => Math.floor(([...name].filter((c) => c.trim() !== "").length * given) / needs);
+
+/** What the name over the door says where one points at it, of an "it" (who.ts); of several who have one name, of them. */
+export function nameSays({ who, needs, given, off }: NonNullable<CageView["air"]>): string {
+  const all = who.length > 1, lit = all ? "Next turn the name is lit again." : "Next turn its name is lit again.";
+  if (off === true) return `${all ? "They're off the air and lose their next move." : "It's off the air and loses its next move."} ${lit}`;
+  const dark = all ? `Frighten them ${needs} between them in one turn and the name goes dark: they're off the air and make no move.` : `Frighten it ${needs} in one turn and its name goes dark: it's off the air and makes no move.`;
+  return `${dark} ${lit}${given > 0 ? ` So far this turn: ${given}.` : ""}`;
+}

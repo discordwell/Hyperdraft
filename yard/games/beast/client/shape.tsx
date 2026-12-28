@@ -144,6 +144,8 @@ export type PlayPreview = {
   readonly noise: number | null;
   /** The Stick of Chalk's Fright still waiting for his next card after the play (`CageTurn.chalk`). */
   readonly chalk: number;
+  /** The boss's name over the door after the play (`CageView.air`). */
+  readonly air?: NonNullable<CageView["air"]>;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
   /** The things a door shuts on in the middle of the turn, as this play is done. */
@@ -546,6 +548,8 @@ export type CageTold = {
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
   /** Ruth has come in: she stands and talks with him, or has sat down at the computer (skin/ruth.ts). */
   readonly ruth?: "stands" | "sits";
+  /** What of a boss's name has gone since the step began (name-sign.tsx): the Fright that has landed, by uid; the last letter has gone (`off`); the things' turn is on (`over`), and then the next, with every letter `lit`. */
+  readonly air?: { readonly by: Readonly<Record<number, number>>; readonly off?: true; readonly over?: true; readonly lit?: true };
   /** SCP-3125's second fight opens (last-opens.ts; 2026-12-25): where the camera is, and since when in the replay. */
   readonly opens?: { readonly on: Opens; readonly at: number };
 };

@@ -19,6 +19,7 @@ import { DRESS } from "../dress.tsx";
 import { facts } from "../facts.tsx";
 import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
+import { airNow, airTold } from "../name-sign.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
@@ -94,14 +95,14 @@ it("nobody is there before he comes or again once he is gone, and every number g
 
 // Regressions (2026-12-23, 12-24): new bars were heard at 0.7 s and counted at 2 s, as the step ended; and the bars a push broke fell two seconds after it.
 // 2026-12-25: so did what On Camera, Live Stream, Whistle and Poker Chip bring and the bar SCP-3168 eats; and new bars that do not count for SCP-4975 were counted for a moment.
-it("the cage's bars, his Hype and who is in the cage have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
-  const wrong: string[] = [], moved = { bars: 0, hype: 0, in: 0, out: 0, counted: 0, brood: 0 }, relics = Object.keys(pack.content.relics);
+it("the cage's bars, his Hype, who is in the cage and the letters of a boss's name have nowhere left to go once a step is told, in any room, whatever card, trophy or thing changed them", () => {
+  const wrong: string[] = [], moved = { bars: 0, hype: 0, in: 0, out: 0, counted: 0, brood: 0, letters: 0 }, relics = Object.keys(pack.content.relics);
   const look = (s: GameState) => { const { enc } = read(s, pack), cage = cageObserve(read(s, pack), cageIn(s, pack)) as unknown as NonNullable<BeastObs["turn"]>["cage"]; return { cage, enc, obs: { screen: { view: "encounter", case: { id: enc.caseId }, enemies: enc.enemies, caged: [] }, turn: { cage } } }; };
   const told = (name: string, s: GameState, action: Parameters<typeof step>[2]): GameState | null => {
     const r = step(pack, s, action);
     if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.outcome !== null) return null;
     const was = look(s), is = look(r.state), events = flat(r.events) as unknown as BeastEvent[], said = events.flatMap((e) => (e.e === "mech" ? [signIn(e)?.kind ?? e.ev] : []));
-    const all = events.reduce<CageTold | null>((so, event) => toldAfter(so, { cue: { t: "event", event, within: [] } as never }), null);
+    const all = events.reduce<CageTold | null>((so, event) => { const cue = { t: "event", event, within: [] } as never; return airTold(toldAfter(so, { cue }), cue); }, null);
     const model = { obs: is.obs, shown: was.obs, view: { encounter: { enemies: is.enc.enemies, caged: was.enc.enemies.map((x) => x.uid).filter((uid) => !is.enc.enemies.some((x) => x.uid === uid)) } }, told: all } as unknown as Model, now = cageNow(model)!;
     // SCP-2317 pushes harder by the chain it is told to lose; what a Panic in the cage adds is counted as the step ends.
     for (const k of ["bars", "hype", ...(name === "SCP-2317" ? ["push" as const] : [])] as const) {
@@ -110,6 +111,9 @@ it("the cage's bars, his Hype and who is in the cage have nowhere left to go onc
       if (k !== "push" && was.cage[k] !== is.cage[k]) moved[k]++;
       if (now[k] !== is.cage[k]) wrong.push(`${name}: ${k} ${was.cage[k]} told as ${now[k]}, and is ${is.cage[k]}: ${said.join(", ")}`);
     }
+    const [air, had, has] = [airNow(model), was.cage.air ?? null, is.cage.air ?? null].map((x) => JSON.stringify(x));
+    if (had !== has) moved.letters++;
+    if (air !== has) wrong.push(`${name}: the name ${had} is told as ${air}, and is ${has}: ${said.join(", ")}`);
     // For SCP-4975 only some of the bars count.
     if (now.counted !== undefined && is.cage.counted !== undefined) {
       if (is.cage.counted.bars < is.cage.bars) moved.counted++;
@@ -135,7 +139,7 @@ it("the cage's bars, his Hype and who is in the cage have nowhere left to go onc
   // SCP-2317 stays in there, and each push of it breaks some.
   expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);
-  expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0], JSON.stringify(moved)).toEqual([true, true, true, true, true, true]);
+  expect([moved.bars > 100, moved.hype > 50, moved.in > 50, moved.out > 50, moved.counted > 0, moved.brood > 0, moved.letters > 10], JSON.stringify(moved)).toEqual([true, true, true, true, true, true, true]);
 });
 
 // Regressions (2026-12-25): with Complete Multitool every fight opened from the plan with its eight bars twice, and SCP-3125's second fight with what the first had left on top of its own.

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
-import { PLACES, ROOM_INKS, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
+import { PLACES, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { greatDoor } from "./great-door.ts";
@@ -44,34 +44,6 @@ function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: Ink
   rect(-SIGN.w / 2, -SIGN.up, SIGN.w, SIGN.h, deep);
   rect(-146, -318, 292, 48, onAir ? "#c23125" : steel);
   text(says, 0, -281, 35, "#fff5d8");
-}
-
-/** A sign with another name on it, to hang over the wall's own; `at`: its middle, in the wall's px. */
-function hungSign(palette: Inks, says: string, [x, y]: readonly [number, number]): THREE.Mesh {
-  const map = paintedTexture(SIGN.w * 2, SIGN.h * 2, (paint) => {
-    paint.scale(2, 2);
-    paint.translate(SIGN.w / 2, SIGN.up);
-    signOver(brush(paint, palette), palette, says);
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
-  // The wall is 100 px to a unit, its middle at the stage's.
-  mesh.position.set(x / 100, (540 - y) / 100, -5.79);
-  return mesh;
-}
-
-/** Hangs up the name a scene says (StageScene.scenery `sign`), and takes it down with it. */
-function nameHangs(root: THREE.Group, palette: Inks, at: readonly [number, number] = [0, DOOR - SIGN.up + SIGN.h / 2]): (scenery?: Readonly<Record<string, string | number>>) => void {
-  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
-  return (scenery) => {
-    const says = scenery?.["sign"];
-    if (typeof says === "string" && hung?.says !== says) {
-      hung?.mesh.removeFromParent();
-      hung = { says, mesh: hungSign(palette, says, at) };
-      root.add(hung.mesh);
-    }
-    if (hung !== null) hung.mesh.visible = says !== undefined;
-  };
 }
 
 /** The wall of a place, `k` of its 3840 by 1080, to paint with at once: nothing paints it again. */
@@ -364,15 +336,11 @@ function placeAt(backdrop: string, title: boolean): World {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
   if (room !== null) {
-    // Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
-    const { root, animate } = filmRoom(backdrop) ?? makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
-    return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
+    const { root, animate } = filmRoom(backdrop) ?? makeRoom(ROOMS[room], wallTexture);
+    return { root, animate(time) { animate(time); } };
   }
   const palette = placeInks(backdrop), hall = title ? null : filmRoom(backdrop);
-  if (hall !== null) {
-    const name = nameHangs(hall.root, palette);
-    return { root: hall.root, animate(time, _mood, scenery) { hall.animate(time, scenery); name(scenery); } };
-  }
+  if (hall !== null) return { root: hall.root, animate(time, _mood, scenery) { hall.animate(time, scenery); } };
   const root = new THREE.Group();
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
@@ -422,12 +390,11 @@ function placeAt(backdrop: string, title: boolean): World {
       root.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 32, .027, 5, false), black));
     }
   }
-  const name = nameHangs(root, palette), door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
+  const door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
   return {
     root,
     animate(time, _mood, scenery) {
       clock.value = time;
-      name(scenery);
       door(time, scenery);
       // Each in its own time (2026-12-23): all six went in one beat.
       warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));

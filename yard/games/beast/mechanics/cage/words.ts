@@ -1647,7 +1647,7 @@ export type CageView = {
   /** A room one hand long: what its signs ask and pay, and who is asleep in it (one-hand.ts). Absent in a room that is a fight. */
   readonly oneHand?: OneHandView;
   /** A boss's name over the door this turn (off-air.ts): the Fright that puts it out, how much of that has landed, and whether it is dark. Absent where no name hangs there. */
-  readonly air?: { readonly needs: number; readonly given: number; readonly off?: true };
+  readonly air?: { readonly who: readonly number[]; readonly needs: number; readonly given: number; readonly off?: true };
   /** The front gate's chain (A4 r3; gate.ts `gateView`): its stage and the turn of it. Absent off the gate. */
   readonly gate?: GateView;
 } & Beside;

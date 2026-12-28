@@ -74,7 +74,7 @@ import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Arrival, BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
+import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, lostBy, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { opensShot } from "./last-opens.ts";
@@ -114,6 +114,12 @@ export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
 /** The fight's turn the page draws: the presented observation's, else the newest's (a step's first observation is a moment of the replay). */
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
+
+/** What the card comes to, once a boss's name has gone dark over the door while it is told (name-sign.tsx); null before that, and where the step ends the turn. */
+const pastTheName = (m: Pick<Model, "obs" | "shown" | "told">): BeastObs | null => (m.told?.air?.off === true && encounterOf(m.obs)?.turn === encounterOf(pageObs(m))?.turn ? m.obs : null);
+
+/** The turn whose ends stand on END TURN: what they cost goes with the last letter of a boss's name, as the blow over his head does (as asked, 2026-12-28). */
+export const turnToEnd = (m: Pick<Model, "obs" | "shown" | "told">): CageTurn | null => pastTheName(m)?.turn ?? turnShown(m);
 
 /**
  * Whether the end he pressed has been paid for: its first blow has landed on him, and the number that said so goes with it
@@ -1536,11 +1542,15 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
-    const his = !unlit(m) && standing(m).some((e) => (e.enemy as string) === GREY_MAN);
     const great = doorNow(m, enc.case.id as string);
-    const sign = his ? HIS_SIGN : nameOver(m, enc.case.id as string, standing(m).map((e) => e.enemy as string));
-    return { rect: l.stage, ...(sign === null && great === null ? {} : { scenery: { ...(sign === null ? {} : { sign }), ...(great === null ? {} : { door: great }) } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), fight: enc.case.id as string, backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], nths: nthsOf(m), ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
+    return { rect: l.stage, ...(great === null ? {} : { scenery: { door: great } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), fight: enc.case.id as string, backdrop: look.backdrop(enc.case.id as string), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, doors: inThere?.pays.shut ?? [], nths: nthsOf(m), ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
+}
+
+/** The name over the door now (name-sign.tsx): the Grey Man's once a light is on him, any other boss's as his quiet has it. */
+export function signNow(m: Pick<Model, "obs" | "shown" | "view" | "told">, kase: string): string | null {
+  const here = standing(m).map((e) => e.enemy as string);
+  return !unlit(m) && here.includes(GREY_MAN) ? HIS_SIGN : nameOver(m, kase, here);
 }
 
 /** Where the sign of SCP-3125's field stands: over the eye that is in the dark behind the gap (skin/whole-now.ts `BEHIND_THE_GAP`). */
@@ -2290,10 +2300,15 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 
 /**
  * The sign over a thing while a card is held: the one it would have once the card is played (`ThingAfter.move`), drawn
- * fainter than a sign that stands; else its own.
+ * fainter than a sign that stands; else its own, which a boss loses with the last letter of his name, whatever of the step is
+ * still to be told (as asked, 2026-12-28).
  */
-export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy): { readonly enemy: EnemyView; readonly lost: LostBy; readonly style: CSSProperties } {
-  return move === undefined ? { enemy: e, lost, style: {} } : { enemy: { ...e, intent: move.intent, statuses: move.statuses }, lost: move.lost, style: { opacity: 0.7 } };
+export function signAfter(m: Pick<Model, "obs" | "shown" | "told">, e: EnemyView, move: ThingAfter["move"], lost: LostBy): { readonly enemy: EnemyView; readonly lost: LostBy; readonly style: CSSProperties } {
+  if (move !== undefined) return { enemy: { ...e, intent: move.intent, statuses: move.statuses }, lost: move.lost, style: { opacity: 0.7 } };
+  const uid = e.uid as unknown as number;
+  if (m.told?.air?.off !== true || cageOf(pageObs(m))?.air?.who.includes(uid) !== true) return { enemy: e, lost, style: {} };
+  const then = pastTheName(m), now = encounterOf(then)?.enemies.find((x) => x.uid === e.uid);
+  return now === undefined ? { enemy: { ...e, intent: e.intent === null ? null : { ...e.intent, hesitate: true } }, lost: "offAir", style: {} } : { enemy: { ...e, intent: now.intent }, lost: lostBy(lineOf(cageOf(then), uid)), style: {} };
 }
 
 const strikesNobody = (c: IntentChip): boolean => (c.glyph === "hit" || c.glyph === "winds") && c.n === 0 && !("per" in c && c.per !== undefined);
