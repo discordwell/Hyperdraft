@@ -17,6 +17,7 @@ import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
 import { calledOf } from "../../mechanics/course/foes/called.ts";
+import { NOTCHED, notchNext, notchTold } from "../../mechanics/course/foes/counts.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { courseLines } from "../../mechanics/course/words.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
@@ -345,4 +346,17 @@ it("a piece of the King's house has one name on its block, in the marks and in t
   expect(lines.filter((l) => /(?:joins|leaves) your deck|^Piece of the House.*discard/.test(l))).toEqual([]);
   expect([lines.some((l) => /^Piece of the House.* breaks/.test(l)), lines.includes("Fight won.")]).toEqual([true, true]);
   expect(new Set(pages.flatMap((page) => valuesOf(page, VALUE.deck)))).toEqual(new Set([`${Object.keys(f.s.run.deck).length}`]));
+});
+
+describe("the next notch of a bar", () => {
+  // Regression (a player by hand, 2026-12-28): the King's page had "At 1365 health He closes: the next notch of his bar.", which told
+  // nobody what comes there. His own words for the move, "He closes", are asked for and stay.
+  it("says at what health it is, and of the King's what closing does", () => {
+    for (const ask of Object.keys(NOTCHED)) {
+      const next = notchNext(ask, 900, 900)!, { title, line } = notchTold(next);
+      expect(title, ask).toContain(`${next.at} health`);
+      expect(line, ask).toMatch(new RegExp(`^${next.who.He} ${next.does}\\b`));
+    }
+    expect(notchTold(notchNext("kinggold", 900, 900)!).line).toMatch(/^He closes: his number is full again/);
+  });
 });
