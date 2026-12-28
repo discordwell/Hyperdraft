@@ -6,7 +6,7 @@ import { Sheet } from '../kit/Sheet';
 import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board, type Level } from '../types';
-import { roads, type Road } from './api';
+import { neverWalked, roads, type Road } from './api';
 import { pilesOf, RoadCard } from './Cards';
 import { Laid } from './Laid';
 
@@ -22,6 +22,7 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
     for (const { id, card } of [...best, ...took, mine].flat()) out[id] = road.faces[card];
     return out;
   }, [best, took, mine, road.faces]);
+  const [first] = useState(neverWalked);
   const [seen, setSeen] = useState(false), you = road.decks[road.deck];
   const yours = (
     <button type="button" className="t-button rd-yours-way" data-opens="yours" aria-label="Your deck" title="Your deck" onClick={() => setSeen((is) => !is)}>
@@ -50,6 +51,7 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
             </section>
           );
         })}
+        {first && <p className="rd-first">Six decks to beat. Out of each one you beat you take cards.</p>}
       </div>
       {seen && (
         <Sheet title="Your deck" onClose={() => setSeen(false)} className="rd-yours" opened="yours">

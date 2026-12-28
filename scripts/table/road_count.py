@@ -43,7 +43,7 @@ def road(ask: tuple[str, str, int, str, str, float]) -> str:
     if time.time() > until:
         return ""
     rules, registry = table_game(game), importlib.import_module(f"src.ai.{game}.registry")
-    walk, rows = Walk(Road("0" * 16, seed_for(n, "road count", deck), game, deck, []), rules), []
+    walk, rows = Walk(Road(id="0" * 16, seed=seed_for(n, "road count", deck), game=game, deck=deck), rules), []
     while walk.phase != "over":
         if walk.phase == "take":
             beaten = walk._beaten(walk.run.stops[-1])["cards"]
