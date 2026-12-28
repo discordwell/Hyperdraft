@@ -76,7 +76,7 @@ export const steps = (): readonly Step<State>[] => [
   {
     over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "tagalong", hull: 6, tame: true }, { kind: "picket", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
     asks: "The ship in the hand was caught last turn too, so it can be thrown. Drag that ship onto the other one.", then: [],
-    good: (s) => ship(s, "f2") === undefined, answer: (s, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${named(was, "f2")} broke. The ${named(s, "f1")} has ${ship(s, "f1")?.hull} left, and no hand holds it now.`; },
+    good: (s) => ship(s, "f2") === undefined, answer: (s, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${named(was, "f2")} broke, and its wreck drifts off. The ${named(s, "f1")} has ${ship(s, "f1")?.hull} left, and no hand holds it now.`; },
   },
   {
     over: "Wound", state: position({ hands: ["palm"], ships: [{ kind: "picket", hull: 13 }], wounds: { 2: 5 } }), moves: /^grab:a0:w2$/, given: (s) => hand(s, "a0")?.on === "w2",
