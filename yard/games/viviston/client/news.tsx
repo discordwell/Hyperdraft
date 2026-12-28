@@ -6,13 +6,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { book, tongue } from "../content/game.ts";
 import type { Told } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
-import { inked } from "../look/dress.ts";
 import { Icon } from "../look/icon.tsx";
 import { partIn } from "../look/parts.ts";
 import { Grip, Organ } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
-import { hangsDown } from "./hold-hand.ts";
+import { shownSmall } from "./hold-hand.ts";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Tile } from "./parts.tsx";
@@ -26,10 +25,10 @@ export const Heard = ({ size }: { readonly size: number }) => (
   </svg>
 );
 /** So much of a painted hand, from the top, is the thing and the fingers on it. */
-const HANDFUL = inked ? 0.76 : 0.66;
+const HANDFUL = 0.66;
 const Part = ({ card, w, h }: { readonly card: CardOffer; readonly w: number; readonly h: number }) => {
   const held = partIn(card.id);
-  return <>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w, ...hangsDown(held.hand, h, h / HANDFUL) }} /> : <Organ card={card} w={w} h={h} />}<Grip face={faceOf(card)} size={Math.min(20, h * 0.44)} /></>;
+  return <>{held !== null ? <img src={held.src} alt="" draggable={false} style={shownSmall(held.hand, h, HANDFUL)} /> : <Organ card={card} w={w} h={h} />}<Grip face={faceOf(card)} size={Math.min(20, h * 0.44)} /></>;
 };
 
 /** Whoever it is, with what they do and what that costs, for whoever points at them. */
@@ -54,12 +53,12 @@ function itemsOf(told: Told, icon: number): readonly Item[] {
   }
 }
 export function News({ told, phone, send }: { readonly told: Told; readonly phone: boolean; readonly send: Props["send"] }) {
-  const all = itemsOf(told, phone ? 13 : 18), [w, h] = phone ? [64, 40] : [96, 64];
+  const all = itemsOf(told, phone ? 13 : 18), words = all.some((it) => it.wide === true), /* six finds in one row of the card on a phone */ [w, wide, h] = phone ? [words ? 56 : 64, 75, 40] : [96, 127, 64];
   if (all.length === 0 || told.of === "boss") return null;
   return (
     <section className="pl-news">
       <h3>{NEWS.of[told.of]}</h3>
-      <div>{all.map((it) => { const own = it.wide === true ? Math.round(1.32 * w) : w, body = <span className="pl-item" data-news={it.key} style={{ width: own }}><span style={{ width: own, height: h }}>{it.shows(own, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
+      <div>{all.map((it) => { const own = it.wide === true ? wide : w, body = <span className="pl-item" data-news={it.key} style={{ width: own }}><span style={it.wide === true ? { width: own, minHeight: h } : { width: own, height: h }}>{it.shows(own, h)}</span><b>{it.name}</b>{it.wants !== null && <i>{it.wants}</i>}</span>; return it.card === null ? <span key={it.key}>{body}</span> : <Tile key={it.key} card={it.card} send={send}>{body}</Tile>; })}</div>
     </section>
   );
 }

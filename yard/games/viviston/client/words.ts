@@ -343,7 +343,10 @@ export const END = {
   /** Under her small picture. */
   before: "As you set out",
   /** 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number; readonly ships?: true } | null): string => `Against ${amid(who)}.${near === null ? "" : near.ships ? ` It had ${near.left} of ${near.of} ships left.` : ` It had ${near.left} of ${near.of} left.`}`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with you`, lights: (n: number): string => (n < 0 ? `${s(-n, "light")} black` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} still lit`),
+  /** Those that she set down as she landed, before the last battle: "3 containers arrived" was held against the 2 that the bar had shown in it (a player, 2026-12-28). */
+  arrived: (n: number): string => `${boxes(n)} unloaded in the city`, carried: (n: number): string => `${boxes(n)} lost with you`, lights: (n: number): string => (n < 0 ? `${s(-n, "light")} black` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} still lit`),
+  /** After a battle that was won every one of them is lit again, and here is how many had held until then: "19 lights still lit" stood under a city that was free (a player, 2026-12-28). */
+  held: (n: number): string => (n < 0 ? `${s(-n, "light")} black at the end` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} held to the end`),
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number, /** Of that, out of the wounds; the rest was blows. */ open = n): string => (wounds === 0 ? `You lost ${n} blood on the last turn.` : ((out: string) => (open === n ? `You bled ${n} on the last turn, ${out}.` : `You lost ${n} blood on the last turn, ${open} of it ${out}.`))(wounds === 1 ? "out of one wound" : `out of ${wounds} wounds`)), title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
