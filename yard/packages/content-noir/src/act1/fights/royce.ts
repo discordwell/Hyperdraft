@@ -70,7 +70,7 @@ export const royce: BossFight = {
       rule: { id: "signed", who: ROYCE, paper: STATEMENT, pen: SIGN_IT, read: READ, twice: twice.map((a) => a.id), once: once.map((a) => a.id), louder: ["blackjack_louder", "sign_or_bleed_louder"] },
     }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ROYCE }, says: "I shot the Ragman, Augie, and I've got the girl. Sit down and sign." },
+    opening: { who: { by: "enemy", enemy: ROYCE }, says: "The Ragman caught the girl, Augie. I shot him and took her. Sit down and sign." },
     people: [{ who: DOT, at: { x: 0.86, lift: 0.03 } }],
     enemies: [slot(ROYCE), slot(PATROLMAN)],
     waves: [wave([slot(PATROLMAN)], LAST_WAVE_TURN.boss)],
@@ -91,7 +91,7 @@ export const royce: BossFight = {
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
     speaker: "bust/captain_royce", head: "bust/captain_royce",
-    cracked: ["It was never the Ragman's money, Augie. Ida Pruitt owes Mr. Ashworth, up on Crown Hill."],
+    cracked: ["The Ragman only caught her, Augie. Mr. Ashworth owns her, up on Crown Hill."],
     knows: [],
   },
 };
