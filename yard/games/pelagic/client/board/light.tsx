@@ -14,6 +14,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { StrikeRef } from "../../mechanics/types.ts";
+import { pointing } from "../pointing.ts";
 import type { Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP } from "../shape.tsx";
 import { lightKey } from "../turn.tsx";
@@ -178,7 +179,7 @@ function Comes(props: { readonly of: StrikeRef; readonly light: Extract<LightAt,
     live.hold(on ? { t: "key", key } : null);
   };
   useEffect(() => () => show(false), []);
-  const tip = besides(props.tip, { onPointerEnter: (e) => e.pointerType === "mouse" && show(true), onPointerLeave: () => show(false), onFocus: () => show(true), onBlur: () => show(false) });
+  const tip = besides(props.tip, pointing(show));
   return (
     <ActionButton actionKey={key} tip={tip} onPressed={() => show(false)} attrs={{ ...props.attrs, "data-drop": DROP.light(props.of) }} style={{ display: "inline-flex", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", font: "inherit", color: "inherit", position: "relative", ...props.style, cursor: "pointer" }}>
       {props.children}

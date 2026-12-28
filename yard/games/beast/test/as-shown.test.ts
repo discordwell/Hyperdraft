@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, EnemyState, EventBlock, GameState, IntentView, PlanActor } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, forecastTurn, legalAction, legalActions, mechState, newRun, nextStops, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, forecastTurn, legalAction, legalActions, mechState, newRun, nextStops, observe, planOf, projectView, relicId, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { encounterState, rand, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -140,6 +140,17 @@ describe("every room of the game is played as it was shown", () => {
     const met = ROOMS.map(([act, difficulty]) => walk(act, difficulty).met);
     expect(Object.keys(FOES).filter((k) => !BY_THEIR_MOVE.includes(k) && met.some((m) => m.has(k)) && met.every((m) => (m.get(k)?.size ?? 0) === 0))).toEqual([]);
   });
+});
+
+// Regression (2026-12-28): SCP-650 walks in as the turn ends, Turnstile draws a card for it, and SCP-7416's cut was told with the name of a card
+// that the turn then did not draw. That there is one more to pay for is known, and which one is not.
+it("a card drawn as the turn ends is counted before it, and not named", () => {
+  const pile = KIND_KEYS.slice(0, 12), f = foeFight(["tapper", "grub"], [], { trophies: ["turnstile"], bars: 40, hard: true, pile });
+  const before = shown(f), then = press(f), cut = (lines: readonly string[]): string => lines.find((x) => x.includes("left in your hand") && x.includes("hits you for"))!;
+  expect(cut(then.said)).toBe(`SCP-7416 hits you for 2: ${game.content.cards[kindId(pile[0]!)]!.name} is left in your hand.`);
+  expect([before.signs, before.lost]).toEqual([then.signs, then.lost]);
+  const { screen } = observe(game, f.s), told = screen.view === "encounter" ? (screen.mechLines ?? []) : [];
+  expect(told).toContain("  As your turn ends: SCP-7416 hits you for 2: the card you draw is left in your hand.");
 });
 
 /** The Doorman's furnace adds the card that burns as he hits, and whether SCP-3198 shoots at him at all is up to who stands before it by then: nobody knows either yet. SCP-650 and SCP-2303 get out of one burst more by themselves. */

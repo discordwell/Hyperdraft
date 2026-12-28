@@ -237,3 +237,31 @@ it("a relic The Porter owes her is offered by its name, and that is the one she 
   expect(back.map(({ gave }) => gave)).toEqual(relics.map((r) => [r]));
   for (const { name, gave } of back) expect(name).toContain(game.content.relics[gave[0] as never]!.name);
 });
+
+// 28: Soft and with the Shoehorn on again, she took the Chained Collars back, and 10 Shell came onto her: what stands round the moult stood round that too.
+it("a relic taken back from The Porter is no moult: neither Shell, energy, Might nor health changes by it, whichever she has on by then", () => {
+  const relics = ["shoehorn", "jack", "stone", "steel"], count = (x: GameState): readonly number[] => [enc(x).player.block, enc(x).player.energy, enc(x).player.statuses.grit, x.run.hp];
+  const backs = (x: GameState): readonly string[] => legalActions(game, x).map((l) => l.key as string).filter((k) => k.startsWith("mech:moult:back:"));
+  let s = play(fight("a2_porter", "cut", { relics, might: 60, shell: 0 }), "cut");
+  for (const relic of ["shoehorn", "jack"]) {
+    const key = `mech:moult:back:${relic}`;
+    expect(backs(s)).toContain(key);
+    const then = does(s, (l) => l.key === key);
+    expect(count(then), relic).toEqual(count(s));
+    s = then;
+  }
+  const collars = play(fight("a2_porter", "cut", { relics: ["couple", "jack", "stone", "steel"], might: 60, shell: 0 }), "cut"), key = "mech:moult:back:couple";
+  expect(backs(collars)).toContain(key);
+  const cracked = (x: GameState): number => enc(x).enemies[0]!.statuses.exposed ?? 0;
+  expect(cracked(does(collars, (l) => l.key === key)) - cracked(collars), "the Chained Collars crack a foe who stands alone as soon as she has them again").toBe(2);
+});
+
+// 28: the first of the three lords fell with 31 to spare, the Chained Collars gave that to the suit they stand in, and it was gone while two of them were in it.
+it("what is left of a kill goes on to a foe within reach, and not into the suit round the lords", () => {
+  const s = fight("a3_nineteen", "crusher", { relics: ["couple"], might: 60 }), [suit, claw, , head] = enc(s).enemies;
+  suit!.block = 0;
+  head!.hp = 5;
+  const then = play(s, "crusher", "4"), left = (uid: number) => enc(then).enemies.find((e) => e.uid === uid)?.hp;
+  expect([left(suit!.uid), left(head!.uid)]).toEqual([suit!.hp, undefined]);
+  expect(left(claw!.uid)).toBeLessThan(claw!.hp);
+});

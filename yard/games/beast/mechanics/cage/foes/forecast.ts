@@ -8,7 +8,7 @@ import { CAGE, OUT_KINDS } from "../../types.ts";
 import { strikeAlone, strikesAlone } from "../ops/dread.ts";
 import { pointOf } from "../point.ts";
 import { foesWalk, foesWalkIn } from "./index.ts";
-import { SIGN } from "./words.ts";
+import { SIGN, UNSEEN_CARD } from "./words.ts";
 
 const cageIn = (es: EncSim): CageState => es.enc.mech![CAGE] as unknown as CageState;
 
@@ -31,6 +31,21 @@ export function signIn(e: GameEvent | MechEvent): FoeSign | null {
   return m.by === CAGE && m.ev === SIGN ? ((m.about?.own ?? null) as unknown as FoeSign | null) : null;
 }
 
+/**
+ * Hears a copy's events in order, and gives the sign each carries as it may be told ahead: a card drawn on the way there is one he has
+ * not seen, so the sign says that there is one and not which. Regression (2026-12-28): somebody walked in as the turn ended,
+ * Turnstile drew a card for it, and SCP-7416's cut was told for a card out of the copy's own shuffle, where the turn then drew another.
+ */
+export function signsUnseen(): (e: GameEvent | MechEvent) => FoeSign | null {
+  const drawn = new Set<number>(), told = (card: number): number => (drawn.has(card) ? UNSEEN_CARD : card);
+  return (e) => {
+    if ("e" in e && e.e === "cardMoved" && e.from === "unseen") drawn.add(e.card);
+    const sign = signIn(e);
+    if (sign === null || drawn.size === 0) return sign;
+    return "card" in sign.on ? { ...sign, on: { card: told(sign.on.card) } } : "cards" in sign.on ? { ...sign, on: { cards: sign.on.cards.map(told) } } : sign;
+  };
+}
+
 /** What a card says as it lets a thing out of the cage: Not You and Force It Shut, and Fire Drill, which has each run back in. */
 const LETS_OUT: ReadonlySet<string> = new Set(["build:released", "build:releasedNear", "crowd:drill"]);
 
@@ -51,11 +66,11 @@ export function backIn(e: GameEvent): { readonly uid: number; readonly was: numb
 /** Every sign of the turn's end and of the things' moves after it, in order, as ending the turn on `payload` now would play them. */
 export function signsAhead(es: EncSim, payload = "press"): readonly FoeSign[] {
   if (cageIn(es).foes === undefined) return [];
-  const out: FoeSign[] = [];
+  const out: FoeSign[] = [], signOf = signsUnseen();
   forecastTurn(es, {
     payload,
     listen: (e) => {
-      const sign = signIn(e);
+      const sign = signOf(e);
       if (sign !== null) out.push(sign);
     },
   });

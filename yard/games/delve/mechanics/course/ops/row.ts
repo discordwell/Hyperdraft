@@ -21,6 +21,7 @@ import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from 
 import type { CourseCardData, CourseOp, CourseRun, CourseState, InHand, OpOf, OreByMetal, Size, Who, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { cardData, cardWidth, metalOf } from "../data.ts";
+import { atPoint } from "../keepsakes.ts";
 import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { courseTuning } from "../tuning.ts";
@@ -104,11 +105,11 @@ export const behindWalls = (c: CourseState): boolean => rowMarks(c).behind !== u
 
 /**
  * What stays of `guard` as Wren's next turn starts: half of it, rounded down, while a Standing Stone stands, however many
- * do, so it grows by a sum and never by a product (2026-12-22); else none. The course's `keepsBlock` reads it as the
- * turn starts, and the fight's page before the Work is pressed.
+ * do, so it grows by a sum and never by a product (2026-12-22); all of it by a keepsake `held` (Tortoise); else none. The
+ * course's `keepsBlock` reads it as the turn starts, and the fight's page before the Work is pressed.
  */
-export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number): number =>
-  c.built.some((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0;
+export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number, held: readonly string[]): number =>
+  Math.max(atPoint("guardStays", { held, c, n: guard }), c.built.some((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0);
 
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();

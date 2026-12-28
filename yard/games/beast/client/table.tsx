@@ -591,7 +591,7 @@ const EDGE = 16;
 /** Between the picture's edge and the furthest anybody is drawn. */
 const PICTURE_EDGE = 5;
 /** What an intent's chips stand in over a head. */
-const INTENT_H = 34;
+export const INTENT_H = 34;
 /** An intent's chips, as far as they reach each side of its centre and above its foot (the captions and the fallen keep clear of them). */
 export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
@@ -872,7 +872,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box. The Doorman
     // Unlocked has the whole row (shares.ts `behindThem`), and where that ends sooner he stands further left and is no smaller.
     const holds = (uid: number, k: number): number => (behindThem(row, furnace, size(uid)) ? rowW - column : shares[k]!);
-    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
+    // And as low as lets its next move, which stands over what it reaches above its height (`FigureSize.air`), stay under the corners. Regression (a player,
+    // 2026-12-28): The Hider's lay on the trophies.
+    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), (back - ceiling - INTENT_H - 12) / (1 + Math.max(0, size(uid).air ?? 0))));
     return { widths, starts, shares, middles, signed, back, talls };
   };
   // The row ends sooner by as much as keeps all of its last inside the picture (asked for, 2026-12-23). Regression: a thing

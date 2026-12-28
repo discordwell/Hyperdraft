@@ -12,6 +12,7 @@ import { game as pack } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { signIn } from "../../mechanics/cage/foes/forecast.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { cageObserve } from "../../mechanics/cage/words.ts";
 import { cageIn, flat, read } from "../../test/helpers/cage-fixture.ts";
 import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
@@ -119,6 +120,7 @@ it("the cage's bars, his Hype, who is in the cage and the letters of a boss's na
       if (is.cage.counted.bars < is.cage.bars) moved.counted++;
       if (now.counted.bars !== is.cage.counted.bars) wrong.push(`${name}: ${now.counted.bars} of ${now.bars} bars are told to count, and ${is.cage.counted.bars} do: ${said.join(", ")}`);
     }
+    const stays = new Set(is.enc.enemies.filter((x) => staysIn(x.enemy as string)).map((x) => x.uid as unknown as number));
     for (const { uid, inCage, foe } of is.cage.things) {
       // SCP-3199 is half of what it was once it has laid, and what has hatched is no egg.
       const line = lineNow(model, uid)?.foe, brood = (x: typeof foe): string => `${x?.egg === undefined ? "no egg" : "an egg"}, halved ${x?.halved ?? 0}`;
@@ -126,16 +128,20 @@ it("the cage's bars, his Hype, who is in the cage and the letters of a boss's na
       if (brood(line) !== brood(foe)) wrong.push(`${name}: ${uid} is told as ${brood(line)}, and is ${brood(foe)}: ${said.join(", ")}`);
       const before = was.cage.things.find((x) => x.uid === uid)?.inCage, stands = standOf(model, uid);
       if (before !== undefined && before !== inCage) moved[inCage ? "in" : "out"]++;
-      if ((stands === "cage") !== inCage) wrong.push(`${name}: ${uid} is told as ${stands}, and is ${inCage ? "in the cage" : "out of it"}: ${said.join(", ")}`);
+      // Who sits in the cage for good has no place in the row to be told of: chained.tsx draws it, off what it has lost of its chains.
+      if (!stays.has(uid) && (stands === "cage") !== inCage) wrong.push(`${name}: ${uid} is told as ${stands}, and is ${inCage ? "in the cage" : "out of it"}: ${said.join(", ")}`);
     }
     return r.state;
   };
   // Every room with twelve of the cards and five of the trophies, others in the next, and what he does at random.
-  for (const [k, id] of (Object.keys(pack.content.cases) as CaseId[]).entries()) {
+  const cases = Object.keys(pack.content.cases) as CaseId[], walk = (k: number, id: CaseId, five?: readonly string[]): void => {
     const some = <T,>(of: readonly T[], n: number): readonly T[] => Array.from({ length: n }, (_, j) => of[(k * n + j) % of.length]!);
-    let s: GameState | null = encounterState(pack, { caseId: id, difficulty: k % 2 === 0 ? "regular" : "hard", soured: false, deck: some(KIND_KEYS, 12).map((x) => ({ card: kindId(x), upgraded: false })), relics: some(relics, 5), flags: [], hp: 900 } as never, k + 1);
+    let s: GameState | null = encounterState(pack, { caseId: id, difficulty: k % 2 === 0 ? "regular" : "hard", soured: false, deck: some(KIND_KEYS, 12).map((x) => ({ card: kindId(x), upgraded: false })), relics: five ?? some(relics, 5), flags: [], hp: 900 } as never, k + 1);
     for (let n = 0; n < 16 && s !== null; n++) { const legal = legalActions(pack, s); s = told(`${id}, step ${n}`, s, legal[(k * 31 + n * 17) % legal.length]!.action); }
-  }
+  };
+  for (const [k, id] of cases.entries()) walk(k, id);
+  // The Doorman's own door shuts on him, and in the same step SCP-2317 comes with him and loses its first chain (2026-12-28).
+  walk(124, "beast_a3_gate_chains" as CaseId, (["prize_budget", "found_footage", "clearance", "feedback_loop", "must_go"] as const).map(trophyId));
   // SCP-2317 stays in there, and each push of it breaks some.
   expect(told("SCP-2317", foeFight([{ key: "scp_2317", in: true }, "moth"], ["duck"], { bars: 8 }).s, { t: "endTurn", payload: "press" } as never)).not.toBeNull();
   expect(wrong.slice(0, 20), String(wrong.length)).toEqual([]);

@@ -16,7 +16,7 @@ import { asksAt, keptFromSwap, swapsAt } from "../mechanics/cage/index.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { stampedeNow } from "../mechanics/cage/ops/crowd.ts";
 import { fieldAhead, fieldStands } from "../mechanics/cage/field.ts";
-import { burstOnly, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { burstOnly, signIn, signsUnseen } from "../mechanics/cage/foes/forecast.ts";
 import { hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { shotsAhead } from "../mechanics/cage/moves.ts";
@@ -161,11 +161,11 @@ function hearRuns(): { readonly hear: (e: GameEvent, signs: readonly FoeSign[]) 
 
 /** The door he may hold, played in the press's place: every sign of the things' rules, and who runs in after it. */
 function heldAhead(es: EncSim): { readonly signs: readonly FoeSign[]; readonly runs: readonly number[] } {
-  const signs: FoeSign[] = [], after = hearRuns();
+  const signs: FoeSign[] = [], after = hearRuns(), signOf = signsUnseen();
   forecastTurn(es, {
     payload: "hold",
     listen: (e) => {
-      const now = signsIn([e]);
+      const now = [signOf(e)].filter((s) => s !== null);
       signs.push(...now);
       after.hear(e, now);
     },
@@ -176,7 +176,7 @@ function heldAhead(es: EncSim): { readonly signs: readonly FoeSign[]; readonly r
 /** `holds`: he may hold the door, so what only the cage that bursts brings is marked so (mechanics/cage/foes/forecast.ts `burstOnly`). */
 function aheadOf(game: Game, state: GameState, holds = false): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
-  const signs: FoeSign[] = [];
+  const signs: FoeSign[] = [], signOf = signsUnseen();
   const typed: Record<string, number> = {};
   const alone: Record<string, number> = {};
   // From a Sound Man's sign, or the vents', until what it scared runs in, all the Fright there is is that one's.
@@ -189,7 +189,7 @@ function aheadOf(game: Game, state: GameState, holds = false): Ahead {
   const nerve = new Map(es.enc.enemies.map((e) => [e.uid, e.maxHp]));
   const listen = (e: GameEvent): void => {
     doors?.hear(e);
-    const now = signsIn([e]);
+    const now = [signOf(e)].filter((s) => s !== null);
     signs.push(...now);
     after.hear(e, now);
     if (now.length > 0) into = now.at(-1)!.kind === "types" ? typed : null;
@@ -301,8 +301,8 @@ export function byName(game: Game, state: GameState, legal: readonly LegalAction
   );
 }
 
-/** The signs among some events, in order. */
-const signsIn = (events: readonly (GameEvent | EventBlock)[]): FoeSign[] => events.flatMap((e) => ("block" in e ? signsIn(e.children) : [signIn(e)].filter((x) => x !== null)));
+/** The signs among a play's events, in order, told before it is made. */
+const signsIn = (events: readonly (GameEvent | EventBlock)[]): FoeSign[] => ((signOf) => flat(events).flatMap((e) => signOf(e) ?? []))(signsUnseen());
 
 /** What a fight holds after a play, all but its things: the cage's numbers, his Block and his health, and what the turn's end then does. */
 const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
