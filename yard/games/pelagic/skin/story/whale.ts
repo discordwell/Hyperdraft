@@ -7,8 +7,8 @@ const body = 'M-610 18C-602 -18 -560 -50 -500 -66C-430 -84 -400 -112 -330 -120C-
 const fluke = 'M470 -20C540 -26 580 -74 600 -132C622 -160 660 -164 678 -150C668 -96 648 -44 622 -6C662 26 700 76 716 134C700 150 660 142 626 114C584 74 540 32 470 24Z'
 const flipper: readonly At[] = [[-216,78],[-196,150],[-120,238],[-40,318],[26,350],[30,322],[-8,250],[-60,170],[-120,104],[-172,74]]
 
-/** All of her in one colour, in her own frame. */
-export const dimmed = (color: string, a: number) => `<g opacity="${a}" stroke="${color}" stroke-width="14">${path(fluke,color) + path(body,color) + path(blob(flipper),color)}</g>`
+/** All of her in one colour or shade, in her own frame. */
+export const dimmed = (fill: string, a: number) => `<g opacity="${a}">${path(fluke+body,fill,fill.startsWith('#') ? fill : 'none',14)}${path(blob(flipper),fill)}</g>`
 /** The dead whale, 1300 long at `k` 1, her head at the left and her pale throat up, as she goes down; `on` is drawn on her, in her own frame. */
 export function whale(x: number, y: number, k: number, angle: number, on = '') {
   let pleats = ''

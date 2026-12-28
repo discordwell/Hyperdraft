@@ -125,7 +125,7 @@ function hoard(act: Act, seed: number): Layers {
 function fluke(act: Act, seed: number): Layers {
   const tail = shape('M0 -38C-16 -56 -44 -70 -108 -80C-102 -48 -74 -24 -34 -17C-21 -12 -19 6 -28 60H28C19 6 21 -12 34 -17C74 -24 102 -48 108 -80C44 -70 16 -56 0 -38Z',coat('#3f5064','#93a5ac'),6) + stroke('M-94 -71C-48 -62 -20 -50 -4 -32M94 -71C48 -62 20 -50 4 -32','#dfe8e0',5,.6) + stroke('M0 -26V34','#2b3a4c',5,.35)
   const bare = glow(0,-34,116,62,'#fff3c0',.5) + tail + crag(act,flat,seed)
-  const shell = shape('M-24 6C-28 -14 -10 -26 8 -22C24 -18 28 0 18 14C8 26 -18 24 -24 6Z',coat('#c77f9d','#f6d6e2'),5) + path('M-10 6C-14 -8 0 -16 10 -10C20 -2 14 12 4 14C-4 14 -8 12 -10 6Z',p.leaf) + stroke('M-2 8Q-4 -4 8 -4',p.heat,5)
+  const shell = shape('M-24 6C-28 -14 -10 -26 8 -22C24 -18 28 0 18 14C8 26 -18 24 -24 6Z',coat('#c77f9d','#f6d6e2'),5) + path('M-10 6C-14 -8 0 -16 10 -10C20 -2 14 12 4 14C-4 14 -8 12 -10 6Z',p.leaf) + stroke('M-2 8Q-4 -4 8 -4',p.heat,5) + [[-18,4],[-15,-6],[-7,-14]].map(([x,y]) => oval(x!,y!,3,3,line())).join('')
   const watch = path(ring(0,-24,6),'none',line(),12) + path(ring(0,-24,6),'none','#d9b04e',5) + shape(ring(0,0,21),coat('#b98d3a','#f5e08c'),5) + oval(0,0,13,13,'#fffdf0') + stroke('M0 -8V0L6 4',line(),4)
   const flask = shape('M-8 -28H8V-16C20 -12 22 -2 21 20Q0 26 -21 20C-22 -2 -20 -12 -8 -16Z',coat('#5f9d84','#b8dcc2'),5) + path('M-15 6Q0 8 15 -4V15Q0 19 -15 15Z',p.heat)
   return { back: bare + at(-64,28,shell,-10) + at(66,26,flask,12) + at(2,24,watch), gone: bare }
