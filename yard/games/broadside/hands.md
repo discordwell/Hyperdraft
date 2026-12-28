@@ -66,8 +66,11 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~D22 A green line to a rock, with a white bar.~~ 28 Dec: "hits rubble" stands there. ~~D23 Five crosses on one another.~~ 28 Dec: where three and more end beside each other each cross is as small as the ship under it. ~~P40 Two square signs on his deck.~~ 28 Dec: under the clamp stands "held". ~~P44 Signs from stern to bow over her.~~ 28 Dec: on a phone the figure for her bow stands over her edge, and no longer on both bow bays.
 - D18 A torpedo of hers turned red after Fire.  P64, P65: those are the shell's.
 - ~~P22 A flight at a side whose armor stops all of it shows no figure.~~ 28 Dec: a shield and "needs 2". ~~P24 What "1 short" says.~~ 28 Dec: "needs 1".
+- ~~A second press on a lit space put the ship down that should go there.~~ ~~The way to one ship's ×2 led over another, and that one took the button.~~ 28 Dec, by hand in Cold Start.
 
 ## Unfinished
 
 - ~~H2 The wiki names one and the same last foe three times.~~ 27 Dec.
 - By pages.check, 28 Dec: with the largest letters on a phone the last of ten cards lies under the draw pile, and at the foundry a number under Undo.
+- 28 Dec: Cold Start is the weakest ship one can set out in. The strongest player wakes all four bays at once and has no use for the three orders.
+- 28 Dec: told a turn before, she is held by a Grapple of his; it breaks in that very turn, and she goes.

@@ -10,6 +10,7 @@ import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, 
 import { callable, judge, match, named, seat, them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
 import { reaps, snaps, sweepsOut } from './arms.mjs'
+import { beds } from './asleep.mjs'
 import { boundOf } from './starters.mjs'
 
 export { CARDS, PARTS, plain }
@@ -100,8 +101,10 @@ export const dragged = (s, his, n) => (s.captain?.end && s.him && rule(s).drags?
 /** What still holds this great ship in that turn, and the spaces it goes by itself in the n turns after `turn`. */
 export const lasting = (s, turn) => (turn >= s.bound?.until ? null : s.bound ?? null)
 export const onwards = (s, turn, n) => { const free = s.bound?.until ? Math.min(n, Math.max(0, turn + n + 1 - s.bound.until)) : 0; return free * s.speed + (n - free) * bound(s, s.speed) }
-/** This bay sleeps (ends/coldstart.mjs). */
-export const sleeps = (s, b) => typeof s.shut[b] === 'number'
+/** This bay sleeps (ends/coldstart.mjs), or it has slept since the fight began (asleep.mjs). */
+export const sleeps = (s, b) => typeof s.shut[b] === 'number' || !!s.bound?.asleep?.[b]
+/** So many bays on that side of a great ship have slept since the fight began: an armor each. */
+const dozing = (q, side) => (q.bound?.asleep && (side === 'port' || side === 'starboard') ? q.bound.asleep.slice(side === 'port' ? 0 : 3, side === 'port' ? 3 : 6).reduce((n, on) => n + on, 0) : 0)
 /** A Grapple holds this great ship now. In the turn in which it closes `grip` is one more than the turns it holds: the ship still makes that turn's way, and what is laid then can reach the Grapple before he rams. (Letter 40 of the lead, 23 December, after a stranger was sunk by something they could not answer: with none of her ships out, 13 of 33 holds that cost 3 or more had an answer. Until then it held at once.) Small ones have `hook` for that turn (hooked), and `held` after it. */
 export const gripped = (s) => s.grip > 0 && s.grip <= CARDS.grapple.turns
 /** Under the upgraded Full Burn a ram does not stop her (duel.mjs, pushed). stuck: under the plain one it does. */
@@ -164,6 +167,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = MIDDLE[1] - 2 + Math.floor(rnd(s) * 4)
   const turned = stand(s, foes, ground)
+  if (s.bound?.asleep) deck = beds(s, deck)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } fill(s) // what was just taken lies in the first hand
   ready(s)
   for (const [t, o] of captain?.laid ?? []) { const [x, y] = cell(s, t, o * turned[0] + turned[1]); s.torps.push({ id: s.next++, kind: 'mine', card: 'mine', mine: 0, x, y, face: s.face, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }) } // his, and they lie there before anybody has moved
@@ -221,12 +225,12 @@ export function dawns(s) {
 }
 /** The plates on a side of a great ship, whichever of the two it is, in a match. A bow loses them for good (worn).
  *  The owner, 2026-12-23: "successive damage to the front should strip armor." */
-export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
+export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + dozing(q, side)
 const sealing = (s) => (s.seal ? CARDS.seal.armor : 0)
 /** What stands on a side of a great ship before anything is sealed: its plates, what an end gives it, and less what is used up already. */
 export const barelyAt = (q, side) => Math.max(0, platesOf(q, side) + (q.bound?.armor ?? 0) - keptAt(q, side).used)
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
-export const armorAt = (s, side) => (s.him ? barelyAt(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s)
+export const armorAt = (s, side) => (s.him ? barelyAt(s, side) : (has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + dozing(s, side)) + sealing(s)
 /** Every loss of hull goes through here: a shot, a torpedo, a mine, a ram. With Bulkheads a turn takes no more than so much. Says what it took. */
 export function loses(s, n) { if (has(s, 'bulkheads')) { const had = s.took.hull ?? 0; n = Math.max(0, Math.min(n, PARTS.bulkheads.most - had)); s.took.hull = had + n } if (s.bound?.floor) n = Math.max(0, Math.min(n, s.lights - s.bound.floor)); s.lights -= n; return n }
 /** Does this blow cost her bow a plate? before: what had reached it this turn. A sealed ship's shutters lie over the plates: what they stop leaves those whole. The plate is off from the next turn on (./duel.mjs), so what comes in one turn meets the same armor in whatever order it comes. */
@@ -238,7 +242,7 @@ export function hitHer(s, x, y, way, n, by, through = false, pierce = false) { /
   if (guarded(s, null, n, by)) return; if (s.him) n += spotted(s.him, 'him', by)
   const rel = (way - s.face + 4) % 4, b = bayHit(s, x, y, way), across = b >= 0
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }, c = across ? s.bays[b] : null
-  if (s.him || s.seal || has(s, 'plates')) { // armor: what reaches a side in a turn is added up, and the first of it does nothing
+  if (s.him || s.seal || has(s, 'plates') || s.bound?.asleep) { // armor: what reaches a side in a turn is added up, and the first of it does nothing
     const side = e.side = SIDES[rel], before = s.took[side] ?? 0, stood = pierce ? 0 : Math.max(0, armorAt(s, side) - before), left = s.him && side === 'bow' ? strips(s, before, n) : null; if (left !== null) e.plate = left /* one is off, so many are left */; s.took[side] = before + n; e.n = n; e.armor = Math.min(n, stood); n -= e.armor; if (s.him && by?.[0] !== 'f' && by !== 'rubble') e.his = 1
     if (n <= 0) { say(e); reached(s, side); return }
   }
@@ -352,7 +356,7 @@ export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
 export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return (K ? K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0) + (fullSide(s, q) ? RULES.full : 0) + (s.aimed ? CARDS.hold.adds : 0) : 0) * (s.salvo ? 2 : 1) }
 export const canFire = (s) => !s.fire && !s.aim && !s.over && s.orders > 0 && (s.bays.some((c, b) => gunOn(s, b) && !gunOn(s, b).itself) || s.ships.some((p) => awaits(s, p)))
 /** A gun that has fired stays in its bay, empty (`guns`). One order loads it again, unless that bay is shut. (The lead, 2026-12-23: when the fleet was out there was nothing left to order.) */
-export const canLoad = (s, b) => (out1(s, b) ? !out1(s, b).load : !!s.guns[b] && !s.bays[b] && !s.shut[b]) && !s.over && s.orders > 0
+export const canLoad = (s, b) => (out1(s, b) ? !out1(s, b).load : !!s.guns[b] && !s.bays[b] && !s.shut[b] && !sleeps(s, b)) && !s.over && s.orders > 0
 /** The gun that is out as a ship by this id (Loose Cannon). b: that id, or a bay. */
 const out1 = (s, b) => (typeof b === 'string' ? s.ships.find((p) => `s${p.id}` === b && p.gun) : undefined)
 export function reload(s, b) { if (!canLoad(s, b)) return false; s.orders--; const p = out1(s, b); if (p) { p.load = 1; say({ t: 'load', id: b, card: p.gun }); return true } s.bays[b] = { card: s.guns[b], what: 'gun', hull: 1 }; s.guns[b] = null; say({ t: 'load', id: 'me', bay: b, card: s.bays[b].card }); return true }
@@ -415,9 +419,11 @@ export const lying = (s) => {
   const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, nums, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
 }
 
+/** Long Sleep (starters.mjs): the gun in a bay that wakes this turn brings one more for each turn that bay has slept. */
+const slept = (s, b) => (s.bound?.rested && s.took[`woke${b}`] ? s.turn - 1 : 0)
 /** What each of her bays brings as she sets out, and which side is a full one. Once they have fired, what the page says of her bays and of Fire is read here. */
 export function gunsOf(s) {
-  const brings = s.bays.map((c, b) => (s.him?.wait > 0 || s.took[`gun${b}`] && gunOn(s, b)?.itself ? 0 : count(s, b))), full = [fullSide(s, 0), fullSide(s, 3)]
+  const brings = s.bays.map((c, b) => (s.him?.wait > 0 || s.took[`gun${b}`] && gunOn(s, b)?.itself ? 0 : count(s, b) + slept(s, b))), full = [fullSide(s, 0), fullSide(s, 3)]
   say({ t: 'brings', n: brings.slice(), full: { port: full[0], starboard: full[1] } }); return { brings, full }
 }
 /** Under Hold Fire each loaded gun stops one torpedo or small ship that strikes at its side, the nearest gun first, and stays loaded: a torpedo is gone, a Slow one lies there with hull 1 and strikes in the turn after, a ship takes what the gun brings and does not strike. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
@@ -439,7 +445,7 @@ export function parries(s, c, at) {
 const own = (s, b) => { const K = gunOn(s, b); return s.aim ? 0 : K.itself ? farOf(s, K) : has(s, 'gundeck') ? 1 + PARTS.gundeck.reach : 0 }
 /** What the gun on bay b does where she lies now, or null: by itself at whoever is near, and then it stays loaded; told to fire, at whoever is further off. */
 function shotOf(s, b, n, full) {
-  const near = own(s, b), far = s.fire ? farOf(s, gunOn(s, b)) : 0
+  const near = own(s, b), far = s.fire || s.took[`woke${b}`] /* it wakes this turn, and goes off (asleep.mjs) */ ? farOf(s, gunOn(s, b)) : 0
   return (near && look(s, b, n, full, near, true)) || (far > near && look(s, b, n, full, far, s.aimed === 2)) || null
 }
 /** Every gun that goes off where she lies now, bow bay first: what each does, to be done one after the other. */
