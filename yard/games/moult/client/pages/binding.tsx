@@ -19,7 +19,9 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
 import { pearls } from "../../mechanics/kinds.ts";
+import type { ShellId } from "../../mechanics/shells.ts";
 import type { Shape } from "../engine.tsx";
+import { wornNow } from "../pack.tsx";
 import { gameIn, shellOf } from "../shells.ts";
 import { alone } from "../stage/castnow.ts";
 import { HERO } from "../table.tsx";
@@ -90,7 +92,9 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
 
 /** The frame's sizes for what stands in it or beside it, and the colours of the shell she is in: the drawers and the wiki are no children of a page. */
 export const Sizes = (props: { readonly box: Box; readonly run: Run | undefined }): ReactNode => {
-  const box = wholeOf(props.box), dye = Object.entries(dyeOn(shellOf(props.run)?.id ?? null)).map(([k, v]) => `${k}: ${v};`).join("");
+  const worn = (shellOf(props.run)?.id ?? null) as ShellId | null;
+  wornNow(worn);
+  const box = wholeOf(props.box), dye = Object.entries(dyeOn(worn)).map(([k, v]) => `${k}: ${v};`).join("");
   return <style>{`${sizes(frameOf(box), roomFrom(box.size))} :root { ${dye} }`}</style>;
 };
 const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${isLow(f) ? `--f-gap: ${LOW.gap}px; --f-purse: ${LOW.purse}px; --f-jars: ${LOW.jars}px; --f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;

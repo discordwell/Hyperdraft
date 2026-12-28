@@ -25,7 +25,7 @@ import type { ThingView } from "../mechanics/things.ts";
 import { figuresOf } from "./hand/figures.ts";
 import { comersOf } from "./stage/comers.ts";
 import type { Measure } from "./hand/lay.ts";
-import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
+import { artOf, glyphOf, spokenText, termsNow } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Ahead } from "./stage/NextShell.tsx";
@@ -324,7 +324,7 @@ export function weightOf(def: string): Weight {
 }
 
 /** What a status or a count does, as RULES says it (pack.tsx `terms`). */
-const saysOf = (id: string): string => terms.terms.find((t) => t.id === id)?.short ?? id;
+const saysOf = (id: string): string => termsNow().terms.terms.find((t) => t.id === id)?.short ?? id;
 
 /** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
 function stillToCome(id: string, n: number): string {

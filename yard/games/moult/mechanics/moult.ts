@@ -1153,13 +1153,15 @@ export const DOUBLE = "Shell still on from last turn counts double.";
 /** The rules as they are in this shell: her own, or one of a boss (shells.ts). */
 export const rulesIn = (kind: Kind) => [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. ${kind.swells === null ? `A shell holds ${kind.holds} at first; what goes over is lost.` : `Yours holds ${kind.holds} at first, and you walk into each fight with it full. A won fight makes it hold ${kind.swells.won} more for good, a hard one or a boss ${kind.swells.hard}. What goes over is lost.`}` },
-  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. ${kind.throws > 0 ? "The old shell hits the nearest foe for three times the Shell in it, and gives no Might. Your" : `Gain 1 Might for every ${TUNING.per} Shell shed, ${kind.grows > 0 ? "your" : "and"}`} ${kind.grows > 0 ? `shell holds ${kind.grows} more, and ` : ""}lost limbs grow back, once a turn. ${DOUBLE}` },
+  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. ${kind.throws > 0 ? `${HURLS} Your` : `Gain 1 Might for every ${TUNING.per} Shell shed, ${kind.grows > 0 ? "your" : "and"}`} ${kind.grows > 0 ? `shell holds ${kind.grows} more, and ` : ""}lost limbs grow back, once a turn. ${DOUBLE}` },
   ...(kind.most === null ? [] : [{ id: "moult.most", text: `No hit takes more than ${kind.most} health off you, and what heals you or costs you health on the road is a quarter of what it was.` }]),
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
   { id: "moult.limb", text: `${kind.runs ? "You have as much energy each turn as limbs. " : ""}You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with ${COUNT[kind.limbs]!} and never lose the last.` },
   { id: "moult.cast", text: kind.piles ? "The shells you shed pile up in front of you and take the hits before you do. To a card the whole pile is your old shell." : "Your old shell is the last one you shed. Cards use it. One that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ];
-const COUNT: Readonly<Record<number, string>> = { 3: "three", 4: "four" };
+export const COUNT: Readonly<Record<number, string>> = { 3: "three", 4: "four" };
+/** What the old shell does that is thrown, where a moult gives no Might. */
+export const HURLS = "The old shell hits the nearest foe for three times the Shell in it, and gives no Might.";
 export const RULES = rulesIn(OWN);
 
 const PAYLOAD = "moult";
