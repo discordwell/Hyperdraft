@@ -59,6 +59,7 @@ const list: readonly Deal[] = dealsOf(game);
 const hung = (profile: Kept): readonly Deal[] => (ALL ? list : won(profile).flatMap((id) => list.find((d) => d.id === id) ?? []));
 export const shells: DealTable<Shape> = {
   list,
+  on: ["regular", "hard"],
   offered: hung,
   /** Of what the last run brought, the first: its ending says that it hangs there now. */
   fresh: (profile) => hung(profile).find((d) => profile.fresh?.[0] === d.id) ?? null,

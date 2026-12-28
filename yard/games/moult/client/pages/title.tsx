@@ -91,8 +91,7 @@ function LastRun({ way: w }: { readonly way: Way }) {
 export function Title({ box, model, send }: Props) {
   wornNow(null);
   const store = useStore(), { words } = store.game, { save } = model.shell;
-  // Whoever has a shell hung beside her own picks one first (shells.tsx): on Hard the kit goes there itself.
-  const { onward, regular, hard, tutorial, ending } = useStarts((store.dealsNow()?.offered.length ?? 0) === 0 ? {} : { goes: () => send({ kind: "newRunPage", difficulty: "regular" }) });
+  const { onward, regular, hard, tutorial, ending } = useStarts();
   // Beneath all else in the column its last line was under the window's edge on every phone (2026-12-24). Only for who is new: whoever has played has no such line, and the title before the script cannot tell.
   const noted = onPhone(box) && store.recordNotice && onward === null && store.past.last.length === 0;
   return (
