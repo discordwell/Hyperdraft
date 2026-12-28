@@ -54,6 +54,7 @@ The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camer
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** Dragons are the weakest, 43 ±8 of 100, and a strong player gets nothing out of them; Burn is the best and the easiest, 56 ±8. Great turns are as rare as in Magic (0.7 a match).
 - **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
 - **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
 - **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.

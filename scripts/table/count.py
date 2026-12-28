@@ -3,6 +3,7 @@
     python scripts/table/count.py hearthstone                       a minute of matches, and the page they make
     python scripts/table/count.py hearthstone --seconds 900 --out ~/data      goes on from what ``~/data/hearthstone.jsonl`` holds
     python scripts/table/count.py hearthstone --page --out ~/data   only the page (``count_page.py``)
+    python scripts/table/count.py all --page --out ~/data           every game that has a file there, side by side
 
 Two sit in the four seats: a first-timer who knows such games, which is Regular (it plans its own turn and hardly looks at the
 answer), and the strongest, which is Hard with nobody waiting for it. Every pairing of two different decks is played by
@@ -43,7 +44,7 @@ with contextlib.redirect_stdout(io.StringIO()):  # the card sets say how many th
     from src.ai.core.seeds import bot_rng, seed_for
     from src.ai.core.uncollected import uncollected
     from src.engine.faults import raising
-    from src.table.game import TableGame, table_game
+    from src.table.game import GAME_IDS, TableGame, table_game
     from src.table.ids import Counter, counted
 
 SCP_TRIES = 1000  # Hard's 4000 take a minute a match, and the decks were made even by counts with 800 to 2000
@@ -372,7 +373,7 @@ def read(file: Path) -> list[dict[str, Any]]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("game")
+    parser.add_argument("game", help="a game's id; with --page also `all`")
     parser.add_argument("--matches", type=int, default=0, help="at most this many more")
     parser.add_argument("--seconds", type=float, default=45, help="how long to begin new ones (45)")
     parser.add_argument("--first", type=int, default=0, help="the number of the first match: two machines at one game begin far apart (0)")
@@ -385,15 +386,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("/tmp/count"), help="the folder of the data, GAME.jsonl")
     parser.add_argument("--page", action="store_true", help="play nothing, print the page")
     args = parser.parse_args(argv)
+    from count_page import page, side_by_side
+    if args.game == "all":
+        if not args.page:
+            parser.error("all games at once only with --page")
+        print("\n".join(side_by_side((game, table_game(game).name, _named(game, args.out)) for game in GAME_IDS if (args.out / f"{game}.jsonl").exists())))
+        return 0
     args.out.mkdir(parents=True, exist_ok=True)
     file = args.out / f"{args.game}.jsonl"
     if not args.page:
         run(args, file)
-    from count_page import page
-    with contextlib.redirect_stdout(io.StringIO()):
-        names = {d.id: d.name for d in table_game(args.game).decks()}
-    print(page(args.game, read(file), names))
+    print(page(args.game, _named(args.game, args.out)))
     return 0
+
+
+def _named(game: str, folder: Path) -> list[dict[str, Any]]:
+    """A game's matches with the decks called as the table calls them."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        names = {d.id: d.name for d in table_game(game).decks()}
+    return [{**m, "decks": [names.get(d, d) for d in m["decks"]]} for m in read(folder / f"{game}.jsonl")]
 
 
 if __name__ == "__main__":

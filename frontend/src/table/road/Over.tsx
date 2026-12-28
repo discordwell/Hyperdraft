@@ -2,14 +2,12 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { doorOf } from '../../routes';
-import { Painting } from '../kit/face';
 import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board } from '../types';
 import { beatenOf, roadOf, roads, type Road } from './api';
-import { pilesOf, RoadCard, Rows } from './Cards';
+import { DeckArt, pilesOf, RoadCard, Rows } from './Cards';
 import { Laid } from './Laid';
-
 
 export function Over({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: ReactNode; opening: Opening }) {
   const { decks, faces, record: [won], matches } = road, beaten = beatenOf(road), piles = useMemo(() => pilesOf('mine', road.cards, faces), [road.cards, faces]);
@@ -34,7 +32,7 @@ export function Over({ road, game, strip, opening: { busy, open } }: { road: Roa
         {beaten.length > 0 && (
           <ol className="rd-beaten" aria-label="Whom you beat, and with what">
             {beaten.map(({ offer, by }, i) => (
-              <li key={i}><span className="rd-portrait"><Painting art={decks[offer.deck].art} width={160} focus="50% 20%" /></span><b>{decks[offer.deck].name}</b>{by && <RoadCard id={`by/${i}`} />}</li>
+              <li key={i}><span className="rd-portrait"><DeckArt deck={decks[offer.deck]} game={game} /></span><b>{decks[offer.deck].name}</b>{by && <RoadCard id={`by/${i}`} />}</li>
             ))}
           </ol>
         )}

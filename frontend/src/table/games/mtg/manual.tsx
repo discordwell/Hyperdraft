@@ -25,7 +25,7 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   ...wordsAs(sign),
   flag: (n, how) => told('flag', <span className="ty-life" data-who={how ?? 'you'}><Standard mine={how !== 'foe'} short={false} /><span className="ty-num"><b>{n}</b></span></span>),
   later: (n, how) => told('later', n, { 'data-way': how }),
-  speed: (n) => told('speed', <span className="ty-speed">{[1, 2, 3, 4].map((i) => <i key={i} data-on={i <= Number(n) ? '' : undefined} />)}</span>),
+  speed: (n) => told('speed', <span className="ty-speed">{[1, 2, 3, 4].map((i) => <i key={i} data-on={i <= Number(n) ? '' : undefined} />)}<b>{n}</b></span>),
   open: flower('G'),
   closed: flower('G', true),
   fetches: flower(null),

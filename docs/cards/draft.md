@@ -75,6 +75,7 @@ Removal is cheap where it is narrow (only small ones, only nonblack, only attack
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** playing well pays little with the ten ready decks: Regular beats Hard in 39 ±5 of 100, with All out in 51 ±15. The decks are even (45 to 55), and who begins wins 56 ±4.
 - **The draft has a rules core of its own, `src/engine/draft_core.py`, and does not run on Magic's engine,** on which one match of Hard against Hard took 196 s. A rule or a card mended in one of them is not mended in the other. Only the page is shared, `frontend/src/table/magic/`.
 - **The levels differ at the draft as much as at the table.** A drafter with better ratings won 61.6 of 100 against the same player with the old ones (800 matches), while a Hard that saw the other hand won no more than one that did not. To make a level stronger or weaker begin with `EYES` in `src/ai/draft/drafter.py`.
 - **The ratings are fitted on how the decks lay before the first move** (`order` in the lines of `scripts/cube/play.py`). What a side has drawn by the end lets out who won, since the winner drew last.
