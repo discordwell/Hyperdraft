@@ -36,9 +36,12 @@ const moveOf = (id: string, move: string): ActionDef => {
   if (found === undefined) throw new Error(`${id} has no move ${move}`);
   return found;
 };
-/** What a move hits for the first time it comes, all its hits together. */
-const hits = (id: string, move: string): number =>
-  opsIn(moveOf(id, move).effect).reduce((n, o) => n + (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? o.amount * o.times : 0), 0);
+/** What a move hits for the first time it comes, all its hits together, and on Hard where that is another number: Loy's page had Regular's with Hard lit (a player, 2026-12-28). */
+function hits(id: string, move: string): string {
+  const { effect, hardEffect = effect } = moveOf(id, move);
+  const all = (of: ActionDef["effect"]): number => opsIn(of).reduce((n, o) => n + (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? o.amount * o.times : 0), 0);
+  return all(effect) === all(hardEffect) ? `${all(effect)}` : `${all(effect)} (${all(hardEffect)} on Hard)`;
+}
 /** The number of what a move does besides hitting. */
 function deed(id: string, move: string, ev: string): number {
   const found = opsIn(moveOf(id, move).effect).find((o) => o.op === "mech" && o.ev === ev);
@@ -187,7 +190,7 @@ export const hints: Hints = {
     lord_head: `Kill this one first. As long as it lives it gives the suit ${deed("lord_head", "visor", "visor")} Shell every second turn, and you have to break that before you can hit a Lord.`,
 
     // ---- the last fight ----
-    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")} in all. If you keep Loy from moving then, it only comes a turn later.`,
+    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")}. If you keep Loy from moving then, it only comes a turn later.`,
     loy_number_nine: "Play few cards while the door is shut. Or moult, because then Loy comes out at you and you can hit the shell that turn.",
     loy_robber: "Make the last card you play each turn a cheap one. Put on all the Shell you can for the turn after Loy climbs.",
     loy_victualler: "Put on Shell for the blow that is coming and not much more. Moult on the turn Loy would sit down to eat, and not sooner than you must.",
