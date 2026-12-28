@@ -206,6 +206,8 @@ export type Board = {
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
   /** What falls as her next turn starts for the health that goes in this one: so much for each, and all of it by the orders shown (Chum). */
   readonly bait: Outcome["bait"];
+  /** The mana that waits for her next turn beside what her sources and stones give, by the orders shown, and the food that turns into it (Oil Flask). */
+  readonly mana: Outcome["mana"];
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number; /** How many of her own arms are off her and fight for themselves. */ readonly given: number; /** The card in the hand would have one more go. */ readonly gives: boolean };
   /** A hidden strike of the hunt's may do more than anything here says. */
@@ -365,6 +367,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const blunts = fall.hunter?.own?.word === "wards" || fall.hunter?.own?.word === "curls";
   const fate = fateOf(fall, out, chief === undefined ? null : ruleOf({ foe: chief }));
   const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
+  // The first told to strike has a shield to put somewhere too, for as long as it is the first (Glass Eye).
+  const first = fall.firstGuards ? draft?.orders.find((x) => x.kind === "s")?.follower : undefined;
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
     const throws = out?.strikers[f.id]?.parts.reduce((n, x) => n + x.n, 0) ?? 0;
@@ -389,7 +393,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       fig: FIG.follower(f.id),
       name: f.name,
       art: figureOf("follower", f.kind),
-      view: f,
+      view: f.id === first ? { ...f, both: true } : f,
       order,
       nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
@@ -553,6 +557,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     // A place that the card in the hand opens is open while it is held (Says Who? against a ring); one it closes has its sign (scene.ts `offers`), and stays a place to let it go on.
     floor: { now: Math.max(fall.floor, key?.fall.floor ?? 0), all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     bait: out === null || out.after.hp === 0 || over ? { each: 0, comes: 0 } : out.bait,
+    mana: out === null || out.after.hp === 0 || over ? { more: 0, food: 0 } : out.mana,
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,

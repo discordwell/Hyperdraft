@@ -603,7 +603,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       )}
 
       {/* ---- the right column */}
-      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} next={board.playing ? 0 : board.mana.more} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && real !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : <Verdict board={real} rect={l.verdict} />)}</span>
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div
@@ -695,7 +695,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     if (next === null) return live.denies(m.local.pick, kind), true;
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
-    send({ kind: "act", key: next });
+    // It is there already, as a guard is with one strike to guard: the engine takes no order twice.
+    if (next !== KEY.order(m.local.pick, orderOf(t.draft, m.local.pick))) send({ kind: "act", key: next });
     return true;
   }
   if (t !== null && m.local.pick !== null && key === "r") {
