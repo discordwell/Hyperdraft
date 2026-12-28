@@ -55,7 +55,7 @@ import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
 import { GOES, Morning, NightPasses, ON_LEDGE, mended, raisedIn, rises } from "./nightfall.tsx";
 import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
-import { NEVER_RAISED, neverRaised, numberWord, raiseName } from "../mechanics/course/words.ts";
+import { NEVER_RAISED, neverRaised, numberWord, ofAlike, raiseName } from "../mechanics/course/words.ts";
 import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
@@ -151,7 +151,7 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
 export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. It goes up a level, for no ore." } as const;
 
 /** A listed card's tooltip: what a press does to it. */
-export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
+export const pickWords = ({ card: c, to, alike }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: `${ofAlike(alike)}It costs no ore. You get no sleep.` });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
 const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
