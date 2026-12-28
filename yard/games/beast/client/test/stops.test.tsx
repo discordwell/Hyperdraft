@@ -35,7 +35,7 @@ import { LIST } from "../list.tsx";
 import { rightCorner } from "../phone/bar.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
-import { type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
+import { type BeastObs, type BeastState, DRAWER, FRAME, type Model, type Shape, VALUE } from "../shape.tsx";
 import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
@@ -345,6 +345,9 @@ describe("what a room pays", () => {
       const store = storeAt(wonIn(fallback.replace("beast_", ""))), choice = () => ((s) => (s.view === "reward" ? s.choice.choice : null))(store.obs()!.screen);
       for (let k = 0; k < 4 && choice() === "card"; k++) press(store, legal(store).find((l) => l.action.t === "takeCard")!.key);
       expect(choice(), fallback).toBe("bossRelic");
+      // Regression (a player, 2026-12-28): the trophies of the video's gold plaque stood under "HIGH SECURITY", as a Hard fight's do.
+      const plaque = { ...store.obs()!, wonLast: fallback, screen: { view: "reward", choice: { choice: "eliteRelic", options: [] } } } as unknown as BeastObs;
+      expect([lockerSign(plaque), lockerSign({ ...plaque, video: { id: "one-more", n: 7 } })], fallback).toEqual(["HIGH SECURITY", "VIDEO: GOLD PLAQUE"]);
       expect(lockerSign(store.obs()!), fallback).toBe(bossOf(game, game.content.cases[fallback]!)!.name.toUpperCase());
     }
   });

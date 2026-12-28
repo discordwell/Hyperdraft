@@ -322,6 +322,24 @@ export const PATCHES = {
     }
   }),
 
+  // The wheel that never stopped, pushed on by a trick of its kind: a palm slaps the tread, and the bearing sings and runs
+  // down a little, its balls ticking by. client/heard.ts asks for it higher each time.
+  "wheel.on": fx(620, -17, (s) => {
+    knock(s, 0, 1050, 0.55, 0.012);
+    push(s, 0, 210, 140, 0.03, 0.4);
+    band(s, { at: 0.004, dur: 0.6, freq: [[0, 1500], [0.05, 2150], [0.6, 1750]], q: 13, loud: [[0, 0], [0.03, 1], [0.22, 0.5], [0.6, 0]], shake: { hz: 34, depth: 0.55 } });
+    band(s, { at: 0.004, dur: 0.6, freq: [[0, 700], [0.05, 980], [0.6, 800]], q: 6, loud: [[0, 0], [0.03, 0.7], [0.2, 0.32], [0.6, 0]], shake: { hz: 17, depth: 0.7 } });
+    for (let i = 0, t = 0.03; t < 0.5; i++, t += 0.024 + i * 0.0028) knock(s, t, 2500, 0.3 * (1 - t / 0.55), 0.004, 1.6);
+  }),
+
+  // She rides round all of them on it: the wheel comes up out of the distance, runs past close by over the joints of the
+  // ground, and is gone round behind them. client/heard.ts runs it quicker with each round of a turn.
+  "wheel.round": fx(1250, -13, (s) => {
+    band(s, { at: 0, dur: 1.2, freq: [[0, 620], [0.42, 1180], [0.62, 760], [1.2, 480]], q: 1.6, loud: [[0, 0], [0.2, 0.25], [0.44, 1], [0.62, 0.42], [1.2, 0]] });
+    band(s, { at: 0, dur: 1.2, freq: [[0, 2300], [0.42, 3300], [0.6, 2150], [1.2, 1500]], q: 9, loud: [[0, 0], [0.25, 0.22], [0.44, 0.6], [0.66, 0.2], [1.2, 0]], shake: { hz: 41, depth: 0.5 } });
+    for (const [t, loud] of [[0.24, 0.3], [0.36, 0.7], [0.45, 1], [0.55, 0.6], [0.69, 0.3]] as const) knock(s, t, 320, loud, 0.02);
+  }),
+
   // ---- The line.
   // A trick goes on it: one note, dry, warmer than it is bright, for it is heard more than anything else here.
   "line.note": fx(430, -15, (s) => {

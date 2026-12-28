@@ -331,6 +331,8 @@ function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((
 
 /** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
 const NAMED = ["hooks", "skin", "variant", "start"] as const;
+/** What another page hangs on its link here: it asks the game for nothing. */
+const LED = /^(utm_|mc_|fbclid$|gclid$|igsh|ref$)/;
 
 /**
  * What this file leaves on the page for the script: the title's small copies by their pictures' whole addresses, the presses
@@ -853,8 +855,9 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     moved = { names: moving(over).map(([name]) => name).concat(again === null ? [] : [...again.moves.keys()]), at: again?.at ?? performance.now(), page: is };
   };
   // The story is for somebody new, whose run opens with it (store.ts `told`); at another speed or with livelier moves the script draws it.
+  // So it does at an address that asks for something: a game may lay its deals out there for somebody new, and their page comes first.
   const story =
-    STORY && t.story !== undefined && next === null && known.save === false && known.runs === 0 && readSettings(storage, t.ns).speed === "normal" && still !== "lively"
+    STORY && t.story !== undefined && next === null && [...asked.keys()].every((k) => LED.test(k)) && known.save === false && known.runs === 0 && readSettings(storage, t.ns).speed === "normal" && still !== "lively"
       ? storyComes(
           t.story,
           () => {

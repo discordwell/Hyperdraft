@@ -330,6 +330,8 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.ev === "missed") return [{ sound: "blow.comes", rate: semitones(5), gain: -4 }];
       // The lens turns.
       if (e.ev === "beam") return [{ sound: "lantern.carried", rate: semitones(7), gain: -7 }];
+      // Every light that is spent sets out a note higher than the one before (spend.tsx `APART_MS`).
+      if (e.ev === "spends") return Array.from({ length: Math.min(7, e.n) }, (_, i) => ({ sound: "lantern.carried" as const, rate: semitones([0, 2, 4, 7, 9, 12, 14][i]!), gain: -3, after: 90 * i }));
       if (e.ev === "wave") return [{ sound: "blow.falls", rate: semitones(2), dip: 4 }];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived": {

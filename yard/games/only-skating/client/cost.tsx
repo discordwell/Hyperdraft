@@ -10,6 +10,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useGround } from "../../../packages/shell/src/art/use-again.ts";
 import type { BillPart } from "./bill.ts";
 import { PicturePlus } from "./card-plus.tsx";
 import type { Comes, Seen, SeenPart } from "./costs.ts";
@@ -18,6 +19,7 @@ import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
 import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
+import { FoeSign } from "./stop-figure.tsx";
 import { STARS } from "./skin/splash.ts";
 import { u } from "./unit.ts";
 
@@ -131,10 +133,7 @@ export function Deed(props: { readonly children: ReactNode; readonly h?: number;
 export const DeedSign = (props: { readonly name: string; readonly px?: number }) => <Glyph name={props.name} style={{ width: props.px === undefined ? "1em" : u(props.px), height: props.px === undefined ? "1em" : u(props.px) }} />;
 
 /** The address of one of the look's things, for a ground. */
-export const useThing = (name: string): string => {
-  const url = useStore().game.art.picture(`thing/${name}`);
-  return url === null ? "none" : `url("${url}")`;
-};
+export const useThing = (name: string): string => useGround(useStore().game.art.picture(`thing/${name}`));
 
 /** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
 export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
@@ -179,9 +178,9 @@ export function Shield(props: { readonly h: number; readonly says: string; /** B
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once, somebody steps in. */
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", enters: "arrive", asks: "relic", line: "line", energy: "energy", wants: "turns" };
-export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", learns: "Better for good", wants: "It asks next turn", energy: "Energy next turn" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", tows: "On your rope", learns: "Better for good", wants: "It asks next turn", energy: "Energy next turn" };
 /** What stands under a part's sign where the signs have their names (named.tsx): short, for there is little room. */
-export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", learns: "For good", wants: "It asks", energy: "Next turn" };
+export const PART_NAME: { readonly [K in BillPart["why"]]: string } = { blow: "Hit", hits: "Hit", closes: "Closing in", falls: "Wipe-out", grip: "Grip", hangs: "Hanging", place: "The place", strikes: "Hits back", enters: "Steps in", asks: "It asks", mends: "Health", block: "Block", bares: "Block", line: "The line", tows: "Tow Rope", learns: "For good", wants: "It asks", energy: "Next turn" };
 /** A part of a bill in words, for whoever hears the page. */
 const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}`;
 /** A fall that takes no health. */
@@ -200,6 +199,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   if (why === "line") return <span {...attrs} style={box}><Glyph name="line" style={look} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
+  if (why === "tows") return <span {...attrs} style={box}><FoeSign foe={p.part.head ?? ""} size={g} by={u} /><span style={p.would ? WOULD_LINE : undefined}>−{says}</span></span>;
   // In bone, as on LAND: what somebody does, and not yet what she loses by it.
   if (why === "blow" || p.part.says !== undefined) return <span {...attrs} style={box}><Glyph name={thing === null || why === "strikes" ? "hit" : thingGlyph(thing)} style={look} />{props.all !== true && <span style={p.would ? WOULD_LINE : undefined}>{says}</span>}</span>;
   if (why === "learns") return <span {...attrs} style={{ ...box, color: COSTS.hers }}>{art !== undefined && <span style={{ ...look, borderRadius: "50%", overflow: "hidden" }}><Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" /></span>}+{says}</span>;
@@ -241,6 +241,7 @@ export const partWide = (p: SeenPart, h: number, all = false): number => {
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
     case "line":
+    case "tows":
     case "learns": return h * (0.92 + 0.3 * (n + 1));
     case "energy": return energyWide(h, n);
     case "grip": return h * (0.92 + 0.3 * (n + 1));

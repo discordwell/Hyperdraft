@@ -18,6 +18,7 @@ import { PHONE_STRIP, ScrollMore } from "../../../../packages/shell/src/ui/Scrol
 import { TEXT_MORE, asText, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Named, namedIn, readsFirst, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
@@ -367,6 +368,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: asText(14) }}>
           Take
+          <WorksWith thing={props} />
         </ActionButton>
       )}
     </>
@@ -578,7 +580,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={props.up ? props.k : null} />
+        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={stock === "short" ? { title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") } : null} buys={props.up ? props.k : null} />
       </span>
     </>
   );

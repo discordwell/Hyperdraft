@@ -165,8 +165,9 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
         : `${p.perHit} damage to you, ${less}.`;
-  if (riders.length === 0) return base;
-  return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
+  const said = p.counts === undefined ? base : `${base} That is ${p.counts}.`;
+  if (riders.length === 0) return said;
+  return `${said} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
 /** Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. Its name is the tooltip's title already. */
@@ -506,6 +507,12 @@ export function aimChip(c: IfClearedView): Chip {
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
+
+/** One door for several the end of the turn brings in, where there is no room for a row each: how many, their faces, and under a finger what each does then. */
+export const comersChip = (men: readonly { readonly as: string; readonly name: string; readonly does: string }[]): Chip => ({
+  family: "board", sym: "arrive", times: null, n: howMany(men.length), byThen: null, nothing: false, riders: [], faces: [...new Set(men.map((x) => x.as))], hit: null,
+  tip: { title: `${men.length} come in as this turn ends`, line: `They act the turn after. ${men.map((x) => `${x.name}: ${x.does.replace(/\.$/, "")}.`).join(" ")}`, page: "t:wave" },
+});
 
 /** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
 export function calledChips(c: CalledIn): Chip[] {

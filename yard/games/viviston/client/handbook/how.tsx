@@ -10,6 +10,8 @@ import { BEGINS, GROUPS_SAY, HOW_SAY } from "../../wiki/words.ts";
 import { Asked, RuleMark, Say } from "./bits.tsx";
 
 /** A phone, either way up: there the answers would make the page of all rules half as long again. */
+/** Whether a finger is what this is used with. */
+const byTouch = (): boolean => globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
 const onPhone = (): boolean => globalThis.matchMedia?.("(max-height: 460px), (max-width: 760px)").matches ?? false;
 
 type Said = Pick<Rule, "id" | "name" | "short"> & { readonly more?: readonly string[] };
@@ -45,7 +47,7 @@ export function HowShelf() {
   const [shut] = useState(onPhone);
   return (
     <div className="hb-how">
-      <section className="hb-turn"><h2>{HOW_SAY.turnOf}</h2><div>{(["hers", "ends"] as const).map((k) => <article key={k}><h3>{HOW_SAY.turn[k]}</h3>{k === "ends" ? <ol>{TURN.ends.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ol> : <ul>{TURN.hers.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul>}</article>)}<article><h3>{HOW_SAY.keysOf}</h3><ul>{HOW_SAY.keys.map((l) => <li key={l}>{l}</li>)}</ul></article></div></section>
+      <section className="hb-turn"><h2>{HOW_SAY.turnOf}</h2><div>{(["hers", "ends"] as const).map((k) => <article key={k}><h3>{HOW_SAY.turn[k]}</h3>{k === "ends" ? <ol>{TURN.ends.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ol> : <ul>{TURN.hers.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul>}</article>)}{((touch) => <article><h3>{touch ? HOW_SAY.touchOf : HOW_SAY.keysOf}</h3><ul>{(touch ? HOW_SAY.touch : HOW_SAY.keys).map((l) => <li key={l}>{l}</li>)}</ul></article>)(byTouch())}</div></section>
       <section><h2>{HOW_SAY.words}</h2><ul className="hb-all">{RULED_ALL.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul><Rules of={FIGHT_RULES} shut={shut} /></section>
       {(Object.keys(GROUPS_SAY) as (keyof typeof GROUPS_SAY)[]).map((g) => <section key={g}><h2>{GROUPS_SAY[g]}</h2><Rules of={RULE_LIST.filter((r) => r.group === g)} shut={shut} /></section>)}
       <section><h2>{BEGINS.group}</h2><Rules of={BEGIN_RULES} shut={shut} /></section>

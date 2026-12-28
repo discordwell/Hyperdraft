@@ -104,13 +104,15 @@ const leadOf = (el: Element): string | null => {
 /**
  * Where the place over the shelf leads: out to the page the player was on, and from its list and back to it as it stands.
  * Regression (somebody new, 2026-12-24): BACK from the page of a thing pressed on the lit page shut the wiki, and for the
- * next thing one had to open it again; a client may ask for the lit page first (`backToLit`).
+ * next thing one had to open it again; a client may ask for the lit page first (`backToLit`). Regression (a newcomer,
+ * 2026-12-28): the page on that press is the game's, and it led to the lit one; where it does, its word has the question mark
+ * that opens the lit page (`asks`).
  */
 export function overShelf(at: { readonly stack: WikiRootProps["stack"]; readonly on: Place["on"]; readonly lit: boolean; readonly backToLit: boolean; readonly go: (page: string | null) => void; readonly nav: Pick<Nav, "back" | "close"> }): Over {
   const { stack, go, nav } = at, byLit = at.backToLit && at.lit && stack.includes(null);
   if (at.on === "table") return byLit && stack.length > 1 ? { out: nav.close } : { list: at.lit ? () => go(NOW) : null };
-  if (at.on !== "now") return { back: byLit ? () => go(null) : nav.close };
-  return { back: stack.at(-2) === null ? nav.back : () => go(null) };
+  if (at.on !== "now") return byLit ? { back: () => go(null), asks: true } : { back: nav.close };
+  return { back: stack.at(-2) === null ? nav.back : () => go(null), asks: true };
 }
 
 /** What an address says of the list of cards is chosen before the list is drawn. */
@@ -665,7 +667,7 @@ function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high 
 }
 
 /** What the place over the shelf does: on the lit page it leads to its list, where there is anything on it, and elsewhere back. */
-type Over = { readonly list: (() => void) | null } | { readonly back: () => void } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
+type Over = { readonly list: (() => void) | null } | { readonly back: () => void; /** To the lit page, and not out of the wiki. */ readonly asks?: true } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
 
 /** What stands over the shelf on the lit page: the way to its list, for whoever would rather read than point; or, once one has come back to it from a page, the way out. */
 const Beside = (props: { readonly over: Exclude<Over, { readonly back: () => void }>; readonly pic: (name: "list" | "back") => ReactNode }) => {
@@ -687,6 +689,7 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
       {"back" in over ? (
         <button type="button" className="wk-back" data-wk-home="" aria-label="Back" onClick={over.back}>
           <span className="wk-hole" style={{ width: holeWide(box, form), height: holeOf(box, form) }} />
+          {over.asks && <i className="wk-asks">?</i>}
         </button>
       ) : (
         <Beside over={over} pic={(name) => <FrameSign name={name} size={FOOT_PIC} />} />
@@ -713,7 +716,10 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
       {"back" in over ? (
         <button type="button" className="wk-back" data-wk-home="" onClick={over.back}>
           <span className="wk-hole" style={{ height: hole }} />
-          <span className="wk-lab">Back</span>
+          <span className="wk-lab">
+            {over.asks && <i className="wk-asks">?</i>}
+            Back
+          </span>
         </button>
       ) : "list" in over && over.list === null ? (
         <span className="wk-back" style={{ height: hole + back }} />

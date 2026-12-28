@@ -144,6 +144,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
+  if (e.ev === "sitsDown" || e.ev === "sitsOut") return { ...was, seat: e.ev === "sitsDown" ? "taken" : "left" };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
   if (e.ev === "terminalWakes") return { ...was, ruth: "sits" };
   if ((e.ev === "fieldUp" || e.ev === "beastMode") && d.beats?.some((b) => b.beat === "hold") === true) return { ...was, opens: { on: e.ev === "fieldUp" ? "field" : "beast", at: d.at ?? 0 } };

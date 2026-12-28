@@ -34,11 +34,13 @@ export type Kind = {
 export const OWN: Kind = { holds: TUNING.holds, wears: TUNING.wears, grows: TUNING.grows, limbs: TUNING.limbs, throws: 0, swells: null, runs: false, piles: false, most: null, part: 1, leastMost: 20 };
 
 /** By the deal's id, and so by its file's name. */
-const KINDS: Readonly<Record<ShellId, Kind>> = {
+export const KINDS: Readonly<Record<ShellId, Kind>> = {
   stag: { ...OWN, throws: 3 },
-  wallfish: { ...OWN, holds: 10, grows: 0, swells: { won: 2, hard: 6 } },
+  // At 10, 2 and 6 it held 89 by Loy and won 38 of 40 on Regular, and stopped newcomers in Act 1 (2026-12-28; own.md has the count).
+  wallfish: { ...OWN, holds: 15, grows: 0, swells: { won: 1, hard: 3 } },
   hornet: { ...OWN, limbs: 3, runs: true },
-  dor: { ...OWN, holds: 20, grows: 0, piles: true },
+  // Walking in with 15 on, a first run won 20 of 45 in it on Regular and 10 in her own on the same starts, and as often where it held 15 (2026-12-28; own.md).
+  dor: { ...OWN, wears: 0, holds: 20, grows: 0, piles: true },
   "forty-legs": { ...OWN, most: 1, part: 4, leastMost: 5 },
 };
 

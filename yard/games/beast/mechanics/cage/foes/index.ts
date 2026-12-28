@@ -83,6 +83,7 @@ import { goat } from "./goat.ts";
 import { gator } from "./gator.ts";
 import { truck } from "./truck.ts";
 import { crab } from "./crab.ts";
+import { sits } from "../videos.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -304,7 +305,7 @@ export function foesEnter(p: PointCtx): void {
   for (const th of p.port.things()) {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
-    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || sits(p.s, th.uid) || p.ctx.plain?.includes(th.enemy) === true) continue;
     const slips = p.ctx.slips?.includes(th.enemy) === true;
     if (foe.onlySlips === true && !slips) continue;
     const me: FoeState = { ask, ...(slips ? { slips: true as const } : {}) };

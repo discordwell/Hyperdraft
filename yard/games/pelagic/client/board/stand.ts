@@ -355,8 +355,8 @@ export type Stand = Pt & { readonly s: number; readonly kin: Pt | null; readonly
  * twice, and what it has yet to eat. Regression (a player by finger, 2026-12-28): of four in a row "2/3 +6 ×2" lay under its
  * neighbours' numbers, and in the lower rank under the price of her ink.
  */
-const besideIt = (px: number, f: Pick<Fish, "adds" | "view" | "order" | "times">): number =>
-  (f.adds > 0 ? px * 2.4 : 0) + (f.times > 1 && f.order.kind === "s" ? px * 1.9 + 4 : 0) + (f.view.young === null ? 0 : f.view.young * (px * 0.46 + 2) + 5) + (f.view.both ? px * 1.6 + 7 : 0);
+const besideIt = (px: number, f: Pick<Fish, "adds" | "view" | "order" | "times" | "parts">): number =>
+  (f.adds > 0 ? px * 2.4 : 0) + (f.times > 1 && f.order.kind === "s" ? px * (f.parts.some((x) => x.by === "first") ? 2.4 : 1.9) + 4 : 0) + (f.view.young === null ? 0 : f.view.young * (px * 0.46 + 2) + 5) + (f.view.both ? px * 1.6 + 7 : 0);
 
 /**
  * A crowd: two ranks of three, read as a page is, from the top left, in the order they were sent (the lead, 2026-12-23, on

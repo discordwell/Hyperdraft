@@ -16,6 +16,7 @@ import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import { keepOpen } from "./state.ts";
 import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
@@ -700,6 +701,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number, by?: EffectSource) => void;
+    /** So much of the hero's Block has fallen off as a new turn started (engine/turn.ts `openPlayerTurn`). */
+    readonly blockFell?: (es: EncSim, s: S, n: number) => void;
     /**
      * As the player's energy changes during the turn, by a cost or an effect (engine/energy.ts). The energy a turn starts
      * with, and what is lost as it ends, are no such change.
@@ -779,7 +782,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly earned?: (sim: Sim, r: R | null, n: number) => R;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
-  /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
+  /** Whether a relic suits what the run holds now: a hard fight's, a boss's and a shop's choice has one that does, as rare as any other it draws, while one of that rarity is left to offer. The defining module's only. Absent: none is looked for. */
   readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
   /**
    * How many times as likely this relic is in any draw of relics, and this card on a shop's shelf, read from the run as it
@@ -1453,13 +1456,15 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (!comparing) return body();
   if (m.role !== "risk") return ownWrite(game, run, enc, body);
-  const outer = held;
-  const mine = { enc, before: definingJson(game, run, enc) };
+  const outer = held, start = definingJson(game, run, enc);
+  const mine = { enc, before: start };
   held = mine;
   try {
     const out = body();
     const after = definingJson(game, run, enc);
     if (after !== mine.before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, mine.before, after));
+    // What the defining module wrote of its own in here is no write of the hook outside this one either: a blow that goes on through two falls (Mothlight, 2026-12-28).
+    if (outer !== null && outer.enc === enc && outer.before === start) outer.before = after;
     return out;
   } finally {
     held = outer;
@@ -1663,6 +1668,15 @@ export function runBlockGained(es: EncSim, n: number, by?: EffectSource): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.blockGained;
     if (hook !== undefined) ask(es, m, "blockGained", hook, n, by);
+  }
+}
+
+/** As the hero's Block falls off with a new turn (`hooks.blockFell`), in the same order. */
+export function runBlockFell(es: EncSim, n: number): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.blockFell;
+    if (hook !== undefined) ask(es, m, "blockFell", hook, n);
   }
 }
 
@@ -1961,13 +1975,13 @@ export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
   for (const m of modulesOf(es.game)) {
     const c = m.cleared;
-    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    if (c === undefined || es.enc.outcome !== null || keepOpen(es.enc) > 0) continue;
     const held = es.enc.held?.[m.id] ?? 0;
     if (held >= c.most) continue;
     ask(es, m, "cleared", c.say, heard);
-    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+    if (keepOpen(es.enc) > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.outcome !== null || es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || keepOpen(es.enc) > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */

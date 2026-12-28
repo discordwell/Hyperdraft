@@ -70,7 +70,8 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
     const [box, move] = [drawnAt(his), drawnAt(`[data-intent-of]:has(${his})`)];
     return under(box === null || move === null ? box : { ...box, h: Math.max(box.h, move.y + move.h - box.y) });
   }
-  if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`), TAG);
+  const step = h.step ?? h.deed;
+  if (step != null) return under(drawnAt(`[data-step-key="${step}"]`), TAG);
   const r = l.clipSlots[slot];
   if (r === undefined) return null;
   const k = Math.max(LIES.slot, Math.min(r.w / w, r.h / high));
@@ -80,7 +81,7 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
 }
 
 /** The word for the place it lies in, by which it is known to have changed (carry.ts). */
-const placeOf = (h: Held): string => `${h.zone}:${h.target ?? ""}:${h.step ?? ""}`;
+const placeOf = (h: Held): string => `${h.zone}:${h.target ?? ""}:${h.step ?? h.deed ?? ""}`;
 
 /** A card springing back from where it was let go to where it was taken from. */
 function Back(props: { readonly m: EncounterModel; readonly back: DragBack; readonly home: Rect; readonly reduced: boolean }) {

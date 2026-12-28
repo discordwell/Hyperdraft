@@ -53,7 +53,7 @@ export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonl
  * first, her coin, what she owes and was blessed with, the parts on her board, and how many kinds a fight's bar starts with.
  */
 export type Held = {
-  readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number;
+  readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number; /** Debts let go this run. */ readonly letGo: number;
   readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number;
 };
 
@@ -101,6 +101,8 @@ const mostHeld = (c: HeldCard, h: Held): boolean => putsNow(h.kinds[0]!)(c) || (
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
 const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && isPlainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
+/** What the one hit that somebody takes for her is of all they hit her for in a turn. */
+const TOWED_TAKES = 0.6;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -163,6 +165,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["grind"],
   },
   gods_wheels: {
+    // Two gifts are what one act's gods give whoever says yes to all: three is a run that goes for them.
+    least: 3,
     now: { of: (h) => h.blessings.length, mark: "land", shown: (n, p) => `+${Math.round(100 * n * p.wheelsShare)}%`, says: (n) => `With your blessings, every landing deals ${n} more.` },
     says: (p) => `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings")}.`,
     did: plus,
@@ -170,6 +174,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "blessing"],
   },
   cracked_deck: {
+    least: 3 * LINE_TUNING.parts.crackedDeck,
     now: { of: (h, p) => h.blessings.length * p.crackedDeck, mark: "trick", says: (n) => `With your blessings, every trick adds ${n} to the line.` },
     says: (p) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings")}.`,
     did: plus,
@@ -259,6 +264,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   razor_tail: {
     names: "plain",
     suits: isPlainNow,
+    // Every deck begins with four.
+    wants: 0.35,
     says: (p) => `Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost ${p.razorOff} less.`,
     did: (n) => (n === 1 ? "Free, and Snap" : "Costs less"),
     // The starter's plain cards, free once a fight and then out of the way of the rest, and what two or three others save.
@@ -616,6 +623,20 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     // Two cards behind the first in a landing, each lifted by about five.
     worth: (w) => w.landings * 10 * w.times * w.foe,
     reads: ["line"],
+  },
+  magazine_shin_guards: {
+    says: () => "Block you lose is added to the line.",
+    did: plus,
+    // About a card's Block on every other turn, multiplied as she lands.
+    worth: (w) => w.turns * 3 * w.times * w.foe,
+    reads: ["block"],
+  },
+  tow_rope: {
+    says: () => "The last foe you felled takes the next hit for you.",
+    did: (n) => `takes ${n}`,
+    // Of those who fall in a fight, two do so with somebody left to hit her.
+    worth: (w) => 2 * TOWED_TAKES * w.hits,
+    reads: ["closing-in"],
   },
   hand_me_downs: {
     says: () => "When you land, the symbols in your hand count too.",

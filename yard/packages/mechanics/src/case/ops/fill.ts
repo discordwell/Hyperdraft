@@ -1,10 +1,10 @@
 // The `fill` operation (bible part 1 section 8; V15). Unit: case track (U3).
 // Execute: Rule 38: spend.fillWilds with the evaluated amount, on the case or the optional step; a relic's as the case starts by ../given.ts.
 // Text, for example: fill 1; fill 2 on the optional step; fill 1 for each different symbol among the other cards in your hand;
-// in combat, no optional step to fill when none is open, and in hand only as much as goes anywhere
+// in combat, that it does nothing when no optional step is open, and in hand only as much as goes anywhere
 
 import type { OpModule } from "@yard/core";
-import { eachPhrase, evalAmount, shownAmount } from "@yard/core";
+import { eachPhrase, evalAmount, openSteps, shownAmount } from "@yard/core";
 import { give } from "../given.ts";
 import { fillWilds, fillsNow, openRoom, optionalRoom, twiceOver } from "../spend.ts";
 
@@ -24,7 +24,7 @@ export const fill: OpModule<"fill"> = {
       const es = tc.combat?.es ?? null;
       const fills = es !== null && tc.inHand === true ? twiceOver(es, shown) : shown;
       const n = es === null ? shown : op.on === "optional" ? Math.min(fills, optionalRoom(es)) : op.on === "open" ? Math.min(fills, openRoom(es)) : tc.inHand === true ? fillsNow(es, fills) : shown;
-      if (op.on === "optional" && n === 0) return "no optional step to fill";
+      if (op.on === "optional" && n === 0) return "does nothing now: no optional step is open";
       return `fill ${n}${where}`;
     }
     if (typeof op.n === "number") return `fill ${op.n}${where}`;
@@ -38,6 +38,6 @@ export const fill: OpModule<"fill"> = {
     const [es, n] = [tc.combat?.es ?? null, shownAmount(tc, op.n)];
     if (es === null || n === null || tc.inHand !== true || (op.on ?? "case") !== "case") return null;
     const [fills, now] = [twiceOver(es, n), fillsNow(es, twiceOver(es, n))];
-    return now >= fills ? null : now === 0 ? "The case has no room for more now." : `The case has room for only ${now} now.`;
+    return now >= fills ? null : now === 0 ? (openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols")) ? "The case has no room for more now." : "No open step takes symbols.") : `The case has room for only ${now} now.`;
   },
 };

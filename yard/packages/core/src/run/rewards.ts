@@ -38,7 +38,7 @@ import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
 import { mapRulesOf, namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
-import { closed, keepSeen, mayOffer } from "./met.ts";
+import { closed, keepSeen, mayOffer, strangerNames, strangersTo } from "./met.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -400,8 +400,22 @@ export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId
 
 /** A place's rolls on a relic choice's stream, apart from the ordinary draws'. */
 const OWN_RELIC_ROLLS = 50;
-
+/** The roll of the one that suits, and how far after it on the same stream the roll lies that says which. */
 const SUITED_RELIC_ROLL = 60;
+
+/**
+ * The relic of a choice that is there because it suits what the run holds (`Mechanic.relicSuits`): as rare as any other draw
+ * from `pool`, since the first roll says the rarity and only the second which of that rarity suits. Where none of it does,
+ * the first roll's own stands. So what suits chooses who comes, never how seldom (2026-12-28: a rare one that suited most
+ * decks lay before a player twice as often as a common one).
+ */
+export function rollSuited(game: Game, run: RunState, key: RngKey, pool: readonly RelicId[], suits: (relic: RelicId) => boolean, at: number): RelicId | undefined {
+  const draw = (from: readonly RelicId[], n: number): RelicId | undefined => drawWeighted(run.seed, key, n, from, (r) => r, (r) => relicWeight(game, run, r));
+  const rarity = (r: RelicId): RelicRarity => relicDef(game.content, r).rarity;
+  const any = draw(pool, at);
+  return any === undefined ? undefined : (draw(pool.filter((r) => rarity(r) === rarity(any) && suits(r)), at + SUITED_RELIC_ROLL) ?? any);
+}
+
 /** The rarities any place but a boss draws its relics from. */
 const ORDINARY: readonly RelicRarity[] = ["common", "uncommon", "rare"];
 
@@ -417,19 +431,18 @@ export function rollOffered(game: Game, run: RunState, key: RngKey, pool: readon
 
 /**
  * `count` relics of a choice: the place's own first (`own`, `ownCount` of them), then one that suits what the run holds
- * unless one of those does (`suits`, null where the game looks for none; of the `pool`, or where none of it does, of the
- * game's `others`, and never one the game draws last), then the ordinary `pool`'s.
+ * unless one of those does (`suits`, null where the game looks for none; never one the game draws last), then the
+ * ordinary `pool`'s.
  */
-function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null, others: readonly RelicId[] = []): RelicId[] {
+function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], ownCount: number, pool: readonly RelicId[], count: number, suits: ((relic: RelicId) => boolean) | null = null): RelicId[] {
   const out = rollOffered(game, run, key, own, Math.min(ownCount, count), OWN_RELIC_ROLLS);
-  const rest = (from: readonly RelicId[]): RelicId[] => from.filter((r) => !out.includes(r));
+  const rest = (): RelicId[] => pool.filter((r) => !out.includes(r));
   if (suits !== null && out.length < count && !out.some(suits)) {
     const last = drawnLast(game, run);
-    const suited = (from: readonly RelicId[]): RelicId[] => rest(from).filter((r) => suits(r) && !last.includes(r));
-    const here = suited(pool);
-    out.push(...rollRelics(game, run, key, here.length > 0 ? here : suited(others), 1, SUITED_RELIC_ROLL));
+    const suited = rollSuited(game, run, key, rest().filter((r) => !last.includes(r)), suits, SUITED_RELIC_ROLL);
+    if (suited !== undefined) out.push(suited);
   }
-  return [...out, ...rollOffered(game, run, key, rest(pool), count - out.length, 0)];
+  return [...out, ...rollOffered(game, run, key, rest(), count - out.length, 0)];
 }
 
 // ---------------------------------------------------------------------------
@@ -796,7 +809,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(game, run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
   const own = roll.of === undefined ? [] : relicsOf(game, run, { case: roll.of });
   const count = roll.choice === "eliteRelic" ? game.content.economy.eliteRelicOffer + (roll.more ?? 0) : game.content.economy.offerSize;
-  return { choice: roll.choice, options: rollWithOwn(game, run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run), relicPool(game, run, ORDINARY)) };
+  return { choice: roll.choice, options: rollWithOwn(game, run, roll.key, own, own.length, dealt, count, mechRelicSuits(game, run)) };
 }
 
 /**
@@ -907,6 +920,7 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
  * content marks its narration, Content.narration). Rule 186's closings and openings, and the ending.
  */
 export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]): EndingPanel[] {
+  const strangers = strangerNames(strangersTo(game.content, run));
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(game, run, cond)));
     if (pick === undefined) return [];
@@ -914,7 +928,7 @@ export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]
     const narrated = (l: Line): boolean => l.narrated === true || (l.who.by === "augie" && game.content.narration !== "marked");
     const named = (l: Line) => {
       const { who, says } = l;
-      const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+      const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (strangers[who.person] ?? game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
       return narrated(l) ? { name, says, narrated: true as const } : { name, says };
     };
     return [{ panel: pick.panel, lines: endingLines(pick.says).map(named) }];

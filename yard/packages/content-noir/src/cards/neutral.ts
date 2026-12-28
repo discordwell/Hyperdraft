@@ -22,6 +22,7 @@ const oldPartner: Passives = {
   triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "energy" }, atLeast: 1 }, effect: [fill(1)] }],
   statics: [],
 };
+const workTheBody: Passives = { triggers: [], statics: [{ mod: "hurtHitHalf" }] };
 const nightShift: Passives = { triggers: [], statics: [{ mod: "blockStays" }, { mod: "spendLimitAlways", delta: -1 }] };
 
 // The doubled pool's (plan 2026-12-19, section 4, Drinks and Neutral).
@@ -320,6 +321,11 @@ export const neutralCards: readonly CardDef[] = [
     id: cardId("up_in_smoke"), name: "Up in Smoke", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book", "wild"],
     base: habitWith(2, upInSmoke, [exhaustFromHand(2)]),
     upgraded: habitWith(2, upInSmoke, [exhaustFromHand(4)]),
+  },
+  {
+    id: cardId("work_the_body"), name: "Work the Body", rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot", "lens"],
+    base: habitFace(1, workTheBody),
+    upgraded: habitFace(0, workTheBody),
   },
   {
     // T3: one of the seven spends that last past the turn, rare and Exhaust on both faces.

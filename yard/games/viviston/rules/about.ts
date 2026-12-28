@@ -32,7 +32,7 @@ function one(book: Book, s: RunState, kind: AboutKind, d: Die): About {
     case "flagship": { const id = s.bosses[book.numbers.acts - 1]; return id === undefined ? {} : { flagship: id }; }
     case "boxes": return s.containers < 2 ? {} : { boxes: s.containers };
     case "day": return { day: s.day };
-    case "broken": { const n = s.story.reduce((sum, l) => sum + (l.what === "won" ? foesIn(book, s, l.id).length : 0), 0); return n < 2 ? {} : { broken: n }; }
+    case "broken": { const n = s.story.reduce((sum, l) => sum + (l.what === "won" ? foesIn(book, s, l.id).filter((id) => (book.foes[id]?.parts?.length ?? 1) > 0).length : 0), 0); /* a ship is one that leaves a wreck with parts on it: the chain of the Winch was counted as one, and the bill was for 18 (a player who had counted, 2026-12-28) */ return n < 2 ? {} : { broken: n }; }
   }
 }
 /** Every kind of ship she has broken in this run. */

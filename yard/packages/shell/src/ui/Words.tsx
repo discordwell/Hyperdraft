@@ -10,7 +10,8 @@
 //   a control's label. That click is the thing's (a hand card is picked up: LN503). The owner, 2026-12-19: "if I hover
 //   over them it pulls up a popout and if I click on the keyword it opens up the wiki page for that mechanic."
 // - A finger: a tap opens the popout, held. Inside a card or a control a term claims no press at all: the card or
-//   control acts on its tap as it always has, and a hold opens its words, held, where each term goes on in.
+//   control acts on its tap as it always has, and a hold opens its words, held, where each term goes on in. But a tap on an
+//   underlined word of something on offer is the word's (asked.ts; Tip.tsx `Tips`).
 // - Inside a held explanation (`InWord`): marked; the mouse resting on it opens its own beside it, a finger's tap opens
 //   it in its place, and a click (a second tap) opens its page (rules 3 and 4).
 // - The keys: a term is no tab stop on the game's pages (a hand of cards would bury the page's controls under them). The
@@ -29,6 +30,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
 import type { Held, TipProps, TipWords } from "./Tip.tsx";
+import { TIP_PRESS_MS } from "./hold.ts";
 import { struck } from "./struck-out.tsx";
 import { ACTING, RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
@@ -44,7 +46,8 @@ const inActing = (el: Element): boolean => el.parentElement?.closest(pressedBy()
 /**
  * A word's own handlers on the page (a term's, a keyword's), from its anchor's (`useTip`): where it stands in a card or a
  * control it takes no press of its own, no click, no finger's tap or hold and no right click; they are the card's or
- * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6). The owner,
+ * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6), but for a finger's
+ * tap where the thing is on offer, which is heard over the whole page (asked.ts). The owner,
  * LN528: the right click and the hold on an offered card are for its upgrades, and no unit takes them for anything else.
  * Only the mouse resting on it shows its own explanation there (rule 1). As it is drawn it says so (`data-tip-acts`,
  * Tip.tsx `actsOf`): a tap on it while an explanation is held closes that and presses nothing (rule 5).
@@ -72,6 +75,9 @@ export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipPr
   return wordOnPage(useTip(words, { focusable: false, acts: true }));
 }
 
+/** So far over and under its line a word in an explanation takes a finger's tap, in px. */
+const REACH = 14;
+
 // A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
 // under a finger its padding is 14 px deep, and the border stood at the padding's foot. The border stays, unseen, so the
 // word's reach keeps its height (44 px under a finger). Regression (the kit's
@@ -83,7 +89,7 @@ const LINK_CSS = `
 .kw.kw-in:not(.kw-chip) { border-bottom-color: transparent; }
 .kw-in:hover, .kw-in[data-in-open] { text-decoration-style: solid; }
 .kw-in[data-in-open] { text-decoration-thickness: 2px; }
-:root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: 14px 3px; margin: 0 -3px; }
+:root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: ${REACH}px 3px; margin: 0 -3px; }
 `;
 let installed = false;
 function installWordsCss(): void {
@@ -100,7 +106,7 @@ function installWordsCss(): void {
 const learned = (term: CompiledTerm): { readonly "data-learned"?: "" } => (term.learned === true ? { "data-learned": "" } : {});
 
 /** What a term's tip says: its short words, and under them the mark a card wears for it (game.ts `CardSlots.term`). */
-function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
+export function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
   const node = slots?.term?.(term.id) ?? null;
   return { title: term.name, line: term.short, ...(node === null ? {} : { extra: { key: term.id, node } }) };
 }
@@ -167,12 +173,17 @@ type Lined = { getClientRects(): Iterable<Pick<DOMRect, "left" | "right" | "top"
  * Of the words whose boxes a finger came down in, the one on whose line it did. Under a finger a word reaches 14 px over
  * and under its line, so over the word on the line above it too, and the later of the two lies on top. Regression
  * (2026-12-23): a tap on "ore" in the forge's words opened "farthest foe", which stood a line below it.
+ *
+ * One that rested there (`ms`) is reading, and only the line itself is the word's. Regression (a player by hand,
+ * 2026-12-28): a finger at rest between two lines opened the nearest word's note in the first's place, and the next tap
+ * went to the wiki where the first one's cross had been.
  */
-export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number): W | null {
+export function wordTapped<W extends Lined>(words: readonly W[], x: number, y: number, ms = 0): W | null {
+  const less = ms >= TIP_PRESS_MS ? REACH : 0;
   let best: { readonly word: W; readonly off: number } | null = null;
   for (const word of words)
     for (const r of word.getClientRects()) {
-      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      if (x < r.left || x > r.right || y < r.top + less || y > r.bottom - less) continue;
       const off = Math.abs(y - (r.top + r.bottom) / 2);
       if (best === null || off < best.off) best = { word, off };
     }
@@ -193,7 +204,7 @@ export function InWord(props: { readonly text: ReactNode; readonly words: TipWor
   installWordsCss();
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
-  const by = useRef("");
+  const by = useRef(""), at = useRef(0);
   const ref = useRef<HTMLSpanElement>(null);
   const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
   const open = chain[props.depth]?.el === ref.current && ref.current !== null;
@@ -227,13 +238,16 @@ export function InWord(props: { readonly text: ReactNode; readonly words: TipWor
       onPointerLeave={(e) => e.pointerType === "mouse" && tips.outWord(props.depth, id.current)}
       onPointerDown={(e) => {
         by.current = e.pointerType;
+        at.current = e.timeStamp;
       }}
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
         if (by.current === "mouse" || e.detail === 0) return void tips.wiki(props.page);
-        const under = props.chip === undefined ? document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)) : [];
-        (taps.get(wordTapped(under, e.clientX, e.clientY) ?? e.currentTarget) ?? tap)();
+        if (props.chip !== undefined) return tap();
+        const ms = e.timeStamp - at.current, word = wordTapped(document.elementsFromPoint(e.clientX, e.clientY).filter((el) => taps.has(el)), e.clientX, e.clientY, ms);
+        if (word !== null) taps.get(word)?.();
+        else if (ms < TIP_PRESS_MS) tap();
       }}
       onFocus={(e) => {
         if (!deepest && e.currentTarget.matches(":focus-visible")) tips.goIn(props.depth + 1, held(e.currentTarget), "keys");

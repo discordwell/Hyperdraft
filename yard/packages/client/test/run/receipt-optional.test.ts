@@ -40,6 +40,17 @@ describe("the receipt says what the case paid", () => {
     expect(turnsPaid).toBeGreaterThan(1);
     expect(s.receipt?.gold).toBe(s.obs().run.gold - had);
   });
+
+  // Regression (a newcomer, 2026-12-28): he kept the cups of coffee that pay a hot tip, and the slip had the money alone.
+  it("names the hot tip that a case pays as it closes, and only there", () => {
+    const won = (caseId: string) => {
+      const s = firstTurnSession(noir, caseId, { oneBlow: true, cards: ["jab", "jab", "jab", "jab", "jab"] });
+      s.act(s.obs().legal.find((l) => l.action.t === "play" && l.action.target !== null)!.key);
+      expect(s.receipt, caseId).not.toBeNull();
+      return s.receipt!.tip;
+    };
+    expect([won("coffee_on_the_picket_line_act2"), won("rosa_hears_things")]).toEqual([true, undefined]);
+  });
 });
 
 describe("the receipt keeps the optional step's pay", () => {

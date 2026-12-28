@@ -18,7 +18,7 @@ import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { blindNext, costNow, eachRise, less, lostTo, offNow } from "./mana.ts";
 import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, ownParts, reachOf, ringPlaces, strikesLeft } from "./own.ts";
-import { TURNED, onHealth, secondOf } from "./foes.ts";
+import { HARD, TURNED, onHealth, secondOf, soonerIn } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -51,16 +51,20 @@ function actOf(a: ActionDef): Act {
 /** `awake`: of a hunter that sleeps, its turns from the one it wakes on. `turned`: of a boss, its turns once its rule has turned the hunt; `answers`: what one whose light goes out strikes in that turn, beside its turn as written. */
 type Pattern = { readonly opener: readonly Act[]; readonly cycle: readonly Act[]; readonly awake: readonly Act[]; readonly turned: readonly Act[]; readonly answers: Act["strikes"] };
 const patterns = new WeakMap<object, Map<string, Pattern>>();
-function patternRead(es: EncSim, enemy: string): Pattern {
+/** `hard`: the turns a boss has of his own on Hard. */
+function patternRead(es: EncSim, enemy: string, hard = false): Pattern {
   let of = patterns.get(es.game.content);
   if (of === undefined) patterns.set(es.game.content, (of = new Map()));
-  const key = `${enemy} ${es.run.difficulty}`;
+  const key = `${enemy} ${es.run.difficulty}${hard ? " of his own" : ""}`;
   let p = of.get(key);
   if (p === undefined) {
     const { pattern } = enemyDef(es.game.content, enemyId(enemy));
     const read = (id: Parameters<typeof actionDef>[1]): Act => actOf(actionDef(pattern, id, es.run.difficulty));
-    const then = pattern.then.kind === "cycle" ? pattern.then.order : [];
-    of.set(key, (p = { opener: pattern.opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)), turned: pattern.actions.filter((x) => x.id.startsWith("turned_")).map((x) => read(x.id)), answers: pattern.actions.filter((x) => x.id === `turn_2_${IN_DARK}`).flatMap((x) => read(x.id).strikes.slice(read(pattern.opener[1]!).strikes.length)) }));
+    const as = hard ? HARD : "";
+    const named = (which: string) => pattern.actions.flatMap((x) => (x.id.startsWith(`${as}${which}_`) && /_\d+$/.test(x.id) ? [x.id] : []));
+    const opener = hard ? named("turn") : pattern.opener;
+    const then = hard ? named("frenzy") : pattern.then.kind === "cycle" ? pattern.then.order : [];
+    of.set(key, (p = { opener: opener.map(read), cycle: then.map(read), awake: pattern.actions.filter((x) => x.id.startsWith("turn_2_w")).map((x) => read(x.id)), turned: pattern.actions.filter((x) => x.id.startsWith(`${as}turned_`)).map((x) => read(x.id)), answers: pattern.actions.filter((x) => x.id === `${as}turn_2_${IN_DARK}`).flatMap((x) => read(x.id).strikes.slice(read(opener[1]!).strikes.length)) }));
   }
   return p;
 }
@@ -291,8 +295,8 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   return {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
-      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
-      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null, shut: s.flags[SHUT] ?? null,
+      health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy, soonerIn(s) > 0), taken: hunter.cursor.taken,
+      frenzies: (foe?.stages?.frenzies ?? 99) - soonerIn(s), grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null, shut: s.flags[SHUT] ?? null,
       turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" || foe?.own?.word === "blinds" || foe?.own?.word === "splits" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
     },
     blind: foe?.own?.word !== "blinds" ? null : { lost: lostTo(s, blindNext(es, s)), by: COLOURS.map((c) => lostTo(s, [c])).sort((x, y) => y - x) },

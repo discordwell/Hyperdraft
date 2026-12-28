@@ -51,47 +51,51 @@ export function stageAtReplay(before: Observation | null): PresentedStage | null
   return s === null ? null : { ...s, line: null, said: [] };
 }
 
+/** Who is not called by his name yet (core `RunView.strangers`). */
+type Strangers = Observation["run"]["strangers"];
+
 /** The stage as case `id` opens, before anything is filled: its first beat's picture and people and its opening line. */
-function openingStage(newest: PresentedStage | null, id: CaseId, content: Content): PresentedStage | null {
+function openingStage(newest: PresentedStage | null, id: CaseId, content: Content, strangers: Strangers): PresentedStage | null {
   const def = content.cases[id];
   if (newest === null || def === undefined) return newest;
-  const people = peopleIn(def, 0, () => false).map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
-  return { ...newest, place: placeAt(def, 0), people, ...(def.opening === null ? { line: null, said: [] } : says({ ...newest, said: [] }, content, def.opening)) };
+  const people = peopleIn(def, 0, () => false).map((p) => ({ who: p.who, name: strangers?.[p.who] ?? content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
+  return { ...newest, place: placeAt(def, 0), people, ...(def.opening === null ? { line: null, said: [] } : says({ ...newest, said: [] }, content, def.opening, strangers)) };
 }
 
 /** `line` said on the stage, after whatever was said since your last action. */
-function says(s: PresentedStage, content: Content, line: Line): Pick<PresentedStage, "line" | "said"> {
-  const now = { who: line.who, name: speakerName(content, line), says: line.says };
+function says(s: PresentedStage, content: Content, line: Line, strangers: Strangers): Pick<PresentedStage, "line" | "said"> {
+  const now = { who: line.who, name: speakerName(content, line, strangers), says: line.says };
   return { line: now, said: [...s.said, now] };
 }
 
-function speakerName(content: Content, line: Line): string {
+function speakerName(content: Content, line: Line, strangers: Strangers): string {
   const w = line.who;
   if (w.by === "augie") return "Augie";
-  if (w.by === "person") return content.people[w.person]?.name ?? w.person;
+  if (w.by === "person") return strangers?.[w.person] ?? content.people[w.person]?.name ?? w.person;
   // Rule 146: an enemy shown under a fixed cast name speaks under it, as core's stage.line names him.
   return w.cast ?? content.enemies[w.enemy]?.name ?? w.enemy;
 }
 
 /** The stage once event `e` has landed; `newest` is the observation the replay ends on. */
 export function stageOnEvent(s: PresentedStage | null, e: GameEvent, newest: Observation | null, content: Content): PresentedStage | null {
+  const strangers = newest?.run.strangers;
   switch (e.e) {
     case "encounterStarted":
       // A new case: its picture, its people and its opening line (rule 175) as its first beat has them, whatever the
       // start's own triggers then fill: a run with Head Start and the evidence came to the Ball with "Serve the papers"
       // full, and the fight opened on its second beat, Ashworth never seen at the lectern (the 4d look, finding 2).
-      return openingStage(stageOf(newest), e.case, content);
+      return openingStage(stageOf(newest), e.case, content, strangers);
     case "beatOpened": {
       if (s === null) return stageOf(newest);
-      const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
+      const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: strangers?.[p.who] ?? content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
       // A beat with no line of its own keeps the line the step that opened it said (core staging.ts: rule 175).
-      return { ...s, place: e.place ?? s.place, people, ...(e.line === null ? {} : says(s, content, e.line)) };
+      return { ...s, place: e.place ?? s.place, people, ...(e.line === null ? {} : says(s, content, e.line, strangers)) };
     }
     case "stepFilled": {
       if (s === null) return s;
       const gone = new Set<PersonId>(e.leaves ?? []);
       const people = gone.size === 0 ? s.people : s.people.filter((p) => !gone.has(p.who));
-      return { ...s, people, ...(e.line === undefined ? {} : says(s, content, e.line)) };
+      return { ...s, people, ...(e.line === undefined ? {} : says(s, content, e.line, strangers)) };
     }
     case "waveIn":
       if (s === null) return null;

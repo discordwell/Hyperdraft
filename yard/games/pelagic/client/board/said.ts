@@ -100,9 +100,11 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     v.holes > 0 ? `${v.holes} power and ${v.holes} toughness are bitten out of it, for this fight.` : null,
     serve.length > 0 ? `${andList(serve)} ${serve.length === 1 ? "serves" : "serve"} it too, from another's back.` : null,
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
+    // A phone player took two back with Jet Away and looked for them in the hand (2026-12-28).
+    v.card === null ? "It has no card, so off the floor it is gone." : null,
     changed,
   ].find((x) => x !== null) ?? null;
-  return said(cardSaid(v), more);
+  return said(`${cardSaid(v)}${v.shoalBy === null ? "" : ` ${v.shoalBy} gives it Shoal.`}`, more);
 }
 
 // ---- the hunt's ----------------------------------------------------------------------------------------------------------

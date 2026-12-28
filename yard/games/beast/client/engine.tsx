@@ -24,6 +24,8 @@ import { firstPick } from "../mechanics/cage/ops/picks.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay, paidHeads } from "../mechanics/cage/value.ts";
+import { picksVideo, videosShot, videoView } from "../mechanics/cage/videos.ts";
+import { unwished, wishing } from "./video-wish.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -125,7 +127,7 @@ function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
-  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred, ...(c.came === undefined ? {} : { came: [...c.came] }) }));
+  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred, ...(c.came === undefined ? {} : { came: [...c.came] }), ...(c.with === undefined ? {} : { with: c.with.enemy }) }));
 }
 
 /**
@@ -196,7 +198,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "back" ? { name: "Coughed up by SCP-1779", n: x.n, glyph: "prize" as const } : x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "video" ? { name: "Video", n: x.n, glyph: "videos" as const } : x.from === "back" ? { name: "Coughed up by SCP-1779", n: x.n, glyph: "prize" as const } : x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
   ];
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
@@ -204,6 +206,14 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
     return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], ...(extra.length === 0 ? {} : { extra }) };
   }
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
+}
+
+/** The video the act is shot as (mechanics/cage/videos.ts), and before he has picked it those he can't pick again: nothing in a run without them. */
+function videoOf(state: GameState): Pick<BeastObs, "video" | "shot"> {
+  const kept = (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null;
+  if (kept?.video !== undefined && picksVideo.menu(state.run, kept).length > 0) return { shot: videosShot(kept.video, state.run.act) };
+  const video = videoView(state.run, (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null, cageIn(state), state.screen.screen === "encounter" ? encSim({ game: gameOf(state), state, log: createLog(false) }) : null);
+  return video === null ? {} : { video };
 }
 
 /** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */
@@ -350,7 +360,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((t) => (t === null ? {} : { asTaken: t }))(ahead ? asTaken(g, state) : null), ...((n) => (n === null ? {} : { toTake: n }))(toTake(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), ...(state.screen.screen === "encounter" ? { out: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number) } : {}), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((t) => (t === null ? {} : { asTaken: t }))(ahead ? asTaken(g, state) : null), ...((n) => (n === null ? {} : { toTake: n }))(toTake(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)), ...videoOf(state) };
   seen.set(page, state);
   return page;
 }
@@ -428,19 +438,19 @@ export const engine: Engine<Shape> = {
   opening: (first) => coreOpening(first),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),
   profiles: {
-    fresh: NEW_PROFILE,
+    fresh: wishing(NEW_PROFILE),
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return {
+      return wishing({
         runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0,
         coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
         ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }),
         met: metOf(r),
-      };
+      }, raw);
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
-    afterRun: (profile, state) => profileAfterRun(profile, state, game),
+    started: (profile, state) => withOpenStarted(unwished(profile), state.run.coldOpen),
+    afterRun: (profile, state) => profileAfterRun(unwished(profile), state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
   // (`pnpm full`), and the generated sweep enters the pack's states as they are (packages/shell/node/sweep.tsx).

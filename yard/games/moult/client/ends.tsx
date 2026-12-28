@@ -17,7 +17,7 @@ export function healthLost(c: Range, to = " to "): string {
 export const wakesWith = (shell: Range): string => healthLost(shell, "\u2013");
 /** "you wake with 9 Shell and lose 12 health", and the Might that goes with it; "you lose 4 health and win" where that ends the fight. */
 function costsHer(c: EndCost): string {
-  if (c.dies !== null) return c.dies === "yes" ? "you die" : "you may die";
+  if (c.dies !== null) return c.dies === "yes" ? `you die${c.takes === undefined ? "" : `: it takes ${healthLost(c.takes)} health`}` : "you may die";
   const wakes = c.won === true || c.shell === undefined ? [] : [`wake with ${c.shell.most === 0 ? "no" : healthLost(c.shell)} Shell`], might = c.might === undefined ? [] : [`${healthLost(c.might)} Might`];
   const lost = [...(c.most > 0 || (c.won !== true && might.length === 0 && wakes.length === 0) ? [`${healthLost(c)} health`] : []), ...might];
   return `you ${[...wakes, ...(lost.length === 0 ? [] : [`lose ${lost.join(" and ")}`]), ...(c.won === true ? ["win"] : [])].join(" and ")}`;

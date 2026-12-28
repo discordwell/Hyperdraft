@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { FigureId } from "../../../packages/shell/src/game.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
@@ -168,7 +169,7 @@ export function WaitMarks(props: { readonly who: AtNext["who"]; readonly h: numb
 /** He who waits, `h` tall, with his words in a tooltip. `comes`: where he is new, or heavier, he trots up to his place. `nth`: which he is of those who wait in the next fight. */
 export function WaitMark(props: { readonly at: AtBoss | { readonly who: ArrivalView }; readonly nth?: number; readonly h: number; readonly px?: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
   const boss = "boss" in props.at;
-  const words = "boss" in props.at ? waitWords(props.at.boss, props.at.who, noiseTuning(game)) : nextWords(props.at.who);
+  const words = "boss" in props.at ? grown(waitWords(props.at.boss, props.at.who, noiseTuning(game)), props.at.grew, props.at.who) : nextWords(props.at.who);
   const tip = useTip(words, { focusable: false, page: foePage(props.at.who.kind) });
   const { who } = props.at, where = "boss" in props.at ? props.at.boss : `next${props.nth ?? 0}`, now = `${who.name}:${who.hp}`, films = useFilms();
   const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
@@ -251,11 +252,17 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
 }
 
 /** What the fight's last Work had already added to him, as a sentence behind another: nothing where it added none. */
-export function grewWords(grew: AtBoss["grew"], who: ArrivalView): string {
-  if (grew === undefined || grew.was === null) return "";
+export function grewWords(grew: AtBoss["grew"], who: ArrivalView, gave = "had already given"): string {
+  if (grew === undefined || grew.was === null || who.hp <= grew.was.hp) return "";
   const rise = who.rise - grew.was.rise;
-  return ` What your last Work woke had already given it ${who.hp - grew.was.hp} health${rise > 0 ? ` and ${rise} to each hit` : ""}.`;
+  return ` What your last Work woke ${gave} it ${who.hp - grew.was.hp} health${rise > 0 ? ` and ${rise} to each hit` : ""}.`;
 }
+
+/**
+ * His words, and why he is heavier than he was. Regression (a player on a phone, 28 December 2026): he had 50 health on the map and 65 after
+ * the next fight, with nothing dug on. The fight's noise had woken another who joined him, and only the words of "Dig on" said so.
+ */
+export const grown = (words: TipWords, grew: AtBoss["grew"], who: ArrivalView): TipWords => ({ ...words, line: `${words.line}${grewWords(grew, who, "gave")}` });
 
 /** On the page after a fight: the boss's head, and he who waits with him. */
 export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number; readonly px?: number }) {

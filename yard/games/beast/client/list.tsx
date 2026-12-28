@@ -53,11 +53,11 @@ export type Groups = readonly { readonly card: CardFaceView & { readonly uid: nu
  * card it would be made better. The first is large until another is pointed at, and the last one stays; a click holds it, so its
  * own words can be pointed at. `better`: the list shows them made better (the deck's toggle).
  */
-export function DrawerList(props: { readonly groups: Groups; readonly o: Observation | null; readonly room: Size; readonly zone: string; readonly better?: boolean }) {
-  const { groups, o, room } = props;
+export function DrawerList(props: { readonly groups: Groups; readonly o: Observation | null; readonly room: Size; readonly zone: string; readonly better?: boolean; /** What stands on a card and under it large; what the fight made of it, where it is not given. */ readonly says?: (uid: number) => ReturnType<typeof forThisFight> }) {
+  const { groups, o, room } = props, says = props.says ?? ((uid: number) => forThisFight(o, uid));
   const [pointed, point] = useState<number | null>(null);
   const sizes = listIn(room.h), lay = listLay(room, sizes, 1), on = (groups.find((g) => g.card.uid === pointed) ?? groups[0])!.card;
-  const raised = raisedOf(on, on.uid, o), fight = forThisFight(o, on.uid);
+  const raised = raisedOf(on, on.uid, o), fight = says(on.uid);
   // What the fight has made of it stands under it in words, whole.
   const said = fight === null ? 0 : 4 + wrap(fight.line, SAID_PX, lay.side).lines * lineH(SAID_PX);
   const tall = room.h - LIST.apart.y * (raised === null ? 1 : 2) - said - 8;
@@ -71,7 +71,7 @@ export function DrawerList(props: { readonly groups: Groups; readonly o: Observa
           items={groups}
           keyOf={(g) => String(g.card.uid)}
           draw={({ card: c, n }) => {
-            const up = upOf(c), here = forThisFight(o, c.uid), face = shown(c);
+            const up = upOf(c), here = says(c.uid), face = shown(c);
             return (
               <span role="img" tabIndex={0} aria-label={[`${titleOf(face)}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
                 <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />

@@ -205,7 +205,7 @@ const SIGN_LOOKS: Readonly<Record<string, string>> = {
   "foe-locks": "closed padlock", "foe-calls": "music notes", "foe-withdraws": "turtle in its shell", "foe-joins": "three drops together", "foe-cornered": "two slanted lines pulled apart", "foe-baits": "fishing rod with a ball", "foe-last": "man with sword on rock", "foe-heavy": "ship's anchor", "foe-mends": "heart with a plus",
   "foe-eats": "flame in a toothed mouth", "foe-learns": "snail shell", "foe-falls": "big drop and two small", "foe-swallows": "arrow into a mouth", "foe-hatches": "cracked egg", "foe-burns": "burning candle with wax", "foe-buries": "card in a grave", "foe-wing": "one bird's wing", "foe-pulls": "moon over waves",
   "foe-crust": "hexagon in a hexagon", "foe-shoal": "two fish", "foe-swells": "sword and an arrow up", "foe-drinks": "flame over a cup", "foe-counts": "metronome with a hand", "foe-hide": "fish scales in rows", "foe-spines": "spiky star", "foe-wave": "big wave curling", "foe-down": "man lying down", "foe-planks": "planks falling in the water",
-  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-rising": "arrow up to a line", "foe-new": "clock face with hands", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
+  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-new": "clock face with hands", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
 };
 const LOOKS: Readonly<Record<string, string>> = {
   moth_1_boss: "red black buoy round gold crown", moth_1_catfish: "blue catfish whiskers", moth_1_clam: "clam shell gold coin", moth_1_crab: "red blue crab with a bottle cap", moth_1_egg: "speckled egg in a nest", moth_1_gull: "white seagull with bread", moth_1_horse: "blue horse white mane wave", moth_1_jelly: "teal jellyfish bell",
@@ -277,9 +277,8 @@ const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = 
   ["hushed", "Silent", "The other one has fallen, and it has lost its rule."],
   ["belly", "In its belly", "So many of your cards. It hits harder for each."],
   ["aloft", "In the air", "Nothing more hurts it this turn."],
-  ["rising", "Rising", "It has only just come. Until your next hand only Bleeding hurts it."],
   ["new", "Just in", "It makes no move this turn, and does not bleed yet. The move it shows is for the next."],
-  ["next", "More to come", "When everybody here has fallen, somebody else comes. The number is how many are still to come."],
+  ["next", "More to come", "When everybody here has fallen, somebody else comes, and what is left of the blow goes on into them. The number is how many are still to come."],
   ["returns", "Comes back", "It isn't over when this one falls. The number is how many are still to come."],
 ];
 /** The foes whose name may stand in the open: none that a boss rises as (index.ts `comesBack`). */

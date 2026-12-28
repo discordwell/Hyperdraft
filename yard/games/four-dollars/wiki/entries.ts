@@ -7,7 +7,7 @@ import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { hardMove, moveText } from "../../../packages/wiki/src/behaviour.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
 import type { CaseDef, PatternDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/src/index.ts";
+import { cardTextAt, enemiesOfCase, faceSymbols, opsIn } from "../../../packages/core/src/index.ts";
 import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
@@ -177,7 +177,7 @@ const GROUPS: OwnEntries["groups"] = [
 /** What a card does, by its text, as one looks for it. */
 const DOES: readonly (readonly [string, RegExp])[] = [
   ["damage", /\bdeals? /i], ["everybody", /all enemies|every enemy/i], ["block", /\bgain[^.]*Block|Block equal/i], ["grit", /\bgain[^.]*Grit|Double your Grit/i], ["energy", /\bgain[^.]*energy/i], ["draw", /\bdraws?\b[^.]*cards?/i],
-  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheal/i], ["drink", /\bDrink\b/],
+  ["exposed", /appl(y|ies)[^.]*Exposed/i], ["shaken", /appl(y|ies)[^.]*Shaken/i], ["bleeding", /appl(y|ies)[^.]*Bleeding|Double the target's Bleeding/i], ["stops somebody", /Hesitate|make it flee/i], ["the case", /\bFill \d|spend limit is \d higher|Get a Hunch|\bBoth\b|more wild/i], ["looks ahead", /\bscry\b/i], ["heal", /\bheals?\b/i], ["drink", /\bDrink\b/],
 ];
 
 /** The words that pair cards, what says so over the ones that give it and over the ones that use it. */
@@ -384,6 +384,10 @@ const BESIDE: OwnEntries["beside"] = {
   "e:caspar_lund": "your client", "e:caspar_lund_masked": "in the mask", "e:ashworth": "behind the mirror", "e:ashworth_in_the_chair": "in the barber's chair", "e:ashworth_in_court": "in court", "e:ashworth_at_the_top": "at the top of the incline",
   "e:tuesday_asleep": "asleep", "e:old_tuesday": "on his way home",
 };
+/** The boss relics that can lie on the road (content `RelicDef.found`); the chances on a page are the plan's, which leaves the road out (plan.ts). */
+const SOONER: OwnEntries["relics"] = Object.fromEntries(Object.values(content.relics).filter((r) => r.found === true).map((r) => [r.id, {
+  told: ["Once in a while it lies on a hard case's table, or among the relics a morning's visitor gives. The chances on this page do not count that."],
+}]));
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.entries(RULES).map(([id, rule]) => [id, { rule }]));
 
 // ---- the cases ------------------------------------------------------------------------------------------------------
@@ -515,12 +519,25 @@ const nobody = (f: CaseFacts): boolean => enemiesOfCase(content, f.def).size ===
 /** A room whose steps are open for a turn each, filled or not (mechanics rooms/act2/lines.ts), and what is remembered of one left alone. */
 type Lines = { readonly rule?: { readonly id?: string; readonly warns?: Readonly<Record<string, string>> } };
 
+/** What a step does as it fills, with what it does on Hard: said once where the two are the same but for their numbers. Regression (a newcomer, 2026-12-28): the Ball's page had one sentence twice. */
+function onBoth(does: string, hard: string): string {
+  if (hard === "") return does;
+  const a = does.split(/(\d+)/), b = cap(hard).split(/(\d+)/);
+  if (a.length !== b.length || a.some((x, i) => i % 2 === 0 && x !== b[i])) return `${does} On Hard, ${hard}`.trim();
+  // "(2 of book)" is "(2 of book, 3 on Hard)"; a number anywhere else has the other behind it.
+  return a.map((x, i) => (i % 2 === 0 || x === b[i] ? x : `${x}\u0000${b[i]}\u0000`)).join("").replace(/\((\d+)\0(\d+)\0([^()]*)\)/g, "($1$3, $2 on Hard)").replace(/\0(\d+)\0/g, " ($1 on Hard)");
+}
+
+/** The name a step has once this one is full, which may turn it into another (the Ball's side door). */
+const nameAfter = (by: CaseDef["beats"][number]["steps"][number] | undefined, s: { readonly key: string; readonly name: string }): string =>
+  opsIn(by?.onFill ?? []).flatMap((op) => (op.op === "rewriteStep" && op.step.step === "key" && op.step.key === s.key && "name" in op.to ? [op.to.name] : []))[0] ?? s.name;
+
 /** What comes once a step is full: the next ones by their names, or the end of the case. `ends`: the step beside it that closes the case by itself. */
 function thenComes(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined, ends: { readonly key: string; readonly name: string } | undefined, key: string): string {
   if (ends !== undefined) return ends.key === key ? "" : `“${ends.name}” closes the case.`;
   const beside = b.any === true ? [] : b.steps.filter((s) => s.key !== key).map((s) => `“${s.name}”`);
   const full = beside.length === 0 ? "" : `Once ${listed(beside)} ${beside.length === 1 ? "is" : "are"} full too, `;
-  return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${s.name}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
+  return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${nameAfter(b.steps.find((x) => x.key === key), s)}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
 }
 
 /** Everybody who is there from the first turn. */
@@ -546,7 +563,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
     const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
     const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
-    return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([does, hard === "" ? "" : `On Hard, ${hard}`, left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
+    return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([onBoth(does, hard), left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
   };
   /** Whoever goes down and has the case close with him needs nobody's help for it. */
   const endsIt = (b: CaseDef["beats"][number]) => b.steps.map(({ key }) => at.get(key)!).find((s) => /\bthe case closes\b/i.test(s.onFill ?? ""));
@@ -570,8 +587,8 @@ const stops: readonly StopEntry[] = [
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
   stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
-  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, one more of the kind that only bosses leave for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
-  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),
+  stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, a boss relic for ${dollars(eco.fence.counter!)}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
+  stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 boss relics.`, "glyph:hat"),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
@@ -673,7 +690,7 @@ export const entries: OwnEntries = {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
     rarities: { fence: "shop" },
-    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too.", fence: "Only in the shop." },
+    relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Bosses leave them, and the shop keeps one under the counter. A few can come sooner, and their pages say so. Most take something, too.", fence: "Only in the shop." },
     helper: { name: "Augie", pic: "bust/augie" },
     examples: ["what is a wild", "how do I sober up", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet", "how do I get HP back"],
   },
@@ -702,6 +719,8 @@ export const entries: OwnEntries = {
   does: (id) => DOES.filter(([, re]) => re.test(says(id))).map(([what]) => what),
   asks: {
     ...IN_CASES,
+    // By the whole name their case has them under.
+    "e:fingers_farrow": ["Fingers Farrow"], "e:francis_mulcahy": ["Francis Mulcahy"], "e:ray_dolan": ["Ray Dolan"], "e:roy_dolan": ["Roy Dolan"],
     "t:act": ["how many days"],
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins", "how much money do I get", "how do I get money"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
@@ -713,6 +732,7 @@ export const entries: OwnEntries = {
   beside: BESIDE,
   pairsBy: PAIRS,
   foes: FOES,
+  relics: SOONER,
   fightLines,
   toldIn: Object.fromEntries(rooms.map((v) => [v.id, v.id])),
   stops,

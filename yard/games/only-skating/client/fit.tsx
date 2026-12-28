@@ -64,7 +64,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
 export function CardFit(props: { readonly face: CardFaceView; readonly held: Held; readonly phone?: boolean; readonly corner?: boolean }): ReactNode {
   const fit = cardFit(props.face.card, props.face.tier, props.held);
   if (fit === null) return null;
-  return <span data-card-fit={`${fit.lit}/${fit.each.length}`} style={{ ...OVER_IT, ...(props.corner === true ? { right: 4, translate: "0 -35%" } : { left: "50%", translate: props.phone === true ? "-50% -22%" : "-50% -55%" }) }}><InDeck fit={fit} phone={props.phone === true} /></span>;
+  return <span data-card-fit={fit.named === null ? fit.now!.shown : `${fit.lit}/${fit.each.length}`} style={{ ...OVER_IT, ...(props.corner === true ? { right: 4, translate: "0 -35%" } : { left: "50%", translate: props.phone === true ? "-50% -22%" : "-50% -55%" }) }}>{fit.named === null ? <NowMark now={fit.now!} phone={props.phone === true} /> : <InDeck fit={fit} phone={props.phone === true} />}</span>;
 }
 const OVER_IT: CSSProperties = { position: "absolute", top: 0, zIndex: 1, display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)" };
 

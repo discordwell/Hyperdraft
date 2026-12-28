@@ -135,7 +135,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     hp: o.run.hp,
     energy: o.screen.energy,
     block: o.screen.block,
-    draw: o.screen.unseenCount,
+    draw: o.screen.window.length + o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, fullCost(c, v)])),
     line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, was: v.times.was, bar: { ...v.bar }, inHand: v.inHand === null ? null : { ...v.inHand }, stars: starsOf(v.stars), lead: v.lead, grip: v.grip, tricks: v.tricksThisTurn, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
@@ -245,6 +245,11 @@ export function* playing(state: GameState, key: string): Generator<undefined, Pl
   });
   if (!first.ok) return null;
   const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
+  // What a landing would count of the cards it draws is not hers to know, however alike the few ways it is played come out.
+  if (ways > 0) {
+    const had = keptOf(state, first.events), [way] = answered(g, goes(first)!), bare = way === undefined ? null : without(way.s, (uid) => !had.has(uid));
+    if (bare !== null && bare !== way!.s && !meet({ ...way!, s: bare })) return null;
+  }
   let left = WAYS;
   for (const way of answered(g, goes(first)!)) {
     if (!meet(way)) return null;
@@ -305,8 +310,11 @@ function* bringsAfter(state: GameState, key: string): Generator<undefined, Bring
   const copy = cloneState(state);
   redrawPiles(copy, SCREEN_SEED);
   madeUp(g, copy, hiding(g, state), false);
-  const r = step(g, copy, play.action, { events: false }), hand = new Set(state.screen.screen === "encounter" ? state.screen.enc.piles.hand.map((h) => h.uid as number) : []);
+  const r = step(g, copy, play.action);
   if (!r.ok || asks(r.state)) return null;
+  const hand = keptOf(state, r.events);
+  // Nor what is left to bring where a landing counts what this one has drawn.
+  if (without(r.state, (uid) => !hand.has(uid)) !== r.state) return null;
   const was = foursIn(g, r.state), lay = liesIn(g, r.state), all = new Map<number, Bring>();
   if (was === null) return all;
   for (const l of legalActions(g, r.state)) {
@@ -339,12 +347,22 @@ function rideOf(o: SkateObs): SkateObs | null {
   return r.ok ? engine.observe(unheld(r.state)) : null;
 }
 /** The fight a turn later as far as she can know it: under Hand-Me-Downs a landing counts a hand nobody has dealt yet, and what that adds comes on top. */
-export function unheld(s: GameState): GameState {
-  if (s.screen.screen !== "encounter" || !s.run.relics.some((r) => (r as string) === "hand_me_downs")) return s;
+export const unheld = (s: GameState): GameState => without(s, () => true);
+/** The fight without the cards of her hand that `out` names, where a landing counts her hand (Hand-Me-Downs); anywhere else as it is. */
+function without(s: GameState, out: (uid: number) => boolean): GameState {
+  if (s.screen.screen !== "encounter" || !s.run.relics.some((r) => (r as string) === "hand_me_downs") || !s.screen.enc.piles.hand.some((h) => out(h.uid as number))) return s;
   const copy = cloneState(s);
-  if (copy.screen.screen === "encounter") copy.screen.enc.piles.hand = [];
+  if (copy.screen.screen === "encounter") copy.screen.enc.piles.hand = copy.screen.enc.piles.hand.filter((h) => !out(h.uid as number));
   return copy;
 }
+/** The cards of her hand that stay in it through what happens: one she puts away and draws again (Switch Up) is one nobody could say she draws. */
+function keptOf(s: GameState, log: readonly LogEntry[]): ReadonlySet<number> {
+  const left = new Set<number>(), read = (all: readonly LogEntry[]): void => all.forEach((x) => ("block" in x ? read(x.children) : x.e === "cardMoved" && x.from === "hand" ? void left.add(x.card as number) : undefined));
+  read(log);
+  return new Set([...handOf(s)].filter((uid) => !left.has(uid)));
+}
+/** The cards of a fight's hand, by uid. */
+const handOf = (s: GameState): ReadonlySet<number> => new Set(s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 /** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
 export type Ridden = Numbers["line"];
@@ -382,9 +400,20 @@ export function played(state: GameState, key: string): Played | null {
 const ROOM = 6;
 /** The page has this long to be idle before the work goes on anyway. */
 const PATIENCE = 60;
-const later = (go: (left: () => number) => void): void => {
-  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => go(() => d.timeRemaining()), { timeout: PATIENCE });
-  else setTimeout(() => go(() => 0), 8);
+/**
+ * A page that was not idle for so long gives the work this share of that time, and `MOST` ms at the most. Regression (played on a slow machine,
+ * 2026-12-28): at two frames a second one copy was made in each, and the cards Manual had drawn told nothing for seconds.
+ */
+const SHARE = 0.25, MOST = 100;
+/** Has `go` done once the page is idle, or was not for `PATIENCE`; `more`: whether there is time for another copy. */
+const later = (go: (more: () => boolean) => void): void => {
+  const asked = performance.now();
+  const at = (left: () => number) => {
+    const from = performance.now(), share = Math.min((from - asked) * SHARE, MOST);
+    go(() => left() > ROOM || performance.now() - from < share);
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => at(() => d.timeRemaining()), { timeout: PATIENCE });
+  else setTimeout(() => at(() => 0), 8);
 };
 
 /** The hand of the fight as it stands, card by card. */
@@ -430,7 +459,7 @@ class Ahead {
 
   /** Goes on with this fight until all is known or another is begun, each with a go of its own: one that never comes back holds up no other. */
   private go(o: SkateObs): void {
-    later((left) => {
+    later((more) => {
       if (this.of !== o) return;
       do {
         const at = this.queue[0];
@@ -446,7 +475,7 @@ class Ahead {
         }
         this.queue.shift();
         for (const f of this.heard) f();
-      } while (left() > ROOM);
+      } while (more());
       this.go(o);
     });
   }

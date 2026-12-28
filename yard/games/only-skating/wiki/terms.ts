@@ -441,6 +441,7 @@ export function termsFor(g: Game): GameTerms {
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
     { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.
@@ -536,7 +537,7 @@ export function termsFor(g: Game): GameTerms {
       name: "The crowd",
       kind: "term",
       forms: ["The crowd", "the crowd"],
-      short: "At the Last Park they ask what you came to do. Each trick of the kind you call counts for more than the last.",
+      short: "In the last fight they ask what you came to do. Each trick of the kind you call counts for more than the last.",
       rules: only("line.crowd"),
     },
     { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: [] },

@@ -553,6 +553,7 @@ export const terms: GameTerms = {
       page: [
         "Drag a card you won't play into one of the slots. It costs no energy.",
         `You have ${tune.spendLimit} slots a turn unless a card or relic changes that.`,
+        "A card in a slot still counts as one in your hand until you end your turn.",
         "Spending a card does none of its text, except what it says after Spent:.",
         "Let a card go on a step and its symbols go there. Press a step and everything goes there first, until it is full or you press it again. The rest goes where it finishes the most steps.",
         "Symbols that no open step can use go to the optional step if it takes them, and are lost if not. They are saved only when all that is left in the open steps is somebody to beat.",
@@ -783,7 +784,7 @@ export const terms: GameTerms = {
       short: `A day off at the pawnshop: ${eco.fence.cards} cards, ${eco.fence.relics} relics, a boss's relic and one card removal for sale.`,
       page: [
         `Cards cost $${eco.cardPrice.common}, $${eco.cardPrice.uncommon} or $${eco.cardPrice.rare} by how rare they are. One of them is half price.`,
-        `Relics cost $${eco.relicPrice.common}, $${eco.relicPrice.uncommon} or $${eco.relicPrice.rare}. One more, of the kind that only bosses leave, costs $${eco.fence.counter}.`,
+        `Relics cost $${eco.relicPrice.common}, $${eco.relicPrice.uncommon} or $${eco.relicPrice.rare}. One more, a boss relic, costs $${eco.fence.counter}.`,
         "The goods are new after each visit where you buy something. If you only look, they stay.",
         "Buy as much as you can pay for in one visit.",
       ],

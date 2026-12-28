@@ -30,6 +30,8 @@ export function serve<G extends GameShape>(r: Rules<G>, port: Port | null = here
         if (m.lead)
           lookBack(r, fight, {
             now: () => performance.now(),
+            after: (ms) => new Promise((over) => setTimeout(over, ms)),
+            workers: m.workers,
             tell: ({ show, ...told }) => port.postMessage({ t: "told", told: { ...told, ...(show === undefined ? {} : { show: r.page?.to(m.fight, show) ?? show }) } }),
             ask: (doing, of, jobs, first = false) => {
               const asked = jobs.map((job) => ({ id: ids++, job }));
@@ -40,8 +42,10 @@ export function serve<G extends GameShape>(r: Rules<G>, port: Port | null = here
           }).catch(broke);
         return;
       }
-      case "play":
-        return port.postMessage({ t: "came", id: m.asked.id, came: answer(r, turns, m.asked.job as Job) });
+      case "play": {
+        const began = performance.now(), came = answer(r, turns, m.asked.job as Job);
+        return port.postMessage({ t: "came", id: m.asked.id, came: { ...came, ms: performance.now() - began } });
+      }
       case "played":
         waits.get(m.id)?.(m.came);
         waits.delete(m.id);

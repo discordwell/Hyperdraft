@@ -201,6 +201,8 @@ export type RunState = {
   rarePity: number;
   /** Fence visits this act, for its roll key. */
   fenceVisits: number;
+  /** The acts he has been in the shop of, where whoever keeps one is called by name from then on (content `Unmet.keeps`). Absent before the first, and where nobody is. */
+  shops?: ActNo[];
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
   /**
@@ -388,7 +390,12 @@ export type EnemyState = {
   nextStopped?: true;
   /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
   pinned?: number;
+  /** It is there beside the room's own and keeps no room open: with nobody else left, the room is cleared (`keepOpen`). Absent for everybody a room is held by. */
+  beside?: true;
 };
+
+/** How many of those on the board keep the room open: everybody but who is only there beside them (`EnemyState.beside`). */
+export const keepOpen = (enc: { readonly enemies: readonly Pick<EnemyState, "beside">[] }): number => enc.enemies.reduce((n, e) => n + (e.beside === true ? 0 : 1), 0);
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
 export type DownState = { readonly enemy: EnemyState; readonly up: number };
@@ -764,6 +771,10 @@ export type EncounterState = {
   calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
+  /** What blows took of you and you do not feel yet (engine/late.ts): `due` comes off your health as this turn ends, `waits` as the next one does. Absent for none. */
+  late?: { readonly due: number; readonly waits: number };
+  /** The symbols you spent that fitted nothing and made no wild yet (`misfitsMatch`): one at most, between two placements. Absent for none. */
+  misfits?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */

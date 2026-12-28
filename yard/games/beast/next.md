@@ -25,7 +25,12 @@ Last changed: 27 December 2026, 23:20 UTC.
    The strongest player by program plays Just a Rehearsal after a single card at a lone boss: nothing tells it that a card used up is gone for the turns after the next.
    Odd, and left so: three Sneak Peeks in one turn say NEXT TURN −6, where five are all there is to deal.
    To count as a pair: Sticky Fingers and Oven Mitts. A hand that is only kept gives 24 Block on the second turn and 39 on the third.
-4. WHAT'S THE VIDEO?, from the first video to six or so.
+4. WHAT'S THE VIDEO? has three videos, behind `?video` (`?video=pick` asks before Act 1 too). Ask a player first about the prize money of ONE MORE!: 266 at an act's end with every call taken, 65 without a video (`ONE_MORE.heads`).
+   LAST TO LEAVE is hard in Act 1: a simple player loses 10 of 40 there and 1 of 40 without it, each room from the second on costing about 6 health more. His push not growing, growing half, and those beside him stunned at a burst changed little (9, 13 and 12).
+   A run from before told again with `?video` in the address starts with the videos on, so it is not the run it was.
+   A next one needs one rule of 22 words that is felt in the first turn and seen in the room, a forecast that knows it, a thumbnail, and a goal that counts one thing ([videos/index.ts](videos/index.ts) says which files).
+   Six were thought of: $1 CAGE VS $1,000,000 CAGE (bars you are short of cost prize money), 24 HOURS (after turn three the loose walk off), I TRADED A PAPERCLIP FOR A HOUSE (each full door trades it up), THE QUIETEST PRISON, THE LOUDEST PRISON, and I LOCKED MYSELF IN (the door has to hold him too).
+   With more than three, those he has not shot come first and then those shot longest ago: that is built (`videosOffered`), and nobody has tried it across several runs.
 5. Hard is too easy for a very strong player (12 of 20 won, the aim is 4 to 6) and a little kind to a first run (5 of 40, the aim 1 to 3). Regular is kind (22 of 40, the aim 12).
 
 ## Tried, and it did not work
@@ -53,6 +58,8 @@ From `yard/`, with Node 25.8.1 and after `pnpm install`:
 | Read by somebody new | [`tools/lead/cold.md`](../../tools/lead/cold.md): pictures of pages, and they say back what they take from them |
 
 The players by program lay the hand as it came. A person puts it in an order of their own, so Butler's Hand Bell is worth more to a person.
+
+The simplest of them can end its turns for ever with Oven Mitts: 15 Block for five cards left in his hand holds off one last thing (seed 836 on Hard, The Moths). A person plays a card, and nothing pays for waiting there.
 
 ## What surprised us
 
