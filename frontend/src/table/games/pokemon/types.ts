@@ -75,6 +75,8 @@ export interface Card {
   attaches?: string | null;
   /** Yours, and its Ability costs nothing and only finds something: one click on it, and one sees what there is. */
   ability_finds?: boolean;
+  /** Yours, in your turn: why its Ability cannot be used now. */
+  ability_not?: string;
   /** Who takes its Ability away. */
   silenced_by?: string | null;
   ability_silenced?: boolean;
@@ -192,6 +194,8 @@ export interface PkBeat {
   struck_by?: string;
   /** Of a search that finds nothing: which pile. */
   where?: 'deck' | 'discard';
+  /** Of the last hand of a side that had no Basic Pokémon: so many cards the other side draws for that. */
+  more?: number;
   /** Of cards off the top of the deck: none of them could be taken. */
   missed?: boolean;
 }

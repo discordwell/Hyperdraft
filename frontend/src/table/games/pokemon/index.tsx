@@ -61,7 +61,7 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
         <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
       ))}
       {board.turn > 0 && <b>{left}</b>}
-      {who === 'you' && isNew && early && <em>One for each Pokémon you Knock Out, and six win</em>}
+      {who === 'you' && isNew && early && <em>One for each Knock Out, two for an ex. Six win</em>}
     </div>
   );
 }

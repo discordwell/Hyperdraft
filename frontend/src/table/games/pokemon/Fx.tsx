@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { pic, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
-import { striker } from './beat';
+import { dealtAgain, striker } from './beat';
 import { calm, calmly, lane, linger } from './aside';
 import { dust } from './Lands';
 import { layers, painted } from './pictures';
@@ -472,7 +472,7 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
 
 /** Cards that nobody took lie open between the two for a moment, a first hand without a Basic where the new one will be held. */
 function Shown({ beat, told }: { beat: PkBeat; told: boolean }) {
-  const word = beat.kind === 'mulligan' ? 'No Basic Pokémon: seven new cards' : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
+  const word = beat.kind === 'mulligan' ? `No Basic Pokémon: ${dealtAgain(beat)}` : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
   return (
     <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat} data-told={told ? '' : undefined}>
       <small>{word}</small>
