@@ -147,7 +147,7 @@ export function paysWords(game: Game, run: RunState, pays: StepPay): string {
     case "card":
       return "a second card from the same choice";
     case "tip":
-      return stopToTell(game, run) === null ? `a second card from the same choice, since no ${fightWord(game)} is left ahead to name` : `a tip: the plan names the ${fightWord(game)} nearest ahead`;
+      return stopToTell(game, run) === null ? `a second card from the same choice, since no ${fightWord(game)} is left ahead to name` : `a tip: the plan names the nearest ${fightWord(game)} ahead that it has no name for yet`;
   }
 }
 
