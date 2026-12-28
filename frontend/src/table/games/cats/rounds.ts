@@ -96,8 +96,8 @@ function sentBy(cat: string, beats: readonly CatBeat[]): CatBeat[] {
 const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceName }, came: boolean) => string> = {
   landlord: (_, { side }, came) => `${came ? `came to ${HOUSE[side]} house, and gets` : `gets ${THEM[side]}`} a point for each cat on ${HOUSE[OTHER[side]]} couch`,
   tabitha: (_, { side }, came) => (came ? `came to ${HOUSE[side]} house, and is worth 5 points there` : `is worth 5 points in ${HOUSE[side]} house`),
-  mittens: ({ after }, { side }) => `makes each of the ${after[side].counts.couch} cats on ${HOUSE[side]} couch worth 2 points`,
-  loafington: ({ after }, { side }) => `makes each of the ${after[side].counts.sunbeam} cats in ${HOUSE[side]} sunbeam worth ${after[side].sun_each} points`,
+  mittens: (_, { side }) => `makes each cat on ${HOUSE[side]} couch worth 2 points`, // how many count there is not how many lie there (a player, 2026-12-28)
+  loafington: ({ after }, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth ${after[side].sun_each} points`,
   eclipse: (_, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth less`,
   cinnamon: (_, { side }) => `is worth 5 points at ${HOUSE[side]} bowl`,
   toby: (_, { side, place }) => `counts as two cats ${at(side, place)}`,
@@ -158,7 +158,7 @@ export function tellOf(round: Round, card: (id: string) => CatCard | undefined):
   const tells = ({ cat, does }: (typeof cats)[number], alone: boolean) => {
     if (/^(you|they)\b/.test(does!)) return `${beat}, and ${does}`;
     if (/^won\b/.test(does!) || (alone && (cat === other ? / \d+ cats from / : /^(sent|drove|took|went|came)\b/).test(does!))) return `${name(cat)} ${does}`;
-    if (cat === other) return `${beat}, who ${does}`;
+    if (cat === other) return `${name(other)} lost to ${name(best)}, and ${does}`; // whose head stands there is named first: it was taken for the cat that won (a player, 2026-12-28)
     if (alone && winner === fav && cat !== best) return `${name(cat)} ${does}`;
     return `${over}, ${winner === fav ? 'and' : 'but'} ${cat === best ? '' : `${name(cat)} `}${does}`;
   };
