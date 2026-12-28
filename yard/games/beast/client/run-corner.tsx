@@ -16,7 +16,7 @@ import { SORT, sortChoiceOf } from "../../../packages/shell/src/ui/sort.ts";
 import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { deckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
-import { ROW, SIGNS_H, corners, signsRow } from "./corners.ts";
+import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
 import { rightCorner } from "./phone/bar.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -52,10 +52,14 @@ function StopUndo(props: { readonly model: Model; readonly style: CSSProperties 
   return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0 }} />;
 }
 
-/** It alone, on the painted pages of a story: where the menu's key stands on a page with no health beside it. */
-export function SoundAlone({ box }: Pick<ViewProps<Shape>, "box">) {
-  const phone = box.form === "phone", { battery } = corners(box.size);
-  return <div className="display" style={{ padding: phone ? `${(PHONE.bar - 38) / 2}px 8px 0 0` : `${battery.y}px 24px 0 0`, color: PALETTE.paper }}><SoundKey style={phone ? { ...KEY, width: PHONE.tap, height: 38 } : KEY} /></div>;
+/**
+ * It alone, on the painted pages of a story: where the menu's key stands on a page with no health beside it. `signs`: the five signs are in sight
+ * and out of reach, so it stands on their own speaker. Regression (2026-12-28): on the page of what healed him between acts it lay over his health.
+ */
+export function SoundAlone({ box, signs = false }: Pick<ViewProps<Shape>, "box"> & { readonly signs?: boolean }) {
+  const phone = box.form === "phone", { w } = box.size, row = signsRow(box.size);
+  const right = phone ? (signs ? w - rightCorner(w).sound.x - PHONE.tap : 8) : signs ? row.right + ROW.key + ROW.keyGap : 24;
+  return <div className="display" style={{ padding: `${phone ? (PHONE.bar - 38) / 2 : row.y}px ${right}px 0 0`, color: PALETTE.paper }}><SoundKey style={phone ? { ...KEY, width: PHONE.tap, height: 38 } : KEY} /></div>;
 }
 
 /** `signs`: false over a painted page of the story, which has none of the five; UNDO alone stands there, where it leads back. */

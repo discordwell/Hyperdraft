@@ -95,6 +95,9 @@ describe("the plan", () => {
         expect(stop.some((t) => attr(t, "data-tip").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(withIt(markup, "data-path", `${a}>${b}`), `${a}>${b} on act ${act}`).toHaveLength(1);
+      // Regression (a player, 2026-12-27): ways that ran close by lay over where one began, and its room seemed to lead nowhere.
+      const begins = map.paths.map(([a, b]) => markup.indexOf(`data-way-begins="${a}&gt;${b}"`));
+      expect(Math.min(...begins), `act ${act}`).toBeGreaterThan(markup.lastIndexOf("data-corridor="));
       for (const s of map.stops.filter((x) => x.been === undefined)) {
         const [tag] = withIt(markup, "data-stop", s.id), line = attr(tag!, "data-tip-line");
         // Regressions (2026-12-20, 12-22): it said the middle of what a Hard fight pays, and of a fight "a card" alone.
