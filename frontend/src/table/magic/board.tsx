@@ -487,6 +487,7 @@ export function Uses() {
       card: at, label: { width: own.offsetWidth, height: own.offsetHeight }, fights, row: el('place:home')?.getBoundingClientRect() ?? null, window: { width: window.innerWidth, height: window.innerHeight },
       hand: of ? new DOMRect(of.left, of.top, of.width, Math.max(of.bottom, ...lies) - of.top) : null,
       rests: of ? new DOMRect(of.left + of.width / 2 + Number(el(`thing:${source}`)!.dataset.lies ?? 0) - wide / 2, of.top, wide, of.height) : null,
+      others: [...own.parentElement!.querySelectorAll<HTMLElement>('.mx-unit, .mx-other')].filter((e) => e.dataset.thing !== source).map((e) => e.getBoundingClientRect()),
       buttons: [...own.parentElement!.querySelectorAll('.t-controls .t-button, .mx-beside .t-button, .ty-beside .t-button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width),
     });
     const home = own.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
