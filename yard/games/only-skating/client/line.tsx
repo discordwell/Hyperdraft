@@ -63,7 +63,7 @@ const KIND_FOR: Readonly<Record<Kind, string>> = {
   spin: "Spin is the best for dealing large damage. Four is a 720.",
   grind: "Grind is Block.",
   hands: "Each hand trick gives one Grip. Grip lets you take a hit without wiping out.",
-  flip: "Every flip saves one symbol when the line decays.",
+  flip: "Every flip goes in place of another symbol when the line decays.",
 };
 
 /**

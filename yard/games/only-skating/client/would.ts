@@ -578,7 +578,7 @@ export function turnsTo(w: Would, uid: number): IntentView | null {
   return now == null || then == null || now.action === then.action ? null : then;
 }
 
-/** What would stand on one of them with a card played, where that is not what does now (the hour the Town Clock strikes); null where it is, or nobody can know. */
+/** What would stand on one of them with a card played, where that is not what does now (the hour the Gatehouse Clock strikes); null where it is, or nobody can know. */
 export function standsWith(w: Would, uid: number): NonNullable<EnemyView["traits"]> | null {
   const now = w.now.foes[uid], then = w.then.foes[uid];
   return now === undefined || now === UNSURE || then === undefined || then === UNSURE || then.stands === UNSURE || then.stands === now.stands ? null : (JSON.parse(then.stands) as NonNullable<EnemyView["traits"]>);

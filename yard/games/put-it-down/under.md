@@ -50,7 +50,7 @@ The skeleton of act 1 stays: thirteen floors, open door on the fifth, nobody hom
 | 25 | Nobody home |
 | 26 | Boss, one of three |
 
-New people: **the woman with the pegs** pegs somebody to the line, and he doesn't slide until he is run into. **The dog** runs after whoever slid last and stops where he fell. **The trumpet pupil**: each note moves everybody one place away from him. **The painter**: where he has been the lid is wet, and whoever slides over it sticks there. **The woman beating a carpet** lays it down, and nobody slides across it until it is pulled out from under them.
+New people: **the woman with the pegs** pegs somebody to the line, and he doesn't slide until he is run into. **The dog** runs after whoever slid last and stops where he fell. **The student with the trumpet**, about twenty: each note moves everybody one place away from him. **The painter**: where he has been the lid is wet, and whoever slides over it sticks there. **The woman beating a carpet** lays it down, and nobody slides across it until it is pulled out from under them.
 
 Bosses: **The Wardrobe.** Two other movers come down the same stairs with a wardrobe. It stands against one of your ends, and whoever falls off there lands on it. Load it until *they* have to put it down. **The Corner.** The stairs are too narrow to turn: one end already hangs on the next flight, so it is steep every turn, and it comes round a bit each time both ends have been down. **The Burst Pipe.** Water comes down the stairs: nobody holds on, and what falls is washed to the lower end.
 

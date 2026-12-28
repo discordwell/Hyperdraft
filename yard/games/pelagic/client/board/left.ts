@@ -16,6 +16,7 @@ import type { Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import type { Sea } from "./sea.ts";
 import { sizeOf } from "./size.ts";
+import { animal } from "./stand.ts";
 
 /** A hunt's 3D: its animals on their canvas, and the place they are in. */
 export type Solid = { readonly animals: Cast & { readonly canvas: HTMLCanvasElement }; readonly place: Sea };
@@ -74,7 +75,7 @@ export function lying({ id, art, h, end, n }: Beaten, clock: number): { readonly
     lids: l.lids,
     figure: {
       id, art, x: l.x, y: l.y, h, rot: l.rot, f: -1, roll: l.roll, light: l.light, pale: l.pale, eye: true,
-      motion: { t: 0, breath: 0, strike: l.strike, coil: 0, recoil: l.recoil, sink: l.sink, leave: l.leave, held: 0, ...(n === null ? {} : { n, then: n }) },
+      motion: { t: 0, breath: 0, ...(animal(art) === "holdfast" ? { turn: 1 } : {}), strike: l.strike, coil: 0, recoil: l.recoil, sink: l.sink, leave: l.leave, held: 0, ...(n === null ? {} : { n, then: n }) },
       ...(l.apart > 0 ? { apart: { k: l.apart, long: end.long, up: end.goes === "up", ...(end.each === undefined ? {} : { flat: end.each }) } } : {}),
     },
   };

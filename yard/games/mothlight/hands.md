@@ -7,6 +7,10 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
 
 ## What is wrong
 
+- ~~27. (A, Act 2, The Vestry) First Light said "Deal 4 damage (halved)" at the Gargoyle, whose Hide takes 4 off each hit. Looked for what
+  halves, and nothing does.~~ `6658a917b2`: 4 off a hit of 8 is half of it by chance; "(halved)" stands only where a foe halves.
+- ~~29. (B, Act 2) The paper of Open the Jar+ said "You start each turn with 3"; it had been 4 since The Buoy King.~~ `6658a917b2`: "with 3, and
+  with more by some relics".
 - ~~21. (B, Act 2, The Nave) Feed the Wick as the last card, no other in hand. It says "Burn a card. Gain 4 Flame", showed 4, and gave
   nothing.~~ `f699ee2998`: with nothing to burn it says "No other card to burn: it does nothing."
 - ~~16. (B, Act 1, Harbour Light) Held exactly 1 energy and played Feed the Wick. The number on the small card said 4 Flame; it gave 6,
@@ -36,6 +40,10 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
   of the two one gets.~~ `0ead8cdfb3`: the card one gets is lit, the other is smaller and says "Once upgraded".
 - ~~7. (B, Act 1, day 3, Bottlecap) Its panel said "Next: Scuttle 4x2", the sign over its head 2×4. Which is it, two hits of 4 or four
   of 2?~~ `a16ce1d9cf`: 2×4 everywhere, as over its head.
+- ~~28. (A, Act 2) Won twice in a row on exactly 1 energy, and the lantern gave 2 Flame both times. The words say "1 more for each win like it
+  in a row".~~ `6658a917b2`: the North Star holds it at 1 light, and where one holds it the lantern says so.
+- 30. (B, Act 2, on a phone, a card after a fight) A paper stood open beside "Take it"; the press on "Take it" only closed the paper. (Left: with a
+  finger a press beside an open paper closes it and does nothing else, so that nobody ends a turn by closing a paper. If a second player meets it, it changes.)
 - 15. (A, Act 1, The White Horse) Rip Tide says 9 to each foe; the horse lost 5. The wave over it halves what hits it, and the number
   stands only on the card held over it.
 - ~~18. (B, Act 1, day 9, an upgrade; again in Act 2, a card after a fight) A swipe down the cards opened the paper of the one under the
@@ -51,13 +59,19 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
   signs.~~ `f699ee2998`: "2 more".
 - ~~10. (M) "Beat each beacon's keeper to relight it." had to be read twice.~~ `a16ce1d9cf`
 
+**Looked at and right as it is:** 31. (A) Prism hands on "all the marks" and the Great Candle's Burns down was not among them: the word *marks* says which
+three are. 32. (B) The Ray's paper said the Gull would Dive for 19, and it came for 22: between the two B had put out every light, and in the dark
+foes come with 3 Flame; the paper says 22 from then on. 33. (B) Continue led back to two cards before the end of a fight: the browser had been
+closed from outside in that moment. 34. (B) Ripples struck again for less, because B was Shaken by then: so says Shaken.
+
 ## What looks unfinished
 
 - ~~8. (A, Act 1, day 4, The Stinging Net) Half of the page stayed plain dark blue for several seconds, the three answers beside it.~~
   `0ead8cdfb3`: its photograph stands there until the place is built.
 - 9. (A, Act 1, day 4, the shop) The same: cards and relics on plain dark blue, the boat and the trader came later.
 - 26. (A, Act 2, the cove) The same as 9.
-- 11. (M) The opening shows three slim lighthouses; the second beacon is a church tower and the third an iron one.
+- ~~11. (M) The opening shows three slim lighthouses; the second beacon is a church tower and the third an iron one.~~ `0f627fcdb9`: a church tower stands
+  on the left and an iron one on the right, each with its lamp in it.
 
 ## The fights, a line each
 
@@ -83,6 +97,10 @@ Health before and after says how low it went. "Not wanted" is a card or thing th
 - A, Act 2, a Choir Gull that hits if the last card is an attack, then a Font Leech: unhurt, 74 of 74. Not wanted: all four Cocoons.
 - B, Act 2, The Cistern, one card fewer in the dark, a Font Leech and then a Beadle: 57 of 64. Not wanted: Afterglow, two in the first hand.
 - B, Act 2, The Nave, a Beadle and a Barnacle: 57 of 64. Not wanted: Feed the Wick on turn 1.
+- B, Act 2, the hard fight, an Organ Ray that hits harder for each card in the hand, then a Choir Gull: empty the hand against one, end on a skill
+  against the other; won on turn 4, 57 of 64. Not wanted: three Cocoons in one hand, which only made the Ray hit harder.
+- A, Act 2, The Vestry, a Font Leech and a Gargoyle: Block first, the Leech with one large Afterglow, Bleeding under the Hide; unhurt, 74 of 74. Not
+  wanted: First Light at little Flame; the third and fourth Cocoon.
 
 **Seen in six of seven fights:** Cocoon, the starting deck's plain Block, is what nobody wants in a hand of Act 1, because the lantern
 already blocks 8 for ending on 1 energy. Nothing is changed for it before the counts are in.

@@ -85,6 +85,7 @@ function undone(a: At, fallen: FallenFoe): void {
   a.s.broke = { foe: a.e.uid };
   const man = risesAs(a, fallen, MAN, "sits");
   Object.assign(man.mine, { n: a.es.enc.turn, done: true });
+  a.s.ate = a.s.ate?.filter((foe) => foe !== man.e.uid) ?? [];
   breaksBy(man);
   say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
 }
@@ -413,5 +414,5 @@ export const LOY_DEEDS = {
   takes_cast: { says: (n) => (n > 0 ? "pulls on your old shell" : "pulls on the next shell"), now: (a) => castOf(atDusk(a.es, a.s))?.n ?? 0 },
   // Two of four who had beaten Loy did not know what to expect then, and held a card back or waited a turn (hand players, 2026-12-24).
   sits: { says: () => "Loy is beaten and will not strike again. Next turn you can kill Loy, or let Loy go" },
-  goes: { says: () => "Any hit kills Loy. End your turn without one and Loy goes" },
+  departs: { says: () => "Any hit kills Loy. End your turn without one and Loy goes" },
 } satisfies Record<string, DeedOf>;
