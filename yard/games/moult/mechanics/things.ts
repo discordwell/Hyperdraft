@@ -538,7 +538,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       name: (es, s, payload) => (isBack(payload) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
       problem: (es, s, payload) => isBack(payload) ? inner.acts!.problem(es, s, payload) : dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
-        if (isBack(payload)) return inner.acts!.apply(es, s, payload);
+        if (isBack(payload)) { inner.acts!.apply(es, s, payload); return lone(es, of(s)); }
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
         if (bareMoult(es)) unshod(es, pressHealth(es, s), () => inner.acts!.apply(es, s, payload));

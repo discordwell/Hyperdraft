@@ -250,4 +250,8 @@ it("a relic taken back from The Porter is no moult: neither Shell, energy, Might
     expect(count(then), relic).toEqual(count(s));
     s = then;
   }
+  const collars = play(fight("a2_porter", "cut", { relics: ["couple", "jack", "stone", "steel"], might: 60, shell: 0 }), "cut"), key = "mech:moult:back:couple";
+  expect(backs(collars)).toContain(key);
+  const cracked = (x: GameState): number => enc(x).enemies[0]!.statuses.exposed ?? 0;
+  expect(cracked(does(collars, (l) => l.key === key)) - cracked(collars), "the Chained Collars crack a foe who stands alone as soon as she has them again").toBe(2);
 });
