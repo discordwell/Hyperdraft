@@ -219,7 +219,8 @@
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }
 .cats-rival::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 calc(var(--r) * .05) var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
 .cats-rival[data-beats=open]::before { box-shadow: 0 0 0 calc(var(--r) * .04) #b98a4a, 0 2px 4px rgb(25 15 50 / .4); }
-.cats-rival:not([data-beats]) { opacity: .62; scale: .86; }
+.cats-rival:not([data-beats]) { opacity: .9; scale: .9; }
+.cats-beaten { position: absolute; left: -6%; top: -10%; line-height: 0; }
 .cats-rival:not([data-beats])::before { box-shadow: 0 0 0 calc(var(--r) * .04) var(--t-good); }
 .cats-under > .cats-at { animation: cats-under .56s cubic-bezier(.3, .3, .5, 1); }
 

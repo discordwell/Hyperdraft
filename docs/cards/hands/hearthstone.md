@@ -9,6 +9,15 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### P28 WRONG: the list "What happened" did not move at one of three pulls
+where: match 2, after the end, pictures 196-2 and 196
+did: pulled the list down from 1240,250 to 1240,650, then at once from 1240,250 to 1240,550, later from 1240,300 to 1240,680
+expected: it rolls each time
+saw: the first and the third pull rolled it, the second left it where it was. The second followed close on the first; I do not know whether that is why
+
+(added to 21 and 26: back on the first page a grey broken window has joined the red one, and the Warrior's picture still wears the red one, picture 199; that fits a match won and a match lost, but still no word says it)
+**looked up:** not found again: 32 pulls on this same list on a phone held sideways, quick ones one after the other and slow ones, from four places, and each rolled it. The page of the picture was an old one
+
 
 ## CANNOT TELL
 
@@ -122,13 +131,14 @@ saw: none round the two Fox Spirits and the Stone Spirit, so they look forbidden
 **looked up:** mended in e4e72ce527: the red line goes round the iron of Taunt, and is stronger round every minion one may choose
 **looked up:** P24: the same: the iron of Taunt lay over the red line
 
-### ~~D15 CANNOT TELL: where the other side's Temple Guardian came from~~  (also D16)
+### ~~D15 CANNOT TELL: where the other side's Temple Guardian came from~~  (also D16, P27)
 where: match 2, turn 9, picture 212
 did: opened "What happened" after their turn
 expected: the card taken back to be the card played next, by its own name
 saw: "Shaman takes Mirror Maiden back", then "Shaman plays Temple Guardian on Temple Guardian". Mirror Maiden is not named as played anywhere. From what I read on that card in turn 5 I guess it is she, turned into a copy of mine.
 **looked up:** mended in e4e72ce527: things are named as what they were ("plays Mirror Maiden on Temple Guardian"), and her turning into the copy is a step of its own, on the table and in the list
 **looked up:** D16: the same: "plays Frog Song on The Moon Queen"
+**looked up:** P27: the page was from before the mend (last loaded at 00:10Z): it was Mirror Maiden, who became a copy of The Old River. Now the list says "Druid plays Mirror Maiden on The Old River", then "Mirror Maiden is now a copy of The Old River"
 
 ### ~~W1 UNFINISHED: three of the eight words on the page "Words and signs" have no sign beside them~~
 where: before match 1, wiki, Words, picture 005
@@ -283,7 +293,7 @@ saw: an arrow, a broken card, 2 going to 0, and the same heading "choose a targe
 (added to 13: yes, a second tap on the target does it)
 
 (added to 9: not only the last card. In a hand of seven the sixth, Last Stand, has the narrow strip too: "Last Stan", "Choo", "minion.", "all the e"; picture 046. I cannot read what the card does. The other cards of the same hand had wide sheets)
-**looked up:** mended by h-yugioh in 79927f3b8a, for the hero's power (and a Pokémon's retreat) in SHA13: the big button says "Play", "Burn", "Use" and does it, "Put back" stands where Undo was
+**looked up:** mended by h-yugioh in 79927f3b8a, for the hero's power (and a Pokémon's retreat) in ec9068d37a: the big button says "Play", "Burn", "Use" and does it, "Put back" stands where Undo was
 
 ### ~~P15 WRONG: the text of a card the other side plays runs off the bottom of the page~~
 where: match 1, turn 3 of the Rogue, picture 051-3
@@ -351,7 +361,17 @@ where: match 2, turn 9, picture 191
 did: held The Moon Queen over the table
 expected: to read how much damage is still coming, and beside it the 3 armor I would get
 saw: the green shield "3" and the white shield "0" cover the skull, the minus and part of the red label; only "21" is left to read, and the skull is gone
+
+(added to 20: the same after the lost match, picture 193, though the page had been brought up to date: "Attack, yours had 6." falls over the lower edge of the board and is hardly to be read, the card The Old River hangs half out, "Look back" lies on the row of my stones, "Again on Hard" sits at the bottom edge of its field)
+(added to 16 and 17: in match 2 every line in the bar that I saw was whole, and it calls me "Mage": "Druid attacks Mage with Ashborn Falconer", picture 193-1)
 **looked up:** mended in 2b4ddc229b (the page was from before it): the red number moves up over the Armor as it will be; looked at in this match on both phones
+
+### ~~P26 CANNOT TELL: two tiny windows on the last page, an orange one and a grey broken one~~
+where: match 2, after the end, picture 193
+did: looked
+expected: a word beside them
+saw: no word; I guess one stands for the match I won and one for the match I lost
+**looked up:** meant so: they are your last matches, a whole window won and a broken one lost, as was guessed; no word stands beside them, a touch says it ("Lost on Hard.", since b8602da2d6). The sheet round them, whose glass ended too early in this picture (194), is whole in today's build, also with marks on it and when one comes by the first page
 
 ### ~~R1 CANNOT TELL: the dark diamond at the end of each row of slots says 1 for me and 2 for the other side, and I do not know what it counts~~
 where: match 1, opening hand, picture 005
@@ -443,7 +463,25 @@ saw: the stone is gone, but the fire stays dark and Red Mask and Hearth Keeper i
 - Also turn 7: Last One Standing taken back for 1, played on a new Brute, destroyed three enemy minions.
 - The other side's best turn: its turn 6. Brute, General and Maiden stood on my side; after it none did, and it had three minions, with Silent Visitor played on the General. It needed: minions left over to trade in, and a Visitor to take back from its hearth cheaply.
 
+## Match 2
+- Hard. I: Mage. The other side: Druid. Lost, in the 9th turn, on its move.
+- What it asked of me: which card to burn, since the burned ones hit at once and count for The Moon Queen later; from turn 5 on, each turn, how to get rid of minions bigger than mine with small damage put together.
+- How I stood: at the start 30 life, 29 after turn 3, 28 up to turn 7, 21 after it, 13 after turn 8, 0 at the end. The enemy: 30, down to 23 in my turn 6, back to 30 in its own turn 6, and 30 at the end.
+- From when I knew: the start of turn 9. The page announced 30 against my 13 life, with four minions there, two of them 9/9 with Taunt. After my turn it announced 13 against 13 life and 3 armor; Wild Swing took the 3 armor and 1 life, and 3 and 9 Attack took the other 12.
+- The card I did not want by then: Stone Breaker (4 mana, 4/3). It was in my hand from turn 4 to the end; every turn from 5 on the 4 mana were needed against what stood on the table.
+- Nothing to decide: no turn.
+- My best turn: turn 7. Rising Tide taken back from the hearth for 1 and played for 1: 5 damage to each of three minions (one of the 5 from Cloud Reader glowing in the hearth). Then Moon Spark on The Green Star, my hero's power on Ember Mountain, and Scroll Keeper traded for the third. An 8/6, a 5/6 and an 8/8 gone for 5 mana, 1 left over. It needed: the Tide burned early, Cloud Reader burned the turn before, the Keeper alive with 2 life, and the damage Cold Moon had done to Ember Mountain in turn 6.
+- The other side's best turn: turn 8. Ashborn Falconer, The Old River taken back for 0 and played, then a second Old River, and 8 damage to me from The Green Star: from one minion to four, 29 Attack together. It needed: the River burned in turn 4, so that it cost nothing by then, and The Green Star left alive because I had only enough for Ember Mountain in turn 8.
+
 ### R
 
-
+## Match 1
+Regular. My deck Warrior, the other side's Rogue. Lost, 13 turns.
+- What it asked of me: which card to burn each turn, when to take one back from the hearth, which of my stones to melt for damage, and how to stay alive under many small attackers that came back again and again.
+- How I stood: at the beginning 30 life against 30. After turn 6: 21 against 27. After turn 7: 13. After turn 9: 4 against 25. At the lowest and at the end 3 life and 3 armor against 19 life.
+- From which turn I knew the end: turn 13. Decks of both sides were empty, two stones had gone back to my hand, I had 1 mana and 3 life, and the skull beside my hero said 10. From turn 10 on (4 life) it was likely.
+- Cards I did not want by then: both Hearth Keepers (4 mana, slow, never played), Red Mask (never played), The Old River (10 mana, good only for melting).
+- Turns in which there was nothing to decide: turn 13. Turn 1 nearly so.
+- The best turn of the other side: turn 6. It played Red Sky Dragon (which had burned before), took Silent Visitor back and killed my own Red Sky Dragon with it, then Out of the Dark for four Shades with Charge, which hit me at once. It needed several cards already taken back that match, and stones that had become cheap.
+- My best turn: turn 7. Burned Red Sky Dragon for 2 on Silent Visitor, Ring of the Hammer swept away four Shades, Forge Maiden, Molten Steel melting the dragon's stone for 8 on their dragon, then a Stone Breaker taken back for 0. It needed the dragon in my hand and the Maiden giving the fire a second time. Turn 11 was close to it: Last One Standing took four minions from the other side.
 
