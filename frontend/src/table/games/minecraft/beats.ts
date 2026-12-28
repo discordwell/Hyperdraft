@@ -241,6 +241,9 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   return { ...told, down: true, set: { ...told.set, ...(spent && { [`cards.${source}`]: step.board.cards[source], [`${by}.graveyard`]: [...graveyard, source], [`${by}.hand`]: hand.filter((id) => id !== source) }) } };
 }
 
+/** At 0 a player falls and wakes in the Bed; or a mob's doing in the same moment heals them, and they have never fallen: one lay on the ground and played on with 1 (28 December 2026). */
+const wakes = ({ beats }: Step<McBoard>, side: Who) => beats.some((b) => b.is === 'wake' && b.side === side);
+
 function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
   const log = raw as unknown as Log;
   const { is, id = '', side = 'you', lane = 0 } = log;
@@ -291,7 +294,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       return card?.kind === 'event' && met.length ? { kind: 'cast', source: id, spell: card.name, lasts: CAST[own ? 0 : 1], targets: met } : null;
     }
     case 'reaches': return there ? { kind: 'reaches', source: id, targets: [figure(side)], lasts: SHOT, ...(log.good ? { good: true } : onYou(other(side))) } : null;
-    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
+    case 'player': return { kind: 'hurt', ...cause(`loses ${log.n} health to`), lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : wakes(step, side) && { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
       const set = fallen([id, ...fall]);

@@ -254,7 +254,7 @@ it.each(['mouse', 'touch'])('two cards that are asked for are marked and counted
 it.each(['mouse', 'touch'])('Energy goes from the tray on to a Pokémon, pulled or pressed, and the button makes it (%s)', async (by) => {
   const energy = { name: 'Lightning Energy', kind: 'Energy' };
   const { mine } = await sit('fight', {
-    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+    board: { cards: { ...cards, e1: energy, e2: energy }, ask: { ...ASK, words: 'Electric Generator: attach up to 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
     moves: [pick(me, 'Attach it'), { ...END, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
   });
   expect(big().textContent).toBe('Attach none');
