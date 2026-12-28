@@ -1517,7 +1517,7 @@ function caughtAtGate(g: Game, o: Parameters<typeof lastCaseOf>[1]): readonly st
 /** What the gate's mark on the end card says behind its hover. */
 const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
   title: `Caught at the gate: ${caught.length}`,
-  line: `From the Hard rooms you walked past: ${andList([...caught])}.`,
+  line: `From the Hard rooms you walked past. They came back in the Doorman's fight, and you shut them in: ${andList([...caught])}.`,
 });
 
 /** The hard rooms walked past, caught at the gate, on a won run's end card: the gate's mark and how many, who behind its hover. */
