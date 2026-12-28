@@ -40,7 +40,7 @@ function betterOf({ upgrade: u, head }: CardFaceView): Card["better"] {
 }
 
 /** A card as the page holds it. `rarity`: it is offered, and its rarity told. `better`: with what it can become. `told`: its text was told before. */
-export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly better?: boolean; readonly told?: boolean; /** What the game calls the kinds of its cards. */ readonly kinds?: Words["kinds"] } = {}): Card =>
+export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolean; readonly better?: boolean; readonly told?: boolean; /** What the game calls the kinds of its cards. */ readonly kinds?: Words["kinds"]; readonly works?: PageOptions["works"] } = {}): Card =>
   only<Card>({
     id: "uid" in c ? c.uid : undefined,
     name: cardLabel(c),
@@ -51,6 +51,7 @@ export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolea
     rarity: o.rarity === true && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare") ? c.rarity : undefined,
     says: o.told === true ? undefined : c.text,
     better: o.better === true ? betterOf(c) : undefined,
+    works: o.works?.(c),
   });
 
 // ---------------------------------------------------------------------------

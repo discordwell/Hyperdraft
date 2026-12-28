@@ -841,6 +841,8 @@ export const belly = (fig: FigureId, foe: NonNullable<CageThing["foe"]>): SignCh
 
 /** Between two chips of a plate that folds some, in px. */
 const FOLDED_GAP = 2;
+/** What the door at the end of a wide plate's bar takes of its row (`BreakTarget`), with the gap before it. */
+const GATE_W = 25;
 
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
@@ -883,7 +885,9 @@ export function ThingLine(props: ThingLineProps) {
   const screwed = props.box.w >= SCREWED && props.waits !== true, side = screwed ? SCREW_SIDE : compact ? 3 : PLATE_SIDE;
   const rows = Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - FOLDED_GAP) / 26));
   // On a wide plate its signs go on from the end of its bar, and the row the bar stands on is one more.
-  const barW = 104 + (shield === false ? 0 : 30);
+  // Regression (a player, 2026-12-28): the door was not reckoned in and went to a row of its own, and the plate rose over
+  // the prize its thing slept on.
+  const barW = 104 + (shield === false ? 0 : 30) + (gateUp(x) ? GATE_W : 0);
   const fits = (up: readonly SignChip[], more: boolean): boolean =>
     rowsOf([...(compact ? (shield === false ? [] : [28]) : [barW]), ...up.map((c) => chipWide(c, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w - 2 * side - (compact ? 3 : 4), more ? FOLDED_GAP : gap) <= (compact ? rows : rows + 1);
   const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0}`, own, props.held === true || pv !== null, fits);

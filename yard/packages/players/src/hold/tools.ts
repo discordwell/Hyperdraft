@@ -117,8 +117,10 @@ function byAll(h: Hold, s: RunState): Spot[] {
   // Which of the last ships waits in this run the page does not say before the last act, so each of them comes in turn.
   const last = (but?: string): Spot[] => spots("ready", 1, inAct(acts, "boss").filter((x) => x.group !== but));
   if (over) { const act = s.act + 1; return [...spots("plain", PLAIN, inAct(act, "fight")), ...spots("hard", TIMES.hard, inAct(act, "hard")), ...spots("boss", TIMES.boss, inAct(act, "boss")), ...(act === acts ? [] : last())]; }
-  const ahead = h.run.observe(s).chart.stops.filter((x) => !x.been && x.group !== null).map((x): One => ({ group: x.group!, rank: x.kind as Rank, act: s.act, lights: x.after.lights, ...plain }));
-  return [...ahead.flatMap((x) => spots(ROLE[x.rank], TIMES[x.rank], [x])), ...last(ahead.find((x) => x.rank === "boss" && s.act === acts)?.group)];
+  // Whom she meets where the chart does not tell it: each group of the act that has as many ships of those peoples, one after the other.
+  const could = (rank: Rank, whose: readonly (string | null)[]): string[] => { const all = inAct(s.act, rank).map((x) => x.group), fits = all.filter((id) => JSON.stringify(h.groupOn(h.book.groups[id]!, s.difficulty).foes.map(h.book.whose).sort()) === JSON.stringify(whose)); return rank === "hard" || fits.length === 0 ? all : fits; };
+  const ahead = h.run.observe(s).chart.stops.filter((x) => !x.been && x.kind in TIMES).map((x) => ({ rank: x.kind as Rank, of: (x.group !== null ? [x.group] : could(x.kind as Rank, x.whose)).map((group): One => ({ group, rank: x.kind as Rank, act: s.act, lights: x.after.lights, ...plain })) }));
+  return [...ahead.flatMap((x) => spots(ROLE[x.rank], TIMES[x.rank], x.of)), ...last(ahead.find((x) => x.rank === "boss" && s.act === acts)?.of[0]?.group)];
 }
 
 /** By what this run has met: those of this act as they were, and for what has not been met the same made bigger. */
@@ -133,7 +135,7 @@ function byMet(s: RunState): Spot[] {
 
 /** She as an answer leaves her, at full blood, before this fight: begun as the run begins one (rules/reckon.ts `meetingOf`). */
 function meeting(h: Hold, s: RunState, x: One): Meeting {
-  const { second: _, ...rest } = s, m = h.meetingOf(h.book, { ...rest, act: x.act, begins: [] }, x.rank, x.group, { blood: s.bloodMax, lights: x.lights, day: s.day });
+  const m = h.meetingOf(h.book, { ...s, act: x.act, begins: [] }, x.rank, x.group, { blood: s.bloodMax, lights: x.lights, day: s.day });
   return { ...m, begins: [], rules: { ...m.rules, foeHull: m.rules["foeHull"]! * x.hull, foeHits: m.rules["foeHits"]! * x.blows } };
 }
 

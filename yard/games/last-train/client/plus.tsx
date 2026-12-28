@@ -14,8 +14,8 @@ export const Plus = (props: { readonly least: number; readonly style?: CSSProper
 );
 
 /** On a card's small picture over its carriage, where no name stands. */
-export const PlusAlone = (props: { readonly h: number }) => (
-  <span data-plus="true" aria-hidden="true" className="display" style={{ position: "absolute", right: 3, top: "50%", translate: "0 -50%", fontSize: Math.max(17, Math.round(props.h * 0.56)), lineHeight: 0.8, color: LEMON, WebkitTextStroke: ".26em var(--game-ink-plum-deep)", paintOrder: "stroke fill", strokeLinejoin: "round", pointerEvents: "none" }}>
+export const PlusAlone = (props: { readonly h: number; /** How much of the card's right edge something else lies on, px: it stands beside that. */ readonly covered?: number }) => (
+  <span data-plus="true" aria-hidden="true" className="display" style={{ position: "absolute", right: 3 + (props.covered ?? 0), top: "50%", translate: "0 -50%", fontSize: Math.max(17, Math.round(props.h * 0.56)), lineHeight: 0.8, color: LEMON, WebkitTextStroke: ".26em var(--game-ink-plum-deep)", paintOrder: "stroke fill", strokeLinejoin: "round", pointerEvents: "none" }}>
     +
   </span>
 );

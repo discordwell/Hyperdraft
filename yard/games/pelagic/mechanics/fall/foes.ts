@@ -47,12 +47,12 @@ export function onHealth(es: EncSim, e: EnemyState, mark: number): number {
   return Math.round((mark * has) / written);
 }
 
-// ---- a boss on Hard ----------------------------------------------------------------------------------------------------------
+// ---- a hunter with more on Hard ----------------------------------------------------------------------------------------------
 
 /**
- * The flag of a boss's fight begun on Hard since 28 December 2026: he has turns of his own there (content/foes.ts `onHard`),
- * whose ids begin with `HARD`, and as many fewer before his frenzy as the flag says. A fight begun before that has no such
- * flag, and he goes on in it as he began.
+ * The flag of a fight begun on Hard since 28 December 2026 with a hunter that has turns of its own there (content/foes.ts
+ * `onHard`): their ids begin with `HARD`, and there are as many fewer before its frenzy as the flag says. A fight begun before
+ * that has no such flag, and the hunter goes on in it as it began.
  */
 export const HARDER = "own.harder";
 export const HARD = "hard_";
@@ -416,10 +416,8 @@ export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    if (!isKin(es, e) && (turnsSince(s, es.enc.turn) > 0 || soonerIn(s) > 0)) {
-      shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
-      takesForm(es, s, e);
-    } else if (!isKin(es, e)) {
+    if (!isKin(es, e)) {
+      if (turnsSince(s, es.enc.turn) > 0 || soonerIn(s) > 0) shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
       takesForm(es, s, e);

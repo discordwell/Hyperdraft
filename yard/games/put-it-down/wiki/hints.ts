@@ -2,7 +2,8 @@
 // rules as they are; numbers are read from them where a line has one.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
-import { BOX, BUMP, CLINGS, PLAYS } from "../fight/beam.ts";
+import { BOX, BUMP, CLINGS } from "../fight/beam.ts";
+import { PLAYED } from "./questions.ts";
 
 export const hints: Hints = {
   play: [
@@ -38,7 +39,7 @@ export const hints: Hints = {
     sitter: "Throw him off early. He grows heavier each turn he sits, and is as light as he came once he has fallen.",
     aunt: "She brings a crate each time a turn ends. Roll it through her and the others before the next one comes.",
     boy: "The first throw of a turn passes under him. Throw twice, shove him, or have somebody or a crate run into him. Left with nobody but boys he slides at any slope.",
-    widow: `Have her off the lid when the turn ends, or everybody else wants it ${PLAYS} more. A slope of 3 takes her.`,
+    widow: `Have her off the lid when the turn ends, or everybody else wants it ${PLAYED}. A slope of 3 takes her.`,
     keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
     sailor: `Pull 3 or ${CLINGS} rungs and no more: where it is steeper he holds on by his rope. Or let somebody run into him.`,
     night: "A slide takes nothing off him while he sleeps. Send others and crates into him: he loses as much as they do. The last one here he wakes, and slides like anybody from a slope of 4 on.",

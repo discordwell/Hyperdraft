@@ -262,7 +262,7 @@ function Hangs(props: { readonly won: Won; readonly o: Observation; readonly l: 
   const { x, y, h, px } = props.l;
   const { run } = props.o;
   const { heal, cows = 0 } = won;
-  const own = (won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.heal} more.`).join("");
+  const own = (won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.upTo === true ? "up to " : ""}${p.heal} more.`).join("");
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
     <span data-page-head="" style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(phone ? aFinger(h) : {}) }}>

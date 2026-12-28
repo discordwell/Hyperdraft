@@ -24,13 +24,13 @@ export type Goes = { readonly now: number; readonly then: number };
 
 /** `health` are your rungs, those of both ladders together. `relics` are the things on the lid. */
 export type PidRun = Pick<Run, "act" | "difficulty" | "health" | "relics"> & {
-  /** The floor you are on, 0 in the street, and the same as the page says it. */
+  /** The floor you are on, counted through both acts, 0 in the street, and the same as the page says it. */
   readonly floor: number;
   readonly where: string;
-  /** The minutes till noon, and that in words; absent once the run is over. In a fight those that its turns have taken are off already. */
+  /** The minutes till noon, after the lift those till five, and that in words; absent once the run is over. In a fight those that its turns have taken are off already. */
   readonly money?: number;
   readonly clock?: string;
-  /** What holds now that it is past noon. */
+  /** What holds now that it is past that hour. */
   readonly noon?: string;
   readonly deck: { readonly n: number; readonly cards?: readonly Key[] };
 };
@@ -58,6 +58,7 @@ export type Cost = { readonly his: number; readonly hers: number };
 
 export type PidFight = Pick<Fight, "place" | "name" | "turn"> & {
   readonly lift?: Lift;
+  readonly corner?: Corner;
   /**
    * Everybody here, and every crate: those on the lid from his end to hers, then those on the floor at his end and at hers, then who sits
    * in the piano. On the floor whoever stands nearest to the end comes first: whoever falls off there falls on him.
@@ -149,6 +150,14 @@ export type Lift =
    */
   | { readonly is: "cage"; readonly lit: number; readonly squares: number; readonly hangs: Goes; readonly heavier: { readonly each: number; readonly now: number; readonly then?: number }; readonly says: string; readonly out?: { readonly name: string; readonly in: number } };
 
+/**
+ * The stairs' corner, the last fight of the second act: `round` of `bits` done. An end is at its mark at this rung or lower; `been`: which ends
+ * have been there since it last came round.
+ */
+export type Corner = { readonly round: number; readonly bits: number; readonly mark: number; readonly been?: readonly EndName[]; readonly says: string };
+/** What comes of it at the corner: an end that has been at its mark then and had not, or, once both have, so many of its bits round. */
+export type Turns = { readonly been: readonly EndName[] } | { readonly round: number; readonly bits: number };
+
 export type HandKey = Key & {
   /** What its words come to now; for a push the most that it can take, by a rule of thumb. What it does to whom stands in the `tried` of its acts, and that is exact. */
   readonly now?: string;
@@ -165,6 +174,7 @@ export type EndNow = TurnEnds & {
   readonly who?: readonly Then[];
   /** Who comes, and each crate: out of a door, up with the lift, or put on by somebody. What one of them wants is seen when he is there, but for the one in `behind`. */
   readonly comes?: readonly (It & { readonly at: Where })[];
+  readonly corner?: Turns;
   /** What his end has to bear, and hers. */
   readonly ends?: readonly [Bears, Bears];
 };
@@ -224,6 +234,8 @@ export type Tried = {
   readonly wins?: true;
   /** So many squares of the cage are lit once it is level again, all together; absent where that is no more than now. */
   readonly squares?: number;
+  /** At the corner, at once or as the turn ends. */
+  readonly corner?: Turns;
   /** What ending the turn right after it comes to; absent where it wins. */
   readonly ends?: TurnEnds;
 };
@@ -236,6 +248,8 @@ export type Becomes = It & {
   readonly want?: Goes & { readonly by?: readonly string[] };
   /** Where he comes to. `off`: he falls off that end. */
   readonly to?: { readonly seat: number } | { readonly off: EndName } | { readonly inside: true } | { readonly home: true };
+  /** He sleeps, and wakes by it: so much more he wants it for that, which is in `want` already. */
+  readonly wakes?: number;
   /** The boy jumps as it tips, and stays where he is. */
   readonly jumps?: true;
 };

@@ -397,14 +397,21 @@ function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly big
   );
 }
 
-/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts), or once it has hurt him (gorilla.ts, whose `tip` says so): its steps from where it stands to the open cage, and what it will push with. */
-export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly tip?: TipWords; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/**
+ * On the sign of whoever goes into the cage in the things' own turn (gorilla.ts, and one that another of them breaks, `RunsAfter`), when the door has been
+ * judged, and in its note. Regression (a player, 2026-12-28): "WALKS IN 11" stood on the way to the open cage, and he counted on that turn's door for it.
+ */
+export const AFTER_DOOR = "IN AFTER THE DOOR";
+export const tooLate = (push: number): string => `That is too late for this turn's door, so it pushes with ${push} at your next one.`;
+
+/** A thing that walks in by itself as his turn ends (mechanics/cage/foes/tapper.ts), or once it has hurt him (gorilla.ts, whose note `late` is): its steps from where it stands to the open cage, and what it will push with. */
+export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly late?: TipWords; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, faint, cage, stage, u } = props;
   const from = { x: t.box.x + t.box.w * 0.24, y: t.box.y + t.box.h - 16 * u };
   const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
   const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
   const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
-  const tip = props.tip ?? { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const tip = props.late ?? { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push} at this turn's door. A Loud card stops it.` };
   const mid = (from.x + to.x) / 2;
   return (
     <>
@@ -414,7 +421,7 @@ export function WalksIn(props: { readonly t: Signed; readonly faint: boolean; re
         </g>
       </svg>
       <Said tip={tip} attrs={{ "data-walks-in": String(t.x.push), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: mid - 80 * u, y: Math.min(from.y, to.y) - 58 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
-        <Tag faint={faint} u={u}>WALKS IN <Glyph name="push" size={18 * u} />{t.x.push}</Tag>
+        <Tag faint={faint} u={u}>{props.late === undefined ? "WALKS IN" : AFTER_DOOR} <Glyph name="push" size={18 * u} />{t.x.push}</Tag>
       </Said>
     </>
   );

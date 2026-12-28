@@ -29,14 +29,14 @@ export class CannotError extends Error {}
 // What this run has met.
 
 type Rank = "fight" | "hard" | "boss";
-/** `floor`: from 0. `first`: the fight as it began. `who`: everybody who was there or behind the doors, by kind. */
-type Met = { readonly group: string; readonly rank: Rank; readonly floor: number; readonly first: Fight; readonly who: Set<string> };
+/** `floor`: from 0, through both acts. `first`: the fight as it began. `who`: everybody who was there or behind the doors, by kind. */
+type Met = { readonly group: string; readonly rank: Rank; readonly act: number; readonly floor: number; readonly first: Fight; readonly who: Set<string> };
 function metIn(p: Pid, way: Way): Met[] {
   const met: Met[] = [];
   for (const s of [way.start, ...way.steps.map((x) => x.done.state)]) {
     if (s.place.at !== "fight" || s.place.fight === null) continue;
-    const floor = s.path.length - 1, { group, rank } = s.place, fight = s.place.fight as Fight;
-    if (met.at(-1)?.floor !== floor) met.push({ group, rank, floor, first: fight, who: new Set() });
+    const floor = p.says.floorOf(s.act, s.path.length - 1) - 1, { group, rank } = s.place, fight = s.place.fight as Fight;
+    if (met.at(-1)?.floor !== floor) met.push({ group, rank, act: s.act, floor, first: fight, who: new Set() });
     for (const { id } of [...fight.who, ...fight.waits]) if (p.foes.KINDS[id]!.thing !== true) met.at(-1)!.who.add(id);
   }
   return met;
@@ -141,7 +141,11 @@ type Role = "plain" | "hard" | "boss";
 type Spot = { readonly role: Role; readonly of: readonly Pick<Order, "group" | "floor" | "times">[] };
 /** How often a round has each kind: what can end a run is asked most. */
 const TIMES: Readonly<Record<Role, number>> = { plain: 4, hard: 2, boss: 4 };
+/** The row of an act's last fight. */
 const LAST = 12;
+/** Which act the next fight is in: with its last one won, the act after it. */
+const actAhead = (s: RunState): number => (s.chart.stops.find((x) => x.id === s.path.at(-1))?.kind === "boss" ? s.act + 1 : s.act);
+const floorFrom0 = (p: Pid, act: number, row: number): number => p.says.floorOf(act, row) - 1;
 /** Fights an answer has before half of them go: of four alone the luck was worth 37 hundredths of the rungs. */
 const LEAST = 8;
 /** Where only the lift is left the most is less: such a fight takes ten times as long as one on a floor below. */
@@ -152,46 +156,50 @@ const MOST = { all: WEIGHING.most, lift: 48 } as const;
  */
 const BIGGER = { floor: 1.15, hard: 1.3, boss: 1.5 } as const;
 
-/** The floors ahead that can still be come to and have one of these, by the map. */
-function floorsAhead(s: RunState, kind: "fight" | "hard"): number[] {
+/** The floors ahead in this act that can still be come to and have one of these, by the map. Of an act whose map is not there yet: where the last one had them. */
+function floorsAhead(p: Pid, s: RunState, kind: "fight" | "hard"): number[] {
   const { stops } = s.chart, on = stops.find((x) => x.id === s.path.at(-1)), seen = new Set<string>(), walk = (ids: readonly string[]): void => { for (const id of ids) if (!seen.has(id)) { seen.add(id); walk(stops.find((x) => x.id === id)!.next); } };
-  walk(on === undefined ? stops.filter((x) => x.row === 0).map((x) => x.id) : on.next);
-  return [...new Set(stops.filter((x) => seen.has(x.id) && x.kind === kind).map((x) => x.row))].sort((a, b) => a - b);
+  walk(on === undefined || on.kind === "boss" ? stops.filter((x) => x.row === 0).map((x) => x.id) : on.next);
+  return [...new Set(stops.filter((x) => seen.has(x.id) && x.kind === kind).map((x) => floorFrom0(p, actAhead(s), x.row)))].sort((a, b) => a - b);
 }
 /** So many of these, from the first to the last. */
 const spread = <T>(of: readonly T[], n: number): T[] => (of.length <= n ? [...of] : Array.from({ length: n }, (_, i) => of[Math.round((i * (of.length - 1)) / (n - 1))]!));
 const turned = <T>(of: readonly T[], by: number): T[] => of.map((_, k) => of[(k + by) % of.length]!);
 
-/** By the map and the wiki: who can still come on those floors, and the lift by each of its ways. */
-function byAll({ groups }: Kit, s: RunState): Spot[] {
-  const inRank = (rank: Rank): string[] => { const all = Object.keys(groups).filter((id) => groups[id]!.rank === rank && groups[id]!.soft !== true), fresh = all.filter((id) => !s.shown.groups.includes(id)); return fresh.length > 0 ? fresh : all; };
-  const on = (role: "plain" | "hard", rank: "fight" | "hard"): Spot[] => spread(floorsAhead(s, rank), TIMES[role]).map((floor, i) => ({ role, of: turned(inRank(rank), i).map((group) => ({ group, floor, times: 1 })) }));
-  return [...on("plain", "fight"), ...on("hard", "hard"), ...Array.from({ length: TIMES.boss }, (_, i): Spot => ({ role: "boss", of: turned(inRank("boss"), i).map((group) => ({ group, floor: LAST, times: 1 })) }))];
+/** By the map and the wiki: who can still come on those floors, and the act's last fight, the lift by each of its ways. */
+function byAll({ p, groups, stands }: Kit, s: RunState): Spot[] {
+  const act = actAhead(s), last = floorFrom0(p, act, LAST);
+  const inRank = (rank: Rank, floor: number): string[] => { const all = Object.keys(groups).filter((id) => groups[id]!.act === act && groups[id]!.rank === rank && groups[id]!.soft !== true && stands(id, floor)), fresh = all.filter((id) => !s.shown.groups.includes(id)); return fresh.length > 0 ? fresh : all; };
+  const on = (role: "plain" | "hard", rank: "fight" | "hard"): Spot[] => spread(floorsAhead(p, s, rank), TIMES[role]).map((floor, i) => ({ role, of: turned(inRank(rank, floor), i).map((group) => ({ group, floor, times: 1 })) }));
+  return [...on("plain", "fight"), ...on("hard", "hard"), ...Array.from({ length: TIMES.boss }, (_, i): Spot => ({ role: "boss", of: turned(inRank("boss", last), i).map((group) => ({ group, floor: last, times: 1 })) }))];
 }
 /** By the map and what this run has met: those people again, made bigger for the floors that they were not on. */
-function byMet(s: RunState, met: readonly Met[]): Spot[] {
-  if (met.length === 0) return [];
+function byMet(p: Pid, s: RunState, all: readonly Met[]): Spot[] {
+  if (all.length === 0) return [];
+  // Up there it begins anew: whoever has been met in this act stands for it, and before that those of the last one, from its first floor on.
+  const act = actAhead(s), here = all.filter((x) => x.act === act), met = here.length > 0 ? here : all, from = floorFrom0(p, act, 0), last = floorFrom0(p, act, LAST);
   const plain = met.filter((x) => x.rank === "fight"), hard = met.filter((x) => x.rank === "hard"), base = (plain.length > 0 ? plain : met).slice(-TIMES.plain);
-  const as = (of: readonly Met[], floor: number, more: number) => of.map((x) => ({ group: x.group, floor: x.floor, times: BIGGER.floor ** Math.max(0, floor - x.floor) * more }));
+  const as = (of: readonly Met[], floor: number, more: number) => of.map((x) => ({ group: x.group, floor: x.floor, times: BIGGER.floor ** Math.max(0, floor - Math.max(from, x.floor)) * more }));
   return [
-    ...spread(floorsAhead(s, "fight"), TIMES.plain).map((floor, i): Spot => ({ role: "plain", of: turned(as(base, floor, 1), i) })),
-    ...spread(floorsAhead(s, "hard"), TIMES.hard).map((floor, i): Spot => ({ role: "hard", of: turned(hard.length > 0 ? as(hard, floor, 1) : as(base, floor, BIGGER.hard), i) })),
-    ...Array.from({ length: TIMES.boss }, (_, i): Spot => ({ role: "boss", of: turned(as(base, LAST, BIGGER.boss), i) })),
+    ...spread(floorsAhead(p, s, "fight"), TIMES.plain).map((floor, i): Spot => ({ role: "plain", of: turned(as(base, floor, 1), i) })),
+    ...spread(floorsAhead(p, s, "hard"), TIMES.hard).map((floor, i): Spot => ({ role: "hard", of: turned(hard.length > 0 ? as(hard, floor, 1) : as(base, floor, BIGGER.hard), i) })),
+    ...Array.from({ length: TIMES.boss }, (_, i): Spot => ({ role: "boss", of: turned(as(base, last, BIGGER.boss), i) })),
   ];
 }
 
 /** Who the answers were tried against, in words. */
-function foughtBy(p: Pid, knows: Tools, round: readonly Spot[]): string {
+function foughtBy(p: Pid, knows: Tools, round: readonly Spot[], act: number): string {
+  const lift = act === 1, last = lift ? "the lift" : "the corner";
   const floors = (role: Role): string => list([...new Set(round.filter((x) => x.role === role).flatMap((x) => x.of.map((o) => o.floor)))].sort((a, b) => a - b).map((n) => String(p.says.floorOf(1, n))));
   const n = (role: Role): number => round.filter((x) => x.role === role).length, some = (role: Role, words: string): string[] => (n(role) === 0 ? [] : [words]);
-  if (knows === "all" && n("boss") === round.length) return "Only the lift is still ahead: they are fights there, by each of its two ways as often";
-  if (knows === "all") return `They are fights that can still come, by the map and the wiki: ${list([...some("plain", `ordinary ones (floor ${floors("plain")})`), ...some("hard", `whole floors (${floors("hard")})`), `the lift by each of its two ways, ${n("boss")} times in ${round.length}`])}`;
+  if (knows === "all" && n("boss") === round.length) return `Only ${last} is still ahead: they are fights there${lift ? ", by each of its two ways as often" : ""}`;
+  if (knows === "all") return `They are fights that can still come, by the map and the wiki: ${list([...some("plain", `ordinary ones (floor ${floors("plain")})`), ...some("hard", `whole floors (${floors("hard")})`), `${last}${lift ? " by each of its two ways" : ""}, ${n("boss")} times in ${round.length}`])}`;
   const names = [...new Set(round.flatMap((x) => x.of.map((o) => p.words.GROUP_NAMES[o.group] ?? o.group)))];
-  return `They are a guess at what is ahead, made of people you have met (${list(names)}): for each floor higher up they want it ${Math.round(100 * (BIGGER.floor - 1))} percent more, ${n("hard") === 0 ? "" : `on a whole floor you have not seen the like of ${BIGGER.hard} times that, `}and in the place of the lift, whose people you have not met, ${BIGGER.boss} times that. How the lift itself is won is not in it`;
+  return `They are a guess at what is ahead, made of people you have met (${list(names)}): for each floor higher up they want it ${Math.round(100 * (BIGGER.floor - 1))} percent more, ${n("hard") === 0 ? "" : `on a whole floor you have not seen the like of ${BIGGER.hard} times that, `}and in the place of ${last}, whose people you have not met, ${BIGGER.boss} times that. How ${last} itself is won is not in it`;
 }
 /** @yard/sim's words for a fight, in this game's. */
-const HERE = [["against the boss", "at the lift"], ["in plain fights", "in ordinary fights"], ["in hard fights", "on whole floors"], ["of 100 health", "hundredths of the rungs"]] as const;
-const said = (line: string): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line);
+const HERE = [["in plain fights", "in ordinary fights"], ["in hard fights", "on whole floors"], ["of 100 health", "hundredths of the rungs"]] as const;
+const said = (line: string, act: number): string => HERE.reduce((l, [theirs, ours]) => l.replaceAll(theirs, ours), line.replaceAll("against the boss", act === 1 ? "at the lift" : "at the corner"));
 
 export type Weighing = { readonly lines: readonly string[]; readonly fights: number };
 export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
@@ -199,7 +207,7 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   if (inFight(p, state) !== null || p.run.ended(state) !== null) throw new CannotError("weigh needs a page between two fights; in a fight there is look");
   const { answers, dark } = answersOn(p, way), nobody = dark.length === 0 ? [] : [`Not tried, for nobody knows before what it brings: ${list(dark)}.`], none = (line: string): Weighing => ({ lines: [line, ...nobody], fights: 0 });
   if (answers.length === 0) return none("Nothing on this page changes what you fight with, as far as it can be known before.");
-  const met = metIn(p, way), heard = heardIn(met, knows), kit = await openKit(p), round = knows === "all" ? byAll(kit, state) : byMet(state, met);
+  const met = metIn(p, way), heard = heardIn(met, knows), kit = await openKit(p), round = knows === "all" ? byAll(kit, state) : byMet(p, state, met), act = actAhead(state);
   if (round.length === 0) return none("This run has met nobody yet, so there is nothing to try the answers in.");
   // Where a page lets nobody by without an answer, as it is now is none.
   const all = [...(refusable(p, state) ? [{ key: null, words: "as it is now", state }] : []), ...answers];
@@ -207,7 +215,7 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   const scores: number[][] = all.map(() => []), at = (n: number): Spot => round[n % round.length]!;
   const roles = [...new Set(round.map((x) => x.role))];
   // As the page's bar has it: they are at home once the minutes are gone.
-  const noon = state.own.late || state.gold === 0 ? { wants: noonIn(kit, met) } : null;
+  const noon = act === state.act && state.gold === 0 ? { wants: noonIn(kit, met) } : null;
   let fights = 0;
   const its = await threads<readonly Weighed[]>("put it down weigh", 4, (work) => weighBy(all.length, async (asked) => {
     const orders = asked.flatMap(({ which, from, to }) => Array.from({ length: to - from }, (_, i): Job => {
@@ -222,7 +230,7 @@ export async function weigh(p: Pid, way: Way, knows: Tools): Promise<Weighing> {
   const apart = apartIn(its, scores, roles.length === 1 ? [] : roles, (n) => at(n).role), called = new Map(answers.map((a) => [a.key, a.words]));
   const tried = its.map((x, i): Tried => ({ key: all[i]!.key, also: [], ...x, apart: apart[i]!, played: null }));
   return { fights, lines: [
-    `Nothing has changed. Each answer fought the same fights with the same luck, from whole rungs, played by a quick, plain player: what rungs, minutes or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(p, knows, round)}${noon === null ? "" : `. It is past noon, so each has one more of them, not always the same one${noon.wants === null ? ", and how much he wants it is a guess" : ""}`}:`,
-    ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l)}`), ...nobody,
+    `Nothing has changed. Each answer fought the same fights with the same luck, from whole rungs, played by a quick, plain player: what rungs, minutes or anything else outside a fight is worth is not in it, nor what two answers would do together. ${foughtBy(p, knows, round, act)}${noon === null ? "" : `. It is past ${p.says.hourOf(state.act)}, so each has one more of them, not always the same one${noon.wants === null ? ", and how much he wants it is a guess" : ""}`}:`,
+    ...tellWeighed(tried, (key) => called.get(key) ?? key).map((l) => `  ${said(l, act)}`), ...nobody,
   ] };
 }

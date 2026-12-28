@@ -73,7 +73,7 @@ const HITS = 14;
 /** How a rule left by a card opens, and nothing for one that rides the train. */
 const until = (a: { readonly till?: Till }): string => (a.till === undefined ? "" : `${LASTS[a.till]}, `);
 /** How often a rule counts, as its sentence opens: "once a fight, ". */
-const oftenIn = (a: { readonly first?: number; readonly inFight?: true }): string => (a.first === undefined ? "" : `${a.first === 1 ? "once" : times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `);
+const oftenIn = (a: { readonly first?: number; readonly inFight?: true }): string => (a.first === undefined ? "" : `${times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `);
 /** The turns of a fight still to come as a rule is left to its end; any other rule is priced for one turn. */
 const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3 : 1);
 
@@ -216,9 +216,10 @@ export const GUARD: Family<
     saves: {
       stack: "any",
       says: (a) => {
+        if (a.n !== undefined) return alone(`${oftenIn(a)}when a hit gets past your Block, this carriage is destroyed and you take ${a.n} less${a.rest === true ? ", and hits deal nothing until your next turn" : ""}`);
         return alone(`${oftenIn(a)}a hit that gets past your Block destroys this carriage ${a.rest === true ? "instead, and hits deal nothing until your next turn" : "and does nothing else"}`);
       },
-      worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
+      worth: (a) => (a.rest === true ? HITS / 2 : Math.min(a.n ?? HITS, HITS) / 3) * PRICE.block,
     },
     safe: { stack: "any", says: (a, w) => alone(`${safeSays(a, w)}${a.till === undefined ? "" : ` ${LASTS[a.till]}`}`), worth: (a) => 2 * turnsOf(a) },
     seeTwo: { stack: "any", says: () => alone("you see each foe's next two moves, not one"), worth: () => 0.5 },

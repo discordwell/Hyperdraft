@@ -10,6 +10,7 @@ import { card } from "../content/keys.ts";
 import { EVENT_KEYS } from "../content/events/index.ts";
 import { MOST_DEALS } from "../content/events/offers.ts";
 import { game } from "../content/index.ts";
+import { EZRA_PAYS } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, starts } from "../content/starts.ts";
 import type { Standing } from "../mechanics/road/chart.ts";
@@ -61,7 +62,7 @@ function playOut(runSeed: number): { readonly state: GameState; readonly met: re
     const there = seen === undefined ? null : stopNow(game, s.run);
     if (there?.key != null && there.key !== "deal") expect([runSeed, action, seen]).toEqual([runSeed, action, story.scenes.find((x) => x.key === there.key)!.title]);
     // And each choice she was told of is the one she has there, word for word.
-    if (there !== null && action.t === "travel") expect([runSeed, action, ahead?.[action.stop]]).toEqual([runSeed, action, { kind: there.kind, key: there.key, ways: there.ways.slice(0, -1).map(({ payload: _p, worth: _w, ...words }) => words) }]);
+    if (there !== null && action.t === "travel") expect([runSeed, action, ahead?.[action.stop]]).toEqual([runSeed, action, { kind: there.kind, key: there.key, pays: EZRA_PAYS, ways: there.ways.slice(0, -1).map(({ payload: _p, worth: _w, ...words }) => words) }]);
     if (s.screen.screen !== "encounter") expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   }
   throw new Error(`seed ${runSeed} did not end: act ${s.run.act}, day ${s.run.day}, ${s.screen.screen}`);

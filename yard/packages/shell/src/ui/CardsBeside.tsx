@@ -283,7 +283,7 @@ export function CardsBeside(props: BesideProps) {
             <div ref={lines} {...attrs} {...rows} onKeyDown={listArrows} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${LINE.least}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: 4, overflowY: "auto", minHeight: 0 }}>
               {cards.map((c, i) => [startsPart(c.part, cards[i - 1]?.part) && <PartHead key={`part ${c.part}`} says={c.part!} />, listed(c, null)])}
             </div>
-            <ScrollMore list={lines} name={name} bare />
+            <ScrollMore list={lines} name={name} bare wayUp />
             {/* The way up at the right, beside the way down, and over the end of the last line (a player on a phone, 2026-12-27: one round button led down, and none up again). */}
             <ScrollBack list={lines} pieces="[data-card-line]" style={{ position: "absolute", right: 8, bottom: 2, zIndex: 2 }} />
           </div>
