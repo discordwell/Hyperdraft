@@ -23,8 +23,8 @@ const params = new URLSearchParams(location.hash.slice(1));
 
 // ---- the hill being played ----------------------------------------------------------------------------------------------
 
-/** `s` is the state the rules are in; `past` what UNDO goes back to; `todo` the blocks still to dig. */
-let s, past = [], todo = [], digging = false, pace = Number(params.get("pace") ?? 1), held = false, pointer = null, preview = null, found = new Set(), over = false, watching = null;
+/** `s` is the state the rules are in; `past` what UNDO goes back to; `todo` the blocks still to dig, and `asked` the block that was asked for meanwhile. */
+let s, past = [], todo = [], asked = null, digging = false, pace = Number(params.get("pace") ?? 1), held = false, pointer = null, preview = null, found = new Set(), over = false, watching = null;
 
 function begin(seed, how = {}) {
   kept.seed = seed;
@@ -121,7 +121,7 @@ const undoable = () => past.length > 0 && !digging && watching === null && s.end
 function undoes() {
   const e = el("undo");
   e.classList.toggle("off", !undoable());
-  e.dataset.says = undoable() ? "Takes back her last way" : s.end ? "It is over" : s.swings === 0 ? "Nothing to take back yet" : "She has seen something new. That stays";
+  e.dataset.says = undoable() ? "Takes back her last way" : s.end ? "It is over" : s.swings === 0 ? "Nothing to take back yet" : "Her lamp showed something new. No way back";
 }
 
 // ---- a swing, as it is seen and heard ------------------------------------------------------------------------------------
@@ -407,6 +407,14 @@ function note(ev) {
 
 // ---- a way, one swing after another ----------------------------------------------------------------------------------------
 
+/** Where she goes on when a way is dug: to the block that was pressed meanwhile, or to where a held mouse is by now. */
+function further() {
+  const i = asked ?? (held && !pointer.touch ? v.cellAt(pointer.x, pointer.y) : null);
+  asked = null;
+  return wayTo(i)?.blocks ?? [];
+}
+/** A block pressed while she digs is dug after this way; a press on anything else ends the way. */
+function ask(i) { if (wayTo(i) !== null) asked = i; else { asked = null; todo.length = Math.min(todo.length, 1); } }
 async function go(blocks) {
   todo = blocks.slice();
   if (digging) return;
@@ -414,7 +422,10 @@ async function go(blocks) {
   hint(null);
   past.push(s);
   undoes();
-  while (todo.length > 0 && !s.end) {
+  asked = null;
+  while (!s.end) {
+    if (todo.length === 0) todo = further();
+    if (todo.length === 0) break;
     const i = todo[0];
     if (!Q.targets(s).includes(i)) { todo.shift(); continue; }
     v.way = null;
@@ -425,9 +436,9 @@ async function go(blocks) {
     v.room = null;
     if (s.rock[i] === R.OPEN || s.rock[i] === R.HOLLOW) todo.shift();
     if (ev.some((e) => e.e === "shows" || e.e === "asked" || e.e === "keepsake")) past = [];
-    if (stops) todo = [];
-    else if (todo.length === 0 && held && pointer !== null) todo = wayTo(v.cellAt(pointer.x, pointer.y))?.blocks ?? [];
+    if (stops) break;
   }
+  todo = [];
   digging = false;
   if (v.her.pose !== "rest" && !s.end) setTimeout(() => { if (!digging) v.her.pose = "rest"; }, 200);
   undoes();
@@ -559,9 +570,9 @@ const ROOMSAYS = { fight: "A fight, and an anvil", hard: "A hard fight, and an a
 function place(tip, w) {
   const b = tip.getBoundingClientRect(), on = (x, y) => v.on(x, y).map((n) => n / v.dpr), box = (i) => { const [x, y] = on(i % W, Math.floor(i / W)), [x1, y1] = on((i % W) + 1, Math.floor(i / W) + 1); return [x, y, x1, y1]; };
   const [x, y, x1, y1] = box(w.at), mx = (x + x1) / 2 - b.width / 2, my = (y + y1) / 2 - b.height / 2, off = pointer.touch ? 40 : 9;
-  const c = x1 - x, spots = [[mx, y - b.height - off], [x1 + off, my], [x - b.width - off, my], [mx, y1 + 9], ...[1, 2, 3].flatMap((n) => [[x1 + off + n * c, my], [x - b.width - off - n * c, my], [mx, y - b.height - off - n * c]])], her = Math.round(v.her.y) * W + Math.round(v.her.x);
+  const c = x1 - x, spots = [[mx, y - b.height - off], [x1 + off, my], [x - b.width - off, my], [mx, y1 + 9], ...[1, 2, 3].flatMap((n) => [[x1 + off + n * c, my], [x - b.width - off - n * c, my], [mx, y - b.height - off - n * c]])], her = Math.round(v.her.y) * W + Math.round(v.her.x), plates = ["den", "ends", "undo"].map((id) => el(id).getBoundingClientRect());
   const hides = ([a, c], i) => { const [p, q, r, t] = box(i); return a < r && a + b.width > p && c < t && c + b.height > q; }, moves = v.way?.changes.map((o) => o.at) ?? [];
-  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + [...moves, ...(s.rooms.find((r) => r.cells.includes(w.at))?.cells ?? [])].filter((i) => hides(o, i)).length + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
+  const cost = (o, n) => (o[0] < 6 || o[0] + b.width > innerWidth - 6 || o[1] < 6 || o[1] + b.height > innerHeight - 6 ? 20 : 0) + (hides(o, her) ? 9 : 0) + (plates.some((p) => o[0] < p.right && o[0] + b.width > p.left && o[1] < p.bottom && o[1] + b.height > p.top) ? 12 : 0) + w.blocks.filter((i) => hides(o, i)).length * 2 + [...moves, ...(s.rooms.find((r) => r.cells.includes(w.at))?.cells ?? [])].filter((i) => hides(o, i)).length + (pointer.touch && n > 0 ? 3 : 0) + n * 0.1;
   const [a, d] = spots.map((o, n) => [o, cost(o, n)]).sort((p, q) => p[1] - q[1])[0][0];
   tip.style.transform = `translate(${Math.round(Math.max(6, Math.min(innerWidth - b.width - 6, a)))}px, ${Math.round(Math.max(6, Math.min(innerHeight - b.height - 6, d)))}px)`;
 }
@@ -572,7 +583,7 @@ hill.addEventListener("pointermove", (e) => {
   pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
   const now = v.cellAt(pointer.x, pointer.y);
   if (watching !== null) return;
-  if (digging) { if (held && now !== was && todo.length === 0) { const w = wayTo(now); if (w !== null) todo = w.blocks; } return; }
+  if (digging) { if (held && !pointer.touch && now !== was && wayTo(now) !== null) asked = now; return; }
   if (now !== was || preview === null) {
     look();
     // Held and pulled through the rock, a mouse digs what it comes to.
@@ -587,18 +598,22 @@ hill.addEventListener("pointerdown", (e) => {
   hill.setPointerCapture(e.pointerId);
   pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
   held = true;
-  if (digging) { const w = wayTo(v.cellAt(pointer.x, pointer.y)); if (w !== null) todo = w.blocks; else todo = []; return; }
+  if (digging) { if (!pointer.touch) ask(v.cellAt(pointer.x, pointer.y)); return; }
   look();
-  if (!pointer.touch) { if (preview !== null) go(preview.blocks); else if (v.cellAt(pointer.x, pointer.y) !== null && s.rock[v.cellAt(pointer.x, pointer.y)] === R.SLATE) refuse(); }
+  const i = v.cellAt(pointer.x, pointer.y);
+  if (!pointer.touch) { if (preview !== null) go(preview.blocks); else if (slate(i)) refuse(i); }
 });
-const refuse = () => { sound("no"); const i = v.cellAt(pointer.x, pointer.y); v.crumbs(i, [A.I.slate], 2, 0.5); };
+const refuse = (i) => { sound("no"); v.crumbs(i, [A.I.slate], 2, 0.5); };
 hill.addEventListener("pointerup", (e) => {
   const began = held;
   held = false;
-  if (!began || e.pointerType !== "touch" || digging || over || watching !== null) return;
+  if (!began || e.pointerType !== "touch") return;
   // A finger digs as it lets go; off the rock it does nothing.
-  const w = preview;
+  const i = v.cellAt(pointer.x, pointer.y), w = preview;
   pointer.off = true;
+  if (over || watching !== null) return hint(null);
+  if (digging) return ask(i);
+  if (w === null && slate(i)) { refuse(i); setTimeout(() => { if (pointer?.off) hint(null); }, 900); return; }
   hint(null);
   if (w !== null) go(w.blocks);
 });
@@ -653,7 +668,8 @@ function menu() {
   const does = [() => next(), () => begin(begun.seed, begun), () => { kept.hard = false; begin(begun.seed, begun); }, () => { kept.hard = true; begin(begun.seed, begun); }, () => watch()];
   all.forEach((b, n) => { b.onclick = () => { if (digging) return; shut(); does[n](); }; });
 }
-const next = () => begin(1 + Math.floor(Math.random() * 1e6));
+/** Another hill, whose vein beside her hollow lies on another side than in this one. */
+const next = () => { let seed; do seed = 1 + Math.floor(Math.random() * 1e6); while (seed % Q.OPENINGS === begun.seed % Q.OPENINGS); begin(seed); };
 el("undo").onclick = undo;
 
 function ending(won) {
@@ -662,9 +678,10 @@ function ending(won) {
   if (won) kept.won++;
   for (const f of found) kept.met[f] = kept.hills;
   keep();
-  const e = el("end"), tells = [
+  const early = s.rooms.filter((r) => r.done && r.gone).length, e = el("end"), tells = [
     won ? "" : s.rooms.some((r) => r.band === Q.BANDS - 1 && r.done) ? `She was ${s.short} health short in the hall.` : `She was ${s.short} health short in the ${s.rooms.filter((r) => r.done).length}${["", "st", "nd", "rd"][s.rooms.filter((r) => r.done).length] ?? "th"} room.`,
     s.breath > 0 ? `He slept through it all, with ${s.breath} breaths to spare.` : s.over > 0 ? `She woke him, and he heard ${s.over} more.` : "Her last swing woke him.",
+    early > 0 ? `${["One fight was", "Two fights were", "Three fights were"][early - 1] ?? `${early} fights were`} over before she came in.` : "",
     best.ore > 2 ? `Best swing: ${best.ore} ore${best.quiet ? ", and nobody heard it" : ""}.` : "",
   ].filter(Boolean);
   e.innerHTML = `<h1>${won ? "She is through" : "She got no further"}</h1><div class="sums"><span>${img(pics.pick).replace("<img", '<img style="height:32px;image-rendering:pixelated"')}${s.level}</span><span>${EAR(5)}${v.breathAll - s.breath + s.over}</span><span style="gap:8px"><i style="width:30px;height:28px;display:block">${HEART}</i>${s.health}</span></div>
@@ -702,8 +719,8 @@ const teach = {
   did(ev) {
     const o = this.steps[this.at];
     if (o === undefined) return;
-    // Two are only there to be read or seen, and a pull through the rock would do them in passing: they stand for a while.
-    if (o.done(ev) && (this.at === 0 || performance.now() - this.since > 2400)) this.at++;
+    // The third is there to be read, and any swing does it in passing: it stands for a while.
+    if (o.done(ev) && (this.at !== 2 || performance.now() - this.since > 2400)) this.at++;
     this.show();
   },
 };

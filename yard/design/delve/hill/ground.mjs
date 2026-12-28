@@ -40,7 +40,7 @@ export function hill(seed, met = {}) {
   for (let b = 0; b < BANDS; b++) for (let t = 0; ; t++) {
     // A layer that came out wrong is laid again. The dice go on, so the next try is another one.
     if (t > 400) throw new Error(`layer ${b} of hill ${seed} cannot be laid`);
-    const tried = layer(d, g, b, plan[b]);
+    const tried = layer(d, g, b, plan[b], OPENING[seed % OPENING.length]);
     if (tried === null) continue;
     Object.assign(g, tried);
     break;
@@ -88,7 +88,17 @@ function share(d, met) {
   return out;
 }
 
-function layer(d, was, b, finds) {
+/** The vein beside her hollow, as x and y in the first layer: two of it glint before she has swung once, on another side in another hill. */
+const OPENING = [
+  { earth: [10, 1], stone: [11, 2], beside: [10, 0] },
+  { earth: [4, 0], stone: [3, 1], beside: [4, 1] },
+  { earth: [5, 2], stone: [4, 3], beside: [6, 2] },
+  { earth: [10, 2], stone: [9, 2], beside: [8, 2] },
+];
+
+export const OPENINGS = OPENING.length;
+
+function layer(d, was, b, finds, vein) {
   const g = { rock: was.rock.slice(), left: was.left.slice(), has: was.has.slice(), rails: was.rails.slice() };
   const y0 = bandAt(b), at = (x, y) => (y0 + y) * W + x, taken = new Set();
   const cells = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < W; x++) cells.push(at(x, y));
@@ -112,15 +122,15 @@ function layer(d, was, b, finds) {
   }
 
   if (b === 0) {
-    // Her hollow under the grass; a block below it that cracks before it breaks; a vein to the left that glints.
+    // Her hollow under the grass; a block below it that cracks before it breaks; a vein beside it that glints.
     for (const x of [6, 7, 8]) { set(at(x, 0), R.OPEN); hold([at(x, 0)]); }
     set(at(7, 1), R.STONE);
     set(at(6, 1), R.EARTH);
     set(at(5, 0), R.EARTH);
-    set(at(4, 0), R.EARTH, HAS.ORE);
-    set(at(3, 1), R.STONE, HAS.ORE);
-    set(at(4, 1), R.EARTH);
-    hold([at(7, 1), at(6, 1), at(8, 1), at(5, 0), at(4, 0), at(3, 1), at(4, 1), at(5, 1), at(9, 0), at(9, 1)]);
+    set(at(...vein.earth), R.EARTH, HAS.ORE);
+    set(at(...vein.stone), R.STONE, HAS.ORE);
+    set(at(...vein.beside), R.EARTH);
+    hold([[7, 1], [6, 1], [8, 1], [5, 0], [5, 1], [9, 0], [9, 1], vein.earth, vein.stone, vein.beside].map(([x, y]) => at(x, y)));
     if (g.rock[at(8, 1)] === R.SLATE) set(at(8, 1), R.EARTH);
   }
 

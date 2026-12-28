@@ -10,7 +10,7 @@ import { hill } from "./ground.mjs";
 import { BANDS, FAR, FARTHER, H, HAS, HEAP, NEAR, ORE_IN, R, ROOM_0, TAKEN, W, round, sides } from "./grid.mjs";
 
 export * from "./grid.mjs";
-export { FINDS } from "./ground.mjs";
+export { FINDS, OPENINGS } from "./ground.mjs";
 export { NUM, SHOWN, forgeAt, greatAt };
 
 /** `met`: what this player has found before, by name, and in which of their hills last. What was never found comes first. */

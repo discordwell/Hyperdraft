@@ -394,8 +394,8 @@ export function makeView(canvas) {
         else b.vx *= -0.4;
       } else {
         // It lies there until the ground goes from under it.
-        const under = Math.floor(b.y + 0.12) * W + Math.floor(b.x);
-        if (isOpen(under) && Math.floor(b.y + 0.12) !== Math.floor(b.y)) b.rests = false;
+        const row = Math.floor(b.y + 0.16);
+        if (row !== Math.floor(b.y) && isOpen(row * W + Math.floor(b.x))) b.rests = false;
         if (!isOpen(Math.floor(b.y) * W + Math.floor(b.x))) return false;
       }
       const [a, c] = v.on(b.x, b.y);
@@ -510,7 +510,7 @@ export function makeView(canvas) {
       // The room she points at says what it will take when she gets there, with the ore she takes on the way.
       const o = v.way?.fight?.room === v.s.rooms.indexOf(r) ? v.way.fight : Q.sign(v.state ?? v.s, r), [a, b] = v.on(r.x + 1.5, r.y + 1.02), u = Math.max(v.dpr * (small ? 0.55 : 1), K / 3);
       if (b < -60 || b > v.h + 60) continue;
-      const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", `−${o.cost}`], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
+      const parts = r.kind === "fight" || r.kind === "hard" ? [["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${o.heals}`]] : r.kind === "stall" ? [["pick", o.levels > 0 ? `+${o.levels}` : ""], ["coin", `${Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) parts.length = 1;
       const px = Math.round((r.kind === "ask" ? 26 : 19) * u);
