@@ -44,14 +44,15 @@ const BREATHES = { much: 0.0055, every: 3.7 } as const, SHIFTS = { much: 0.006, 
 const LAG = { pulls: 190, stills: 15, most: 0.09 } as const;
 
 const BENDS = `
-  uniform float breath, shift, lag, looks, bends, drops;
+  uniform float breath, shift, lag, looks, bends, drops, wind;
   vec3 bent(vec3 at, float up){
     if (bends >= 1.) return at;
     float over = smoothstep(max(.12, bends), 1., up), loose = bends > .12 ? smoothstep(bends, bends + .1, up) : 1.;
     float off = (up - .7) / .11, chest = loose * exp(-off * off), head = smoothstep(.82, .9, up);
     at.x += (shift + lag * over) * over + breath * chest * (at.x > 0. ? 1. : -1.) * .5;
     at.y += loose * breath * smoothstep(.45, .8, up);
-    at.x += looks * head;
+    at.x += looks * head + wind * .13 * up * up;
+    at.y -= max(0., wind) * .045 * up;
     return at;
   }
 `;
@@ -106,6 +107,8 @@ export type Seen = {
   readonly as?: Partial<Record<Stance, Pose>>;
   /** The one its blow is seen in, where it was so before it. */
   readonly hits?: Partial<Record<Stance, Pose>>;
+  /** Flesh: it draws its weight back before it strikes, and is held there for a moment. */
+  readonly winds?: true;
   /** How far it is gone from the picture, and how much larger it is, while it is so. */
   readonly gone?: Partial<Record<Stance, number>>;
   readonly grown?: Partial<Record<Stance, number>>;
@@ -129,12 +132,13 @@ export type Seen = {
 };
 export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   // SCP-9192 a puddle, SCP-4743 with its air out, SCP-650 in another pose each turn: nobody has ever seen it move.
-  squonk: { as: { puddle: 2, sleeps: 3 } },
+  squonk: { winds: true, as: { puddle: 2, sleeps: 3 } },
   balloons: { as: { popped: 2, sleeps: 3 } },
   tapper: { as: { pose_1: 1, pose_3: 1 }, bendsFrom: 1, jumps: true },
   // SCP-966 is gone while the next card misses it, and SCP-1779 fatter by what it has eaten.
   shoes: { gone: { unseen: 0.86 } },
-  lizard: { grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
+  moth: { winds: true },
+  lizard: { winds: true, grown: { fed_1: 0.06, fed_2: 0.06, fed_3: 0.06 } },
   // He of SCP-738 over his desk; the jeeps; and the door SCP-303 leans out of, which stands in two places at once.
   gold: { bendsFrom: 0.55, jumps: true },
   scout: { as: { sleeps: 3 }, bendsFrom: 1 },
@@ -205,6 +209,30 @@ export function jumping(): { readonly goes: (at: Spot, took: number, leans: numb
     },
   };
 }
+/**
+ * Flesh before its blow: it draws its weight back where it stands and is held there for a moment, while the stage has it on its way already, and is
+ * at him with the blow in the time that is left, so no turn is longer for it. `much`: how far it is drawn back, 1 all the way, and thrown forward under 0.
+ */
+export function winding(): { readonly goes: (at: Spot, took: number, leans: number) => Spot; readonly much: () => number; readonly holds: () => boolean } {
+  let home: Spot = [0, 0], since: number | null = null;
+  const ease = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+  return {
+    // Asked while it is in its blow, and in the first moment before `goes` knows of that.
+    holds: () => since === null || since < WINDS.holds,
+    much: () => (since === null ? 0 : since < WINDS.holds ? ease(since / WINDS.back) : since < WINDS.holds + WINDS.goes ? 1 - 1.5 * ease((since - WINDS.holds) / WINDS.goes) : -0.5 * (1 - ease((since - WINDS.holds - WINDS.goes) / WINDS.rests))),
+    goes(at, took, leans) {
+      if (leans <= LEANS) {
+        [since, home] = [null, at];
+        return [0, 0];
+      }
+      since = since === null ? 0 : since + Math.max(0, took);
+      const there = Math.min(1, Math.max(0, (since - WINDS.holds) / WINDS.goes)) ** 2;
+      return [(home[0] - at[0]) * (1 - there), (home[1] - at[1]) * (1 - there)];
+    },
+  };
+}
+/** So long, in seconds, it takes to draw back; until it is let go; to be at him, which the stage is a quarter of a second after it set off; and to come to rest. */
+const WINDS = { back: 0.075, holds: 0.13, goes: 0.095, rests: 0.25 } as const;
 /** How far, in its heights, it lunges at the least, and in how many seconds after it drew back. */
 const LUNGES = { far: 0.2, within: 0.15 } as const;
 /** How much of its way home it still has as it is seen to be there. */
@@ -238,7 +266,7 @@ export function fighting(jumps: boolean): (mood: Mood, leans: number, at: number
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
 export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null): Worn {
-  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 } };
+  const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 }, bends: { value: bendsFrom }, drops: { value: 0 }, wind: { value: 0 } };
   const each = shotsIn(shots), made = (shot: Shot, k: number) => sheet(shot, shots.high, uniforms, pictures[k]!.texture, him === null ? THING_EXPOSED : EXPOSED, lever?.at[k]);
   const all = each.map(made), group = new THREE.Group();
   // Those behind him go over into the next picture as he does, and nobody measures him by them.
@@ -271,7 +299,8 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
   group.add(...behind.flatMap(({ of }) => of), ...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = all.map((_, k) => Number(k === 0));
-  const reads = (): number => { if (him === null) return 0; root.updateWorldMatrix(true, true); return root.worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
+  // By what `root` hangs in, for `root` itself may be held back from where the stage has him.
+  const reads = (): number => { if (him === null) return 0; root.updateWorldMatrix(true, true); return (root.parent ?? root).worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
   const rest = reads();
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
   // Two in one room do not breathe as one.
@@ -322,6 +351,9 @@ export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, 
         uniforms.lag.value += speed * took;
       }
       was = here;
+    },
+    winds(much) {
+      uniforms.wind.value = much;
     },
     drops(teeth) {
       uniforms.drops.value = teeth * (lever?.tooth ?? 0);
