@@ -75,6 +75,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 27 | Loy on the floor had no health under him, and was taken for spared until he was struck | ahead |
 | 27 | On the page of a lost run the Trap-jaw that killed her had no jaws: the limbs the fight lays over a beast were left out | ending |
 | 27 | On a phone a jar was picked up to be read, and a press on the empty trees used it up | hand |
+| 27 | On a phone the numbers on six cards got shorter as she moulted, two rows became one, and the finger took another card | hand |
 
 ## Faults put in to see the tests go red
 

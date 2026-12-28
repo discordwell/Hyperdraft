@@ -351,7 +351,7 @@ number from the same constant as its rule (most rooms do: `A_DRINK`, `STAKE`, `P
 | Miss Toole Proposes a Trade | you get 15 → 3 |
 | Ostrow's Studio | you pay 45 → 9 |
 | The Headline | you pay 30 → 6 |
-| The Morning After | you get 90 → 18 |
+| Old Tuesday on Crown Hill | you get 90 → 18 |
 | Sorkin Shuts Up Shop | you get 40 → 8 |
 | Big Sal on the Landing | you pay 20 → 4; you get 110 → 22 |
 

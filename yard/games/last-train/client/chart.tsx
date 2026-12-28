@@ -409,13 +409,13 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
 
 /** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
 const BAR_ITEMS = { w: 471, held: TAP + 14 } as const;
-/** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
+/** The room the day takes there ("10/12"). */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
 export const DAYS = game.content.economy.daysPerAct;
 /** What a day of the act says, in the bar and in the map's margin. */
 const dayTip = (day: number): TipWords => ({ title: `Day ${day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` });
-const TRAIN_LEAST = 150;
+const TRAIN_LEAST = 120;
 
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
@@ -458,11 +458,7 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
   const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
-  const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
-  // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
-  // and the chart said it nowhere but by the parts of its foot, which nobody read as days.
-  const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
-  const room = day ? all - DAY_W : all;
+  const room = phoneTrain ? box.size.w - BAR_ITEMS.w - DAY_W - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   return (
     <RunBar
       {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} o={pageObs(props.model)} w={Math.min(room, 460)} h={TAP} /> } : {})}
@@ -470,7 +466,10 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
       left={
         <>
           <Purse money={o.run.gold} shows={shows.gold} line={SPENT_LINE} over={props.over === true} />
-          {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />}
+          {/* How far along the act she is, as a fight's bar says it. Regressions: the fight said 4/12 and the chart said it nowhere
+              but by the parts of its foot, which nobody read as days (a player's look, 2026-12-23); on a phone it went for her
+              train's picture as the third fitting came aboard (a player's run, 2026-12-27). */}
+          <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={dayTip(o.run.day)} />
           <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>
       }
