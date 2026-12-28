@@ -40,7 +40,7 @@ export const speaksOf = (parts: readonly { readonly id: string }[] | null): void
 export function yours(id: string, way: Way | "both" | null, all: readonly { readonly id: string }[] | null = hers): string {
   const about = PARTS[id]?.about; if (about === undefined || all === null || way === "metal") return "";
   const found = about.flatMap((one) => { const n = all.filter((q) => q.id === one).length; return n === 0 ? [] : [`${tongue.name(one)}${n > 1 ? ` \u00d7${n}` : ""}`]; });
-  return found.length > 0 ? ` Yours: ${found.join(", ")}.` : way === null ? " +0 with your hands." : "";
+  return found.length > 0 ? ` Yours: ${found.join(", ")}.` : way === null ? " You have no such hand." : "";
 }
 
 /** `both`: it has grown its other way as well. */

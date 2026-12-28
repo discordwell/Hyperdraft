@@ -166,7 +166,7 @@ function said(obs: Observation, a: Act): string {
     case "strip": return WRECKS.strip;
     case "arm": return nameOf(a.kind);
     case "take": return offered(a.card, "ask" in page && page.ask === "parts" ? page.cards : undefined);
-    case "none": return PARTS.none;
+    case "none": return "ask" in page && page.ask === "room" && page.card !== null ? ROOM.old(cardName(page.card)) : PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
     case "goHome": return `${("ask" in page && page.ask === "home" ? goesWords(page.days, page.into) : HOME).bye}: ${cardOf(a.uid)}`;
@@ -205,7 +205,7 @@ function didBy(obs: Observation, a: Act): Deed {
     case "strip": return deed("strip", wreck(a.wreck));
     case "arm": return deed("grow", amid(nameOf(a.kind)));
     case "take": return deed("take", said(obs, a));
-    case "none": return deed("take", "none of them");
+    case "none": return ask?.ask === "room" && ask.card !== null ? deed("let", `the old ${cardName(ask.card)} go`) : deed("take", "none of them");
     case "pick": return deed("pick", part(a.uid));
     case "way": return deed("make", `${part(ask?.ask === "further" ? ask.uid : null)} better`);
     case "goHome": return ask?.ask === "home" && ask.days !== undefined ? deed("send", `${part(a.uid)} out`) : ask?.ask === "home" && ask.into !== undefined ? deed("use", `${part(a.uid)} up`) : deed("leave", `${part(a.uid)} here`);
