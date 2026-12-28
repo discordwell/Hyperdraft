@@ -5262,5 +5262,25 @@
   "new": true,
   "landing": 5,
   "where": "dealt anywhere"
+ },
+ {
+  "key": "no_brakes",
+  "name": "No Brakes",
+  "kind": "keepsake",
+  "rarity": "rare",
+  "text": "The kind of trick you start a turn with doesn't go stale that turn. The second of that kind counts twice, the third three times, and so on.",
+  "job": "Two or three free tricks of one kind that draw, in a small deck, go round and round in one turn, each time for more, until she lands it.",
+  "enables": [
+   "small deck"
+  ],
+  "wants": [
+   "draw"
+  ],
+  "builds": [
+   "small deck"
+  ],
+  "new": true,
+  "landing": 5,
+  "where": "The Teeming, Grown's own, and dealt anywhere"
  }
 ]

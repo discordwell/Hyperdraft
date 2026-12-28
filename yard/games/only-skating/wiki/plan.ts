@@ -84,7 +84,7 @@ const BOSS_TAKES = [...new Set(Object.values(game.content.cases).flatMap((c) => 
 const BY_TRICK = Object.fromEntries(spotKeys().flatMap((k) => rowOf(k)!.pays.flatMap((p) => (p.pays === "part" && p.part !== undefined ? [[String(part(p.part)), `Do the spot's trick at ${game.content.cases[fight(k)]!.name}, in Act ${FIGHTS[k]!.act}. Nothing else gives it.`]] : []))));
 
 /**
- * The game with every part on offer whatever she holds, each as likely: who takes no debt and drafts by chance would never
+ * The game with every part on offer whatever she holds, each as likely as any of its rarity: who takes no debt and drafts by chance would never
  * be shown the parts that ask for one (line/data.ts `lineOffersRelic`), and which parts suit a deck (line/fit.ts
  * `lineSuits`) nobody knows before there is one. The page says both (`taken`).
  */
@@ -102,6 +102,8 @@ export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
   pools: { cards: CARDS, shelf: CARDS, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  // A module weighs the cards of one page alone, a newcomer's very first (mechanics/line/first-offer.ts): every page this plan speaks of is as core draws it.
+  page: () => ({}),
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: { ...Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])), ...BY_TRICK },
   stops: {
@@ -122,7 +124,7 @@ export const own: OwnPlan = {
     under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },
-  taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this.",
+  taken: "A blessing's chance is for one you leave the others for, and the Worn-In Deck's is for a deck of 15 cards or fewer. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this, and the others less.",
   deal: {
     game: offersAll,
     // He walks on from every one, so each offer is drawn from all the act has. The gods draw by the act's whole map, and the road

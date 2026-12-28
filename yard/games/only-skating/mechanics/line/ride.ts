@@ -24,7 +24,7 @@ import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTri
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
 import { cardName } from "./card-name.ts";
-import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, flinches, hurtable, jams, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, aloneOf, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
 import { bailsAt, partNow } from "./fit.ts";
@@ -246,7 +246,7 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
   const says = (n: number) => (): string => `${whoCloses(aloneOf(es))}${ev === LINE_EV.closedIn ? " anyway" : ""}${n > 0 ? ` for ${n}` : ""}.`;
   const each = hit > 0 ? hangs(es, s) : 0;
   if (each > 0 && hit < healthOf(es)) {
-    addPoints(s, null, hit * each);
+    addPoints(es, s, null, hit * each);
     stood(es, s, "hang");
     emitMech(es, LINE, ev, 0, says(0));
     return;
@@ -435,7 +435,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
 export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   const each = standing(es, s, "blockPoints");
   if (each === 0) return n;
-  addPoints(s, null, n * each);
+  addPoints(es, s, null, n * each);
   stood(es, s, "blockPoints");
   return 0;
 }
@@ -464,6 +464,7 @@ function dropsOut(es: EncSim, s: LineState): void {
   delete s.crumples;
   if (c === undefined) return;
   offLine(s, c);
+  jams(es, s);
   emitMech(es, LINE, LINE_EV.dropsOut, c.uid, () => `${cardName(es, c.uid)} drops out of the line.`, { card: c.uid as CardUid });
 }
 

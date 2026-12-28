@@ -187,6 +187,8 @@ describe("the plan", () => {
     const s = cloneState(boards[0]), map = s.run.map!, told = map.stops.filter((x) => x.kind === "fight" && x.row > stopAt(map)!.row)[1]!, kase = ONE_HAND.flat()[0]!;
     map.dealt = { ...map.dealt, [told.id]: kase };
     for (const form of FORMS) expect([...drawn(s, form).matchAll(/data-stop-told="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], plain(m[2]!)]), form).toEqual([[told.id, caseDef(game.content, kase).name]]);
+    // Regression (a player, 2026-12-28): one fight had a name, the others had none, and nothing said why.
+    for (const form of FORMS) expect(tagged(drawn(s, form), "data-stop").filter((t) => t.tag.includes("A tip gave you its name.")).map((t) => t.v), form).toEqual([told.id]);
   });
 
   // Regression (2026-12-12): opened in a fight, the map had the room he was fighting in as cleared.

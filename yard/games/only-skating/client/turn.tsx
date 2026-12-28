@@ -392,6 +392,7 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
   const place = rowOf(mech?.line.spot.trick?.key ?? ""), his = enc.enemies.filter((e) => e.enemy === place?.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) }));
+  const rides = ends.find((e) => e.kind === "ride"), levied = obs.screen.view !== "encounter" || rides === undefined ? [] : obs.screen.enemies.filter((e) => e.traits?.some((t) => t.id === "levy") === true && rides.bill.blows.find((b) => b.uid === (e.uid as number))?.n === (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0)).map((e) => e.uid as number);
   return {
     ends,
     sticker: ride,
@@ -399,6 +400,7 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
     ...(place?.wholeOnLand === true ? { wholeOnLand: his } : {}),
     ...(place?.asksAfter === true ? { hitsBack: his } : {}),
     ...(place?.oneBlow === true ? { oneBlow: his.map((e) => e.uid) } : {}),
+    ...(levied.length === 0 ? {} : { levied }),
   };
 }
 

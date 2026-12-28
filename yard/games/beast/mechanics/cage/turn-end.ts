@@ -10,6 +10,7 @@ import { outIn, signIn } from "./foes/forecast.ts";
 import type { DoorsDo } from "./gate.ts";
 import { doorsAhead } from "./gate.ts";
 import { FILMED } from "./ops/show.ts";
+import { HEALS_AT_DOOR } from "./plain.ts";
 import type { CageView } from "./words.ts";
 
 /** The cage's own state in a fight, or null off one. */
@@ -36,6 +37,8 @@ export type TurnEnd = {
   readonly does: "none" | "shut" | "burst" | "holds" | "open";
   /** The Fright a cage that bursts at this end gives everything (Stampede, 2026-12-24); absent with none. */
   readonly tramples?: number;
+  /** The Fright the door this end shuts gives everything still loose, up to 1 short of breaking (Baby Monitor, 2026-12-28); absent with none. */
+  readonly gives?: number;
   /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
   readonly stuns?: true;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
@@ -44,6 +47,8 @@ export type TurnEnd = {
   readonly still?: true;
   /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
+  /** Who stays in the cage (videos.ts), by name: `gone`, this end lets it out, for the `next` one shut in to take its place, or the `last` where the act ends with this room; `counts`, it is one more head in the cell this door shuts; `down`, this door is the one that leaves it there. Absent with nobody there. */
+  readonly sits?: { readonly name: string; readonly gone?: "next" | "last"; readonly counts?: true; readonly down?: true };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /** The Hype holding takes before any health (Crowd Barrier), and the Hype the hits after this end give him (Reaction Shot), a move hidden from him left out. */
@@ -54,6 +59,8 @@ export type TurnEnd = {
    * whenever that is taken. With `hits.unknown`, the part he can know.
    */
   readonly costs: number;
+  /** What a trophy heals him as this end's door shuts, off `costs` already; absent for nothing. */
+  readonly heals?: number;
   /** How much of `costs` he still has after it, for it is taken as his next fight starts (`dare.owed`); absent for none. */
   readonly later?: number;
   /** The things the door shuts in as one cell, and the things a burst lets out (each Cornered once more). By uid. */
@@ -144,12 +151,15 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const outs = mech.flatMap((e) => outIn(e) ?? []);
   // What stays in the cage whatever the door does (SCP-2317 on its chains, 2026-12-24), and what this end has it do.
   const huge = cage.things.find((x) => x.uid === cage.door.stays?.uid);
+  const sitter = cage.things.find((x) => x.sits === true), downs = mech.find((m) => m.by === CAGE && m.ev === "sitsDown")?.about?.foe as unknown as number | undefined;
+  const down = cage.things.find((x) => x.uid === downs);
   const breaksIn = mech.some((e) => signIn(e)?.kind === "breaksIn");
   const does = said(mech, CAGE, "burst").length > 0 || breaksIn ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : said(mech, CAGE, "build:waits").length > 0 ? "open" : huge !== undefined ? "holds" : "none";
   // Who is in the cage as the door is judged: what walks in by itself then too (cage/foes).
   const now = cageStateOf(state)?.inCage ?? [];
-  const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid);
+  const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid && uid !== sitter?.uid);
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
+  const heals = HEALS_AT_DOOR.flatMap((ev) => said(mech, CAGE, ev)).reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
   // Those still there to make the move they hide. Regression (a reader, 2026-12-26): "One of them hides its move" stood there where two did.
   const hiding = p.actors.filter((a) => a.unknown && a.acts).length;
@@ -165,6 +175,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const rams = mech.flatMap((e) => ((s) => (s?.kind === "rams" ? [s] : []))(signIn(e)));
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
+  const gives = said(mech, CAGE, "trophies:baby_monitor")[0];
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   // One that does nothing on its own turn (SCP-173).
   const idle = new Set(shown.filter((x) => x.idle).map((x) => x.uid));
@@ -180,12 +191,16 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     takes,
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
+    ...(gives === undefined ? {} : { gives }),
     ...(stuns ? { stuns: true as const } : {}),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,
+    ...(heals === 0 ? {} : { heals }),
     ...(later === 0 ? {} : { later }),
     caught,
     out: does === "burst" ? inside : [],
+    ...(down === undefined ? {} : { sits: { name: down.name, down: true as const } }),
+    ...(sitter === undefined ? {} : { sits: { name: sitter.name, ...(does === "burst" ? { gone: cageStateOf(state)?.video?.final === true ? ("last" as const) : ("next" as const) } : does === "shut" && inside.some((uid) => !outs.includes(uid)) ? { counts: true as const } : {}) } }),
     walksIn: inside.filter((uid) => !now.includes(uid)),
     slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     ...(rams.length === 0 ? {} : { rams: { who: rams.map((s) => cage.things.find((x) => x.uid === s.foe)?.name ?? "It"), n: rams.reduce((n, s) => n + (s.n ?? 0), 0) } }),
@@ -199,7 +214,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     ...sinksIn(mech, cage),
     endsRun: p.falls,
-    ...(cage.things.every((x) => (x.inCage || inside.includes(x.uid) ? does === "open" || stuns || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
+    ...(cage.things.every((x) => x.sits === true || (x.inCage || inside.includes(x.uid) ? does === "open" || stuns || (does === "shut" && !outs.includes(x.uid)) : false) || idle.has(x.uid)) ? { still: true as const } : {}),
     dare,
     ...(cage.oneHand === undefined ? {} : { oneHand: { walks: cage.oneHand.walks && does === "none", pays: cage.oneHand.rungs.filter((r) => r.now === "got" || (r.now === "held" && does === "shut")) } }),
   };

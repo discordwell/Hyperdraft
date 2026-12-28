@@ -3,6 +3,7 @@
 
 import { expect } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
+import { relicId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
@@ -670,6 +671,16 @@ export const PROOFS: Proofs = {
       const paid = (x: GameState, k: CardKey): number => read(game, x).enc.player.energy - read(game, plays(x, [k])).enc.player.energy;
       expect([paid(s, "ollie_flip"), paid(later, "ollie_flip"), paid(s, "ollie"), paid(later, "ollie")]).toEqual([0, 1, 0, 0]);
       expect(read(game, plays(later, ["ollie"])).enc.piles.exhausted).toHaveLength(1);
+    },
+  },
+  "hand-only-lands": {
+    says: "no",
+    shows: "with Hand-Me-Downs a Nose Grab and a Five-O left in her hand raise the multiplier, and she has neither Grip nor Block of them and no symbol on the bar, then or after a ride",
+    run: () => {
+      const bare = plays(start({ hand: ["kickflip", "nose_grab", "five_o"] }), ["kickflip"]), s = edit(game, bare, (es) => void es.run.relics.push(relicId("hand_me_downs")));
+      expect(timesOf(s)).toBeGreaterThan(timesOf(bare));
+      const has = (x: GameState): unknown => [lineIn(game, x).grip, read(game, x).enc.player.block, barOf(x)];
+      expect([has(s), has(rides(s))]).toEqual([has(bare), has(rides(bare))]);
     },
   },
   "where-grip-comes-from": {

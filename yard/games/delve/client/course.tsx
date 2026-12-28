@@ -62,7 +62,7 @@ import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wa
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { LAMP_WORDS, NOBODY, ROOM_LIFTS, TAKEN_LIGHT, jarLights, spikeLine } from "../mechanics/course/cards-now.ts";
-import { burntBlocks, listed, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { burntBlocks, listed, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, digsAfar, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
@@ -966,11 +966,14 @@ export function digWords(course: Pick<CourseView, "seam">, dig: FaceDig): string
   const of = dig.took <= seam.ore ? ` of ${whose} ${seam.ore}` : "";
   const digs = `It digs ${dig.took}${of} ${tierName(seam.metal)} ore this Work`;
   const up = dig.blast === undefined ? "" : ` ${blastWords(dig.blast)}`;
+  if (dig.hits === null) return `${digs}.${up}`;
   if (dig.hits === 0) return `${digs}, instead of hitting.${up}`;
   return `${digs}. ${dig.hits === 1 ? "The other time it hits" : `The other ${dig.hits} times it hits`}, as its words say.${up}`;
 }
 
 const NO_SCALES: ReadonlyMap<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }> = new Map();
+
+const NO_DIGS: ReadonlyMap<number, FaceDig> = new Map();
 
 /** The gap between the marks of a row over a block. */
 const MARKS_GAP = 4;
@@ -1260,7 +1263,19 @@ export function workFace(w: number, h: number, phone: boolean): { readonly glyph
  */
 const workWaits = (replay: "own" | "other" | null, step: string | null): boolean => replay === "other" && !isWork(step);
 
-function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null; readonly by: ActionKey }) {
+/**
+ * Whether the next press beside what is open only shuts it, on Work too: words a finger opened or a right click holds (the shell's Tip.tsx
+ * `tapWhilePinned`), but for a finger's on Work's own. Regression (a player on a phone, 2026-12-28): Work stood as yellow as ever
+ * beside Wren's sheet, and the press on it did nothing but shut that.
+ */
+const shutsFirst = (): boolean => {
+  const o = tips.get();
+  return o?.pinned === true && (o.by === "mouse" || (o.from ?? o.el).closest?.(`[data-control="${CONTROL.work}"]`) == null);
+};
+
+/** `held`: a card is picked up or read by a finger, and a press beside it puts it back. */
+function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null; readonly by: ActionKey; readonly held: boolean }) {
+  const asleep = useSyncExternalStore(tips.subscribe, shutsFirst, shutsFirst) || props.held;
   const snap = useSnap(), legal = snap.legal.some((x) => x.key === KEY.work), waits = workWaits(snap.shell.replayKind, useStore().lastStep()?.key ?? null);
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
@@ -1269,7 +1284,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={props.by} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+    <ActionButton actionKey={props.by} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted", ...(asleep ? { "data-work-rests": "" } : {}) }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
       <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} phone={phone} />
       <Glyph name="work" size={face.glyph} />
       WORK
@@ -1320,7 +1335,7 @@ export type Hands = { readonly onDown: ((uid: number, at: number) => (e: Pointer
  * `m` is the page as it is shown: while a card is held over a place, the row and its forecast as if it were laid there
  * (fight.tsx `Fight`). `real` is the row as it is: what a hand picks up, and which places take the card held.
  */
-export function Course(props: { readonly m: Model; readonly real: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say; readonly hands: Hands }) {
+export function Course(props: { readonly m: Model; readonly real: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say; readonly hands: Hands; /** A finger has a card picked up or open to read. */ readonly held: boolean }) {
   const { m, l } = props;
   // The card held: picked up by a click, or dragged. Each block shows whether it takes it, and why not, in both (T7 r2
   // fixer, 2026-12-09, looker-screen 6, looker-rules 6: a drag outlined no block, and a block under a dragged Rubble
@@ -1388,8 +1403,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // So it does over a bare one that gives Guard (Straw Bale, 28 December 2026), whose mark lay on it.
   const strewn = new Set(fired === 0 ? shownTurn?.strewn.map((x) => x.at) : []);
   const seamOver = isPhone(l) ? (course.blocks.find((b) => seamEnd(course) === b.at && (b.stands !== null || onBlock.has(b.at) || strewn.has(b.at)) && course.seam.ore > 0 && !under.has(b.at)) ?? null) : null;
-  // Where the ore is dug from any block (the Geode), what each card digs stands over that card on a phone, whose tile holds no words.
-  const digsBy: ReadonlyMap<number, FaceDig> = new Map(isPhone(l) && fired === 0 && course.seam.all === true ? row.laid.flatMap((x) => { const d = digFires(o, x.uid); return d === null ? [] : [[x.at, d] as const]; }) : []);
+  // What is dug from another block than the ore's stands over whoever digs it.
+  const digsBy = fired === 0 ? digsAfar(o, isPhone(l)) : NO_DIGS;
   const floor = digFloor(o, course);
   const diggers = faceDiggers(o);
   const walls: ReadonlyMap<number, WallAfter & { readonly name: string }> = fired === 0 ? laidWalls(o) : new Map();
@@ -1630,7 +1645,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {noise !== null && l.den.w > 0 && <Den m={m} o={o} l={l} place={course.place} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
-      <Work l={l} turn={turn} by={workOf(props.real.obs)} />
+      <Work l={l} turn={turn} by={workOf(props.real.obs)} held={props.held} />
     </div>
   );
 }

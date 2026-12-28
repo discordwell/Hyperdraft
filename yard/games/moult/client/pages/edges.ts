@@ -13,6 +13,7 @@ const on = (tab: Tab, tail = ""): string => `[data-region="run-bar"] > [data-con
 const all = (tail = ""): string => TABS.map((t) => on(t, tail)).join(", ");
 /** The page it opens is the one she is on. */
 const open = (tab: Tab): string => [on(tab, '[aria-pressed="true"]'), `body[data-page-over="drawer:${tab}"] [data-region="run-bar"] > [data-control="${tab}"]`, ...(tab === "rules" ? [`[data-region="app"]:has([data-region="wiki"]) [data-region="run-bar"] > [data-control="rules"]`] : [])].join(", ");
+const LONE = `body:has(.m-out):has([inert] ${on("sound")}) [data-region="sound"]`;
 const RULE = "#b59a6c";
 /** How far a tab's end is from the window's edge, and an open one's is not. */
 const IN = 12, IN_PHONE = 4, SEWN_PHONE = 10;
@@ -67,6 +68,10 @@ ${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !impo
 ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
 /* While the deck lies over the shop, that button stands over it once more. */
 [inert] [data-region="run-bar"] > [data-control="undo"] { visibility: hidden; }
+/* Over the page that asks which card goes the binding's own tabs stay in sight and take no press: the shell's lone speaker lies unseen on the one that says Sound, and not on the deck's. */
+${LONE} { top: var(--f-top-sound) !important; right: 0 !important; width: calc(var(--f-w-sound) + ${k(SEWN)}); height: var(--f-h-sound); }
+${LONE} > div { height: 100% !important; padding: 0 !important; }
+${LONE} [data-control="sound"] { width: 100% !important; height: 100% !important; background: none !important; border: none !important; box-shadow: none !important; } ${LONE} svg { opacity: 0; }
 .m-tabs-over { display: contents; --at: calc(-1 * var(--f-right)); } .m-tabs-over .m-tab[data-control="rules"] span, .m-tabs-over .m-tab[data-control="settings"] span { display: none; }
 
 /* In the lesson there is nothing to go to but the lesson: it is not the shell's, whose rule goes by another name. */

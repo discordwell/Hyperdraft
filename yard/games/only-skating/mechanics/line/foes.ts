@@ -33,7 +33,7 @@ import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { loseHealth } from "./effects.ts";
+import { jams, loseHealth } from "./effects.ts";
 import { collect } from "./park.ts";
 import type { Closer } from "./in-place.ts";
 import { KIND_WORD, oneOf } from "./say.ts";
@@ -506,6 +506,7 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     offLine(s, c);
   }
   if (taken.length === 0) return;
+  jams(es, s);
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, { own: { cards: taken.map((c) => c.uid) } satisfies Polished });
 }

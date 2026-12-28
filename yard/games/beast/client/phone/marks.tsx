@@ -77,6 +77,9 @@ export const chipRows = (chips: readonly LineChip[]): readonly Listed[] => chips
 /** The size of a tab's marks and the gap between two, in px. */
 const MARK_PX = 11;
 const MARK_GAP = 4;
+/** Between a number that stands alone and the Loud, which is at the tab's other end. */
+const ALONE_GAP = 1;
+const gapOf = (marks: number): number => (marks > 1 ? MARK_GAP : ALONE_GAP);
 
 /** How wide a tab's mark stands: its glyph, what it writes, and what a scaler counts. */
 const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x), MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
@@ -89,8 +92,8 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
  */
 export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number, least = 1): readonly CardNumber[] {
   const kept = numbers.slice(0, most);
-  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud), MARK_PX));
-  while (kept.length > least && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
+  const room = w - (loud === null ? 0 : MARK_PX + 1 + textW(String(loud), MARK_PX));
+  while (kept.length > least && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room - (loud === null ? 0 : gapOf(kept.length))) {
     const bare = kept.findLastIndex((x) => x.n === null);
     kept.splice(bare < 0 ? kept.length - 1 : bare, 1);
   }
@@ -108,10 +111,10 @@ export function ChipNumber(props: { readonly x: CardNumber }) {
 
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none; `struck`: the card makes no noise now), each on `paper` where a picture is behind them. */
 export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly struck?: boolean; readonly w: number; readonly most: number; readonly least?: number; readonly paper?: CSSProperties | undefined }) {
-  const loud = props.loud ?? null;
+  const loud = props.loud ?? null, marks = tabMarks(props.numbers, loud, props.w, props.most, props.least);
   return (
-    <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
-      {tabMarks(props.numbers, loud, props.w, props.most, props.least).map((x, i) => (
+    <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: gapOf(marks.length), fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {marks.map((x, i) => (
         <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           <ChipNumber x={x} />

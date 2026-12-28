@@ -35,7 +35,7 @@ import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords, tollsSaid } from "./say.ts";
 import type { Often } from "./stale.ts";
-import { oftenOps, shareNext, stepsSaid, wornFx } from "./stale.ts";
+import { WHOLE, oftenOps, shareNext, sharesSaid, stepsSaid, wornFx } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -152,12 +152,12 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // Again in the same line, a card of her hand says what is left of it (`stale.ts`).
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
-  const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
+  const share = s === null ? WHOLE : shareNext(now!.fight!, s, now!.card!), whole = share.n === 1 && share.lasts === 1;
   // The ground she skates it on, and what the fight makes of it, are known only in a fight.
   const brings = s === null ? undefined : bringsNow(now!.fight!, s, now!.card!);
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
-  const d = her !== null ? her.d : own === null ? (share === 1 && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
-  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(whole ? {} : sharesSaid([[now!.card!, share]])), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
+  const d = her !== null ? her.d : own === null ? (whole && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(whole && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
+  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share.n, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
 }
 
 /**

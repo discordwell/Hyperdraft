@@ -229,8 +229,8 @@ const act2: Scene[] = [
     lines: [
       host("How's it going?"),
       say("keeper", "I'm not in the challenge."),
-      host("Oh! You're crew!"),
-      host("Don't tell the others.", { when: "whispering, the door in his hand" }),
+      host("Oh! Then I'll let you out!"),
+      host("Don't tell the others. They'd all want out.", { when: "whispering, a finger on his lips, the door in his hand" }),
     ],
   },
   {
@@ -244,9 +244,9 @@ const act2: Scene[] = [
     ],
   },
   {
-    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took.
+    // The same in a run that ended on SCP-1471, which stood behind him in every picture he took, and stands in the cage behind the two of them in the one he takes now.
     key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "Only the Old Ones",
-    lines: [say("keeper", "Is it still in your pictures?"), host("Only the old ones! Smile!")],
+    lines: [say("keeper", "SCP-1471 was in every picture you took."), host("Not any more! Smile!")],
   },
   {
     // The same in a run that ended on SCP-3199.
@@ -427,7 +427,7 @@ export const story: Pick<Bible, "cast" | "scenes" | "strings"> = {
     // 8: the loss. One picture, the report and one line; the joke turns on him here and nowhere else.
     // Act 2, the Rest page while Ruth is held: he has her binder, upside down.
     { path: "rest/reading", text: "\"Subject is loud and cannot be reasoned with.\" Who's Subject?", story: true },
-    { path: "loss/report", text: "Incident closed. SCP-9538 is back in its cell.", story: true },
+    { path: "loss/report", text: "SCP-9538 is back in its cell.", story: true },
     { path: "loss/line", text: "Who locked this? I want to talk to the producer!", story: true },
     { path: "loss/ruth", text: "Subject wants to talk to the producer.", story: true },
     // 6.1: the plan's key, the game's own plain words for the kinds of stop (LN22). T7 sets the final words.

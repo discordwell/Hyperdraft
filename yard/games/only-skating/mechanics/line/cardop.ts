@@ -13,11 +13,11 @@
 import type { Amount, AmountNow, CardDef, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, Game, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
-import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
+import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader, Share } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, inAPile, jammedAt, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -41,7 +41,7 @@ const PLAYER = { unit: "player" } as const;
 /** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down, at this share of itself (stale.ts `wornStep`). */
 export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number, share: number): number {
   const per = r.per[tier > 0 ? 1 : 0], n = COUNTS[r.count].read(atNow(es, s, by));
-  const pays = per > 1 ? wornStep(per, share) * n : worn(Math.floor(per * n + 1e-9), share);
+  const pays = share > 1 ? Math.floor(wornStep(per, share) * n + 1e-9) : per > 1 ? wornStep(per, share) * n : worn(Math.floor(per * n + 1e-9), share);
   const at = dataOf(es, by);
   return r.pays === "block" ? pays : pays * countsTimes(es.game, at !== null && barSize(symbolsHere(es, s, at.d, tier)) > 0);
 }
@@ -70,15 +70,25 @@ function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { read
   return { stale: (kind !== null && kind === staleKind(es, s)) || hushedNow(es, s), no: barSize(symbolsHere(es, s, d, tier)) > 0 && saysNo(s, kind) };
 }
 
+/** The kind of trick a card of hers is if she plays it now; null for one that is none, and for one that would lie there for nothing (`forNothing`). */
+export function trickKind(es: EncSim, s: LineState, uid: CardUid): Kind | null {
+  const at = dataOf(es, uid);
+  if (at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0) return null;
+  const { stale, no } = forNothing(es, s, at.d, at.tier);
+  return stale || no ? null : kindHere(es, s, at.d, at.tier);
+}
+
 /** The points a card joins the line with, `n` its own, before it is asked whether it lies there for nothing: what her parts and its own cuts add to them, at this share of itself, and what a reader reads now. */
-function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number } {
+function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number; readonly jam: number } {
   const t = lineTuning(es.game), trick = barSize(wornBar(printOf(es, s, d, tier), share)) > 0, isTrick = barSize(symbolsHere(es, s, d, tier)) > 0, kind = kindHere(es, s, d, tier);
   const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
   const own = Math.max(0, n) + nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
-  return { points: worn(own * countsTimes(es.game, isTrick), share), read: d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share), nose, cracked, heavy, local };
+  const points = worn(own * countsTimes(es.game, isTrick), share), read = d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share);
+  const jam = share > 0 ? Math.max(0, jammedAt(es, s) - points - read) : 0;
+  return { points: points + jam, read, nose, cracked, heavy, local, jam };
 }
 
 /**
@@ -91,7 +101,7 @@ export function handSkipped(es: EncSim, s: LineState): LineView["skipped"] {
   return Object.fromEntries(es.enc.piles.hand.flatMap(({ uid }) => {
     const at = dataOf(es, uid);
     if (at === null) return [];
-    const share = shareNext(es, s, uid), put = wornBar(printOf(es, s, at.d, at.tier), share), { points, read } = pointsLaid(es, s, uid, pointsAt(at.d, at.tier), share, at), { stale, no } = forNothing(es, s, at.d, at.tier);
+    const share = shareNext(es, s, uid).n, put = wornBar(printOf(es, s, at.d, at.tier), share), { points, read } = pointsLaid(es, s, uid, pointsAt(at.d, at.tier), share, at), { stale, no } = forNothing(es, s, at.d, at.tier);
     const plain = barSize(symbolsHere(es, s, at.d, at.tier)) === 0;
     const why = spotSkips(es, s, { uid: uid as number, key: at.d.key, tier: at.tier, points: no || (stale && barSize(put) > 0) ? 0 : points + read, plain, put, nth: s.tricksThisTurn + 1 });
     return why === null ? [] : [[String(uid), why]];
@@ -111,12 +121,12 @@ export function toThird(fx: readonly Clause[], tricks: number): { readonly has: 
  * the bar. A trick (a card that prints) adds Shrine Nose's points
  * if it is the turn's first and Cracked Deck's for each blessing counted. A trick of the kind he says No. to
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks. The same card again counts for its
- * `share` (`stale.ts`), and at none of it is no trick either.
+ * `share` (`stale.ts`), and at none of it is no trick either. `round`: the round of the turn that its play closed (`wheel.ts`).
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true, waited = false): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, x: Share, now = true, waited = false, round?: number): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
-  const { d, tier } = at;
+  const { d, tier } = at, share = x.n;
   const t = lineTuning(es.game);
   const add = wornBar(printOf(es, s, d, tier), share);
   const nth = spotNumbers(es, s) && barSize(add) > 0 ? { nth: s.tricksThisTurn + 1 } : {};
@@ -125,7 +135,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
   const none = forNothing(es, s, d, tier), { no } = none;
   const stale = trick && none.stale;
-  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local } = laid;
+  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local, jam } = laid;
   let { points, read } = laid;
   const guard = d.reader?.pays === "block" ? readerPays(es, s, uid, d.reader, tier, share) : null;
   if (guard !== null) addBlock(es, PLAYER, guard);
@@ -135,14 +145,15 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}), ...(waited ? { waited } : {}) });
-  laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share !== 1 ? { share } : {}), ...(x.lasts !== share ? { lasts: x.lasts } : {}), ...(round !== undefined ? { round } : {}), ...(waited ? { waited } : {}) });
+  laidNow(s.cards.at(-1)!, points, stale || no ? 0 : jam, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
     partDid(es, "cracked_deck", cracked);
     partDid(es, "heavy_wheels", heavy);
     partDid(es, "locals_only", local);
+    if (!no) partDid(es, "jammed_scoreboard", jam);
   }
   if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
   costHeard(es, s, uid);
@@ -164,12 +175,12 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
  * A trick happens again at the `share` it counted for: it joins once more for as much of its points, its other words (Block, a draw, its
  * clauses) done again to the same share, and is no staler for it (`stale.ts`). Out of her own turn (`now` false) the cards and the energy it gives wait for her next. True when it did.
  */
-export function doAgain(es: EncSim, s: LineState, uid: CardUid, share: number, now = true): boolean {
+export function doAgain(es: EncSim, s: LineState, uid: CardUid, share: Share, now = true): boolean {
   const at = dataOf(es, uid);
   const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
   if (at === null || face === null) return false;
   join(es, s, uid, pointsAt(at.d, at.tier), share, now);
-  const rest = wornOps(face.effect, share).filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
+  const rest = wornOps(face.effect, share.n).filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
     if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
     if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
@@ -194,7 +205,7 @@ const PONY = "pony";
 const PLACE = "place";
 /** The play is counted, and a card she has played in this line before does less (`stale.ts`). A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
-  const effect = waited(s, card, wornOps(once, playCounts(es, s, card)));
+  const effect = waited(s, card, wornOps(once, playCounts(es, s, card).n));
   const { twin, pony } = againNow(es, s, cost);
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
   const place = spotMinds(es, s) ? [again(PLACE)] : [];
@@ -215,15 +226,15 @@ export const lineCardOp: {
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
 } = {
   apply: (es, s, ev, n, at) => {
-    if (ev === "trick" || ev === WAITED) return join(es, s, at.card, n, shareNow(es, s, at.card), true, ev === WAITED);
+    if (ev === "trick" || ev === WAITED) return join(es, s, at.card, n, shareNow(s, at.card), true, ev === WAITED, ev === WAITED ? undefined : s.playing?.round);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);
     if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (ev === TWIN || ev === PONY) {
-      const share = shareNow(es, s, at.card);
-      if (doAgain(es, s, at.card, share) && share > 0 && ev === TWIN) partDid(es, "twin_tail", 1);
+      const share = shareNow(s, at.card);
+      if (doAgain(es, s, at.card, share) && share.n > 0 && ev === TWIN) partDid(es, "twin_tail", 1);
       return;
     }
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
@@ -357,7 +368,7 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
-  for (const uid of s.next.back) if (es.enc.piles.discard.includes(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
+  for (const uid of s.next.back) if (inAPile(es)(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
   s.next.back = [];
   const night = (s.rode || es.enc.turn === 1) && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
   partDid(es, "night_wheels", night);

@@ -276,7 +276,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
           const c = cards.get(x.uid)!;
           return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (ended ? openWiki(THING.card(c.face.card)) : (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c)))}>{figure}</Mine>;
         }}
-        instead={(x) => (no?.uid === x.uid ? why(cards.get(x.uid)!) : null)}
+        instead={(x) => (no?.uid !== x.uid ? null : cards.get(x.uid)!.stands === "always" ? DECK_WORDS.stuck.always : o.gang === null ? DECK_WORDS.later : DECK_WORDS.stuck.cannot(act, deck.least))}
         under={(x, pointed) => {
           const c = cards.get(x.uid)!;
           return (

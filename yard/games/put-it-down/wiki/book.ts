@@ -9,14 +9,14 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { EVENTS } from "../content/events.ts";
 import { RESTS, TELLS, TO_AN_ACT, TURN } from "../content/says.ts";
 import { BOOK } from "../content/house.ts";
-import { GROUP_NAMES, NAMES, STOPS, WAY, words } from "../content/words.ts";
+import { GROUP_NAMES, NAMES, STOPS, WAY, stopIn, words } from "../content/words.ts";
 import { type Count, type Fight, TIRE, isThing } from "../fight/beam.ts";
 import { type By, CARDS, KEPT, type Per } from "../fight/cards.ts";
 import { door, makes, wants } from "../fight/door.ts";
 import { GROUPS, KINDS, LATER, NAPS, NOON, UPPER, WET, behind, everySo, laterOn, tiredOn } from "../fight/foes.ts";
 import { meansOf, willOf } from "../fight/means.ts";
 import { hints } from "./hints.ts";
-import { ASKS, DOES, STEP, ask, slidesOf } from "./pages.ts";
+import { ASKS, CORNERS, DOES, STEP, ask, slidesOf } from "./pages.ts";
 import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
 
@@ -219,7 +219,10 @@ export const entries: Entries = {
   groups: [{ id: "starter", name: "The first ten", line: "What the two begin with." }, ...ways.filter((w, i) => ways.findIndex((x) => x.group === w.group) === i).map((w) => ({ id: w.group, name: ways.filter((x) => x.group === w.group).map((x, n) => (n === 0 ? x.name : low(x.name))).join(", or "), line: parted(w.lines[0]!)[0] }))],
   foes: people.map(personOf), fights, aims: Object.fromEntries(people.map(([id, k]) => [id, k.way === "lift" ? k.name : slidesOf(k)])),
   relics: things.map(thingOf),
-  stops: Object.entries(STOPS).map(([id, s]) => ({ id, name: s.name, line: s.says, pic: `glyph:${id}`, ...(id === "rest" ? { text: rest } : {}) })),
+  stops: [
+    ...Object.entries(STOPS).map(([id, s]) => ({ id, name: s.name, line: s.says, pic: `glyph:${id}` as const, ...(id === "rest" ? { text: rest } : {}) })),
+    ((s) => ({ id: "corner", name: s.name, line: s.says, pic: "glyph:corner" as const, text: CORNERS.map((l) => mark(l)) }))(stopIn("boss", 2)),
+  ],
   eventKinds: [{ id: "stairs", name: "Somebody with an offer", line: "You take one of two, or walk on.", stop: "unknown" }],
   events: Object.entries(EVENTS).map(metOf),
   words: terms.terms.map(wordOf), wordGroups: Object.entries(AMONG).map(([id, name]) => ({ id, name })),

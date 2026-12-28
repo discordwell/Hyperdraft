@@ -94,6 +94,7 @@ import { LOUD_FS } from "./letters.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
+import { VideoPick, videoHeading, videosAsked } from "./video-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner, SoundAlone } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
@@ -131,7 +132,7 @@ import { worksOf } from "./trophy-lives.ts";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { ENDING_BUTTON_PX, SAID_TAB, TAP, textW } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PhoneVideos, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 import { GLASS, KEY_FACE, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -567,6 +568,21 @@ function RestPage(props: Dressed) {
   return (
     <Page {...props} region="rest">
       {(room, o) => <RestRoom {...restOf(props.model, o)} now={props.model.obs} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
+    </Page>
+  );
+}
+
+/** The page before an act of a run with videos (video-page.tsx), until one is picked. */
+function VideosPage(props: Dressed) {
+  return (
+    <Page {...props} region="run" style={{ isolation: "isolate", gap: 28 }}>
+      {(room, o) => (
+        <>
+          <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
+          <Heading glyph="videos" words={videoHeading(o.run.act)} />
+          <VideoPick offers={videosAsked(props.model)} o={o} w={room.w} h={room.h} />
+        </>
+      )}
     </Page>
   );
 }
@@ -1270,10 +1286,13 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
+/** How far over its card's edge the mark begins: its lower side ends over the letters of the name. Regression (a player, 2026-12-28): at -10 it lay on them. */
+export const MADE_TOP = -16;
+
 /** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
 export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: MADE_TOP, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
       <StripEnd h={props.h ?? 24} />
     </span>
   );
@@ -1714,6 +1733,8 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
+      {/* Where no stage draws the room he fell in, a lost run's picture is his cell, and no act's name belongs over that. */}
+      {!won && tape === null && <style>{"[data-chapter] { visibility: hidden; }"}</style>}
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
@@ -2171,12 +2192,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const afterView = at(AfterOver);
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
-  const OnThePlan = byForm(Run, PhoneRun);
+  const OnThePlan = byForm(Run, PhoneRun), BeforeTheAct = byForm(VideosPage, PhoneVideos);
   return {
     // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
     // Between the Doorman's fight and SCP-3125's there is only the scene over the page (after.tsx), and nothing of a plan under it.
-    run: (p) => (pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
+    run: (p) => (videosAsked(p.model).length > 0 ? <BeforeTheAct {...p} /> : pageObs(p.model)?.run.onward === undefined ? <OnThePlan {...p} /> : <div data-region="onward" style={{ position: "absolute", inset: 0, background: "var(--ground)" }} />),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {

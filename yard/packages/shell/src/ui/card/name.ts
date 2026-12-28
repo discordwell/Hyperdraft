@@ -69,6 +69,12 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
 }
 
 /**
+ * The steps with a row of the title's own on one line at every size too, which only a face whose picture stands beside its cost
+ * goes on to (Card.tsx `nameForPicture`). They stand before the last step, that a title is drawn at whatever comes.
+ */
+export const withOwnLines = (steps: readonly NameStep[], least: number): readonly NameStep[] => [...steps.slice(0, -1), ...[14, 13, 12, 11].filter((px) => px >= least).map((px) => ({ px, wrap: false, own: true as const })), steps.at(-1)!];
+
+/**
  * The title's sizes where a game keeps them at `least` or over on a desk's face too (skin `CardSlots.reads`): on one line,
  * on two, then its letters closer, then on three lines, then a word broken at a syllable; and last, for a title that
  * stands at none of those, the shell's own sizes under it, so no name is ever cut. `whole`: a game whose names break

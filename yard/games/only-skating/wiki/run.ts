@@ -54,10 +54,10 @@ function pays(kind: Kind): string {
   return `${capital(gods[kind].name)}, for ${KIND_WORD[kind].many}. ${[...by].map(([says, acts]) => `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${lower(says)}`).join(" ")}`;
 }
 
-/** A boss's parts that lie on the road too, one an act at most, and what one costs in the shop. */
+/** A boss's parts that a hard fight can have too, one an act at most. */
 function finds(): readonly string[] {
   const names = Object.values(game.content.relics).filter((r) => r.found === true).map((r) => r.name);
-  return [`Now and then a hard fight or a shop has a part that otherwise only a boss gives: one an act at most. In the shop it is ${game.content.economy.finds!.price} coin.`, `It can be ${orList(names)}.`];
+  return ["Now and then a hard fight has a part that otherwise only a boss gives: one an act at most.", `It can be ${orList(names)}.`];
 }
 
 /** What a spot's trick pays, after what to do for it: some pay a thing, some what happens. */

@@ -36,6 +36,22 @@ in 4, whatever the foe did (82 hands, each dealt on four times, with the moult f
 rest no odds. Tried and left: a moult that leaves her bare until her next turn (54 and 7), foes that answer a moult (83 and 2:
 an answer that always costs the same is a tax), double after a turn without a moult (45 and 12).
 
+## The five shells
+
+Whoever has broken a boss of Act 1, in any run, can begin the next run in its shell. A moult then goes by another rule for the whole
+run (`mechanics/shells.ts`; what else a shell changes and which cards it leaves out: `deals/`). The first run shows nothing of it.
+
+- **The Stag's**: the old shell hits the nearest foe for three times the Shell in it, and gives no Might. It counts once where Might
+  counts on every later hit, so at the same number it was worth half a moult of her own.
+- **The Wallfish's**: it holds 15 and does not grow in a fight; she walks in with it full. Each fight won makes it hold 1 more for
+  good, a hard one or a boss 3: about 29, 42 and 54 as she meets the three bosses. At 10, 2 and 6 it was 37, 63 and 89, and the strongest player won 38 of 40 on Regular in it.
+- **The Hornet's**: every card costs 1. She has three limbs, and her energy each turn is as many as she has.
+- **The Dor's**: what she sheds goes on to a pile in front of her that takes the hits, and gives its Might as well. The shell she
+  wears holds 20 and does not grow. Loy, whose hits go past every old shell, stops at the pile, and gets into one shell off it.
+- **Forty-legs'**: 15 health, and no hit takes more than 1 of it. What heals her on the road or costs her health there is a quarter.
+
+What a shell must not become: a moult every turn without a thought, a fight she can stand still in to grow, a turn without an end.
+
 ## Words
 
 Shell, Moult, Might, Soft, limb, cast, Cracked, Numb, Leaking. A card never explains a word it uses. Cards say what they do in as

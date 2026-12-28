@@ -17,13 +17,13 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, throwsItself, turnText } from "./block.ts";
 import { bodyOf, partsOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit, limitWas } from "./hand.ts";
-import type { NextFree } from "./mana.ts";
-import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
+import type { Cheaper, NextFree } from "./mana.ts";
+import { CAST, blindNext, change, cheaperBy, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
 import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, riseProblem, trickTimes, wantsPlace, youngAsked } from "./play.ts";
@@ -174,6 +174,8 @@ export type FollowerView = Creature & {
   readonly rooms: number;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
+  /** Who gives it Shoal, by name, where no words of its own do: another of hers, or a keepsake. */
+  readonly shoalBy: string | null;
   readonly gulp: number;
   /** How often it strikes this turn. */
   readonly strikes: number;
@@ -307,8 +309,8 @@ export type HandView = {
   readonly name: string;
   /** Null for a Silt: nothing plays it, and it goes into the ink like any other card. */
   readonly kind: CardKind | null;
-  /** What it costs now, and as printed; null for a source, which is laid, and for a Silt. */
-  readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
+  /** What it costs now, as printed, and what keepsakes have taken off; null for a source, which is laid, and for a Silt. */
+  readonly cost: { readonly now: ManaCost; readonly printed: ManaCost; readonly by: readonly Cheaper[] } | null;
   /** How many food it would take now, whole, or young where the whole one cannot be paid for: what her mana leaves of the cost (Paid in Fish). */
   readonly takes: number;
   /** A follower's body as it would join now, with all it has grown off the floor and what its own words give it there, and as printed; null for any other card. */
@@ -505,6 +507,14 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
   };
 }
 
+function shoalBy(es: EncSim, s: FallState, f: Follower): string | null {
+  if ([f, ...f.guests].some((x) => wordsNow(es, x).keywords.has("shoal"))) return null;
+  const from = allMine(s).find((x) => ownStatic(es, s, x, "all_shoal") > 0);
+  if (from !== undefined) return from === f || f.guests.includes(from) ? null : creatureName(es.game, from.key, from.tier);
+  const by = biggest(es, s) === f ? keepsakeOf(es, s, "big_shoal") : undefined;
+  return by === undefined ? null : es.game.content.relics[relicId(idOf(by.key))]!.name;
+}
+
 const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [], places: [] };
 
 /**
@@ -592,6 +602,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     ...creature(es, s, f),
     ...followerNumbers(es, s, f),
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
+    shoalBy: shoalBy(es, s, f),
     rooms: f.young !== null ? 0 : roomsOf(es, f.key, f.tier),
     gulp: gulpOf(es, s, f),
     isNew: f.isNew,
@@ -728,7 +739,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     card: Number(uid),
     name,
     kind: fc.kind,
-    cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
+    cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost, by: cheaperBy(es, s, uid) },
     takes: fc.kind === "source" || foodPays(es, s) === 0 ? 0 : foodFor(es, s, costNow(es, s, uid, need !== undefined && payProblem(es, s, costNow(es, s, uid)) !== null)),
     body: printed === null ? null : { now: bodyComing(es, s, uid, printed, grownBefore(es.run, s, uid)), printed },
     rooms: roomsOf(es, inst.card, inst.tier),

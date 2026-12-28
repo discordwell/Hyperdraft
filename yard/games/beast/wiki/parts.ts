@@ -5,7 +5,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { caseSlots, orList } from "../../../packages/core/src/index.ts";
+import { caseSlots, enemyMaxHp, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
@@ -13,6 +13,7 @@ import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
 import { caseDataOf, hidersIn, risenIn, sizeIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { FIELD_NAME, roomsFieldSays } from "../mechanics/cage/field-words.ts";
 import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { nameShare, putsOut } from "../mechanics/cage/off-air.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung, WholeGate } from "../mechanics/types.ts";
@@ -243,6 +244,14 @@ function sizesSaid(game: Game, id: string): readonly string[] {
   });
 }
 
+/** What puts a boss's name out over the door (mechanics/cage/off-air.ts), on his page; null for whoever has none there. */
+function nameSaid(game: Game, id: string): string | null {
+  const share = nameShare(game, id), def = enemyOf(game, id)!;
+  if (share === 0) return null;
+  const [n, hard] = (["regular", "hard"] as const).map((difficulty) => putsOut(enemyMaxHp(game, { difficulty }, def), share));
+  return `Frighten it ${n} in one turn${hard === n ? "" : ` (${hard} on Hard)`} and its name goes dark over the door: it is off the air, and loses its next move.`;
+}
+
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
 
@@ -258,6 +267,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (canon !== null) lines.push(canon.several ? "There are several of it." : again ? "There is only one of it." : "There is only one of it, so you meet it once in a run at most.");
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
+  const name = nameSaid(game, enemyId);
+  if (name !== null) lines.push(name);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);

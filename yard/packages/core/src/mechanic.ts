@@ -16,6 +16,7 @@ import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import { keepOpen } from "./state.ts";
 import type { MapStopView, MapView } from "./run/map.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
@@ -338,13 +339,13 @@ export type HealthLeft = { readonly hp: number; readonly orLess?: true };
  * What an end of the turn leaves when the player next acts (`EndTurnPayloads.leaves`), and where it wins the fight (`won`: with
  * whatever is hidden) what stands as it is won, before what a win heals. `you.unknown`: a foe acts whose move is hidden, so it
  * can't be told. `you.onTheWay`: what becomes of your health before it stands so, in the module's words. `falls`: before the
- * foe acts, after it has, or it leaves by itself. `comes`: the name of one that is not on the board yet, and is by then.
+ * foe acts, after it has, or it leaves by itself, or is spared and stands as the fight is won. `comes`: the name of one that is not on the board yet, and is by then.
  * `opens`: what the next turn starts with on the player's side before the player acts, and `also`: what else holds then, in
  * the module's words.
  */
 export type TurnLeaves = {
   readonly you: HealthLeft & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
-  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves"; readonly comes?: string })[];
+  readonly foes: readonly (HealthLeft & { readonly uid: EnemyUid; readonly falls?: "before" | "after" | "leaves" | "spared"; readonly comes?: string })[];
   readonly won: boolean;
   readonly also?: readonly string[];
   readonly opens?: string;
@@ -779,7 +780,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly earned?: (sim: Sim, r: R | null, n: number) => R;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
-  /** Whether a relic suits what the run holds now: a hard fight's and a boss's choice always has one that does, while one is left to offer. The defining module's only. Absent: none is looked for. */
+  /** Whether a relic suits what the run holds now: a hard fight's, a boss's and a shop's choice has one that does, as rare as any other it draws, while one of that rarity is left to offer. The defining module's only. Absent: none is looked for. */
   readonly relicSuits?: (game: Game, run: RunState) => (relic: RelicId) => boolean;
   /**
    * How many times as likely this relic is in any draw of relics, and this card on a shop's shelf, read from the run as it
@@ -943,7 +944,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, none that is marked, or null to stop. Where a card goes on
    * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
    * not told, the module says.
    */
@@ -1961,13 +1962,13 @@ export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
   for (const m of modulesOf(es.game)) {
     const c = m.cleared;
-    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    if (c === undefined || es.enc.outcome !== null || keepOpen(es.enc) > 0) continue;
     const held = es.enc.held?.[m.id] ?? 0;
     if (held >= c.most) continue;
     ask(es, m, "cleared", c.say, heard);
-    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+    if (keepOpen(es.enc) > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.outcome !== null || es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || keepOpen(es.enc) > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */

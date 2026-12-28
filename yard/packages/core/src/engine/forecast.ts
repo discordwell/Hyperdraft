@@ -219,6 +219,8 @@ export type TurnForecast = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
   readonly bleedNext: number;
+  /** Where a blow is felt late (`blowsLate`): what comes off your health as this turn ends, for blows from before it, and what as the next one does. Null where nothing waits. */
+  readonly late: { readonly now: number; readonly then: number } | null;
   /** Rules 60 to 62: the boxes filled on the rival's meter as your next turn begins, or as the case ended if it does first; null with no meter. */
   readonly meter: number | null;
   /** How often what a step asks to be done (content `DeedGoal`) has been done by then: Dunphy's pots. Empty where none asks. */
@@ -316,6 +318,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let closes = false;
   let closesThen = false;
   let bleedNext = 0;
+  let late: TurnForecast["late"] = null;
+  let lateNow = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
   let deeds: TurnForecast["deeds"] = [];
@@ -349,6 +353,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if (unheard === null) opts.listen?.(e, enemyTurn);
         else if (opts.listen !== undefined) unheard.push([e, enemyTurn]);
         if (e.e === "hit") gold += e.gold ?? 0;
+        if (e.e === "hp" && e.cause === "late") lateNow -= e.delta;
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
@@ -377,7 +382,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
-        if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
+        // One who bleeds to death as he comes to move falls however the turn is ended.
+        if (e.e === "defeated" || (e.e === "stepFilled" && !enemyTurn)) changed = true;
         // Regression (somebody at Ma Mulcahy's Table on Hard, 2026-12-25): a relic's 3 to each of them was in no bar beforehand, for supper mended 8 after it.
         if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
@@ -404,7 +410,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     sim.run.maxHp += spare;
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
-    // A step filled, or a man felled, as the turn ends: with nothing spent it is a Habit's doing, however the turn is ended.
+    // A step filled as the turn ends, or a man felled: with nothing spent it is a Habit's doing, however the turn is ended.
     let changed = false;
     let mark = { events: 0, swaps: 0 };
     const watch: ActWatch = (at, actor, moment) => {
@@ -442,6 +448,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
       } else if (moment === "runs") {
         acting = entry ?? null;
+        // What he has on him has hurt him since he came: his move is read with the health he makes it with.
+        if (actor.actor === "enemy" && entry !== undefined && entry.at !== es && !entry.ran) enemyByUid(entry.at, actor.uid)!.hp = enemyByUid(at, actor.uid)!.hp;
         mark = { events, swaps: at.enc.swaps.length };
       } else {
         acting = null;
@@ -488,6 +496,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     const later = left === null || next.enc.outcome === "victory" ? left : copy();
     closesThen = !closes && (next.enc.outcome === null ? closesAsItStarts(next) : next.enc.outcome === "victory" && next.enc.unpaid !== true);
     lost = es.run.hp + spare - sim.run.hp;
+    const lateThen = next.enc.outcome === null ? (next.enc.late?.due ?? 0) : 0;
+    if (lateNow + lateThen > 0) late = { now: lateNow, then: lateThen };
     meter = sim.enc.progress.meter?.filled ?? null;
     deeds = progressSteps(sim.enc.progress).flatMap((s) => (s.deeds === undefined ? [] : [{ step: s.key, times: s.deeds.times }]));
     const sizes = new Map(progressSteps(es.enc.progress).map((s) => [s.key, stepSize(s.def)]));
@@ -599,6 +609,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     closesThen: closesThen && unknown.length === 0,
     kept,
     bleedNext,
+    late,
     meter,
     deeds,
     asks,

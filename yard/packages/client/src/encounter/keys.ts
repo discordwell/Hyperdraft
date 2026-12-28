@@ -26,8 +26,9 @@ import { cannotPlay } from "./why.ts";
 function pointOn(store: Store, uid: CardUid): void {
   const m = currentModel(store);
   if (m === null) return;
-  const steps = [...placesOf(store, m, uid).values()].flatMap((x) => (x.goes.step === undefined ? [] : [x.goes]));
-  const at = steps.findIndex((x) => x.step === dragOf(store).getOver()?.step);
+  const steps = [...placesOf(store, m, uid).values()].flatMap((x) => (x.goes.step === undefined && x.goes.deed === undefined ? [] : [x.goes]));
+  const over = dragOf(store).getOver();
+  const at = steps.findIndex((x) => (x.step ?? x.deed) === (over?.step ?? over?.deed));
   const next = steps[at + 1];
   dragOf(store).points(next === undefined ? null : { uid, ...next });
 }

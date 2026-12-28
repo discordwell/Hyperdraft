@@ -461,7 +461,7 @@ const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
 const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
-const TAB_MARKS_H = 13;
+export const TAB_MARKS_H = 13;
 /**
  * The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23), and the
  * first number of what it does where that has room beside the noise (2026-12-26: from eight cards on a hand told none).
@@ -500,6 +500,9 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
+
+/** How many tabs of a row that scrolls are not whole in sight past its left end and past its right, `x` px along it. */
+export const beyondRow = (slots: readonly Pick<Rect, "x" | "w">[], x: number, w: number): { readonly left: number; readonly right: number } => ({ left: slots.filter((r) => r.x < x - 2).length, right: slots.filter((r) => r.x + r.w > x + w + 2).length });
 
 // ---- a card's whole face: its face, its words and its made-better face --------------------------------------------------
 

@@ -441,6 +441,7 @@ export function termsFor(g: Game): GameTerms {
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
     { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.

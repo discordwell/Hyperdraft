@@ -2,7 +2,7 @@
 // was, what was checked is what moves, and a red check or a private word moves nothing. The check itself is scripted here.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../packages/tmp/src/test.ts";
@@ -43,7 +43,7 @@ function hands() {
   const said: string[] = [];
   const go = (check: (dir: string, ask: Ask) => Checked, over: Partial<Landing> = {}) =>
     land({ root: here, game: "one", message: "the rules", paths: [], hold: ["page.ts"], to: null, quick: false, words: null, say: (l) => said.push(l), under: join(at, "checks"), check: async (d, a) => check(d, a), ...over });
-  return { here, away, said, go, on: (file: string): string | null => { try { return git(remote, "show", `main:${file}`); } catch { return null; } }, status: () => git(here, "status", "--porcelain").trimEnd().split("\n"), head: () => git(here, "rev-parse", "HEAD") };
+  return { here, away, remote, said, go, on: (file: string): string | null => { try { return git(remote, "show", `main:${file}`); } catch { return null; } }, status: () => git(here, "status", "--porcelain").trimEnd().split("\n"), head: () => git(here, "rev-parse", "HEAD") };
 }
 
 it("lands the snapshot it checked, joined with what came meanwhile, and leaves the other hand's work as it was", async () => {
@@ -137,4 +137,19 @@ it("moves nothing for a red check or a private word, and says where", async () =
   await h.go(() => { throw new Error("it is not checked at all"); }, { words: ["barge"] });
   expect(h.said.at(-1)).toContain("yard/games/one/cards.ts line 2");
   expect([h.on("yard/games/one/rules.ts"), h.head(), h.status()]).toEqual(["old\n", head, before]);
+});
+
+// Bug (Only Skating, 2026-12-22): 220 pictures were on the trunk and not in the picture store, and a fresh clone did not build.
+it("has a picture in the store once its branch has moved, in a checkout without Git LFS's own hook too", async () => {
+  const h = hands();
+  git(h.here, "lfs", "install", "--local", "--skip-repo");
+  git(h.here, "config", "core.hooksPath", "/dev/null");
+  put(h.here, ".gitattributes", "*.png filter=lfs diff=lfs merge=lfs -text\n");
+  put(h.here, "yard/games/one/hero.png", "a painting");
+  put(h.here, "infra/giftless/scripts/issue-token.sh", "#!/bin/sh\n");
+  chmodSync(join(h.here, "infra/giftless/scripts/issue-token.sh"), 0o755);
+  const r = await h.go(() => GREEN, { paths: [".gitattributes"] });
+  expect(r.why).toBeNull();
+  const oid = /oid sha256:(\w+)/.exec(h.on("yard/games/one/hero.png") ?? "")![1]!;
+  expect(existsSync(join(h.remote, "lfs/objects", oid.slice(0, 2), oid.slice(2, 4), oid))).toBe(true);
 });

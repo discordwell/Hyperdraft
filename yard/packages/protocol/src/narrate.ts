@@ -640,6 +640,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           took = true;
           lines.push(`${n.card(e.card)} ${e.to === "hand" ? "comes to your hand" : `goes ${pileName(e.to)!}`}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        // A fight that starts with a card in the hand (core `newestInHand`).
+        else if (e.to === "hand" && e.from === "deck" && join === undefined) lines.push(`${n.card(e.card)} is in your hand.`);
         else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
         else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
@@ -673,6 +675,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const hp = e.amount - (e.taken ?? 0) - e.absorbed;
         // The game's word for Block (Words.block): delve's Guard (T5 r3, LN32 (3)).
         const bw = blockWord(w);
+        if (e.late === true) {
+          lines.push(`${by}you are hit for ${e.amount}${kind}: ${[...(e.taken === undefined ? [] : [`${e.taken} ${w.takenBeforeBlock ?? `taken before ${bw}`}`]), ...(e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : []), `${hp} off your ${lostWord(w, you)} as your next turn ends`].join(", ")}.`);
+          break;
+        }
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (w.hits === "reached") {
@@ -692,6 +698,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "hp":
         if (e.cause === "bleeding") lines.push(lossLine(e, n, overTime, w));
+        if (e.cause === "late") lines.push(`You feel the blows of before: ${-e.delta} off your ${lostWord(w, true)}, to ${e.after}.`);
         // A foe's health coming back in the game's words for it (Words.foeRecovers): beast's "gets back 4 nerve".
         if (e.cause === "heal")
           lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : w.foeRecovers === undefined ? `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} ${w.foeRecovers} ${e.delta} ${lostWord(w, false)}, to ${e.after}.`);
@@ -787,6 +794,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "floor":
         pool = "floor";
         lines.push(`None of the cards you spent fit: you get ${e.wilds} wild.`);
+        break;
+      case "matched":
+        if (e.wilds > 0) {
+          pool = "floor";
+          lines.push(`Symbols that fit nothing, two by two: you get ${e.wilds} wild.`);
+        }
+        if (e.left === 1) lines.push("1 symbol that fits nothing waits for another.");
         break;
       case "placed":
         // Outside the spend a Fill places wilds (rule 38), or a beat a kill opened takes the held symbols (rule 28); a player

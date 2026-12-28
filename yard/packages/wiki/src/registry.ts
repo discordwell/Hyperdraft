@@ -87,7 +87,23 @@ export type GameTerms = {
   readonly pages?: readonly OwnPage[];
   /** What a rule's page is called, by the rule's id, where the id's last part ("course.fell") is no word a player reads. */
   readonly ruleTitles?: Readonly<Record<string, string>>;
+  /**
+   * The kinds of card its texts name ("attacks", "tools", "cards of Loud 1"), by which a piece goes with those of the player's
+   * cards (speaks.ts). Absent: attacks alone.
+   */
+  readonly kinds?: readonly KindDef[];
+  /** The terms, by their ids, that a piece can ask for and another bring (speaks.ts). Absent: every status, keyword and symbol but the ones every deck has. */
+  readonly goes?: readonly string[];
+  /** What its texts call a foe besides "foe" (patterns, match.ts): "When a kin sinks" waits for nothing of the player's. */
+  readonly foes?: readonly string[];
 };
+
+/**
+ * A kind of card as a game's texts name it: by `forms` (match.ts), and which cards are of it: all that is given holds. `types`:
+ * core's; `cards`: their ids; `says`: a pattern on the card's own words. `priced`: it counts only where the words behind it say what
+ * it costs ("a follower with a printed cost of 4 or more"), for a kind that nearly every card is of.
+ */
+export type KindDef = { readonly forms: readonly string[]; readonly types?: readonly string[]; readonly cards?: readonly string[]; readonly says?: string; readonly priced?: true };
 
 /**
  * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
@@ -100,7 +116,7 @@ export type OwnPage = { readonly id: string; readonly title: string; readonly te
 export const ownPage = (p: Pick<OwnPage, "id" | "event">): string => `${p.event === true ? "v" : "u"}:${p.id}`;
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
-export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
+export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] } & Pick<GameTerms, "kinds" | "goes" | "foes">;
 export type TermHit = Hit<CompiledTerm>;
 
 /** The names of the game's cards, trophies, foes and places (core cases). */
@@ -137,7 +153,7 @@ export function compileTerms(terms: GameTerms, title?: string, names: readonly s
     if (byId.has(t.id)) throw new Error(`${terms.game}: two terms have the id ${t.id}`);
     byId.set(t.id, { ...t, matchers: formMatchers(t.forms ?? [t.name], title) });
   }
-  return { game: terms.game, terms: [...byId.values()], byId, names: nameItems(names, title) };
+  return { game: terms.game, terms: [...byId.values()], byId, names: nameItems(names, title), ...(terms.kinds === undefined ? {} : { kinds: terms.kinds }), ...(terms.goes === undefined ? {} : { goes: terms.goes }), ...(terms.foes === undefined ? {} : { foes: terms.foes }) };
 }
 
 const isTerm = (x: CompiledTerm | NameItem): x is CompiledTerm => "id" in x;
