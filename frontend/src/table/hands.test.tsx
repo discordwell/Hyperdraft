@@ -90,6 +90,22 @@ describe('one target', () => {
     });
   });
 
+  // 28, Clankers: the sixth card of the first hand had been read, and stood raised, as if chosen, while the fourth and fifth were marked.
+  it('a card that was read goes down when another one is pressed', async () => {
+    plays({ gathers: { kind: 'back', word: (n: number) => `Give back ${n}` } });
+    server.match = page([step(0)], [...['bolt', 'rock'].map((source) => move(`back-${source}`, { kind: 'back', source })), END]);
+    await sit();
+    under(el('rock'));
+    point('pointerover', el('rock'), 60, 300);
+    point('pointermove', el('rock'), 60, 300);
+    await waitFor(() => expect(el('rock').dataset.raised).toBe(''));
+    under(el('bolt'));
+    point('pointerover', el('bolt'), 30, 300);
+    press(el('bolt'), 'mouse', 30, 300);
+    await waitFor(() => expect(button('Give back 1')).toBeTruthy());
+    expect(el('rock').dataset.raised).toBeUndefined();
+  });
+
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it('keeps the place it had before what is foreseen moved it', async () => {
     await sit();

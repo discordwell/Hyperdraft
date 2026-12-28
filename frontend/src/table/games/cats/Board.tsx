@@ -375,7 +375,7 @@ function Head({ who, house, score, told, grown, late, board, s, mine, over }: { 
       </Thing>
       <Score who={who} house={score} told={told} grown={grown} late={late} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: (mine ? Z.signs : Z.foe + 3) + (grown > 1 ? 1 : 0) }} />
       <span className="cats-rule" style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
-        <span className="cats-frame" data-look={`${who}_head`} data-small="no" data-who={who}><Marks says={board.cards[`${who}_head`]?.says} high={house.rule.h * 0.8} wide={house.rule.w * 0.9} /></span>
+        <span className="cats-frame" data-look={`${who}_head`} data-small="no" data-who={who} data-works={next > 0 && /\{gift/.test(board.cards[`${who}_head`]?.says ?? '') ? '' : undefined}><Marks says={board.cards[`${who}_head`]?.says} high={house.rule.h * 0.8} wide={house.rule.w * 0.9} /></span>
       </span>
       {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-who={who} style={{ left: house.next[0], top: house.next[1], zIndex: mine ? Z.signs : Z.foe + 3 }}><Mark of={`gift:+${next}`} size={Math.max(28, house.score.h * 0.56)} /></span>}
     </>
