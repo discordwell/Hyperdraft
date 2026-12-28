@@ -94,6 +94,7 @@ export default defineGame<Shape>({
   // `frame`: the wiki every game is to have, in this game's dress, which comes with it.
   wiki: { cardFace, cardPicture, meant: meantBy, why, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face, m) => upgradesOf(face, m),
+  better: "own",
   boards,
   engine,
   // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.

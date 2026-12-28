@@ -107,6 +107,7 @@ export default defineGame<Shape>({
   lesson,
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
+  better: "own",
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
   stood,

@@ -2731,6 +2731,8 @@ export type GameClient<G extends GameShape> = {
    * card shows upgrades.
    */
   readonly upgradesOf?: (face: CardFace, model: ModelOf<G>) => readonly CardFace[] | null;
+  /** "own": the game shows by a film of its own which card got better. Absent: the shell does, over whatever page comes (ui/Better.tsx). */
+  readonly better?: "own";
   /**
    * How the shared look at the draw pile (ui/Sort.tsx, which the shell draws whenever the chassis's engine waits on one)
    * reads the game's observation, what it says and how its cards are dressed: absent, the game's observation is the

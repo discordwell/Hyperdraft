@@ -6,12 +6,11 @@
 // by what its engine says of each step (`Engine.marks`), its fights. A story is never changed in place. Pure: no DOM, no store.
 
 import type { RunLog, RunMark } from "@yard/protocol";
-import type { ActionKey, CardFace, Engine, EventOf, GameClient, GameShape, Log, ObsOf, Profiles, StateOf } from "../game.ts";
+import type { ActionKey, CardFace, Engine, EventOf, GameClient, GameShape, Log, ModelOf, ObsOf, Profiles, StateOf } from "../game.ts";
 import { offeredAs } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import type { FightsKept } from "../lookback/kept.ts";
 import { didBy } from "../session/did.ts";
-import type { SortCardView } from "../ui/sort.ts";
 import { plainFace } from "../ui/sort.ts";
 import type { CardLook, RelicLook, RunLook } from "./look.ts";
 import { lookOf, tierOf } from "./run-look.ts";
@@ -43,11 +42,17 @@ export function faceAt(printed: CardFace, tier: number, above: () => readonly Ca
   return faces.find((f) => f.tier === tier) ?? (faces.some((f) => f.tier !== undefined) ? null : (faces[raises - 1] ?? null));
 }
 
+/** A card as the game draws it with `tier` raises, or null where it says nothing of it. `obs`: the state it is held in. */
+export function drawnAs<G extends GameShape>(game: Pick<Tells<G>, "sort" | "wiki" | "upgradesOf">, c: CardLook, obs: ObsOf<G>, model: () => ModelOf<G>): CardFace | null {
+  const { sort, wiki, upgradesOf } = game, own = sort === undefined || sort === "own" ? undefined : sort.face?.({ uid: 0, ...c }, obs), printed = own ?? wiki?.cardFace?.(c.card) ?? null;
+  return own !== undefined || printed === null ? printed : faceAt(printed, tierOf(c), () => upgradesOf?.(printed, model()));
+}
+
 /** What of a card's key is the card, whatever its tier. */
 const cardOf = (key: CardKey): string => key.replace(/\+\d+$/, "");
 
 /** A deck by what tells its cards apart: each its number, and where it has none, the how manieth of its kind it is. */
-function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
+export function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
   const seen = new Map<CardKey, number>();
   return new Map(
     deck.map((c) => {
@@ -121,11 +126,8 @@ class Teller<G extends GameShape> {
   /** A card's key, and with it the card as it was seen last. Regression (a player by hand, 2026-12-28): it stood as it was seen first, and in one deck cards from before a relic had their old cost beside others with the new one. */
   private face(c: CardLook, obs: ObsOf<G>): CardKey {
     const key = keyOf(c);
-    const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c), card: SortCardView = { uid: 0, ...c };
-    const own = sort === undefined || sort === "own" ? undefined : sort.face?.(card, obs);
-    const printed = own ?? wiki?.cardFace?.(c.card) ?? null;
-    const face = own !== undefined || printed === null ? printed : faceAt(printed, tier, () => upgradesOf?.(printed, this.model() as never));
-    this.put({ faces: { ...this.now.faces, [key]: { ...(face ?? plainFace(card)), uid: 0, id: c.card, tier } } });
+    const face = drawnAs(this.game, c, obs, () => this.model() as never) ?? plainFace({ uid: 0, ...c });
+    this.put({ faces: { ...this.now.faces, [key]: { ...face, uid: 0, id: c.card, tier: tierOf(c) } } });
     return key;
   }
 

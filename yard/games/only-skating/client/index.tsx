@@ -135,6 +135,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
+  better: "own",
   // A card of a look at the draw pile (Scout's) is the card it is in her hand, with its picture and its number.
   sort: { face: laidFace, marks: laidMarks },
   // Its own sounds over one track (audio.ts).
