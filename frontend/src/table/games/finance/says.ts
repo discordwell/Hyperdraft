@@ -51,6 +51,15 @@ export const leftSays = (who: Who, left: number, after: { card: boolean; attack:
   return `${upper(all)} ${taken.length > 1 ? 'take' : 'takes'} ${left ? `${-left} more than` : 'all'} ${have(who).toLowerCase()} have${open}.`;
 };
 
+/** The numbers printed on a card, each told when it is pointed at (`data-if-asked`): in the first hand nobody has seen them on the street yet. `worn`: on gear. */
+export const printedSays = {
+  cost: (n: number) => `It costs ${n} Cash.`,
+  attack: (n: number, worn = false) => (worn ? (n ? `Whoever wears it has ${n} more Attack.` : 'It gives no Attack.') : `Attack ${n}: what it hits for. Each Debt on it is 1 more.`),
+  credit: (n: number, worn = false) => `${worn ? `Whoever wears it has ${n} more Credit: it can take ${n} more Debt.` : `Credit ${n}: it can take ${n} Debt.`} Each is 1 Cash now and 1 more Attack, for the day’s Rate every turn.`,
+  health: (n: number, worn = false) => (worn ? (n ? `Whoever wears it has ${n} more Health.` : 'It gives no Health.') : `Health ${n}: what it can take in one turn before it dies.`),
+};
+export const ifAsked = (says: string) => ({ 'data-say': says, 'data-if-asked': '' });
+
 const WHEN = ['today', 'tomorrow', 'in 2 days', 'in 3 days'];
 
 /** A red slip under a flag. `owes`: their Debt now; by then a card may have made it more. */

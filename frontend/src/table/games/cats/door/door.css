@@ -37,6 +37,7 @@
 .t-table[data-game=cats] .t-ways { order: -1; flex: 1 0 100%; justify-content: flex-end; }
 .t-table[data-game=cats] .t-door-ai { margin: 0; }
 .t-table[data-game=cats] .t-continue { margin: 0 auto 0 0; min-height: 44px; }
+.t-table[data-game=cats] .t-door:not([data-plan=phone], [data-plan=short]) .t-continue { flex: 1 1 0; min-width: 190px; max-width: max-content; white-space: normal; text-align: left; line-height: 1.1; } /* with the two beside it in one line, however long the names are: a third line ran off the page */
 .t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
 .t-table[data-game=cats] .t-door-foot .t-button.t-main { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
 .t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }

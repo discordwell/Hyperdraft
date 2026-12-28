@@ -982,6 +982,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp[data-phone] .scp-tape { font-size: calc(12 * var(--u)); }
 .scp[data-phone] .scp-meant { bottom: calc(4 * var(--u)); }
 .scp[data-phone] .scp-lock { bottom: calc(5 * var(--u)); left: 3%; }
+.scp[data-phone] .scp-meant ~ .scp-lock:not([data-move]) { display: none; } /* "+1" stands there now */
 .scp[data-phone] .scp-tag { font-size: calc(14 * var(--u)); }
 .scp[data-phone] .scp-score { font-size: calc(19 * var(--u)); }
 .scp[data-phone] .scp-bulbs { gap: calc(4 * var(--u)); }
