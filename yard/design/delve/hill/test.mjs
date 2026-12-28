@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, deep, dig, forecast, isGreat, known, legal, reach, risen, route, settles, shelfAt, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -157,6 +157,77 @@ function wander(how, each) {
     if (risen(r.state) !== heard > s.breath) bad.push([how.seed, key, heard, s.breath]);
   });
   holds(`the bear sleeps through as many noises as the page says (${woken} woken)`, woken > 20 ? bad : ["too few woken to say so"]);
+}
+/** The same moment of a hill, with a block beside her that takes a hundred swings: so many noises can be made without her taking a step. */
+function knocking(s) {
+  const mine = ground(s), i = sides(s.at).find((j) => s.rock[j] === R.STONE || s.rock[j] === R.EARTH);
+  if (i === undefined || !mine[s.at] || byWater(s, i)) return null;
+  const t = structuredClone(s);
+  t.rock[i] = R.STONE; t.left[i] = 100; t.has[i] = 0; t.moss = 0; t.kept = [];
+  return { t, key: `d${i}` };
+}
+{
+  // The number at the bear and the prints of its way are what it then does, noise by noise, as long as the hill does not get in its way.
+  const bad = []; let met = 0, noises = 0;
+  for (const how of hills) wander(how, (s) => {
+    if (!s.bear.up || s.bear.hers || s.swings % 5 !== 0) return;
+    const k = knocking(s);
+    if (k === null) return;
+    const said = bearSign(k.t);
+    if (said.comes === Infinity) return;
+    let t = k.t, n = 0;
+    for (; n <= said.comes && !t.end && !t.bear.hers; n++) {
+      const r = step(t, k.key), stands = said.stands[n - k.t.bear.daze] ?? said.stands.at(-1);
+      if (r.events.some((e) => e.e === "struck" || e.e === "deaf" || e.e === "takes" || e.e === "shows")) return;
+      if (n >= k.t.bear.daze && stands !== undefined && r.state.bear.at !== stands) { bad.push([how.seed, s.swings, n, r.state.bear.at, stands]); return; }
+      const m = r.events.find((e) => e.e === "meets");
+      if (m !== undefined && m.cost !== said.cost) bad.push([how.seed, s.swings, "cost", m.cost, said.cost]);
+      t = r.state;
+    }
+    met++; noises += n;
+    if (n !== Math.max(1, said.comes)) bad.push([how.seed, s.swings, "noises", n, said.comes]);
+  });
+  holds(`the bear is with her after as many noises as the page says, and goes the way it shows (${met}, ${noises} noises)`, met > 40 ? bad : ["too few to say so"]);
+}
+{
+  const bad = []; let quiet = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    if (!s.bear.up || s.bear.hers || key === "b") return;
+    const r = step(s, key);
+    if (r.events.some((e) => e.e === "noise" && e.quiet === null) || r.events.some((e) => e.e === "meets")) return;
+    quiet++;
+    if (r.state.bear.at !== s.bear.at) bad.push([how.seed, key]);
+  });
+  holds(`what nobody hears does not bring it nearer (${quiet})`, quiet > 20 ? bad : ["too few to say so"]);
+}
+{
+  const bad = []; let hers = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    if (!s.bear.hers) return;
+    hers++;
+    const r = step(s, key), i = Number(key.slice(1));
+    if (r.events.some((e) => (e.e === "noise" && e.quiet === null) || e.e === "hears")) bad.push([how.seed, key, "heard"]);
+    if (s.rock[i] !== R.HALL && !r.events.some((e) => e.e === "breaks" || e.e === "opens" || e.e === "bang" || e.e === "rolls")) bad.push([how.seed, key, "more than one swing"]);
+  });
+  holds(`once it is hers, nobody hears and every block goes at one swing (${hers})`, hers > 200 ? bad : ["too few to say so"]);
+}
+{
+  // Asleep it is met in its den, by whoever gets there: down through the hill by the quietest way, and nothing wakes it before.
+  const bad = [];
+  for (const how of hills) {
+    let s = { ...start(how), breath: 999, health: 999, most: 999 };
+    const den = s.rooms.find((r) => r.kind === "den");
+    for (;;) {
+      const goal = deep(s) < den.band ? s.rooms.filter((r) => r.band === deep(s) && r.kind !== "vault").flatMap((r) => r.cells) : den.cells, map = reach(s), to = goal.reduce((a, c) => (map.cost[c] < map.cost[a] ? c : a)), blocks = way(s, to, map);
+      s = dig(s, blocks.slice(0, -1), false).state;
+      const said = sign(s, den).cost, r = step(s, `d${to}`), m = r.events.find((e) => e.e === "meets");
+      s = r.state;
+      if (!den.cells.includes(to)) continue;
+      if (m?.cost !== said || !s.bear.hers) bad.push([how.seed, m?.cost, said]);
+      break;
+    }
+  }
+  holds("in its den the bear takes what the sign says", bad);
 }
 {
   const bad = []; let fell = 0;
