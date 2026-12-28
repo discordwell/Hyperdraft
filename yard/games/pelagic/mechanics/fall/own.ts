@@ -412,7 +412,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     // Awake there is nothing more to it. Asleep it sleeps on: nothing wakes it, and it puts nothing on.
     idle: ({ es, s }) => awake(es, s),
     hushed: { form: (at) => WORDS.sleeps.form!(at) },
-    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? `A hit of ${own.from} or more wakes it, or turn ${own.until}.` : `It wakes on turn ${s.flags[WOKE]}.`),
+    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? wakesSaid(own, es.enc.turn) : `It wakes on turn ${s.flags[WOKE]}.`),
     figure: ({ es, s }) => (awake(es, s) ? 1 : 0),
     until: ({ s, own }) => (s.flags[WOKE] === undefined ? Math.max(own.until, (s.flags[HUSH] ?? 0) + 1) : null),
     form: ({ es, s, own }) => (awake(es, s) ? `w${((es.enc.turn - s.flags[WOKE]!) % own.turns) + 1}` : null),
@@ -1007,6 +1007,9 @@ export const LOOSE = "own.loose";
 const holdsNow = (s: FallState): number => s.mouth?.length ?? 0;
 /** The flag that keeps the first turn a hunter that slept strikes on, once something has woken it. */
 export const WOKE = "own.woke";
+/** What wakes a sleeper, and when it strikes then. Regression (two strangers, 2026-12-27): "a hit of 3 wakes it" was read as "it strikes from the next turn on", and it struck for 25. */
+export const wakesSaid = (own: { readonly from: number; readonly until: number }, turn: number): string =>
+  `A hit of ${own.from} or more wakes it${turn > 1 ? ", and it strikes at once" : " for turn 2"}. Else it wakes on turn ${own.until}.`;
 /** Whether one that sleeps is awake in the turn that is played. */
 const awake = (es: EncSim, s: FallState): boolean => es.enc.turn >= (s.flags[WOKE] ?? Infinity);
 function wakes({ es, s, e }: At<OwnRule>, turn: number): void {

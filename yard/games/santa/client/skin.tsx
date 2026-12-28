@@ -52,6 +52,8 @@ button:has(> .card), button:has(> * > .card) { border-radius: var(--radius-card)
 [data-form="phone"] [data-region="guide"][data-lesson-step] [data-words] { font-size: 15px !important; }
 /* Two lines, so that it ends before the foe and what it is going to do; and gone while a card is held up large, which stands where it lies (a newcomer on a phone, 2026-12-27). */
 [data-form="phone"]:has([data-region="present-up"]) [data-region="guide"][data-lesson-step], [data-form="phone"]:has([data-peek]) [data-region="guide"][data-lesson-step] { display: none !important; }
+/* Its last page has the whole window: the signs of the page under it stood there dimmed, and one more loudspeaker on the menu (a newcomer on a phone, 2026-12-27). */
+body:has([data-lesson-end]) [data-region="corner"] { visibility: hidden; }
 /* A phone held upright (upright.tsx): the name in the title's letters, and what is no part of the picture in a black strip under it, as there. */
 [data-region="upright"] { --ground: #092c62; }
 [data-region="upright"] h1 { font-size: min(18vw, 96px) !important; line-height: .88 !important; white-space: nowrap; text-transform: none; letter-spacing: -.01em; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 7px 8px 0 var(--ink); }

@@ -71,11 +71,11 @@ export async function signsOf(state: GameState): Promise<Signs> {
     },
     flame: flame === undefined ? null : Number(flame),
     next: (foe) => chipsIn(over(foe)),
-    struck: (flatcar) => chipsIn(markup.split(/(?=<span data-struck=)/).find((x) => attr(/^<[^>]*>/.exec(x)![0], "data-struck") === String(flatcar)) ?? ""),
+    struck: (flatcar) => chipsIn(markup.split(/(?=<span[^>]* data-struck=)/).find((x) => attr(/^<[^>]*>/.exec(x)![0], "data-struck") === String(flatcar)) ?? ""),
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
     left: (foe) => {
       const tag = tags.find((x) => attr(x, "data-after-of") === figure(foe));
-      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="/.test(over(foe)) };
+      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="| data-chip-glyph="falls"/.test(over(foe)) };
     },
   };
 }

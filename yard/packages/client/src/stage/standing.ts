@@ -18,7 +18,6 @@ import type { Pose } from "./body-file.ts";
 import type { Body as Solid } from "./body.ts";
 import { bodyOf, down, JOINTS, lastOf, lyingOf, pose, reversed, sinking, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
-import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { CLOTHS, DYE_GLSL, coatOf, dyesOf } from "./coats.ts";
 import { Diver } from "./diver.ts";
@@ -164,7 +163,6 @@ type Uniforms = {
   readonly uCarved: { value: number };
   readonly uTint: { value: THREE.Vector4 };
   readonly uKeep: { value: number };
-  readonly uHue: { value: number };
   /** The coat he has on (coats.ts), as it is painted where the first is empty. */
   readonly uDyes: { value: THREE.Vector4[] };
   readonly uSelf: { value: number };
@@ -201,11 +199,10 @@ const SEEN = `
   varying vec2 vAt;
   uniform mat3 normalMatrix;
   uniform sampler2D uRelief;
-  uniform float uCarved, uKeep, uHue, uFigure, uSelf, uFloor;
+  uniform float uCarved, uKeep, uFigure, uSelf, uFloor;
   uniform vec4 uTint, uRim;
   uniform vec2 uRimWide, uClip[${CORNERS}];
   uniform int uCorners;
-  ${TIE_GLSL}
   ${DYE_GLSL}
   bool seen() {
     if (vUp > uKeep || vAt.y < uFloor) return false;
@@ -239,7 +236,6 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         rim *= uRim.a * (1.0 - paint.a);
         if (paint.a + rim < 0.02) discard;
         vec3 shown = paint.rgb / max(paint.a, 0.001);
-        if (uHue >= 0.0) shown = tieTurned(shown, uHue);
         if (uDyes[0].y > 0.0) shown = dyed(shown);
         diffuseColor.rgb *= pow(shown, vec3(2.2));
         diffuseColor.a *= paint.a + rim;`,
@@ -324,7 +320,6 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         `if (!seen()) discard;
         if (uWet > 0.0 && vUp + min(1.6 * (uFigure - uKeep), 0.6 * uFigure) * ahead(vPaint.x) > uKeep) discard;
         vec3 shown = running(texture2D(map, vMapUv).rgb);
-        if (uHue >= 0.0) shown = tieTurned(shown, uHue);
         if (uDyes[0].y > 0.0) shown = dyed(shown);
         shown = pow(shown, vec3(2.2));
         diffuseColor.rgb *= shown;`,
@@ -535,7 +530,6 @@ export class Standing {
     uCarved: { value: 0 },
     uTint: { value: new THREE.Vector4() },
     uKeep: { value: 1e6 },
-    uHue: { value: -1 },
     uDyes: { value: undyed() },
     uSelf: { value: 0.4 },
     uRim: { value: new THREE.Vector4() },
@@ -657,7 +651,6 @@ export class Standing {
     this.u.uCarved.value = relief === null ? 0 : o.still === true ? 1 : Math.min(1, (o.time - this.folds.since!) / LIGHTS_UP);
     this.u.uKeep.value = o.drain > 0 ? tall * (1 - o.drain) : 1e6;
     this.dress(s.id, o.coat ?? 0);
-    this.u.uHue.value = s.id === "augie" ? (TIE_HUE[o.act] ?? -1) : -1;
     this.u.uSelf.value = 0.4 + 0.14 * o.lamp;
     const t = o.tint;
     if (t !== null) this.u.uTint.value.set(t.r, t.g, t.b, o.toward);
@@ -762,7 +755,6 @@ export class Standing {
         uRelief: { value: null },
         uCarved: { value: 0 },
         uKeep: { value: 1e6 },
-        uHue: { value: -1 },
     uDyes: { value: undyed() },
         uWet: { value: 0 },
         uStirs: { value: own(STIRS * 2) },

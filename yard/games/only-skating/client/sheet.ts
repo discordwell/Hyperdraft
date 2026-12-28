@@ -87,6 +87,8 @@ ${WAIT} > span { flex: none; width: 100px; height: 100px; margin: -2px -31px 0; 
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 /* PLAN A RUN and THE STORY stand in the title's row. */
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
+/* The words a fix takes away, on the card as it is (views.tsx, asItGoes). */
+[data-region="closer-cards"] [data-idle] { text-decoration: line-through; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; }
 [data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/1.385 var(--font-body) !important; }
@@ -186,7 +188,7 @@ const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-reg
 const drawers = `
 /* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
 [data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
-[data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
+:is([data-control="scroll-more"], [data-control="scroll-back"]) { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 ${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
 ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
 [data-form="phone"] ${SHEET_OF} > .row:first-child { margin: -8px -12px 0; padding-block: 8px 0; }

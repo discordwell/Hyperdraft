@@ -7,7 +7,7 @@ import { type Picture, PICTURES } from "./painted.ts";
 export type Body = { readonly uid: number; readonly enemy: string; readonly traits?: readonly { readonly id: string; readonly n?: number }[] };
 
 /** The figures' feet, height and the plates' places, in the design box. `intent`: the middle of the foot of its signs. `width`: of what is seen. */
-export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number; /** Where at its left it begins to be meant, if others stand in front of it. */ readonly from?: number; /** The middle of the thing it is a part of. */ readonly whole?: number; /** One more of the foe with this figure, which has no plate of its own: a carriage, an ant. */ readonly of?: FigureId };
+export type Placed = { readonly id: FigureId; readonly art: string; readonly feet: Point; readonly height: number; readonly width: number; readonly left: number; readonly plate: Rect; readonly intent: Point; /** How far it hangs over the floor, as a share of its height. */ readonly lift?: number; /** Where at its left it begins to be meant, if others stand in front of it. */ readonly from?: number; /** Where a card is let go over it, for a part of a thing whose plates stand in a row under it: the strip over its own. */ readonly place?: Rect; /** The middle of the thing it is a part of. */ readonly whole?: number; /** One more of the foe with this figure, which has no plate of its own: a carriage, an ant. */ readonly of?: FigureId };
 
 /** How high each is, against one of the common size, and whether it hangs from above, or how far over the floor, in its own height. `trails`: the share of its width that only lies on the floor before it; `laps`: the share at its right that the next one may stand over, a tower's loose cables, the tail of a car in a queue; `lane`: the share at its left that those before it stand in front of, the near half of a gate with the cars at it. */
 const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: true; readonly over?: number; readonly trails?: number; readonly laps?: number; readonly lane?: number }>> = {
@@ -56,14 +56,14 @@ const MANY: Readonly<Record<string, Many>> = {
  * stands (theatre.tsx), and each part has its signs and its plate where it is on it. `at`: the part's middle and its height over the floor as shares
  * of the thing's height, by its place among them; `side`: which side of the thing its plate and signs stand on, or under and over it.
  */
-type Whole = { readonly tall: number; /** Drawn as a picture in this state. */ readonly looks?: string; readonly part: (b: Body, i: number) => number; /** The part whose thing it is, by its place: beaten, it takes all of it along. */ readonly body?: number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1 }[] };
+type Whole = { readonly tall: number; /** Drawn as a picture in this state. */ readonly looks?: string; readonly part: (b: Body, i: number) => number; /** The part whose thing it is, by its place: beaten, it takes all of it along. */ readonly body?: number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1; /** Where a part that lies on the body is on the picture: from where to where of the middle, and how far up. */ readonly lies?: { readonly from: number; readonly to: number; readonly up: number } }[] };
 export const WHOLES: Readonly<Record<string, Whole>> = {
   merge: { tall: 1.12, part: (b) => (b.enemy === "merge" ? 0 : 1), at: [{ x: -0.36, up: 0.82 }, { x: 0.36, up: 1 }] },
   lights: { tall: 1.26, part: (b) => ["lights", "lights_green", "lights_white"].indexOf(b.enemy), at: [{ x: -0.44, up: 1 }, { x: 0, up: 0.82 }, { x: 0.44, up: 0.64 }] },
   // The two crabs with their claws shut on each other, until one is hit.
   deadlock: { tall: 0.5, looks: "both", part: (_, i) => i, at: [{ x: -0.72, up: 1 }, { x: 0.72, up: 1 }] },
   // He and the basket between his knees; its signs stand in the air left of him, over its rim.
-  krampus_basket: { tall: 1.2, body: 0, part: (b) => (b.enemy === "basket" ? 1 : 0), at: [{ x: 0.06, up: 1.01 }, { x: -0.24, up: 0.7 }] },
+  krampus_basket: { tall: 1.2, body: 0, part: (b) => (b.enemy === "basket" ? 1 : 0), at: [{ x: 0.06, up: 1.01 }, { x: -0.24, up: 0.7, lies: { from: -0.26, to: 0.07, up: 0.54 } }] },
   legacy: { tall: 1.3, part: (b) => b.uid % 4, at: [{ x: -0.2, up: 0.74, side: -1 }, { x: 0.2, up: 0.74, side: 1 }, { x: -0.2, up: 0.34, side: -1 }, { x: 0.2, up: 0.34, side: 1 }] },
 };
 export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy === "basket" ? "krampus_basket" : enemy.startsWith("lights_") ? "lights" : enemy in WHOLES ? enemy : null);
@@ -125,11 +125,15 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
       // A step back from those who stand in front of it: the stage draws by the feet.
       return [...others, { id: `e${b.uid}`, art: artOf(b), feet: { x: left + w * s.foot, y: on.floor - (s.lane > 0 ? 8 * on.u : 0) }, ...(s.lane > 0 ? { from: mid - room / 2 } : {}), height: h, width: w, left, plate: { ...clear(mid - plate / 2, plate), y: on.plateY, h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
     }
-    const def = WHOLES[s.whole]!;
+    const def = WHOLES[s.whole]!, place = (b: Body, i: number): number => def.at[def.part(b, i)]!.x;
+    // Their plates stand in the order the parts have on the picture: his basket is left of him.
+    const rowed = s.of.map((b, i) => ({ i, x: place(b, i) })).sort((a, b) => a.x - b.x).map((p) => p.i);
     return s.of.map((b, i): Placed => {
       const n = def.part(b, i), at = def.at[n]!, cx = mid + at.x * h, y = on.floor - at.up * h, part = { id: `e${b.uid}`, art: `enemy/${s.whole}~${n}`, feet: { x: cx, y: at.side === undefined ? on.floor : y + h * 0.2 }, height: at.side === undefined ? h * at.up : h * 0.25, width: h * 0.3, left: cx - h * 0.15, whole: mid };
-      const one = (room - GAP * (s.of.length - 1)) / s.of.length, row = mid - room / 2 + i * (one + GAP);
-      if (at.side === undefined || on.u < 1) return { ...part, plate: { ...clear(row, one), y: on.plateY, h: on.plateH }, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
+      const one = (room - GAP * (s.of.length - 1)) / s.of.length, row = mid - room / 2 + rowed.indexOf(i) * (one + GAP);
+      const plate = { ...clear(row, one), y: on.plateY, h: on.plateH }, foot = on.plateY + on.plateH, strip = (top: number): Rect => ({ x: plate.x - 2, y: top, w: plate.w + 4, h: foot - top });
+      // Whose thing it is has all of it but what is another part's: whoever pulls a card at Krampus's face means him, and at the basket the basket.
+      if (at.side === undefined || on.u < 1) return { ...part, place: def.body === undefined ? strip(on.floor - h) : at.lies !== undefined ? ((x, r) => ({ x, y: on.floor - h * at.lies!.up, w: r - x, h: foot - on.floor + h * at.lies!.up }))(Math.min(plate.x - 2, mid + at.lies.from * h), Math.max(plate.x + plate.w + 2, mid + at.lies.to * h)) : ((r) => ({ x: Math.min(left, plate.x - 2), y: on.floor - h, w: r - Math.min(left, plate.x - 2), h: foot - on.floor + h }))(Math.max(left + w, plate.x + plate.w + 2)), plate, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
       const px = at.side < 0 ? left - GAP - PLATE * k : left + w + GAP;
       return { ...part, plate: { x: Math.round(px), y: Math.round(y + low), w: Math.round(PLATE * k), h: on.plateH }, intent: { x: px + (PLATE * k) / 2, y: y + low - 26 } };
     });

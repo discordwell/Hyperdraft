@@ -12,7 +12,7 @@
 // is picked, a hold does.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, PlateModel, Point, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
@@ -45,7 +45,7 @@ import { PAN_X } from "../../../../packages/shell/src/theme/touch.ts";
 import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
-import { STRUCK, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endSays, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
+import { STRUCK, barsGone, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endSays, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
 import { LastOpens, LastSigns, roomGoes, signsStand } from "../last-signs.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
@@ -64,7 +64,7 @@ import { floorOf, litBy } from "../skin/brush.ts";
 import { stoodOn } from "../skin/cage-back.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesFrom, goesOn, scriptRoom, ringInside, takesDrop, targetsOf, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, InAir, LeftBehind, OutCards, PILE_OPENS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, playsAt, endsNow, figureLine, comingLine, expectedSays, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, placedAs, nextPlace, InFront, saysWhyAt, staysOutOn, ringAround } from "../fight.tsx";
+import { fewerSaid, NextFewer, goesFrom, goesOn, scriptRoom, ringInside, takesDrop, targetsOf, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, InAir, LeftBehind, OutCards, PILE_OPENS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, playsAt, endsNow, figureLine, comingLine, expectedSays, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, placedAs, nextPlace, InFront, saysWhyAt, staysOutOn, ringAround } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import { RoomQuiet } from "../room-quiet.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places, Rings } from "../fight.tsx";
@@ -79,7 +79,7 @@ import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
 import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { CAPTION_PX, END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
+import { CAPTION_PX, END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_MARKS_H, TAB_PAD, TAB_SAYS_W, TAB_TOP, TAB_TRAY, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import { movedTo } from "../../../../packages/shell/src/ui/hand/order.ts";
 import { Deeds } from "../deeds.tsx";
 import { TRAY } from "../tray.ts";
@@ -97,7 +97,7 @@ import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
 import { SmallFry } from "../fry-signs.tsx";
-import { Alone, AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, LetsOut, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, StepsBack, Threads, WayHome, WhoGoes, aloneNow, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
+import { Alone, AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, LetsOut, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, StepsBack, Threads, WayHome, WhoGoes, aloneNow, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf, spareOf, wishOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
@@ -137,7 +137,7 @@ import { RoomSays } from "../room-says.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
-import { enamel } from "../enamel.tsx";
+import { enamel, inTheDark } from "../enamel.tsx";
 import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
@@ -226,6 +226,9 @@ export type PhoneFightBits = {
   readonly coming: ReturnType<typeof comingOf>;
   /** The same with whoever steps in at the side door as the step plays (table.tsx `comersOf`). */
   readonly comers: ReturnType<typeof comersOf>;
+  /** Each of them as it will stand there, and whether they come in as this turn ends (table.tsx `comersStand`, `comesNow`). */
+  readonly comerThings: ReadonlyMap<number, CageThing>;
+  readonly comesIn: "comes" | "held" | null;
   readonly played: Game;
   readonly theatre: boolean;
   readonly lens: LensSpot | null;
@@ -398,6 +401,9 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   // What the things' rules do as the turn ends, as it stands and with the card held played.
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const alone = aloneNow(b.heldPlays, b.shownTurn);
+  // The signs over the things stand under the line that asks him for a card while it is there. Regression (a player, 2026-12-28): a machine's dial lay on
+  // "First card next turn". The dial stands there in every fight and never moves for the line.
+  const under = underSaid(l), signsIn = b.choice === null ? l.stage : under;
   const hero = l.stands.get(HERO)!;
   const hides = b.hides && door === null, cageAt = hides ? overHim(l.cage, hero, l.stage) : l.cage;
   const large = heldFace(l), comesBy = { x: large.x + large.w + RING_ROOM + 4, y: large.y + RING_ROOM };
@@ -456,7 +462,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.on?.him === true && <AimRing figure={HERO} box={l.phone.heroColumn} over={b.overRoom} />}
       {b.on?.cage === true && <AimRing figure="cage" box={hides ? cageAt : l.phone.cageColumn} over={b.overRoom} />}
       {/* The cards of this turn that a card held takes back: on a phone they lie in their pile, and are seen only then, beside the card held. Regression (its own look, 2026-12-24): over the pile that card lay on them. */}
-      {b.preview?.comesBack !== undefined && <OutCards cards={b.held.out} rect={{ x: comesBy.x, y: comesBy.y, w: OUT_CARD.w, h: OUT_CARD.h }} o={o} opens={l.phone.cageColumn.x + l.phone.cageColumn.w - comesBy.x} back={b.preview.comesBack} held={b.on?.cards === true ? { over: b.overRoom } : null} style={{ pointerEvents: "none", zIndex: "var(--z-live)" }} />}
+      {b.preview?.comesBack !== undefined && <OutCards cards={b.held.out} rect={{ x: comesBy.x, y: comesBy.y, w: OUT_CARD.w, h: OUT_CARD.h }} o={o} opens={l.phone.cageColumn.x + l.phone.cageColumn.w - comesBy.x} back={b.preview.comesBack} picks={b.preview.picks} held={b.on?.cards === true ? { over: b.overRoom } : null} style={{ pointerEvents: "none", zIndex: "var(--z-live)" }} />}
       {b.lens !== null && <OnLens lens={b.lens} first={b.firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <PhoneFallen bits={b} />
@@ -520,18 +526,18 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
             </CagePlate>
           )}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
-          {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
-          {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} back={b.back} cage={l.cage} stage={l.stage} u={0.6} />}
-          {!shutting && door !== "there" && <Houses things={b.signed} preview={b.preview} cage={l.cage} stage={l.stage} u={0.7} />}
-          {!shutting && door !== "there" && <Prices things={b.signed} asked={b.asked} stage={l.stage} u={0.7} />}
-          {!shutting && door !== "there" && <GetsOut things={b.signed} preview={b.preview} cage={l.cage} stage={l.stage} u={0.7} card={44} />}
-          {!shutting && door !== "there" && <LetsOut things={b.signed} preview={b.preview} stage={l.stage} u={0.7} />}
+          {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={signsIn} u={0.7} />}
+          {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} back={b.back} cage={l.cage} stage={signsIn} u={0.6} />}
+          {!shutting && door !== "there" && <Houses things={b.signed} preview={b.preview} cage={l.cage} stage={signsIn} u={0.7} />}
+          {!shutting && door !== "there" && <Prices things={b.signed} asked={b.asked} stage={signsIn} u={0.7} />}
+          {!shutting && door !== "there" && <GetsOut things={b.signed} preview={b.preview} cage={l.cage} stage={signsIn} u={0.7} card={44} />}
+          {!shutting && door !== "there" && <LetsOut things={b.signed} preview={b.preview} stage={signsIn} u={0.7} />}
           {!shutting && door !== "there" && <OtherDoorway things={b.signed} out={doorwayOf(endingOf("stepsOut", signsThen, signsNow))} door={b.preview?.door ?? b.cage.door} held={b.preview !== null} cage={l.cage} u={0.7} />}
-          {!shutting && door !== "there" && <Pulls things={b.signed} ends={endingOf("pulled", signsThen, signsNow)} cage={l.cage} stage={l.stage} u={0.62} />}
-          {!shutting && door !== "there" && <Threads things={b.signed} stage={l.stage} u={0.7} />}
+          {!shutting && door !== "there" && <Pulls things={b.signed} ends={endingOf("pulled", signsThen, signsNow)} cage={l.cage} stage={signsIn} u={0.62} />}
+          {!shutting && door !== "there" && <Threads things={b.signed} stage={signsIn} u={0.7} />}
           {!shutting && door !== "there" && <OutAtTheGate things={b.signed} door={b.cage.door} then={b.preview?.door ?? null} cage={l.cage} u={0.7} />}
           {l.gapAt !== undefined && signsStand(m) && <LastSigns cage={b.cage} turn={b.shownTurn} preview={b.preview} l={l} u={0.7} />}
-          {!shutting && door !== "there" && <SmallFry things={b.signed} does={b.preview?.does ?? sureOf(b.heldPlays)} ends={signsThen} endsNow={signsNow} runs={(b.preview ?? b.shownTurn)?.runs ?? []} runsNow={b.shownTurn?.runs ?? []} over={b.aimOver} cage={l.cage} stage={l.stage} u={0.62} />}
+          {!shutting && door !== "there" && <SmallFry things={b.signed} does={b.preview?.does ?? sureOf(b.heldPlays)} ends={signsThen} endsNow={signsNow} runs={(b.preview ?? b.shownTurn)?.runs ?? []} runsNow={b.shownTurn?.runs ?? []} over={b.aimOver} cage={l.cage} stage={signsIn} u={0.62} />}
         </div>
       )}
       <TheFurnace m={m} at={l.furnace} cage={b.cage} now={signsNow} then={signsThen} played={b.shownTurn?.played ?? []} small={b.small} u={0.62} />
@@ -585,11 +591,17 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {b.comers.map((c) => {
             const ir = l.phone.intents.get(c.into ?? c.uid);
-            return ir === undefined ? null : <ComingSigns key={`next-${c.uid}`} comer={c} says={comingLine(cageOf(o), c)} over={{ x: ir.x + ir.w / 2, y: ir.y + ir.h }} size={15} />;
+            const x = c.into === null ? b.comerThings.get(c.uid) : undefined, plate = l.lines.get(c.uid);
+            return (
+              <Fragment key={`next-${c.uid}`}>
+                {x !== undefined && plate !== undefined && <PhoneLine figure={thingFigure(c.uid)} waits={b.comesIn !== "comes"} thing={x} rises={false} onBody={[]} turn={m.view?.encounter?.turn ?? b.enc.turn} held={b.heldPlays.length > 0} page={foePage(c.enemy)} box={plate} preview={null} gives={0} chips={lineChips(x, null, blockWords, null, null, false, [])} />}
+                {ir !== undefined && <ComingSigns now={b.comesIn} comer={c} says={comingLine(cageOf(o), c)} over={{ x: ir.x + ir.w / 2, y: ir.y + ir.h }} size={15} />}
+              </Fragment>
+            );
           })}
         </div>
       )}
-      {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={l.stage} u={0.62} />)}
+      {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={under} u={0.62} />)}
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
       {m.told?.opens !== undefined && <LastOpens which={m.told.opens.on} l={l} u={0.7} />}
       <ScriptOver m={m} cut={cut} {...talkRoom} />
@@ -696,7 +708,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
           <BarItem glyph="played" n={toPlay.left} valueOf={VALUE.playsLeft} label={playsLeftTip(toPlay.left, toPlay.limit).title} tip={playsLeftTip(toPlay.left, toPlay.limit)} />
         </span>
       ) : (
-        <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} />
+        <PileItem pile="draw" words={fewerSaid(PILE_TIPS.draw, props.bits.cage?.fewer)} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} over={<NextFewer now={props.bits.cage?.fewer ?? 0} then={props.bits.preview?.fewer} style={{ bottom: "calc(100% - 11px)" }} />} />
       )}
       <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => cardLabel(c))} used={held.exhausted ?? 0} style={unlessCome(come, "discard", "played", "exhausted")} />
     </>
@@ -711,7 +723,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         channel={props.bits.barDress === null ? [] : channelOf(props.bits.barDress, props.bits.barObs, bar.folds)}
         plate={{ ...heroModel, statuses: [] }}
         variant={o.run.tuning?.name ?? null}
-        money={{ gold: props.bits.m.told?.purse ?? o.run.gold, tip: { title: `${props.bits.m.told?.purse ?? o.run.gold} prize money`, line: PRIZE_LINE } }}
+        money={{ gold: props.bits.m.told?.purse ?? o.run.gold, tip: { title: `${props.bits.m.told?.purse ?? o.run.gold} prize money`, line: PRIZE_LINE }, then: props.bits.preview?.gold }}
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
         held={
           <>
@@ -743,7 +755,7 @@ function discardWords(out: readonly string[], used: number, opens: boolean, word
 
 /** A pile in the fight's bar: its count, a tap opens its cards (the discard pile's: the cards played this turn and used up too). The
  * discard pile is as wide before its first card out as with it, so the draw pile beside it stays where it is. */
-function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: TipWords; readonly usedWords?: TipWords; readonly n: number | undefined; readonly open: () => void; readonly out?: readonly string[]; readonly used?: number; readonly style?: CSSProperties }) {
+function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: TipWords; readonly usedWords?: TipWords; readonly n: number | undefined; readonly open: () => void; readonly out?: readonly string[]; readonly used?: number; readonly style?: CSSProperties; readonly over?: ReactNode }) {
   const { words } = props;
   const out = props.out ?? [];
   const used = props.used ?? 0;
@@ -751,6 +763,7 @@ function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: Ti
   const tip = useSaid(props.pile === "discard" ? discardWords(out, used, opens, words, props.usedWords) : { title: words.title, line: `${words.line}${opens ? ` ${PILE_OPENS}` : ""}` });
   return (
     <button type="button" {...tip} {...(opens ? OPENS_ONLY : {})} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: props.pile === "discard" ? 58 : TAP + 8, padding: "0 4px", ...(opens ? {} : { border: "none", background: "transparent" }), fontSize: 15, position: "relative", ...props.style }}>
+      {props.over}
       <Glyph name={props.pile} size={20} />
       {props.n === undefined ? null : <span data-value-of={VALUE[props.pile]}>{props.n}</span>}
       {props.pile === "discard" && out.length > 0 && (
@@ -857,6 +870,18 @@ function numbersSet(w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | 
 export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null, large = isLarge(x)): boolean =>
   gateUp(x) && (large ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, large) ? pushTakes(x) : 0) <= w - 10;
 
+/** The stage from the foot of the lines said over it, where a choice's prompt stands too. */
+const underSaid = (l: PhoneFightLayout): Rect => {
+  const y = l.phone.caption.y + l.phone.caption.h;
+  return { ...l.stage, y, h: l.stage.y + l.stage.h - y };
+};
+
+/**
+ * How far a line's signs may reach past its left side, px, within the gap to the next line. Regression (a player, 2026-12-28): over the narrowest line two
+ * signs were 2 px too wide for one row, and the second row lay on the tag of what the thing pays.
+ */
+const CHIPS_OVER = 3;
+
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright and where it breaks over the
  * Fright's strip, the cage's gate at the strip's end where it has room, and from `LINE.full` its push; a card picked
@@ -864,7 +889,7 @@ export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "p
  * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge. A finger on
  * any of them reads it alone (`Column`).
  */
-function PhoneLine(props: { readonly thing: CageThing; /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */ readonly figure?: FigureId; readonly rises: boolean; readonly onBody: readonly ThingMark["id"][]; readonly turn: number; /** A card is held, so a tap on it is a play and not a question. */ readonly held: boolean; readonly page: string | null; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
+function PhoneLine(props: { readonly thing: CageThing; /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */ readonly figure?: FigureId; /** It is still to come (enamel.tsx `inTheDark`). */ readonly waits?: boolean; readonly rises: boolean; readonly onBody: readonly ThingMark["id"][]; readonly turn: number; /** A card is held, so a tap on it is a play and not a question. */ readonly held: boolean; readonly page: string | null; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
   const up = useRises(props.rises);
   const x = rising(props.thing, up);
   const fig = props.figure ?? thingFigure(x.uid);
@@ -886,7 +911,7 @@ function PhoneLine(props: { readonly thing: CageThing; /** The figure it is the 
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
     <>
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: `0 ${set.side}px`, zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...(props.waits === true ? inTheDark(true) : enamel(true)), display: "flex", alignItems: "center", gap: 4, padding: `0 ${set.side}px`, zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
         <span className="display" style={{ fontSize: set.fright, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: large || close ? 0 : 2, ...(close ? { justifyContent: "center" } : {}), ...(close && !large ? { letterSpacing: 0 } : {}) }}>
           {!bare && <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>}
@@ -918,7 +943,7 @@ function PhoneLine(props: { readonly thing: CageThing; /** The figure it is the 
         </span>
       )}
       {chips.length > 0 && (
-        <span data-line-chips={fig} style={{ position: "absolute", right: folded.length > 0 ? MORE_W : 2, bottom: "100%", marginBottom: -9, maxWidth: props.box.w - 2 - (folded.length > 0 ? MORE_W : 2), display: "flex", flexWrap: "wrap-reverse", justifyContent: "flex-end", alignItems: "center", gap: 2 }}>
+        <span data-line-chips={fig} style={{ position: "absolute", right: folded.length > 0 ? MORE_W : 2, bottom: "100%", marginBottom: -9, width: "max-content", maxWidth: props.box.w + CHIPS_OVER - (folded.length > 0 ? MORE_W : 2), display: "flex", flexWrap: "wrap-reverse", justifyContent: "flex-end", alignItems: "center", gap: 2 }}>
           {chips.map((c) => (
             <Count key={c.key} glyph={c.glyph} n={c.n} tip={c.tip} chip size={c.key === "forecast" ? 14 : 11} attrs={c.attrs} {...(c.field === undefined ? {} : { field: c.field })} {...(c.tone === undefined ? {} : { tone: c.tone })} {...(c.struck === true ? { struck: true } : {})} />
           ))}
@@ -1169,7 +1194,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
           const blow = props.aim !== uid && staysFor(b.shownTurn?.cage ?? null, b.preview) ? null : blowOf(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null));
-          return <Tab key={uid} h={h} away={dragged === uid} goes={own.opens} brings={blow?.left ?? null} blank={cutOf(ends, uid, "blanks")?.n ?? null} cut={blow?.left ?? cutOf(ends, uid)?.n ?? (caught && props.aim !== uid ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} noWin={b.choice === null ? noWinOf(betOf(o, h), b.dare, enc.enemies) : null} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={b.onIt} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} row={{ under, top: topOfRow }} sheet={() => props.sheet(h)} drag={plays.length > 0 || (own.ordered && b.choice === null) ? props.drag(h) : undefined} />;
+          return <Tab key={uid} h={h} away={dragged === uid} goes={own.opens} brings={blow?.left ?? null} blank={cutOf(ends, uid, "blanks")?.n ?? null} cut={blow?.left ?? cutOf(ends, uid)?.n ?? (caught && props.aim !== uid ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} noWin={b.choice === null ? noWinOf(betOf(o, h), b.dare, enc.enemies) : null} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} wish={wishOf(props.aim === uid && b.preview !== null ? [b.preview] : plays.map((k) => m.obs?.turn?.previews[k.key] ?? null), uid)} spare={spareOf(plays.map((k) => ({ target: k.target, does: m.obs?.turn?.previews[k.key] ?? null })).filter((k) => props.aim !== uid || b.preview === null || k.does === b.preview))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={b.onIt} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} row={{ under, top: topOfRow }} sheet={() => props.sheet(h)} drag={plays.length > 0 || (own.ordered && b.choice === null) ? props.drag(h) : undefined} />;
         })}
         {order.map(([uid], i) => {
           const r = tabs.slots[i]!;
@@ -1208,7 +1233,7 @@ function MoreMark(props: { readonly n: number }) {
 /** The mark of a card that playing now makes better, in its tab's corner; the numbers at the tab's foot leave it its room. */
 const BETTER_PX = 14;
 /** The slip of what a kept card costs on a tab, and the sheet of what it gives, at its foot too, and the one of a card that frightens a thing more than once (signs.tsx `TimesOver`). */
-const CUT_W = 30, AGAIN_W = 26;
+const CUT_W = 30, AGAIN_W = 26, SPARE_W = 48;
 
 /** The paper left over a tab's picture: the name's upper half stands on it, so the name hides less of his face. */
 const TAB_SKY = 10;
@@ -1219,7 +1244,7 @@ const faceUnder = (picture: string, w: number, h: number, tall: number): CSSProp
 const ROLLS = { edge: 40, by: 5 } as const;
 /** How far past a tab's edge the finger that reads it may stray. */
 const READ_STRAY = 10;
-function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; /** The row makes room for one held over it. */ readonly goes: boolean; /** What it costs him if it is still here as the turn ends (signs.tsx `CutStamp`); 0, and pale, with all who take that in the cage. */ readonly cut: number | null; /** The Fright it then gives SCP-2303 (`BlankSheet`). */ readonly blank: number | null; /** What the card itself brings down on him (from-far.ts `blowOf`), which `cut` then says. */ readonly brings: number | null; readonly better: boolean; /** A thing here has seen it before, so its Fright is half. */ readonly seen: boolean; /** Its dare can't be won. */ readonly noWin: NoWin | null; /** It frightens a thing more than once (signs.tsx `overAgain`). */ readonly again: OverAgain | null; /** It fits the next sign of SCP-049's slip. */ readonly fits: boolean; readonly o: BeastObs; readonly r: Rect; readonly picked: boolean; readonly can: boolean; /** By somebody's rule it would do nothing now, or once the card held is played (fight.tsx `palesIn`). */ readonly pale: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly read: TabRead; readonly row: Pick<ReadRow, "under" | "top">; /** The mouse's other button. */ readonly sheet: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; /** The row makes room for one held over it. */ readonly goes: boolean; /** What it costs him if it is still here as the turn ends (signs.tsx `CutStamp`); 0, and pale, with all who take that in the cage. */ readonly cut: number | null; /** The Fright it then gives SCP-2303 (`BlankSheet`). */ readonly blank: number | null; /** What the card itself brings down on him (from-far.ts `blowOf`), which `cut` then says. */ readonly brings: number | null; readonly better: boolean; /** A thing here has seen it before, so its Fright is half. */ readonly seen: boolean; /** Its dare can't be won. */ readonly noWin: NoWin | null; /** It frightens a thing more than once (signs.tsx `overAgain`). */ readonly again: OverAgain | null; /** What SCP-738 makes of it: the card it handed back has its price on it. */ readonly wish: ReturnType<typeof wishOf>; /** What it has over for the thing it goes to (`SpareMark`). */ readonly spare: ReturnType<typeof spareOf>; /** It fits the next sign of SCP-049's slip. */ readonly fits: boolean; readonly o: BeastObs; readonly r: Rect; readonly picked: boolean; readonly can: boolean; /** By somebody's rule it would do nothing now, or once the card held is played (fight.tsx `palesIn`). */ readonly pale: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly read: TabRead; readonly row: Pick<ReadRow, "under" | "top">; /** The mouse's other button. */ readonly sheet: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { h, r } = props;
   // The hold under way (phone/press.ts): read from the window's pointer events, as a drag takes the tab's own.
   const holding = useRef<(() => void) | null>(null);
@@ -1269,10 +1294,13 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   };
   const beside = props.better ? BETTER_PX + 6 : 0;
   const againBeside = beside + (props.fits ? FITS_W + 2 : 0);
-  const cutBeside = againBeside + (props.again !== null ? AGAIN_W + 2 : 0);
+  const harder = props.wish !== null && "harder" in props.wish ? props.wish.harder : null, harderBeside = againBeside + (props.again !== null ? AGAIN_W + 2 : 0);
+  const spareBeside = harderBeside + (harder !== null ? CUT_W + 2 : 0);
   const again = props.again === null ? null : overAgainTab(props.again);
-  const blankBeside = cutBeside + (props.cut !== null ? CUT_W + 2 : 0);
-  const seenBeside = blankBeside + (props.blank !== null ? CUT_W + 2 : 0);
+  const seenBeside = spareBeside + (props.spare !== null ? SPARE_W + 2 : 0);
+  // What a card left in his hand does stands on every card, so it has a row of its own over the foot. Regression (a player, 2026-12-28): with SCP-2303 and
+  // SCP-7416 in the room both lay on the foot of every tab, and no card said how loud it is.
+  const leftW = Math.min(CUT_W, Math.floor((r.w - TAB_IN - 2) / 2)), leftUp = 1 + TAB_MARKS_H + 2;
   const noWinBeside = seenBeside + (props.seen ? SEEN_W + 2 : 0);
   const marked = noWinBeside + (props.noWin !== null ? NO_WIN_W + 2 : 0);
   const body = (
@@ -1290,13 +1318,13 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
         </span>
       )}
       {props.cut !== null && (
-        <span {...{ [props.brings === null ? "data-cut" : "data-brings"]: props.cut }} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1 + cutBeside, bottom: 1, width: CUT_W, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: 3, border: `1.5px solid ${slipRed(props.cut)}`, background: "var(--chip)", color: slipRed(props.cut), fontSize: 13, lineHeight: "15px" }}>
+        <span {...{ [props.brings === null ? "data-cut" : "data-brings"]: props.cut }} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1, bottom: leftUp, width: leftW, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: 3, border: `1.5px solid ${slipRed(props.cut)}`, background: "var(--chip)", color: slipRed(props.cut), fontSize: 13, lineHeight: "15px" }}>
           <Glyph name="hit" size={12} />
           {props.cut}
         </span>
       )}
       {props.blank !== null && (
-        <span data-blank={props.blank} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1 + blankBeside, bottom: 1, width: CUT_W, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: "3px 7px 3px 3px", border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.sheet, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
+        <span data-blank={props.blank} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", right: 1 + (props.cut !== null ? leftW + 2 : 0), bottom: leftUp, width: leftW, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: "3px 7px 3px 3px", border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.sheet, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
           <Glyph name="scare" size={12} />
           {props.blank}
         </span>
@@ -1307,6 +1335,16 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       {again !== null && (
         <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + againBeside, bottom: 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
           ×{again.times}
+        </span>
+      )}
+      {props.spare !== null && (
+        <span data-spare={props.spare.n} role="img" aria-label={`${props.spare.n} Fright to spare`} className="display" style={{ position: "absolute", right: 1 + spareBeside, bottom: 1, width: SPARE_W, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.cream, color: PALETTE.ink, fontSize: 11, lineHeight: "15px" }}>
+          {props.spare.n} SPARE
+        </span>
+      )}
+      {harder !== null && (
+        <span data-harder={harder} data-preview="" role="img" aria-label={`SCP-738 hits ${harder} harder`} className="display" style={{ position: "absolute", right: 1 + harderBeside, bottom: 1, width: CUT_W, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 1, borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
+          <Glyph name="hit" size={12} />+{harder}
         </span>
       )}
       {props.better && (
@@ -1517,7 +1555,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
     </>
   );
   return (
-    <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+    <EndsAsSaid o={o} then={waits ? undefined : props.then} free={props.free}>
       <ActionButton actionKey={o.sends ?? o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", ...HOLDS }}>
         {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
         {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
@@ -1537,10 +1575,10 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
 function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: number; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has, and its letters' size at the most. */ readonly w: number; readonly px: number }) {
   const o = props.o, priced = props.then ?? o, doors = priced.doors;
   const dashed = (other: boolean): { readonly "data-preview"?: string } => (other ? { "data-preview": "" } : {}), air = (other: boolean): CSSProperties => (other ? { ...IN_THE_AIR, borderRadius: 3 } : {});
-  const breaks = (e: typeof o): number => (e.clears ? 0 : e.hits.bars), barsOther = breaks(priced) !== breaks(o), swingsOther = doorsOther(o, props.then);
+  const breaks = barsGone, barsOther = breaks(priced) !== breaks(o), swingsOther = doorsOther(o, props.then);
   const hype = [...(priced.hype.pays > 0 ? [`−${priced.hype.pays}`] : []), ...(priced.hype.gets > 0 ? [`+${priced.hype.gets}`] : [])];
   const price = hitOnly(priced) ? `00${priced.costs}` : pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "";
-  const rare = (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
+  const rare = (priced.brings !== undefined ? 1 : 0) + (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
   const half = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare, hype }) : null;
   const row = half === null ? endRow(props.w, { hype, broken: breaks(priced), price, rare }, props.px) : { px: TEXT_LEAST, bars: false };
   const parts: ReactNode[] = [];
@@ -1550,10 +1588,11 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: nu
   if (walksFree(priced)) parts.push(<span key="free" data-costs-nothing="" style={{ fontSize: pxIn(COSTS_NOTHING, props.w, props.px + 2), ...inAir }}>{COSTS_NOTHING}</span>);
   if (row.bars)
     parts.push(
-      <span key="breaks" data-door-breaks={String(breaks(priced))} {...dashed(barsOther)} style={{ display: "inline-flex", alignItems: "center", ...air(barsOther) }}>
-        <Glyph name="bars" size={12} />−<span data-value-of={barsOther ? undefined : VALUE.breaks(o.payload)}>{breaks(priced)}</span>
+      <span key="breaks" {...{ [priced.cellBars.taken > 0 && priced.hits.bars === 0 ? "data-cell-takes" : "data-door-breaks"]: String(breaks(priced)) }} {...dashed(barsOther)} style={{ display: "inline-flex", alignItems: "center", ...air(barsOther) }}>
+        <Glyph name="bars" size={12} />−<span data-value-of={barsOther || priced.cellBars.taken > 0 ? undefined : VALUE.breaks(o.payload)}>{breaks(priced)}</span>
       </span>,
     );
+  if (priced.brings !== undefined) parts.push(<span key="brings" data-brings={String(priced.brings.length)} {...dashed(o.brings === undefined)} style={{ display: "inline-flex", ...air(o.brings === undefined) }}><Glyph name="call" size={14} /></span>);
   if (doors !== null && doors.swings > 0)
     parts.push(
       <span key="own-door" data-own-door-under={doors.shuts ? "shuts" : "swings"} {...dashed(swingsOther)} style={{ display: "inline-flex", alignItems: "center", ...air(swingsOther) }}>

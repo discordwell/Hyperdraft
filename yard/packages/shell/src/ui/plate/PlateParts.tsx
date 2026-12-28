@@ -265,7 +265,7 @@ export function chipRoom(drawnHigh: number, labels: boolean): CSSProperties {
 /** The line through what will not come. */
 export const Struck = ({ u }: { readonly u: number }) => <span aria-hidden="true" data-struck="" style={{ position: "absolute", left: -3 * u, right: -3 * u, top: "calc(50% - 1px)", height: Math.max(2, 2.5 * u), borderRadius: 2, background: "currentColor", transform: "rotate(-10deg)" }} />;
 
-export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly struck?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; /** The chip itself, inside its room. */ readonly face?: CSSProperties; readonly label: string }) {
+export function ChipFace(props: { readonly glyph: string; /** What stands before its glyph. */ readonly lead?: ReactNode; readonly u: number; readonly dashed?: boolean; readonly struck?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; /** The chip itself, inside its room. */ readonly face?: CSSProperties; readonly label: string }) {
   const snap = useSnap();
   const title = useGlyphTitle(props.glyph);
   const fs = usePlateText();
@@ -283,6 +283,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
         className="display"
         style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: fs(18 * u), lineHeight: 1, ...props.face }}
       >
+        {props.lead}
         <Glyph name={props.glyph} size={Math.max(12, 20 * u)} />
         {props.children}
         {props.struck === true && <Struck u={u} />}

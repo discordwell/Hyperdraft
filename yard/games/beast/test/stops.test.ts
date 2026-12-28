@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CaseId, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, aheadOf, caseId, cloneState, createLog, defOf, encSim, fenceActions, finishEncounter, gameForRun, legalActions, newRun, nextStops, observe, rewardCards, rngKeys, rollCardOffer, rollFenceStock, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, caseId, cloneState, createCard, createLog, defOf, encSim, fenceActions, finishEncounter, gameForRun, legalActions, newRun, nextStops, observe, rewardCards, rngKeys, rollCardOffer, rollFenceStock, seed, startEncounter, step, workable } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { fightId, trophyId } from "../content/keys.ts";
@@ -158,6 +158,18 @@ it("a boss offers rares alone, a Hard room more of them than a plain fight, and 
     const offer = rollCardOffer(game, { ...FRESH.run, seed: seed(n) }, rngKeys.firstChoice(), "boss").map((o) => game.content.cards[o.card]!.rarity);
     expect([offer.length > 1, new Set(offer)]).toEqual([true, new Set(["rare"])]);
   }
+});
+
+// As asked, 2026-12-27.
+it("Just a Rehearsal is offered and sold until he has one, and then never, and nothing makes two of it", () => {
+  const id = kindId("just_a_rehearsal"), one = cloneState(FRESH);
+  createCard(one.run, id, 0, "run", "test/one" as Parameters<typeof createCard>[4]);
+  const [met, sold] = [FRESH, one].map(({ run }) => Array.from({ length: 400 }, (_, n) => ({ ...run, seed: seed(n + 1) }))).map((runs) => [
+    runs.some((run) => rollCardOffer(game, run, rngKeys.firstChoice(), "boss").some((o) => o.card === id)),
+    runs.some((run) => JSON.stringify(rollFenceStock(game, run)).includes(id)),
+    workable(game, runs[0]!, "copy").some((c) => c.card === id),
+  ]);
+  expect([met, sold]).toEqual([[true, true, false], [false, false, false]]);
 });
 
 describe("the Shop", () => {

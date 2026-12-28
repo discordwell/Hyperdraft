@@ -2,7 +2,7 @@
 // through it and says at the foot what waits there; the warm button there sails to it, and so does a second tap.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
@@ -124,6 +124,17 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
+  // The Choir Loft's three answers lay over the fight below it, which could be sailed to as well and heard no tap (a new player, 2026-12-27).
+  const foot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = foot.current;
+    if (el === null) return;
+    el.style.paddingLeft = el.style.paddingRight = "";
+    const top = box.size.h - el.offsetHeight, under = map.stops.filter((s) => props.open[s.id] !== undefined && s.kind !== LAST_STOP && spots[s.id]!.y + 34 > top).map((s) => spots[s.id]!.x);
+    if (under.length === 0) return;
+    if (under[0]! < box.size.w / 2) el.style.paddingLeft = `${Math.max(...under) + 46}px`;
+    else el.style.paddingRight = `${box.size.w - Math.min(...under) + 46}px`;
+  });
   return (
     <div ref={page} className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), "--boat": `${berthOf(box, false).w + 10}px`, position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 } as CSSProperties}>
       <style>{grows(roadStyle)}</style>
@@ -154,11 +165,11 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         <Arrives at={pip} size={84} />
         <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...drawnAt(pip)} /></div>
-          {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
+          {props.note != null && picked === null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>
       {!lit && (
-        <div className="ph-foot" data-region="stop-words" style={{ minHeight: FOOT }}>
+        <div ref={foot} className="ph-foot" data-region="stop-words" style={{ minHeight: FOOT }}>
           {shown === undefined ? <Marks map={map} /> : <Says {...wordsOf(shown, map, road, act)} />}
           {shown === undefined && <Light {...props} ahead={ahead} />}
           {props.close !== undefined ? (

@@ -38,7 +38,7 @@ const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does once your turn is over, and how hard it hits.", shows: ["e:trooper", "glyph:hit"] },
     { head: "Build a line", text: `You have ${numberWord(tuning.draw)} cards and ${numberWord(eco.energy)} energy. A card you play hits nobody yet. Its points go into your line, and its symbols go up on the bar.`, shows: ["c:ollie_180", "c:five_o", "glyph:line"] },
-    { head: "Make it bigger", text: `Every symbol on the bar multiplies the line. Mix the four kinds, or stack one: ${numberWord(4)} spins alone make it ${numberWord(spins)} times as big.`, shows: ["glyph:spin", "glyph:grind", "glyph:hands", "glyph:flip"] },
+    { head: "Make it bigger", text: `Every symbol on the bar multiplies the yellow numbers in your line. The white ones are added after that. Mix the four kinds, or stack one: ${numberWord(4)} spins alone make them ${numberWord(spins)} times as big.`, shows: ["glyph:spin", "glyph:grind", "glyph:hands", "glyph:flip"] },
     { head: "Get your guard up", text: "Block stops their hits until your next turn starts. Play it first, because your turn is over as soon as you land.", shows: ["c:brace", "glyph:guard"] },
     { head: "Land it", text: "Drag the line onto a foe. He takes all of it, and what is left over when he falls goes on to the next one. Then the foes have their turn, and you start a new line.", shows: ["glyph:land", "e:trooper"] },
     { head: "Or ride on", text: "You keep the line for your next turn and make it bigger still. The foes have their turn now, and you lose one symbol of each kind.", shows: ["glyph:ride", "glyph:decay"] },
@@ -62,17 +62,18 @@ const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
   trick: "A card that puts one of the four symbols up. Most of your cards are tricks.",
+  plain: "A card with damage and none of the four symbols. Its number is white: it is added to your hit last, and no symbol makes it bigger.",
   line: "All the cards you have played since you last hit somebody, added up. It hits nobody until you say so.",
   bar: `Play ${PAIR.cards[0]} and ${PAIR.cards[1]}: their ${PAIR.points} points hit for ${PAIR.lands}. More symbols up here, and more kinds of them, and you hit harder.`,
   land: "You hit a foe with everything you have built up. That ends your turn.",
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
-  decay: "Go a turn without hitting, and you lose one symbol of each kind.",
+  decay: "Go a turn without hitting, and you lose one symbol of each kind. A flip goes in place of another.",
   stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing. Another card of the same name counts in full.",
   style: "A card that stays on the table and helps you for the whole fight.",
   spin: "One of the four symbols. It makes your hit bigger than the others do.",
   grind: "One of the four symbols. Most cards that have it also guard you.",
   hands: "One of the four symbols. Each one saves you from one fall.",
-  flip: "One of the four symbols. Each one saves another symbol when you wait a turn.",
+  flip: "One of the four symbols. When you wait a turn, each one goes in place of another symbol.",
   ultimate: "Four symbols of the same kind.",
   "seven-twenty": "Four spins. It is the biggest step up your hit can get.",
   "god-trick": "What you get for four symbols of one kind: a different thing for each of the four.",
@@ -159,17 +160,6 @@ const DOES: readonly (readonly [string, RegExp])[] = [
   ["points", /to the line/], ["damage", /damage|loses? \d+ health|takes \d/], ["block", /\bgain[^.]*Block/i], ["multiplier", /multiplier/], ["draw", /\bdraws?\b/i], ["energy", /gains? [^.]*energy|costs \d less/i], ["grip", /\bGrip\b/],
   ["every foe", /every foe/i], ["coin", /\bcoin\b/], ["wipe out", /wipe out/i], ["when you ride", /\bRide:|ride on|each ride/], ["when you land", /\bLand:|When you land|landing/], ["free", /costs? 0/i],
 ];
-/** The words that pair what gives them with what uses them, the nearest pairs first. */
-const PAIRS: OwnEntries["pairsBy"] = {
-  "wipe-out": ["These make you wipe out", "These do something when you wipe out"],
-  grip: ["These give Grip", "These use Grip, or count it"],
-  spin: ["These put spins up", "These do more for each spin"],
-  grind: ["These put grinds up", "These do more for each grind"],
-  hands: ["These put hand tricks up", "These do more for each hand trick"],
-  flip: ["These put flips up", "These do more for each flip"],
-  "closing-in": ["These turn the closing-in hit to good use", "These use the closing-in hit"],
-  energy: ["These give energy", "These want more energy"],
-};
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
@@ -268,7 +258,7 @@ function asked(k: Kind): string {
 }
 const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
-  id: b.id, name: b.name, kind: b.god, ...(b.from > 1 ? { act: b.from, waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
+  id: b.id, name: b.name, kind: b.god, pic: `relic/gift_${b.id}`,
   text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
 }));
 
@@ -374,7 +364,7 @@ export const entries: OwnEntries = {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
     rarities: { fence: "shop" },
-    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
+    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "The same places, a little less often.", rare: "The same places, seldom.", fence: "Only in shops.", boss: "A boss leaves them. Most take something, too. Now and then a hard fight or a shop has one." },
     helper: { name: "Wheels", pic: "person/mentor" },
     examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
@@ -402,7 +392,8 @@ export const entries: OwnEntries = {
   groups: GROUPS,
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
-  pairsBy: PAIRS,
+  // The owner, 2026-12-28 (BRIEF 5.237): what goes with what is hers to find out, so no piece's page has a row of it.
+  goes: () => [],
   asks: ASKED,
   foes: FOES,
   beside: WAYS,

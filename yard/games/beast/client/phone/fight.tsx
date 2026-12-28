@@ -37,7 +37,7 @@ import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { overItsEye, underRoof } from "../table.tsx";
 import { TRAY } from "../tray.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, LOCKS_OVER, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -331,7 +331,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
     const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground - up * height }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    const bars = height * barsRound(size(uid), up, i.shut === true) + 2 * CAGE_PAD;
+    const bars = height * barsRound(size(uid), up, i.shut === true) * (uid === i.leads ? LOCKS_OVER : 1) + 2 * CAGE_PAD;
     // As on the desk: shut in, one that looked out over the top is in it whole.
     high = Math.max(high, i.shut === true && size(uid).lies?.whole === true ? bars : Math.min(cageMost, bars));
     stands.set(s.id, s);
@@ -461,7 +461,7 @@ const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
 const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
-const TAB_MARKS_H = 13;
+export const TAB_MARKS_H = 13;
 /**
  * The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23), and the
  * first number of what it does where that has room beside the noise (2026-12-26: from eight cards on a hand told none).

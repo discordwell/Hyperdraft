@@ -74,6 +74,9 @@ export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, befo
  */
 export const corneredBy = (hit: number, times: number, t: Pick<CageTuning, "cornerBps">): number => (times <= 0 ? 0 : Math.max(1, Math.floor((Math.max(0, hit) * t.cornerBps * times) / 10000)));
 
+/** A share in basis points as a person says it of how hard a thing hits: "half again as hard", "25% harder". */
+export const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);
+
 /** One More Crisp (deals.ts): Buffering is never one of the first so many cards of a turn. */
 export const CRISP = { safe: 5 } as const;
 

@@ -62,7 +62,7 @@ import { offeredFace } from "../in-deck.ts";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidIn, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, SomeMade, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidIn, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -263,7 +263,9 @@ function PhoneHeading(props: PageHead & { readonly r: Rect }) {
 /** A card offered drawn whole at its place: a tap opens its sheet, where it is taken, bought or made better. */
 function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly r: Rect; readonly zone: string; readonly open: () => void; readonly faded?: boolean; readonly label: string }) {
   const face = offeredFace(props.card, props.uid, props.o);
-  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.` });
+  // Held, its words are there whole already, under what the sign on its picture counts. Regression (2026-12-27): the note said them twice,
+  // and to tap for them, and of the sign nothing.
+  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.`, held: face.inDeck?.line ?? face.text });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
@@ -695,9 +697,11 @@ export function PhoneStudy(props: Dressed) {
   const held = ruthHeld(o) && work === "upgrade";
   const cards = stacked(places).map((c) => {
     const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
-    return { c, card, face: faceOf(card, c.uid, o) };
+    // One that stays in his deck says why in place of its words, which a tap still opens. Regression (2026-12-27): it lay there grey, and only a tap said it.
+    const face = faceOf(card, c.uid, o), why = work === "remove" && !c.made ? keptWhy(card, c.k, true) : null;
+    return { c, card, face, says: why ?? face.text };
   });
-  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o), cards: cards.map((x) => ({ title: titleOf(x.face), text: x.face.text })), reading: held, ways: parts.plain.length });
+  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o), cards: cards.map((x) => ({ title: titleOf(x.face), text: x.says })), reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   const now = shown === null ? null : (o.run.deck.find((c) => c.uid === shown.uid) ?? null);
@@ -711,10 +715,10 @@ export function PhoneStudy(props: Dressed) {
       )}
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ position: "relative", height: l.tall }}>
-          {cards.map(({ c, card, face }, i) =>
+          {cards.map(({ c, face, says }, i) =>
             c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : (
-              <ReadTab key={c.key} control={`study-${face.title}`} title={titleOf(face)} said={face.text} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
-                {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
+              <ReadTab key={c.key} control={`study-${face.title}`} title={titleOf(face)} said={says} {...(says === face.text ? { says: PAGE_WORK[work].press } : {})} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
+                {c.done > 0 && <SomeMade done={c.done} style={{ right: c.n > 1 ? 34 : 4, top: 3 }} />}
               </ReadTab>
             ),
           )}
@@ -728,6 +732,8 @@ export function PhoneStudy(props: Dressed) {
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
+          // Regression (a player, 2026-12-28): over TAKE A SECOND stood the card and the card made better, and nothing said which one he gets.
+          asItIs={work !== "upgrade"}
           close={() => setSheet(null)}
           act={
             <SheetAct pays k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>

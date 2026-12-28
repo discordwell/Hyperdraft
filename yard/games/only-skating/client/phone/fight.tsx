@@ -68,7 +68,7 @@ import { PayFlight, PaysHere, Pours, SpotMoves, SpotThing, WayUp, guardOf, liveT
 import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { FallenWords, FoePlate, shortOf, walksOff } from "../fallen.tsx";
 import { MARK_H } from "../marks.tsx";
-import { FightKerb } from "../kerb-fight.tsx";
+import { FightKerb, signsAt } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn, willHit } from "../sum.tsx";
 import { pileShuts, shutsNext, stampKept, stampNext } from "../shut-out.tsx";
@@ -526,7 +526,7 @@ export function PhoneFight(props: Props) {
         const mayLand = end !== undefined && legal.has(end.key) && !theirs, says = mayLand || (end === undefined && (comes !== null || (none !== null && plate.hp > 0 && !theirs)));
         // A card that is up lies over all of the page. What it would lie over of his column goes up onto its head, his health and the landing on him as they stand one over the other.
         const half = says ? (landWide(look) * l.u) / 2 : 0, from = Math.min(f.plate.x, strip.x - half), to = Math.max(f.plate.x + f.plate.w, strip.x + half + (says ? landOut(look) * l.u : 0));
-        const hop = onItsHead(peek, { x: from, w: to - from, foot: says ? strip.y + landHigh(look) * l.u : f.plate.y + f.plate.h });
+        const hop = onItsHead(peek, { x: from, w: to - from, foot: says ? strip.y + landHigh(look) * l.u : f.plate.y + f.plate.h }, signsAt(o, l, box.size.w));
         const aimed = k === null ? plate : { ...plate, tip: `Tap to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
           <div key={uid} {...pointing(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>

@@ -123,7 +123,7 @@ export type HandProps = {
   /** Where the question stands, where the row's top edge has something of the game's on it. */
   readonly askAt?: Pick<Rect, "x" | "y" | "w">;
   /**
-   * How large a raised card is; or the page's own drawing of it, in its own place (a phone's strip). A game whose spots say
+   * How large a raised card is (on a phone, one that has room over the row stands there); or the page's own drawing of it, in its own place (a phone's strip). A game whose spots say
    * how large each card is raised (`HandSpot.lifted`) gets its place in the row told: the others go aside for it, and the
    * pointer is the hand's. `lies`: what is in sight of the card in the row, on the page, wherever the player has laid it.
    */
@@ -960,6 +960,8 @@ export function Hand(props: HandProps) {
       if (e.detail === 0) return void (on?.closest("[data-spot]") != null && ends(false));
       if (e.defaultPrevented || e.cancelBubble || latest.current.blocked) return;
       if (pageControl(on) !== null) return latest.current.laysBack();
+      // A finger's tap on nothing puts it back too. Regression (a newcomer on a phone, 2026-12-27): they tapped the open ground twice, and nothing on the page said how one lets go of a card.
+      if (!goesByItself() && inputKind() === "touch" && on !== null && on.closest(`${OF_THE_ROW}, [data-hand], [data-tip]`) === null) return latest.current.laysBack();
       if (!goesByItself() || (on?.closest(OF_THE_ROW) != null && !latest.current.overRow())) return;
       e.preventDefault();
       e.stopPropagation();
@@ -1317,7 +1319,10 @@ export function Hand(props: HandProps) {
   const aimsAt = isHeld ? open.filter((s) => s.name !== TABLE).map((s) => s.rect) : [], clear = aimsAt.length > 0 ? aimsAt : (props.places ?? []).map((p) => p.rect);
   // Along the row, clear of what stands at its ends (the energy, the piles, END TURN), where the row is wide enough.
   const along: Rect = row.w >= size.w + 8 ? { ...page, x: row.x - 4, w: row.w + 8 } : page;
-  const lookAt = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
+  // One small enough for the room over the row stands there and hides no card. Regression (a newcomer on a phone, 2026-12-27): with eight cards in the
+  // row the large one stood in it, and nobody could get at the other seven.
+  const overAll = phone && typeof props.look === "object" && size.h + 4 <= row.y - props.table.rect.y;
+  const lookAt = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : overAll ? row.y - 4 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
   const lookRect = lookAt !== null && looked!.uid === toldByFinger ? besideNote(lookAt, page) : lookAt;
   /** Whether a card is drawn large now, its words whole, by the hand itself: what a game draws in its place says what it likes. */
   const isLarge = (uid: number): boolean => typeof props.look !== "function" && uid === (raised !== null ? cards[raisedAt]!.uid : looked?.uid);

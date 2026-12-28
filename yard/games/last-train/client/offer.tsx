@@ -78,7 +78,7 @@ export function Offer(props: Props) {
           <div {...his}>
             <NearCar r={L.car} />
           </div>
-          {L.side !== null ? <OnItsSide at={L.side} px={won === null ? namePx(foundAt(o), L.side) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          {L.side !== null && L.named !== null ? <OnItsSide at={won === null ? L.named : L.side} px={won === null ? namePx(foundAt(o), L.named) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
@@ -235,6 +235,11 @@ function payWords(w: Won): { readonly n: string; readonly tab: string | null; re
   const own = (w.pays ?? []).filter((p) => p.money > 0);
   const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
   const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${[`${rest} for the fight`, ...own.map((p) => `${p.money} from ${p.name}`)].join(", ")}.`;
+  // Regression (a player's run, 2026-12-27): 20 owed, 3 of them taken, and the page said "paid off" and no more.
+  if (w.torn === true) {
+    const took = w.tab === undefined ? "" : `${w.tab} of it went to the Company Store. `;
+    return { n, tab: w.tab === undefined ? "tab torn up" : `${w.tab} to the tab, the rest torn up`, tip: { title, line: `${took}You beat the men it sent, so you owe it nothing more.` } };
+  }
   if (w.tab === undefined) return { n, tab: null, tip: { title, line: pay } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };

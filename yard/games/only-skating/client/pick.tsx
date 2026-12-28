@@ -2,7 +2,7 @@
 // as large as the page carries, since this is the choice a run is made of. A card is drawn at the size its face is laid out
 // for and grown whole, so its words grow with its picture; the closer look (closer.tsx) brings a card up the same way.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
@@ -20,6 +20,11 @@ const READS = 13;
 
 /** One of a few that hang beside each other to be chosen from: all of one height, `lean` askew, in degrees; what of it is its words and its strip (`line`), or how long the longest rule of them is. */
 export type Even = { readonly lean: number; readonly line?: OneLine; readonly letters?: number };
+
+/** What lies over the upper edge of a card that is as tall in its place, `h` px high, as its cost has it (`PageCard` without `even`, card-list.tsx `ListFace`). */
+export function OverEdge(props: { readonly h: number; readonly cost: number | null; readonly children: ReactNode }) {
+  return <span style={{ position: "absolute", left: 0, right: 0, top: props.h - tallIn(props.h, props.cost) }}>{props.children}</span>;
+}
 
 /** A card on a page, at its own size or grown. `words`: the least px its words are drawn at, for the sake of which its picture gives. */
 export function PageCard(props: { readonly face: CardFace; readonly size: Size; readonly zone: string; readonly words?: number; readonly even?: Even }) {

@@ -127,12 +127,14 @@ it("the Doorhead and the Master Gunner say a turn before what they strike for", 
 
 // 25: "Kill it now and it fires 28 as it falls", and it fired 41: so late on Hard its blow is three hits, and the shot as it falls is one.
 it("a Master Gunner fires as it falls what its sign says, and shows its blow as it comes, on every stop", () => {
-  for (const stop of [1, 12]) for (const cast of [0, 17]) {
-    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop }), "master_gunner", "fires"), "cut")), gunner = foe(s, "master_gunner");
+  // 28: with the Bit of Fence up the sign over its head said 40, and killed it fired 80.
+  for (const stop of [1, 12]) for (const cast of [0, 17]) for (const relics of [[], ["wedge"]]) {
+    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop, relics }), "master_gunner", "fires", relics.length === 0 ? 0 : 5), "cut")), gunner = foe(s, "master_gunner");
     her(s).cast = cast;
+    enc(s).player.block = 0;
     Object.assign(gunner, { hp: 1, block: 0 });
-    const [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${hit.perHit} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
-    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
+    const lands = (n: number): number => (relics.length === 0 ? n : Math.floor(n / 2)), [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${lands(hit.perHit)} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
+    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell, ${relics.join()}`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
   }
 });
 
@@ -234,4 +236,22 @@ it("a relic The Porter owes her is offered by its name, and that is the one she 
   const back = offered.map(({ name, legal }) => ({ name, gave: has(s).filter((r) => !has(does(s, (l) => l.key === legal.key)).includes(r)) }));
   expect(back.map(({ gave }) => gave)).toEqual(relics.map((r) => [r]));
   for (const { name, gave } of back) expect(name).toContain(game.content.relics[gave[0] as never]!.name);
+});
+
+// 28: Soft and with the Shoehorn on again, she took the Chained Collars back, and 10 Shell came onto her: what stands round the moult stood round that too.
+it("a relic taken back from The Porter is no moult: neither Shell, energy, Might nor health changes by it, whichever she has on by then", () => {
+  const relics = ["shoehorn", "jack", "stone", "steel"], count = (x: GameState): readonly number[] => [enc(x).player.block, enc(x).player.energy, enc(x).player.statuses.grit, x.run.hp];
+  const backs = (x: GameState): readonly string[] => legalActions(game, x).map((l) => l.key as string).filter((k) => k.startsWith("mech:moult:back:"));
+  let s = play(fight("a2_porter", "cut", { relics, might: 60, shell: 0 }), "cut");
+  for (const relic of ["shoehorn", "jack"]) {
+    const key = `mech:moult:back:${relic}`;
+    expect(backs(s)).toContain(key);
+    const then = does(s, (l) => l.key === key);
+    expect(count(then), relic).toEqual(count(s));
+    s = then;
+  }
+  const collars = play(fight("a2_porter", "cut", { relics: ["couple", "jack", "stone", "steel"], might: 60, shell: 0 }), "cut"), key = "mech:moult:back:couple";
+  expect(backs(collars)).toContain(key);
+  const cracked = (x: GameState): number => enc(x).enemies[0]!.statuses.exposed ?? 0;
+  expect(cracked(does(collars, (l) => l.key === key)) - cracked(collars), "the Chained Collars crack a foe who stands alone as soon as she has them again").toBe(2);
 });

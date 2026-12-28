@@ -338,6 +338,8 @@ const plateW = (m: Measure): number => (letter(m, 20, 13) * 3.2) / m.k;
 const ARM = 26;
 /** How small a crowd is drawn at the least, where each holds a kin of its own and there is no room for them as they are. */
 const SMALL = 0.6;
+/** How small to keep a crowd inside the attack's own place. */
+const CLOSE = 0.76;
 
 /**
  * Where one that strikes stands. In a crowd also: how big it is drawn there, where the kin that holds it stands, and from
@@ -357,7 +359,9 @@ function ranks(list: readonly Fish[], m: Measure, { by, end, cards = Infinity }:
   const px = letter(m, 20, 13);
   // Past the ink's places, and before the hunter; the lower rank before the numbers of his strikes too.
   const left = slotsEnd(m) + (m.phone ? 16 : 36);
-  const right = [Math.min(m.hunter.x - 246, cards), Math.min(m.hunter.x - 246, end, cards)];
+  const wall = [Math.min(m.hunter.x - 246, cards), Math.min(m.hunter.x - 246, end, cards)];
+  /** On a phone the attack's own place, where it is room enough: past it lies the MATH switch, and a boss's bodies hang so near that no current was seen (by hand, 2026-12-27). */
+  let right = m.phone ? wall.map((x) => Math.min(x, m.zone.r)) : wall;
   const [near, far] = [m.phone ? 12 : 24, 62];
   const plate = (x: Fish | Kin): number => (plateWide(px, x.plate, x.then) + ("adds" in x && x.adds > 0 ? px * 2.4 : 0)) / m.k + 6;
   const wide = (f: Fish, s: number): number => Math.max(fishSize(f).w * fishScale(f) * s, plate(f));
@@ -368,8 +372,14 @@ function ranks(list: readonly Fish[], m: Measure, { by, end, cards = Infinity }:
   // Three above when they fit, so who stands already stays put as the next one comes; else as many as leave them biggest.
   const parted = [3, 2, 4].filter((n) => n < list.length).map((n) => [list.slice(0, n), list.slice(n)]);
   const fits = (s: number): (readonly Fish[])[] | undefined => parted.find((two) => two.every((rank, r) => spare(rank, r, s) >= 0));
-  let s = 1;
-  while (s > SMALL && fits(s) === undefined) s = Math.max(SMALL, s - 0.04);
+  /** How big all of them are drawn for the room there is, no smaller than `least`. */
+  const sized = (least: number): number => {
+    let s = 1;
+    while (s > least && fits(s) === undefined) s = Math.max(least, s - 0.04);
+    return s;
+  };
+  let s = sized(CLOSE);
+  if (fits(s) === undefined) (right = wall, s = sized(SMALL));
   const two = fits(s) ?? parted[0]!;
   const gap = near + clamp(Math.min(...two.map((rank, r) => (rank.length < 2 ? far : spare(rank, r, s) / (rank.length - 1)))), 0, far - near);
   const rows = two.map((rank, r) => {

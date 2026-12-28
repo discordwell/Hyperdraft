@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, caseDef, changeStacks, computeHit, dea
 import { MOULT } from "../kinds.ts";
 import { LUNGE, thrown } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, atDusk, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, asNow, atDusk, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, onSoft, pick, plates, quarterOf, risesAs, say, shows, soft, spare, strikesNow, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -116,7 +116,7 @@ function breaks(a: At, r: Orders, order: number): void {
   const n = r.guards + r.more * a.mine.more;
   a.mine.more += 1;
   broken(a, n);
-  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, n, true, [GUARDS]);
+  strikesNow(a, n, true, [GUARDS]);
 }
 /** `n`: what comes of it at once; 0 where they come with its move. */
 function broken(a: At, n: number): void {
@@ -148,7 +148,8 @@ function hasShown(a: At, r: StrikesFirst): boolean {
   return r.till.some((move) => (own?.made[move] ?? 0) > 0) || (r.by !== undefined && own?.moving === true && r.till.includes(shows(by) ?? "")) || by.cursor.taken - 1 > Math.max(...r.till.map((move) => order.indexOf(move)));
 }
 /** It is held at a quarter now. Of two of a kind the first to fall is not, nor the other if she had it lower before. */
-const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || a.e.hp < quarterOf(a.e)));
+const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || wasLower(a)));
+const wasLower = (a: At): boolean => a.e.hp < quarterOf(a.e);
 
 /** The Vinegaroon's tail is up: it drips on her as the turn ends. 2026-12-23: turn 1 was hers to put on Shell in, for twice the Might on turn 2. */
 const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) === r.on && !a.s.wet && a.e.hp > 0;
@@ -166,7 +167,7 @@ const leftOf = (a: At, cast: number): number => atDusk(a.es, { cast, stand: null
  * What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. It is one shot of all that is in the claw, also where its
  * blow is three hits: "Kill it now and it fires 28", and it fired 41 (2026-12-25).
  */
-const shotOf = (a: At, r: { readonly on: string; readonly n: number }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? computeHit(inClaw(a, r.n) + asShot(a.s.cast), a.e.statuses, a.es.enc.player.statuses, true, undefined, a.es.game.statuses) : 0; };
+const shotOf = (a: At, r: { readonly on: string; readonly n: number }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? asNow(a, computeHit(inClaw(a, r.n) + asShot(a.s.cast), a.e.statuses, a.es.enc.player.statuses, true, undefined, a.es.game.statuses)) : 0; };
 function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
   const n = shotOf(a, r);
   if (n === 0 || a.mine.done) return;
@@ -176,7 +177,7 @@ function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
   const here = enemyByUid(a.es, a.e.uid) !== null;
   const shot = inClaw(a, r.n) + asShot(a.s.cast);
   a.s.cast = 0;
-  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, shot + (here ? 0 : a.e.statuses.grit), true);
+  strikesNow(a, shot + (here ? 0 : a.e.statuses.grit), true);
 }
 
 /** What no hit takes it below, as a mark of its own. */
@@ -283,7 +284,7 @@ export const KING: Table<KingRule> = {
     marks(a, r) {
       const n = inClaw(a, r.n) + asShot(leftOf(a, a.s.cast)), move = shows(a.e), loads = move === r.on, { n: each, times } = a.hits(loads || move === null ? LUNGE : move), often = times > 2 ? `, ${times} times` : times === 2 ? ", twice" : "";
       return [
-        { id: "loaded", name: "In the claw", n, says: move === null ? "It does not fire this turn." : loads ? `Moult now and it fires ${each}${often}.` : `It fires ${each} now${often}.` },
+        { id: "loaded", name: "In the claw", n, says: move === null ? "It does not fire this turn." : loads ? `Moult now and it fires ${onSoft(a, each)}${often}.` : `It fires ${asNow(a, each)} now${often}.` },
         ...(loads && n + r.n >= r.n * r.full ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : []),
       ];
     },
@@ -315,12 +316,12 @@ export const KING: Table<KingRule> = {
     put: (a, r) => (a.mine.done || soft(a.es) ? null : r.on),
     over: (a) => a.mine.done && !a.mine.in,
     // As much as the moult is worth to her: 12 for any moult were nothing to a hand that gets 20 Might out of one and twice what it gives to one that gets 6.
-    tears: (a, _r, gives) => (a.mine.in ? gives : 0),
+    tears: (a, _r, gives) => (a.mine.in ? onSoft(a, gives) : 0),
     moulted(a, _r, gave) {
       if (!a.mine.in) return;
       a.mine.in = false;
       say(a, "seam", gave, "The seam tears.");
-      if (gave > 0) dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, gave, false, [PAST]);
+      if (gave > 0) strikesNow(a, gave, false, [PAST]);
     },
     marks: (a) => (a.mine.in ? [{ id: "sewn", name: "Sewn shut", says: "Kill it to be free." }] : []),
     worth: (a) => (a.mine.in ? -5 : 0),
@@ -499,9 +500,11 @@ export const KING: Table<KingRule> = {
       says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
       more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
     },
-    rests: ({ e }) => 2 * e.hp > e.maxHp,
+    // In Act 3 one card can take a foe from whole to nothing: there the sign stands from the start (a player with 834 twice, 2026-12-28).
+    rests: ({ e, es }) => es.run.act < 3 && 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
-    over: hasShown,
+    // The sign goes from one that has nothing to hold it: a player chose by it whom to kill first, and the other died under it (2026-12-28).
+    over: (a, r) => hasShown(a, r) || (r.last === true && others(a, a.e.enemy).length === 0 && wasLower(a)),
     marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.till !== undefined ? "" : r.but === undefined ? " A turn in which you keep Loy from moving does not count." : " The last shell coming down on you does not count, nor does a turn in which you keep Loy from moving."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },

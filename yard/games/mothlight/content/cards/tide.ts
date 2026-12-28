@@ -61,7 +61,7 @@ export const tideCards: CardDef[] = [
     // Three of them in a deck, and the foes of the last act never moved (a guest, 2026-12-23): what is held back comes harder.
     "Gain $0. No foe moves this turn, and each gains $2~bare. Your hand and Block stay.", { burns: true, stays: (up) => up === 1 }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
-    "Draw $0. Everything set for next turn happens now, and again next turn.", {
+    "Draw $0. Everything set for next turn also happens right now.", {
     burns: true, stays: (up) => up === 1,
   }),
   habit("highwater", "High Water", "rare", 1, () => [block(6), next(draw(1))], (up) => [rule("waves", 2 + up)],

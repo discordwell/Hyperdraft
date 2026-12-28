@@ -15,12 +15,12 @@ const LIT = {
     "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareExact", "blockHolds", "hypeHolds",
     "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "shutFit",
     "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "ajar", "barsNextByHeads", "jam", "jamLeast",
-    "stampede", "wall", "stepBack", "stepBackHalf",
+    "stampede", "wall", "stepBack", "stepBackHalf", "barsByTraded",
   ],
   caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear", "runAgain"],
   loose: [
     "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
-    "loud", "scareLoose", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
+    "loud", "scareLoose", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose", "rile",
     "scareByStar", "unstar", "uncount", "onCamera", "onCameraLoose", "premiere",
     "loudAsTop", "creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "tickNow", "scareByCreep",
     "creepByFright", "copyCreep", "creepGrowsNow", "creepLooseByNoise", "guest", "scareClass",
@@ -30,7 +30,7 @@ const LIT = {
     "scareByLost", "prizeBack", "scareByStars", "unstarLoose", "payIn", "moveOut", "moveIn", "eitherSide", "runAgain", "scareByBlow", "louder",
   ],
   heard: ["saves"],
-  played: ["takeBack", "takeBetter"],
+  played: ["backByHeads", "betterByHeads"],
   floor: ["letIn", "letInByHeads"],
   him: [
     "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "cooldown", "doubleHype", "alone",
@@ -39,7 +39,7 @@ const LIT = {
     "blockByCreep", "contagion", "creepGrows", "doubleTick", "blockByHeads", "hypeByHeads", "usedUpOn", "blockByCalm",
     "drawByCells", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "keepBlock", "blockByPlays",
     "quietTwice", "trade", "drawTraded", "leftAlone", "clearName", "hypeByLeft", "blockByLeft", "leftBack", "hypeByMarks",
-    "pickDraw", "pickUsed", "pickNew", "pickNewBetter", "catcher",
+    "pickDraw", "pickUsed", "pickNew", "pickNewBetter", "catcher", "drawFewer", "giveMoney",
   ],
 } as const satisfies Readonly<Record<string, readonly CageCardEv[]>>;
 type Lit = keyof typeof LIT;

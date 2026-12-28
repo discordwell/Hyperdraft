@@ -31,15 +31,14 @@ import { trophyId } from "./keys.ts";
 export type Trophy = { readonly name: string; readonly rarity: RelicRarity; readonly acts?: readonly ActNo[]; readonly number?: string; readonly line?: string; readonly scp?: string };
 
 /**
- * The second half of a pair that breaks the game (2026-12-23, the coordinator: such a pair stays as strong as it is, and
- * "the two halves are met in different acts"). Act 1 has the first halves: Funhouse Mirror, Double or Nothing, Whistle and The
- * Padded Cage, Broken Heater, Patchwork Bear and Duct Tape.
+ * Only what the Deep Cells' boss leaves (2026-12-25): the hawk is met loose in the Offices, and whom a run has met is offered to it no more.
+ *
+ * No other trophy waits for an act. 2026-12-27, the owner: "we should be careful about the "when can you find an item" restrictions! [...] if you
+ * find a combo enabler early you can build your run around it. I mean you still have to earn that [...] win; it's totally fine to allow a skilled
+ * player to just get lucky!" Until then the second halves of the pairs that break the game came from Act 2 on (Party Popper, Teleprompter, Blackout
+ * Curtains, Lord Blackwood, The Prize Wheel) and Everything Must Go in Act 3 alone. What a strong one costs is how rare it is, and what it asks.
  */
-const FROM_ACT_2: readonly ActNo[] = [2, 3];
-/** Only what the Deep Cells' boss leaves (2026-12-25): the hawk is met loose in the Offices, and whom a run has met is offered to it no more. */
 const BEFORE_ACT_2: readonly ActNo[] = [1];
-/** Everything Must Go is half of two: with Duct Tape, and with The Prize Wheel, itself met from Act 2 on. */
-const IN_ACT_3: readonly ActNo[] = [3];
 
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- common (17) ----
@@ -63,7 +62,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- uncommon (19) ----
   indoor: { name: "Indoor Voice", rarity: "uncommon" },
   // Synthesis 6.2 (B8): it draws on every big card now, so it moves up from common.
-  popper: { name: "Party Popper", rarity: "uncommon", acts: FROM_ACT_2 },
+  popper: { name: "Party Popper", rarity: "uncommon" },
   padlock: { name: "The Perfect Lock", rarity: "uncommon", number: "SCP-159", line: "Pull the plug and nobody gets in. It still says OPEN." },
   spare_key: { name: "Many-Armed Coat", rarity: "uncommon", number: "SCP-262", line: "Open it and there are hands inside. Not all of them agree." },
   padded: { name: "The Padded Cage", rarity: "uncommon" },
@@ -84,15 +83,15 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // ---- rare (12) ----
   earplugs: { name: "Earplugs", rarity: "rare" },
   mixed_bag: { name: "Party Box", rarity: "rare", number: "SCP-465", line: "Take the lid off and twenty guests are dancing. Don't drink." },
-  teleprompter: { name: "Teleprompter", rarity: "rare", acts: FROM_ACT_2 },
+  teleprompter: { name: "Teleprompter", rarity: "rare" },
   studio_audience: { name: "Studio Audience", rarity: "rare" },
   echo_chamber: { name: "Echo Chamber", rarity: "rare" },
   night_light: { name: "Devil's Nightlight", rarity: "rare", number: "SCP-2980", line: "Plug it in and a devil reads you a bedtime story." },
-  blackout: { name: "Blackout Curtains", rarity: "rare", acts: FROM_ACT_2 },
-  collector_shelf: { name: "Lord Blackwood", rarity: "rare", acts: FROM_ACT_2, number: "SCP-1867", line: "A sea slug who collects things. Don't tell him he's a slug." },
-  prize_wheel: { name: "The Prize Wheel", rarity: "rare", acts: FROM_ACT_2 },
+  blackout: { name: "Blackout Curtains", rarity: "rare" },
+  collector_shelf: { name: "Lord Blackwood", rarity: "rare", number: "SCP-1867", line: "A sea slug who collects things. Don't tell him he's a slug." },
+  prize_wheel: { name: "The Prize Wheel", rarity: "rare" },
   // A3 r2 referee (G2): the Giveaway's maker trophy.
-  must_go: { name: "Everything Must Go", rarity: "rare", acts: IN_ACT_3 },
+  must_go: { name: "Everything Must Go", rarity: "rare" },
   turnstile: { name: "Turnstile", rarity: "rare" },
   reading_glasses: { name: "Reading Glasses", rarity: "rare" },
   // ---- boss (10): each with a price of its own (P1), offered after a boss (ask G2-boss-trophies) ----

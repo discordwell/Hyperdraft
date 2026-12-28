@@ -119,7 +119,7 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[]; /** What the module's event stops ask in the act, in the order they come (content `MapRules.asks`); absent for a player who has met none. */ readonly asks?: readonly string[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[]; /** What the player has met of all the module's event stops ask in the act (content `MapRules.asks`), longest ago first; absent for one who has met none. */ readonly asks?: readonly string[] };
 
 /** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, the relics its first choice held (content `offersRelics`), and the fights it opened with, which stand on none of this one's first rows (content `MapRules.unlikeLast`). */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[]; readonly opened?: readonly CaseId[] };
@@ -877,8 +877,8 @@ export type RewardRoll =
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
-  /** `of`: these and no others, the ones held already left out. */
-  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[] }
+  /** `of`: these and no others, the ones held already left out. `from`: `count` drawn from these (`StopDoes` prize `relicsOf`). */
+  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[]; readonly from?: readonly RelicId[] }
   /** What the side road held (`MapStop.holds`): this one, to take or leave. */
   | { readonly choice: "roadRelic"; readonly relic: RelicId }
   | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }

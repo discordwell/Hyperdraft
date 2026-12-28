@@ -119,6 +119,8 @@ function endSaid(o: SkateObs, end: Committed<Shape> | null): Pick<RunSaid, "wher
   const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : undefined;
   if (name !== undefined) return { where, by: { name, foe: null } };
   const nobody = BLOWS[blow.said ?? ""];
+  // One who closes in alone has done it himself.
+  if (nobody === CLOSING && biggest !== undefined && b.enemies.filter((e) => e.hp > 0).length === 1) return { where, by: { name: biggest.name, foe: String(biggest.enemy) } };
   return { where, by: nobody === undefined ? null : { ...nobody, foe: nobody === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 

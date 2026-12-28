@@ -20,6 +20,10 @@
   ],
   "mid": 16
  },
+ "foe.aunt.sleeps": {
+  "w": 130,
+  "h": 94
+ },
  "foe.aunt.slides": {
   "w": 115,
   "h": 122
@@ -37,6 +41,10 @@
  "foe.aunt.struck": {
   "w": 130,
   "h": 166
+ },
+ "foe.aunt.wakes": {
+  "w": 134,
+  "h": 130
  },
  "foe.aunt.walks": {
   "w": 117,
@@ -67,6 +75,11 @@
   "h": 137,
   "mid": 38
  },
+ "foe.boy.sleeps": {
+  "w": 146,
+  "h": 62,
+  "low": 35
+ },
  "foe.boy.slides": {
   "w": 116,
   "h": 76
@@ -82,6 +95,11 @@
  "foe.boy.struck": {
   "w": 153,
   "h": 146
+ },
+ "foe.boy.wakes": {
+  "w": 138,
+  "h": 108,
+  "low": 8
  },
  "foe.crate.broken": {
   "w": 125,
@@ -128,6 +146,10 @@
   "w": 157,
   "h": 116
  },
+ "foe.keeper.sleeps": {
+  "w": 114,
+  "h": 122
+ },
  "foe.keeper.slides": {
   "w": 186,
   "h": 158
@@ -147,6 +169,10 @@
  "foe.keeper.tugs": {
   "w": 150,
   "h": 180
+ },
+ "foe.keeper.wakes": {
+  "w": 166,
+  "h": 158
  },
  "foe.night.falls": {
   "w": 171,
@@ -182,6 +208,10 @@
   "w": 170,
   "h": 86
  },
+ "foe.sailor.sleeps": {
+  "w": 188,
+  "h": 58
+ },
  "foe.sailor.slides": {
   "w": 151,
   "h": 148
@@ -203,6 +233,10 @@
    146,
    101
   ]
+ },
+ "foe.sailor.wakes": {
+  "w": 124,
+  "h": 132
  },
  "foe.sitter.climbs": {
   "w": 122,
@@ -236,6 +270,11 @@
   "w": 112,
   "h": 126
  },
+ "foe.sitter.sleeps": {
+  "w": 178,
+  "h": 68,
+  "low": 4
+ },
  "foe.sitter.slides": {
   "w": 134,
   "h": 118
@@ -248,6 +287,10 @@
  "foe.sitter.struck": {
   "w": 120,
   "h": 114
+ },
+ "foe.sitter.wakes": {
+  "w": 140,
+  "h": 118
  },
  "foe.widow.climbs": {
   "w": 82,
@@ -273,6 +316,10 @@
   "w": 117,
   "h": 136
  },
+ "foe.widow.sleeps": {
+  "w": 104,
+  "h": 122
+ },
  "foe.widow.slides": {
   "w": 105,
   "h": 150
@@ -289,6 +336,10 @@
  "foe.widow.struck": {
   "w": 142,
   "h": 196
+ },
+ "foe.widow.wakes": {
+  "w": 108,
+  "h": 128
  },
  "foe.widow.walks": {
   "w": 81,

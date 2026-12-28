@@ -331,7 +331,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       inked = true;
       return true;
     }
-    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places], place = wanted.find((p) => ready.get(p) !== "whole");
+    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places];
+    // Somebody more is in it by now than when it was made ready (scenes/company.ts).
+    for (const p of wanted) if (ready.get(p) === "whole" && night.build(p).lacks?.() === true) ready.set(p, "growing");
+    const place = wanted.find((p) => ready.get(p) !== "whole");
     if (place !== undefined) {
       settle(place);
       return true;

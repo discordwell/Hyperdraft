@@ -22,7 +22,7 @@ import { HOW } from "./hints.ts";
 import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
-import { GONE, T } from "./terms.ts";
+import { GONE, LOUD_SAYS, T } from "./terms.ts";
 import { WHY } from "./why.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
@@ -41,7 +41,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.burst]: "You are short of bars and don't pay for them. Everything in the cage gets out, and hits you harder than before.",
   [T.field]: "While this thing is in the fight, the cards you play cost you other cards from your hand, picked at random.",
   [T.calm]: "Things you scared too much press harder on your bars. Calm takes that off again.",
-  [T.loud]: "The noise a card makes once it has done its work. It scares everything by this number, in your cage too.",
+  [T.loud]: LOUD_SAYS,
   [T.quiet]: "This card makes no noise. It scares only what its words say.",
   [T.loose]: "Still running about the room, and not in your cage.",
   [T.hiding]: "You can't see what it will do next. Aim a card at it, and you can.",
@@ -162,7 +162,7 @@ function does(card: string): readonly string[] {
     "stops a move": has(/^(prize|edge|moveOut|moveIn)$/),
     "shuts the door": has(/^(shutNow|shutFit|lockOne)$/),
     "brings them in": has(/^(runNow|swap|swapNear|payIn|runAgain|letIn|letInByHeads|stepBack|stepBackHalf)$/),
-    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
+    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|backByHeads|betterByHeads)$/),
     money: has(/^dared$/),
     marks: has(/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
@@ -173,7 +173,7 @@ function does(card: string): readonly string[] {
 /** What cards and trophies make, and what others make of it, by the ops that do either. */
 const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses: readonly [RegExp, string]; readonly loud?: number }[] = [
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
-  { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
+  { makes: [/^(louder|loudUp|amp|backByHeads|betterByHeads)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },

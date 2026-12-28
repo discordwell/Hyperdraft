@@ -499,7 +499,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepGrowsNow":
       return `Chills ${grown(k)} now and, this fight, after they frighten`;
     case "doubleTick":
-      return "this fight, Chills frighten once more each turn";
+      return "this fight, Chills frighten one extra time each turn";
     case "creepLooseByNoise":
       return `give every loose thing Chills for ${shareWord(k)} this turn's Loud`;
     case "alone":

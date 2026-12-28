@@ -43,7 +43,7 @@ export const startsFire = (ev: string): boolean => ev === "fired" || ev === "act
  * of that card it was dealt in (its index in the preview's fires; -1 for a hit a thing deals in another card's fire, as
  * a lode's ore hits as a Pick digs).
  */
-export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** Which of that card's strikes it is of, and whether that was at each foe there is of a kind (2026-12-25). */ readonly strike: number; readonly all?: true; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true };
+export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** Which of that card's strikes it is of, and whether that was at each foe there is of a kind (2026-12-25). */ readonly strike: number; readonly all?: true; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true; /** It is what was left of a hit that felled the foe before this one (Long Handle). */ readonly carried?: true };
 
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
@@ -73,7 +73,7 @@ export type Pair = { readonly by: number; readonly twins: readonly [number, numb
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
  */
-export type Struck = Pick<Dealt, "amount" | "fire" | "strike" | "all" | "foe" | "piece" | "guard">;
+export type Struck = Pick<Dealt, "amount" | "fire" | "strike" | "all" | "foe" | "piece" | "guard" | "carried">;
 
 /** The hits by what takes them: each foe's, or each piece's of a foe that lies along the course (The Adder, 2026-12-24: Cave-In laid against it read "Hit 119 every foe", the sum of four pieces). */
 export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[] {
@@ -122,6 +122,10 @@ export type Preview = {
   readonly lit: readonly number[];
   /** The Guard each fire of the Work gives Wren, by the fire's index, where it gives any (2026-12-22). */
   readonly guards: readonly { readonly card: number; readonly fire: number; readonly n: number }[];
+  /** The Guard each block with nothing on it gives as the Work passes it (Straw Bale), left to right. */
+  readonly strewn: readonly { readonly at: number; readonly n: number }[];
+  /** The laid cards the fight is over before, in a Work that ends it. */
+  readonly late: readonly number[];
   /**
    * What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night
    * Eyes' foes in the dark. And the most foes any of its fires found of a kind it names, 0 where none found one.
@@ -154,7 +158,10 @@ function signsHeard(): { readonly signs: readonly FoeSign[]; readonly hear: (e: 
     const sign = signIn(e);
     if (sign !== null) {
       signs.push(sign);
-      if (BLOWS.has(sign.kind) && (sign.n ?? 0) > 0) {
+      if (sign.turned === true) {
+        blow = null;
+        signs[signs.length - 1] = { ...sign, takes: 0 };
+      } else if (BLOWS.has(sign.kind) && (sign.n ?? 0) > 0) {
         // A rock that rolls onto a wall comes down on nobody else.
         blow = sign.kind === "rolls" && "card" in sign.on ? null : { at: signs.length - 1, sign, left: sign.n!, takes: 0 };
         signs[signs.length - 1] = { ...sign, takes: 0 };
@@ -182,7 +189,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const fires: Fire[] = [];
   const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: (Lift & { readonly from: number })[] = [], pairs: Pair[] = [], blockGave: { card: number; foe: number; n: number }[] = [];
   const { signs, hear } = signsHeard(), weighed: Record<number, readonly [number, number]> = {};
-  let ofGuard = false;
+  const strewn: { at: number; n: number }[] = [], late: number[] = [];
+  let ofGuard = false, goesOn = false;
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
   // Core's hit on the foe the port is hitting is that card's hit: one event, the amount with every status in it.
@@ -252,8 +260,12 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         else struckBy.set(card, { strike: ++strikes, ...(all ? { all: true as const } : {}), ...(one === undefined ? {} : { on: new Set([one]) }) });
       },
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card), ...strikeOf(card) }),
+      carries: () => void (goesOn = true),
+      strewn: (at, n) => void strewn.push({ at, n }),
+      unfired: (cards) => void late.push(...cards),
       hitting: (card, foe, deal, piece) => {
-        striking = { card, foe, fire: fireOf(card), ...strikeOf(card), ...(piece === undefined ? {} : { piece }), ...(ofGuard ? { guard: true as const } : {}) };
+        striking = { card, foe, fire: fireOf(card), ...strikeOf(card), ...(piece === undefined ? {} : { piece }), ...(ofGuard ? { guard: true as const } : {}), ...(goesOn ? { carried: true as const } : {}) };
+        goesOn = false;
         try {
           deal();
         } finally {
@@ -280,7 +292,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, blockGave, weighed, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, blockGave, weighed, dug, lit, guards, strewn, late, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**
@@ -375,11 +387,11 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by a thing of hers a foe pushed off the end (Runaway Cart), by a foe she threw a bone (`from`, Throw It a Bone), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by a thing of hers a foe pushed off the end (Runaway Cart), by a foe she threw a bone (`from`, Throw It a Bone), by its own gas as that goes off, by what was left of the hit before it as its foe fell (`rest`, Long Handle), or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; readonly from?: number }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone" | "rest"; readonly from?: number }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
@@ -402,7 +414,7 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; from?: number }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
+  const hits: { foe: number; amount: number; by: FoesTurn["hits"][number]["by"]; from?: number }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
   const { signs, hear } = signsHeard(), bites: { foe: number; n: number }[] = [], splits: { foe: number; n: number; last: boolean }[] = [], sent: { by: number; foe: number }[] = [];
   // While a block she burnt is a gap no hit comes to a wall, so what hits a foe there is that (Burn That Bridge).
@@ -417,6 +429,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   let turned: number | null = null;
   // The foes a cart pushed off the end has hit, once one is off: the next hit on each is its.
   let run: Set<number> | null = null;
+  // What was left of a hit whose foe fell hits the next one now.
+  let rest = false;
   const { bySource } = forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
     listen: (e, enemyTurn) => {
@@ -425,9 +439,10 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (sign?.kind === "blows") burst = sign.foe;
       if (e.e === "hit" && e.target.unit === "enemy") {
         const foe = e.target.uid as number;
-        const cart = run !== null && !run.has(foe);
-        hits.push({ foe, amount: e.amount, ...(turned !== null ? { by: "bone", from: turned } : { by: foe === burst ? "gas" : cart ? "cart" : by }) });
+        const cart = !rest && run !== null && !run.has(foe);
+        hits.push({ foe, amount: e.amount, ...(turned !== null ? { by: "bone", from: turned } : { by: rest ? "rest" : foe === burst ? "gas" : cart ? "cart" : by }) });
         turned = null;
+        rest = false;
         if (cart) run!.add(foe);
         if (foe === burst) burst = null;
       }
@@ -438,6 +453,7 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       if (e.e === "mech" && e.by === COURSE && e.ev === "sentBack" && e.about?.card !== undefined && e.about.foe !== undefined) sent.push({ by: e.about.card, foe: e.about.foe });
       if (e.e === "mech" && e.by === COURSE && e.ev === "turnsOn") turned = e.about!.foe!;
+      if (e.e === "mech" && e.by === COURSE && e.ev === "carried") rest = true;
       if (e.e === "mech" && e.by === COURSE && e.ev === "rolledOff") {
         rolls.push({ uid: e.about!.card!, works: 0, hits: e.n });
         run = new Set();
@@ -465,7 +481,7 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       atPoint("turnStart", { es, c, n: 0 });
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, splits, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard, left.run.relics), bites, splits, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };
 }
 
 /**

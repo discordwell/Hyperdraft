@@ -424,7 +424,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
+      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it. ${cardName("musical_chairs")} makes everything loose hit harder the same way.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],
@@ -909,7 +909,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
       a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
+      also: ["What does times this turn's Loud mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",
@@ -932,6 +932,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `How often does a loud card land with both ${cardName("louder")} and ${cardName("make_noise")} out?`,
       a: `On the thing you aimed ${cardName("louder")} at, its noise lands ${times(1 + LOUDER + AGAIN)} if it is Loud ${big} or more, and ${times(1 + LOUDER)} if it is less. A second ${cardName("louder")} on that thing adds ${times(LOUDER)} more.`,
       also: [`Do ${cardName("louder")} and ${cardName("make_noise")} stack?`, `Do two ${cardName("louder")} cards multiply?`, `Does ${cardName("make_noise")} work together with ${cardName("louder")}?`],
+    },
+  ],
+  [c("musical_chairs")]: [
+    {
+      id: "hide-later",
+      q: `Does ${cardName("musical_chairs")} work on a thing that comes in later?`,
+      a: `Yes. For the rest of the fight it works on everything loose: whoever comes in later, and whoever gets out of the cage. All of them take more Fright when aimed at, and all of them hit harder. Played twice, it does both twice. In the cage a thing pushes no harder for it.`,
+      also: [`Why does everything hit harder after ${cardName("musical_chairs")}?`, `Do two ${cardName("musical_chairs")} add up?`, `Does ${cardName("musical_chairs")} make the cage push harder?`],
+    },
+  ],
+  [c("sneak_peek")]: [
+    {
+      id: "peek-fewer",
+      q: "Why did I draw only three cards this turn?",
+      a: `You played ${cardName("sneak_peek")} last turn. The two cards it draws you are a loan: your next turn deals two fewer, or one fewer for ${cardName("sneak_peek")}+. Play two, and it deals four fewer. End the fight first, and you pay nothing back. The turn after that deals ${numberWord(game.content.tuning.draw)} again.`,
+      also: ["Why is my hand smaller this turn?", `Do two ${cardName("sneak_peek")} cost me two cards?`, "What does next turn, draw 2 fewer mean?"],
+    },
+  ],
+  [c("just_a_rehearsal")]: [
+    {
+      id: "rehearsal-one",
+      q: `Can I have two ${cardName("just_a_rehearsal")}?`,
+      a: `No, a run has one. Once it is in your deck, no fight, shop or card offers you another. Nothing copies it either, and ${cardName("bury_tape")} doesn't bring it back.`,
+      also: [`Why am I never offered another ${cardName("just_a_rehearsal")}?`, `Can I copy ${cardName("just_a_rehearsal")}?`, `Can ${cardName("bury_tape")} take back ${cardName("just_a_rehearsal")}?`],
     },
   ],
   [c("wall_of_sound")]: [
@@ -1369,7 +1393,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
 
-  // 2026-12-23: a trophy of Act 2 or 3 is not in Act 1's offers, and nothing on its page said so.
+  // 2026-12-23: a trophy that not every act offers, and nothing on its page said so. 2026-12-28: The Loud Hawk is the only one left, and its answer said
+  // "only in the last act" where it is what the first boss leaves.
   ...Object.fromEntries(
     inSomeActs.map(({ id, name, from }) => [
       `r:${id}`,

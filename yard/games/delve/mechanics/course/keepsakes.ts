@@ -19,7 +19,7 @@
 // import it without a cycle through the registry.
 
 import type { CardId, CardInstance, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
-import { applyStatus, createCard, emitMech, gainPlace, loseHp, mechFoeBleeds, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
+import { applyStatus, createCard, deckCards, emitMech, gainPlace, loseHp, mechFoeBleeds, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
 import { acts } from "../acts.ts";
@@ -96,6 +96,11 @@ export const KEEP = {
   doublehook: { fires: 1, rings: 1 },
   heavyhammer: { tiers: 1, priceHalves: 3 },
   frostwedge: { halves: 1, rings: 1, cracks: 3 },
+  longhandle: { times: 1 },
+  mould: {},
+  tortoise: {},
+  bale: { guard: 5 },
+  supper: { heals: 2 },
   // Held out of the pack until the run or Keld's bench reads them (content/keepsakes/index.ts `WAITING`).
   stick: { bread: 1 },
   luckystone: { rares: 1 },
@@ -147,7 +152,12 @@ export type KeepsakePoint =
   | "face"
   | "foldFrom"
   | "count"
-  | "temper";
+  | "temper"
+  | "carries"
+  | "raise"
+  | "guardStays"
+  | "empty"
+  | "late";
 
 /** What each point's number is, and what `atPoint` gives back for it. */
 export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
@@ -176,6 +186,11 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   foldFrom: "Ring Wall's count, `data` its course data: n is the wall it pays from (its op's `from`, 2), given back as the wall it pays from (Mason's Ladder: the first)",
   count: "a count read: n is the count, given back unchanged (Cairn Mortar is in the walls' data, `keptData`; Mason's Ladder reads `foldFrom`, Stonemason's Gloves `hit`)",
   temper: "an edge a Temper lifts this Work: n is the times it fires, given back with more (Two-Headed Hammer: once more, and each fire more rings through `port`)",
+  carries: "a hit of hers that fells its foe, in the Work or outside it: n is how many times as hard what is left of it hits the next one by the card's own words (a Crowbar's 2, else 0), given back as it does (Long Handle: 1 at least)",
+  raise: "a raise of a card, wherever it comes from: n is 0, given back 1 when its copies at its level go up with it (Clay Mould; `raisedWith`)",
+  guardStays: "her next turn starts: n is the Guard she has left, given back as what stays by a keepsake (Tortoise: all of it, else none)",
+  empty: "the Work passes a block with nothing on it: n is 0, given back as the Guard it gives (Straw Bale)",
+  late: "a fight is won in the Work with laid cards that have not had their turn: n is 0, given back as what each heals (Early Supper)",
 };
 
 /**
@@ -318,6 +333,13 @@ type KeepsakeCtx = {
 /** What the keepsakes held add to each of her hits (`hit`: Stonemason's Gloves), as the course stands, or in every fight where there is no course: what a card's face says of its hits (2026-12-23). */
 export const hitsMore = (held: readonly string[], course?: { readonly game: Game; readonly c: CourseState }): number => atPoint("hit", { held, n: 0, c: course?.c ?? null, ...(course === undefined ? {} : { game: course.game }) });
 
+/** The cards a raise of `uid` takes a level up: itself, and with it, under a Clay Mould, every copy of it at its level. */
+export function raisedWith(run: RunState, uid: CardUid): readonly CardUid[] {
+  const { card, tier } = run.deck[uid]!;
+  if (atPoint("raise", { run, c: null, n: 0 }) === 0) return [uid];
+  return [uid, ...deckCards(run).flatMap((x) => (x.uid !== uid && x.card === card && x.tier === tier ? [x.uid] : []))];
+}
+
 /** The keepsakes a point's context holds. */
 export function heldOf(x: KeepsakeCtx): readonly string[] {
   return x.held ?? x.es?.run.relics ?? x.run?.relics ?? [];
@@ -394,6 +416,16 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       for (let i = 0; i < KEEP.bellows.rings; i++) x.port?.emit("rang", 1, x.block === undefined || x.block < 0 ? {} : { block: x.block });
       return x.n + KEEP.bellows.fires;
     }
+    case "carries":
+      return has("longhandle") ? Math.max(x.n, KEEP.longhandle.times) : x.n;
+    case "raise":
+      return has("mould") ? 1 : x.n;
+    case "guardStays":
+      return has("tortoise") ? x.n : 0;
+    case "empty":
+      return has("bale") ? x.n + KEEP.bale.guard : x.n;
+    case "late":
+      return has("supper") ? x.n + KEEP.supper.heals : x.n;
     case "firstHand":
     case "draw":
     case "bench":
@@ -665,11 +697,17 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.
   sunstone: `Each fight starts with a light that stays lit. Every foe comes in with ${KEEP.sunstone.rise} Rise.`,
   annex: `You have ${said(KEEP.annex.blocks)} more blocks in every fight. A turn that builds something new makes ${KEEP.annex.rings} noise.`,
-  bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. So does each tool a Temper lifts, for 1 noise.`,
+  bellows: `The first tool each turn activates ${times(KEEP.bellows.fires)} more. With Temper, so does each tool it lifts, for 1 noise.`,
   doublehook: `Block 1 activates ${times(KEEP.doublehook.fires)} more. Each turn makes ${KEEP.doublehook.rings} noise.`,
   // A3 r2 (the true-text K4): "half again" needs its "as high".
   heavyhammer: `Every tool gains ${levels(KEEP.heavyhammer.tiers)}. The forge's prices are ${halves(KEEP.heavyhammer.priceHalves)} as high.`,
   frostwedge: `Every foe comes in with ${KEEP.frostwedge.cracks} Cracks and gains ${KEEP.frostwedge.halves === 1 ? "half" : halves(KEEP.frostwedge.halves)} its Cracks again each turn. Each turn makes ${KEEP.frostwedge.rings} noise.`,
+  // As asked, 28 December 2026: each of these five says one plain thing, names no kind of card and leaves its use unsaid.
+  longhandle: "What is left of a hit when a foe falls hits the next one.",
+  mould: "Raising a card raises every copy of it.",
+  tortoise: "Guard you have left stays for next turn.",
+  bale: `Each empty block gives ${KEEP.bale.guard} Guard as the Work passes it.`,
+  supper: `When you win a fight, each card you laid that is still waiting heals ${KEEP.supper.heals}.`,
   stick: `Gain ${said(KEEP.stick.bread)} bread as each act opens.`,
   luckystone: "The first card reward after a hard fight holds a rare.",
   ledger: `${said(KEEP.ledger.free).replace(/^./, (s) => s.toUpperCase())} card removal an act at the trader costs nothing.`,

@@ -27,7 +27,7 @@ import { stepOf } from "../../mechanics/cage/steps.ts";
 import { type FoeFight, foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { Ends } from "../cage.tsx";
-import { corners, countsEnd, headOf, ROW, wordsWide } from "../corners.ts";
+import { corners, countsEnd, HEAD, headOf, ROW, wordsWide } from "../corners.ts";
 import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { captionBoxes, deadLine, Fight, fightKeys, figureBox } from "../fight.tsx";
@@ -44,7 +44,7 @@ import { nameW, setW, wordsSize } from "../reads.ts";
 import { type BeastState, CONTROL, DRAWER, type EndOffer, HERO, type Model, thingFigure, type ThingStand, VALUE, ZONE } from "../shape.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { READ } from "../skin.tsx";
-import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
+import { encounterOf, ENDS_UNDER, endTurnColumn, type FightLayout, fightLayout, framedOf, INTENT_H, INTENT_REACH, INTENT_ROOM, layoutFrom, layoutOf, pageObs, presentedHand, sceneWith, sizeOf, slotOf, UNDER_ROOM } from "../table.tsx";
 import { miniName } from "../trays.tsx";
 import { turnOf } from "../turn.tsx";
 import { rewardParts } from "../views.tsx";
@@ -101,6 +101,19 @@ describe("a fight on a desk", () => {
         expect(within({ ...t.box, y: t.box.y + t.box.h * (1 - low), h: t.box.h * low }, barsOf(l.cage)), `${enemies.join(" ")} at ${w}x${h}: ${t.figure} between the bars`).toBe(true);
       }
     }
+  });
+
+  // Regression (a player, 2026-12-28): The Hider, woken in the lift, is drawn higher than its height says, and its next move lay on the trophies.
+  it("stands every thing's next move under the picture's top corners, however far it reaches over its height", () => {
+    // The gap in the wall has its sign over its eye, in the middle between the two corners.
+    const kinds = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.map((x) => x.enemy as string)).filter((x) => sizeOf(x, game).place !== "back"));
+    let higher = 0;
+    for (const enemy of kinds) for (const [w, h] of [[1728, 934], [1500, 811], [1280, 720]] as const) {
+      const box = desk(w, h), l = laid(box, [{ enemy, stand: "loose" }]);
+      if ((sizeOf(enemy, game).air ?? 0) > 0) higher++;
+      expect(l.stands.get(l.things[0]!.figure)!.intent.y - INTENT_H, `${enemy} at ${w}x${h}`).toBeGreaterThanOrEqual(l.window.y + HEAD - 1);
+    }
+    expect(higher).toBeGreaterThan(3);
   });
 
   // As asked, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
@@ -457,7 +470,8 @@ describe("a phone", () => {
           expect([page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)], `${at(s)}: ${cards} cards in sight`).toEqual(bonus === 0 ? [false, true] : [page.cardsScroll, page.face.w >= (cards > 3 ? 88 : 136)]);
           if (bonus === 0) continue;
           const { r } = page.parts.find((x) => x.name === "bonus 1")!, room = r.w - BONUS_REST;
-          expect(r.h).toBe(TAP);
+          // Regression (a player, 2026-12-28): two lines of its name and one of its price stood in 44 px, from edge to edge.
+          expect(r.h, at(s)).toBeGreaterThanOrEqual(2 * 1.1 * BONUS_PX + 1.15 * 11 + 2 * 6);
           for (const name of BONUSES) expect([name, wrap(name, BONUS_PX, room).fits, wrap(name, BONUS_PX, room).lines <= 2], at(s)).toEqual([name, true, true]);
           expect(wrap("For 16 prize money", 11, room - 16).lines, at(s)).toBe(1);
         }
@@ -482,6 +496,8 @@ describe("a phone", () => {
           const said = miniName(name, shop.thing.w);
           expect([name, setW(said) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h, said.px >= (s.w >= 844 ? 11 : 8)], at(s)).toEqual([name, true, true, true]);
         }
+        // Regression (a player, 2026-12-28): the page had room to spare under a tray, and the card with the most words had no picture for want of it.
+        expect(room.y + room.h - (a.y + a.h), at(s)).toBeLessThan(12);
         expect([a.x >= room.x, a.x + a.w <= b.x, b.x + b.w <= sheet.act.x, a.y + a.h <= room.y + room.h, sheet.close.y + sheet.close.h <= sheet.act.y, a.w >= 136], at(s)).toEqual(Array(6).fill(true));
         for (const n of [0, 5, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards: says.slice(0, n), reading: true, ways: 3 }), `Ruth's page, ${n} cards`);
         const page = phoneStudyLayout(s, { bar: RUN_BAR, cards: says, reading: false, ways: 1 });

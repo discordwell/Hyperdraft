@@ -150,7 +150,9 @@ const CSS = `
 .ph-note { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
 .ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px var(--boat); ${RIM} }
 .ph-foot::before { content: ""; position: absolute; pointer-events: none; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }
-.ph-foot { isolation: isolate; }
+.ph-foot { isolation: isolate; pointer-events: none; }
+.ph-foot :is(button, .tokens, .ph-key) { pointer-events: auto; }
+.ph-stop[data-stop-been="next"] { z-index: 1; }
 .ph-foot > :is(button.go, button.quiet) { flex: none; min-width: 116px; min-height: calc(48px * var(--k, 1)); font-size: 19px; line-height: 1; }
 .ph-foot > button.quiet { margin-left: auto; }
 .ph-dark button.quiet { margin: 0; }
@@ -162,11 +164,11 @@ const CSS = `
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
 
 /* The road's pages */
-/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle. */
+/* The trading boat: she scrolls under the strip and the buttons, and is pressed past the page's empty middle; so is who is at a cove. */
 .ph-aboard { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
 .ph-aboard::-webkit-scrollbar { display: none; }
-.shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
-.shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+.shore:is(.shore-cove, :has(> .ph-aboard)) > .shore-page { pointer-events: none; }
+.shore:is(.shore-cove, :has(> .ph-aboard)) .shore-foot > * { pointer-events: auto; }
 .shore[data-region="fence"][data-sea]::before { background: none; }
 /* Dark under the buttons; and under the strip, once a card has gone behind it. */
 .ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }

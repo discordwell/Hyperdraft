@@ -7,7 +7,7 @@ import { relicWord, sumSaid } from "./words.ts";
 import type { Words } from "./words.ts";
 
 /** What an exhibit offered is good for (jobs' Evidence says the same), and who owes you one with it. */
-export const exhibitSaid = (t: { readonly owes?: string }): string => `In the last act it fills 1 of a step${t.owes === undefined ? "" : `, and ${t.owes} owes you one`}.`;
+export const exhibitSaid = (t: { readonly owes?: string }): string => `In Act 3's first case it fills 1 circle of a step${t.owes === undefined ? "" : `, and ${t.owes} owes you one`}.`;
 
 /** A thing a prize stop holds or a case pays, in a few words: "a rare card", "a card taken out", an exhibit by its name. */
 export const thingSaid = (t: PrizeThing, w: Pick<Words, "money" | "relic">, flags?: Content["flags"]): string => {
@@ -23,6 +23,6 @@ export const thingSaid = (t: PrizeThing, w: Pick<Words, "money" | "relic">, flag
 export const pieceUseSaid = (u: PieceUse): string =>
   [
     ...(u.own ? ["A step of its own in the last case."] : []),
-    ...u.starts.map((s) => `Fills ${s.n} ${s.n === 1 ? "circle" : "circles"} of "${s.step}"${u.own ? "" : " in the last case"}.`),
-    ...u.swaps.map((s) => `"${s.from}" becomes "${s.to}".`),
+    ...u.starts.map((s) => `Fills ${s.n} ${s.n === 1 ? "circle" : "circles"} of the step "${s.step}"${u.own ? "" : " in the last case"}.`),
+    ...u.swaps.map((s) => `${s.by} does "${s.to}" in place of "${s.from}".`),
   ].join(" ") || "The last case has no use for it.";

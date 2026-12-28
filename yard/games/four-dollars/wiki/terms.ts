@@ -186,6 +186,8 @@ export const terms: GameTerms = {
     {
       id: "deals",
       title: "Witnesses",
+      under: "After a win on Hard",
+      pic: Object.values(WITNESSES)[0]!.face,
       text: [
         "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
         "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
@@ -388,7 +390,7 @@ export const terms: GameTerms = {
     row({
       id: "fill",
       short: "Puts that many wilds on the case at once.",
-      page: ["The wilds go onto the open steps where they do the most good.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
+      page: ["The wilds go onto the open steps where they do the most good, or onto the step you have pressed to go first.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
     }),
     row({
       id: "temporary",

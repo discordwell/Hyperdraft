@@ -7,7 +7,7 @@ import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
-import { climb, fireCar, flatcarOf, leave } from "./run.ts";
+import { climb, fireCar, flatcarOf, leave, newChain } from "./run.ts";
 import { emptyPlaces, isEmpty } from "./places.ts";
 import { isBoxcar, sideOf } from "./side.ts";
 import { coupledFlatcars } from "./who.ts";
@@ -19,13 +19,25 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
   stand(ctx, lay);
 }
 
+/** A card that has left the hand stands coupled on its flatcar, and what hears one come to stand does. */
+export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
+  takesPlace(ctx, lay);
+  hasStood(ctx, lay.card);
+}
+
+/** What hears a card come to stand on the train does, once it has: nothing of one that found no place. */
+export function hasStood(ctx: TrainCtx, card: number): void {
+  const flatcar = flatcarOf(ctx, card);
+  if (flatcar !== null) happens(ctx, "stands", { card, flatcar }, newChain("hand"));
+}
+
 /**
- * A card that has left the hand stands coupled on its flatcar: a car already there goes to the hand, and the cab's cows climb
+ * A card that has left the hand takes its place on the train: a car already there goes to the hand, and the cab's cows climb
  * aboard the new one. A laid card is one of the laid until it stands, so nothing that hears the old one go couples in its
  * place. Where the old one has come to be one that can't be destroyed, the new card finds no place and goes to the discard
  * pile, as one promised back does with no carriage empty. `lines`: it has just done its Play line as well.
  */
-export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
+export function takesPlace(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
   const { s, port, t } = ctx;
   const old = s.cars[at(lay.flatcar)];
   // Read before the old one goes: it may be the one that says so.

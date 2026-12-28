@@ -26,7 +26,7 @@ import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "
 import { castOnce } from "./run.ts";
 import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
-import { LOOKED, askLooks, costOf, dearest, handOf, homeOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
+import { LOOKED, costOf, dearest, handOf, homeOf, kindOf, lies, looked, moveCard, moved, spentOf } from "./verbs/card.ts";
 import { lay } from "./verbs/ground.ts";
 import { FREE, INKED, NEXT_FREE, PLAYED, SAILS, armSpared } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, leastFirst, rise } from "./verbs/join.ts";
@@ -524,7 +524,7 @@ export const fallCardOp: NonNullable<Mechanic<FallState>["cardOp"]> = {
     if (ev === LOOKED) return looked(es, s);
     if (ev !== PLAY) throw new Error(`the fall does no card's ${ev}`);
     play(es, s, card, target, how ?? "");
-    askLooks(es, s);
+    moved(es, s);
   },
   text: () => "",
 };
@@ -805,6 +805,6 @@ export const fallActs: Acts<FallState> = {
       tell(es, s, FALL_EV.act, f.id, { who: { f: f.id }, cause: causeOf(f) });
       for (const line of wordsNow(es, f).on.act ?? []) runLine(es, s, line, f, named, causeOf(f));
     }
-    askLooks(es, s);
+    moved(es, s);
   },
 };

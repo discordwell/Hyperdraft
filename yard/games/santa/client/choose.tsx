@@ -34,7 +34,9 @@ export function platesOf(legal: readonly Legal<Shape>[], names: Readonly<Record<
   const all = legal.flatMap(({ key, action: a }) => (a.t === "play" && placeOf(legal, a).startsWith("way:") ? [{ key, a, says: names[key as string] ?? "" }] : []));
   return [...new Set(all.map((p) => p.a.card))].flatMap((card): Plate[] => {
     const its = all.filter((p) => p.a.card === card), is = its.every((p) => p.says.startsWith("Pay ")) ? "put" : "when";
-    const row = is === "put" ? [...its].sort((p, q) => Number(p.a.how) - Number(q.a.how)) : its, [w, h, gap] = SIZE[on.phone ? "phone" : "desk"][is];
+    const row = is === "put" ? [...its].sort((p, q) => Number(p.a.how) - Number(q.a.how)) : its, [most, h, gap] = SIZE[on.phone ? "phone" : "desk"][is];
+    // As many as there are stand in one row for as long as a finger gets each of them.
+    const w = Math.max(Math.min(44, most), Math.min(most, Math.floor((on.w - gap * (row.length - 1)) / row.length)));
     const across = Math.max(1, Math.floor((on.w + gap) / (w + gap))), rows = Math.ceil(row.length / across);
     return row.map(({ key, a, says }, i) => {
       const r = Math.floor(i / across), n = Math.min(across, row.length - r * across);

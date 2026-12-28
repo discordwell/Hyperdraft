@@ -40,7 +40,7 @@ import { closeGaps } from "./foes/gaps.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
-import { cardName, coursePort, emitAbout, foeNow, strikeFromBehind } from "./port.ts";
+import { byKeepsake, cardName, coursePort, emitAbout, foeNow, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperMore, temperStep, temperTiers } from "./standing.ts";
@@ -737,13 +737,16 @@ export const course: Mechanic = {
   pays: plainPays,
   // A Standing Stone keeps half of Wren's Guard as her turn starts (2026-12-22; ask A3-guard-stays): core reads it before
   // the modules' turn start.
-  keepsBlock: (es, s) => guardKept(st(s), dataFn(es.game), es.enc.player.block),
+  keepsBlock: (es, s) => guardKept(st(s), dataFn(es.game), es.enc.player.block, es.run.relics),
   // 2026-12-22 (Set Aside, Deep Pocket): a card that stays for next turn never leaves the hand.
   keepsHand: (_es, s) => handStays(st(s)) as readonly CardUid[],
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
+      // Core has kept what stays of last turn's Guard by now (`keepsBlock`), and nothing has given any yet.
+      const kept = es.enc.turn === 1 ? 0 : atPoint("guardStays", { es, c, n: es.enc.player.block });
+      if (kept > 0) emitAbout(es, "guardKept", kept, byKeepsake("tortoise"));
       for (const g of closeGaps(c)) emitAbout(es, "gone", 1, g);
       countFallen(es, c);
       layFelled(es, c);
@@ -898,8 +901,8 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
-  offersCard,
   relicSuits: keepsakeSuits,
+  offersCard,
   // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
   // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
   enemyOp: {

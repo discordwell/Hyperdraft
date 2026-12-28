@@ -211,6 +211,8 @@ export type Rule =
   | "spare"
   /** The first time in a fight she ends her turn Soft, foes do half damage until her next. */
   | "wedge"
+  /** Each card of her hand that the end of her turn throws away is n Shell (Rag Bag). */
+  | "rags"
   /** What breaks a standing cast is stopped whole. */
   | "stout"
   /** A foe that comes for her does not strike the blow it was drawing back. */
