@@ -96,6 +96,15 @@ const looks = (look: () => void) => {
   lookers.add(look);
   return () => void lookers.delete(look);
 };
+/** `then` is called once the next page stands and can be seen. Gives back what forgets it. */
+export function onceTurned(then: () => void): () => void {
+  const stop = looks(() => {
+    if (turning) return;
+    stop();
+    then();
+  });
+  return stop;
+}
 /** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen.
  * It never holds the page back meanwhile: `data-begins` and not `data-arriving` (`stands`). The page that is left is none such: it took its cards off the table before the picture of it was made (2026-12-24). */
 export function useCovered(): boolean {

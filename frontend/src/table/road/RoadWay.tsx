@@ -8,7 +8,7 @@ const LEVELS: Level[] = ['hard', 'regular'];
 
 export function RoadWay({ game, decks, you, busy, onRoad }: { game: string; decks: readonly Deck[]; you: string; busy: boolean; onRoad: () => void }) {
   const { best, of = 6 } = roadsOf(game), level = LEVELS.find((l) => best[l]), far = level ? best[level]! : 0;
-  const others = decks.filter((d) => d.id !== you), six = others.length ? Array.from({ length: of }, (_, i) => others[i % others.length]) : [];
+  const side = decks.find((d) => d.id === you)?.side, others = decks.filter((d) => d.id !== you && (!side || d.side !== side)), six = others.length ? Array.from({ length: of }, (_, i) => others[i % others.length]) : [];
   return (
     <button
       type="button" className="t-button t-learn t-road" disabled={busy} onClick={onRoad}
