@@ -338,9 +338,9 @@ export const ALONE_HANDS = 5;
 /** So many cards at the most are taken off a morning's hand. */
 const FEWER = 2;
 
-/** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off. */
-type By = { readonly rival: boolean; readonly chief: boolean };
-const ALONE: By = { rival: false, chief: false };
+/** What set somebody off: a rival, who sets off nobody else, or a Chief of Staff, whom no other one sets off, or whoever makes a whole room work again, which happens once. */
+type By = { readonly rival: boolean; readonly chief: boolean; readonly crunch: boolean };
+const ALONE: By = { rival: false, chief: false, crunch: false };
 
 /** Whoever works with calls takes all there are. */
 function take(f: Fight, side: Side, by: Man, ev: Log): number {
@@ -350,10 +350,13 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
   return n;
 }
 
+/** Whose job somebody does: their own, and a Temp's is that of whoever comes after, past any other Temp. Null where nobody does. */
+export const jobIn = (row: readonly Man[], m: Man): string | null => row.slice(row.indexOf(m)).find((q) => PEOPLE[q.who]!.does !== "next")?.who ?? null;
+
 /** Somebody does their job once. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
   if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
-  const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[m.who]!, k = m.step;
+  const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[jobIn(row, m) ?? m.who]!, k = m.step;
   const opens = side === 0 && f.works === 0 ? (f.rules["opens"] ?? 0) : 0;
   if (side === 0) f.works++;
   ev?.push({ t: "work", side, id: m.id, why });
@@ -451,7 +454,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
     }
     case "crunch":
       hand(n * k);
-      for (const q of row.slice()) if (q !== m && f.over === null) work(f, side, q, ev, by, m.id);
+      if (!by.crunch) for (const q of row.slice()) if (q !== m && f.over === null) work(f, side, q, ev, { ...by, crunch: true }, m.id);
       break;
   }
   // A boss whose job is to set others off, or to put something there for them, does something himself once nobody else is left.
@@ -663,7 +666,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     rivalsWork(times) {
       for (let i = 0; i < times; i++) {
         const some = rivals(f);
-        for (const m of f.crew.slice()) if (some.has(m.id)) work(f, 0, m, ev, { rival: true, chief: false });
+        for (const m of f.crew.slice()) if (some.has(m.id)) work(f, 0, m, ev, { ...ALONE, rival: true });
       }
     },
     drawRivals: (more) => deal(f, Math.max(1, f.crew.reduce((n, p) => n + p.rivals.length, 0) + more), ev),

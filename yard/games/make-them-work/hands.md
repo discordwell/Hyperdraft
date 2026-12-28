@@ -179,6 +179,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F156. "Every morning the week gets longer by a third": 177 hours were free in the evening and 285 in the morning. A third of what, the Founder's sheet does not say. And "boss 1.1K h" beside "a week of 360 hours": that three weeks are added up is said nowhere. (phone3 0276, 0285)
 - F157. A boss who needs others beside him stands there with a round arrow over his head when nobody is left whom it could set off: that it comes to nothing today is not to be seen in the room. (desk4, act 4's Help Line; five bosses of act 4, and one of them ever did something himself)
 - F158. "Until you have won:" is thin white type on the pale floor of the Members' Club, and hardly to be read beside the black label after it. (desk5 0143)
+- F159. A noise is written over STILL UPSTAIRS, 2 TOMORROW and takes two letters of it; "works 2 times" lies across the face of whom it belongs to. (phone3 0342)
+- F160. What somebody says as he signs lies over the head of whoever sits beside him, for the four seconds of the green banner. (desk3 0424-film, phone3 0305-film)
+- F161. Promotion held over somebody on step 5 says NOT NOW and nothing else: that 5 is the top step is said nowhere. Taken for a bug at first. (desk5, act 3)
+- F162. Fast Track raised all four, and the player took "whoever is highest" for everybody. It was the Brand Coach: she was the highest, went to step 3 and worked, and her work raised the three others. While the card is held nothing says who did it. (desk5 0210)
+- F163. The Chief Efficiency Officer sat at the top of three fights of five in one act, while he sat in the row too. (phone3 0342)
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -190,6 +195,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - D5. The last night ("pass"): he has none of the staff cards at his neck there, in the mirror and on the map a moment later the whole bunch. SceneAsk takes no lanyards.
 - D6. The staff card with the old photograph on the last page ("tag"): WHO'S THIS? THE TRAINEE. comes 7 s after the page, and its words are the smallest on it. Who had not waited took the near picture without words for a mistake. (desk2)
 - D7. The Bathrobe's white cuffs end like two clubs, without hands; of the pink Dish Gloves one small corner is left at the left hand. (With D4; desk3 0429)
+- D8. The Temp (`covers`) has no figure yet: the office worker of the sheet stands in for him.
 
 ## The pages
 
@@ -277,6 +283,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P79. ~~A strip under the box "52 staff cards" at the mirror sticks out a pixel to the right and below. Seen four times. (desk3 0401, 0547)~~ mended: a browser without a graphics card draws a corner of one colour alone a dot too large
 - P80. ~~Another list: with the longest sentence on the board, "+8" patience stood half on the sign and half in the sky. (desk5 0114)~~ mended: a long one stands alone
 - P81. ~~The Passive Income Man says no with the same words in act 4 as in act 3, "a joke I told a friend about an hour ago, told again". (desk4 0304)~~ mended: he and the Philanthropist have a second line
+- P82. ~~The three rare cards after a boss may all be of one kind: for a list of steps the great reward of act 3 was three cards about emails, and NONE OF THEM. (desk5 0182)~~ mended: each is of another kind (`apart`, packages/run)
+- P83. ~~A luxury apartment stood on 48 of 100 calendars of the first act.~~ mended (main, 28 December): on every one, and always on one road and not on all of them (1,000 calendars drawn: 1,000)
+- P84. While the night bus fades in over the won room, THE NIGHT BUS HOME and its text stand on top of THE TWELVE FOUNDERS WORK FOR YOU NOW., both half readable, at the best place of the run. (desk4 0353-film, 10505 ms)
 
 ## Great turns, and what they had cost
 
@@ -344,6 +353,11 @@ How long the fights take hardly changes with any of them. No number of the game 
 **How early a run meets what it can be built round** (120 whole runs on Hard, by the strongest; share of runs that have been offered it before the first boss): a rare 100, since every way of the first act has a sale with one on the shelf; a piece of theirs to wear 48; one of the five executives 36. The Chief of Staff, the Team Lead and a card with its plus: 0, now 7, 8 and 67. Whoever knows the game wins 58 before and 63 after, which is chance.
 
 **What a find is worth that is made at the first stop** (60 whole runs on Hard each, the strongest, the same seeds; 65 of 100 with nothing given; twelve points either way may be chance): on a chair, the Senior Partner 67, the Chief of Staff 65, the Team Lead 65, the Brand Coach 70, the Chief Efficiency Officer 72, the First-Year Lawyer 75, the Thought Leader 68. In the deck, Reply All 80, Titles for All+ 73, Employee of the Month 73, First Day 72, The Seating Plan+ 70, Open Plan 70, Block Party 68, Open Bar 65, 4,000 Unread 63, Vending Machine 62, Cc Everybody 60, Stock Options 57, The Trophy Shelf 53, Read Receipts 53. So no early find wins a run by itself: this player finds an engine anyway, and runs are lost in act 4. A luxury apartment, where the five and the clothes are, stands on 48 of 100 calendars of the first act, and on nearly all of the later ones.
+
+**The same for whatever is good for anybody** (60 runs on Hard each, on the build of 9b25ec8e03, 31 won with nothing given; seven either way may be chance): Laced Boots 31, Fleece Vest 35, Fingerless Gloves 36, Referral Bonus 36, Deep Pockets 37, Green Coat 38, Flat Cap 39, Old Bike Helmet 40, Overalls 42. None of them wins a run by itself, and none is a loss.
+
+Every count here leans on one test player with a fixed taste in chairs (`LIKES` in players/run.ts: whoever hands over hours for emails first, then for heads, then for calls). Main counts 58 of 100 without the three email people and 56 with them: so they are not the engine by themselves, and the Team Lead may be the stronger piece. What a person is worth beside other people is not in these numbers.
+
 
 Great turns and tricks of the third round, second half:
 

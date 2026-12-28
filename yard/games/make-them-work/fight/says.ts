@@ -35,6 +35,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
       case "debt": return `On day 1 he gave you 3 energy and 2 cards. On day ${DUE} he wants ${n} hours back, and every day after that ${n} more.`;
       case "poach": return `${hand} ${hours(n)}. Then whoever is on the highest step in your row changes sides.`;
+      case "next": return `Does what whoever ${side === 1 ? "stands" : "sits"} after this one does.`;
       case "crunch": return `${hand} ${hours(n)}. Then everybody else in the room works again.`;
     }
   })();
@@ -48,7 +49,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
 export const aloneOf = (who: string, k: number): string | null => (["emails", "calls", "shrug", "push", "callsToEmails", "again", "again2", "callsToWork", "interns", "cans", "lift"].includes(PEOPLE[who]!.does) ? `Alone in the room, hands you ${hours(ALONE_HANDS * k)}.` : null);
 
 /** The glyphs of the fight (client/glyphs.tsx), and what stands between them. */
-export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person" | "can" | "step" | "before" | "health" | "draw";
+export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person" | "can" | "step" | "before" | "after" | "health" | "draw";
 export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n: string } | { readonly mark: string };
 const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** The same in signs, for the plate under somebody. */
@@ -77,6 +78,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0): readonly
     case "rent": return [g("hours"), t(n), o("×"), g("person")];
     case "debt": return side === 1 ? [o(`day ${DUE}`), g("hours"), t(n)] : [g("hours"), t(n)];
     case "poach": return [g("hours"), t(n), o("+"), g("person")];
+    case "next": return [o("="), g("after")];
     case "crunch": return [g("hours"), t(n), o("+"), g("work-again")];
   }
 }

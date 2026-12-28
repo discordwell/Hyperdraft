@@ -89,12 +89,24 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
 /** Who is at the end of the last act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"). */
 const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"] };
 
+/** Whether one of its ways goes past a luxury apartment and another one does not: whoever goes there gives something else up for it. */
+function apart(stops: readonly { readonly id: string; readonly row: number; readonly kind: string; readonly next: readonly string[] }[]): boolean {
+  const ways = (id: string): readonly boolean[] => {
+    const s = stops.find((x) => x.id === id)!, on = [...new Set(s.next.flatMap(ways))];
+    return s.kind === "hard" ? [true] : on.length > 0 ? on : [false];
+  };
+  return new Set(stops.filter((s) => s.row === 0).flatMap((s) => ways(s.id))).size === 2;
+}
+
 export const map: MapOf<Mine> = {
   kinds: ACTS[0]!.map.kinds,
   ahead: ({ chart, path }) => ahead(chart, path),
   draw(d, n) {
     const city = pick(d, Object.keys(CITIES).filter((id) => CITIES[id]!.act === n));
-    const { stops } = ACTS[n - 1]!.map.draw(d, n), who = met(d, n, stops);
+    let { stops } = ACTS[n - 1]!.map.draw(d, n);
+    // Whoever finds somebody higher up in the first act may build the whole run on them, and an apartment is where they are at home (main, 2026-12-28).
+    for (let i = 0; n === 1 && i < 60 && !apart(stops); i++) ({ stops } = ACTS[0]!.map.draw(d, n));
+    const who = met(d, n, stops);
     const last = LAST[city] === undefined ? {} : { group: pick(d, LAST[city]) };
     const fights = stops.filter((s) => who.has(s.id)), later = fights.filter((s) => s.row > 0);
     const bus = pick(d, later.length > 0 ? later : fights).id;

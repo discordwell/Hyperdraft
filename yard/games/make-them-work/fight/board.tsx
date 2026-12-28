@@ -17,7 +17,7 @@ import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import { BOSS_SAYS, type Does, ME, PEOPLE, type Rung, amid, inSentence } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, OPENS, TOP, type Fight, type Man, type Side, buildingOf, isLate } from "./rules.ts";
+import { DESKS, DUE, OPENS, TOP, type Fight, type Man, type Side, buildingOf, isLate, jobIn } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -73,6 +73,10 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const { f, turn } = s;
   if (m.who === ME && f.sits) return { title: PEOPLE[ME]!.name, line: "He sits, and does nothing. It costs him nothing either.\nPress him and he gets up again." };
   const who = PEOPLE[m.who]!, lines = [...(m.who === ME ? [] : [`${RUNGS[who.rung]}.`]), jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0)], works = turn?.works.get(m.id), hours = turn?.by.get(m.id) ?? 0;
+  if (who.does === "next" && side !== "up") {
+    const job = jobIn(side === 1 ? f.room : f.crew, m);
+    lines.push(job === null ? "Nobody is there, so nothing comes of it." : `Now: ${jobOf(job, m.step, side, 1)}`);
+  }
   const alone = side !== 0 && m.top === true ? aloneOf(m.who, m.step) : null;
   if (alone !== null) lines.push(alone);
   if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");

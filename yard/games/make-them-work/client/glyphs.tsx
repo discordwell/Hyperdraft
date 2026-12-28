@@ -20,6 +20,7 @@ export const glyphs: GlyphSet = {
   call: { svg: fill("M6 2.500l3.600-.6 2 4.800-2.300 1.800c1.200 2.600 3 4.400 5.700 5.700l1.800-2.300 4.800 2-.7 3.700c-.3 1.700-1.500 2.500-3.100 2.400C10 19.400 4.200 13.600 3.700 5.800 3.600 4.100 4.300 2.800 6 2.500Z"), title: "Calls" },
   "work-again": { svg: line("M18.500 7.500A8 8 0 1 0 20 12.500M20.500 3.500v5h-5"), title: "Works again" },
   before: { svg: fill("M2.500 12L11 4v5h10.500v6H11v5Z"), title: "Whoever stands before" },
+  after: { svg: fill("M21.500 12L13 4v5H2.500v6H13v5Z"), title: "Whoever stands after" },
   person: { svg: fill("M12 2.500a4.500 4.500 0 1 0 .01 0ZM3.500 22c0-6 3.500-9.500 8.500-9.500s8.500 3.500 8.500 9.500Z"), title: "Somebody" },
   rival: { svg: fill("M7 3a3.200 3.200 0 1 0 .01 0ZM1.500 17c0-5 2.200-7 5.500-7 1.500 0 2.800.5 3.700 1.400L8.500 17ZM17 1.500a3.600 3.600 0 1 0 .01 0ZM11 21c0-7 2.500-10.500 6-10.500s6 3.500 6 10.500Z"), title: "Rivals" },
   can: { svg: fill("M7 2h10l1.800 3v14L17 22H7l-1.800-3V5ZM8 8v2.200h8V8ZM8 14v2.200h8V14Z"), title: "Cans" },

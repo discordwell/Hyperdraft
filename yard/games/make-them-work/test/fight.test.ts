@@ -11,11 +11,11 @@ import { DESKS, type Fight, PLACES, apply, clone, legal, start, step } from "../
 const freeze = <T>(x: T): T => (typeof x === "object" && x !== null && !Object.isFrozen(x) && Object.values(Object.freeze(x)).forEach(freeze), x);
 const dice = (seed: number) => (n: number): number => (seed = (seed * 16807) % 2147483647) % n;
 const { rules } = game.content.numbers, RULES = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, ...rules };
-const CROWD = ["lawyer", "banker", "partner", "intern", "hustles", "consultant", "poster"];
+const CROWD = ["lawyer", "banker", "partner", "intern", "hustles", "consultant", "poster", "covers", "triathlon"];
 
 /** 2026-12-27: a "Mine Too" made better threw in the hands of a test player, on an Intern whose first job made somebody sign who took his desk. */
 test("somebody who makes room for the one he signed does not work a second time", () => {
-  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "you", level: 1 }], rules: RULES, patience: 45, most: 45, along: [...CROWD.filter((x) => x !== "intern"), "hand", "growth", "intern"].slice(0, DESKS) });
+  const f = start({ seed: 1, group: "study", deck: [{ uid: "c1", id: "you", level: 1 }], rules: RULES, patience: 45, most: 45, along: ["lawyer", "banker", "partner", "hustles", "consultant", "poster", "hand", "growth", "intern"] });
   while (f.crew.length < DESKS) f.crew.splice(1, 0, { ...f.crew[1]!, id: 90 + f.crew.length });
   f.room = f.room.map((m, i) => ({ ...m, who: "banker", free: i === 0 ? 1 : m.free }));
   const intern = f.crew.find((m) => m.who === "intern")!, signs = f.room[0]!.id;
