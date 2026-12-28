@@ -1105,7 +1105,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         }
         return;
       }
-      strayed = !!was?.button && !!was.pulled;
+      strayed.current = !!was?.button && !!was.pulled;
       if (!was || was.reads || was.button) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
