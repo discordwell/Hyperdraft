@@ -87,7 +87,7 @@ const CUT = hitOf("cut").n;
 export const N = {
   ...TUNING, draw: tuning.draw, energy: eco.energy, might: MIGHT,
   cut: CUT, plate: printed(first("plate", "block").amount), twoPlates: 2 * printed(first("plate", "block").amount),
-  eyes: owns("eyes", "eyes"), burst: printed(first("spall", "damage").amount), stool: printed(first("stool", "damage").amount), drawn: printed(first("miss", "draw").n), headbutt: printed(first("nut", "applyStatus").stacks),
+  eyes: owns("eyes", "eyes"), most: owns("set", "most"), burst: printed(first("spall", "damage").amount), stool: printed(first("stool", "damage").amount), drawn: printed(first("miss", "draw").n), headbutt: printed(first("nut", "applyStatus").stacks),
   pays: keeps("pay", "pays", inPlay("pay")), hook: keeps("gaff", "gaff", content.relics[relicId("gaff")]!.passives.statics),
   cracked: { might: ON_CRACKED, plain: hit(CUT, ON_CRACKED), now: hit(CUT, ON_CRACKED, { cracked: 1 }) },
   numb: { might: WHILE_NUMB, plain: hit(CUT, WHILE_NUMB), now: hit(CUT, WHILE_NUMB, { numb: 1 }) },

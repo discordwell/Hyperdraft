@@ -2,10 +2,13 @@
 // mechanics/things.ts.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
+import { KINDS } from "../mechanics/shells.ts";
+
+const { holds, swells } = KINDS.wallfish;
 
 export const WALLFISH: DealFile = {
   name: "The Wallfish's Shell",
-  face: "It holds 10, and you walk into each fight with it full. Win a fight and it holds 2 more for good, 6 for a hard one.",
+  face: `It holds ${holds}, and you walk into each fight with it full. Win a fight and it holds ${swells!.won} more for good, ${swells!.hard} for a hard one.`,
   sets: {},
   // She walks in with it full as it is.
   leaves: ["cuirass", "laces"],
