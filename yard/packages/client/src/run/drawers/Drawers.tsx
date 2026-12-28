@@ -17,6 +17,7 @@ import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
 import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
+import { actedIn } from "../../shared/ui/acted.ts";
 import type { Listed } from "../CardRoom.tsx";
 import { CardRoom, Many, listFace, once } from "../CardRoom.tsx";
 import { Settings } from "../Settings.tsx";
@@ -142,7 +143,8 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
           parts={[{ cards: listed(sortedDeck(obs.run.deck, sort)) }]}
         />
       );
-    case "relics":
+    case "relics": {
+      const acted = actedIn(snap.lastEvents);
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
@@ -165,10 +167,19 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
               <p className="serif">
                 <Words text="No relics yet. A case can pay one, and the shop sells them." />
               </p>
-            ) : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+            ) : [...obs.run.relics].sort((a, b) => Number(acted.has(b.relic)) - Number(acted.has(a.relic))).map((r) => (
+              <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act}>
+                {acted.has(r.relic) && (
+                  <span className="display" data-acted={acted.get(r.relic)} style={{ alignSelf: "flex-start", padding: "0 6px", background: "var(--spot)", color: "var(--on-spot)" }}>
+                    JUST USED{acted.get(r.relic)! > 1 && ` ×${acted.get(r.relic)}`}
+                  </span>
+                )}
+              </RelicTile>
+            ))}
           </div>
         </Drawer>
       );
+    }
     case "map":
       return <MapOver />;
     case "casebook":

@@ -172,6 +172,10 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
+  /** The card of hers that lands the line once more as one of them hits her (Kick Out), by its name: what that does is in `took`. */
+  readonly answered?: string;
+  /** Whoever they call up in their turn after it, by name. */
+  readonly called?: readonly string[];
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
   /** The tricks a landing makes better for good (High Five), by uid, and what it says of them; absent, none. */

@@ -192,7 +192,8 @@ function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[
       case "flees":
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
-        return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+        // The sign those who turn on you have below: two arrows and a face said that something changes, and it was his blow (a stranger on a phone, 2026-12-28).
+        return { sym: p.blow === true ? "fist" : "swap", faces: p.actor === null ? [] : [p.actor] };
       default: {
         if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd === undefined ? `${p.n}` : crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
         const n = tabNumber(p);
