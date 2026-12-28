@@ -79,7 +79,7 @@ export const orchard = foe({
         // A container is one from now on, in the hand that picked it. What else is in one goes where it belongs, and that hand has had its act.
         if (x.of === "box") { c.change(x, "crate", x.n); continue; }
         if (x.of === "drop") c.heal(x.n);
-        c.remove(x);
+        /* one that may act twice a turn still may: with what it had taken gone it was done for this turn, and pulled again it gave that back (a player, 2026-12-28) */ const may = !a.acted; c.remove(x); if (may) c.again(a);
         // It keeps its place and does not go among the spent, so that it has the grip it was given.
         if (x.of === "fist") { c.plus(a, x.n); c.memo(a, "stays", 1); }
       }

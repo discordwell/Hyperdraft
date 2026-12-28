@@ -115,3 +115,20 @@ test("Pins Down catches a ship as the turn ends: it does not strike, but for wha
   const lost = (s: ReturnType<typeof board>): number => 500 - s.blood + s.wounds.reduce((n, w) => n + w.n, 0);
   expect([lost(thrown("post")), lost(thrown("post", true)) > 0, thrown("everythingInItsPlace").foes.length]).toEqual([0, true, 6]);
 });
+
+// Three players on 2026-12-27 and 28 did what a card said, and it did not come.
+describe("A card does what it says, whatever comes first", () => {
+  test("a Heavy Lid keeps back the largest blow of the ship it lies on as the turn ends, also of one that slides out of every hand before it fires; pulled off before, it keeps back nothing", () => {
+    const s = board({ hand: ["kettleLid", "palm"], foes: ["greaser"], on: { a0: "f1", a1: "f1" }, turn: 2 }), f = s.foes[0]!, blows = { ...s, foes: [{ ...f, acts: [{ t: "shot", rib: 1, n: 14 }, { t: "shot", rib: 2, n: 13 }] }] } as typeof s;
+    const lands = (from: typeof s): readonly number[] => (events(from, "end") as unknown as readonly { readonly t: string; readonly by?: string; readonly n?: number }[]).flatMap((e) => (["wound", "batter"].includes(e.t) && e.by === "f1" ? [e.n ?? 0] : []));
+    expect(lands(blows)).toEqual([13]); expect(lands(press(blows, "drop:a0"))).toEqual([14, 13]);
+  });
+  test("a Station Keeper acts again once a turn after it let go of something, or threw it", () => {
+    const s = board({ hand: ["doorstop"], foes: [idle, idle], things: [{ kind: "wreck", n: 7, in: "a0" }] }), k = s.things[0]!.id;
+    const thrown = press(s, `throw:${k}:f1`); expect(thrown.arms[0]?.acted).toBe(false); expect(press(thrown, "grab:a0:f2").arms[0]?.acted).toBe(true); expect(press(s, "drop:a0").arms[0]?.acted).toBe(false);
+  });
+  test("a hand in the Great Shoulder that takes a load of grip or blood off a hook may still act, and keeps what it took", () => {
+    const s = board({ hand: ["palm", "palm"], foes: ["orchard"], places: ["crane", "plain", "plain", "plain"], turn: 1 });
+    for (const of of ["fist", "drop"]) { const x = s.things.find((q) => q.kind === "fruit" && q.of === of)!, by = s.arms.find((a) => a.at === 0)!, took = press(s, `grab:${by.id}:${x.id}`), a = took.arms.find((q) => q.id === by.id)!; expect([of, a.acted, a.limp]).toEqual([of, false, false]); expect(press(took, `grab:${by.id}:f1`).arms.find((q) => q.id === by.id)?.grip).toBe(by.grip + (of === "fist" ? x.n : 0)); }
+  });
+});

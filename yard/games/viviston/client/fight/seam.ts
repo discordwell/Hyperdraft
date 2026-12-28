@@ -244,6 +244,8 @@ export interface Rules {
   over(f: Fight): "take" | "in" | "next" | "lost" | null;
   /** Whether anything in her hands, or a wreck in a cubicle, is hers if it ends now. */
   takes(f: Fight): boolean;
+  /** So many containers she holds, or that stand before her, find no cubicle if it ends now, and are left behind. */
+  behind(f: Fight): number;
 }
 
 /** `light`: what the way out has to do with: hands that can do it, or `slot<hand>`, the place where a hand lets go. */

@@ -4,7 +4,7 @@ import { NEVER, part } from "../../fight/types.ts";
 import type { Act, Broken, C, Card, Hand, Hit, SeenFoe, SeenThing, Throw } from "../../fight/types.ts";
 import { NUMBERS } from "../numbers.ts";
 import { meets, passes } from "./blows.ts";
-import { biggest, has, lidded } from "./lid.ts";
+import { biggest, has, lidded, liesOn } from "./lid.ts";
 
 const isWound = (id: string | null): id is string => id !== null && id[0] === "w";
 const ribOf = (id: string): number => Number(id.slice(1));
@@ -138,12 +138,12 @@ const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
 };
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { back: 0, dry: 0 },
-  text: "A container, wreck or missile it lets go of stays in front of that bay, with no hand on it. Once a turn this hand can then act again.",
+  text: "A container, wreck or missile it lets go of stays in front of that bay, with no hand on it. Once a turn, when this hand lets go or throws, it can act again.",
   job: "armor that needs no hand, and a hand that is free again",
   on: {
     letGo: (c, a, n, l) => {
       const x = c.thing(l.id);
-      if (x && l.why === "drop" && a.memo["freed"] !== c.s.turn) {
+      /* a throw is a letting go to whoever reads the card (a player, 2026-12-27) */ if (x && (l.why === "drop" || l.why === "throw") && a.memo["freed"] !== c.s.turn) {
         c.memo(a, "freed", c.s.turn);
         c.again(a);
       }
@@ -157,7 +157,7 @@ export const doorstop = part({
     },
   },
   own: {
-    name: "Recovered", grip: 4, n: { back: 1 }, text: "A container broken there is in your bays again, whole.",
+    name: "Recovered", grip: 4, n: { back: 1 }, text: "A container broken there with no hand on it is in your bays again, whole.",
     on: { anyBroke: (c, a, _n, what) => void recovers(c, a, what), lying: (c, card, _n, m) => m.t === "broke" && recovers(c, card, m.what) },
   },
   metal: { name: "Sealed Off", grip: 4, n: { dry: 1 }, text: "A wound behind it does not bleed." },
@@ -304,7 +304,7 @@ export const kettleLid = part({
   id: "kettleLid", name: "Heavy Lid", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
   text: "Caught or not, the ship it holds does not strike its largest blow. With only one, it does not strike at all.",
   job: "half a hold, and still worth it",
-  on: { foeActs: (c, a, _n, act, f) => !lidded(c, a, f) || act !== biggest(f) },
+  on: { ends: (c, a) => liesOn(c, a), foeActs: (c, a, _n, act, f) => !lidded(c, a, f) || act !== biggest(f) },
   own: { name: "Whole Class", grip: 3, text: "So it is with every other ship of that name." },
   metal: {
     name: "Backfire", text: "When it lets go, that ship is hurt by all the blows it stopped.",
