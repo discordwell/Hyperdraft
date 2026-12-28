@@ -1,5 +1,6 @@
-// The two pieces of a pair that breaks the game are met far apart (the owner, 2026-12-23): one half waits for Act 2, and
-// most of those that wait are always on the table of one of its hard fights.
+// Nothing is held back until a later act (the owner, 2026-12-27: "if you find a combo enabler early you can build your run
+// around it. I mean you still have to earn that dead branch or ice cream win"). What lies with one man of a later act lies
+// there every time, and is dealt from the first day too.
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicDef, RunState } from "@yard/core";
@@ -8,7 +9,7 @@ import { noir } from "../src/index.ts";
 
 const { content } = noir;
 const ORDINARY = ["common", "uncommon", "rare"] as const;
-const waits: readonly RelicDef[] = Object.values(content.relics).filter((r) => r.acts !== undefined);
+const dealt: readonly RelicDef[] = Object.values(content.relics).filter((r) => (ORDINARY as readonly string[]).includes(r.rarity) && (r.place === undefined || r.place.at === "case"));
 
 const runIn = (act: number, relics: readonly string[] = [], s = 4): RunState =>
   ({ ...initialRun(noir, { seed: seed(s), difficulty: "regular", forced: {}, flags: [] } as never), act, relics } as unknown as RunState);
@@ -24,24 +25,22 @@ function tableOf(run: RunState, id: string): readonly string[] {
   return now?.choice === "eliteRelic" ? now.options : [];
 }
 
-describe("the half of a pair that waits", () => {
-  it("is in no offer of Act 1, and in every later act's", () => {
-    expect(waits.length).toBeGreaterThan(5);
-    const ids = waits.map((r) => r.id);
-    expect(relicPool(noir, runIn(1), ORDINARY).filter((r) => ids.includes(r))).toEqual([]);
-    for (const act of [2, 3]) expect(relicPool(noir, runIn(act), ORDINARY)).toEqual(expect.arrayContaining(ids));
+describe("a find", () => {
+  it("of any later act can come in the first", () => {
+    const first = relicPool(noir, runIn(1), ORDINARY);
+    for (const act of [2, 3]) expect(relicPool(noir, runIn(act), ORDINARY).filter((r) => !first.includes(r)), `Act ${act}`).toEqual([]);
+    expect(dealt.map((r) => r.id).filter((r) => !first.includes(r)), "lies with one man and nowhere else").toEqual([]);
   });
 
-  it("lies on the table of its hard fight in Act 2 beside another, until it is held", () => {
-    const placed = waits.flatMap((r) => (r.place?.at === "case" ? r.place.cases.map((c) => [r.id, c] as const) : []));
+  it("that a hard fight has of its own lies on its table every time, beside another, until it is held", () => {
+    const placed = dealt.flatMap((r) => (r.place?.at === "case" && r.place.too === true ? r.place.cases.map((c) => [r.id, c] as const) : []));
     expect(placed.length).toBeGreaterThan(5);
     for (const [relic, at] of placed) {
-      const def = caseDef(content, at);
-      expect([def.act, def.tier], at).toEqual([2, "elite"]);
+      const { act } = caseDef(content, at);
       for (const s of [1, 2, 3]) {
-        expect(tableOf(runIn(2, [], s), at), at).toContain(relic);
-        expect(tableOf(runIn(2, [], s), at).length, at).toBe(content.economy.eliteRelicOffer);
-        expect(tableOf(runIn(2, [relic], s), at), at).not.toContain(relic);
+        expect(tableOf(runIn(act, [], s), at), at).toContain(relic);
+        expect(tableOf(runIn(act, [], s), at).length, at).toBe(content.economy.eliteRelicOffer);
+        expect(tableOf(runIn(act, [relic], s), at), at).not.toContain(relic);
       }
     }
     // One of a table's two at the most is fixed: the other is dealt.
