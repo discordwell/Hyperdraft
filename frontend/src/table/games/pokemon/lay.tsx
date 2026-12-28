@@ -6,7 +6,6 @@
 import { usePlay } from '../../kit';
 import { Tick } from '../../kit/icons';
 import type { Laying } from '../../module';
-import { Bead } from './signs';
 import type { Move } from '../../types';
 import type { Lay, PokemonBoard, Question, Strike, Type } from './types';
 
@@ -92,7 +91,7 @@ export function LaidOn({ id, name }: { id: string; name: string }) {
   if (hits) return <Chosen />;
   return (
     <>
-      <span key={n} className="pk-laid">{energy ? <><Bead type={energy} /><b>+{n}</b></> : <b className="pk-counter">{each! * n}</b>}</span>
+      <span key={n} className="pk-laid">{energy ? <b className="pk-more-energy">+{n}</b> /* the beads themselves lie at its foot already */ : <b className="pk-counter">{each! * n}</b>}</span>
       {!laying?.going && <button type="button" className="pk-less" aria-label={`Take one back from ${name}`} onClick={() => lay(id, true)}><i aria-hidden>−</i></button>}
     </>
   );

@@ -102,7 +102,7 @@ it.each([60, 330])('a boat let go at a depth it can go to goes there, wherever a
 
 // A player whose Sonar was spent saw only the way up, and thought that there was no way down (24).
 it('shows the way down with its price where the Sonar for it is missing, and says so to who goes there', async () => {
-  const why = 'Diving costs 1 Sonar. You have 0', sent = open(withCards({ f0: { dive: 1 } }), [rise, { ...dive, why_not: why }]);
+  const why = 'Diving costs 1 Sonar. You have 0', dry = withCards({ f0: { dive: 1 } }), sent = open({ ...dry, you: { ...dry.you, sonar: 0 } }, [rise, { ...dive, why_not: why }]);
   await tap(await ready(), 100, height(2));
   expect([1, 3].map((depth) => $(`[data-place=depth_${depth}] .dp-step [data-is=sonar]`)?.textContent)).toEqual([undefined, '1']);
   await tap($('.dp')!, 200, height(3));
