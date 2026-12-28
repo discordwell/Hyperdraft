@@ -7,7 +7,11 @@ import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
 import { FOUND_CSS } from "./found.ts";
+import { SYMBOLS } from "./symbols.ts";
 import { TEXT_CSS, asText } from "./text.ts";
+
+/** Somebody's outline on paper: what stands in a portrait's place while it has not come. */
+const somebody = (skin: Skin): string => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -6 40 40"><rect x="-8" y="-6" width="40" height="40" fill="${skin.color.paper}"/><g fill="${skin.color.ink}">${SYMBOLS.hat.svg}</g></svg>`)}`;
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -184,6 +188,8 @@ ${TEXT_CSS}
 *, *::before, *::after { box-sizing: border-box; }
 /* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
 img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
+/* Of a face it is somebody's outline. Regression (a new player, 2026-12-28): a man at the door of a fight was an empty disc. */
+:is([data-face] > img, img[data-asset^="bust/"])[data-lost] { content: url("${somebody(skin)}"); object-position: 50% 50% !important; }
 img[data-coming] { object-position: 0 -300vmax !important; }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
