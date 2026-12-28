@@ -5,7 +5,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MoveButton } from './kit';
+import { Hand, MoveButton, Place, Thing } from './kit';
 import type { Page } from './types';
 import {
   board, button, can, cleared, drag, el, END, escape, held, HIT, laid, later, letGo, lies, made, move, note, open, page, place, plays, point, press, pull, ROCK, server,
@@ -190,6 +190,22 @@ describe('what is taken up', () => {
     expect(held('rock')).toBe('drag');
     point('pointercancel', window, 30, 200, 'touch', 2);
     expect([held('rock'), el('rock').dataset.raised, made()]).toEqual([undefined, undefined, []]);
+  });
+
+  // 27, Clankers on a phone: a finger that had rested on the gun of a robot, and then pulled, had the gun's words, and the robot stayed where it was.
+  it('comes along with a finger that has rested on what is fixed to it', async () => {
+    plays({ Board: () => <><Thing id="cub"><i data-look="owl" /></Thing><Place name="field" /><Hand /></> });
+    server.match = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] } }))], [HIT, move('dig', { source: 'cub', placement: 'field' }), END]);
+    await sit('cub');
+    const part = el('cub').querySelector('[data-look]')!;
+    under(part);
+    point('pointerdown', part, 130, 140, 'touch');
+    await later(500);
+    under(place('field'));
+    for (const y of [100, 40]) point('pointermove', window, 200, y, 'touch');
+    expect(held('cub')).toBe('drag');
+    letGo('touch', [200, 40]);
+    await waitFor(() => expect(made()).toEqual(['dig']));
   });
 
   // 22, SCP on a phone: the second of two quick taps fell between the card, on its way up, and the hand, and played it; the row closes up, and where the card was
