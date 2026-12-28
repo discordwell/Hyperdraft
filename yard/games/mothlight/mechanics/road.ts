@@ -192,7 +192,8 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
  */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
   const { shown: _, ...unshown } = run;
-  const pool = roadRelics(game, unshown), key = keyAt(run, stop, "relic");
+  // The act's find comes from the chart too: from the run's own seed, Undo on Hard took a relic the page had named for a roll.
+  const pool = roadRelics(game, { ...unshown, seed: chartSeed(run.map!) }), key = keyAt(run, stop, "relic");
   for (let left = change.pick ?? 0; ; left--) {
     const relic = drawWeighted(chartSeed(run.map!), key, 0, pool, id => id, id => relicWeight(game, run, id));
     if (relic === undefined || left === 0) return relic ?? null;
