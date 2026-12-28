@@ -234,6 +234,12 @@ describe("the comic of a run", () => {
     expect([heldWreck(turns, "c:niceGun", "leech"), heldWreck(turns, "c:niceGun", "ram"), heldWreck(turns, "c:palm", "ram")]).toEqual([false, true, false]);
   });
 
+  // "Talok struck at it, and struck again, and the chains held", of a battle that was over in one turn, and in it he had not struck (found by the stage builder, 2026-12-28).
+  it("tells of no blow by a ship that never struck", () => {
+    const said = (strikes: readonly string[]): string => Array.from({ length: 24 }, (_, seed) => ["readingLamp", "dinnerGong", "fatLip"].map((part) => { const told = { act: 3, shape: "fair", seed, day: 30, scenes: [{ s: "meets", day: 30, group: "talok", foes: [["f1", "talok", 99, 99]], kind: "talok", boxes: [] }, { s: "earns", day: 30, who: `c:${part}`, kind: "talok", turn: null, act: 3 }], facts: { start: 3, lights: [], people: [], scarred: false, fights: [{ day: 30, group: "talok", foes: ["talok"], blood: 60, max: 70, low: 60, left: 60, broke: 1, again: false, boxes: 3, strikes }] } } as unknown as Told; return pagesOf(inTurn([told])[0]!).flatMap((p) => p.panels.slice(-1).flatMap((q) => (q.says ?? []).map((b) => b.text))).join(" "); }).join(" ")).join(" ");
+    const blows = /struck|every blow|every one of its blows|to hit|somebody hits|hits our/i; expect(said([])).not.toMatch(blows); expect(said(["talok", "talok"])).toMatch(blows);
+  });
+
   // Seven arms with their parts on the page of the end, and five plain ones in the comic before it; and a blue container that was thrown was orange there (a player, 2026-12-28).
   it("shows her as she is in this run, with all her arms and what is in them, and the very container that was thrown", () => {
     const wrong: string[] = []; let thrown = 0, won = 0;
