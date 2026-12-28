@@ -12,7 +12,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
+import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, RelicId, ThingView } from "@yard/core";
 import { exhibitSaid, fightHeal, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
@@ -55,6 +55,7 @@ import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor }
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
 import { FoundList } from "./FoundList.tsx";
+import { InDeck } from "./InDeck.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 import { KEEPSAKES_APART, TurnUp } from "./TurnUp.tsx";
 
@@ -342,7 +343,7 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
         <TurnUp nth={props.nth}>
           <Find rarity={props.face.rarity}>
             <span className="flies" data-flies={`card:${props.face.card}`}>
-              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} />
+              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
             </span>
           </Find>
         </TurnUp>
@@ -420,6 +421,7 @@ function RelicOffer(props: { readonly nth: number; readonly taken: boolean; read
             <span className="tx" data-words="rules">
               <Words text={props.text} />
             </span>
+            <InDeck piece={{ relic: props.relic as RelicId }} />
           </span>
         </TurnUp>
       </ActionButton>

@@ -349,7 +349,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
-      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the bar of your first line that could win is up as the next fight starts.`,
+      a: `No. When the fight is won the line and the bar are gone, and the next one starts with nothing up. With ${PARTS.long_ride_home.name} you keep a bar: if you win after turn 1, the next fight starts with the bar you had when you could first have won.`,
       also: [
         "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?", "What happens to my line at the end of the fight?",
         "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Does my line stay for the next fight?",
@@ -1413,9 +1413,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "clock-land-or-ride",
-      q: "Do I land or ride on at the Town Clock?",
+      q: "Do I land or ride on at the Gatehouse Clock?",
       a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and once your turn has ended the hand drops back to one: land in the middle of a turn, and the next landing of that turn has the hour too. If you ride on, it stays where it is, and your next tricks move it on from there.",
-      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
+      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Gatehouse Clock?"],
     },
   ],
   "e:brother": [

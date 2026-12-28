@@ -303,6 +303,12 @@ it.each(choices.filter((c) => c.after !== undefined).map((c) => [c.name, c] as c
   }
 });
 
+// KEEP 73 (2026-12-28): "Her answer waits in Act 3", and with two others to come back it was on no way at all of 145 charts in 400.
+it("who was promised in words waits before any other who comes back", () => {
+  const done = [["net", "cut"], ["bottle", "write"], ["jar", "open"]].map(([choice, answer], i) => ({ act: 1 as const, stop: `${i}`, choice: choice!, answer: answer! }));
+  for (let n = 1; n <= 40; n++) { const { state } = standing(n, 3, (s) => s.kind === "dark", { done })!; expect(new Set(darkRows(state)[0]!.map((s) => asked(state, s))), `run ${n}`).toEqual(new Set(["reply"])); }
+});
+
 // KEEP 17 (2026-12-25): one player's runs, each lost where it began.
 it("the next run meets another keeper, other first fights and other choices in the dark water than the last", () => {
   for (let n = 1; n <= 12; n++) {

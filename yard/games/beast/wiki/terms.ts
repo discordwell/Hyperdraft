@@ -893,7 +893,7 @@ export const terms: GameTerms = {
       forms: ["Hype"],
       // Regression (a fresh player on Hard, 2026-12-22, shot 0042): it said only that the cards that say Hype use it, and not
       // for what. What it buys is every kind of card that reads it (test/wiki.test.ts).
-      short: "The more you have, the more Fright or Block some cards give you, and with one card it holds the door for you. It stays from turn to turn.",
+      short: `The more you have, the more Fright or Block some cards give you, and with ${cardName("crowd_barrier")} it holds the door for you. It stays from turn to turn.`,
       page: ["It falls only when a card spends it, or when you hold the door with it."],
       rules: ["cage.hype"],
     }),

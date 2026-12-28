@@ -205,7 +205,8 @@ function tookIn(events: readonly LogEntry[]): Took {
   let health = 0, shell = 0;
   walk(events, (e) => {
     if (e.e === "hit" && e.target.unit === "player") shell += e.absorbed;
-    if (e.e === "hp" && e.unit.unit === "player" && e.cause === "damage") health -= e.delta;
+    // What the card itself costs her is a loss and no hit (Skin and All), and is hers to see before she plays it as well.
+    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) health -= e.delta;
     return false;
   });
   return { health, shell };
@@ -300,7 +301,7 @@ function afterOf(state: GameState): NonNullable<Tried["after"]> {
   const g = played(state), told = new Map<ActionKey, EncounterView | null>();
   return (key) => {
     if (!told.has(key)) {
-      const l = legalAction(g, state, key), r = l === null ? null : step(g, state, l.action), after = r?.ok === true ? observe(g, r.state).screen : null;
+      const l = legalAction(g, state, key), r = l === null ? null : step(g, state, l.action), after = r?.ok === true ? withSeam(r.state, observe(g, r.state)).screen : null;
       told.set(key, after?.view === "encounter" ? after : null);
     }
     return told.get(key)!;

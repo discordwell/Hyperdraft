@@ -11,7 +11,7 @@
 // the title shows, never a crash. A save of a variant the game has retired
 // (Game.retired) continues on the game as it is.
 
-import type { Game, GameState, TuningName } from "@yard/core";
+import type { CardUid, Game, GameState, SentTo, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
@@ -34,6 +34,9 @@ export type KeyValueStore = {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 };
+
+/** The cards lying in the spend slots, in the order they were laid, each with how many keys he had pressed before it, and the steps some were put on. */
+export type Laid = { readonly turn: number; readonly cards: readonly { readonly uid: CardUid; readonly after: number }[]; readonly sent: SentTo };
 
 export type Envelope = {
   readonly v: 1;
@@ -62,6 +65,8 @@ export type Envelope = {
   readonly eve?: Eve;
   /** How many of its last steps go back (undo.ts). A save from before 2026-12-26 has none of it on REGULAR, nor on HARD where nothing went back. */
   readonly back?: number;
+  /** What lies in his spend slots (app/store.ts), absent when nothing does. */
+  readonly laid?: Laid;
 };
 
 export type SaveLoad =
@@ -95,9 +100,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back: number | undefined = undefined, home = false): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back: number | undefined = undefined, home = false, laid: Laid | null = null): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === undefined ? {} : { back }), ...(home ? { home: true as const } : {}) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === undefined ? {} : { back }), ...(home ? { home: true as const } : {}), ...(laid === null ? {} : { laid }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -155,7 +160,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // records from here only what it can replay.
   // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
   const end = savedEnd(state.run.difficulty, env.end);
-  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! >= 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
+  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! >= 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}), ...(env.laid === undefined ? {} : { laid: env.laid }) };
   const played = savedGame(game, state);
   const own = played !== null && env.contentHash === hashOf(played);
   const moved = own || env.contentHash !== state.contentHash ? null : continueRetired(game, state);

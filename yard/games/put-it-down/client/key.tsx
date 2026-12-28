@@ -161,7 +161,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       </div>}
       {hints && <div data-says-drag="" style={{ position: "absolute", left: 6, right: 6, bottom: lip + 5, padding: "3px 4px", borderRadius: 6, background: INK.lacquer, color: INK.lamp, fontSize: 13, lineHeight: 1.15, textWrap: "balance" }}>Drag it to where it goes</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lip, background: `linear-gradient(180deg, ${INK.bone}, #b9ac93)`, borderTop: `1px solid ${INK.ivory}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{front?.says}</div>
-      {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
+      {/* The ring lets a press through to the words under it: a tap on one was the ring's, and the key went back (a new player, 12-28). */}
+      {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
     </div>
   );
 }

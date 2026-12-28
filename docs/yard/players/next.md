@@ -1,7 +1,7 @@
 # The test players: where the work stands
 
 For whoever leads the test players next. Read this first, then [README.md](README.md) (who finds out what), then
-`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 28 December 2026, 00:10 UTC.
+`yard/playtests/readings/hard.md` (every game's numbers, side by side). Renewed 28 December 2026, 01:40 UTC.
 
 ## What the job is
 
@@ -17,8 +17,8 @@ games well, and what such a player finds in it. A reading advises. It never hold
 ## Where it stands
 
 - **Counted on the rules that are live:** Hold Fast (first run 13 of 200 on Hard, 96 of 200 on Regular) and Santa
-  Claude (4 of 40, 19 of 40), both 27 December. The other ten were last counted between 24 and 26 December, and their
-  rules may have moved since. `hard.md` names the build of every number.
+  Claude (4 of 40, 19 of 40), both 27 December, and Moult (0 of 40, 7 of 40), 28 December. The others were last
+  counted between 24 and 26 December, and their rules may have moved since. `hard.md` names the build of every number.
 - **No number of the balance moves** until the measure for "you have to earn it" is there: a great turn is to be
   had, but it has to have cost something, and no single trick may win by itself. The measure is made elsewhere and
   comes as a tool, the same for every game.
@@ -28,10 +28,14 @@ games well, and what such a player finds in it. A reading advises. It never hold
   and three common trophies in Everybody Back In. Both stand on their pages. A count of whole runs does not find a
   trick its player does not lay for: somebody has to look for it by hand.
 - **Players by hand** (`yard/tools/hands/`) play Hold Fast, Santa Claude and PONDEROUS, three to a game: a desk on
-  Regular, a desk on Hard with the wiki, a phone. Up to the middle of Act 2 hardly any of the first six was in danger.
+  Regular, a desk on Hard with the wiki, a phone. Santa Claude's two on Regular each won their first run, never under
+  49 of 70 health. In both, one card that takes 12 tokens did most in the last fights, once something paid for it.
+- **Hold Fast's hands were made anew on 28 December** (what a hand is let go on is what it takes). Seven pulls that had
+  gone wrong were done again from the players' own runs: six do now what was meant. One is left: a pull at the bare tip
+  of a ship's claw brings a single hand along and not the ship.
 - **The stories are read cold:** somebody who knows nothing of the game sees its story pages, first with the words
   taken off and then with them, and writes down what does not fit. Every game but Only Skating and Hold Fast had one
-  such reading of its live build on 27 December.
+  such reading on 27 December, and Harrow a second one of its mended pages on 28 December.
 
 ## What is open, in this order
 
@@ -75,6 +79,8 @@ each result as it is made, and leave nothing there that is nowhere else.
 - **A player's own words for what went wrong,** passed on as they were. One "the first pull after a gift is lost,
   whatever the card" was the mouse of our own tool, which pressed while the row of cards was still sliding.
   Look in the seat's `log.jsonl` and `drags.jsonl` first, then do it again yourself.
+- **Calling a look a fault from one picture.** A reader saw a grey answer in Harrow that "cannot be chosen", twice: our
+  picture tool was pressing it. Look at the page again with the pointer away.
 - **`?hooks=1` to try a press again:** such a page writes no run down, so "nothing was played" proves nothing.
 - **Forcing cards into the strongest player's deck in every game.** It won far more in Santa Claude (34 of 40 for
   27), and no more in Pelagic and Harrow.

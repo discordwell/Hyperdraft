@@ -107,6 +107,8 @@ export const OFFERED = [
   '[data-region="close-card"]',
   '[data-region="close-slip"]',
   ".his-leaf",
+  // Who owes him something, under his leaf (2026-12-27: in the office the note about the day off lay on the name).
+  "[data-owes]",
   ".his-block",
 ].join(", ");
 

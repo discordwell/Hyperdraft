@@ -26,7 +26,7 @@ const money = moneyWord(wordsOf(game));
 const fittings = Object.values(game.content.relics).filter((d) => d.place === undefined);
 const poolOf = (rarities: readonly string[]): Pool => ({
   leaves: "owned",
-  holds: fittings.filter((d) => rarities.includes(d.rarity)).map((d) => ({ id: `r:${d.id}`, ...(d.acts === undefined ? {} : { acts: d.acts }) })),
+  holds: fittings.filter((d) => rarities.includes(d.rarity)).map((d) => ({ id: `r:${d.id}` })),
 });
 
 /** What a Wreck lays before him: every fitting of its choices, drawn alike from those of its rarities. */

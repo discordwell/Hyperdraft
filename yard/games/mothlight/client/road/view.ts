@@ -17,6 +17,8 @@ export type RoadView = {
   readonly reach: number;
   /** A relic keeps the lantern from ever staying lit. */
   readonly never: boolean;
+  /** A North Star: it holds one light and no more. */
+  readonly one: boolean;
   /** Dark, it takes a card of the next first hand. */
   readonly short: boolean;
   /** What this act's chart is drawn from, the same from its first look to its last. */

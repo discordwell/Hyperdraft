@@ -132,6 +132,8 @@ export type Choice = {
    * (the owner, 2026-12-27: "You have to include pieces that, when you read them, they're connected"). It pays better than others do, for it was earned.
    */
   readonly after?: Readonly<Record<string, readonly string[]>>;
+  /** What is there instead of `line` for whoever earned it by an answer at this choice. */
+  readonly told?: Readonly<Record<string, string>>;
 };
 
 const gold = (n: number): Change => ({ do: "gold", n });
@@ -267,7 +269,9 @@ export const choices: readonly Choice[] = [
     answer("sting", "Ask her for a sting", lose(5), rare("brine")),
     answer("ahead", "Let her swim ahead", omen(3, { foes: { bleeding: 5 } })),
   ] },
-  { id: "lights", act: 3, name: "They Came Back", line: "The small moths you helped, and each has a light now.", after: { jar: ["open"], moths: ["give"] }, answers: [
+  { id: "lights", act: 3, name: "They Came Back", line: "The small moths you helped, and each has a light now.", after: { jar: ["open"], moths: ["give"] },
+    // One moth let out is not "the small moths you helped" (a player's look, 2026-12-28).
+    told: { jar: "The moth you let out of its jar has brought the others, and each has a light now." }, answers: [
     answer("take", "Fill your lantern", brighter(5)),
     answer("dance", "Fly with them", lose(6), rare("wing")),
     answer("lead", "Let them lead", omen(2, { you: { energy: 1 } }), sail),

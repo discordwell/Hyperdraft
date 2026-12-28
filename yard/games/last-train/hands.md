@@ -25,6 +25,20 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~D3~~ | act 2, the map before stop 9 | Three notes on what is owed lay over the name of whoever waits at the end of the line. | They have the room under it: what finds none is one line, "And 2 more". 8e3d9d5266 |
 | ~~R6~~ | act 1, stops 1 and 3 (a reader) | "Press a foe to aim your carriages at it." stood in a bubble with its corner at the dog, and was read as the dog's words. | It stands on a plate of the page's own, with the sight before it and no corner. 8e3d9d5266 |
 | ~~P13~~ | act 1, stop 3 | In the cab Daisy, half behind a post, reads as two cows, and the words on cows in the cab had the player wait for them to climb aboard. | The words say that Daisy drives and is not one of them |
+| ~~D4~~ | act 2, the pages after three fights | "+10 to the tab", and the tab was 7 less. | What Cow Magnet pays was lost on the way to the tab. beeca84e71, with a test |
+| ~~H5~~ | act 2, stop 5, turns 1 and 2, Clinker's Cap | It upgraded the two front carriages, not the first two cards coupled. | It goes by the order in which they were coupled. beeca84e71, with a test |
+| ~~P18~~ | act 1, stop 6, turn 2, Dining Car held | The sign by the energy said 3 to 2, and nothing of the energy the card would give. | It counts what the card gives. 3169155b5a |
+| ~~D6~~ | act 2, stop 11, the Company Store's men | A tab of 20 was "paid off" with 3, and no word said where the rest went. | "3 to the tab, the rest torn up", and why: 44083c4ac5 |
+| ~~D7~~ | act 2, stop 12, turn 2 | A press on the Company Town behind its model opened the book, where it was meant to aim. | Resting on it now says that the carriages can't aim at it while the model stands in the way: 44083c4ac5 |
+| ~~P19~~ | act 1, after stop 6 | The little train over the map had other carriages on it than the one that had just won. | It is the one she last won with, on every page between two fights: 44083c4ac5, with a test |
+| ~~P21~~ | act 1, after stop 7, on the map | The count of stops went out of the bar as the third thing came in. | It stays; her train's picture gives way: 44083c4ac5 |
+| P16 | act 1, stops 8 and 10, the offers | Golden Calf without its head, Straw Cow without hers. | The calf's head is in the window now: 86be7fbec1. The straw cow is painted from below, without one: told to who makes the pictures |
+| P20, P24 | act 1, the dead yard; between act 1 and 2 | Clinker speaks and only Buck is seen. A box of speech lies on the rider's hat, and the answer stands left of the question. | The story's pages: told to who makes them |
+| P25 | act 2, stop 4, a card held | Beside "Take Semaphore" stood another card, Semaphore+, and no word said that this is what it becomes. | Open |
+| P26 | act 2, stop 5, the Devil's offer | How long the card and the carriage are gone, and what "back before the rim" is. | The offer says for good by saying nothing else. Open |
+| D8 | act 2, stops 10 and 12, Swing Coupling | Its 1 damage for each card coupled is not to be seen as one couples. | A card couples as the turn ends, and the damage comes then: it is in the number the foe's bar goes to. Watched |
+| H6 | act 2, stop 6, the Company Band, turn 1 | Which carriage a foe climbs aboard is only shown once a card is on one. | With an empty train there is none; resting on the sign says which he goes for. Stays |
+| D5, P22, P23 | | The bailiff's "third carriage (no. 2)"; DETAILS gone from a fight; one or both at a station. | Each cleared up by the player in the next picture |
 | P5 | act 1, stop 1, turn 1 | A bare blue box behind a dog while a note was open. | Not seen again in three tries with the same save and the same presses: the browser had left a patch of the picture unpainted. Watched |
 | P6 | act 1, stop 1, turn 1 | The dog's bar lost 5 more than the card over the train says. | DETAILS shows it: two cows stand on that carriage. It was found there. Stays |
 | P3 | act 1, stop 1, turn 1 | The fist with 1, and the small clocks on the lever. | Held, they say Strength and energy. Both were found. Stays |

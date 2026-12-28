@@ -54,7 +54,7 @@ function roomOf(game: Game, c: CaseDef): string[] {
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
 export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
-  if (pays === "tip") return "a tip: the map names the Fight nearest ahead, or a second card from the same choice where no Fight is left ahead";
+  if (pays === "tip") return "a tip: the map names the nearest Fight ahead that it has no name for yet, or a second card from the same choice where no Fight is left ahead";
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 

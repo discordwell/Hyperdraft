@@ -262,9 +262,13 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   s.order = s.order.filter((x) => x !== uid);
   s.resting = s.resting.filter((x) => x !== uid);
   chain?.pass.rest?.delete(uid);
-  if (to === "discard") port.toDiscard(uid);
-  else if (to === "hand") {
-    port.toHand(uid);
+  if (s.dead?.includes(uid) === true) s.dead = s.dead.filter((x) => x !== uid);
+  // One that came to stand by the play still under way is moved by core, as that ends (family/play.ts `goesTo`).
+  if (to === "discard") {
+    if (!port.playing(uid)) port.toDiscard(uid);
+  } else if (to === "hand") {
+    if (port.playing(uid)) s.turn.back = uid;
+    else port.toHand(uid);
     if (!isBoxcar(ctx, uid)) isBack(ctx, uid);
   }
   // The hook keeps the cards it takes, and a boxcar is none.

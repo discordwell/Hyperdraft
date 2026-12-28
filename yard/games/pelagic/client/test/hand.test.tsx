@@ -28,7 +28,7 @@ import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { GangDrawer } from "../gang.tsx";
 import { gestures } from "../gestures.tsx";
-import { cardsOf, hollowRect, placesOf } from "../hand.tsx";
+import { cardsOf, heldNow, hollowRect, placesOf } from "../hand.tsx";
 import client from "../index.tsx";
 import { pilesOf } from "../piles.tsx";
 import { giveInk, givePlace, inkKey, inkOf, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
@@ -252,6 +252,22 @@ describe("a card let go where it was not meant", () => {
       const over = (x: number, y: number) => spotUnder(spots, l.hand, l.stage, l.stage.x + x, l.stage.y + y, null, reachOf(card));
       const seats = [0, 1, 2, 3, 4, 5].map((seat) => hollowRect(u, seat));
       expect([over(u.maren.x * u.k, u.maren.y * u.k), ...seats.map((r) => over(r.x + r.w / 2, r.y + r.h / 2))], box.form).toEqual([DROP.maren, ...seats.map(() => TABLE)]);
+    }
+  });
+
+  // Regression (2026-12-28): what a card of no colour may do as ink lay over the attack, unseen, and One Body let go on Bosun there was made ink.
+  it("one of no colour goes to whom it names, wherever that one swims, on its way past Maren too", () => {
+    const at = stateOf(new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish", "moray", "krill"], hand: ["one-body"], mana: { any: 3 } }));
+    const s = go(at, ...fallIn(at).followers.map((f) => KEY.order(f.id, { kind: "s" }))), m = modelOf(s), b = boardOf(m)!, uid = firstOf(s);
+    for (const box of BOTH) {
+      const l = layoutFor(m, box)!, u = measureOf(l.stage, box.form === "phone", tallOf(b.hunter));
+      const now = upAt(uid, DROP.maren, [], "drag"), held = { ...heldNow(m, now)!, atHer: true };
+      const places = placesOf({ board: b, u, stage: l.stage, fall: fallIn(s), held, given: 0, planning: true, pool: l.sources, sources: [], spent: [] });
+      const spots = spotsOf(handAt(s, now).cards[0]!, places);
+      for (const id of held.view.aims.followers) {
+        const r = places.find((p) => p.name === DROP.follower(id))!.rect;
+        expect(spotUnder(spots, l.hand, l.stage, r.x + r.w / 2, r.y + r.h / 2), `${id} on a ${box.form}`).toBe(DROP.follower(id));
+      }
     }
   });
 

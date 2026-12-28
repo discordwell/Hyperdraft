@@ -19,8 +19,14 @@ const atCards = (box: DesignBox): Point => ({ x: LINE_W + 8 + SIZE.plate.w / 2, 
 /** What her health is called, and what pointing at it says. */
 export const healthSaid = (hp: number, max: number) => ({ label: `Health ${hp} of ${max}`, tip: { title: `Health ${hp} of ${max}`, line: "At 0 the run is over." } });
 
+/** What she was given as the act began, beside her health, till she travels on. */
+export function Healed(props: { readonly n: number | undefined; readonly at: Pick<CSSProperties, "left" | "top"> }) {
+  if ((props.n ?? 0) === 0) return null;
+  return <span data-healed={props.n} style={{ position: "absolute", ...props.at, height: 26, display: "flex", alignItems: "center", padding: "0 8px", boxSizing: "border-box", background: "var(--game-hers)", color: "var(--ink)", borderRadius: 13, fontSize: 18, fontWeight: 800, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none" }}>+{props.n}</span>;
+}
+
 /** `at`: its middle, under her; `size`: as it was in the water of the hunt she is still in; `small`: for where she is small. */
-export function HerPlate(props: { readonly hp: number; readonly max: number; readonly at: Point | DesignBox; readonly size?: PlateSize | undefined; readonly small?: boolean }) {
+export function HerPlate(props: { readonly hp: number; readonly max: number; readonly healed?: number | undefined; readonly at: Point | DesignBox; readonly size?: PlateSize | undefined; readonly small?: boolean }) {
   const { hp, max } = props;
   const say = healthSaid(hp, max);
   const tip = useTip(say.tip);
@@ -37,6 +43,7 @@ export function HerPlate(props: { readonly hp: number; readonly max: number; rea
         {/* In eight, as her arms are. */}
         {Array.from({ length: 7 }, (_, i) => <span key={i} style={{ position: "absolute", left: `${((i + 1) * 100) / 8}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--ink)" }} />)}
       </span>
+      <Healed n={props.healed} at={{ left: w + 2, top: Math.round(h / 2) - 13 }} />
     </span>
   );
 }

@@ -75,15 +75,16 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   }, [ref]);
 }
 
-export function MoultControl(props: { readonly view: MoultView; /** The fists on the bar. */ readonly pays: number; /** What of the Trophy Cord comes to it. */ readonly cord: number; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** The page is too low for it as it is (stage/phone.tsx). */ readonly low?: boolean; /** What she put on has hardened as this turn began: what it pays went up. */ readonly hardened: boolean }) {
-  const { view: v, onPeek, phone, low = false } = props, sign = low ? 22 : 26;
+export function MoultControl(props: { readonly view: MoultView; /** The fists on the bar. */ readonly pays: number; /** What comes to it beside them: the Trophy Cord's, and that of limbs growing back. */ readonly cord: number; readonly climb: Climb; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** The page is too low for it as it is (stage/phone.tsx). */ readonly low?: boolean; /** What she put on has hardened as this turn began: what it pays went up. */ readonly hardened: boolean }) {
+  const { view: v, onPeek, phone, low = false } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
   const why = v.moult.why ?? undefined, counts = useCounted(props.pays, props.pays, 0, props.hardened ? PARTS.waits : 0, props.hardened ? PARTS.ms : 1), pays = props.hardened ? counts : props.pays, { cord } = props;
   const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: MOULT_ON });
-  const off = () => onPeek(false), stays = v.moult.after;
+  // On a phone what the cord adds and what stays on her go into one line with it only smaller.
+  const off = () => onPeek(false), stays = v.moult.after, full = phone && cord > 0 && (stays > 0 || v.moult.gets !== undefined), sign = full ? 18 : low ? 22 : 26;
   // Where it cannot be pressed it is grey, and its note says why.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
@@ -91,18 +92,19 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ position: "relative", width: "100%", height: low ? 48 : phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: WORD }}>Moult</span>
-          <span aria-label={`${v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}`}${stays > 0 ? `, ${stays} Shell on you` : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+          <span aria-label={`${v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}${cord > 0 ? `, ${cord} Might` : ""}`}${stays > 0 ? `, ${stays} Shell on you` : ""}`} data-full={full ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
             {(v.moult.gets === undefined ? ["grit"] : ["energy", "draw"]).map((glyph) => (
               <Fragment key={glyph}>
                 <Glyph name={glyph} size={sign} />
-                <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
+                <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{v.moult.gets === undefined && cord > 0 && `+${cord}`}</span>
               </Fragment>
             ))}
+            {v.moult.gets !== undefined && cord > 0 && <><Glyph name="grit" size={sign} /><span className="display">{cord}</span></>}
             {/* What it leaves on her stood nowhere before the press (player 10, 2026-12-24). */}
             {stays > 0 && <span data-stays={stays} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6 }}><Glyph name={SHELL} size={sign} /><span className="display">{stays}</span></span>}
           </span>
         </span>
-        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...(phone && stays > 0 ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
+        <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: WORD, ...((phone && (stays > 0 || cord > 0)) || (cord > 0 && v.moult.gets !== undefined) ? { position: "absolute", right: 10, top: low ? 2 : 4 } : {}) }}>
           {/* What costs health and no energy says the health alone: a phone has no room for a 0 beside it. */}
           {(v.moult.cost > 0 || v.moult.health === 0) && <>{v.moult.cost}<Glyph name="energy" size={20} /></>}
           {v.moult.health > 0 && <><span style={{ marginLeft: v.moult.cost > 0 ? 5 : 0 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
@@ -206,7 +208,7 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
       <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} wins={props.wins} named={props.named} phone={props.phone} low={props.low === true} wide={props.wide - 2 * pad - 2} />
       <Limbs v={props.woken && peek !== null ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />
       {/* As she wakes the bar has other fists, and the button's number is as many. */}
-      <MoultControl view={v} pays={fistsOn(props.woken && peek !== null ? cutOf(peek) : now)} cord={(props.woken && peek !== null ? peek : v).moult.cord ?? 0} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} low={props.low === true} hardened={was !== null} />
+      <MoultControl view={v} pays={fistsOn(props.woken && peek !== null ? cutOf(peek) : now)} cord={(({ cord = 0, back = 0 }) => cord + back)((props.woken && peek !== null ? peek : v).moult)} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} low={props.low === true} hardened={was !== null} />
     </div>
   );
 }

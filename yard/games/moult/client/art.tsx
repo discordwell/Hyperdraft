@@ -75,10 +75,14 @@ const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" heig
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
+/** Whoever stands in a fight, at rest, as the stage has them. */
+const restOf = (key: string) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`];
+
 export const art: ArtTable = {
   // `ground/<id>`: the ground of a fight, which the wiki shows its places by.
   picture: (key) => PLATES[key] ?? GROUNDS[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
-  figure: (key) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`]?.url ?? null,
+  figure: (key) => restOf(key)?.url ?? null,
+  over: (key) => (restOf(key)?.arm ?? []).map((a) => a.url),
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? letter(key) : key.startsWith("jar/") ? jar(key) : box),
 };
 

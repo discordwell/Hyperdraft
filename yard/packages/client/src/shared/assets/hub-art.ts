@@ -11,7 +11,6 @@ export const CALLER_ART: readonly string[] = [
   "dayoff/tattoos",
   "dayoff/cobbler",
   "dayoff/sals_table",
-  "dayoff/dot_doorway",
   "dayoff/coat_check",
   "dayoff/strike_hat",
   "dayoff/toole_table",
