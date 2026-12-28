@@ -11,7 +11,8 @@ built), then `hands.md`. Last touched as the round of 28 December 2026 closed.
   sideways, a wiki that knows both acts. `own.md`, "The second act", says why each of it is as it is.
 - The people of the second act are the seven of the first in new places. No key and no thing is kept back for it.
 - A run saved by an older build opens and goes on where it stood; the play-through check carries saved fights over.
-- What new players ran into is in `hands.md`, numbered for good. Three of them played whole runs of the first act. **Nobody new has played the second.**
+- What new players ran into is in `hands.md`, numbered for good. Three of them played whole runs of the first act: the desk and
+  the phone won twice each on Regular; the one on Hard, who had read the wiki first, lost at the lift and won the second run. **Nobody new has played the second.**
 
 ## Whole runs counted by program (rules of 35538cea22)
 
