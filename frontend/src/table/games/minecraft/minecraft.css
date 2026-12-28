@@ -115,12 +115,16 @@
 .mc-gives { position: absolute; z-index: 3; font-size: 21px; transform: translate(-50%, -112%); filter: drop-shadow(0 2px 0 rgb(35 26 51 / .6)); }
 .mc-gives .mc-bits { flex-wrap: nowrap; }
 .mc-gives[data-mined] { opacity: .25; filter: grayscale(1); }
+.mc-gives[data-idle] { opacity: .55; }
 /* The card that is looked at lacks this: the place that gives it is lit, and what it gives stands out. */
 .mc-gives::before { content: ''; position: absolute; z-index: -1; inset: -.42em -.5em; background: var(--ink); box-shadow: 0 0 0 3px #ffd45a, 0 0 22px 12px rgb(255 212 90 / .75); opacity: 0; transition: opacity .12s; }
 .mc-gives[data-sought] { z-index: 5; font-size: 30px; }
 .mc-gives[data-sought]::before { opacity: 1; }
 .mc-gives[data-mined][data-sought] { opacity: .75; filter: none; }
 .mc-gives[data-sought] .mc-bit:not(.mc-sought) { opacity: .45; }
+.mc-gives[data-idle][data-sought] { opacity: 1; }
+.mc-gives[data-sought] { display: flex; align-items: center; }
+.mc-later { width: 9px; height: 15px; margin: 0 .3em; background: #ffd45a; clip-path: polygon(0 0, 34% 0, 34% 20%, 67% 20%, 67% 40%, 100% 40%, 100% 60%, 67% 60%, 67% 80%, 34% 80%, 34% 100%, 0 100%); }
 
 
 /* ---- the life of a side: a heart over its base */
