@@ -86,7 +86,7 @@ describe("a run that has ended", () => {
     expect(kept(storage.data)).toEqual([]);
     const { run, lines: all } = store.endedRun()!;
     expect(run).toMatchObject({ result: "lost", difficulty: "hard" });
-    expect(store.shelf.keep(all)).toBe("kept");
+    expect(store.shelf.keep(all, null)).toBe("kept");
     // The next run takes the save's place, and nothing of the kept one.
     play();
     const again = testStore({ storage }).store;
@@ -106,7 +106,7 @@ describe("a run that has ended", () => {
   it("can be kept with the switch off, and nothing of it is ever queued or sent, though the switch goes on again", async () => {
     const storage = memoryStore(), { store, runlog, sent } = played(storage, false);
     const { run, lines: all } = store.endedRun()!;
-    expect(store.shelf.keep(all)).toBe("kept");
+    expect(store.shelf.keep(all, null)).toBe("kept");
     store.setSettings({ record: true });
     store.currentSession()!.pageHidden();
     await runlog.flush();
@@ -145,27 +145,27 @@ describe("the shelf", () => {
     const shelf = new Shelf(tiny.ns, storage);
     expect(shelf.runs()).toHaveLength(30);
     expect(shelf.text("r-old-0")).toBeNull();
-    expect(shelf.keep(lines(30))).toBe("kept");
+    expect(shelf.keep(lines(30), null)).toBe("kept");
     expect(shelf.runs().map((r) => r.runId)).toEqual(Array.from({ length: 31 }, (_, i) => `r-old-${i}`));
     for (let i = 1; i < 31; i++) expect(shelf.text(`r-old-${i}`)).toBe(textOfRun(lines(i)));
   });
 
   it("keeps no run that finds no room beside the next one's save, says so, and leaves the others as they were", () => {
     const storage = small(SAVE_ROOM + 100_000), shelf = new Shelf(tiny.ns, storage);
-    expect(shelf.keep(lines(1, 60_000))).toBe("kept");
+    expect(shelf.keep(lines(1, 60_000), null)).toBe("kept");
     const before = new Map(storage.data);
-    expect(shelf.keep(lines(2, 60_000))).toBe("full");
+    expect(shelf.keep(lines(2, 60_000), null)).toBe("full");
     expect(storage.data).toEqual(before);
     // Nor does the same run at a later end of it take the place of what was kept, where it has grown too large.
-    expect(shelf.keep(lines(1, 120_000))).toBe("full");
+    expect(shelf.keep(lines(1, 120_000), null)).toBe("full");
     expect(storage.data).toEqual(before);
     shelf.remove("r-old-1");
-    expect(shelf.keep(lines(2, 60_000))).toBe("kept");
+    expect(shelf.keep(lines(2, 60_000), null)).toBe("kept");
   });
 
   it("says that a browser that stores nothing keeps nothing", () => {
     const shut: KeyValueStore = { getItem: () => null, removeItem: () => {}, setItem: () => { throw new DOMException("no", "SecurityError"); } };
-    expect([new Shelf(tiny.ns, shut), new Shelf(tiny.ns, null)].map((s) => s.keep(lines(1)))).toEqual(["shut", "shut"]);
+    expect([new Shelf(tiny.ns, shut), new Shelf(tiny.ns, null)].map((s) => s.keep(lines(1), null))).toEqual(["shut", "shut"]);
   });
 
   it("tells the page that reads it of every change, and gives the same list until there is one", () => {
@@ -174,7 +174,7 @@ describe("the shelf", () => {
     const stop = shelf.subscribe(() => void told++);
     const none = shelf.runs();
     expect(shelf.runs()).toBe(none);
-    shelf.keep(lines(1));
+    shelf.keep(lines(1), null);
     expect(shelf.runs()).toBe(shelf.runs());
     shelf.remove("r-old-1");
     expect([told, shelf.runs(), shelf.text("r-old-1")]).toEqual([2, [], null]);
@@ -334,7 +334,7 @@ describe("a kept run's story", async () => {
     const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(by, readRunLog(text).log, null);
     let at = steps.next();
     while (at.done !== true) at = steps.next();
-    store.shelf.keep(played);
+    store.shelf.keep(played, null);
     const { runId } = store.shelf.runs()[0]!;
     store.shelf.tell(runId, at.value!.story);
     return renderToStaticMarkup(<StoreContext.Provider value={store}><KeptRunPage runId={runId} room={{ w: 1600, h: 840 }} phone={false} /></StoreContext.Provider>);

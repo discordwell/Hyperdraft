@@ -149,7 +149,7 @@ export class Shelf {
   }
 
   /** Keeps a run whole, its `story` with it, in place of the same run kept at an earlier end of it. No later build can tell it again, so where the story finds no room the run is not kept either. */
-  keep(lines: readonly KeptLine[], story: KeptStory | null = null): Keeping {
+  keep(lines: readonly KeptLine[], story: KeptStory | null): Keeping {
     const { storage, keys } = this, run = keptRunOf(lines);
     if (storage === null || run === null) return "shut";
     const parts = [keys.run + run.runId, keys.story + run.runId] as const, was = parts.map((key) => this.get(key));

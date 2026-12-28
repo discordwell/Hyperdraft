@@ -10,7 +10,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import type { StateOf } from "../../../../packages/shell/src/engine.ts";
 import type { CardFace, GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
-import { closed } from "../../../../packages/shell/src/kept/tell.ts";
+import { storyAt, taleFrom } from "../../../../packages/shell/src/kept/tale.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { endedRun } from "../../../../packages/shell/test/ended-run.ts";
@@ -114,7 +114,8 @@ describe("the page after a run", () => {
   it("has each card of the deck in the page of a kept run at the level she had it", () => {
     const at = frame("ending-lost"), o = engine.observe(at), kinds = Object.values(game.content.cards), told = (tier: number) => {
       const deck = kinds.map((c, uid) => ({ ...o.inner.run.deck[0]!, uid, card: c.id, name: c.name, tier }));
-      return closed({ v: 1, acts: [], stops: [], faces: {}, relics: {}, end: null, whole: true }, client, { ...o, inner: { ...o.inner, run: { ...o.inner.run, deck } } } as unknown as typeof o, null);
+      const last = { ...o, inner: { ...o.inner, run: { ...o.inner.run, deck } } } as unknown as typeof o, model = () => null;
+      return storyAt(client, taleFrom(client, last, model), last, model);
     };
     for (const tier of [1, 2, 3, 4]) {
       const { faces, end } = told(tier);
@@ -235,7 +236,7 @@ describe("KEEP THIS RUN", () => {
   it("opens a run kept from the title too, with another one begun or none", async () => {
     for (const form of FORMS) for (const begun of [false, true]) {
       const store = endedRun(client, frame("ending-lost"), "lost");
-      store.shelf.keep(store.endedRun()!.lines);
+      store.shelf.keep(store.endedRun()!.lines, null);
       const { runId } = store.shelf.runs()[0]!;
       if (begun) store.newRun("regular", { seed: 5, intro: false });
       store.toTitle();

@@ -37,7 +37,7 @@ function shelved(content: string, game: Partial<GameClient<TinyShape>> = {}): St
     { t: "head", format: 1, game: "tiny", build: { commit: null, contentHash: content, schema: 1, tuning: null }, setup: { seed: 1, difficulty: "hard", coldOpen: "", profile: null }, runId: "r-1", playerId: "", startedAt: null, start: "x", who: { kind: "human" } },
     { t: "end", n: 0, hash: "x", endedAt: AT, summary: { result: "lost" } },
   ] as unknown as RecordLine[];
-  expect(store.shelf.keep(lines)).toBe("kept");
+  expect(store.shelf.keep(lines, null)).toBe("kept");
   return store;
 }
 const AT = "2026-12-25T00:00:00Z";

@@ -332,7 +332,7 @@ describe("KEEP THIS RUN", () => {
   // On a phone the title had no room for his mark beside a saved run's button (2026-12-25).
   it.each(SIZES)("a run kept is opened from the title too, with another one begun or none: %s, %i by %i", async (...size) => {
     const store = lost();
-    store.shelf.keep(store.endedRun()!.lines);
+    store.shelf.keep(store.endedRun()!.lines, null);
     const { runId } = store.shelf.runs()[0]!;
     for (const begun of [false, true]) {
       if (begun) store.newRun("regular", { seed: 5, intro: false });

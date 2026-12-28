@@ -62,7 +62,7 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
 
   it("is kept by the press alone, and opens again as the run that was played", () => {
     expect(shelf.runs()).toEqual([]);
-    expect(shelf.keep(lines)).toBe("kept");
+    expect(shelf.keep(lines, null)).toBe("kept");
     const [kept] = new Shelf(game.ns, storage).runs(), story = told(shelf.text(kept!.runId)!), obs = engine.observe(state), { end } = story;
     expect(kept!.result).toBe(won ? "won" : "lost");
     expect([end.day, end.people, end.deck.reduce((n, d) => n + d.n, 0), end.containers, end.to]).toEqual([obs.day, obs.people.map((p) => p.id), obs.deck.length, obs.containers, obs.tally.lostTo]);

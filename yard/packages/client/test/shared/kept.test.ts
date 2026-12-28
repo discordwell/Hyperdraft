@@ -63,7 +63,7 @@ describe("a run he keeps", () => {
     expect([...storage.data.keys()].filter((k) => /^yard\.noir\.(run|kept)/.test(k))).toEqual([]);
 
     const { shelf } = store.keeps;
-    expect(shelf.keep(ended.lines)).toBe("kept");
+    expect(shelf.keep(ended.lines, null)).toBe("kept");
     const told = await tellKept(store.keeps, ended.run.runId, ended.run.endedAt);
     expect(told?.from).toBe("whole");
     const again = open(storage).keeps.shelf;
@@ -84,7 +84,7 @@ describe("a run he keeps", () => {
     do store = open(memoryStore());
     while (!played(store, ++n, "regular").inside && n < 60);
     const { keeps } = store, ended = store.endedRun()!;
-    keeps.shelf.keep(ended.lines);
+    keeps.shelf.keep(ended.lines, null);
     const { stops, end } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
     const began = newRun(noir, { seed: seed(n), difficulty: "regular", profile: NEW_CLIENT_PROFILE }).run.gold;
     expect(stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.got?.gold ?? 0), began)).toBe(end!.gold);
@@ -96,7 +96,7 @@ describe("a run he keeps", () => {
     do run = played((store = open(memoryStore())), ++n, "regular", true);
     while (!run.quiet && n < 60);
     const { keeps } = store, ended = store.endedRun()!, { list } = noir.content.callers!;
-    keeps.shelf.keep(ended.lines);
+    keeps.shelf.keep(ended.lines, null);
     const { stops } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
     for (const m of run.end.run.called!) {
       const { name, ways } = list.find((c) => c.id === m.id)!, { label } = ways.find((w) => w.id === m.way)!, { did } = didOf(label);
@@ -110,7 +110,7 @@ describe("a run he keeps", () => {
     const store = open(memoryStore(), false);
     played(store, 5, "regular");
     expect(store.currentSession()!.recording).toBe(false);
-    expect(store.keeps.shelf.keep(store.endedRun()!.lines)).toBe("kept");
+    expect(store.keeps.shelf.keep(store.endedRun()!.lines, null)).toBe("kept");
   });
 });
 
