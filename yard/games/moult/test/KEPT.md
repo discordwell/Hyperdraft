@@ -12,6 +12,7 @@ none of these is not kept.
 | What End turn says it costs, and the Shell she wakes with, is what then happens, with any cards and relics, in every room | foretold |
 | What stands over the foes' heads as she ends her turn is what hits her, in every room | foretold |
 | What a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp) | foretold |
+| The move a foe is said to make next turn is the one it shows then (27: a Chucker-out kicked and a Courser stopped to look) | foretold |
 | The number on a card is what a plain foe loses, with every relic, jar and lasting card | cards |
 | The number on Moult is the Might she gets, and its price what it takes | cards |
 | What a card says it takes (energy, Shell) is what it takes | cards |

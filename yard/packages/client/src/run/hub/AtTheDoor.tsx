@@ -45,6 +45,13 @@ function Thing(props: { readonly door: DoorView; readonly act: number }) {
   );
 }
 
+/** He is gone tomorrow: the hot tip's sign, a day running out (new players, 2026-12-27: one got money overnight for what he had, and he was gone). */
+const DaySign = () => (
+  <span className="day-sign" aria-hidden="true">
+    <Sym name="tip" size={22} />
+  </span>
+);
+
 /** The tag on the door, as shares of the door's own box: low, over the letter slot, clear of the pane and of what is chalked under it. */
 const TAG = { x: 0.1, y: 0.69, w: 0.8, h: 0.13 } as const;
 /** How high the tag is on a phone at the least, px: a thumb's (hub/style.ts). */
@@ -83,6 +90,7 @@ export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; rea
         <Sym name="coin" size={30} />
         {price}
       </span>
+      <DaySign />
     </button>
   );
 }
@@ -144,6 +152,10 @@ export function AtTheDoor(props: { readonly door: DoorView; readonly gold: numbe
         <div className="at-the-door-who">
           <Face art={by} act={props.act} className="caller-face" />
           <h1>{name}</h1>
+          <span className="at-the-door-day display">
+            <DaySign />
+            Today only
+          </span>
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="at-the-door-good">

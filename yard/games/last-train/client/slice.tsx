@@ -63,7 +63,7 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   }
   // One it paid just now gives from the next fight on.
   const pays = (after.pays ?? []).filter((p) => !after.inner.run.relics.some((r) => r.name === p.name && fittings.includes(r.relic)));
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...((after.road?.torn ?? 0) > tab ? { torn: true as const } : {}), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
 }
 
 /** What rode on each carriage of a fight, cards laid for the turn's end too. */

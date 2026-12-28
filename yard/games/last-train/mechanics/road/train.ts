@@ -1,6 +1,7 @@
-// The train as it stands between fights, which has no card coupled on it until a fight starts: the cards that were on it as the
-// most fights ended, in the order they have mostly stood. A Berth's card rides its own carriage, and a card with one of the
-// Devil's bills on it is always there to be seen.
+// The train as it stands between fights, which has no card coupled on it until a fight starts: as it stood when she last won
+// one. A Berth's card rides its own carriage, and a card with one of the Devil's bills on it is always there to be seen.
+// Regression (a player's run, 2026-12-27): it was the cards that had been on it most often, so the train that had just won
+// turned into another one between the page of what that paid and the map.
 
 import type { RunState } from "../../../../packages/core/src/index.ts";
 import type { TrainRun } from "../types.ts";
@@ -9,14 +10,17 @@ import { roadOf } from "./state.ts";
 
 /** The card on each of the first `n` carriages, by uid; null for a bare one. */
 export function standsOnTrain(run: RunState, r: TrainRun | null, n: number): (number | null)[] {
-  const { stood = {}, worked = {}, bills = [] } = roadOf(r);
+  const { rode = {}, bills = [] } = roadOf(r);
   const out: (number | null)[] = Array.from({ length: n }, () => null);
   const held = berthCards(run, r).filter((b) => b.flatcar <= n);
   for (const b of held) out[b.flatcar - 1] = b.card;
-  const fights = (uid: number): number => stood[uid]?.[0] ?? 0;
-  const place = (uid: number): number => (stood[uid] === undefined ? n + 1 : stood[uid][1] / stood[uid][0]);
-  const uids = [...new Set([...bills, ...Object.keys(stood).map(Number)])].filter((uid) => run.deck[uid as never] !== undefined && !held.some((b) => b.card === uid));
-  const most = uids.sort((a, b) => Number(bills.includes(b)) - Number(bills.includes(a)) || fights(b) - fights(a) || (worked[b] ?? 0) - (worked[a] ?? 0) || a - b).slice(0, n - held.length);
-  for (const uid of most.sort((a, b) => place(a) - place(b) || a - b)) out[out.indexOf(null)] = uid;
+  const there = (uid: number): boolean => run.deck[uid as never] !== undefined && !out.includes(uid);
+  for (const [place, uid] of Object.entries(rode)) if (out[Number(place) - 1] === null && there(uid)) out[Number(place) - 1] = uid;
+  // One with a bill that was not on it takes a bare carriage, or else the last one whose card has none.
+  for (const uid of bills.filter(there)) {
+    const bare = out.indexOf(null);
+    const at = bare >= 0 ? bare : out.findLastIndex((on) => on !== null && !bills.includes(on) && !held.some((b) => b.card === on));
+    if (at >= 0) out[at] = uid;
+  }
   return out;
 }

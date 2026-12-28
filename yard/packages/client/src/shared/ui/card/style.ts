@@ -48,6 +48,8 @@ export const CARD_CSS = `
   background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px));
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
+/* New words over several lines: a line's ground is painted after the words of the line above, so it begins under their tails (2026-12-27: it cut the y's and p's). */
+.up-new[data-up="new"] { background: linear-gradient(var(--spot) 0 0) 0 100% / 100% calc(100% - 0.2em) no-repeat; }
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
 .kw-link:hover { border-bottom-style: solid; }

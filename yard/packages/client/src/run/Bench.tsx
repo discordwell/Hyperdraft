@@ -1,7 +1,7 @@
 // A run won on Hard (the owner, 2026-12-22, of a won run: he won, wanted another at once, and the page asked nothing of
 // him): Room 9, him large in it with his flask up, and Strand calling who tells it next. Each of them tells the case another
 // way; they stand there with what is different their way on a paper before them, and a press on one begins it. Augie, who
-// tells it as it was, over cases and a last man he has not met, has the lit row, HARD.
+// tells it as it was, over cases and a last man he has not met, has the lit row, HARD AGAIN.
 
 import type { DealOffer, Game, RunView } from "@yard/core";
 import { casesDealt, dealNamed, dealTable } from "@yard/core";
@@ -117,7 +117,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
         ))}
       </div>
       <nav className="end-foot end-rows">
-        <Begins difficulty="hard" first of={<span className="serif end-on" data-words="rules">{augieOffers(unseen)}</span>} />
+        <Begins difficulty="hard" first again of={<span className="serif end-on" data-words="rules">{augieOffers(unseen)}</span>} />
         <div className="end-less">
           <Begins difficulty="regular" />
           <ToTitle />
