@@ -253,14 +253,16 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0, then = 0): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
   return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, ghost: Math.max(0, Math.min(g.count, times) - g.done), missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
-    const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
-    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost, owed: Math.max(0, Math.min(owes, g.count - placed - ghost)) };
+    // Regression (a newcomer, 2026-12-28): one step filled had the next ask 4 more in the same spend, and its nine rings stood full.
+    const count = after !== undefined && after >= g.count ? Math.max(g.count, then) : g.count;
+    const ghost = after === undefined ? 0 : Math.max(0, Math.min(count, after) - placed);
+    return { way: "symbols", accepts: g.accepts, count, placed: Math.min(placed, count), ghost, owed: Math.max(0, Math.min(owes, count - placed - ghost)) };
   }), ...his];
 }
 
@@ -371,7 +373,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
       const played = inp.put?.get(s.key);
-      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times, inp.preview?.asks?.find((x) => x.step === s.key)?.size);
       const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));

@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:46 UTC.
+Last changed: 28 December 2026, 05:26 UTC.
 
 ## Where it stands
 
@@ -16,9 +16,10 @@ Last changed: 28 December 2026, 04:46 UTC.
 
 ## What is open, in this order
 
-1. The points in [hands.md](hands.md) that are not struck out: what is wrong, then what nobody can tell, then what looks unfinished.
+1. Of 83 points in [hands.md](hands.md) none is open: 80 are mended and three are left as they are, each with its reason. New points come from new players. One thing would make their page plainer: with two foes in reach each bar shows what
+   its own LAND does, so both can wear the fallen figure though one LAND fells one. Pointing at one LAND could show on every bar what that one does.
 2. **No Brakes**, the one large thing of 28 December, is in the game: a rare part with which the kind of trick a turn begins with does not go stale that turn, the second of that kind counts twice, the third three times. Its rule, its
-   words, what was counted and each picture of its show, built or not, stand in [round.md](../../../docs/yard/only-skating/round.md). It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
+   words, what was counted and each picture of its show stand in [round.md](../../../docs/yard/only-skating/round.md). All of the show is built but the last step, the rising edge of the place; nobody has looked at it in a flat place yet. It is the only thing with which a line goes round for good, and only in a deck of eight to eleven cards
    with two or three free tricks of one kind that draw; 70,000 small decks without it were tried and none goes round. Not known yet: how often people who go for it have it going by the end of Act 1 (meant: at most one run in ten) and by
    the Last Park (a third to a half). Count that first, then somebody new plays with it by hand.
    After it: **the first boss falls while he has cost two health.** His blows change, not his health; chosen as the next piece on 28 December and not begun. Scout stays as it is: three of them from the start win 8 of 40 runs, without
@@ -29,13 +30,16 @@ Last changed: 28 December 2026, 04:46 UTC.
 4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): Jammed Scoreboard, Hand-Me-Downs, Tow Rope, Magazine Shin Guards, each one plain sentence. (A fifth, Walk It
    Off, was left out: Harrow has that idea.) The count under an offer says only which kind of card the piece's own words name (`mechanics/line/names.ts`, a closed list), and nothing on any page, the wiki's included, gives away what one
    of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
+   Counted alone in 60 fights: Jammed Scoreboard 15.5, Magazine Shin Guards 13.6, Tow Rope 8.9, Hand-Me-Downs 4.7, beside Heavy Wheels 12.7. The Shin Guards are strong for an uncommon one and stay; Hand-Me-Downs and the Tow Rope do
+   little in the first act. Found on the way and not mended: at `a3-rewrite` Break a Leg said 0 coin and 337 came; at `a1-pilgrims`, `a2-seal`, `a2-air` and `a3-early` LAND does not say that whoever steps in next hits her at once.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
    Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
    Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
    early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
-7. The painting of Hung Up, the last of the cards without one.
+7. The painting of Hung Up, the last of the cards without one. The dust sheet at the end of Act 3's map is cut out of a story picture and wants a painting of its own, and Nibs could wait at the dome's door in the opening of Act 3.
+   In the story two strangers still ask how Scuff got up onto the hanging street, and why her eyes and hands stay changed at the end; no page says it.
 8. A run is played through by program beside every batch (`pnpm yard full`, a line an action, a picture where the page and the rules part). Read what it says each time: it found the map that did not hear a click after the window had
    changed its size, which no player wrote down. What is left of that guard is meant (`useAsItStood` in `client/grid.tsx`): when the gods' offer goes and the map moves up, a click on a stop within 0.9 s, where another stop had stood,
    does nothing, for a fight begun by mistake cannot be taken back. It gives no sign that it did nothing; whether it should is open.
@@ -70,6 +74,8 @@ On a machine without a graphics card add `?sharp=0.4` to the page's address: the
 
 - **Somebody who had never seen the game won their first run by hand** (Regular, a desk at 1500x811, 28 December; about five hours, 16 cards at the end, 17 of 70 health). Each of their great turns had been paid for an act earlier. What did much of the
   work: Ledge Hog+ after a full bar, Say Your Prayers+ as the first trick, Run It Back with Cannonball, Razor Tail in a thin deck. They never touched the radio, HARD, or the arrow beside UNDO.
+- **Two more came to the last act on their first run.** The one on Hard with the wiki beside them won all fifteen fights they fought, both bosses among them, and stopped in Act 3 with 56 of 70 health; their greatest landing was 3,834. The one
+  on a phone, on Regular, won all nineteen up to and with Lord Alabaster and stopped before the Last Park with 68 health; every boss fell to one large landing after a ride or two, and Full Send alone won fights in Act 1.
 - **By the tenth run nearly everything has been seen** (111 runs in six series, each dealt by the profile the last one left): of about 15 fights one or two are new, of some 55 cards on offer two or three; bosses, blessings,
   foes and parts are as good as all met after nine runs. No stop is an event with a story and a choice. In more than half of all runs one meets Brother Many, the Huntsman, Old No. That is where the next large thing lies.
 - **A lost run tells late:** on Regular 22 of 34 lost runs came to their last fight with half their health or more.

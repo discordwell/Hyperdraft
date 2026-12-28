@@ -8,7 +8,7 @@ const PRICES = Object.fromEntries(cards.flatMap((c) => (c.type === "junk" ? [] :
 
 export const HORNET: DealFile = {
   name: "The Hornet's Shell",
-  face: "Every card costs 1 energy, and so does moulting. You have three limbs, and as much energy each turn as limbs.",
+  face: "Every card costs 1 energy, and so does moulting. You have three limbs and get 1 energy a turn for each, so losing one hurts twice.",
   sets: PRICES,
   leaves: [
     // Better by a price alone.

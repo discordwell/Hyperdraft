@@ -861,6 +861,13 @@ export function groundOf(l: FightLayout, place: FightPlace): Ground {
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
+/** Whom a round of No Brakes goes round (skin/ring.ts): how far off the last of them stands and how far under her ground theirs lies, in her heights. */
+function ringOn({ hero, foes }: Pick<FightLayout, "hero" | "foes">): Readonly<Record<string, number>> {
+  if (foes.length === 0) return {};
+  const last = Math.max(...foes.map((f) => f.feet.x + f.height * 0.2)), low = foes.reduce((n, f) => n + f.feet.y, 0) / foes.length;
+  return { ringFar: Math.max(1.6, (last - hero.feet.x) / hero.height), ringDown: Math.max(0, (low - hero.feet.y) / hero.height), ringBold: Math.min(2, Math.max(1, 100 / hero.height)), ringStands: hero.feet.x };
+}
+
 /**
  * Velvet on her board where the Receiver stood, from the moment it goes down for good: she fades in there as it falls.
  * Regression (a reader new to it, 2026-12-28): "You set Velvet free." stood over an empty park.
@@ -889,7 +896,7 @@ export const sceneOf: SceneOf = (m, box) => {
   const drawn = (art: string) => { const over = drawnOver(art); return over === null ? {} : { drawn: over }; };
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
-  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, rounds: mechOf(o)?.line.wheel?.rounds ?? 0, ...ringOn(l), room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).

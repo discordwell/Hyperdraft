@@ -97,7 +97,7 @@ export function offerParts(offer: readonly HubView[]): { readonly blessings: rea
 /**
  * A slip in px of the page as drawn (unit.ts): its size and the room between two, the gift's picture, how much of it is
  * what is wanted for it and how much of that the Bailiff has, and how tall he is; its name, its god's and what it gives; a
- * symbol of what is wanted, one of her best so far under it, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
+ * symbol of what is wanted, one of her nearest landing under it, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
  */
 export const GODS_SLIP = {
   desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, best: 16, land: 30, or: 20, hp: 62 },
@@ -163,7 +163,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
           {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays one debt" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
         </span>
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} says />
-        {props.best !== null && <Named title="Your best so far" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
+        {props.best !== null && <Named title="Nearest landing" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
         <RoadOn />
       </span>
       <Him says={THEN_GONE} gone h={h} />
@@ -409,7 +409,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
   const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
   // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
   // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
-  // third kind in two and left the last off. The rows stand close: her best so far has to find room under them.
+  // third kind in two and left the last off. The rows stand close: her nearest landing has to find room under them.
   const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
     <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
@@ -443,7 +443,7 @@ function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar:
   const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
   return (
     <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
-      <span style={{ opacity: 0.85 }}>Your best so far:</span>
+      <span style={{ opacity: 0.85 }}>Nearest landing:</span>
       {order.map((k) => {
         const short = bar[k] < way.needs[k];
         return (

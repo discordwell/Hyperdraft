@@ -17,8 +17,11 @@ import { findTerms } from "./registry.ts";
 /** A card or a thing the run keeps, as its words are read. `card`, `type` and `cost` are a card's alone: its id, core's type of it, and what it costs. */
 export type Piece = { readonly name: string; readonly text: string; readonly card?: string; readonly type?: string; readonly cost?: number | null };
 
-/** A word asked for or brought, and on whom it is: "your Flame" and "all the Flame a foe has" are two things. Null: the text does not say. */
-export type Word = { readonly term: string; readonly on: "you" | "foe" | null };
+/**
+ * A word asked for or brought, and on whom it is: "your Flame" and "all the Flame a foe has" are two things. Null: the text does not say. `self`: it is of the
+ * piece alone ("when this carriage is destroyed"), so another that does it to itself has nothing to do with it.
+ */
+export type Word = { readonly term: string; readonly on: "you" | "foe" | null; readonly self?: true };
 
 /** What a text names: the kinds of card, each a test of one; and the words it asks for and those it brings. */
 export type Said = { readonly kinds: readonly ((c: Piece) => boolean)[]; readonly asks: readonly Word[]; readonly brings: readonly Word[] };
@@ -32,33 +35,43 @@ const SENTENCE = /(?<=[.!?:])\s+|\s+\/\s+|\n+/;
 const WAITS = /\b(?:when(?:ever)?|(?:each|every|first|second|next|last|any) time|while|if|after(?! the first\b)|once|until|till|unless|before|for (?:each|every)|per|equal to|as (?:long|much|many|soon|you|an?|the|it)|than|instead of|(?:each|every) \w+ you)\b/i;
 /** What gives: what stands behind it in the same clause is brought. */
 const GIVES = /\b(?:gains?|gets?|gives?|appl(?:y|ies)|puts?|adds?|brings?|makes?|starts?|begins?|comes?|walks?|sends?|drops?|have|has|is|are|becomes?|counts? as|lays?|lights?|raises?|calls?|leaves?|shakes?|throws?|builds?|sets?|into|wear(?:s|ing)?|joins?|turns?|takes?|grows?|causes?|generates?|costs? you|deals?|inflicts?)\b/i;
-/** What keeps or takes what there is of a thing asks for it. */
-const SPENDS = /\b(?:keeps?|spends?|removes?|loses?|pays?|uses?|eats?|empt(?:y|ies)|takes? (?:all|away|off)|stands? up)\b[^,;]*$/i;
+/** What keeps or takes what there is of a thing asks for it; what is had for it ("Spend 3 Heat to ...") is not asked for. */
+const SPENDS = /\b(?:keeps?|spends?|removes?|loses?|pays?|uses?|eats?|empt(?:y|ies)|takes? (?:all|away|off)|stands? up)\b(?:(?!\bto\b)[^,;])*$/i;
 /** Nothing of it, or less. */
 const NONE = /\b(?:no|not|never|without|less|fewer|cannot|can't|don't|doesn't)(?:\s+(?:an?|any|your|other|more|the|gain|get|have))*\s*$/i;
 /** Whose it is, or which of several, right before the word: one that is there already. */
 const THERE = /\b(?:your|each|every|all(?: (?:of )?(?:the|your))?|the|its|their|his|her|first|next|last|other|only|with|of|from|on|by)(?: card)?\s*$/i;
 const DOUBLES = /\b(?:doubles?|triples?|twice)\s+(?:your|the|all|its|their|any)?\s*$/i;
+/** What is had for something, and what is waited for by a "first": "Spend 3 Heat to Rattle every foe", "The first follower to sink". */
+const BOUGHT = /\b(?:spends?|pays?|loses?|uses?|removes?|discards?|destroys?)\b[^,;]*\bto\s*$/i, FIRST_TO = /\bfirst\b[^,;]*\bto\s*$/i;
+/** What goes past it. */
+const PAST = /\b(?:past|ignor(?:es?|ing))(?:\s+(?:all|any|the|your|its|their))*\s*$/i;
+/** One that is so already: "6 to a Flagged foe", "each carriage destroyed". */
+const A = /\b(?:an?|the|each|every|any)\s*$/i, EACH = /\b(?:each|every)\s+(?!turn|round|fight|time)\w+\s*$/i, IS_SO = /(?:ed|en)$/i;
+/** Of this piece alone. */
+const THIS = /\b(?:this(?:\s+\w+)?|it)(?:['’]s|\s+(?:is|was|gets))\s*$/i, OF_THIS = /^\s+(?:this|itself)\b/i;
 /** How much of it. */
 const MUCH = /(?:\b(?:an?|another|one|two|three|four|five|\d+|more|extra|some|that much|as much|up to|fifth|second|new)\s+)+$/i;
 
 const clauseOf = (before: string): string => before.slice(Math.max(before.lastIndexOf(","), before.lastIndexOf(";"), before.lastIndexOf(" and then ")) + 1);
 
-/** Whether a sentence asks for the word that stands between `before` and `after` in it, or brings it, or both; null where it only speaks of it. */
-export function roleOf(before: string, after: string): "asks" | "brings" | "both" | null {
+/** Whether a sentence asks for `word`, which stands between `before` and `after` in it, or brings it, or both; null where it only speaks of it. `foe`: what the game's texts call one. */
+function roleOf(before: string, word: string, after: string, foe: string): "asks" | "brings" | "both" | null {
   const last = clauseOf(before), bare = last.replace(MUCH, "");
   // An amount by itself goes on with what the clause before it began ("Apply 5 Bleeding, 1 more Bleeding for each card"), unless that one waits for something ("When it joins, two fry join").
   const clause = bare.trim() !== "" ? bare : WAITS.test(before) ? last : before;
-  if (NONE.test(bare) || /\b(?:past|ignores?|ignoring)\s*$/i.test(bare) || /\bas if\b/i.test(clause) || /^\s*(?:or (?:less|fewer)|short)\b/i.test(after)) return null;
+  if (NONE.test(bare) || PAST.test(bare) || /\bas if\b/i.test(clause) || /^\s*(?:or (?:less|fewer)|short)\b/i.test(after)) return null;
+  if ((A.test(last) && new RegExp(`^\\s+(?:${foe})\\b`, "i").test(after)) || (EACH.test(last) && IS_SO.test(word))) return "asks";
   // What is lost was there, and that one was lost is what another piece may wait for.
   if (DOUBLES.test(clause) || (/\bloses? an?\s*$/i.test(clause) && !WAITS.test(clause))) return "both";
   if (WAITS.test(clause) || SPENDS.test(clause) || /\bor more\s*$/i.test(last) || /^\s*or more\b|^\s+off\b/i.test(after)) return "asks";
   if (bare === last && THERE.test(clause) && !/\b(?:is|are|with)\s*$/i.test(clause)) return "asks";
   if (GIVES.test(clause) || /\balso\s*$/i.test(clause)) return "brings";
   if (bare.trim() === "" && /^\s+(?:joins?|comes?|walks?|climbs?|appears?)\b/.test(after)) return "brings";
-  // By itself, with or without its number, it is what the piece is or does ("Cached.", "Vent 2:"), and so is an order ("Burn a card"). With anything else behind it something is said of what there is.
-  if (bare.trim() === "") return /^\s*\d*\s*[.!:]?\s*$|^,? and (?:an?|keep)\b|^, then\b|^\s+(?:an?|the|your|up to|all|every|each|another|this|it|them|two|three|\d+)\b/.test(after) ? "brings" : "asks";
-  return /\b(?:you|it|they|this|card)(?: can| may| also)?\s*$/i.test(clause) ? "brings" : null;
+  // By itself, with or without its number, it is what the piece is or does ("Cached.", "Vent 2:"), and so is an order ("Burn a card", "Burn twice"). With anything else behind it something is said of what there is.
+  if (bare.trim() === "") return /^\s*\d*\s*[.!:]?\s*$|^,? and (?:an?|keep)\b|^, then\b|^\s+(?:an?|the|your|up to|all|every|each|another|this|it|them|two|three|\d+|now|again|once|twice)\b/.test(after) ? "brings" : "asks";
+  if (FIRST_TO.test(clause)) return "asks";
+  return BOUGHT.test(clause) || /\b(?:you|it|they|this|card)(?: can| may| also)?\s*$/i.test(clause) ? "brings" : null;
 }
 
 /** On whom the word is that stands there. `foe`: what the game's texts call one. */
@@ -118,12 +131,14 @@ function readyOf(c: CompiledTerms): Ready {
 
 const CARDS = formMatchers(["cards?"]);
 
-/** What a text says it goes with, in the game's own words. */
-export function saidIn(c: CompiledTerms, text: string): Said {
-  const r = readyOf(c), known = r.said.get(text);
+/** What a piece's text says it goes with, in the game's own words. */
+export function saidIn(c: CompiledTerms, { name, text }: Pick<Piece, "name" | "text">): Said {
+  const r = readyOf(c), key = `${name}\n${text}`, known = r.said.get(key);
   if (known !== undefined) return known;
   const kinds: ((p: Piece) => boolean)[] = [], asks: Word[] = [], brings: Word[] = [];
   for (const s of text.split(SENTENCE)) {
+    // One that begins with another piece's name speaks of that one alone ("Runaway Boiler burns you 1 for every 10 Heat"), and `names` finds it.
+    if (c.names.some((n) => n.thing !== name && /\s/.test(n.thing) && s.startsWith(n.thing))) continue;
     const around = (from: number, to: number): [before: string, after: string] => [s.slice(0, from), s.slice(to)];
     /** Where a kind of card is named: no word inside it is one by itself ("cards that put up bars"). */
     const named: [from: number, to: number][] = [];
@@ -139,15 +154,15 @@ export function saidIn(c: CompiledTerms, text: string): Said {
     }
     for (const h of findTerms(c, s)) {
       if (!r.goes.has(h.term.id) || named.some(([from, to]) => h.start >= from && h.end <= to)) continue;
-      const [before, after] = around(h.start, h.end), role = roleOf(before, after), on = onWhom(before, after, r.foe);
+      const [before, after] = around(h.start, h.end), role = roleOf(before, s.slice(h.start, h.end), after, r.foe), on = onWhom(before, after, r.foe);
       // What a sentence says of a kind of his cards is his ("Sink a follower"), and so is a word that stands there by itself ("Guard 3.").
-      const his = named.length > 0 || (before.trim() === "" && /^\s*\d*\s*(?:$|[.!,:])/.test(after)), word: Word = { term: h.term.id, on: on ?? (his ? "you" : null) };
+      const his = named.length > 0 || (before.trim() === "" && /^\s*\d*\s*(?:$|[.!,:])/.test(after)), word: Word = { term: h.term.id, on: on ?? (his ? "you" : null), ...(THIS.test(before) || OF_THIS.test(after) ? { self: true } : {}) };
       if (role === "asks" || role === "both") asks.push(word);
       if (role === "brings" || role === "both") brings.push(word);
     }
   }
   const said = { kinds, asks, brings };
-  r.said.set(text, said);
+  r.said.set(key, said);
   return said;
 }
 
@@ -164,13 +179,13 @@ function names(c: CompiledTerms, text: string, name: string): boolean {
   return re !== null && placesOf(re, text).some((m) => /\s/.test(name) || (m.index > 0 && !/[.!?:]\s*$/.test(text.slice(0, m.index))));
 }
 
-const meets = (asks: readonly Word[], brings: readonly Word[]): boolean => asks.some((a) => brings.some((b) => a.term === b.term && (a.on === null || b.on === null || a.on === b.on)));
+const meets = (asks: readonly Word[], brings: readonly Word[]): boolean => asks.some((a) => brings.some((b) => a.term === b.term && (a.on === null || b.on === null || a.on === b.on) && !(a.self === true && b.self === true)));
 
 /** Whether two pieces go together, by what stands on either. */
 export function goTogether(c: CompiledTerms, a: Piece, b: Piece): boolean {
-  const x = saidIn(c, a.text), y = saidIn(c, b.text);
+  const x = saidIn(c, a), y = saidIn(c, b);
   return x.kinds.some((of) => of(b)) || y.kinds.some((of) => of(a)) || meets(x.asks, y.brings) || meets(y.asks, x.brings) || names(c, a.text, b.name) || names(c, b.text, a.name);
 }
 
 /** Whether the words of a piece name a kind of card: only then does it say so where you have none of them. */
-export const namesCards = (c: CompiledTerms, p: Piece): boolean => saidIn(c, p.text).kinds.length > 0;
+export const namesCards = (c: CompiledTerms, p: Piece): boolean => saidIn(c, p).kinds.length > 0;

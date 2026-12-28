@@ -12,6 +12,7 @@ import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
 import { beakOf, throughOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
+import { LEAD_MS } from "./spend.tsx";
 import { helpedIn } from "./rises.tsx";
 import { HERO, encounterOf, enemyId, halvesBy, marksOf, passed, passes, weightOf } from "./table.tsx";
 
@@ -286,6 +287,11 @@ const hatchesIn = (at: At) => (at.obs?.screen.view === "encounter" && at.before?
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const comers = cue.t === "event" ? comersWith(e, cue.within) : [], log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
   switch (e.e) {
+    // What has no beat is shown as the wait before it begins; this one comes after it.
+    case "energy": {
+      const was = log[log.indexOf(e) - 1];
+      return was !== undefined && "e" in was && was.e === "mech" && was.by === "wick" && was.ev === "spends" ? [wait(0, at)] : [];
+    }
     case "hit": {
       const who = whoOf(e.target), through = throughOf(e), { left, most } = healthOf(who, at), heft = heftOf(through, left, most);
       const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(who, at) !== "boss";
@@ -338,6 +344,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       }
       // What a Bow Wave has left over rolls on to all who stand there.
       if (rolls(e)) return some({ beat: "pose", who: HERO, pose: say.again("moth_bow", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(ROLLS_MS, at));
+      // The first of the lights is there before the energy grows by them (`energy` above).
+      if (e.by === "wick" && e.ev === "spends") return [wait(LEAD_MS, at)];
       // Who comes is there before what is left of the blow reaches them.
       if (goesOn(e)) return [wait(THERE_MS, at)];
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
