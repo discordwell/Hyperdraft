@@ -56,7 +56,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
 export function CardFit(props: { readonly face: CardFaceView; readonly deck: readonly Owned[]; readonly phone?: boolean; readonly style?: CSSProperties }): ReactNode {
   const is = NEEDS[props.face.card as string as CardKey], row = (c: { readonly card: CardId }): PoolCard | undefined => (POOL as Readonly<Record<string, PoolCard>>)[c.card];
   if (is === undefined) return null;
-  const lit = props.deck.filter((c) => ((p) => p !== undefined && is(p))(row(c))).map(cardLabel);
+  const lit = props.deck.filter((c) => ((card) => card !== undefined && is({ card, tier: c.tier > 0 ? 1 : 0 }))(row(c))).map(cardLabel);
   return <span data-card-fit={`${lit.length}/${props.deck.length}`} style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)", ...props.style }}><InDeck lit={lit} of={props.deck.length} phone={props.phone === true} /></span>;
 }
 
