@@ -50,7 +50,7 @@ class Take(BaseModel):
 async def _settled(id: str) -> Walk:
     walk = await asyncio.to_thread(kept.load, id)
 
-    await kept.settle(walk, lambda seated: walk.struck(_last_blow(seated.match)))
+    await kept.settle(walk, lambda seated: walk.struck(walk.way.won_by(seated.match.steps[-1].board) or _last_blow(seated.match)))
     return walk
 
 
@@ -76,7 +76,7 @@ async def begin(ask: Begin) -> dict[str, Any]:
     if ask.deck not in {d.id for d in rules.decks()}:
         raise HTTPException(status_code=400, detail=f"There is no deck called {ask.deck[:80]}.")
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
-    walk = await asyncio.to_thread(Walk, Road(uuid.uuid4().hex[:16], seed, ask.game, ask.deck, []), rules)
+    walk = await asyncio.to_thread(Walk, Road(id=uuid.uuid4().hex[:16], seed=seed, game=ask.game, deck=ask.deck), rules)
     kept.keep_open(walk)
     await asyncio.to_thread(kept.save, walk)
     return await _page(walk)
@@ -114,7 +114,7 @@ async def play(id: str, ask: Play) -> dict[str, Any]:
                 due = await asyncio.to_thread(walk.next_match, ask.foe, ask.level)
             except Refused as why:
                 raise HTTPException(status_code=409, detail=str(why))
-            you = due["seed"] % 2  # who plays first
+            you = due["you"]
             decks, lists = (pair if you == 0 else pair[::-1] for pair in (due["decks"], due["lists"]))
             dealt = await table.deal(Setup(walk.run.game, decks, you, walk.run.level, due["seed"], {"lists": lists, "run": id}))
             walk.began(ask.foe, dealt.match.id)

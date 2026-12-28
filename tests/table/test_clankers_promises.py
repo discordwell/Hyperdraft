@@ -121,7 +121,8 @@ def their_turn(s: C.State) -> int:
     s, i = C.clone(s), s.active
     if s.sent:
         C.do(s, ("fight",))
-        if s.phase == "block":
+        if s.phase == "block":  # and as long as somebody can stand in the way it is not won
+            s.seats[1 - i].life += 1000
             C.do(s, ("hold",))
         nothing(s)
     if s.phase == "main":
@@ -395,7 +396,7 @@ def test_every_card_that_does_something_has_a_sign_that_the_page_draws():
     """The programs had none, three dark photographs in Ethos's first hand; Affection-Bot and Hum-Swarm Alpha both said "two robots +1", and
     only one of them gives it always (24)."""
     signs = {name: told for group in json.loads(client_source("games/clankers/does.json")).values() for name, told in group.items()}
-    assert set(signs) == {name for name, c in C.catalog().items() if c.kind != C.CORE and C.says(c)}
+    assert set(signs) == {name for name, c in C.catalog().items() if C.says(c)}
     paths = re.search(r"^const PATHS\b.*?^}", client_source("games/clankers/does.tsx"), re.M | re.S)[0]
     assert {told.rpartition(":")[2].split()[0] for told in signs.values()} <= set(re.findall(r"^  (\w+): ", paths, re.M))
     words = {"0": "nothing|no mount", "1": "1|one|a card|a Tinkerling", "2": "2|two|doubled|twice"}

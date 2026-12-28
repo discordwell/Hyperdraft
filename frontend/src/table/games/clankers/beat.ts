@@ -278,7 +278,7 @@ export const sideOf = (board: Clankers, id: string): Who | null => (board.you.ro
 
 /** It was there when the move began, and stands no longer. */
 /** Who takes something off a workshop: the card that does it, and where that is a workshop's AI, the robot that fires for it. */
-const firedBy = (board: Clankers, { cause, fires }: Told): string => (fires && board.cards[fires] && (['you', 'foe'] as const).some((who) => board.cards[board[who].core]?.name === cause) ? `${name(board, fires)} for ${cause}` : cause!);
+const firedBy = (board: Clankers, { cause, fires }: Told): string => (fires && board.cards[fires] && (['you', 'foe'] as const).some((who) => board.cards[board[who].core]?.name === cause) ? `${name(board, fires)}, which the AI ${cause} lets fire,` : cause!);
 
 const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(['you', 'foe'] as const).some((who) => board[who].robots.some((r) => r === id || (board.cards[r] as Robot).parts?.includes(id)));
 
@@ -365,9 +365,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const broken = [e.attacker!, e.blocker!].filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot | undefined)?.parts?.includes(p))));
       if (e.through && e.side) set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.through);
       const lost = off.length ? `; ${comeOff(board, off)}` : '';
+      const past = (who: string, whom: string) => ((board.cards[who] as Robot | undefined)?.hits_the_chassis_first && (board.cards[whom] as Robot | undefined)?.parts?.length ? ' past its parts' : '');
       return withAnswers({
         kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
-        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
+        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)}${past(e.attacker!, e.blocker!)} for ${e.hit}, and takes ${e.back}${past(e.blocker!, e.attacker!)}${lost}${broken.length ? `; ${breaks(broken)}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
       });
     }
     case 'workshop': {

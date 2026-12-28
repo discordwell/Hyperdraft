@@ -1,4 +1,5 @@
 /** A card held up: the sheet that hangs in the shop, with the machine on it. A robot in play is told layer by layer. */
+import { useMaybePlay } from '../../here';
 import { usePlay } from '../../kit';
 import type { FaceProps } from '../../module';
 import { cutOf } from './art';
@@ -16,9 +17,9 @@ function fit(card: Pick<Card, 'art'>, w: number, h: number): { w: number; h: num
 }
 
 export function Face({ id, card, size }: FaceProps<Card>) {
-  const { table } = usePlay();
+  const coming = useMaybePlay()?.table.coming; // none on the road: there is no match
   if (!card) return <div className="clk-sheet" data-size={size}><div className="clk-sheet-in clk-sheet-back"><span>?</span></div></div>;
-  return size === 'large' && card.parts?.length ? <Layers id={id} robot={card as Robot} /> : <Sheet card={card} size={size} paid={table.coming?.source === id ? card.paid : undefined} />;
+  return size === 'large' && card.parts?.length ? <Layers id={id} robot={card as Robot} /> : <Sheet card={card} size={size} paid={coming?.source === id ? card.paid : undefined} />;
 }
 
 /** `paid`: what it has just been played for, where that is not what it prints. */

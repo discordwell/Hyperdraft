@@ -236,6 +236,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
+        <span className="clk-rule"><span style={{ fontSize: Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>
   );

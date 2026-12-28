@@ -186,11 +186,11 @@ function Piece({ id, card, at, places, line = null, room = Infinity, high: above
 }
 
 /** A player in their own world: what their strike deals, and who can reach them where they stand. The red corners under them are the last of these. */
-function standsSo(who: Who, side: Side, now: boolean): string {
+function standsSo(who: Who, side: Side, now: boolean, tired: boolean): string {
   const [owned, them] = who === 'you' ? ['yours', 'you'] : ['theirs', 'them'];
   const does = who === 'foe' ? `They strike for ${side.strike}.` : !now ? `You strike for ${side.strike}.` : side.acted ? `You have acted this turn. You strike for ${side.strike}.` : `You can act once this turn: mine, or strike for ${side.strike}.`;
   return `${does} ${side.stands === 'home' ? `At home ${who === 'you' ? 'they reach you' : 'you reach them'} only through ${who === 'you' ? 'your' : 'their'} base.`
-    : !side.open ? `A mob of ${owned} guards ${them} here.` : `No mob of ${owned} guards this lane: ${who === 'you' ? 'they can strike you here, past your walls' : 'you can strike them here, past their walls'}.`}`;
+    : !side.open ? `A mob of ${owned} guards ${them} here.` : `${tired ? `${who === 'you' ? 'Your' : 'Their'} mobs here are tired and guard nothing` : `No mob of ${owned} guards this lane`}: ${who === 'you' ? 'they can strike you here, past your walls' : 'you can strike them here, past their walls'}.`}`;
 }
 
 /** So much higher a player's number hangs that would lie on what the next lane gives. */
@@ -207,7 +207,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   // a step farther out they would have it on what the next lane gives: there it hangs a line higher, on their own feet
   const foot = box.top + box.height, under = line !== null ? line + 4 - foot - (aside(board, who, out) ? CLEAR : 0) : side.stands !== 'home' ? plateOn(places, at, 0).top + 8 - foot : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
-  const says = standsSo(who, side, board.active === 'you');
+  const says = standsSo(who, side, board.active === 'you', !!board.lanes.find((l) => l.name === side.stands)?.[who].mobs.length);
   // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
   const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
   const spent = side.acted && board.active === who; // as a mob that has acted: whoever had struck went to the cave, and nothing said why it was not mined (27 December 2026)
@@ -240,8 +240,9 @@ function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard;
   const at = places.node(who, n);
   const box = places.round(at, 16 * places.size.node, (n ? 11 + depth * 2 : 12) * places.size.node);
   const [x, y] = useContext(Origin), sought = useSought(who, board, n), later = sought.filter((s) => !gives[s]); // it comes only once it is mined deeper: behind an arrow
+  const { table } = usePlay<McBoard>(), why = idle && who === 'you' ? table.moves.find((m) => m.kind === 'work' && m.placement === `ground${n}`)?.why_not : null; // the worker who stands there: "Folk mine only where it is lit"
   const says = mined ? `Mined this turn. The next time: ${say(gives)}.`
-    : idle ? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now. The next time: ${say(gives)}.`
+    : idle ? `${why ?? `${who === 'you' ? 'You have' : 'They have'} acted this turn, and no worker can mine here now`}. The next time: ${say(gives)}.`
     : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}. A worker adds its own.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   return (
     <>

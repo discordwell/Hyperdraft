@@ -4,7 +4,7 @@
  * (`manual.tsx`). No name is a word of the glossary: between the braces that would be marked as one. Tests hold that none is missing on either side.
  */
 import { Fragment, type ReactNode } from 'react';
-import { Pip } from './mana';
+import { Pip, holding } from './mana';
 import { SignOf, WORDS } from './signs';
 
 export type Draw = (value?: string, how?: string) => ReactNode;
@@ -14,8 +14,6 @@ const nameOf = (word: string): string => `is${word.replace(/'/g, '').split(/[^a-
 /** The words of a creature, as one table draws them. */
 export const wordsAs = (draw: (sign: ReactNode) => ReactNode): Record<string, Draw> => Object.fromEntries(WORDS.map((word) => [nameOf(word), () => draw(<SignOf word={word} />)]));
 
-/** A sign and the word after it stay on one line, though the word is a link of its own. */
-const HOLDS = '\u2060';
 const SIGN = /\{([^{}:]+)(?::([^{}:]+))?(?::([a-z]+))?\}/;
 
 /** How a game draws what stands between braces: its own signs by their names, and mana. */
@@ -25,7 +23,7 @@ export const signsWith = (signs: Readonly<Record<string, Draw>>) => (text: strin
     if (i % 4) return null;
     if (!i) return part;
     const name = all[i - 3];
-    return <Fragment key={i}>{name in signs ? <>{signs[name](all[i - 2], all[i - 1])}{HOLDS}</> : <Pip of={name} />}{part}</Fragment>;
+    return <Fragment key={i}>{name in signs ? holding(signs[name](all[i - 2], all[i - 1]), part, true /* the word after it may be a link of its own */) : holding(<Pip of={name} />, part)}</Fragment>;
   });
 };
 

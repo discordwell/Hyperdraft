@@ -125,6 +125,7 @@ MODULES = tuple(f"src.cards.clankers.CLAN.data.{m}" for m in ("forge", "ethos", 
 _CARDS: dict[str, Card] = {}
 _reading = threading.Lock()
 DECKS: dict[str, "DeckList"] = {}
+Lists = tuple[tuple[str, ...], tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -165,8 +166,13 @@ def _asker(s: "State", q: Ask, *_: Any) -> str:
     return q.by
 
 
+#: Cards that were called otherwise: a match or a road that was kept goes on. A card of Ethos called Bulwark Frame was taken for one of the
+#: deck Bulwark by three of six new players (2026-12-28).
+RENAMED = {"Bulwark Frame": "Maintenance Frame"}
+
+
 def card(name: str) -> Card:
-    return catalog()[name]
+    return catalog()[RENAMED.get(name, name)]
 
 
 def decks() -> dict[str, DeckList]:
@@ -298,14 +304,15 @@ def new_id(s: State) -> str:
     return f"c{s.next_id - 1}"
 
 
-def new_game(seed: int, first: str, second: str) -> State:
-    """Two decks by id, shuffled and dealt; ``first`` starts."""
-    rng, s, lists = Random(seed), State(), decks()
-    for deck in (lists[first], lists[second]):
-        if len(deck.cards) != DECK:
-            raise ValueError(f"{deck.id} holds {len(deck.cards)} cards, not {DECK}")
+def new_game(seed: int, first: str, second: str, lists: Optional[Lists] = None) -> State:
+    """Two decks by id, shuffled and dealt; ``first`` starts. ``lists``: cards by name, dealt in place of the decks' own to their AIs."""
+    rng, s = Random(seed), State()
+    two = [decks()[first], decks()[second]]
+    for deck, cards in zip(two, lists or [d.cards for d in two]):
+        if len(cards) != DECK:
+            raise ValueError(f"{deck.id} holds {len(cards)} cards, not {DECK}")
         seat = Seat(card(deck.core))
-        for name in deck.cards:
+        for name in cards:
             seat.lib.append(new_id(s))
             s.names[seat.lib[-1]] = card(name)
         rng.shuffle(seat.lib)
@@ -878,13 +885,13 @@ def their_answer(s: State) -> State:
     """What the board foretells: a copy in which the turn has ended, the next one has begun and everybody over there has attacked in
     it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks over there as the
     turn begins (Sentinel Crane) is answered so that the blow is the hardest. ``blow_back`` is what the bot weighs, thousands of
-    times a turn, and leaves that out. An attack that wins only while nobody stands in the way is not won yet: the match goes on."""
-    c = forecast(s) if s.sent else clone(s)
-    if c.phase == "over" and s.sent:
-        fight(t := clone(s))
-        if t.phase == "block":
-            t.seats[1 - s.active].life += 99 * WORKSHOP
-            c = forecast(t)
+    times a turn, and leaves that out. As long as somebody can stand in the way of an attack it has not won, and the match goes on."""
+    c = clone(s)
+    if s.sent:
+        fight(c)
+        if c.phase == "block":
+            c.seats[1 - s.active].life += 99 * WORKSHOP
+            hold(c)
     if c.phase == "over":
         return c
     c.asks, c.sent, c.blocks, c.log = [], [], {}, None

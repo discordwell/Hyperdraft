@@ -1,5 +1,5 @@
 /** The beaten deck lies open: theirs above, yours below, and between them what goes in and what goes out for it. All of it can be changed until one goes on. */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameModule } from '../module';
 import { Controls, Place } from '../kit/things';
 import type { Board, Move } from '../types';
@@ -12,7 +12,7 @@ interface Pair { in: string | null; out: string | null }
 const count = <T,>(all: readonly T[], one: T): number => all.filter((x) => x === one).length;
 
 export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule; strip: ReactNode; onGo: (swaps: [string, string][]) => Promise<string | null> }) {
-  const stop = road.stops[road.stops.length - 1], beaten = stop.offers[stop.matches[stop.matches.length - 1].foe], { faces, takes, decks } = road;
+  const stop = road.stops[road.stops.length - 1], met = stop.offers[stop.matches[stop.matches.length - 1].foe], beaten = met.lies ?? met, { faces, takes, decks } = road;
   const theirs = useMemo(() => pilesOf('theirs', beaten.cards.map((c) => [c, null] as const), faces), [beaten, faces]);
   const mine = useMemo(() => pilesOf('mine', road.cards, faces), [road.cards, faces]);
   const [past, setPast] = useState<Pair[][]>([]); // for Undo
@@ -71,12 +71,12 @@ export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule
 
   const room = Math.max(theirs.length, mine.length), foe = decks[beaten.deck], from = (whose: string | null) => (whose ? decks[whose] : undefined);
   const lie = (piles: Pile[], whose: (p: Pile) => string | null) => piles.map((p) => <Place key={p.id} name={p.id} exact className="rd-place"><RoadCard id={p.id} n={left(p)} whose={from(whose(p))} gone={left(p) === 0} /></Place>);
-  const took = useMemo(() => new Map(beaten.took), [beaten]);
+  const took = useMemo(() => new Map(met.lies ? [] : met.took), [met]);
   return (
     <Laid road={road} game={game} cards={cards} moves={moves} act={act} undo={undo} strip={strip}>
       <div className="rd-take">
-        <section className="rd-theirs" aria-label={`${foe.name}’s deck`}><h2>{foe.name}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
-        <section className="rd-pairs" aria-label="What goes in, and what goes out for it">
+        <section className="rd-theirs" data-deck={beaten.deck} aria-label={`${foe.name}’s deck`}><h2>{foe.name}</h2><Rows n={room}>{lie(theirs, (p) => took.get(p.card) ?? null)}</Rows></section>
+        <section className="rd-pairs" aria-label="What goes in, and what goes out for it" style={{ '--n': pairs.length } as CSSProperties}>
           {pairs.map((p, i) => (
             <div key={i} className="rd-pair">
               <Place name={`in/${i}`} exact className="rd-slot" label="Goes into your deck">{p.in && <RoadCard id={`in/${i}`} />}<Arrow to="in" /></Place>
