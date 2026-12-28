@@ -283,6 +283,9 @@ describe("the sign that a dare can't be won", () => {
     expect(taken(["moth"])).toEqual([["This dare can't be won", LOST]]);
     expect(taken(["moth", "moth"])[0]![0]).toBe("Dare: the next door shuts on two or more");
     if (form === "desk") expect(page(foeFight(["moth"], ["bet_cant", "duck"]))).toContain(LOST);
+    // Regression (a player, 2026-12-28): the second dare cost 5 where its card had said 3, and nothing said why.
+    const two = foeFight(["moth", "moth", "moth", "moth"], ["last_to_leave", "last_to_leave"]), lines = tagged(page(playIn(playIn(two, 0), 1), form), "data-dare").map((t) => / data-tip-line="([^"]*)"/.exec(t.tag)![1]!);
+    expect(lines.map((l) => [/you lose (\d+) health/.exec(l)?.[1], l.includes("Each dare still open makes the next one cost more.")])).toEqual([["7", false], [expect.not.stringMatching(/^7$/), true]]);
   });
 
   it("stands on a dare on an empty hand once a card is left that can't be played, and on none that may still be won", () => {
