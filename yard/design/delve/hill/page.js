@@ -113,6 +113,8 @@ function trailOf(k) {
  */
 function woken(k) {
   if (k.bear.up || k.end) return "";
+  // Beside running water no noise does (2026-12-28, as asked).
+  if (Q.lulled(k)) return "Beside running water it hears nothing. Only what hits it wakes it";
   const t = Q.woken(k), o = trailOf(t);
   if (o === null) return `Awake, it is with her at once, and takes ${Q.bearSign(k).cost}`;
   return o.comes === Infinity ? "Awake, it has no way to her" : `Awake, it is with her after ${noises(o.comes)}, and takes ${o.cost}`;
@@ -123,7 +125,7 @@ function bearIn(k) {
   // They have met, and it is what stands there last.
   if (k.where === "bear") return { icon: "paw", left: "", cost: 0, up: true };
   if (b.hers) return { icon: "hers", left: "", cost: 0, up: false };
-  if (!b.up) return { icon: "z", left: `${k.breath}`, cost: 0, up: false };
+  if (!b.up) return { ...(Q.lulled(k) ? { icon: "deaf", left: "" } : { icon: "z", left: `${k.breath}` }), cost: 0, up: false };
   const o = trailOf(k) ?? { comes: Infinity, cost: 0 };
   return { icon: b.deaf || o.comes === Infinity ? "deaf" : "paw", left: o.comes === Infinity ? "" : o.comes === 0 ? "!" : `${o.comes}`, cost: o.cost, up: true };
 }
@@ -182,8 +184,7 @@ const noises = (n) => `${n} ${n === 1 ? "noise" : "noises"}`;
 function bearSays() {
   const b = s.bear, o = v.trail;
   if (b.hers) return "Her bear. It goes through any rock, slate too, and nobody hears her any more";
-  if (!b.up && Q.byWater(Q.known(s), b.at)) return "The bear, in its den. Beside running water it hears nothing";
-  if (!b.up) return `The bear, in its den. ${s.breath > 0 ? `It sleeps through ${noises(s.breath)} more, and the next one wakes it` : "The next noise wakes it"}. ${woken(Q.known(s))}`;
+  if (!b.up) return `The bear, in its den. ${Q.lulled(s) ? "" : s.breath > 0 ? `It sleeps through ${noises(s.breath)} more, and the next one wakes it. ` : "The next noise wakes it. "}${woken(Q.known(s))}`;
   if (o === null) return "The bear";
   if (b.daze > 0) return `${b.deaf ? "The bear has lost her beside running water" : "The bear is hit, and a third weaker"}. It sits there for ${noises(b.daze)}. It takes ${o.cost}`;
   if (o.comes === Infinity) return "The bear has no way to her";
@@ -339,7 +340,7 @@ function sync(after) {
   }
   v.s.wet = after.wet.slice();
   v.s.bear = { ...after.bear }; v.s.where = after.where; v.s.at = after.at; v.s.breath = after.breath; v.s.over = after.over;
-  v.deaf = !after.bear.up && Q.byWater(after, after.bear.at);
+  v.deaf = Q.lulled(after);
   after.rooms.forEach((r, n) => { if (r.open !== v.s.rooms[n].open || r.done !== v.s.rooms[n].done || r.knocks !== v.s.rooms[n].knocks) { v.s.rooms[n] = structuredClone(r); v.paintRoom(v.s.rooms[n]); } });
   v.relight();
   v.known = Q.known(after);
@@ -376,8 +377,8 @@ const SEEN = {
     if (has === HAS.ANVIL) { sound("anvil"); v.say(at % W + 0.5, Math.floor(at / W), "+1", A.I.moss, 1.7); }
   },
   keepsake({ what }) { sound("heals"); v.say(v.her.x + 0.5, v.her.y - 0.4, { steel: "Steel pick", boots: "Felt boots", wool: `Wool +${Q.NUM.wool}`, bread: `Bread +${Q.NUM.bread}` }[what], A.I.flame, 1.5); },
-  noise({ at, n, quiet }) {
-    v.ring(at, n, quiet);
+  noise({ at, n, quiet }, { after }) {
+    v.ring(at, n, quiet ?? (Q.lulled(after) ? "lulled" : null));
     if (n > 1 && v.s.rock[at] !== R.KEG) sound("bell", { soft: quiet !== null });
   },
   hears({ breath, over: more, rises }) {
@@ -412,7 +413,10 @@ const SEEN = {
     return later(120);
   },
   /** Something of the hill has hit it: it takes less from then on, and sits. */
-  async struck({ by, hurt }, { before }) {
+  async struck({ by, hurt }, { before, after }) {
+    // What hits it in its sleep wakes it, whether it can hear or not.
+    const wakes = !v.s.bear.up && after.bear.up && !after.bear.hers && !after.end;
+    if (wakes) { v.s.bear.up = true; v.deaf = false; shown.bear = { ...shown.bear, icon: "paw", left: "", up: true }; bearBox(); }
     const cost = (n) => Q.bearSign({ ...before, bear: { ...before.bear, hurt: n } }).cost, b = v.bear, at = Math.round(b.y) * W + Math.round(b.x), c = v.cart;
     // The cart is as far as the bear, and no further.
     if (by === "cart" && c !== null) { const there = c.t + (c.ms * Math.abs(b.x - c.x)) / Math.max(1, Math.abs(c.to - c.x)); while (performance.now() < there && v.cart === c) await later(16); v.cart = null; v.crumbs(at, [A.I.iron, A.I.oak], 14, 2); }
@@ -422,8 +426,18 @@ const SEEN = {
     tag([at], `${pic(A.thing({ stone: "loose", bang: "keg", cart: "cart" }[by], v.place, 0))}<b class="n">−${cost(hurt - 1)} → −${cost(hurt)}</b><small>The bear is hit: a third weaker, and it sits</small>`, 3000);
     await later(620);
     b.pose = "stand";
+    if (wakes) await risesUp(0);
   },
-  deaf({ at }, { after }) { v.s.bear.deaf = true; tag([at], `<small>${after.bear.up ? `Beside water it has lost her. It sits for ${noises(Q.NUM.daze)}` : "Beside water it hears nothing"}</small>`, 2600); sound("turns"); return later(200); },
+  deaf({ at }, { before, after }) {
+    if (after.bear.up) v.s.bear.deaf = true;
+    else {
+      v.deaf = true; shown.bear = bearIn(after); bearBox();
+      // It is said once, as the water comes, and not at every swing after it.
+      if (Q.lulled(before)) return;
+    }
+    tag([at], `<small>${after.bear.up ? `Beside water it has lost her. It sits for ${noises(Q.NUM.daze)}` : "Beside running water it hears nothing"}</small>`, 2600); sound("turns");
+    return later(200);
+  },
   /** They meet, wherever that is: it rears up, and they strike. */
   async meets({ cost }) {
     const b = v.bear, h = v.her;
@@ -661,9 +675,9 @@ function great(ore) {
   setTimeout(() => { if (of !== round) return; lines("A great dig", `${ore} ore, and nobody heard it`, 2600); sound("great"); }, 700 * pace);
 }
 /** Its sleep is gone: it stands up in its den, wherever that is, and one knows from then on that it comes. */
-async function risesUp() {
+async function risesUp(heard = v.RING + 60) {
   const b = v.bear;
-  await later(v.RING + 60);
+  await later(heard);
   b.pose = "rear"; b.big = true; b.t = performance.now(); v.s.bear.up = true; v.shake = 16; v.den.jolt = 1; sound("rises"); sound("roar");
   shown.bear = { ...shown.bear, icon: "paw", left: "", up: true }; bearBox();
   lines("The bear is up", "Each noise brings it nearer, and the boss is awake too", 2400, true);
@@ -755,7 +769,7 @@ function lay() {
   round++; broke = v.rim = null; v.glows = []; v.flies = []; v.rings = []; v.says = []; v.cart = v.stone = v.room = null; v.claws = [];
   untag();
   v.lay(s);
-  v.deaf = !s.bear.up && Q.byWater(s, s.bear.at);
+  v.deaf = Q.lulled(s);
   v.known = Q.known(s);
   bars(s, true);
   el("great").style.display = "none";
@@ -891,7 +905,10 @@ function hint(w) {
   preview = w;
   v.hear = [];
   if (w === null) { v.way = null; hush(hill); if (s) ends(); return; }
-  const heard = w.events.filter((e) => e.e === "noise" && e.quiet === null).reduce((n, e) => n + e.n, 0);
+  // What the bear hears of it: nothing, as long as it sleeps beside running water.
+  let heard = 0;
+  w.events.forEach((e, n) => { if (e.e === "noise" && e.quiet === null && w.events.slice(n + 1).find((o) => o.e === "noise" || o.e === "hears" || o.e === "deaf")?.e !== "deaf") heard += e.n; });
+  const wakes = w.after.bear.up && !w.known.bear.up && !w.after.bear.hers;
   const sets = new Set(), stirs = new Map();
   for (const e of w.events) if (e.e === "stirs" || e.e === "wakes") { stirs.set(e.at, e.left ?? 0); if (s.seen[e.at] === 2) v.hear.push(e.at); }
   v.hear = [...new Set(v.hear)];
@@ -904,7 +921,7 @@ function hint(w) {
   for (const e of w.events) { if (e.e === "room") rooms.push({ room: e.room }); if (e.e === "fight") Object.assign(rooms.at(-1), { cost: e.cost, ore: e.ore, by: e.gone ? (w.events.some((o) => o.e === "gone" && o.who === "room") ? "loose" : "keg") : null }); }
   const room = s.rooms.find((r) => r.cells.includes(w.to) && !r.open), beside = rooms.find((o) => s.rooms[o.room] !== room);
   if (beside !== undefined) beside.by ??= "keg";
-  v.way = { bear: w.bear, den: s.rooms.find((r) => r.cells.includes(w.to))?.kind === "den" ? w.bear?.meets?.cost : undefined, blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, stirs, rooms, hall: hallTakes(w.after, w.events), live: false };
+  v.way = { bear: w.bear, den: s.rooms.find((r) => r.cells.includes(w.to))?.kind === "den" ? w.bear?.meets?.cost : undefined, blocks: w.blocks, swings: w.blocks.map((i) => (w.known.rock[i] === R.STONE ? (s.kept.includes("steel") ? 1 : w.known.left[i]) : 1)), sets: [...sets], changes, stirs, rooms, hall: hallTakes(w.after, w.events), lulled: Q.lulled(w.after), live: false };
   ends();
   const sum = (what) => w.events.reduce((n, e) => n + (e.e === "takes" ? e[what] : 0), 0), some = (what) => w.events.some((e) => e.e === what), ore = sum("ore"), gold = sum("gold"), hall = w.known.rock[w.to] === R.HALL;
   // Whom she has woken waits in her next fight all the same, and costs what the sign says.
@@ -913,15 +930,16 @@ function hint(w) {
     broke?.left.includes(w.blocks.at(-1)) ? `She stopped to look: ${broke.what}` : "",
     room !== undefined ? roomSays(room) : hall ? hallSays() : saysOf(w.at),
     beside === undefined ? "" : beside.cost === undefined ? "It opens the room too, and she goes in" : `It opens the room too, and its fight is over before she comes in${left}`,
-    w.bear?.hits.length > 0 ? "It hits the bear: a third weaker, and it sits" : "",
-    w.bear?.trail && w.events.some((e) => e.rises) ? (w.bear.trail.comes === Infinity ? "It wakes, and has no way to her" : `It wakes, and is with her after ${noises(w.bear.trail.comes)}. It takes ${w.bear.trail.cost}`) : "",
+    w.bear?.hits.length > 0 ? `It hits the bear${wakes ? " and wakes it" : ""}: a third weaker, and it sits` : "",
+    Q.lulled(w.after) && !Q.lulled(w.known) ? "The water runs down beside the bear, and it hears nothing any more" : "",
+    w.bear?.trail && wakes ? (w.bear.trail.comes === Infinity ? "It wakes, and has no way to her" : `${w.bear.hits.length > 0 ? "It" : "It wakes, and"} is with her after ${noises(w.bear.trail.comes)}. It takes ${w.bear.trail.cost}`) : "",
     room !== undefined && early ? `The stone falls in first, and the fight is over before she comes in${left}` : "",
   ].filter(Boolean).join(". ");
   speak([
     `<span class="${heard === 0 ? "hush" : ""}">${EAR(heard)}<b class="n">${heard}</b></span>`,
     ore > 0 ? `<span>${pic(A.bit(v.place))}<b class="n">+${ore}</b></span>` : "",
     gold > 0 ? `<span>${pic(pics.coin)}<b class="n">+${gold}</b></span>` : "",
-    w.events.some((e) => e.rises) ? `<span>${pic(A.bear("rear", false, 1).img, 34)}!</span>` : "",
+    wakes || w.events.some((e) => e.rises) ? `<span>${pic(A.bear("rear", false, 1).img, 34)}!</span>` : "",
     w.bear?.meets ? `<span>${pic(A.paw("#E2503F"), 24)}<b class="n">−${w.bear.meets.cost}</b></span>` : "",
     some("wakes") ? `<span>${pic(A.dozer(2, 0).img, 26)}!</span>` : "",
     some("flees") ? `<span>${pic(FINDPIC.gallery(), 30)}!</span>` : "",

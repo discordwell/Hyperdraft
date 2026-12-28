@@ -39,7 +39,7 @@ UNDO always takes back her last way, and the ways before it as long as nothing h
   with it; a keg goes off; a room it went through is empty: no fight, no pay, no bed. She can't get past it.
 - **The hill treats it like everybody.** A loose stone that falls on it, a keg within two blocks or a cart leaves it a third weaker each time, and it sits for 6
   noises. Every stone that lies on its den hits it as soon as the den is opened. Where it comes beside running water it loses her and sits for 6 noises, no weaker.
-  Asleep beside running water it hears nothing. What nobody hears never brings it nearer.
+  Asleep beside running water it hears nothing, and only what hits it wakes it. What nobody hears never brings it nearer.
 - **They fight** where it gets to her, or where she goes for it: a swing at its den while it sleeps, a press on it once it is up and beside her ground.
 - **Beaten, it is hers.** It walks with her, every block goes at one swing, slate too, nobody is left who hears, and it takes half of the last fight.
 - **Outrun**: whoever is through the door of the hall first has no bear to fight there.
@@ -58,7 +58,7 @@ den, the strongroom, every keg, every spring and the stones over the den can be 
 | Hill | What is laid in it |
 |---|---|
 | Powder Hill | the den under the fourth layer, a keg close over it and in three of four hills a stone on it; another keg and stones higher up; no water |
-| The Wet Hill | the den under the third layer; water in the first layer and in two more, a keg beside one of them, moss; the least ore |
+| The Wet Hill | the den under the third layer and a spring right over it, held up by one stone: let down, it runs beside the bear. Two springs more, a keg beside one of them, moss; the least ore, and that along the water |
 | The Deep Hill | the den under the second layer, and below it three quarters of the ore, the strongroom, two kegs and an anvil; no water |
 
 | Room | What it does |
@@ -100,14 +100,21 @@ den, the strongroom, every keg, every spring and the stones over the den can be 
 
 ## Does it ask something?
 
-Wins of a hundred on Hard, 210 hills, by programs that see what a player sees (`node table.mjs 210 hard`). The first three each go one way only: past the
-bear, away from it, with it. The fourth looks at each step and chooses.
+Wins of a hundred, Hard and Regular, 210 hills each, by programs that see what a player sees (`node table.mjs 210 hard`, `regular`). The first three each go
+one way only: past the bear, away from it, with it. The fourth looks at each step and chooses.
 
 | Hill | past it | away from it | with it | chooses |
 |---|---|---|---|---|
-| Powder Hill | 4 | 37 | 84 | 73 |
-| The Wet Hill | 69 | 36 | 24 | 84 |
-| The Deep Hill | 19 | 46 | 3 | 54 |
-| all | 30 | 40 | 37 | 70 |
+| Powder Hill | 4, 66 | 37, 59 | 84, 96 | 73, 96 |
+| The Wet Hill | 87, 97 | 21, 25 | 4, 51 | 88, 97 |
+| The Deep Hill | 19, 91 | 46, 76 | 3, 26 | 54, 93 |
+| all | 37, 85 | 35, 53 | 30, 58 | 72, 95 |
 
-Each kind has a way of its own that wins most, and no way wins everywhere. The same for Regular goes here once it has been counted with these numbers.
+On Hard each kind has a way of its own that wins most, and none wins everywhere. On Regular going past the bear also wins most in the Deep Hill. What one
+ends a hill with, on Hard and Regular:
+
+| Way | level | ore | rooms | swings | health left |
+|---|---|---|---|---|---|
+| past it | 15, 10 | 42, 28 | 8, 6 | 125, 76 | 15, 14 |
+| away from it | 13, 11 | 36, 30 | 6, 6 | 76, 68 | 5, 10 |
+| with it | 28, 28 | 78, 77 | 8, 8 | 124, 132 | 23, 30 |

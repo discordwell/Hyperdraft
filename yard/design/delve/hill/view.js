@@ -697,7 +697,7 @@ export function makeView(canvas) {
       if (b < -60 || b > v.h + 60) continue;
       // A stall she can't pay, and a bed she has no need of, are pale.
       const pale = (r.kind === "stall" && o.levels === 0) || (r.kind === "bunk" && o.heals === 0), levels = Math.max(1, o.levels ?? 0);
-      const parts = r.kind === "den" ? [["paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
+      const parts = r.kind === "den" ? [[(v.way?.lulled ?? Q.lulled(v.known)) ? "deaf" : "paw", ""], ["heart", `−${v.way?.den ?? Q.bearSign(v.known).cost}`]] : r.kind === "vault" ? [["ore", `+${Q.NUM.vault}`], ...(v.s.bear.hers ? [] : [["ear", `${Q.NUM.iron * r.knocks}`]])] : r.kind === "fight" || r.kind === "hard" ? [...(o.by ? [[o.by, ""]] : []), ["heart", o.cost > 0 ? `−${o.cost}` : "0"], ["ore", `+${o.ore}`]] : r.kind === "bunk" ? [["heart", `+${pale ? Q.NUM.sleep : o.heals}`]] : r.kind === "stall" ? [["pick", `+${levels}`], ["coin", `−${levels * Q.NUM.price}`]] : [["", "?"]];
       // In the whole hill on a phone there is only room for what it takes.
       if (small && 3 * S * K < 90 * u) { if (r.kind === "den") parts.shift(); parts.length = 1; }
       board(a, b, u, parts, r.kind === "hard" || r.kind === "den" ? "#FFDCC8" : A.I.paper, pale ? 0.42 : 1, r.kind === "ask" ? 26 : 19);
@@ -719,7 +719,7 @@ export function makeView(canvas) {
       });
       g.globalAlpha = 1;
   }
-  const SIGN = { spring: (p) => A.thing("spring", p, 0), paw: () => A.paw(A.I.rose), ear: () => A.ear(), keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
+  const SIGN = { spring: (p) => A.thing("spring", p, 0), paw: () => A.paw(A.I.rose), ear: () => A.ear(), deaf: () => A.deaf(), keg: (p) => A.thing("keg", p, 0), loose: (p) => A.thing("loose", p, 0), heart: () => A.heart(), ore: (p) => A.bit(p), coin: () => A.item("coin", 1).img, pick: () => A.item("pick", 1).img };
   // ---- numbers that fly ------------------------------------------------------------------------------------------------------
 
   /** Out from under every plate and card: down from one at the top of the page, up from one at its foot. */

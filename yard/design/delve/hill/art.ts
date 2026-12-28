@@ -402,6 +402,13 @@ export const ear = (): HTMLCanvasElement => once("ear", () => {
   for (const [x, y, w, h] of [[0, 5, 2, 4], [2, 4, 2, 6], [4, 2, 2, 10], [8, 5, 1, 4], [10, 4, 1, 6], [11, 3, 1, 1], [11, 10, 1, 1], [13, 2, 1, 10], [14, 1, 1, 1], [14, 12, 1, 1]] as const) r.fill(x, 13 - y - h + 1, w, h, "#183852");
   return r;
 });
+/** An ear that hears nothing: a cross where the noise would be. */
+export const deaf = (): HTMLCanvasElement => once("deaf", () => {
+  const r = new Raster(16, 14);
+  for (const [x, y, w, h] of [[0, 5, 2, 4], [2, 4, 2, 6], [4, 2, 2, 10]] as const) r.fill(x, 13 - y - h + 1, w, h, "#183852");
+  for (let n = 0; n < 7; n++) for (const y of [n, 6 - n]) r.fill(8 + n, 4 + y, y === 3 ? 1 : 2, 1, "#1D7F93");
+  return r;
+});
 /** A heart, for what a room takes or gives. */
 export const heart = (): HTMLCanvasElement => once("heart", () => {
   const r = new Raster(11, 10), rows = [".xxx.xxx..", "xxxxxxxxx.", "xxxxxxxxx.", "xxxxxxxxx.", ".xxxxxxx..", "..xxxxx...", "...xxx....", "....x....."];

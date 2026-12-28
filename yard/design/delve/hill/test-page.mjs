@@ -270,6 +270,27 @@ if (!bear) {
   const is = await g.of(() => [document.querySelector("#breath").lastElementChild.textContent, document.querySelector("#takes").lastElementChild.textContent.slice(1)]);
   if (!told.includes(`It wakes, and is with her after ${is[0]} noises. It takes ${is[1]}`)) bad.push(`it said ${told}, and then ${is.join(" and ")}`);
   holds("how soon the bear is with her is said while it sleeps", bad.length === 0, bad.join("; "));
+  // Water let down beside the sleeping bear: said before the press and so after it, and from then on no number and no noise. What hits it wakes it all the same.
+  const water = await g.of(() => {
+    const { put, Q, v } = window.__hill, s = Q.start({ seed: 7 }), den = s.rooms.find((r) => r.kind === "den"), stone = (den.y - 2) * Q.W + den.x + 1, side = stone - 1, keg = (den.y - 2) * Q.W + den.x - 1;
+    s.rock[side] = Q.R.OPEN; s.has[side] = 0; s.left[stone] = 1; s.breath = 21; s.at = side; s.act = 1;
+    s.rock[keg] = Q.R.KEG; s.has[keg] = 0; s.left[keg] = 1; s.seen[keg] = 2;
+    // Of the bang nothing else shall come but what it does to the bear.
+    put(s, side); v.roll(den.y - 3, true);
+    return [stone, keg, s.rock[stone - Q.W] === Q.R.SPRING];
+  });
+  const ear = () => g.of(() => ({ said: document.getElementById("tip").textContent, is: document.querySelector("#breath .pic").dataset.is, left: document.getElementById("breath").lastElementChild.textContent, says: window.__hill.says(), breath: window.__hill.s.breath, up: window.__hill.s.bear.up }));
+  const points = async (i) => { await g.p.mouse.move(700, 5); await g.p.mouse.move(...(await g.cell(i))); await g.p.waitForTimeout(250); return ear(); };
+  const press = async (i) => { await g.p.mouse.click(...(await g.cell(i))); await g.p.waitForTimeout(300); await g.p.mouse.move(700, 5); await g.still(); await g.p.waitForTimeout(400); return ear(); };
+  await g.p.waitForTimeout(1200);
+  const before = await points(water[0]), down = await press(water[0]), wet = [];
+  if (!water[2] || !before.said.includes("it hears nothing any more") || before.is !== "deaf" || before.left !== "") wet.push(`before the press: ${JSON.stringify(before)}`);
+  if (down.is !== "deaf" || down.left !== "" || !down.says.endsWith("Beside running water it hears nothing. Only what hits it wakes it")) wet.push(`after it: ${JSON.stringify(down)}`);
+  const bang = await points(water[1]);
+  if (!bang.said.includes("It hits the bear and wakes it") || !/is with her after \d+ noises?\. It takes \d+/.test(bang.said) || bang.is !== "paw") wet.push(`at the keg: ${JSON.stringify(bang)}`);
+  const hit = await press(water[1]);
+  if (down.breath !== 21 || !hit.up || hit.left !== bang.left) wet.push(`after the bang: ${JSON.stringify(hit)}`);
+  holds("beside running water the bear hears nothing, and what hits it wakes it", wet.length === 0, wet.join("\n         "));
   // Bread is eaten as it is found, and a pick is hers.
   const column = await g.of(() => { const { s, put } = window.__hill; put({ ...s, kept: ["bread", "steel", "wool"] }, s.at); return [...document.querySelectorAll("#kept .pic")].map((e) => e.dataset.says).join("; "); });
   holds("what is used up is gone from the page", column.startsWith("Steel pick") && !column.includes(";"), column);
