@@ -275,8 +275,12 @@ export function Bulb(props: { readonly width: number; readonly height: number; r
   );
 }
 
-/** A figure standing on a whole picture: the character's pose key and where its feet stand across the picture (0 to 1). */
-export type PictureFigure = { readonly who: string; readonly pose: string; readonly x: number };
+/**
+ * A figure standing on a whole picture: the character's pose key and where its feet stand across the picture (0 to 1).
+ * `feet`: how far down they stand, where its ground is painted lower than the 82% line. Regression (a newcomer, 2026-12-28):
+ * on the page of Act 3 he hung before the gatepost.
+ */
+export type PictureFigure = { readonly who: string; readonly pose: string; readonly x: number; readonly feet?: number };
 
 /**
  * A background shown whole (the maintainer's ruling, 2026-12-03: "a background is shown whole ... with the characters'
@@ -300,7 +304,7 @@ export function WholePicture(props: { readonly bg: string; readonly act: number;
           <div
             key={`${f.who}/${f.pose}`}
             data-picture-figure={f.who}
-            style={{ position: "absolute", height: `${hShare * 100}%`, width: `${wShare * 100}%`, top: `${(STAGE.feet - hShare * feetY) * 100}%`, left: `${(f.x - wShare * feetX) * 100}%` }}
+            style={{ position: "absolute", height: `${hShare * 100}%`, width: `${wShare * 100}%`, top: `${((f.feet ?? STAGE.feet) - hShare * feetY) * 100}%`, left: `${(f.x - wShare * feetX) * 100}%` }}
           >
             <Art assetKey={`char/${f.who}/${f.pose}`} act={props.act} fit="contain" style={{ objectPosition: "bottom" }} />
           </div>

@@ -59,6 +59,8 @@ With No Brakes under her board its wheel (`client/brakes.tsx`) lies at the left 
 however close the cards lie, on a phone too. Until her first trick of the turn it is bare and still. Then its band has that kind's colour and signs, it turns, and
 its hub says how often the next one of the kind counts (×2, ×3, ×4), faster and heard a step higher with each. A card of the kind in her hand has its real
 numbers, and the wheel's sign with ×3 where a stamp stands. It does not glow, and with motion off it only changes.
+When it goes round she rides past in front of all of them and home from the other side, and a ring is scratched there, once more with each round of the turn;
+the first time in a fight NO BRAKES is sprayed over the stage. The landing counts by rounds, the wheel stands still for a quarter second, and its number is twice as large.
 
 **Who is next in** (`client/next-in.tsx`) hangs at the top, left of the corner: one head for each who steps in, the blow of the way in as a red splash, whoever comes
 later smaller behind a stroke. Where there is no room for a head each it counts them. What they hit for once they are in is under the pointer.
@@ -416,6 +418,8 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
   her board, and the tail's word turns to TAKE IT. That takes it, and so does a second press. Another press chooses another; Escape, or a press beside, none.
 - **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
   (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
+- **No Brakes is the one thing on the wall that moves:** it turns on its bolt, half a turn a second, until a pointer or a finger is on it. Taken, it falls onto the kerb and
+  rolls to where her parts are. After a fight won with it, "4 rounds, 3,420" is chalked under the coin.
 - **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of five cards, and Wheels whole beside them. A price is
   painted coins under its thing (`Coins` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
   fight could offer come first, whole, and the parts last.

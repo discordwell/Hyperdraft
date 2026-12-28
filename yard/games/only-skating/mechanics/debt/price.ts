@@ -63,7 +63,7 @@ export function hisWords({ god, bailiff, each }: Pick<DebtPrice, "god" | "bailif
 
 /** What he wants and has if she still owes him in the next act, as a sentence; "" in the last. */
 export const laterWords = ({ act, later }: Pick<DebtPrice, "act" | "later">): string =>
-  later === null ? "" : `If you still owe him ${act + 1 === PUMP_ACT ? "at the Last Park" : `in Act ${act + 1}`}, he ${later.asks === null ? "" : `wants ${later.asks}, and he `}has ${later.hp} health.`;
+  later === null ? "" : `If you still owe him ${act + 1 === PUMP_ACT ? "in the last fight" : `in Act ${act + 1}`}, he ${later.asks === null ? "" : `wants ${later.asks}, and he `}has ${later.hp} health.`;
 
 /** That a blessing paid in health is paid. */
 export const PAID_NOW = "No Bailiff comes for it.";

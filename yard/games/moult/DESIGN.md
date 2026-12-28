@@ -48,7 +48,7 @@ run (`mechanics/shells.ts`; what else a shell changes and which cards it leaves 
 - **The Hornet's**: every card costs 1. She has three limbs, and her energy each turn is as many as she has.
 - **The Dor's**: what she sheds goes on to a pile in front of her that takes the hits, and gives its Might as well. The shell she
   wears holds 20 and does not grow, and she walks into each fight without one. Until 28 December she walked in with 15 on, and first runs won twice as often in it as in her own. Loy, whose hits go past every old shell, stops at the pile, and gets into one shell off it.
-- **Forty-legs'**: 15 health, and no hit takes more than 1 of it. What heals her on the road or costs her health there is a quarter.
+- **Forty-legs'**: 10 health (15 until 28 December), and no hit takes more than 1 of it. What heals her on the road or costs her health there is a quarter.
 
 What a shell must not become: a moult every turn without a thought, a fight she can stand still in to grow, a turn without an end.
 

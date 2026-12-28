@@ -18,7 +18,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { cut, figure, ofCards, partsSaid, power } from "../mechanics/line/multiplier.ts";
 import { numberWord } from "../mechanics/line/words.ts";
-import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
+import type { Gives, Landing, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { growsBy } from "./brought.ts";
 import { CardPicture } from "./card-plus.tsx";
@@ -199,8 +199,12 @@ const BIG_FROM = 0.45;
 const isBig = (p: Pick<Playback, "force">): boolean => p.force > BIG_FROM;
 /** A sign of the big number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
-/** The size of a number of so many signs at `force`, no wider than `room`. */
-const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
+/** The size of a number of so many signs at `force`, no wider than `room`; `times`: a landing that went round is said so much larger. */
+const blowPx = (force: number, signs: number, unit: number, room: number, times = 1): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit * times, room / (signs * SIGN_EM));
+/** How much larger than another landing's its number is: twice for one that went round (No Brakes; round.md, "What one sees"). */
+const largerBy = (l: Pick<Landing, "rounds"> | null): number => ((l?.rounds ?? 0) > 0 ? 2 : 1);
+/** The landing under way, as the fight's page has it: the one a card carries, or the one the line was priced at. */
+const landingOf = (landed: Landed | null | undefined, o: SkateObs): Landing | null => (landed == null ? null : (landed.own ?? landingOn(o, landed.foe)));
 
 /** Where a blow's number stands on a figure: at the chest, a little away from whoever struck it (`side`: 1 for one struck from the left). */
 export const chestOf = (f: { readonly feet: Point; readonly height: number; readonly holds?: true }, side: 1 | -1): Point => (f.holds === true ? { x: f.feet.x, y: f.feet.y - f.height * UNDER } : { x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
@@ -224,15 +228,15 @@ const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
  * The marks on everybody in the fight that the shell puts a blow's number on (`ATTR.blowsOn`), and how one looks there: as
  * the count's own sum does, with no minus sign; what she loses is rose.
  */
-export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
-  const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
+export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number } & Pick<Counted, "landed" | "obs">) {
+  const { layout: l, wide } = props, u = props.unit ?? 1, hers = u * largerBy(landingOf(props.landed, props.obs)), blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
   // From the top of each as far again under the middle of its number.
   const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: blowOn(f, u) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
 ${blows} [data-fx-sign] { display: none; }
-[data-fx="pop"][data-fx-of="hit"]:not([data-fx-who="${FIG.hero}"]) { --game-pop-floor: ${BLOW.floor * u}px; }
+[data-fx="pop"][data-fx-of="hit"]:not([data-fx-who="${FIG.hero}"]) { --game-pop-least: ${BLOW.least * hers}px; --game-pop-more: ${BLOW.more * hers}px; --game-pop-floor: ${BLOW.floor * hers}px; }
 [data-fx="pop"][data-fx-of="hit"][data-fx-who="${FIG.hero}"] { color: var(--game-rose); }`}</style>
       {marks.map(({ figure, at, top }) => {
         const w = roomAt(at, wide);
@@ -280,8 +284,14 @@ function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playbac
   const level = levelOf(useSnap().shell.settings.motion);
   const t = useSince(props.landed);
   if (props.landed === null || t === null) return null;
-  const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
+  const landing = landingOf(props.landed, props.obs);
   return landing === null || landing.tally.length === 0 ? null : { p: playbackOf(landing, level), t, level };
+}
+
+/** Whether her wheel stands (brakes.tsx): from the last round counted until she has come down through them. */
+export function useWheelStands(props: Pick<Counted, "landed" | "obs">): boolean {
+  const c = useCount(props);
+  return c !== null && c.level !== "off" && (c.p.landing.rounds ?? 0) > 0 && c.t >= c.p.counted && c.t < c.p.hit;
 }
 
 /** What a phone keeps where the count climbs: it is gone from her first trick until the blow, or until the sum is gone from the thing it has landed on. */
@@ -330,7 +340,7 @@ export function FourLit(props: Counted) {
   const t = useSince(landed);
   if (landed === null || landed.foe === null || t === null) return null;
   const kinds = props.obs.turn?.ends.find((e) => e.foe === landed.foe)?.ultimates ?? [];
-  const landing = landed.own ?? landingOn(props.obs, landed.foe);
+  const landing = landingOf(landed, props.obs);
   if (kinds.length === 0 || landing === null || landing.tally.length === 0) return null;
   const p = playbackOf(landing, still ? "off" : "light"), size = FOUR.size * u, gap = FOUR.gap * u;
   const gone = still ? (t > p.hit + FOUR.stays ? 1 : 0) : clamp01((t - p.hit - FOUR.stays) / FOUR.goes);
@@ -354,10 +364,11 @@ export function FourLit(props: Counted) {
   );
 }
 
-/** A trick's name as her deck has it, or the step of the place she comes up by. */
+/** A trick's name as her deck has it, the round that is counted, or the step of the place she comes up by. */
 function nameOf(o: SkateObs, s: PlayedStep): string {
   if (s.mark !== undefined) return `Step ${s.mark.on}`;
   if (s.hour !== undefined) return `${numberWord(s.hour)} o'clock`;
+  if (s.round !== undefined) return `Round ${s.round}`;
   const card = o.run.deck.find((c) => (c.uid as number) === s.uid);
   return card === undefined ? "" : cardLabel(card);
 }
@@ -390,7 +401,7 @@ const strikes = (adds: number): number => 1.12 + Math.min(1, 0.36 * Math.max(0, 
 function Climb(props: { readonly p: Playback; readonly i: number; readonly t: number; readonly u: number; readonly name: string }) {
   const { p, i, u } = props;
   const s = p.steps[i]!;
-  const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: p.landing.from ?? 1, plain: 0 };
+  const from = i > 0 ? p.steps[i - 1]! : p.begins;
   const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain, brings = growsBy(from.times, s.times);
   return (
     <>
@@ -415,7 +426,7 @@ const BEFORE_HER = 0.2;
 /** Where the whole sum's number stands `t` ms in, from `at`: its left edge and top, `px` its size, `grow` how much of it is drawn, and how far it is on its `way` to the middle of whom she hits. */
 function sumAt(p: Playback, t: number, o: { readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null }): { readonly px: number; readonly left: number; readonly top: number; readonly grow: number; readonly way: number } {
   const { u, at, on } = o, signs = whole(madeOf(p.landing)).length;
-  const px = blowPx(p.force, signs, u, o.wide - at.x - 12), lands = on === null ? px : blowPx(p.force, signs, u, roomAt(on, o.wide));
+  const times = largerBy(p.landing), px = blowPx(p.force, signs, u, o.wide - at.x - 12, times), lands = on === null ? px : blowPx(p.force, signs, u, roomAt(on, o.wide), times);
   // Down with her, faster and faster; a small one is off as she is and there before her.
   const flies = clamp01((t - p.leaves) / Math.max(1, p.hit - p.leaves));
   const way = on === null ? 0 : isBig(p) ? flies ** 2.4 : 1 - (1 - BEFORE_HER) * (1 - flies) ** 2.4;

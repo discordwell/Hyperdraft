@@ -37,6 +37,8 @@ export type CaseReceipt = {
   readonly flags?: readonly FlagId[];
   /** Who owes him one for it (Two Undertakers' Mr. Plumb), come now or as the choices are made. Absent where nobody does. */
   readonly favors?: readonly FavorId[];
+  /** The case itself paid with a hot tip, which is on the map tomorrow (an optional step's stands with that step). Regression (a newcomer, 2026-12-28): he kept the cups that pay it, and the slip had the money alone. */
+  readonly tip?: true;
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
   /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
@@ -137,5 +139,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, ...(more === null ? {} : { usual: { gold: gold - more.gold, by: more.by } }), relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
+  const tip = after.run.tip === true && before.run.tip !== true && optional.optional?.parts.some((p) => p.part === "tip") !== true;
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, ...(more === null ? {} : { usual: { gold: gold - more.gold, by: more.by } }), relics, ...optional, ...(tip ? { tip: true as const } : {}), ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

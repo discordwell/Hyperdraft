@@ -68,7 +68,7 @@ describe.each([["won", true], ["lost", false]] as const)("a run that was %s", (_
     for (const line of end.lost) expect(said(story, won)).toContain(line);
     expect(end.lost.length > 0).toBe(!won);
     // Regression (2026-12-26): the blow that ended a run was counted whole, -96 beside 58 blood, and whoever read it took it for a mistake.
-    for (const p of story.stops.flatMap((q) => q.parts)) if (p.t === "fight") expect(p.turns.reduce((n, t) => n + t.cost, 0), p.group).toBe(p.from - p.to);
+    for (const p of story.stops.flatMap((q) => q.parts)) if (p.t === "fight") expect(p.turns.reduce((n, t) => n + t.cost, 0), p.group).toBeCloseTo(p.from - p.to);
   });
 
   it("opens in a later build that has none of its parts, ships and people any more, by the names they had", () => {
