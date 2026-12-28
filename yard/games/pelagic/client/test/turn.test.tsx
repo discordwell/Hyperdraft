@@ -14,7 +14,7 @@ import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { live } from "../board/live.ts";
 import { engine } from "../engine.tsx";
-import { namesOf } from "../play.ts";
+import { inkKey, namesOf } from "../play.ts";
 import type { FallPayload, InkCard, OrderChoice, PgState } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { orderOf, ordered, outcomeOf, quiet, redraft, sameOrder, winsOf } from "../turn.tsx";
@@ -230,5 +230,23 @@ describe("what is begun and not made", () => {
     expect(wants.slice(1).map((arms) => (lay(again, arms), ends(again)))).toEqual([false, false]);
     lay(asks, wants[2]!);
     for (const box of BOTH) expect(drawn(asks, box)).toContain("WHO SINKS TO LET THE GHOST IN?");
+  });
+
+  // Regression (a stranger, 2026-12-28): the ink still asked for its ghost's place, the water had her health go up, -13 hung on
+  // END TURN beside YOU WIN, and one press would have ended the turn at that price.
+  it("a turn won at a price has none beside a water that shows it won without, and the first press on it ends nothing", () => {
+    const w = new Water({ hunt: "boss-1b", health: 2, hand: ["nip", "krill"], floor: ["rockfish"], fight: { inks: 1 } });
+    const s = go(stateOf(w), KEY.order(w.follower("rockfish").id, { kind: "g", guards: "h" }));
+    const [nip, krill] = handIn(s) as [number, number], arms: readonly InkCard[] = [{ card: nip, colour: "heat" }, { card: krill }];
+    const price = (html: string) => /data-price="\d+"/.test(html);
+    for (const box of BOTH) {
+      const store = storeOf(s);
+      expect(price(drawn(store, box))).toBe(true);
+      store.send({ kind: "local", msg: { t: "arms", arms } });
+      live.hold({ t: "key", key: inkKey(arms), soFar: true });
+      expect(price(drawn(store, box))).toBe(false);
+      expect([ends(store), ends(store)]).toEqual([false, true]);
+      live.hold(null);
+    }
   });
 });

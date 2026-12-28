@@ -17,7 +17,7 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, throwsItself, turnText } from "./block.ts";
 import { bodyOf, partsOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, staticOf, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { Hush, OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
@@ -174,6 +174,8 @@ export type FollowerView = Creature & {
   readonly rooms: number;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
+  /** Who gives it Shoal, by name, where no words of its own do: another of hers, or a keepsake. */
+  readonly shoalBy: string | null;
   readonly gulp: number;
   /** How often it strikes this turn. */
   readonly strikes: number;
@@ -505,6 +507,14 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
   };
 }
 
+function shoalBy(es: EncSim, s: FallState, f: Follower): string | null {
+  if ([f, ...f.guests].some((x) => wordsNow(es, x).keywords.has("shoal"))) return null;
+  const from = allMine(s).find((x) => ownStatic(es, s, x, "all_shoal") > 0);
+  if (from !== undefined) return from === f || f.guests.includes(from) ? null : creatureName(es.game, from.key, from.tier);
+  const by = biggest(es, s) === f ? keepsakeOf(es, s, "big_shoal") : undefined;
+  return by === undefined ? null : es.game.content.relics[relicId(idOf(by.key))]!.name;
+}
+
 const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [], places: [] };
 
 /**
@@ -592,6 +602,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     ...creature(es, s, f),
     ...followerNumbers(es, s, f),
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
+    shoalBy: shoalBy(es, s, f),
     rooms: f.young !== null ? 0 : roomsOf(es, f.key, f.tier),
     gulp: gulpOf(es, s, f),
     isNew: f.isNew,

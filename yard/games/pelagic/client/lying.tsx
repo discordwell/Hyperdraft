@@ -37,6 +37,9 @@ export type Out = (i: number) => { readonly "data-out": ""; readonly style: CSSP
 /** How wide each one's place is, the room between two, how large it is drawn, and the line they lie on. */
 export type Lies = { readonly w: number; readonly gap: number; readonly pic: number; readonly line: number };
 
+/** How much higher they lie on a phone, in px: the shell with four lines (Bit of Amber) cut through Maren's eyes under it (a player, 2026-12-28). */
+const UP = 12;
+
 /** Where `n` things lie on a place's page. */
 export function lying(box: DesignBox, window: { readonly w: number; readonly h: number }, n: number): Lies {
   const phone = box.form === "phone";
@@ -44,7 +47,7 @@ export function lying(box: DesignBox, window: { readonly w: number; readonly h: 
   const gap = phone ? PHONE.gap : 16;
   const most = phone ? 280 : isWide(box) ? 390 : 320;
   const w = Math.min(most, Math.floor((window.w - 2 * pad - (n - 1) * gap) / Math.max(1, n)));
-  return { w, gap, pic: phone ? 92 : Math.round(Math.min(window.h * 0.24, w * 0.7)), line: Math.round(window.h * crest(phone ? 700 : 1000)) };
+  return { w, gap, pic: phone ? 92 : Math.round(Math.min(window.h * 0.24, w * 0.7)), line: Math.round(window.h * crest(phone ? 700 : 1000)) - (phone ? UP : 0) };
 }
 
 /** Keepsakes in a row, each the button that takes it. `each`: what the i-th's own element hears. */
