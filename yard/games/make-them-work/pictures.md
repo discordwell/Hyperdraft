@@ -51,11 +51,11 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 21, done | `sauna` The House with the Sauna | a sauna of planks, 90 degrees | 1, a luxury apartment | apartment | Chief Efficiency Officer |
 | 22, done | `phones` The House with the Three Phones | three old phones ringing | 1, a luxury apartment | apartment | Chief of Staff |
 | 23, done | `boxes` The House with the Moving Boxes | a white empty house, the sun throws a window cross over everything; sofa, bed and television are still boxes | 1, a luxury apartment | apartment | Team Lead |
-| 24, done | `lawoffice` The Law Office | shelves of files | 2, a fight | office | Senior Partner |
+| 24, done | `lawoffice` The Law Office | all white, two thousand binders alike; on a pair of scales one sheet of paper weighs more than a mountain of files | 2, a fight | office | Senior Partner |
 | 25, done | `nightdesk` The Night Desk | three clocks, a camp bed under them | 2, a fight | office | Team Lead |
 | 26, done | `garage` The Garage | a roller door, tools, a tyre | 2, a fight | office | Team Lead |
 | 27, done | `longtable` The Long Table | one table with sixteen chairs | 2, a fight | office | Chief of Staff |
-| 28, done | `thesis` The Doctorate Office | a blackboard, towers of paper | 2, a fight | office | Senior Partner |
+| 28, done | `thesis` The Doctorate Office | the deepest cellar of a library; somebody has lived there for fourteen years, with a Christmas tree that has no needles left | 2, a fight | office | Senior Partner |
 | 29, done | `standing` The Standing Desks | an old school gymnasium; all chairs are pulled up on the climbing ropes, one stands in a glass case | 2, a fight | office | Chief Efficiency Officer |
 | 30, done | `villa` The Retirement Villa | two deck chairs, a parasol, a pool bar | 2, a luxury apartment | terrace | Senior Partner |
 | 31, done | `penthouse` The Penthouse | a grand piano nobody plays | 2, a luxury apartment | apartment | Chief of Staff |
@@ -101,7 +101,7 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 | 64, done | `duluth/street` Duluth, Minnesota | 1 | The bridge is up. Bryce runs on the spot in front of it. |
 | 65, done | `syracuse/street` Syracuse, New York | 1 | A traffic light with the green on top. |
 | 66 | `binghamton/street` Binghamton, New York | 1 | A carousel, and a line of people each holding one piece of litter. |
-| 67 | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
+| 67, done | `yakima/street` Yakima, Washington | 1 | A sign: THE PALM SPRINGS OF WASHINGTON. |
 | 68 | `lincoln/street` Lincoln, Nebraska | 1 | The lunch board of the diner: chili with a cinnamon roll. |
 | 69 | `mobile/street` Mobile, Alabama | 1 | Beads in the tree. Bryce is up there getting them out. |
 | 70 | `pueblo/street` Pueblo, Colorado | 1 | A burger in a bowl, somewhere under the chile. |
