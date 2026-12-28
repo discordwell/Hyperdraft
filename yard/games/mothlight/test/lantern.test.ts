@@ -121,6 +121,19 @@ it("a Harbour Wall deals what the text says of it, to the foe it names, and noth
   for (const { said, lost } of [ends(["fold", "fold", "fold", "fold", "fold"], [400, 400, 400], "chain"), ends(["fold", "fold", "fold", "fold", "raft"], [400, 400, 400])]) expect([said, lost]).toEqual([[0, 0, 0], [0, 0, 0]]);
 });
 
+// KEEP 77 (2026-12-28).
+it("a Candle Snuffer gives the Flame of a foe that falls once the card is done: the next foe takes no more for it", () => {
+  const after = (...relics: string[]) => {
+    const s = withEnergy(quiet(fight(["ripples", ...FILL], { room: "1_bar", relics, foes: [1, 400, 400] })), 9);
+    enc(s).enemies[0]!.statuses.grit = 5;
+    const was = flame(s), then = play(s, "play:1");
+    return { flame: flame(then) - was, left: page(then).enemies.map((e) => e.hp) };
+  };
+  const bare = after();
+  expect(bare.left.length).toBe(2);
+  expect(after("snuffer")).toEqual({ flame: bare.flame + 5, left: bare.left });
+});
+
 // KEEP 16 (2026-12-24): "This leads to optimal play being unfun." Whoever can win does not stay for what the run keeps.
 it("no card and no relic gives health, buttons, cards or relics to the run before the fight is won", () => {
   const kept = ({ run }: GameState) => ({ health: run.hp, most: run.maxHp, buttons: run.gold, relics: run.relics.length, cards: Object.values(run.deck).filter((c) => c.lifetime === "run").length });

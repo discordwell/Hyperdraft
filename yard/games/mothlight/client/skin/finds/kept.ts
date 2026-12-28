@@ -263,9 +263,9 @@ const stopper: Build = (kit) => {
   on.vessel(wine, 0, 0, 0, [[R - 0.6, 64], [R - 0.7, 70.2], [R - 5.8, 75.5], [0, 76]], 56);
   on.skin(wine, 72, 3, (u, v) => { const a = u * TAU; return round(a, mix(68, 60 + 3 * sin(a * 3) + 2 * sin(a * 8 + 1), v), 0.4); }, true);
   times(46, () => { const [x, y, z] = round(roll() * TAU, mix(-4, 56, roll()), -0.5); on.oval(pit, x, y, z, 1.4 + 2 * roll(), 0.9 + 0.7 * roll(), 1.5); });
-  // What the maker burned into it.
-  on.tube(stamp, 40, 6, (t) => round(0.02 + 0.32 * sin(t * TAU), 30 + 13.5 * cos(t * TAU), 0.2), () => 1.6);
-  for (const [a, b] of [[[0.02, 22], [0.02, 38]], [[-0.13, 33], [0.17, 33]], [[-0.15, 27], [0.02, 22]], [[0.19, 27], [0.02, 22]]] as const) on.tube(stamp, 8, 6, (t) => round(mix(a[0]!, b[0]!, t), mix(a[1]!, b[1]!, t), 0.2), () => 1.5);
+  // What the maker burned into it: an anchor, large enough to be read as one on the shop's shelf.
+  on.tube(stamp, 24, 6, (t) => round(0.02 + 0.09 * sin(t * TAU), 47 + 3.8 * cos(t * TAU), 0.2), () => 1.7);
+  for (const [a, b] of [[[0.02, 12], [0.02, 43]], [[-0.2, 36], [0.24, 36]], [[-0.36, 25], [-0.2, 15]], [[-0.2, 15], [0.02, 11]], [[0.4, 25], [0.24, 15]], [[0.24, 15], [0.02, 11]]] as const) on.tube(stamp, 8, 6, (t) => round(mix(a[0]!, b[0]!, t), mix(a[1]!, b[1]!, t), 0.2), () => 2.2);
   // The salt.
   const salt: Finish = ["#f7fbff", 0.02, 0.6, 0.34], crust = (a: number) => -20 + 3 * sin(a * 3) + 1.8 * sin(a * 7 + 2);
   on.tube(salt, 120, 8, (t) => round(t * TAU, crust(t * TAU), 1), (t) => 6 + 2.2 * sin(t * 61) * sin(t * 23));

@@ -25,6 +25,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 74. `R` **The Oilskin Bag's cards come first** in the next fight's first hand and add none to it, after a save too; one that has left the deck does not come, one that was upgraded does, and a win with an empty hand leaves the bag empty.
 75. `R` **The Old Cork brings back the card the page names,** and names none where a Power stays in play, a card has burned or a foe digs it up.
 76. `R` **The Harbour Wall hits the foe the page names, for as much,** and nobody where the Block stays.
+77. `R` **The Candle Snuffer gives a fallen foe's Flame once the card is done,** so every foe takes what the card said.
 
 ## Rulings of the owner
 
