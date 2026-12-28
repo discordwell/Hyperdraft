@@ -39,7 +39,7 @@ import { untilTakenAway } from "./taken-away.ts";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, lookFace, lookIn, moveTo, placeAt, placeOver, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
+import { SORT, lookFace, lookIn, lookMarks, moveTo, placeAt, placeOver, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -219,7 +219,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
       </div>
       <div className="row" style={{ gap: T.between, justifyContent: "center", flexWrap: "nowrap" }}>
         {props.choice.cards.map((c) => (
-          <TakeCard key={c.uid} uid={c.uid} face={lookFace(store.game, c, snap.obs)} card={L.card} phone={props.box.form === "phone"} />
+          <TakeCard key={c.uid} uid={c.uid} marks={lookMarks(store.game, c, snap.obs)} face={lookFace(store.game, c, snap.obs)} card={L.card} phone={props.box.form === "phone"} />
         ))}
       </div>
     </div>
@@ -227,16 +227,16 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
 }
 
 /** One card of a look that takes one: its face over the word TAKE, the whole of it one press. It says that the card leaves the look (page.ts `Says`). */
-function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
+function TakeCard(props: { readonly uid: number; readonly marks: ReturnType<typeof lookMarks>; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const words = wordsOf(useStore().game, useSnap().obs);
   const key = sortKey([props.uid], new Set());
-  const tip = useTip({ title: titleOf(props.face), line: words.takeTip }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(props.face), line: [props.marks?.says, words.takeTip].filter((x) => x !== undefined).join(" ") }, { focusOpens: false });
   return (
     <ActionButton
       actionKey={key}
       tip={tip}
       control="look-take"
-      attrs={{ [SORT.takeAttr]: String(props.uid), ...saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [key] }) }}
+      attrs={{ ...props.marks?.attrs, [SORT.takeAttr]: String(props.uid), ...saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [key] }) }}
       style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0, padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", color: "inherit", cursor: "pointer", borderRadius: "var(--radius-card)" }}
     >
       {/* A finger's hold reads the card; its words open on their own only for a mouse, which hovers them. */}
@@ -482,6 +482,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             key={uid}
             uid={uid}
             face={faceOf(byUid.get(uid)!)}
+            marks={lookMarks(store.game, byUid.get(uid)!, snap.obs)}
             place={i}
             of={order.length}
             out={out.has(uid)}
@@ -544,6 +545,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
 function SortSlot(props: {
   readonly uid: number;
   readonly face: CardFace;
+  readonly marks: ReturnType<typeof lookMarks>;
   readonly place: number;
   readonly of: number;
   readonly out: boolean;
@@ -570,7 +572,7 @@ function SortSlot(props: {
 }) {
   const { uid, face, out, lifted, drag } = props;
   const words = wordsOf(useStore().game, useSnap().obs);
-  const tip = useTip({ title: titleOf(face), line: props.onCard ? face.text : words.cardLine }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(face), line: [props.marks?.says, props.onCard ? face.text : words.cardLine].filter((x) => x !== undefined).join(" ") }, { focusOpens: false });
   const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
     a?.(e);
@@ -583,7 +585,7 @@ function SortSlot(props: {
   const switchStyle: CSSProperties = { fontSize: `min(var(--fs-sm), ${Math.floor(props.switchW * SWITCH_WORD)}px)`, minHeight: 44, padding: props.phone || props.switchW < SWITCH_W ? "4px 2px" : "4px 10px", width: props.switchW, minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   const onCard: CSSProperties = { position: "absolute", left: 0, bottom: 0, zIndex: 2, display: "flex", background: "var(--plate)" };
   return (
-    <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center", position: "relative", transform: `translate(${props.aside.x}px, ${props.aside.y}px)`, transition: props.still ? "none" : "transform var(--t-fast)", ...(drag !== null || (props.onCard && lifted) ? { zIndex: 3 } : {}) }}>
+    <div {...props.marks?.attrs} className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center", position: "relative", transform: `translate(${props.aside.x}px, ${props.aside.y}px)`, transition: props.still ? "none" : "transform var(--t-fast)", ...(drag !== null || (props.onCard && lifted) ? { zIndex: 3 } : {}) }}>
       <button
         type="button"
         {...tip}

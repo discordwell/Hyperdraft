@@ -17,7 +17,6 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^finish the choice on the screen first$/, "Finish the choice first."],
   [/^finish the scry first$/, "Finish the scry first."],
   [/^take one of the cards you look at first$/, "Take one of the cards first."],
-  [/^you have played \d+ cards this turn$/, "No more plays this turn."],
   [/^it is not in your hand$/, "It is not in your hand."],
   [/^it has been played this turn$/, "Already played this turn."],
   [/^Junk cannot be played$/, "Junk cannot be played."],
