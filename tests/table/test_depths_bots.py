@@ -49,8 +49,8 @@ def test_a_win_that_is_there_is_taken():
                 (1, "Jammer Boat", DEEP, 4, "dark spent"), (1, "Phantom", DEEP, 4, "shape spent"), (1, "Listening Post", DEEP, 3, "shape"))
     hard.cold = ((MID, 1),)
     hard.relight()
-    regular = laid(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter", "Wolf Admiral"), ("Charge Pattern", "Emergency Blow", "Dive Order")),
-                   ((), ("Crush-Depth Doctrine", "Twin Screws")), (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"),
+    regular = laid(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter"), ("Charge Pattern", "Emergency Blow", "Dive Order")),
+                   ((), ("Crush-Depth Doctrine", "Twin Screws")), (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"), (0, "Wolf Admiral", PERISCOPE, 4, "dark"),
                    (1, "f1", MID, 20, "seen spent"), (1, "Deep Lurker", MID, 3, "shape"))
     for level, s in (("hard", hard), ("regular", regular)):
         assert all(turn_of(level, s, seed)[0].winner == 0 for seed in range(2)), level
