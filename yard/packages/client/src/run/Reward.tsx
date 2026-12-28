@@ -241,7 +241,7 @@ function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; read
     // was never read (the Her Mark 4c look, finding 4); the run bar's slot keeps it small after.
     return (
       <span className="receipt-find receipt-page" data-receipt-find="book" data-find="in">
-        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
+        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ width: `var(--page-one, ${PAGE_ONE.w}px)`, height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
       </span>
     );
   }
@@ -261,7 +261,7 @@ function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; read
   );
 }
 
-/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt. */
+/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt; on a phone's receipt, a strip over the cards, as high as the strip (style.ts). */
 const PAGE_ONE = { w: 220, h: 119 } as const;
 
 /** A kit piece's look: its picture, else its kind's. */
