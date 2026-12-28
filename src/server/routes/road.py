@@ -50,7 +50,7 @@ class Take(BaseModel):
 async def _settled(id: str) -> Walk:
     walk = await asyncio.to_thread(kept.load, id)
 
-    await kept.settle(walk, lambda seated: walk.struck(walk.way.won_by(seated.match.steps[-1].board) or _last_blow(seated.match)))
+    await kept.settle(walk, lambda seated: walk.struck(_last_blow(seated.match)))
     return walk
 
 

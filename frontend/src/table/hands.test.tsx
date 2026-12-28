@@ -28,6 +28,16 @@ describe('one target', () => {
     await waitFor(() => expect(thing('imp')).toBeNull());
   });
 
+  // 28, Finance: a Trader pulled by its places for Debt, which are buttons, borrowed on the way and did not attack.
+  it.each(BY)('pulled by a button that lies on it, it comes along, and the button does nothing: %s', async (by) => {
+    const lends = move('lend', { source: 'orc' });
+    plays({ Board: () => <><Thing id="imp" /><Thing id="orc"><MoveButton move={lends} /></Thing><Hand /></> });
+    two(move('strike', { source: 'orc', targets: ['imp'] }), lends);
+    await sit('orc');
+    drag(button('lend'), el('imp'), by);
+    await waitFor(() => expect(made()).toEqual(['strike']));
+  });
+
   // 22: a blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again.
   it('on a phone the first touch shows, the second does, also when that has slid away', async () => {
     two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
@@ -51,6 +61,33 @@ describe('one target', () => {
     expect(made()).toEqual([]);
     press(el('imp'), 'touch', 200, 80);
     await waitFor(() => expect(made()).toEqual(['hit']));
+  });
+
+  // 28, Clankers on a phone: an old program was pulled onto a robot like the same card out of the hand, and nothing happened.
+  describe('an answer that hangs there like a card is pulled like one', () => {
+    const asks = [move('on-orc', { targets: ['orc'] }), move('on-rock', { targets: ['bolt'] })];
+    const hung = async (how: string) => {
+      plays({ Board: () => <><Thing id="imp" data-asks={how} /><Thing id="orc" /><Hand /></> });
+      two(HIT, move('other', { source: 'bolt', targets: ['orc'] }));
+      await sit();
+      press(el('bolt'), 'mouse', 30, 300);
+    };
+    it.each(BY)('and what the game asks after it is answered where it is let go: %s', async (by) => {
+      await hung('next');
+      server.moved = page([step(1, board({}, { units: ['imp', 'orc'] }))], asks);
+      pull(el('imp'), el('orc'), by);
+      await waitFor(() => expect(made()).toEqual(['hit']));
+      await waitFor(() => expect(can('orc')).toBeDefined());
+      letGo(by);
+      await waitFor(() => expect(made()).toEqual(['hit', 'on-orc']));
+    });
+    it('and one that asks nothing more is given where it is let go', async () => {
+      await hung('whole');
+      pull(el('imp'), table());
+      expect(made()).toEqual([]);
+      letGo();
+      await waitFor(() => expect(made()).toEqual(['hit']));
+    });
   });
 
   // 24, the draft: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
@@ -189,6 +226,19 @@ describe('more than one thing to choose', () => {
     expect(made()).toEqual([]);
     press(button('Done'));
     await waitFor(() => expect(made()).toEqual(['imp']));
+  });
+
+  // 28, Finance: a finger that wandered a little on the second Trader of a Merger was told to choose what it goes for, and nothing was chosen.
+  it.each(BY)('the second is chosen by a press that wanders on it: %s', async (by) => {
+    two(move('join', { source: 'bolt', targets: ['imp', 'orc'] }), move('strike', { source: 'orc' }));
+    await sit();
+    drag(el('bolt'), el('imp'), by);
+    await later(20);
+    const wanders = () => { under(el('orc')); point('pointerdown', el('orc'), 300, 100, by); for (const type of ['pointermove', 'pointerup']) point(type, window, 312, 100, by); };
+    if (by === 'touch') wanders(); // a finger is shown it first
+    expect([note(), made()]).toEqual([undefined, []]);
+    wanders();
+    await waitFor(() => expect(made()).toEqual(['join']));
   });
 
   // 22: Kindling's Clockwright strikes and takes back a card of the used pile, which nothing on the board stands for.

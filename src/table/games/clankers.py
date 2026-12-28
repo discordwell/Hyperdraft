@@ -5,8 +5,7 @@ import random
 import re
 import time
 from dataclasses import replace
-from functools import lru_cache
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
 from src.ai.clankers.bot import GUIDE, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
@@ -17,7 +16,6 @@ from src.engine import clankers_core as C
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
-from src.table.road import Way
 from src.table.sides import across
 
 #: what of the board follows from the rest: an AI is not told when it changes
@@ -50,50 +48,8 @@ def picture(name: str) -> str:
     return f"/api/pic/clankers/CLAN/{file}.png"
 
 
-def on_paper(c: C.Card) -> dict[str, Any]:
-    """What is printed on a card, wherever it lies."""
-    told: dict[str, Any] = {"name": c.name, "kind": c.kind, "text": C.says(c), "art": picture(c.name), "printed_cost": c.cost}
-    if c.kind == C.PROGRAM and c.cost > 1 and FOR_ALL.search(C.says(c)):
-        told["for_all"] = True
-    if c.kind == C.CHASSIS:
-        told["mounts"] = c.mounts
-    if c.kind in C.PARTS:
-        told |= {"takes_mounts": c.size, "drone": c.drone}
-    if "water" in c.on:
-        told["water"] = c.on["water"]
-    return told
-
-
-class Roads(Way):
-    """Any workshop runs any card, three of it at most. Its AI stays its own."""
-
-    takes = 4
-
-    def list_of(self, deck: str) -> Sequence[str]:
-        return C.decks()[deck].cards
-
-    def most(self, card: str) -> int:
-        return 3 if card in _in_decks() else 0
-
-    def face(self, card: str) -> dict[str, Any]:
-        c = C.card(card)
-        return on_paper(c) | {"cost": c.cost} | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {})
-
-    def won_by(self, board: Mapping[str, Any]) -> Optional[str]:
-        """Who took most off the workshop: the last move only sent the robots."""
-        did = board["did_most"]
-        return did and did["shown"] and board["cards"][did["shown"]]["name"]
-
-
-@lru_cache(maxsize=None)
-def _in_decks() -> frozenset[str]:
-    """The cards one can have: not the AIs, and not what a card builds by itself."""
-    return frozenset(name for deck in C.decks().values() for name in deck.cards)
-
-
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
-    way = Roads()
     passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
@@ -136,7 +92,16 @@ class Clankers(TableGame):
 
         def printed(c: C.Card, i: Optional[int]) -> dict[str, Any]:
             """``i``: the seat it speaks for; nobody's in the yard."""
-            return on_paper(c) | worded(C.says(c), i)
+            told = {"name": c.name, "kind": c.kind, **worded(C.says(c), i), "art": picture(c.name), "printed_cost": c.cost}
+            if c.kind == C.PROGRAM and c.cost > 1 and FOR_ALL.search(C.says(c)):
+                told["for_all"] = True
+            if c.kind == C.CHASSIS:
+                told["mounts"] = c.mounts
+            if c.kind in C.PARTS:
+                told |= {"takes_mounts": c.size, "drone": c.drone}
+            if "water" in c.on:
+                told["water"] = c.on["water"]
+            return told
 
         def costs(c: C.Card, i: int, yard: bool = False) -> dict[str, Any]:
             """What a card costs seat ``i`` now, and of a part on each robot it can go on: the least of it stands on the card, for

@@ -25,7 +25,7 @@ def constants() -> dict[str, object]:
         "WORKSHOP": C.WORKSHOP, "HAND": _WORDS[C.HAND], "DECK": len(deck.cards), "COPIES": _WORDS[max(d.cards.count(n) for d in C.decks().values() for n in d.cards)],
         "FIRST": C.compute_on(1), "FIRST_SECOND": C.compute_on(2), "CAP": C.COMPUTE_CAP, "YARD": C.YARD_PRICE, "ALONE": C.DRONE_ALONE,
         **{f"N{n}": n for n in (0, 1, 2, 3, 5, 8, 20)},  # on the signs of the chapter about them
-        "OVERTIME": C.OVERTIME, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
+        "OVERTIME": (C.OVERTIME + 1) // 2, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
     }
 
 
@@ -204,9 +204,9 @@ MANUAL = (
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",
-        "From turn {OVERTIME} of the match on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
+        "From turn {OVERTIME} on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
     ), (
-        ("Whose turns are counted?", "Both. The first player has the odd ones.", "how are turns counted", "when is turn 25", "which turn is it", "does the turn number count both players"),
+        ("How are turns counted?", "Each side’s own. The number above the table is yours, and stays while they take theirs.", "whose turns are counted", "when is turn 13", "which turn is it", "does the turn number count both players"),
         ("Can a workshop be repaired?", "No.", "how do i repair my workshop", "heal my workshop", "get workshop back", "can i gain life", "get health back", "how do i heal", "can i heal", "i am low on workshop what can i do", "restore workshop", "get my workshop up again", "is there any healing", "how to recover workshop"),
         ("What is overtime?", "From turn {OVERTIME} on, whoever starts a turn loses workshop, and each time more. So every match comes to an end.",
          "what is overtime", "losing life at the start of every turn late in the game", "why do i lose life at the start of my turn", "my workshop loses points every turn"),

@@ -199,7 +199,8 @@
 /* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
 .t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
 .clk-before { position: absolute; inset: 0; z-index: 53; pointer-events: none; } /* over what one carries (.t-held) */
-.clk-rule { position: absolute; left: .98em; bottom: -.12em; line-height: 0; } .clk-core[data-side=you] .clk-rule { left: auto; right: .98em; } .clk-rule .clk-does { margin: 0; } /* what its AI does: a new player lost 1 to BULWARK-9 and saw nothing that said why (2026-12-28) */
+.clk-rule { position: absolute; left: .98em; bottom: -.12em; line-height: 0; } .clk-core[data-side=you] .clk-rule { left: auto; right: .98em; } .clk-rule .clk-does { margin: 0; }
+.clk-rule > span { display: block; transform-origin: 0 100%; } .clk-core[data-side=you] .clk-rule > span { transform-origin: 100% 100%; } .clk-rule[data-fires] > span { animation: clk-rules .9s ease-out; } @keyframes clk-rules { 15%, 60% { transform: scale(1.75); } } /* what its AI does: a new player lost 1 to BULWARK-9 and saw nothing that said why (2026-12-28) */
 .clk-if { position: absolute; bottom: 2.6em; right: -1.44em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
 .clk-core[data-side=foe] .clk-if { right: auto; left: -1.44em; translate: -50% 0; }
 .clk-if .clk-does { margin: 0; font-size: max(10px, .32em); }

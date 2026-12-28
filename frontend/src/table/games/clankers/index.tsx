@@ -17,7 +17,6 @@ import './clankers.css';
 import './lesson.css';
 import './read.css';
 import './door.css';
-import './road.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -30,7 +29,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
   switch (step.kind) {
     case 'build': return `builds ${card}`;
     case 'weld': return `welds ${card} on ${named(at)}`;
-    case 'yard': return `welds ${card} from the yard on ${named(at)}`;
+    case 'yard': return `welds ${card} on ${named(at)}, out of the yard between you`;
     case 'run': return `runs ${card}${at ? ` on ${named(at)}` : ''}`;
     case 'set up': return `sets up ${card}`;
     case 'climb': return `has ${card} climb onto ${named(at)}`;
@@ -57,8 +56,7 @@ function ahead(board: Clankers, who: Who): string | undefined {
 }
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
-function nowOf(card: Card, id: string, board: Clankers | undefined): string | undefined {
-  if (!board) return undefined; // on the road
+function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
   if (card.parts && board.attack) {
@@ -69,7 +67,6 @@ function nowOf(card: Card, id: string, board: Clankers | undefined): string | un
   const by = (name: string, whose: Who) => (board.cards[board[whose].core]?.name === name ? `${name}, the AI of ${whose === 'you' ? 'your' : 'their'} workshop` : `${whose === 'you' ? 'your' : 'their'} ${name}`);
   const lies = board.yard.includes(id) ? [SAID.lies.replace('{price}', String(card.cost ?? board.yard_price))] : [];
   if (card.cost_by || lies.length) return [...lies, ...(card.cost_by ?? []).map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`)].join('\n');
-  if (card.outermost) return SAID.terms.outermost;
   if (card.name === 'Containment Lattice' && card.on) return '[unlock] Another part lies over it: its robot can attack and block again.';
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
@@ -105,7 +102,7 @@ export default defineGame<Clankers>({
   about: (card, id, board) => ({
     ...signed(card),
     now: card.kind === 'core' ? ahead(board, id === board.you.core ? 'you' : 'foe') : nowOf(card, id, board),
-    terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : undefined, // its blade is grey
+    terms: card.side && card.ready === false && !card.sent ? ['exhausted'] : card.outermost ? ['outermost'] : undefined, // its blade is grey; its body has a yellow rim
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,

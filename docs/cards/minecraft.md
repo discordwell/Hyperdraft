@@ -71,6 +71,9 @@ The other seven decks of the old game are in the code and are not dealt.
 - **Count decks compiled and at the site's speed.** With a sixth of its time Hard plays another game: the Builder won 75 of 100 and the Raider 33.
 - **There is no recipe for a Bed.** When there was one, Beds were built by the score and matches stalled. The Bed has 6 health, since one TNT took a Bed of 4 by itself.
 - **After a change to `scene/land.js` or to the cameras in `scene/places.ts` run `scripts/minecraft-art/door.mjs` again.** Until the land is built in the browser, and wherever there is no WebGL, a painting of it made by that script stands there, and figures and squares are laid over it.
+- **Whatever has the look of a floor square is taken for one to build on.** Beside each base the floor went on for one more square in every row, only to fill the picture, and "Your base is full" was not believed. Now the meadow begins there (`L.edge` in `scene/land.js`).
+- **What must be known this turn has to stay on the board.** A refusal is read for about three seconds. Why a worker did not mine in the dark was gone before the player's next look, and it was put down as a lost press. So a lane that nobody can mine any more is pale, and a player who has acted is grey like a tired mob.
+- **Three new players, 28 December 2026:** what they ran into and what became of it is in [hands/minecraft.md](hands/minecraft.md), what their six matches say about the decks in [hands/minecraft.balance.md](hands/minecraft.balance.md).
 
 **Tried, and did not work**
 
@@ -78,4 +81,5 @@ The other seven decks of the old game are in the code and are not dealt.
 - Tuning the bot's weights by small random steps against itself: after 10,200 matches 42 of 100 against the ones set by hand. A second fit on twice the matches: 48 (2,464 matches).
 - A third Explore Map in the Miner for his third Strip Mine: 61 of 100 against the Builder on Hard, 39 against the Horrors on Regular.
 - Cards that need no dark, so that the Horrors are stuck less: they are, and win 47 of 100 on Regular after 54.
+- A wooden sign with one line on it ("Craft an Iron Sword ...") as the way to make the sword on a phone: it lay over the materials and the hand, and nobody took it for a button. Now the first touch shows the price and the new strike where they stand, and the big button says "Craft".
 - Naming a bad pairing after 100 matches: two that stood at 64 and 62 came to 56 and 54 after 290.

@@ -125,7 +125,6 @@ MODULES = tuple(f"src.cards.clankers.CLAN.data.{m}" for m in ("forge", "ethos", 
 _CARDS: dict[str, Card] = {}
 _reading = threading.Lock()
 DECKS: dict[str, "DeckList"] = {}
-Lists = tuple[tuple[str, ...], tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -166,8 +165,8 @@ def _asker(s: "State", q: Ask, *_: Any) -> str:
     return q.by
 
 
-#: Cards that were called otherwise: a match or a road that was kept goes on. A card of Ethos called Bulwark Frame was taken for one of the
-#: deck Bulwark by three of six new players (2026-12-28).
+#: Cards that were called otherwise: a match that was kept goes on. A card of Ethos called Bulwark Frame was taken for one of the deck
+#: Bulwark by three of six new players (2026-12-28).
 RENAMED = {"Bulwark Frame": "Maintenance Frame"}
 
 
@@ -304,15 +303,14 @@ def new_id(s: State) -> str:
     return f"c{s.next_id - 1}"
 
 
-def new_game(seed: int, first: str, second: str, lists: Optional[Lists] = None) -> State:
-    """Two decks by id, shuffled and dealt; ``first`` starts. ``lists``: cards by name, dealt in place of the decks' own to their AIs."""
-    rng, s = Random(seed), State()
-    two = [decks()[first], decks()[second]]
-    for deck, cards in zip(two, lists or [d.cards for d in two]):
-        if len(cards) != DECK:
-            raise ValueError(f"{deck.id} holds {len(cards)} cards, not {DECK}")
+def new_game(seed: int, first: str, second: str) -> State:
+    """Two decks by id, shuffled and dealt; ``first`` starts."""
+    rng, s, lists = Random(seed), State(), decks()
+    for deck in (lists[first], lists[second]):
+        if len(deck.cards) != DECK:
+            raise ValueError(f"{deck.id} holds {len(deck.cards)} cards, not {DECK}")
         seat = Seat(card(deck.core))
-        for name in cards:
+        for name in deck.cards:
             seat.lib.append(new_id(s))
             s.names[seat.lib[-1]] = card(name)
         rng.shuffle(seat.lib)
@@ -613,7 +611,8 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: 
         if 0 < s.seats[i].life <= n:
             s.cause = cause
         if s.log is not None and s.seats[i].life > 0:
-            key = i, cause, by or ""
+            itself = fires if fires and card(cause).kind == CHASSIS else ""  # and no part or AI that has it fire
+            key = i, cause, by or itself
             s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)

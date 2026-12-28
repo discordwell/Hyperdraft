@@ -42,6 +42,7 @@ MASK: Any = (1 << 64) - 1
 
 Move = tuple[str, str, tuple[str, ...]]
 PASS: Move = ("pass", "", ())
+NO_ONE = "another type"  # named where a type is named: nobody on the field has it, and all that is wanted is the discard
 
 
 @dataclass(frozen=True, eq=False)
@@ -759,6 +760,8 @@ def destroy(d: Duel, cids: Any, by: str = "effect") -> list[str]:
 
 def banish(d: Duel, cid: str) -> None:
     """Off the field (or out of a graveyard or a hand) and out of the game."""
+    if cid in d.spent and d.spell(cid) is not None:
+        return
     seat = d.side(cid)
     if seat >= 0:
         what = leave(d, cid)
@@ -786,7 +789,10 @@ def spend(d: Duel, seat: int, cid: str) -> None:
 
 
 def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
-    """A card on the field goes back to its owner's hand, or on top of the deck: there both sides see it, whichever way it lay."""
+    """A card on the field goes back to its owner's hand, or on top of the deck: there both sides see it, whichever way it lay.
+    One that has been played on this chain goes to the graveyard when that is over, and nowhere else."""
+    if cid in d.spent and d.spell(cid) is not None:
+        return
     seat = d.side(cid)
     what = leave(d, cid)
     if what is None:
@@ -1336,7 +1342,8 @@ def _tribute_sets(d: Duel, seat: int, n: int) -> list[tuple[str, ...]]:
 
 
 def moves(d: Duel, every: bool = False) -> list[Move]:
-    """Every move at the decision now. Copies of one card in hand count once, unless ``every`` asks for each."""
+    """Every move at the decision now. Copies of one card in hand count once, unless ``every`` asks for each; with it comes too what does nothing
+    on the field and only a person is offered."""
     if d.ask is None:
         return []
     if d.ask.moves is not None:
@@ -1381,7 +1388,7 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
                 out.append(("flip", m.id, ()))
         else:
             if m.card.use is not None and (m.used != d.turn or not m.card.each_turn):
-                out += [("use", m.id, p) for p in m.card.use(d, seat, m)]
+                out += [("use", m.id, p) for p in m.card.use(d, seat, m) if every or p != (NO_ONE,)]
             if m.moved < d.turn and m.hits == 0 and m.tired < d.turn and not (m.pos == DEF and held_down(d, m)):
                 if not frozen(d, m):
                     out.append(("turn", m.id, ()))

@@ -36,8 +36,8 @@ class ClankersGame:
         return c
 
 
-def new_game(seed: int, first: str, second: str, lists: Optional[C.Lists] = None) -> ClankersGame:
-    return ClankersGame(C.new_game(seed, first, second, lists))
+def new_game(seed: int, first: str, second: str) -> ClankersGame:
+    return ClankersGame(C.new_game(seed, first, second))
 
 
 def parse(move_id: str) -> C.Move:
@@ -153,8 +153,8 @@ class Port:
         return Outcome(None if s.winner is None else SEATS[s.winner], s.cause, s.turn)
 
     def known_lists(self, game: ClankersGame) -> dict[str, list[str]]:
-        dealt = [c.name for c in game.state.names.values()]  # the first seat's, then the second's
-        return {seat: sorted(dealt[i * C.DECK:(i + 1) * C.DECK]) for i, seat in enumerate(SEATS)}
+        by_core = {d.core: list(d.cards) for d in C.decks().values()}
+        return {SEATS[i]: by_core[seat.core.name] for i, seat in enumerate(game.state.seats)}
 
     def redeal(self, fork: ClankersGame, seat: str, rng: random.Random) -> None:
         deal_hidden(fork.state, SEATS.index(seat), rng)

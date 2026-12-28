@@ -47,7 +47,7 @@
 .t-table:has(.yg-end[data-mood=lost]) .yg-court .yg-block[data-side=you], .t-table:has(.yg-end:not([data-mood=lost])) .yg-court .yg-block[data-side=foe] { opacity: 0; transition: opacity .3s; }
 .t-table:has(.yg-end) .yg-cords { opacity: 0; }
 
-.yg-end[data-phone] .yg-end-slab { box-shadow: 0 8px 0 var(--front), 0 16px 18px rgb(16 14 40 / .5); }
+.yg-end:is([data-phone], [data-short]) .yg-end-slab { box-shadow: 0 8px 0 var(--front), 0 16px 18px rgb(16 14 40 / .5); }
 .yg-end[data-phone] .yg-end-slab > .yg-top { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 6px; width: 100%; height: 100%; padding: 10px 12px 6px; }
 .yg-end[data-phone] .yg-end-why { text-align: center; font-size: 14px; }
 .yg-end[data-phone] .yg-end-why > p:first-child { font-size: 19px; }
@@ -59,6 +59,22 @@
 .yg-end[data-phone] .yg-end-stone > .t-end-again { min-height: 52px; font-size: 24px; }
 .yg-end[data-phone] .yg-end-small { margin-top: 4px; font-size: 15px; }
 .yg-end[data-phone] .t-record { justify-content: center; font-size: 13px; }
+
+/* Held sideways it is one low row: why it ended and both lives, the blows side by side, and the ways on. */
+.yg-end[data-short] .yg-end-slab > .yg-top { grid-template: auto 1fr / minmax(0, 1fr) 216px; gap: 2px 14px; width: 100%; height: 100%; padding: 7px 14px 8px; }
+.yg-end[data-short] .yg-end-why { display: flex; align-items: center; gap: 14px; }
+.yg-end[data-short] .yg-end-why > p:first-child { font-size: 17px; }
+.yg-end[data-short] .yg-story { --at: minmax(0, 1fr); grid-column: 1; gap: 2px 14px; }
+.yg-end[data-short] .yg-story-said b { min-width: 0; font-size: 19px; } .yg-end[data-short] .yg-story-said small { font-size: 12px; white-space: nowrap; }
+.yg-end[data-short] .yg-story > svg { width: 100%; height: 54px; }
+.yg-end[data-short] .yg-story-blows { flex-direction: row; align-items: center; }
+.yg-end[data-short] .yg-story-blows button { min-height: 56px; }
+.yg-end[data-short] .yg-story-face { width: 26px; }
+.yg-end[data-short] .yg-end-ways { grid-area: 1 / 2 / 3; gap: 0; }
+.yg-end[data-short] .yg-end-stone { --s: .5px; }
+.yg-end[data-short] .yg-end-stone > .t-end-again { min-height: 50px; font-size: 20px; }
+.yg-end[data-short] .yg-end-small { margin-top: 6px; }
+.yg-end[data-short] .yg-end-small > button { min-height: 40px; white-space: nowrap; }
 
 /* The chisel runs along the words, then the slab is pushed up to the edge. */
 .t-ending:not([data-again]) .yg-end-cut { animation: yg-end-cuts .4s cubic-bezier(.3, .2, .6, 1) backwards; }

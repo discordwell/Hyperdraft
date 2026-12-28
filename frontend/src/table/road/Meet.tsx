@@ -5,7 +5,7 @@ import { Sheet } from '../kit/Sheet';
 import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board, type Level } from '../types';
-import { beatenOf, neverWalked, roads, type Road } from './api';
+import { neverWalked, roads, type Road } from './api';
 import { DeckArt, pilesOf, RoadCard } from './Cards';
 import { Laid } from './Laid';
 
@@ -21,7 +21,7 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
     for (const { id, card } of [...best, ...took, mine].flat()) out[id] = road.faces[card];
     return out;
   }, [best, took, mine, road.faces]);
-  const [first] = useState(neverWalked), beaten = beatenOf(road); // in a game with few decks one meets some again, grown since
+  const [first] = useState(neverWalked);
   const [seen, setSeen] = useState(false), you = road.decks[road.deck];
   const yours = (
     <button type="button" className="t-button rd-yours-way" data-opens="yours" aria-label="Your deck" title="Your deck" onClick={() => setSeen((is) => !is)}>
@@ -33,11 +33,11 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
     <Laid road={road} game={game} cards={cards} strip={strip(yours)}>
       <div className="rd-meet">
         {offers.map((offer, i) => {
-          const deck = road.decks[offer.deck], lost = matches.some((m) => m.foe === i && m.won === false), before = beaten.filter((b) => b.offer.deck === offer.deck).length;
+          const deck = road.decks[offer.deck], lost = matches.some((m) => m.foe === i && m.won === false);
           return (
             <section key={offer.deck} className="rd-offer" aria-label={deck.name}>
               <div className="rd-offer-art" aria-hidden><DeckArt deck={deck} game={game} large /></div>
-              <header><h2>{deck.name}</h2>{before > 0 && <em data-good="">Beaten {['once', 'twice'][before - 1] ?? `${before} times`}</em>}{lost && <em>You lost to it</em>}{(deck.across || deck.line) && <p>{deck.across || deck.line}</p>}</header>
+              <header><h2>{deck.name}</h2>{lost && <em>You lost to it</em>}{(deck.across || deck.line) && <p>{deck.across || deck.line}</p>}</header>
               <div className="rd-offer-cards">
                 {!!best[i].length && <div className="rd-best"><h3>Worth taking</h3><div>{best[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={offer.lies && road.decks[offer.lies.deck]} />)}</div></div>}
                 {!!took[i].length && <div className="rd-took" data-many={took[i].length > 6 ? '' : undefined}><h3>It took</h3><div>{took[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={road.decks[p.whose!]} />)}</div></div>}

@@ -49,11 +49,11 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 
 | House | Its head | What it wants |
 |---|---|---|
-| **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds. |
+| **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Get cats onto your couch first. Each one there adds 2 to the number of your other cats, so you win more rounds. |
 | **Naptime Tyrants** | Sir Reginald Loafington: Nothing goes wrong in the sunbeam: your cats lie down in yours even when they lose. | Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose. |
 | **Snack Rush** | Princess Mayhem the Third: Your bowl holds 7. | Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick. |
 | **Shadow Cats** | Gary the One-Eyed Tabby: You always see their hand. | You see their hand, so you know which rounds you can win. Your cats steal, hide and come back. |
-| **Greg's Diary** | Greg: After you lose a trick you lead the next, and that cat is 2 better. | Lose a round with a cat that is good at losing. You lead the next one, 2 better. |
+| **Greg's Diary** | Greg: After you lose a round you lead the next, and that cat is 2 better. | Lose a round with a cat that is good at losing. In the next one you play first, and your number is 2 higher. |
 | **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 less a cat. | Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points. |
 
 ## What the board must show

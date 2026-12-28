@@ -236,7 +236,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} maybe={open === 'open'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
-        <span className="clk-rule"><span style={{ fontSize: Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
+        <span className="clk-rule" data-fires={blow?.fires?.some((f) => !f.lob) && blow.side !== who ? '' : undefined}><span style={{ fontSize: phone ? 8.5 : Math.max(7, 13.5 * s) }}><Does card={card} /></span></span>
       </span>
     </Thing>
   );
@@ -350,7 +350,7 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
     return (
       <div className="clk-line" style={{ top: (hall.girder + (board.question ? 110 : phone ? 8 : -34)) * s }}>{/* over the heads of those at the back, unless a question hangs there */}
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : undefined} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+          <Thing key={id} id={id} className="clk-pinned" data-asks={board.cards[id].asks_next ? 'next' : 'whole'} style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
             <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
           </Thing>

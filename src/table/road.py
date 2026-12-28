@@ -47,10 +47,6 @@ class Way:
         """The card as printed, in the shape of ``board()["cards"]``."""
         raise NotImplementedError
 
-    def won_by(self, board: Mapping[str, Any]) -> Optional[str]:
-        """The name of what won the match that ended on this board, in a game that counts it. None: the card of the last move is shown for it."""
-        return None
-
 
 @lru_cache(maxsize=None)
 def worths(game: str) -> Mapping[str, float]:

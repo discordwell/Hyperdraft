@@ -432,8 +432,8 @@ function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: strin
 const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
-  const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes, stays = [] } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
-  const pass = table.moves.find((m) => m.kind === 'pass'), go = table.watching || !!marked || !!pass;
+  const { table, bind, marked, fires } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes, stays = [] } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
+  const pass = table.moves.find((m) => m.kind === 'pass'), does = !!marked || !!fires, go = table.watching || does || !!pass;
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
@@ -441,8 +441,8 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
-        {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
+      <div className="cats-tools" data-picks={does ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+        {!at.phone && <Drawing name={undo || fires ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls>{marked && pass && <MoveButton move={pass} className="cats-keep">{pass.label}</MoveButton>}</Controls>
       </div>

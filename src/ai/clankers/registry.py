@@ -6,7 +6,7 @@ turn loses workshop.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from src.ai.clankers.bot import HARD, REGULAR, Bot
 from src.ai.clankers.port import PORT, SEATS, ClankersGame, new_game
@@ -41,8 +41,8 @@ def deck_list(deck: str) -> list[str]:
     return list(core.decks()[deck].cards)
 
 
-def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any, lists: Optional[core.Lists] = None) -> Match:
-    return Match(new_game(seed, deck_a, deck_b, lists), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
+def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> Match:
+    return Match(new_game(seed, deck_a, deck_b), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
 
 
 def play(match: Match, caps: Caps, meter: bench.Meter) -> bench.Played:
