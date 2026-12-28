@@ -7,6 +7,7 @@ import type { SoundName } from "../audio/table.ts";
 import { touch } from "../company.ts";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { friendOn } from "../skin/scenes/cove-plan.ts";
+import { friendStyle } from "./skin/look.ts";
 
 /** What each is called, and what is heard of it: the bell on the cat's collar, the water about the jellyfish, wings, the shell, paper. */
 const FRIENDS: Readonly<Record<Friend, { readonly name: string; readonly sound: SoundName; readonly rate: number; readonly gain?: number }>> = {
@@ -22,6 +23,7 @@ export function Company({ box, act, who }: { readonly box: DesignBox; readonly a
   const { w, h } = windowIn(box), unit = h / 5;
   return (
     <div style={{ ...overWindow(box), pointerEvents: "none" }}>
+      <style>{friendStyle}</style>
       {who.map((friend) => {
         const { name, sound, ...how } = FRIENDS[friend], at = friendOn(act as 1 | 2 | 3, (2.5 * w) / h, friend);
         return <button key={friend} type="button" className="road-friend" data-outline="own" data-friend={friend} aria-label={name} onClick={() => { touch(friend); play(sound, how); }} style={{ left: w / 2 + (at.x - at.w / 2) * unit, top: h / 2 - (at.y + at.h / 2) * unit, width: at.w * unit, height: at.h * unit }} />;
