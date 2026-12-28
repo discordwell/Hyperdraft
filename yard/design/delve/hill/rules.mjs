@@ -68,8 +68,13 @@ export function step(before, key) {
   }
   const i = Number(key.slice(1)), mine = ground(s);
   if (s.end || !swingable(s, i, mine)) throw new Error(`${key} is no swing here`);
+  if (!sides(i).includes(s.at)) {
+    const { at, steps } = walks(s, i, mine);
+    s.at = at;
+    // Up, it does not wait while she walks. What she was on her way to may be gone by then, or behind it.
+    if (about(s)) { comes(s, ev, q, Math.floor(steps / NUM.steps)); if (s.end || !swingable(s, i)) return { state: s, events: ev }; }
+  }
   const k = s.rock[i], room = k === R.ROOM ? roomAt(s, i) : null, iron = room?.kind === "vault" && !s.bear.hers;
-  if (!sides(i).includes(s.at)) s.at = sides(i).find((j) => mine[j]);
   // Whoever breaks into the hall is there: that swing is no noise to anybody any more, so the page's number holds to the last.
   if (k === R.HALL) { ev.push({ e: "swing", at: i, k, has: 0 }); lastFight(s, ev); return { state: s, events: ev }; }
   // Iron rings through water and moss.
@@ -105,6 +110,18 @@ export function step(before, key) {
   return { state: s, events: ev };
 }
 
+/** The nearest of her ground from which she can swing at a block, and how many steps it is away. */
+function walks(s, i, mine) {
+  const by = sides(i).filter((j) => mine[j]), seen = new Set([s.at]);
+  let row = [s.at];
+  for (let steps = 0; row.length > 0; steps++) {
+    for (const j of row) if (by.includes(j)) return { at: j, steps };
+    const next = [];
+    for (const j of row) for (const x of sides(j)) if (mine[x] && !seen.has(x)) { seen.add(x); next.push(x); }
+    row = next;
+  }
+  return { at: by[0], steps: 0 };
+}
 /** Where a stone has come down on the place she swung from, she stands in the nearest open ground that was hers. */
 function stepsBack(s, mine) {
   const seen = new Set([s.at]);
@@ -121,36 +138,39 @@ export const isGreat = (events) => { const b = brings(events); return b.quiet &&
 
 const num = (s) => NUM[s.hard ? "hard" : "regular"];
 const levelOf = (s) => s.level + Math.floor(s.ore / forgeAt);
-/** The boss of the hall and the bear are equally strong: what either takes from her at her level. */
-const great_ = (s) => { const n = num(s); return Math.max(n.least, n.boss - n.bossPer * levelOf(s)); };
+/** What the boss of the hall takes from her at her level, and what the bear does. */
+const bossOf = (s) => { const n = num(s); return Math.max(n.least, n.boss - n.bossPer * levelOf(s)); };
+const bearOf = (s) => { const n = num(s); return Math.max(n.least, n.bear - n.bearPer * levelOf(s)); };
 /** Whether the bear is on its feet. `breath` are the noises it still sleeps through; the first one after that, and `over` counts those, wakes it (2026-12-28, as asked: the number is what is still safe). */
 export const risen = (s) => s.bear.up;
 /** How the hall would end if she stood in it now, with what she carries. The fight in the hall is this function. Her own bear takes half of it. */
 export function forecast(s) {
-  const n = num(s), all = great_(s), bear = s.bear.hers ? Math.floor(all / 2) : 0, boss = all - bear, ahead = s.ahead * n.ahead[BANDS];
+  const n = num(s), all = bossOf(s), bear = s.bear.hers ? Math.floor(all / 2) : 0, boss = all - bear, ahead = s.ahead * n.ahead[BANDS];
   const health = s.health - boss - ahead;
   return { boss, bear, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
 /** What the bear takes from her if they meet now: half of it for each time the hill has hit it. A stone that lies on its den hits it as soon as the den is open. */
-const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(great_(s) / 2 ** hits); };
+const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(bearOf(s) / 2 ** hits); };
 const denOf = (s) => s.rooms.find((r) => r.kind === "den");
 /**
  * What the page says of the bear if she stays where she is: what it takes from her now, in how many noises it is with her (`null`
- * asleep or hers, `Infinity` if it has lost her or will on its way), the cells it goes through, where it `stands` after each of
- * those noises, the ones it only sits through left out, and the cells of its way where a loose stone or a keg `hits` it.
+ * asleep or hers, `Infinity` if there is no way to her), the cells it goes through, where it `stands` after each of those noises,
+ * the ones it only sits through left out, and the cells of its way where a loose stone or a keg `hits` it.
  */
 export function bearSign(s) {
   const b = s.bear, cost = bearCost(s), path = [], stands = [], hits = [];
   if (!about(s)) return { cost, comes: null, path, stands, hits };
   const to = trail(s);
-  if (byWater(s, b.at) || to[b.at] === Infinity) return { cost, comes: Infinity, path, stands, hits };
-  let comes = b.daze, i = b.at, stride = b.stride;
+  if (to[b.at] === Infinity) return { cost, comes: Infinity, path, stands, hits };
+  let wet = byWater(s, b.at), comes = wet && !b.deaf ? Math.max(b.daze, NUM.daze) : b.daze, i = b.at, stride = b.stride;
   for (let j = onward(s, to, i); j !== -1; j = onward(s, to, i)) {
     for (; stride < strides(s, j); stride += 2) { comes++; if (i !== b.at && stands.at(-1) !== i) stands.push(i); }
     stride -= strides(s, j);
     path.push((i = j));
-    if (byWater(s, i)) { stands.push(i); return { cost, comes: Infinity, path, stands, hits }; }
-    if (s.rock[i] === R.KEG || (s.rock[i - W] === R.LOOSE && s.rock[i] !== R.OPEN && s.rock[i] !== R.HOLLOW)) { hits.push(i); comes += NUM.daze; stride = 0; }
+    const hit = s.rock[i] === R.KEG || (s.rock[i - W] === R.LOOSE && s.rock[i] !== R.OPEN && s.rock[i] !== R.HOLLOW), was = wet;
+    wet = byWater(s, i);
+    if (hit) hits.push(i);
+    if (hit || (wet && !was && to[i] > 0)) { comes += NUM.daze; stride = 0; }
   }
   if (path.length > 0) stands.push(i);
   return { cost, comes, path, stands, hits };
@@ -233,9 +253,9 @@ function noise(s, ev, q, i, n, quiet, stunned = false) {
     if (s.left[j] > 0) ev.push({ e: "stirs", at: j, left: s.left[j] });
     else { s.has[j] = 0; s.ahead++; ev.push({ e: "wakes", at: j }); }
   }
-  // The bear hears all of it, wherever it is; but beside running water nobody hears anything.
+  // The bear hears all of it, wherever it is; asleep beside running water it hears nothing.
   if (stunned) return;
-  if (byWater(s, s.bear.at)) { ev.push({ e: "deaf", at: s.bear.at }); return; }
+  if (!s.bear.up && byWater(s, s.bear.at)) { ev.push({ e: "deaf", at: s.bear.at }); return; }
   const slept = Math.min(s.breath, n), rest = n - slept, rises = !s.bear.up && rest > 0;
   s.breath -= slept;
   s.over += rest;
@@ -287,7 +307,7 @@ function onward(s, to, i) {
 function comes(s, ev, q, n) {
   const b = s.bear;
   for (; n > 0 && about(s) && !s.end; n--) {
-    if (byWater(s, b.at)) { ev.push({ e: "deaf", at: b.at }); return; }
+    listens(s, ev);
     if (b.daze > 0) { b.daze--; continue; }
     b.stride += 2;
     const hurt = b.hurt;
@@ -296,10 +316,19 @@ function comes(s, ev, q, n) {
       if (to === -1 || strides(s, to) > b.stride) break;
       b.stride -= strides(s, to);
       goes(s, ev, q, to);
-      if (b.hurt > hurt || byWater(s, b.at)) { b.stride = 0; break; }
+      if (!beside(s) && listens(s, ev) || b.hurt > hurt) { b.stride = 0; break; }
     }
     if (beside(s)) { b.stride = 0; meets(s, ev); }
   }
+}
+/** Where it comes beside running water it has lost her, and sits as long as after a blow before it goes on. */
+function listens(s, ev) {
+  const b = s.bear, was = b.deaf;
+  b.deaf = byWater(s, b.at);
+  if (!b.deaf || was) return false;
+  b.daze = Math.max(b.daze, NUM.daze);
+  ev.push({ e: "deaf", at: b.at });
+  return true;
 }
 /** One cell further, through whatever is there; what was there is broken. */
 function goes(s, ev, q, to) {

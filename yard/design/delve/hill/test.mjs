@@ -1,5 +1,5 @@
 // node test.mjs: what the toy promises, held against hundreds of hills. Prints a line for each promise and ends with 1 if one is broken.
-import { BANDS, FINDS, H, HALL_Y, HAS, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way } from "./rules.mjs";
+import { BANDS, FINDS, H, HALL_Y, HAS, NUM, R, SHOWN, SPARES, W, bearSign, byWater, deep, dig, forecast, ground, isGreat, known, legal, reach, risen, route, settles, sides, sign, start, step, way } from "./rules.mjs";
 import { dice } from "./ground.mjs";
 import { PLAYERS, play } from "./players.mjs";
 
@@ -9,11 +9,12 @@ let broken = 0;
 const holds = (what, bad) => { console.log(`${bad.length === 0 ? "ok    " : "BROKEN"} ${what}${bad.length > 0 ? `: ${bad.length}, first ${JSON.stringify(bad[0])}` : ""}`); if (bad.length > 0) broken++; };
 const same = (a, b) => a.length === b.length && a.every((x, n) => x === b[n]);
 const hills = Array.from({ length: 150 }, (_, n) => ({ seed: n * 37 + 1, hard: n % 2 === 0, met: n % 3 === 0 ? Object.fromEntries(FINDS.map((f, i) => [f, (i * n) % 5])) : {} }));
-/** A hill dug at random, with what `each` makes of every swing. */
-function wander(how, each) {
+/** A hill dug at random, with what `each` makes of every swing. `chased`: with a bear that wakes early, by somebody who digs on where she stands. */
+function wander(how, each, chased = false) {
   let s = start(how); const d = dice(how.seed * 7 + 3);
+  if (chased) s.breath = 6;
   for (let n = 0; n < 700 && !s.end; n++) {
-    const all = legal(s), low = all.filter((o) => o.kind === "room" || o.kind === "end"), o = low.length > 0 && d.next() < 0.3 ? d.pick(low) : d.pick(all);
+    const every = legal(s), here = chased ? every.filter((o) => sides(Number(o.key.slice(1))).includes(s.at)) : every, all = here.length > 0 ? here : every, low = all.filter((o) => o.kind === "room" || o.kind === "end"), o = low.length > 0 && d.next() < 0.3 ? d.pick(low) : d.pick(all);
     each(s, o.key);
     s = step(s, o.key).state;
   }
@@ -186,19 +187,48 @@ function knocking(s) {
     }
     met++; noises += n;
     if (n !== Math.max(1, said.comes)) bad.push([how.seed, s.swings, "noises", n, said.comes]);
-  });
+  }, true);
   holds(`the bear is with her after as many noises as the page says, and goes the way it shows (${met}, ${noises} noises)`, met > 40 ? bad : ["too few to say so"]);
 }
 {
   const bad = []; let quiet = 0;
   for (const how of hills) wander(how, (s, key) => {
-    if (!s.bear.up || s.bear.hers || key === "b") return;
+    if (!s.bear.up || s.bear.hers || key === "b" || !sides(Number(key.slice(1))).includes(s.at)) return;
     const r = step(s, key);
     if (r.events.some((e) => e.e === "noise" && e.quiet === null) || r.events.some((e) => e.e === "meets")) return;
     quiet++;
     if (r.state.bear.at !== s.bear.at) bad.push([how.seed, key]);
+  }, true);
+  holds(`what nobody hears does not bring it nearer (${quiet})`, quiet > 10 ? bad : ["too few to say so"]);
+}
+{
+  // 2026-12-28: she could walk from one end of her tunnels to the other for nothing, and so keep away from it for ever.
+  const bad = []; let far = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    const i = Number(key.slice(1));
+    if (!s.bear.up || s.bear.hers || key === "b" || s.bear.daze > 0 || byWater(s, s.bear.at) || sides(i).includes(s.at)) return;
+    const from = new Set([s.at]); let steps = 0; const mine = ground(s);
+    for (let row = [s.at]; row.length > 0 && !row.some((j) => sides(i).includes(j)); steps++) row = row.flatMap(sides).filter((j) => mine[j] && !from.has(j) && from.add(j));
+    if (steps < NUM.steps * 2) return;
+    far++;
+    const ev = step(s, key).events, first = ev.findIndex((e) => e.e === "swing"), came = (first < 0 ? ev : ev.slice(0, first)).some((e) => e.e === "comes" || e.e === "meets");
+    if (!came) bad.push([how.seed, key, steps]);
   });
-  holds(`what nobody hears does not bring it nearer (${quiet})`, quiet > 20 ? bad : ["too few to say so"]);
+  holds(`while she walks the bear comes on (${far})`, far > 100 ? bad : ["too few to say so"]);
+}
+{
+  // 2026-12-28: beside running water it stood for ever, and most races were won by that. It sits there as long as after a blow, once.
+  const bad = []; let sat = 0;
+  for (const how of hills) wander(how, (s) => {
+    if (!s.bear.up || s.bear.hers || !s.bear.deaf || s.bear.daze === 0) return;
+    const k = knocking(s);
+    if (k === null || bearSign(k.t).comes === Infinity) return;
+    let t = k.t;
+    for (let n = 0; n < s.bear.daze + 2 && legal(t).some((o) => o.key === k.key); n++) t = step(t, k.key).state;
+    sat++;
+    if (t.bear.at === s.bear.at && !t.bear.hers && !t.end) bad.push([how.seed, s.swings]);
+  }, true);
+  holds(`water holds the bear up, and no longer than a blow (${sat})`, sat > 10 ? bad : ["too few to say so"]);
 }
 {
   const bad = []; let hers = 0;

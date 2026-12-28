@@ -26,9 +26,11 @@ export const NUM = {
   seams: 3, thick: 2,
   /** So many noises the bear sits still when the hill has hit it. */
   daze: 6,
+  /** Once the bear is up, so many steps of hers through open ground are as good as a noise to it. */
+  steps: 2,
   // `fight` and `hard` are what a room of each layer takes from her at level 0, `per` what each level takes off that, `ahead` what
-  // each who went on before her adds. `boss`, `bossPer` and `least` are the same for the hall, and for the bear, which is as strong.
-  // The bear sleeps through `breath` noises; the next one wakes it.
-  regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 3, least: 2 },
-  hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 54, bossPer: 3, least: 2 },
+  // each who went on before her adds. `boss` and `bossPer` are the same for the hall, `bear` and `bearPer` for the bear; neither ever
+  // takes less than `least`. The bear sleeps through `breath` noises; the next one wakes it.
+  regular: { health: 50, breath: 64, fight: [6, 10, 14, 18, 22], hard: [12, 16, 21, 26, 31], per: 2, ahead: [3, 4, 5, 6, 7, 8], boss: 48, bossPer: 3, bear: 72, bearPer: 3, least: 2 },
+  hard: { health: 40, breath: 54, fight: [7, 11, 16, 21, 26], hard: [13, 18, 24, 30, 36], per: 2, ahead: [4, 5, 6, 7, 8, 10], boss: 60, bossPer: 3, bear: 84, bearPer: 4, least: 2 },
 };

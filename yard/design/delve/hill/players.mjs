@@ -17,13 +17,13 @@ function doors(s, map, b = deep(s)) {
   if (b === BANDS) {
     let best = -1;
     for (let x = 0; x < W; x++) { const i = HALL_Y * W + x; if (best < 0 || map.cost[i] < map.cost[best]) best = i; }
-    return [{ to: best, room: null }];
+    return [{ to: best, room: null, at: -1 }];
   }
   const out = [];
   for (const r of s.rooms) if (r.band === b && r.kind !== "den" && r.kind !== "vault") {
     let to = r.cells[0];
     for (const c of r.cells) if (map.cost[c] < map.cost[to]) to = c;
-    out.push({ to, room: r });
+    out.push({ to, room: r, at: s.rooms.indexOf(r) });
   }
   return out;
 }
@@ -64,8 +64,8 @@ export function near(s, memory) {
 
 /** What she takes a hill to be like where she can't see it. Set by runs on hills that the table does not count. */
 export const MIND = {
-  /** What a layer costs in noise by a good way, the ore that lies on it, and how much ore a noise to spare is good for. */
-  wayDown: 8.5, onTheWay: 2, aBreath: 0.35,
+  /** The ore that lies on her way through a layer, and how much ore a noise to spare is good for. */
+  onTheWay: 1.5, aBreath: 0.35,
   /** The ore a noise brings to somebody who digs loud, and how many noises a layer is good for. */
   loud: 0.4, layer: 22,
   /** How much of what she sees is hers in the end once nobody hears, and how much ore a dark block is good for. */
@@ -73,7 +73,7 @@ export const MIND = {
   /** How much of a noise the bear gains on her while she digs away from it, and while she digs towards it. */
   closing: 0.6, towards: 1.6,
   /** Noises in each layer to come that the one who sneaks keeps back. */
-  careful: 1.5,
+  careful: 1, short: 1.2,
   /** Noises after it has got up, for each row between its den and the hall. */
   lead: 0.45,
   /** How sure all this is: points of health in the hall, and more for each layer still to come. */
@@ -85,49 +85,58 @@ const HOPE = { blue: 1.6, gold: 1.5, eyes: 0.8, odd: 2.2, ask: 0 };
 
 const oreOf = (s) => s.level * forgeAt + s.ore;
 const ROW = (i) => Math.floor(i / W);
-/** The boss, or the bear, at so much ore. */
+/** What the boss takes from her with so much ore, and what the bear does. */
 const great = (n, ore) => Math.max(n.least, n.boss - n.bossPer * Math.max(0, ore / forgeAt - 0.33));
+const grim = (n, ore) => Math.max(n.least, n.bear - n.bearPer * Math.max(0, ore / forgeAt - 0.33));
 
 /**
- * The way down from here, shelf by shelf, through the room of each that is worth most to her. `gain(l)` is the ore she digs in a
- * layer before its room, `meet(l)` whether the bear is with her there. Gives what is left of her when the boss is through with her.
+ * Every way through the rooms from here on, one room a shelf, with the noise the quietest path makes from the first of them to the
+ * hall. Where the rooms lie, and which rock is between them, is seen from the first look on.
  */
-function walk(s, n, b, first, gain, meet, hers) {
+function lines(s) {
+  const kept = [], rooms = s.rooms.map((r, n) => n).filter((n) => s.rooms[n].kind !== "den" && s.rooms[n].kind !== "vault");
+  const from = (n) => {
+    if (kept[n] !== undefined) return kept[n];
+    const r = s.rooms[n], l = r.band, all = [];
+    const { cost } = reach({ ...s, bear: { ...s.bear, up: false }, rock: s.rock.map((k, i) => (r.cells.includes(i) ? R.OPEN : k === R.OPEN ? R.EARTH : k)) });
+    if (l === BANDS - 1) { let least = Infinity; for (let x = 0; x < W; x++) least = Math.min(least, cost[HALL_Y * W + x]); all.push({ rooms: [n], noise: least }); }
+    else for (const m of rooms) if (s.rooms[m].band === l + 1) { let c = Infinity; for (const i of s.rooms[m].cells) c = Math.min(c, cost[i]); for (const x of from(m)) all.push({ rooms: [n, ...x.rooms], noise: c + x.noise }); }
+    return (kept[n] = all);
+  };
+  return (n) => (n < 0 ? NONE : from(n));
+}
+const NONE = [{ rooms: [], noise: 0 }];
+
+/**
+ * The way down through these rooms, shelf by shelf. `gain(l)` is the ore she digs in a layer before its room, `meet(l)` whether
+ * the bear is with her there. Gives what is left of her when the boss is through with her.
+ */
+function walk(s, n, b, line, gain, meet, hers) {
   let health = s.health, ore = oreOf(s), gold = s.gold, ahead = s.ahead, carried = s.carried, mine = hers;
   const lost = (l) => health - 12 * (BANDS - l) - 20;
   for (let l = b; l < BANDS; l++) {
     ore += gain(l, mine);
     if (!mine && meet(l)) {
-      health -= Math.ceil(great(n, ore) / 2 ** hits(s));
+      health -= Math.ceil(grim(n, ore) / 2 ** hits(s));
       if (health <= 0) return lost(l);
       mine = true;
       ore += gain(l, true);
     }
-    let room = null, most = -Infinity;
-    const later = BANDS - 1 - l;
-    for (const r of l === b && first !== null ? [first] : s.rooms) {
-      if (r.band !== l || r.kind === "den" || r.kind === "vault") continue;
-      let cost = 0, more = 0, coins = 0;
-      if (r.kind === "fight" || r.kind === "hard") {
-        const still = !r.open && !r.gone && !r.cells.some((i) => s.rock[i - W] === R.LOOSE);
-        cost = (still ? Math.max(1, n[r.kind][l] - n.per * Math.floor(ore / forgeAt)) : 0) + ahead * n.ahead[l];
-        if (!r.open) { more = NUM.pays[r.kind] + carried; coins = NUM.coins[r.kind]; }
-      } else if (r.open) more = 0;
-      else if (r.kind === "bunk") cost = -Math.min(NUM.sleep, s.most - health);
-      else if (r.kind === "stall") { more = Math.floor(gold / NUM.price) * forgeAt; coins = -Math.floor(gold / NUM.price) * NUM.price; }
-      else if (r.kind === "ask") more = 2.5;
-      const v = (cost >= health ? -50 : 0) - cost + more * (n.per * later * 0.8 + n.bossPer) / forgeAt;
-      if (v > most) { most = v; room = { cost, more, coins, fight: r.kind === "fight" || r.kind === "hard" }; }
-    }
-    if (room === null) continue;
-    health -= room.cost;
+    const r = s.rooms[line[l - b]];
+    if (r === undefined) continue;
+    if (r.kind === "fight" || r.kind === "hard") {
+      if (!r.open && !r.gone && !r.cells.some((i) => s.rock[i - W] === R.LOOSE)) health -= Math.max(1, n[r.kind][l] - n.per * (l === b ? Math.floor(ore / forgeAt) : Math.max(0, ore / forgeAt - 0.33)));
+      health -= ahead * n.ahead[l];
+      if (!r.open) { ore += NUM.pays[r.kind] + carried; gold += NUM.coins[r.kind]; }
+      ahead = carried = 0;
+    } else if (r.open) continue;
+    else if (r.kind === "bunk") health += Math.min(NUM.sleep, s.most - health);
+    else if (r.kind === "stall") { const levels = Math.floor(gold / NUM.price); ore += levels * forgeAt; gold -= levels * NUM.price; }
+    else if (r.kind === "ask") ore += 2.5;
     if (health <= 0) return lost(l);
-    ore += room.more;
-    gold += room.coins;
-    if (room.fight) ahead = carried = 0;
   }
   ore += gain(BANDS, mine);
-  if (!mine && meet(BANDS)) { health -= Math.ceil(great(n, ore) / 2 ** hits(s)); if (health <= 0) return lost(BANDS); mine = true; }
+  if (!mine && meet(BANDS)) { health -= Math.ceil(grim(n, ore) / 2 ** hits(s)); if (health <= 0) return lost(BANDS); mine = true; }
   return health - great(n, ore) / (mine ? 2 : 1) - ahead * n.ahead[BANDS];
 }
 /** How often the hill will have hit the bear when it is with her: a loose stone on its den, or over its way. */
@@ -135,7 +144,7 @@ function hits(s) {
   if (s.trap !== undefined) return s.trap;
   let n = s.bear.hurt;
   if (!s.bear.up) { const den = s.rooms.find((r) => r.kind === "den"); if (den.cells.some((i) => s.rock[i - W] === R.LOOSE)) n++; }
-  else for (const i of bearSign(s).path) if (s.rock[i - W] === R.LOOSE) n++;
+  else n += bearSign(s).hits.length;
   return (s.trap = n);
 }
 /** The ore she sees in each layer, and how many blocks of it are dark. */
@@ -152,12 +161,12 @@ function sightOf(s) {
 }
 
 /** How likely she is to win from here in each of the three ways, as she sees it: `{ sneak, race, hunt }`, each as the logarithm of its odds, so 0 is even. */
-export function chances(s) {
+export function chances(s, on = lines(s)) {
   if (s.end) {
     const v = s.end === "won" ? 50 + s.health / 100 : -50 + layerAt(s.at) - Math.min(40, s.short) / 40;
     return { sneak: v, race: v, hunt: v };
   }
-  const n = NUM[s.hard ? "hard" : "regular"], b = deep(s), map = reach(s), left = Math.max(0, BANDS - 1 - b), after = BANDS - b;
+  const n = NUM[s.hard ? "hard" : "regular"], b = deep(s), map = reach(s), after = BANDS - b;
   const up = s.bear.up && !s.bear.hers, sure = MIND.sure + MIND.unsure * after;
   const kit = after * ((s.lamp ? 1 : 0) + (s.kept.includes("steel") ? 2.5 : 0) + (s.kept.includes("boots") ? 0.4 : 0));
   const out = { sneak: -40, race: -40, hunt: -40 }, wins = (margin) => (margin + kit) / sure;
@@ -166,7 +175,8 @@ export function chances(s) {
   let before = 0; for (let l = 0; l < b; l++) before += seen.ore[l] * MIND.seen + seen.dark[l] * MIND.dark;
   const free = (l) => (l < BANDS ? seen.ore[l] * MIND.seen + seen.dark[l] * MIND.dark : 0) + (l === b ? before : 0);
   if (s.bear.hers) {
-    const v = wins(walk(s, n, b, null, free, () => false, true));
+    let v = -40;
+    for (const d of doors(s, map, b)) for (const { rooms } of on(d.at)) v = Math.max(v, wins(walk(s, n, b, rooms, free, () => false, true)));
     return { sneak: v, race: v, hunt: v };
   }
   const sig = up ? bearSign(s) : null, den = s.rooms.find((r) => r.kind === "den");
@@ -175,37 +185,39 @@ export function chances(s) {
   const quiet = s.breath + Math.min(s.moss, 10) * 0.7, away = up ? (sig.comes === Infinity ? 60 : sig.comes / (below ? MIND.towards : MIND.closing)) + Math.min(s.moss, 10) * 0.7 : quiet + MIND.lead * (HALL_Y - den.y);
   for (const d of doors(s, map, b)) {
     const cost = map.cost[d.to];
-    if (cost === Infinity) continue;
-    const need = cost + MIND.wayDown * left;
-    const through = (noises, safe) => {
-      const spare = noises - need - safe, more = Math.max(0, spare) * MIND.aBreath;
-      const v = walk(s, n, b, d.room, (l) => (l === b ? 0 : MIND.onTheWay * (l < BANDS ? 1 : 0)) + (l < BANDS ? more / after : after === 0 ? more : 0), () => false, false);
-      // A noise short is a bear in the way.
-      return wins(v) - Math.log(1 + Math.exp(-(spare + 2) / 1.5));
-    };
-    if (!up) out.sneak = Math.max(out.sneak, through(quiet, MIND.careful * after));
-    out.race = Math.max(out.race, through(away, 0));
+    if (cost < Infinity) for (const { rooms, noise } of on(d.at)) {
+      const through = (noises) => {
+        const spare = noises - cost - noise - MIND.careful * after, more = Math.max(0, spare) * MIND.aBreath;
+        const v = walk(s, n, b, rooms, (l) => (l > b && l < BANDS ? MIND.onTheWay : 0) + (l < BANDS ? more / after : after === 0 ? more : 0), () => false, false);
+        // A noise short is a bear in the way.
+        return wins(v) - Math.log(1 + Math.exp(-(spare + 1) * MIND.short));
+      };
+      if (!up) out.sneak = Math.max(out.sneak, through(quiet));
+      out.race = Math.max(out.race, through(away));
+    }
   }
   if (!up) out.race = Math.max(out.race, out.sneak);
   {
     // Loud: layer by layer, until it is with her.
-    let noises = up ? Math.min(40, sig.comes) : quiet + 8, met = -1;
-    const at = (l) => { const here = Math.min(noises, MIND.layer); return here; };
+    let noises, met;
     const gain = (l, mine) => {
       if (mine) return free(l);
-      const here = at(l), rich = Math.min(1, (seen.ore[l] + seen.dark[l] * MIND.dark * 1.3) / 9);
+      const here = Math.min(noises, MIND.layer), rich = Math.min(1, (seen.ore[l] + seen.dark[l] * MIND.dark * 1.3) / 9);
       noises -= here;
       if (noises <= 0) met = l;
       return here * MIND.loud * rich;
     };
-    out.hunt = wins(walk(s, n, b, null, gain, (l) => met === l || l === BANDS, false));
+    for (const d of doors(s, map, b)) for (const { rooms } of on(d.at)) {
+      [noises, met] = [up ? Math.min(40, sig.comes) : quiet + 8, -1];
+      out.hunt = Math.max(out.hunt, wins(walk(s, n, b, rooms, gain, (l) => met === l || l === BANDS, false)));
+    }
   }
   return out;
 }
 
 const PURPOSE = {
-  // Awake is lost to the one who sneaks, as long as there is another way.
-  sneak: (c, s) => (s.bear.up && !s.end ? Math.max(c.race, c.hunt) - 30 : c.sneak),
+  // To the one who sneaks, an awake bear is worse than a lost hall.
+  sneak: (c, s) => (s.bear.up && !s.end ? Math.max(c.race, c.hunt) - 100 : c.sneak),
   race: (c, s) => (s.bear.up && !s.bear.hers ? Math.max(c.race, c.hunt - 2.5) : c.race),
   hunt: (c) => c.hunt,
   best: (c) => Math.max(c.sneak, c.race, c.hunt),
@@ -278,9 +290,9 @@ export function look(s, purpose) {
     for (const j of lit) if (j !== i && first.rock[j] !== R.OPEN && then.cost[j] <= 8) { const w = way(first, j, then); if (w !== null) add([...way(k, i, map), ...w]); }
   }
   let best = null, most = -Infinity;
-  const n = NUM[k.hard ? "hard" : "regular"], value = PURPOSE[purpose], an = (n.per * (BANDS - b) * 0.8 + n.bossPer) / forgeAt;
+  const n = NUM[k.hard ? "hard" : "regular"], value = PURPOSE[purpose], an = (n.per * (BANDS - b) * 0.8 + n.bossPer) / forgeAt, on = lines(k);
   for (const p of plans) {
-    const after = dig(k, p.blocks, false).state, v = value(chances(after), after);
+    const after = dig(k, p.blocks, false).state, v = value(chances(after, on), after);
     // What a glint may be is worth so many points of health in the hall.
     const w = after.end ? v : v + MIND.hope * p.hope * an / (MIND.sure + MIND.unsure * (BANDS - b));
     if (w > most + 1e-9) { most = w; best = p; }
