@@ -155,10 +155,12 @@ export class Arranger {
   /**
    * The place of the row the kept card `uid` stands in: its number's, but where another has gone to the tray they all stay
    * where they were until one of them is moved. Regression (2026-12-25): the row closed up after the first card a thumb had
-   * thrown out, and the second drag took nothing; closing a moment later, it closed under a finger on its way.
+   * thrown out, and the second drag took nothing; closing a moment later, it closed under a finger on its way. Regression
+   * (2026-12-28, a new player on a phone): the next scry had a card again at the place it had kept in the one before, and it
+   * lay over another: four cards, three to be seen.
    */
   placeOf(a: Arrangement, uid: CardUid): number {
-    return this.stood?.get(uid) ?? a.kept.indexOf(uid);
+    return (this.a?.id === a.id ? this.stood?.get(uid) : undefined) ?? a.kept.indexOf(uid);
   }
   /** Esc: puts down the picked card; true when one was picked. */
   unpick(p: ScryPending | null): boolean {

@@ -6,7 +6,7 @@ import type { CardUid, CardView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { encounterModel } from "../../src/encounter/model.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { IN_AIR, answerKey, arrangerOf, discard, fresh, placeAt, put, restore, scryGeometry, slotRect, trayRect, trayStack } from "../../src/encounter/scry.ts";
+import { Arranger, IN_AIR, answerKey, arrangerOf, discard, fresh, placeAt, put, restore, scryGeometry, slotRect, trayRect, trayStack } from "../../src/encounter/scry.ts";
 import { ScryPanel } from "../../src/encounter/ScryPanel.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { trackInput } from "../../src/shared/app/input.ts";
@@ -48,6 +48,14 @@ describe("the row and the tray", () => {
         expect(placeAt(g, a, uid, first.x + first.w / 2, first.y - Math.max((g.card.w * IN_AIR) / 2, g.badge) - 6)).toBeNull();
       }
     }
+  });
+
+  // Regression (2026-12-28, a new player on a phone): a card shown again by the next scry stood where it had in the last, over another.
+  it("stand each at a place of its own in the scry after one that sent a card away", () => {
+    const arranger = new Arranger(), [one, next] = [pending([], [1, 2, 3, 4]), pending([], [5, 3, 6, 1])];
+    arranger.set(discard(arranger.of(one), 2 as CardUid), arranger.of(one));
+    const a = arranger.of(next);
+    expect(a.kept.map((uid) => arranger.placeOf(a, uid))).toEqual([0, 1, 2, 3]);
   });
 
   // Regressions: on a phone the tray's cards were taller than the tray, and the top one lay over DONE, so that no finger could
