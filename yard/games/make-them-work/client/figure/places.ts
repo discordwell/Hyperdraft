@@ -348,9 +348,10 @@ function inMirrors(p: Pen, t: number, him: Today): void {
   for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
 }
 /** He himself in it. */
-function inElevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
+/** `large`: how much larger he is than in the drawing: a painted elevator is narrow, and whoever is in it fills it. */
+function inElevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today, large = 1): void {
   const he = HE_THEN[`${holds} ${chosen}`];
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false, zoom: large }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" || large > 1 ? 126 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
   // Some of the forty stand by the door now, and he has one of them in his arms.
   if (he === "carries") (p.box(152, 121, 28, 23, G.stone, G.line), p.rect(152, 131, 28, 2, G.stone2), p.box(108, 178, 28, 25, G.stone2, G.line));
 }
@@ -549,7 +550,7 @@ export function paintInElevator(canvas: HTMLCanvasElement, t: number, w: number,
   p.to.clearRect(0, 0, w, h);
   if (holds === "mirror") (inMirrors(p, t, him), p.to.clearRect(0, 132 + p.y, w, h));
   between(p, him);
-  inElevator(p, t, holds, chosen, him);
+  inElevator(p, t, holds, chosen, him, 1.6);
   // Whatever of him is over the ceiling is not seen.
   if (climbs) p.to.clearRect(0, 0, w, p.y - 8);
 }

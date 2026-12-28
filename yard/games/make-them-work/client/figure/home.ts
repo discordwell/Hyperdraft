@@ -77,9 +77,9 @@ function kitchen(p: Pen, hangs: boolean): void {
   p.line(346, 26, 364, 18, LINE);
   p.rect(350, 108, 3, 4, H.white);
 }
-/** The list on the fridge under its magnet; where it hung, the door has stayed white. */
-function hung(p: Pen, hangs: boolean): void {
-  const [a, b] = [144, 70];
+/** The list on the fridge under its magnet; where it hung, the door has stayed white. `right`: so far beside the handle of the painted one. */
+function hung(p: Pen, hangs: boolean, right = 0): void {
+  const [a, b] = [144 + right, 70];
   if (hangs) list(p, a, b);
   else p.rect(a + 1, b + 1, 63, 62, "#e8e6de");
   p.rect(a + 29, b - 2, 7, 5, LINE);
@@ -108,7 +108,7 @@ export function paintKitchen(canvas: HTMLCanvasElement, t: number, w: number, h:
 export function paintInKitchen(canvas: HTMLCanvasElement, t: number, w: number, h: number): void {
   const p = sheet(canvas, w, h, KITCHEN);
   p.to.clearRect(0, 0, w, h);
-  hung(p, t <= HANGS);
+  hung(p, t <= HANGS, 8);
   leaves(p, t);
 }
 function leaves(p: Pen, t: number): void {

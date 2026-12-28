@@ -94,7 +94,7 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 
 | No. | Name | Act | What is seen there |
 |---|---|---|---|
-| 60 | `dayton/street` Dayton, Ohio | 1 | A wing sticks out of a neighbour's garage. |
+| 60, done | `dayton/street` Dayton, Ohio | 1 | A wing sticks out of a neighbour's garage. |
 | 61 | `madison/street` Madison, Wisconsin | 1 | A plastic flamingo in your grass. Only the head shows. |
 | 62 | `muncie/street` Muncie, Indiana | 1 | A man with a notebook on the sidewalk, looking from Bryce to you. |
 | 63 | `akron/street` Akron, Ohio | 1 | Bryce mows the devil strip too. |
@@ -117,14 +117,14 @@ Behind every offer of cards, every choice of who comes along, and the calendar's
 
 ## 4. The elevators (12, and what comes of each choice)
 
-At the left third of the page on a desk: **the middle 202 x 255 dots are seen**, on a phone 169 x 228. Doug stands at 215 across with his feet at 276, all else is the elevator and who is in it. The first picture of each is a must; the 24 after a choice are the joke's second half, and may be the same picture with a few dots changed.
+At the left third of the page on a desk: **the middle 202 x 255 dots are seen**, on a phone 169 x 228. Doug stands at 215 across with his feet at 276, all else is the elevator and who is in it. In a painted one he is 1.6 times as large as in the drawing (`paintInElevator`), for a cabin is narrow: whoever is with him is about 165 dots high, and the cabin fills 195 to 398 across. The first picture of each is a must; the 24 after a choice are the joke's second half, and may be the same picture with a few dots changed.
 
 | No. | Name | What | After a choice |
 |---|---|---|---|
-| 80 | `elevator/accounts` Somebody from Accounts | The elevator stops between two floors. The man beside you has a spreadsheet, and now he has time. | `hear`: "And that was only the first tab," he says. The doors open.<br>`yours`: He shuts the spreadsheet. He asks how the hammock is hung. |
+| 80, done | `elevator/accounts` Somebody from Accounts | The elevator stops between two floors. The man beside you has a spreadsheet, and now he has time. | `hear`: "And that was only the first tab," he says. The doors open.<br>`yours`: He shuts the spreadsheet. He asks how the hammock is hung. |
 | 81 | `elevator/mirror` The Mirrored Elevator | All four walls are mirrors. Somebody has left a coat bag on the rail. | `bag`: It is a vest. In the mirrors, four of you try it on.<br>`speech`: Four of you say "sure". One of them means it. |
-| 82 | `elevator/movers` Forty Boxes | A woman is taking forty boxes down by herself. This is the second. | `carry`: "Keep the jacket," she says. "It was in box nine."<br>`sort`: She tapes it shut and writes MISC on it. |
-| 83 | `elevator/clipboard` The Girl with the Clipboard | It is Bring Your Daughter to Work Day. She is nine, she has a clipboard, and she runs the elevator. | `form`: She reads it twice. Then she gives you her pen.<br>`rules`: "Everybody does one thing," she says. "At the same time. I say when." |
+| 82, done | `elevator/movers` Forty Boxes | A woman is taking forty boxes down by herself. This is the second. | `carry`: "Keep the jacket," she says. "It was in box nine."<br>`sort`: She tapes it shut and writes MISC on it. |
+| 83, done | `elevator/clipboard` The Girl with the Clipboard | It is Bring Your Daughter to Work Day. She is nine, she has a clipboard, and she runs the elevator. | `form`: She reads it twice. Then she gives you her pen.<br>`rules`: "Everybody does one thing," she says. "At the same time. I say when." |
 | 84 | `elevator/voice` The Voice in the Elevator | "Somebody will be with you in two hours," says the voice. A courier on the floor says that it said so two hours ago. | `sleep`: It was for somebody on the ninth floor. It is very good.<br>`climb`: Up there are cables, and somebody's driving gloves. |
 | 85 | `elevator/pitch` The Elevator Pitch | He has until the top floor to explain his company. The elevator stops, and he starts again from the beginning. | `hear`: "So, are you in?" he asks. You get it in writing.<br>`what`: He crosses out one line after the other. One of them is yours. |
 | 86 | `elevator/leaving` Somebody's Last Day | There is a cake on the floor, and a card that everybody has signed. Nobody can say who is leaving. | `slice`: It said GOOD LUCK and a name. You have eaten the name.<br>`you`: Everybody claps. There is an envelope, and you have to say a few words. |
@@ -140,7 +140,7 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 
 | No. | Name | What |
 |---|---|---|
-| 92 | `<town>/bed`, one for all twelve towns of act 1 | a hammock between two trees in a neighbour's yard; the town's thing stands beside it |
+| 92, done | `<town>/bed`, one for all twelve towns of act 1 | a hammock between two trees in a neighbour's yard; the town's thing stands beside it |
 | 93 | `saltlake/bed` Salt Lake City | a motel room, narrow, the town's thing has come in with him |
 | 94 | `raleigh/bed` Raleigh | a motel room, narrow, the town's thing has come in with him |
 | 95 | `pittsburgh/bed` Pittsburgh | a motel room, narrow, the town's thing has come in with him |
@@ -154,8 +154,9 @@ Once or twice in every act. **On a desk one dot is 2 points here: 720 x 287 are 
 
 | No. | Name | What | Where | Size |
 |---|---|---|---|---|
-| 101 | `kitchen` | the fridge with THIS WEEKEND on it, he takes the list and goes out | the first minute | whole |
-| 102 | `shop` | a closing-down sale, a clerk at the door, ALL MUST GO | once or twice an act, behind ten cards: quiet in the middle | whole |
+| 101, done | `kitchen` | the fridge with THIS WEEKEND on it, he takes the list and goes out | the first minute | whole |
+| 102, done | `shop` | a closing-down sale, a clerk at the door, ALL MUST GO | once or twice an act, behind ten cards: quiet in the middle | whole |
+| 102a, done | `closet` | where he dresses: an old mirror, bare hangers, the chair with all he has ever taken off | what he has found, and what he puts on: quiet in the middle | whole |
 | 103 | `neighbour` | somebody holds a list out of the window; asleep once he has given it | after every fight, beside the cards: eight people, four in a wooden house and four in a tower | 132 x 140 each, awake and asleep |
 | 104 | `bus` | the stop, the skyline and the road; the bus and whoever is in it are the module's | after acts 1 to 3 | 844 x 360 |
 | 105 | `bushome` | the same by night, nobody at the stop | the end | 844 x 360 |
