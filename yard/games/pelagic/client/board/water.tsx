@@ -719,7 +719,7 @@ export function Water(props: Props) {
             {!b.playing && f.view.both && f.dies !== "now" && <Both f={f} size={Math.round(size * 0.8)} />}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
-            {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
+            {f.times > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.times} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.times}</span>}
             <StungMark fig={f.fig} n={fishSting(f)} sinks={f.stings?.sinks === true} hers size={small} at={corner(corners.get(f.fig), small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
             {!b.playing && f.dies !== "now" && <LentRow lent={f.lent} size={small} phone={phone} />}
