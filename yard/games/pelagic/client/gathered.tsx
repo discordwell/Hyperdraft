@@ -283,7 +283,7 @@ function Those(props: { readonly of: Kind; readonly side: Side; readonly w: numb
   const at: SlotAt = { form: "desk", w };
   const body = face.head?.body ?? null;
   const marks = (
-    <span data-marks="" style={phone ? { flex: "none" } : { position: "relative", marginTop: 3, minHeight: 22 }}>
+    <span data-marks="" style={phone ? { flex: "none" } : { position: "relative", marginTop: 3, minHeight: 22, /* A price of two colours and the numbers beside it ran under the words of the card before (a player, 2026-12-28). */ flexWrap: "wrap", maxWidth: place.w + 8 }}>
       {costMarks(face, at)}
       {body !== null && bodyTag(body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 })}
     </span>

@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { game } from "../content/index.ts";
-import { type Fight, MID, START, inLift, lowBy, people } from "../fight/beam.ts";
+import { type Fight, MID, START, heldNext, inLift, lowBy, people, strengthOf } from "../fight/beam.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import { comesTo, costNow, door, upToDate, whyNot } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
@@ -75,6 +75,12 @@ test("with AND AGAIN whoever slides after somebody has slid counts for more, wha
 test("the Goldfish Bowl pays for a turn without a throw, and not for one after which a key took the end up again", () => {
   const f = landing([7, 7], [["sitter", 4, LOTS]], ["heave"]), with_ = { ...f, rules: { ...f.rules, bowl: 4 } }, arms = (g: Fight): number => act({ ...g, h: [7, 7] }, "end").arms[0];
   expect(arms(with_)).toBeGreaterThan(arms(act(with_, "lift:1=3")));
+});
+test("what the sign of the next turn says they can carry is what they carry then, with a crate under the end and Double Straps too", () => {
+  const f = landing([7, 7], [["sitter", 4, LOTS]], ["prop", "straps"]), rich: Fight = { ...f, breath: [9, 9], hold: [60, 60], owe: [2, -1] };
+  const now = act(act(rich, "play:c1@e1"), "play:c2"), then = act(now, "end");
+  expect(now.prop[1] * now.stay.straps).toBeGreaterThan(0);
+  for (const e of [0, 1] as const) expect(strengthOf(then, e) + then.prop[e], `end ${e}`).toBe(heldNext(now, e, now.owe[e]));
 });
 test("what adds to a crate's hit adds to it however the crate hits", () => {
   const more = [(f: Fight): Fight => ({ ...f, stay: { ...f.stay, hit: 28 } }), (f: Fight): Fight => ({ ...f, just: { ...f.just, crash: 28 } })];

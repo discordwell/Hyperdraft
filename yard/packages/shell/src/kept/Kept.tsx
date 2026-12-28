@@ -293,7 +293,7 @@ function Part(props: { readonly part: PartTold; readonly story: KeptStory; reado
   return (
     <div style={ROW}>
       {part.name !== "" && <Deed name={part.name} of={part.of} />}
-      <Gains got={part.got} story={story} phone={phone} />
+      <Gains got={part.got} story={story} phone={phone} did={part.name} />
     </div>
   );
 }
@@ -407,9 +407,10 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
   </span>
 );
 
-/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. */
-function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean }) {
+/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. `did`: the step in words, which say of a card they name what became of it ("Upgraded Plate"). */
+function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean; readonly did?: string }) {
   const size = phone ? 36 : 40;
+  const said = (cards: readonly CardKey[] | undefined): boolean => cards?.some((c) => did.includes((story.faces[c]?.title ?? "\0").replace(/\++$/, ""))) === true;
   const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
@@ -425,8 +426,8 @@ function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonl
       {got.most !== undefined && <Change of="most" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
       {/* As it is from here on, with its number on it where the game gives one (a player, 2026-12-27: "Better" beside it told him nothing). */}
-      {row("Now", got.better)}
-      {row("Out", got.gone, got.lost)}
+      {row(said(got.better) ? "" : "Now", got.better)}
+      {row(said(got.gone) ? "" : "Out", got.gone, got.lost)}
     </>
   );
 }
@@ -453,7 +454,7 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const { end } = story, { glyphs } = useStore().game;
+  const { end } = story, { glyphs, words } = useStore().game;
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
   const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
   const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
@@ -469,7 +470,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
       <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
-        {end !== null && held("gold", String(end.gold))}
+        {end !== null && held("gold", words.purse?.(end.gold, story.acts.at(-1)?.act ?? 1) ?? String(end.gold))}
         {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />

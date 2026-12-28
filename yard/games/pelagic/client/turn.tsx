@@ -16,7 +16,7 @@ import type { Action, EncSim, EnemyUid, Game, GameState, Observation } from "../
 import { cloneState, createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { ahead as runAhead, hardAhead } from "../mechanics/fall/ahead.ts";
+import { ahead as runAhead, hardAhead, showsNow } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, refsOn, strikesAhead, strikesOn, wholeStrikes } from "../mechanics/fall/block.ts";
 import { foeRead, has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import { partsOf } from "../mechanics/fall/parts.ts";
@@ -192,7 +192,7 @@ export function endOf(spend: TurnView["spend"], s: Pick<PgState, "spending">, d:
 }
 
 /** Whether a turn is won for certain: the hunter dies as it ends, or in the hunt's turn with nothing dark to change it. */
-export function winsOf(o: Outcome | null, hunter: number | null): boolean {
+export function winsOf(o: Pick<Outcome, "after"> | null, hunter: number | null): boolean {
   const a = o?.after ?? null;
   const dies = a === null || hunter === null ? null : (a.foes[hunter]?.dies ?? null);
   return a !== null && a.hp > 0 && (dies === "end" || (dies === "hunt" && !a.hidden));
@@ -583,6 +583,26 @@ function withLights(es: EncSim, d: FallPayload): FallPayload {
   return lit.length === 0 ? d : { ...d, light: lit };
 }
 
+/**
+ * The draft her next turn begins with, on that turn's fight: her orders outlast the turn (a Dazzle lies on a strike of the one that ended), but each that its
+ * follower would now die of is let go: it comes home and waits,
+ * and dies there only where she sends it again. Regression (Pelagic's screen, 2026-12-22): a Rockfish that had struck the
+ * hunter opened the next turn held by a kin and dying, and END TURN alone would have killed it. One let go frees the kin
+ * that held it, so the rest are read again. A turn that wins as it stands is left as it stands.
+ */
+export function goesOn(prev: FallPayload | null, inner: GameState): FallPayload | null {
+  let now = redraft(prev === null ? null : { ...NO_DRAFT, orders: prev.orders }, inner);
+  for (;;) {
+    if (now === null || now.orders.length === 0) return now;
+    const end = runOut(inner, now);
+    if (winsOf(end, theHunter(quiet(inner)))) return now;
+    const dies = Object.entries(end?.after.followers ?? {}).flatMap(([id, f]) => (f.dies === null ? [] : [Number(id)]));
+    const left: Order[] = now.orders.filter((o) => o.kind === "w" || !dies.includes(o.follower));
+    if (left.length === now.orders.length) return now;
+    now = { ...now, orders: left };
+  }
+}
+
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
 
 /**
@@ -591,22 +611,14 @@ function withLights(es: EncSim, d: FallPayload): FallPayload {
  * turn, or where the module refuses the draft. `unread`: foes dark to her still, on a state she only looks ahead to.
  */
 export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly EnemyUid[] = []): Outcome | null {
-  if (!drafting(inner) || inner.screen.screen !== "encounter") return null;
-  const g = played(inner);
-  const at: GameState = { ...inner, screen: { ...inner.screen, enc: { ...inner.screen.enc, pending: null } } };
-  const es = quiet(at);
-  const s = fallOf(es);
-  const a = runAhead(g, at, { t: "endTurn", payload: payloadText(draft) }, unread);
-  if (a === null || s === null) return null;
-  const strikers: Record<number, StrikerAhead> = Object.fromEntries(strikesAhead(es, s, draft.orders).map((x) => [x.striker, x]));
-  const read = afterOf(es, a, strikers);
+  const run = runOut(inner, draft, unread);
+  if (run === null) return null;
+  const { a, es, s, s1, strikers, after } = run;
   // Where the turn is the end of her, the strikes that would come after the one that fells her are said too.
-  const whole = a.whole === null ? read : afterOf(es, a.whole, strikers);
-  // A dark strike is all the hunt can hide, and a fight won before its turn has none.
-  const hidden = a.blind.length > 0 && a.hunt !== null;
+  const whole = a.whole === null ? run.read : afterOf(es, a.whole, strikers);
   const end = endRead(es, a);
   const late = a.hunt === null ? [] : a.told.slice(a.hunt);
-  const [then, s1] = [quiet(a.after), fallOf(quiet(a.after))!];
+  const then = quiet(a.after);
   const had = new Set(s.followers.flatMap((f) => [f.id, ...f.guests.map((g) => g.id)]));
   const comes = new Set(s1.followers.filter((f) => !had.has(f.id)).map((f) => f.id));
   // One of a pack that goes for the hunter, or for nobody, does not come at her, whoever guards against it.
@@ -640,18 +652,45 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     reaches: end?.reaches ?? 0,
     bait: end?.bait ?? NO_BAIT,
     mana: a.mana,
-    next: a.next,
-    after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
+    next: nextOf(a, draft),
+    after,
   };
+}
+
+/** The end of the turn with this draft, run on a copy, and what it leaves of her, hers and the hunt. */
+function runOut(inner: GameState, draft: FallPayload, unread: readonly EnemyUid[] = []) {
+  if (!drafting(inner) || inner.screen.screen !== "encounter") return null;
+  const at: GameState = { ...inner, screen: { ...inner.screen, enc: { ...inner.screen.enc, pending: null } } };
+  const es = quiet(at);
+  const s = fallOf(es);
+  const a = runAhead(played(inner), at, { t: "endTurn", payload: payloadText(draft) }, unread);
+  if (a === null || s === null) return null;
+  const strikers: Record<number, StrikerAhead> = Object.fromEntries(strikesAhead(es, s, draft.orders).map((x) => [x.striker, x]));
+  const read = afterOf(es, a, strikers);
+  // A dark strike is all the hunt can hide, and a fight won before its turn has none.
+  const hidden = a.blind.length > 0 && a.hunt !== null;
+  const s1 = fallOf(quiet(a.after))!;
+  return { a, es, s, s1, strikers, read, after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))) };
+}
+
+/**
+ * The hunt's strikes as her next turn begins: what hers were told goes on into it (`goesOn`), and a hunter that heeds that
+ * strikes by it. Regression (a player, 2026-12-28): Carmine's stood there as 15, 14 and 8 and came as 11, 10 and 4, for
+ * four of hers went on eating.
+ */
+function nextOf(a: Pick<Playing<GameState>, "starts" | "next"> & { readonly blind: readonly number[] }, draft: FallPayload): Outcome["next"] {
+  if (a.starts === null || a.next.length === 0) return a.next;
+  const es = quiet(a.starts), s = fallOf(es)!;
+  return ownHeeds(es, s) ? showsNow(es, s, a.blind, goesOn(draft, a.starts)?.orders) : a.next;
 }
 
 const NO_BAIT: Outcome["bait"] = { each: 0, comes: 0 };
 
 /** Who joins her as her next turn starts, as each then stands. */
-function backOf({ back }: Pick<Playing<GameState>, "back">): readonly FollowerView[] {
-  if (back === null) return [];
-  const es = quiet(back.after);
-  return fallView(es, fallOf(es)!).followers.filter((f) => back.ids.includes(f.id));
+function backOf({ starts, back }: Pick<Playing<GameState>, "starts" | "back">): readonly FollowerView[] {
+  if (starts === null || back.length === 0) return [];
+  const es = quiet(starts);
+  return fallView(es, fallOf(es)!).followers.filter((f) => back.includes(f.id));
 }
 
 /** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls an untapped follower whatever it was put to do, so each one left standing untapped (`awake`) wears it, a guard too; and so does one that sinks in the hunt's turn, which guarded: pulled before another strike it may live. */

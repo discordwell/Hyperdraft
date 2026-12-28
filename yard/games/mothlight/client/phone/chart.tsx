@@ -79,7 +79,9 @@ function noteFrom(pip: Point, note: string, stops: readonly { readonly at: Point
     if (x < 4 || y < topOf(box) || y + h > box.size.h - FOOT) return Infinity;
     return taken.reduce((n, r) => n + Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)), 0);
   };
-  return [{ left: 0, top: -80 }, { left: 0, top: 22 }, { left: -w / 2 - 36, top: -34 }, { left: w / 2 + 36, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
+  // Where he sets out he is close to the edge: over and under him it then begins at the edge.
+  const inside = Math.max(0, 5 + w / 2 - pip.x);
+  return [{ left: inside, top: -80 }, { left: inside, top: 22 }, { left: -w / 2 - 36, top: -34 }, { left: w / 2 + 36, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
 }
 
 /** The picture is made at twice the window: its coasts, its depth lines and what stands on it are then as fine as on a desk's. */

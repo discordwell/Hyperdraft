@@ -1259,7 +1259,7 @@ export function Hand(props: HandProps) {
   const faceIn = (c: HandCard, s: HandSpot, says: boolean): ReactNode =>
     props.draw?.(c, s, state(c)) ??
     (s.narrow ? (
-      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says}
+      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says} least={least}
         whole={(w, h) => wholeIn({ ...c.face, uid: -1 }, w, h, { kindWord: props.kindWord?.(c) ?? false, wordsFirst: props.wordsFirst })} />
     ) : (
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips={says} />
@@ -1334,14 +1334,22 @@ export function Hand(props: HandProps) {
   /** Whether a card is drawn large now, its words whole, by the hand itself: what a game draws in its place says what it likes. */
   const isLarge = (uid: number): boolean => typeof props.look !== "function" && uid === (raised !== null ? cards[raisedAt]!.uid : looked?.uid);
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
-  // Over the card that is up, as it is seen: none while another one is raised beside it. One that goes with the mouse has it
-  // too while that rests over the row. Regression (a new player, 2026-12-27): their mouse stood still after the press, and the
-  // energy went down with nothing to say whether the card had been played.
-  const hintOver = up === null || (dragged && !(carries && dragOver === null)) ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
+  // One that goes with the mouse is told what to do next too while that rests over the row. Regression (a new player, 2026-12-27): their
+  // mouse stood still after the press, and the energy went down with nothing to say whether the card had been played.
+  const restsThere = up !== null && carries && dragOver === null;
+  // Over the card that is up, as it is seen: none while another one is raised beside it. One in the air has its own (DragLayer).
+  const hintOver = up === null || (dragged && !(restsThere && aimed !== null)) ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
   /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
   const next = side?.line !== undefined && pointed === side.name ? side.line : (up?.next ?? whereItGoes(input, onlySaid(open)));
-  const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
-  const hinted = hintAt !== null && !(props.hintClear === true && (props.places ?? []).some((p) => meets(hintAt, p.rect)));
+  const lineOver = (card: Rect, off: number): ReactNode => {
+    const lies = placeLook(card, hintSize(next), page, card.y - off, (props.places ?? []).map((p) => p.rect), card.w / 2);
+    if (props.hintClear === true && (props.places ?? []).some((p) => meets(lies, p.rect))) return null;
+    return (
+      <div data-where-it-goes={carries ? "rests" : ""} data-words="prompt" style={{ ...at(lies), zIndex: `calc(var(${carries ? "--z-flight" : "--z-live"}) + 3)`, display: "grid", placeItems: "center" }}>
+        <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
+      </div>
+    );
+  };
   const pad = scrolls ? SCROLL_PAD : 0;
   const readMore = (): void => {
     const el = zone.current;
@@ -1513,11 +1521,7 @@ export function Hand(props: HandProps) {
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
       {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
-      {hinted && (!ownLook || beside) && (
-        <div data-where-it-goes={carries ? "rests" : ""} data-words="prompt" style={{ ...at(hintAt), zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
-        </div>
-      )}
+      {hintOver !== null && (!ownLook || beside) && lineOver(hintOver, input === "keys" && lookRect === null && raisedRect === null ? 16 : 6)}
       {arrow()}
       <DragLayer
         faceOf={(uid) => (uid === aimed ? null : (cardAt(uid)?.face ?? null))}
@@ -1525,6 +1529,8 @@ export function Hand(props: HandProps) {
         clear={(over) => (overControl ? OVER_CONTROL : over === side?.name ? false : over !== null && over !== TABLE && seenThrough(props.heldOver?.(over)))}
         sizeAt={({ over }) => (over === null ? null : (props.heldOver?.(over) ?? null))}
         draw={carried}
+        // Regression (a new player at a desk, 2026-12-28): it stood over the card's place in the row, and the card at the pointer hid it.
+        over={restsThere && (!ownLook || beside) ? (card) => lineOver(card, 6) : undefined}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>

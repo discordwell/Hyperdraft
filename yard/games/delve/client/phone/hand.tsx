@@ -185,12 +185,43 @@ const TAB_KEPT = 6;
 /** The room over the hand's tabs that what rides on their top edge takes. */
 const CHIPS_OVER = 14;
 
+/** How many cards of a hand that scrolls are not whole in sight past its left end and past its right, `x` px along it. */
+export const beyond = (slots: readonly Pick<Rect, "x" | "w">[], x: number, w: number): { readonly left: number; readonly right: number } => ({ left: slots.filter((r) => r.x < x - 2).length, right: slots.filter((r) => r.x + r.w > x + w + 2).length });
+
+/** How tall the sign at an end of the hand is: it lies on the stone the cards stand in, over no word of theirs. */
+const END_H = 15;
+/**
+ * At an end of a hand too long for its row, how many cards lie past it. Regression (a player on a phone, 2026-12-28): of twelve cards the last was
+ * cut off at the edge, once the row had moved the first as well, and nothing said that there was more of the hand there.
+ */
+function HandEnd(props: { readonly l: PhoneFightLayout; readonly n: number; readonly side: "left" | "right" }) {
+  const { x, y, w, h } = props.l.hand, right = props.side === "right";
+  if (props.n === 0) return null;
+  const way = <svg width={8} height={10} viewBox="0 0 8 10" aria-hidden="true" style={{ flex: "none" }}><path d={right ? "M2 1l4 4-4 4" : "M6 1l-4 4 4 4"} style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4 }} /></svg>;
+  return (
+    <span data-hand-beyond={props.side} className="display" role="img" aria-label={`${props.n} more ${props.n === 1 ? "card" : "cards"} to the ${props.side}`} style={{ position: "absolute", top: y + h + LIP.phone - END_H, ...(right ? { left: x + w, transform: "translateX(-100%)" } : { left: x }), height: END_H, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: 3, padding: "0 5px", background: INK.text, color: INK.paper, border: `1.5px solid ${INK.coal}`, borderRadius: 3, fontSize: 13, lineHeight: 1, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+      {right ? <>{props.n}{way}</> : <>{way}{props.n}</>}
+    </span>
+  );
+}
+
 /**
  * The hand's row of tabs in `l.hand`; a row too long for its room scrolls along. `reads`: a card's sheet is open. `foes`:
  * how far left the foes reach. `onHold`: a finger held on a card. `onLift`: a card of the hand or the course is in the air.
  */
 export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; /** How many of them lie in the pocket, and how many it holds. */ readonly lies: Pick<HandLies, "kept" | "holds">; readonly aim: number | null; readonly reads: boolean; readonly foes: number; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void; readonly onHold: (uid: number) => void; readonly onLift: () => void }) {
   const { kept, holds } = props.lies, tabs = phoneHandPlaces(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width), holds === 0 ? null : kept, useTextFactor());
+  // How far along the row has gone, for what lies past its ends.
+  const row = useRef<HTMLDivElement>(null), [along, setAlong] = useState(0);
+  useEffect(() => {
+    const el = row.current;
+    if (el === null) return;
+    const on = () => setAlong(el.scrollLeft);
+    on();
+    el.addEventListener("scroll", on, { passive: true });
+    return () => el.removeEventListener("scroll", on);
+  }, [tabs.scrolls, tabs.span]);
+  const past = tabs.scrolls ? beyond(tabs.slots, along, props.l.hand.w) : { left: 0, right: 0 };
   // The card a finger is on says its words from the press on, where they stand once it is picked up, until it lifts or goes on.
   const [pressed, setPressed] = useState<{ readonly uid: number; readonly x: number; readonly y: number } | null>(null);
   const sheet = readFace(props.l.phone.sheet), dragged = useDragged();
@@ -216,13 +247,15 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     {/* Each tab stands in the hand itself, with nothing round them all: the shell takes the outermost box that holds one card
         alone for that card's place (ui/hand/moves.ts `placesOf`). Regression (the way into Act 2 filmed on a phone,
         2026-12-24): with one card in the hand that was the whole row, and it came up three times its size as the next was dealt. */}
-    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER + LIP.phone }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
+    <div ref={row} data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER + LIP.phone }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
       {tabs.pocket !== null && <Pocket r={{ ...tabs.pocket, y: tabs.pocket.y + CHIPS_OVER }} lies={props.lies} phone foot={LIP.phone} z={{ behind: 0, front: 2 }} />}
       {props.hand.map((h, i) => ({ h, i })).sort((a, b) => a.h.rests - b.h.rests).map(({ h, i }) => {
         const r = tabs.slots[i]!;
         return <Tab key={h.uid} kept={i < kept} held={dragged === h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={{ ...r, y: r.y + CHIPS_OVER }} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />;
       })}
     </div>
+    <HandEnd l={props.l} n={past.left} side="left" />
+    <HandEnd l={props.l} n={past.right} side="right" />
     </>
   );
 }
