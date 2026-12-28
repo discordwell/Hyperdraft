@@ -27,11 +27,13 @@
 import type { CaseId, MapRules, RowScene, StopKindDef } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { bucksAsk } from "../mechanics/train/bucks.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { UNDER } from "./events/wreck.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
 import type { ActNo } from "./keys.ts";
 import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
+import { RIDER_KEYS } from "./riders.ts";
 import { ROW_SCENES, STOP_SCENES, rowPictures, playsIn } from "./seams.ts";
 
 /** A word of the chart's key, by its story path (bible/story.ts strings `chart/key/<key>`). */
@@ -106,4 +108,6 @@ export const CHART: MapRules = {
   stopScenes: STOP_SCENES,
   caseRows: OWN_ROWS,
   counts: { hard: { least: 3, most: 3, ways: 2 }, pickup: { least: 2, most: 2, ways: 2 } },
+  // Whose rule Buck's carriage can have (mechanics/train/bucks.ts). No run meets one while the riders have no carriages of their own.
+  asks: { 1: RIDER_KEYS.map(bucksAsk) },
 };

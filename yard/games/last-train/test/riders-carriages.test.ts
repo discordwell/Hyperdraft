@@ -3,20 +3,25 @@
 // here is held to what the page said of it (helpers/scene.ts).
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, observe } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, Profile } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, legalAction, newRun, observe, profileAfterRun, seed, withOpened } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { game as pack } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { drag, onCar, word } from "../content/foes/rows.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
-import { carriageWords } from "../mechanics/road/terms.ts";
+import { stopNow } from "../mechanics/road/index.ts";
+import { carriageWords, ownersName } from "../mechanics/road/terms.ts";
+import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { Act, ActKind, StandingName, TrainRun } from "../mechanics/types.ts";
+import { winFight } from "./helpers/chart-walk.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
+import { between, inFight, standing } from "./helpers/road-stops.ts";
 import type { Scene, Setting } from "./helpers/scene.ts";
 import { bites, foe, hits, scene } from "./helpers/scene.ts";
-import { act, fightOf, fixture, read, trainIn, withRiders } from "./helpers/train-fixture.ts";
+import { act, fightOf, fixture, read, trainIn, trainRunOf, withRiders } from "./helpers/train-fixture.ts";
 
 // ---- the same turn on her train and on a plain one --------------------------------------------------------------------
 
@@ -217,6 +222,19 @@ describe("whose a place is", () => {
     expect(seen({ ...both, flatcars: 2 })).toEqual(["1 The top pen's"]);
   });
 
+  it("is the new rider's on a full train too: hers takes the place of a plain one, and the money is paid beside it", () => {
+    const game = withRiders(pack);
+    const at = standing("pickup", { act: 2, train: { flatcars: TRAIN_TUNING.cap, riders: ["mabel"] } });
+    const way = stopNow(game, at.run)!.ways[0]!;
+    const key = way.payload.replace("road:", "") as RiderKey;
+    const pays = TRAIN_TUNING.pickUpAtCap;
+    expect(way.gives).toContain(`Your train is full: ${ownersName(RIDERS[key].name)} carriage takes the place of a plain one, and you get ${pays} money.`);
+    const after = act(at, `mech:train:${way.payload}`, game).state;
+    expect([after.run.gold - at.run.gold, trainRunOf(after).flatcars]).toEqual([pays, TRAIN_TUNING.cap]);
+    const fight = fightOf("second", STARTER, { game: withRiders(), run: () => trainRunOf(after) });
+    expect(whose(trainSeen(withRiders(), fight))).toEqual([`${TRAIN_TUNING.cap - 2} Mabel's`, `${TRAIN_TUNING.cap - 1} ${ownersName(RIDERS[key].name)}`]);
+  });
+
   it("goes with it as a foe turns the train round and as places leave it", () => {
     const game = gameOfFoes({ turner: foe([[word("turn")], [onCar(30, "car:front")], [drag(0)]]) }, undefined, withRiders());
     const s0 = fightOf("second", STARTER, { game, fittings: ["long_siding"], run: run(["nell"], 6) });
@@ -244,6 +262,52 @@ describe("whose a place is", () => {
       expect(x.shown.flatcars.map((f) => f.whose)).toEqual([undefined, undefined, { rider: "nell", name: "Nell's", says: says("nell") }, { rider: "old_milkers", name: "The Old Milkers'", says: says("old_milkers") }, undefined]);
       expect(lines(x)).toContain("Nell's: whenever you couple another card, the card here activates again.");
     }
+  });
+});
+
+// ---- Buck's --------------------------------------------------------------------------------------------------------------
+
+describe("Buck's carriage", () => {
+  const game = withRiders(pack);
+  /** A run at the first switch, his cards held out, and the same in its first fight with them left there. */
+  const atSwitch = (n: number, profile: Profile, g = game): GameState => newRun(g, { seed: seed(n), difficulty: "regular", profile });
+  const fights = (s: GameState, g = game): GameState => act(s, "mech:train:buck:pass", g).state;
+  const once = profileAfterRun(NEW_PROFILE, fights(atSwitch(1, NEW_PROFILE)));
+
+  it("is plain in a player's first run, then has a rule he never had on it till he has had all nine, and then the one he had longest ago", () => {
+    let profile = NEW_PROFILE;
+    const had: (RiderKey | undefined)[] = [];
+    for (let n = 1; n <= 14; n++) {
+      const s = fights(atSwitch(n, profile));
+      had.push(trainRunOf(s).bucks);
+      // Every second one is given up in its first fight, the others lost there.
+      profile = n % 2 === 0 ? withOpened(profile, s) : profileAfterRun(profile, s);
+    }
+    const [first, ...later] = had;
+    expect(first).toBeUndefined();
+    expect(later.slice(0, 9).sort()).toEqual([...RIDER_KEYS].sort());
+    expect(later.slice(9)).toEqual(had.slice(1, 5));
+  });
+
+  it("is plain for whoever has not had a fight, and where riders bring plain ones", () => {
+    // Given up at the switch, with his cards still held out.
+    expect(trainRunOf(atSwitch(2, withOpened(NEW_PROFILE, atSwitch(1, NEW_PROFILE)))).bucks).toBeUndefined();
+    const asDecided = atSwitch(2, once, pack);
+    expect([trainRunOf(asDecided).bucks, asDecided.run.asked]).toEqual([undefined, undefined]);
+  });
+
+  it("says its rule beside his cards, has it at the back of the first fight, and loses it with the carriage until the Hangman is beaten", () => {
+    const s = atSwitch(2, once);
+    const rider = trainRunOf(s).bucks!;
+    const text = renderObservation(observe(game, s));
+    expect(text).toContain("Leave it by the switch");
+    expect(text.toLowerCase()).toContain(`Buck's carriage: ${says(rider)}`.toLowerCase().replace(/\.$/, ""));
+    const seen = trainSeen(game, fights(s));
+    expect(whose(seen)).toEqual([`${seen.flatcars.length} Buck's`]);
+    expect(seen.flatcars.at(-1)!.whose).toEqual({ rider, name: "Buck's", says: says(rider) });
+    // What the Hangman took comes back as it was.
+    const beaten = trainRunOf(winFight(inFight(between({ act: 1, train: { backCar: "taken", bucks: rider } }), "a1_hangman")).state);
+    expect([beaten.backCar, beaten.bucks]).toEqual(["home", rider]);
   });
 });
 

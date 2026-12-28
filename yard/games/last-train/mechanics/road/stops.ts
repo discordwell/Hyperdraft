@@ -40,8 +40,8 @@ export type Way = WayWords & { readonly payload: string; readonly worth: number 
 /** The words of one, wherever they are read. */
 export type WayWords = { readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly bill?: Bill };
 
-/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. */
-export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[] };
+/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. `pays`: the money Ezra pays there whatever she chooses; absent where he pays none. */
+export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[]; readonly pays?: number };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -136,7 +136,7 @@ export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, S
       const there: RunState = { ...run, day: stop.row + 1, map: { ...map, at: stop.id } };
       const then = asSheComes(game, run, r, stop.row);
       const { kind, key, choices } = choicesAt(game, there, then, stop);
-      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r: then, stop: stop.id, choice: c.key }, c)) }];
+      return [stop.id, { kind, key, ...(trainTuning(game).ridersCarriages ? {} : { pays: EZRA_PAYS }), ways: choices.map((c) => wayWords({ game, run: there, r: then, stop: stop.id, choice: c.key }, c)) }];
     }),
   );
 }

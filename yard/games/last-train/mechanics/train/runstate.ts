@@ -8,7 +8,7 @@
 //   flatcar goes with each.
 // - `trainCarried` (the module's `run.carried`): how many carriages the train has, of how many, and why (carriages.ts), "train: 4
 //   of 8 carriages, the Hangman has one of yours until you beat him"; then the Berth's card, "; First-Class Berth: Steam
-//   Hammer on carriage 2", and the riders, "; aboard: Mabel, Ezra".
+//   Hammer on carriage 2", the riders, "; aboard: Mabel, Ezra", and what Buck's carriage does, "; Buck's carriage: a card you couple here is set alight".
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `trainHub`, by where it is listed (core `HubAt`):
 //   - on the board or a reward screen, the First-Class Berth, while it has no card, in two steps: one offer for each card
@@ -17,8 +17,8 @@
 //     the deck (removed, sold, lost) leaves the Berth open again;
 //   - on the board while Buck holds out his cards (`TrainRun.gift`), those three and leaving them, each an act the game
 //     gives (core `HubOffer.forced`), so the board waits for the answer and nothing else is offered beside it;
-//   - in a row scene, its act: at The First Switch Buck climbs aboard with his carriage (`TRAIN_ACTS.buck`) and holds out
-//     his three cards; at The Back Car the back car is taken.
+//   - in a row scene, its act: at The First Switch Buck climbs aboard with his carriage (`TRAIN_ACTS.buck`), whose rule is
+//     known from then on (bucks.ts), and holds out his three cards; at The Back Car the back car is taken.
 //   `apply` takes each payload: `berth:<uid>`, `berth_<n>:<uid>`, `berth:another`, `buck`, `buck:<card key>`, `buck:pass`, `back-car`.
 //
 // Buck comes before the first fight, and the card taken is in that fight's first hand (`TrainRun.brought`; index.ts
@@ -35,12 +35,13 @@ import { BERTH, BERTH_CARRIAGES, card, fitting } from "../../content/keys.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { RIDERS, isRider } from "../../content/riders.ts";
 import { boltedOf } from "./bolted.ts";
+import { bucksAsk, bucksRider } from "./bucks.ts";
 import { countParts, fightFlatcars, trainCount } from "./carriages.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
 import { addCarriages } from "../road/state.ts";
-import { riderWords } from "../road/terms.ts";
+import { bucksSaid, riderWords, whoseSaid } from "../road/terms.ts";
 import { AS_IT_IS, joins, weighed } from "../road/worth.ts";
 import { cardWords } from "./words.ts";
 import { berthWorth } from "./worth.ts";
@@ -99,11 +100,15 @@ export function trainCarried(game: Game, r: TrainRun | null, run: RunState): str
   // The Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
   const berths = berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
   const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
-  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
+  const bucks = bucksSaid(game, r);
+  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`]), ...(bucks === null ? [] : [whoseSaid(bucks.name, bucks.says).replace(/\.$/, "")])].join("; ");
 }
 
-/** Who rides along, with what each does. */
-export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => (r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: riderWords(game, k) }));
+/** Who rides along, with what each does, and then what Buck's carriage does. */
+export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => {
+  const bucks = bucksSaid(game, r);
+  return [...(r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: riderWords(game, k) })), ...(bucks === null ? [] : [{ name: bucks.name, says: bucks.says }])];
+};
 
 /** The Berth's card as the screens name it, at its tier. */
 function berthLabel(game: Game, run: RunState, uid: CardUid): string {
@@ -201,6 +206,16 @@ const LEFT = "pass";
 /** Buck's payload: the card taken, "buck:coal_shovel", or `LEFT`. */
 const buckPayload = /^buck:([a-z_]+)$/;
 
+/** Buck climbs aboard: his carriage joins the train, with the rule this run is dealt for it, and he holds out his cards. */
+function buckComes(sim: Sim, r: TrainRun): TrainRun {
+  const { run } = sim.state;
+  const more = addCarriages(sim, r, 1);
+  if (!trainTuning(sim.game).gives) return more;
+  const bucks = bucksRider(sim.game, run);
+  if (bucks !== null) run.asked = [...(run.asked ?? []), bucksAsk(bucks)];
+  return { ...more, gift: bucksThree(run), ...(bucks === null ? {} : { bucks }) };
+}
+
 /** What Buck holds out: each of his cards with its words, then leaving them. */
 function buckOffers(game: Game, run: RunState, gift: readonly string[]): readonly HubOffer[] {
   const tier = foundTier(game);
@@ -236,7 +251,7 @@ export const trainHub: HubActs<TrainRun> = {
     const t = trainTuning(sim.game);
     const base = r ?? trainRunInit(sim.game, run);
     if (payload === TRAIN_ACTS.backCar) return takeBackCar(t, base);
-    if (payload === TRAIN_ACTS.buck) return { ...addCarriages(sim, base, 1), ...(t.gives ? { gift: bucksThree(run) } : {}) };
+    if (payload === TRAIN_ACTS.buck) return buckComes(sim, base);
     const buck = buckPayload.exec(payload);
     if (buck !== null && base.gift !== undefined) return answerBuck(sim, base, buck[1]!);
     const berthed = takeBerth(sim.game, run, base, payload);

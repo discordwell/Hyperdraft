@@ -97,7 +97,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   grow: { gives: (_at, s) => `${s.n} more health for good.`, does: (sim, r, s) => (changeMost(sim, s.n), r), worth: (at, s) => once(at.run, s.n * 1.3) },
   money: { gives: (at, s) => `Get ${s.n} ${money(at.game)}.`, does: (sim, r, s) => earn(sim, r, s.n), worth: (at, s) => moneyWorth(at.run, s.n) },
   carriage: {
-    gives: (at, s) => moreWords(at.game, trainCount(at.game, at.run, at.r), at.r, s.n),
+    gives: (at, s) => moreWords(at.game, trainCount(at.game, at.run, at.r), at.r, s.n, s.of),
     does: (sim, r, s) => addCarriages(sim, r, s.n),
     worth: (at, s) => CARRIAGE * roomFor(at.game, at.r, s.n),
   },

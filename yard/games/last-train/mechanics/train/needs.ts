@@ -19,6 +19,7 @@ import type { RiderKey } from "../../content/riders.ts";
 import { RIDERS, isRider, riderRules } from "../../content/riders.ts";
 import type { Act, Count, Hears, Rule, StandingName, Tally } from "../types.ts";
 import { countsOf, flatActs, hearsOf } from "../types.ts";
+import { BUCKS } from "../road/terms.ts";
 import { KINDS } from "./cards.ts";
 
 export const NEEDS = ["heat", "cows", "draws", "flags"] as const;
@@ -145,15 +146,15 @@ function part(need: Need, key: CardKey, tier: number): Part {
 
 /** A card as a run or an offer names it. */
 export type CardAt = { readonly card: string; readonly tier: number };
-/** What a run holds: the cards of its deck, its fittings and its riders with what each does. What the run is owed for a fight or two is no part of it. */
-export type Holds = { readonly cards: readonly { readonly key: CardKey; readonly tier: number }[]; readonly fittings: readonly FittingKey[]; readonly riders: readonly { readonly key: RiderKey; readonly rules: readonly Rule[] }[] };
+/** What a run holds: the cards of its deck, its fittings and its riders with what each does, and Buck's carriage where it has a rider's rule. What the run is owed for a fight or two is no part of it. */
+export type Holds = { readonly cards: readonly { readonly key: CardKey; readonly tier: number }[]; readonly fittings: readonly FittingKey[]; readonly riders: readonly { readonly name: string; readonly rules: readonly Rule[] }[] };
 
 const isCard = (id: string): id is CardKey => Object.hasOwn(CARDS, id);
-/** The same from a run's ids. What the content does not know, and the Cinder, are left out. `own`: the riders have carriages of their own (`TrainTuning.ridersCarriages`). */
-export const holdsOf = (deck: readonly CardAt[], relics: readonly string[], riders: readonly string[], own = false): Holds => ({
+/** The same from a run's ids. What the content does not know, and the Cinder, are left out. `own`: the riders have carriages of their own (`TrainTuning.ridersCarriages`), and `bucks` is whose rule his has. */
+export const holdsOf = (deck: readonly CardAt[], relics: readonly string[], riders: readonly string[], own = false, bucks?: RiderKey): Holds => ({
   cards: deck.flatMap((c) => (isCard(c.card) ? [{ key: c.card, tier: c.tier }] : [])),
   fittings: relics.filter((r): r is FittingKey => Object.hasOwn(FITTINGS, r)),
-  riders: riders.filter(isRider).map((key) => ({ key, rules: riderRules(key, own) })),
+  riders: [...riders.filter(isRider).map((key) => ({ name: RIDERS[key].name, rules: riderRules(key, own) })), ...(bucks === undefined ? [] : [{ name: BUCKS, rules: RIDERS[bucks].carriage?.rules ?? [] }])],
 });
 
 /** A card's name as every page says it, its plus with it where it has an upgrade. */
@@ -163,7 +164,7 @@ function givers(need: Need, side: Side, has: Holds): readonly string[] {
   return [...new Set([
     ...has.cards.flatMap((c) => (part(need, c.key, c.tier).gives.has(side) ? [label(c.key, c.tier)] : [])),
     ...has.fittings.flatMap((k) => (givesOf(need, FITTINGS[k].rules).has(side) ? [FITTINGS[k].name] : [])),
-    ...has.riders.flatMap(({ key, rules }) => (givesOf(need, rules).has(side) ? [RIDERS[key].name] : [])),
+    ...has.riders.flatMap(({ name, rules }) => (givesOf(need, rules).has(side) ? [name] : [])),
   ])];
 }
 

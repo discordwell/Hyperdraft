@@ -56,6 +56,15 @@ export const carriageWords = (game: Game, key: RiderKey): string | null => ((c) 
 /** The same behind whose it is, as a line of the text game: "Nell's: whenever you couple another card, the card here activates again." */
 export const whoseSaid = (whose: string, says: string): string => `${whose}: ${says.slice(0, 1).toLowerCase()}${says.slice(1)}`;
 
+/** Buck's carriage, where the riders have their own and the run was dealt a rule for it: its name, whose rule it has and what that does. Null for a plain one. */
+export function bucksSaid(game: Game, r: Pick<TrainRun, "bucks"> | null): { readonly name: string; readonly rider: RiderKey; readonly says: string } | null {
+  const rider = r?.bucks;
+  const says = rider === undefined || !trainTuning(game).ridersCarriages ? null : carriageWords(game, rider);
+  return rider === undefined || says === null ? null : { name: BUCKS, rider, says };
+}
+/** What the page calls it. */
+export const BUCKS = "Buck's carriage";
+
 /** What a rider does for the run, as a Pick-up and the text game say it: where she has a carriage of her own, what it does, then what else she does. */
 export function riderWords(game: Game, key: RiderKey): string {
   const own = trainTuning(game).ridersCarriages;

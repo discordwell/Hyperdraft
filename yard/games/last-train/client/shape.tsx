@@ -220,6 +220,10 @@ export type LtObs = {
   readonly road?: RoadObs;
   /** Who rides aboard, each with her help in words, in a fight too. Absent: nobody. */
   readonly aboard?: readonly Aboard[];
+  /** The riders have carriages of their own (`TrainTuning.ridersCarriages`), and what `aboard` says is what those do. Absent: they bring plain ones. */
+  readonly ownCars?: true;
+  /** Buck's carriage with a rider's rule: its name, whose, and what that does. Absent: a plain one. */
+  readonly bucks?: { readonly name: string; readonly rider: RiderKey; readonly says: string };
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
   /** On the page of what a fight paid, what of that her own things give. Absent: nothing. */
