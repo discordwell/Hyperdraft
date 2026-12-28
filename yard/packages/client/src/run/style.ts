@@ -258,6 +258,18 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .piece-symbol { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-md); }
 .piece-offer[data-new="true"] .relic-face { outline: var(--stroke) solid var(--spot); outline-offset: calc(-1 * var(--stroke)); }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
+/* His deck as a row of small cards, those a thing on offer speaks of inked in (run/InDeck.tsx): one line, however large the deck. */
+.in-deck { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; font-family: var(--font-display); font-size: var(--fs-md); line-height: 1; }
+.in-deck-row { display: flex; gap: 2px; min-width: 0; max-width: 240px; }
+.in-deck-row > i { flex: 0 1 auto; width: 9px; min-width: 2px; height: 14px; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 1px; }
+.in-deck-row > i[data-lit] { background: currentColor; border-color: currentColor; }
+.caller-way .in-deck { margin-top: 3px; justify-content: flex-start; }
+/* On a card's foot, right of its symbols: a large deck in two rows. */
+.enc-foot .in-deck { flex: 1; justify-content: flex-end; gap: 5px; font-size: inherit; }
+.enc-foot .in-deck-row { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 7px); justify-content: end; gap: 1px; }
+.enc-foot .in-deck-row > i { width: auto; min-width: 0; height: 11px; border-width: 0.6px; }
+.enc-foot .in-deck-row[data-many] { grid-template-rows: 1fr 1fr; }
+.enc-foot .in-deck-row[data-many] > i { height: 8px; }
 .relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
 .relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
 .relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
@@ -434,7 +446,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="desk"] .open-file[data-sheet="edge"] .receipt-facts { font-size: calc(54 * var(--f)); }
 /* On a phone the stamp and what it paid, and the symbols on the file itself; what the case told him is in the casebook. */
 [data-form="phone"] .reward-grid.open-file { --tag: calc(0.51 * 1px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 48px; padding: 8px 8px 0 4px; }
-[data-form="phone"] .reward-grid.open-file[data-many] { --tag: calc(0.4 * 1px); }
+/* Over cards the tag is smaller: its string lay across the last one's foot. */
+[data-form="phone"] .reward-grid.open-file:is([data-many], :has([data-choice="card"])) { --tag: calc(0.4 * 1px); }
 [data-form="phone"] .reward-grid.open-file::before { position: absolute; left: -8px; top: 0; right: 6px; bottom: 6px; box-shadow: 5px 6px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
 [data-form="phone"] .reward-grid.open-file > .reward-receipt { position: absolute; left: 0; top: -40px; grid-row: auto; overflow: visible; }
 [data-form="phone"] .reward-grid.open-file > .col { grid-area: 1 / 1 / 2 / 2; align-items: flex-start !important; justify-content: flex-start !important; }
