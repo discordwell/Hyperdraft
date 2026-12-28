@@ -326,6 +326,15 @@ A part that waits for something she can still find is offered all the same, and 
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
 | **Velvet Rope** | uncommon | The first time you ride on in a fight, nobody closes in, and the foe in front does nothing. | the rope round the bitten stair, Act 2 (spots.md) | The first ride of a fight is on the house. |  |
 
+### Good for anybody
+
+The owner, 2026-12-28 (BRIEF 5.237): more pieces whose sentence is plain and whose combinations nobody tells her. Each is worth having in any deck, comes from any shop or hard fight from the first act on, and names no kind of card. What else it is good with stands on no page of the game: the offer says nothing about her deck, and the wiki gives the sentence and the odd case.
+
+| Part | | Says | The rule, where the sentence leaves it open |
+|---|---|---|---|
+| **Jammed Scoreboard** | rare | No card in your line has fewer points than the first. | The first is the leftmost card that counts. Whenever a card joins, grows or leaves, every card with fewer points is raised to it, before the multiplier; a plain card stays plain. A card done so often that it counts for nothing is not raised and is never the first. Nothing sinks when the first leaves. |
+| **Hand-Me-Downs** | rare | When you land, the symbols in your hand count too. | A landing reads them as if they lay on the bar: the multiplier, a 720, an Ultimate, what the gods ask for a debt. They never lie there, so they give no Grip, a ride keeps none, and a card that reads the bar as it is played doesn't see them. |
+
 ### Who comes up from the Undercity
 
 One of the Management has had enough and quits: it waits past Old No, large, on the map from the run's first stop, and whoever beats Old No takes it along beside what he pays. It is one of the ones met on the way down, and it does in every fight after it, for him, what it did down there to him. It stands behind him in every fight and has its count over its head. Each takes hold of another moment of a turn, so each asks for another deck (`mechanics/line/company.ts`; `content/map.ts` `detours.holds`).
