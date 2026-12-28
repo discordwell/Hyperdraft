@@ -6,21 +6,20 @@ import type { GameModule } from '../module';
 import type { Opening } from '../opening';
 import { LEVEL_WORDS, type Board, type Level } from '../types';
 import { roads, type Road } from './api';
-import { RoadCard } from './Cards';
+import { pilesOf, RoadCard } from './Cards';
 import { Laid } from './Laid';
 
 const LEVELS = Object.keys(LEVEL_WORDS) as Level[];
 
 export function Meet({ road, game, strip, opening: { busy, open } }: { road: Road; game: GameModule; strip: ReactNode; opening: Opening }) {
   const { offers, matches } = road.stops[road.stops.length - 1];
+  const took = useMemo(() => offers.map((offer, i) => pilesOf(`took/${i}`, offer.took, road.faces)), [offers, road.faces]);
+  const best = useMemo(() => offers.map((offer, i) => pilesOf(`best/${i}`, (offer.best ?? []).map((c) => [c, null] as const), road.faces)), [offers, road.faces]);
   const cards = useMemo(() => {
     const out: Board['cards'] = {};
-    offers.forEach((offer, i) => {
-      offer.best?.forEach((card, n) => { out[`best/${i}/${n}`] = road.faces[card]; });
-      offer.took.forEach(([card], n) => { out[`took/${i}/${n}`] = road.faces[card]; });
-    });
+    for (const { id, card } of [...best, ...took].flat()) out[id] = road.faces[card];
     return out;
-  }, [offers, road.faces]);
+  }, [best, took, road.faces]);
   const play = (foe: number, level?: Level) => open(`${foe} ${level}`, async () => ({ to: playOf((await roads.play(road, foe, level)).match) }));
   return (
     <Laid road={road} game={game} cards={cards} strip={strip}>
@@ -30,10 +29,10 @@ export function Meet({ road, game, strip, opening: { busy, open } }: { road: Roa
           return (
             <section key={offer.deck} className="rd-offer" aria-label={deck.name}>
               <div className="rd-offer-art" aria-hidden><Painting art={deck.art} width={1280} focus="50% 20%" /></div>
-              <header><h2>{deck.name}</h2>{deck.line && <p>{deck.line}</p>}{lost && <em>You lost to it</em>}</header>
+              <header><h2>{deck.name}</h2>{lost && <em>You lost to it</em>}{deck.line && <p>{deck.line}</p>}</header>
               <div className="rd-offer-cards">
-                {!!offer.best?.length && <div className="rd-best"><h3>Worth taking</h3><div>{offer.best.map((_, n) => <RoadCard key={n} id={`best/${i}/${n}`} />)}</div></div>}
-                {!!offer.took.length && <div className="rd-took" data-many={offer.took.length > 6 ? '' : undefined}><h3>It took</h3><div>{offer.took.map(([, whose], n) => <RoadCard key={n} id={`took/${i}/${n}`} whose={road.decks[whose]} />)}</div></div>}
+                {!!best[i].length && <div className="rd-best"><h3>Worth taking</h3><div>{best[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} />)}</div></div>}
+                {!!took[i].length && <div className="rd-took" data-many={took[i].length > 6 ? '' : undefined}><h3>It took</h3><div>{took[i].map((p) => <RoadCard key={p.id} id={p.id} n={p.n} whose={road.decks[p.whose!]} />)}</div></div>}
               </div>
               <div className="t-ways">
                 {road.level

@@ -14,9 +14,10 @@
   "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
   "stands": "As the attack stands, {what}."
  },
+ "lies": "As good as new: what it had gained is gone. Whoever’s turn it is may weld it on for {price} compute.",
  "compute": {
-  "you": "It pays for everything, and what you do not spend is gone.",
-  "foe": "It pays for everything, and what they do not spend is gone."
+  "you": "It pays for everything, and what you do not spend is gone. Each turn brings one more, up to 10. Whoever goes second has one extra in each of the first two turns.",
+  "foe": "It pays for everything, and what they do not spend is gone. Each turn brings one more, up to 10. Whoever goes second has one extra in each of the first two turns."
  },
  "deck": {
   "you": "As your turn begins you draw until you hold six, and at least one card. When the deck is empty you draw no more.",

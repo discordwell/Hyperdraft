@@ -26,7 +26,7 @@ import type { Card, Scp } from './types';
 import { useLeaving } from './useLeaving';
 import { usesOf } from './Uses';
 import uses from './uses.json';
-import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, type Shown } from './words';
+import { SAYS, aboutCard, beat, cameBack, sayWay, span, spanOf, stakeOf, type Shown } from './words';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -149,6 +149,16 @@ it('a number is said with what it rests on', () => {
   expect(aboutCard(door).text).toMatch(/costs 0 instead of 2, because of Warden Vela Cross\.$/);
   expect(SAYS.closed('Marshal Rane Cross', 0, 6)).toMatch(/Marshal Rane Cross breaks it for no money/);
   expect(SAYS.closed('Chief Sato', 5, 2)).toMatch(/for 5 money, and they have 2/);
+});
+
+// 27: The Broken Curfew was held over a cell, and the stake counted it among the five cards that could burn. The Counterfeit Oracle is told by its own break-in.
+it('the stake of a break-in with a card is what that break-in would take, from the cards that are left then', () => {
+  const lie = (most: number) => ({ takes: { burns: [0, most], money: [0, 0] } }), before = board(['a', 'b', 'c', 'd', 'x']), there = { ...before.cells[0], ...lie(4) } as Scp['cells'][0];
+  const then = (place: string, most: number) => board(['a', 'b', 'c', 'd'], { run: { place, door: null, ...lie(most) } });
+  expect(stakeOf(there, before, false)).toMatchObject({ burns: [0, 4], hand: 5 });
+  expect(stakeOf(there, before, false, then('cell/1', 4))).toMatchObject({ burns: [0, 4], hand: 4 });
+  expect(stakeOf(there, before, false, then('cell/1', 2))).toMatchObject({ burns: [0, 2], hand: 4 });
+  expect(stakeOf(there, before, false, then('cell/2', 2))).toMatchObject({ burns: [0, 4], hand: 5 });
 });
 
 // 23: "If it is a lie: 1" stood over a curtain that could take all four cards. 24: "0" stood there, and their last card burned. What opening it can take is a

@@ -4,22 +4,11 @@ import type { GameModule } from '../module';
 import { Controls, Place } from '../kit/things';
 import type { Board, Move } from '../types';
 import type { Road } from './api';
-import { RoadCard, Rows } from './Cards';
+import { pilesOf, RoadCard, Rows, type Pile } from './Cards';
 import { Laid, moveOf } from './Laid';
 
-/** A kind of card in a deck: which, how many, and out of whose deck it came. */
-interface Pile { id: string; card: string; n: number; whose: string | null }
 interface Pair { in: string | null; out: string | null }
 
-export function pilesOf(where: string, cards: readonly (readonly [string, string | null])[], faces: Road['faces']): Pile[] {
-  const piles = new Map<string, Pile>();
-  for (const [card, whose] of cards) {
-    const id = `${where}:${card}${whose ? `<${whose}` : ''}`, was = piles.get(id);
-    piles.set(id, { id, card, whose, n: (was?.n ?? 0) + 1 });
-  }
-  const cost = ({ card }: Pile) => (typeof faces[card].cost === 'number' ? faces[card].cost as number : 0);
-  return [...piles.values()].sort((a, b) => cost(a) - cost(b) || (faces[a.card].name < faces[b.card].name ? -1 : 1));
-}
 const count = <T,>(all: readonly T[], one: T): number => all.filter((x) => x === one).length;
 
 export function Take({ road, game, strip, onGo }: { road: Road; game: GameModule; strip: ReactNode; onGo: (swaps: [string, string][]) => Promise<string | null> }) {

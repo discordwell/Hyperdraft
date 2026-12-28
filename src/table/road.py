@@ -216,7 +216,8 @@ class Walk:
     def page(self) -> dict[str, Any]:
         road, deck = self.run, self.deck()
         mine = [card for card, _ in deck]
-        stops = [{"offers": [{**offer, "best": [take for take, _ in self.best(mine, offer["cards"])]} if stop is road.stops[-1] else offer
+        now = road.stops[-1] if len(road.stops) < MATCHES else None  # out of the last deck nothing is taken any more
+        stops = [{"offers": [{**offer, "best": [take for take, _ in self.best(mine, offer["cards"])]} if stop is now else offer
                              for offer in stop["offers"]],
                   "matches": stop["matches"], "swaps": stop["swaps"]} for stop in road.stops]
         seen = {*mine, *road.cards, *(c for stop in road.stops for offer in stop["offers"] for c in offer["cards"]),
