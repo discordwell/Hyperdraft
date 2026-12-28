@@ -14,20 +14,20 @@ did not work, how one plays and counts it by program, and what surprised. Last w
   Regular the first street with his own lawn mown (`client/figure/won.js`). There is no third step of difficulty (main, 28 December).
 - `evenings.md`: five fights, one for each who is higher up, pressed out card by card, printed by `players/evening.ts`.
 - `pictures.md`: every picture the game shows, what is drawn by program now and what would be painted, in what order. A painter works on the first
-  nine on the branch `work/pictures`; they take their places by name in `PAINTED` (`client/figure/index.tsx`).
+  nine on the branch `work/pictures`. A file laid into `client/figure/painted/` under its name there takes the place of the drawn one by itself. `Opens`
+  (`client/figure/index.tsx`), the page an act begins with, is drawn and stands on no page yet: it waits for the four paintings `opens/…`.
 
-## The one large thing under way: whoever comes along costs patience
+## Whoever comes along costs patience (since 28 December)
 
-Main counted all 680 threes on the chairs (28 December): the three chairs decide the run, and they cost nothing. The best three as they come win 90 of 100
-on Hard. So whoever sits on a chair costs him patience once as each fight begins, 2 each, and 4 for the five higher up; it is seen before anybody
-sits down, and a chair may stay empty. The best row comes down to 73 and stands level with plain people. It is built behind a switch: a run begun with
-`?bears` in the address has `own.bears` (`fight/people.ts` `bearing`, `fight/along.ts`, `fight/chairs.tsx`, and why each is hard to
-bear in `content/words.ts`).
+Main counted all 680 threes on the chairs: they decide the run, and they cost nothing. The best three as they come won 90 of 100 on Hard. So whoever sits on a
+chair costs him patience once as each fight begins, 2 each, and 4 for the five higher up; it is seen before anybody sits down, a chair may stay empty,
+and whoever sits can be sent home. The best row comes down to 73 and stands level with plain people. `own.bears`; `fight/people.ts` `bearing`,
+`fight/along.ts`, `fight/chairs.tsx`, and why each is hard to bear in `content/words.ts`. A run saved before that has no `bears` and goes on as it began.
 
-- Counted beside it on Regular (60 whole runs of a first-time player each): 20 won as it is, 15 with the price, 23 with the price and 30 patience more
-  (145). The aim there is 35 to 40 of 100, so the price goes together with `MORE_ON_REGULAR` 70 > 100.
+- Regular pays for it with 30 patience more, 145 in place of 115 (`MORE_ON_REGULAR`): of 60 whole runs of a first-time player 23 are won, 20 were before.
+  The aim there is 35 to 40 of 100. On Hard whoever knows it wins 8 of 40 by program, 21 before; people do better than that program.
 - By hand on Hard (desk7 in `hands.md`): the price made them weigh a chair twice in the first two acts, when a dearer one stood against a cheap
-  one; later "-8 is what the machine costs". It annoyed nobody.
+  one; later "-8 is what the machine costs". It annoyed nobody, and it did not take the machine apart either: see the first point below.
 
 ## What is open, in this order
 
@@ -38,7 +38,7 @@ bear in `content/words.ts`).
    the Brand Coach and the Chief of Staff as bosses "never got to show their rule, because their room is empty when they come down" (F209, F210, F217).
 2. F163, F184: the same boss up to four times in a run, while he sits in one's own row. Five people higher up and three owners lead some thirteen fights
    of acts 2 to 4, so only more bosses would help.
-3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows names and no words.
+3. A phone's hand (F106, F186, F203, F208, P95) is the kit's: from seven cards on it shows pictures and names and no words.
 4. P110: on some calendars of act 4 long roads run side by side for a while.
 5. The figures (`client/figure/drawn/`) come whole from main and are never edited here: D2, D4 to D9 are for main. The owner has still to choose
    between these figures and painted ones; `client/figure/` is the only place that knows how anybody is drawn.

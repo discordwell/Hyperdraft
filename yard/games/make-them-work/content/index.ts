@@ -30,8 +30,8 @@ export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yel
  * pieces he has and does not wear. `signed`: everybody who has signed, in order, by who they are (fight/people.ts).
  * `crossed`: the cards he got rid of, which stay on his list crossed out (letter 699). `along`: who sits on his chairs, in
  * their order (fight/along.ts). `biggest`: the most hours that were handed over in one turn of it.
- * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). On trial since 2026-12-28, for a run
- * that is begun with `?bears` in the address; for all of them if it is a joy by hand.
+ * `bears`: whoever is along costs him patience as each fight begins (fight/people.ts `bearing`). A run begun before that, 28 December
+ * 2026, has none of it, and goes on as it began.
  */
 export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; biggest: number; bears?: boolean };
 /** `bus`: the fight that begins now has the night bus outside. */
@@ -47,7 +47,7 @@ function told(own: Own, { signed, biggest }: Signed): void {
 export { STARTER };
 
 /** How much patience he has, on Hard; on Regular he has more, and nothing else differs. */
-export const PATIENCE = 45, MORE_ON_REGULAR = 70;
+export const PATIENCE = 45, MORE_ON_REGULAR = 100;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door, map,
@@ -69,7 +69,7 @@ export const book: Book<Mine> = {
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
   events: EVENTS, unknown: { event: 1 },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0 }),
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], biggest: 0, bears: true }),
   begin: (w) => void (w.s.difficulty === "regular" && w.hands.healthMax(MORE_ON_REGULAR)),
   came(w) {
     further(w);

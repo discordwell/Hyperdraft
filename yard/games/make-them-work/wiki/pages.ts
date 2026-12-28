@@ -7,7 +7,7 @@ import { NAMES, RARITIES, SLOT_NAMES, STOPS, WAY, words } from "../content/words
 import { HERO, PARTNER, RIVAL } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { CHAIRS } from "../fight/along.ts";
-import { ME, PEOPLE } from "../fight/people.ts";
+import { ME, PEOPLE, bearing } from "../fight/people.ts";
 import { DESKS, LATE, NIGHT, TOP } from "../fight/rules.ts";
 import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
@@ -28,7 +28,7 @@ const pages: readonly AskPage[] = [
   page("rule", "u:desks", "Ten desks", [`Your row has ${DESKS} desks, and ${HERO} has the first. When all are taken, an Intern goes home for whoever signs. When there is no Intern either, whoever signs goes home.`]),
   page("rule", "u:doug", `${HERO} himself`, [`${HERO} works too, and loses patience by it every time. Press him and he sits down, and does nothing more until you press him again.`]),
   page("rule", "u:late", "If it takes long", [`From day ${LATE} on everybody in the room goes up a step every morning, past step ${TOP} too, and whoever only helped the others until then hands you an hour a step besides.`]),
-  page("rule", "u:chairs", "Who comes along", [`After a fight one of those who signed in it may come along, on step 1. There are ${CHAIRS} chairs, and whoever sits there works for you from the first day of every fight.`, `Before any stop on the map you can change their order. Of the owners only ${RIVAL} comes along.`]),
+  page("rule", "u:chairs", "Who comes along", [`After a fight one of those who signed in it may come along, on step 1. There are ${CHAIRS} chairs, and whoever sits there works for you from the first day of every fight.`, `They are hard to bear: each costs you ${bearing("intern")} patience as a fight begins, and whoever is higher up ${bearing("vest")}. A chair may stay empty.`, `Before any stop on the map you can change their order, or send one of them home. Of the owners only ${RIVAL} comes along.`]),
   page("rule", "u:gear", "What you wear", ["You can wear one thing in each of five places: head, torso, pants, feet and gloves. Each does one small thing while you wear it.", "Drag it onto yourself to put it on. What you wore there goes into the bag.", "Press yourself on the map to change."]),
   page("rule", "u:rarity", "White collar, executive, owner", [`Most cards you are offered are ${RARITIES["common"]!.toLowerCase()}, fewer are ${RARITIES["uncommon"]!.toLowerCase()}, and ${RARITIES["rare"]!.toLowerCase()} is the fewest.`, "In a luxury apartment you are offered more of the last two."]),
   page("rule", "u:bus", "The night bus", [`Once in each city the night bus is parked outside a fight. ${PARTNER} fights that one beside you.`, "Once in that fight she can lean on the horn: nobody costs you any patience that turn."]),

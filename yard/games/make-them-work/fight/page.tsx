@@ -110,9 +110,9 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     const fly = flying.current;
     if (e.t === "signs" || e.t === "join" || e.t === "home") fly?.gone(e.t === "join" ? e.man.id : e.id);
     if (fly === null || quiet || late) return;
-    // A boss is called at the windows they come from: over themselves the words hid a face, and then their hours, just when one
-    // looks (four players by hand, 2026-12-28). What fails or begins anew stands on the week it is about.
-    const week = l.theirs.y + l.number + l.figure + l.foot * 0.4;
+    // What is said of a boss stands at the windows they come from: over themselves the words hid a face, and then their hours,
+    // just when one looks (five players by hand, 2026-12-28).
+    const call = (says: string, ms?: number): void => ((b, size) => fly.word(says, [b.x + (b.w - size * says.length * 0.61) / 2, b.y + b.h / 2], size, ms))(l.building, Math.min(phone ? 22 : 50, (l.building.w - 16) / (says.length * 0.61)));
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
     const tray = (side: 0 | 1): readonly [number, number] => ((r) => [l.x0 * 0.4, r.y + r.h / 2] as const)(side === 1 ? l.theirs : l.his);
     if (e.t === "horn") {
@@ -137,11 +137,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       if (lifts !== undefined && PEOPLE[lifts.who]!.does === "lift") fly.fly("step", spot(by!), spot(e.id), 380);
       fly.move(e.id, "step");
     }
-    else if (e.t === "arrive" && e.top === true) ((size) => fly.word("THE BOSS", [l.building.x + (l.building.w - size * 4.9) / 2, l.building.y + l.building.h / 2], size))(phone ? 22 : 50);
+    else if (e.t === "arrive" && e.top === true) call("THE BOSS");
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
-      fly.word(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", [Math.max(l.x0, spot(e.id)[0] - (phone ? 50 : 130)), week], phone ? 22 : 50, 1900);
+      call(PEOPLE[find(v, e.id)?.who ?? ME]!.odd === "fails" ? "FAILED. AGAIN!" : "NEXT WEEK", 1900);
     }
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };

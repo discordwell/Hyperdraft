@@ -247,7 +247,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F224. ~~"7 to pick" on the button that wins: read by two, understood by neither. (phone6 0553)~~ mended: the box of the button says what it leads to
 - F225. ~~The lesson: the moment Promotion is let go the room is another one, and nobody has seen the Lawyer do her 8. On a phone its sentence lay on the patience in the bar. (check6p tut3, tut4)~~ mended: one step more, she works once; the bar is free for the sentence
 - F226. On a phone the number that climbs at night covers "+1 week" on the sign of a boss from some 170 h on. (check6p fin)
-- F227. Everybody Works Now and Crate of Cans with the whole row asleep: used up, and nothing came of it; neither was crossed out or said so. (desk6 0447)
+- F227. ~~Everybody Works Now and Crate of Cans with the whole row asleep: used up, and nothing came of it; neither was crossed out or said so. (desk6 0447)~~ mended bf904d68: crossed out, "Everybody in your row sleeps."
+- F228. ~~NEXT WEEK, his noise and the number 2,882 lay over each other on Bryce's Father at the turn of the last fight, and over the bar that shows his new week. (desk7 0698)~~ mended: NEXT WEEK and FAILED. AGAIN! stand at the windows too
+- F229. ~~"A week of 4300 hours" on the shadow of a boss who has two, while the button says 8,600: "all of whom?" (desk7 0672)~~ mended: "Has 2 weeks, one after the other", "Each week has 4,300 hours"
+- F230. Hard, act 4: every boss was full on the first night that was tried, until the last one. "I stopped being curious what the next one does, for I know I shall not see it." (desk7) The first open point of next.md.
 - F197. The box of words over OVERTIME covers the third of three cards, the same words every time. (desk6 0416)
 
 ## The figure (main's drawing, client/figure/drawn/)

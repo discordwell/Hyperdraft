@@ -138,8 +138,7 @@ export const engine: Engine<Shape> = {
   starts: { [GREAT]: greatTurn },
   variantOf: () => null,
   newRun({ seed, difficulty }) {
-    const s = run.newRun({ seed, difficulty });
-    return typeof location !== "undefined" && new URLSearchParams(location.search).has("bears") ? { ...s, own: { ...s.own, bears: true } } : s;
+    return run.newRun({ seed, difficulty });
   },
   observe: (s) => run.observe(s),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
