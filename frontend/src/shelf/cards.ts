@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Every cat at a full bowl shows its face', at: '2026-12-25T01:10:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Your Sea Scout finds the boat you touch', at: '2026-12-25T01:40:49Z' } },
+    news: { said: 'A Rubber Decoy shows its card', at: '2026-12-28T00:05:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The Red Rite holds a fourth Bell', at: '2026-12-25T02:31:07Z' } },
