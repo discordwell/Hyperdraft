@@ -165,6 +165,20 @@ export function useTaken(now: unknown): Taken {
   };
 }
 
+/** The word over a part of a list, a line on either side of it, as wide as the list. */
+export const PartHead = ({ says }: { readonly says: string }) => (
+  <span data-list-part="" role="heading" aria-level={3} className="display" style={{ flex: "0 0 100%", gridColumn: "1 / -1", height: PART, display: "flex", alignItems: "center", gap: 12, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+    <span aria-hidden="true" style={RULE} />
+    {says}
+    <span aria-hidden="true" style={RULE} />
+  </span>
+);
+/** How high it stands. */
+const PART = 28;
+const RULE: CSSProperties = { flex: "1 1 0", borderTop: "2px solid currentColor", opacity: 0.35 };
+/** Whether a card of this part is the first of it, after one of `before`. */
+export const startsPart = (part: string | undefined, before: string | undefined): boolean => part !== undefined && part !== before;
+
 /** The list itself, `tall` high at the most. `point` is told of the card the pointer or the keys come to, and of none (`rests`) as the pointer leaves the list. */
 export function CardList<T>(props: {
   readonly items: readonly T[];
@@ -188,20 +202,25 @@ export function CardList<T>(props: {
   readonly attrs?: Attrs;
   readonly rows?: Attrs;
   readonly place?: (t: T) => Attrs;
+  /** The part a card stands in, by the word over it (`PartHead`), where the list has parts: each begins a row of its own. */
+  readonly part?: (t: T) => string | undefined;
 }) {
   const { items, lay, sizes: z } = props, { ends = ENDS } = z;
   const list = useRef<HTMLDivElement | null>(null), held = useRef(false), up = (props.taken?.up ?? null) !== null;
   const places = items.map((t) => props.spans?.(t) ?? 1), perRow = Math.max(1, Math.min(lay.perRow, places.reduce((a, n) => a + n, 0)));
-  const scrolls = rowsOf(places, perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
+  const partOf = (i: number) => (i < 0 ? undefined : props.part?.(items[i]!)), parts = items.flatMap((_, i) => (startsPart(partOf(i), partOf(i - 1)) ? [i] : []));
+  const rows = [0, ...parts].reduce((sum, from, k, all) => sum + rowsOf(places.slice(from, all[k + 1]), perRow), 0);
+  const scrolls = rows * (lay.card.h + z.apart.y) + parts.length * (PART + z.apart.y) + ends > props.tall;
   return (
     <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
       <div ref={list} onKeyDown={listArrows} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
         <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: spanned(lay, z, perRow), paddingTop: z.apart.y }}>
-          {items.map((t) => (
+          {items.map((t, i) => [
+            parts.includes(i) && <PartHead key={`part ${partOf(i)}`} says={partOf(i)!} />,
             <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || up || props.point(t)} onFocus={() => up || props.point(t)} {...(props.taken !== undefined && props.takes?.(t) !== false ? props.taken.on(props.keyOf(t)) : {})} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
               {props.draw(t)}
-            </span>
-          ))}
+            </span>,
+          ])}
         </div>
       </div>
       <ScrollMore list={list} name={props.name} bare />
