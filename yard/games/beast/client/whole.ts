@@ -34,7 +34,7 @@ const GROUND: Readonly<Record<string, string | undefined>> = {
   "panel/end_card": "#6b5947",
   "scene/a1-open": "#504d44", "scene/a1-plan": "#535349", "scene/a1-camera": "#4c4c42", "scene/a3-roof": "#353934",
   "scene/a3-hatch": "#55584c", "scene/a3-all-of-it": "#736f64", "scene/a3-end-grass": "#5b5648", "scene/a3-end-w": "#46463c",
-  "scene/a3-front-door": "#3b3b34", "scene/a3-not-this-one": "#505247", "scene/a3-cell-3125": "#515145", "scene/a3-the-log": "#504f44",
+  "scene/a3-front-door": "#3b3b34", "scene/a3-not-this-one": "#505247", "scene/a3-cell-3125": "#515145", "scene/a3-the-log": "#504f44", "scene/a3-whole": "#61584f",
 };
 
 /**
