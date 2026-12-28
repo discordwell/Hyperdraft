@@ -23,13 +23,14 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { rowFace } from "../course.tsx";
+import { laidWords, rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { Sign } from "../event.ts";
+import { heldPlaces } from "../held-places.tsx";
 import { heldBy, namedIn } from "../named.tsx";
 import { nextFace } from "../peek.tsx";
 import { tierPinned } from "../pins.ts";
-import type { DelveObs, DelveState } from "../shape.tsx";
+import type { DelveObs, DelveState, Model } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { inMetal, stallOf } from "../stall.tsx";
 import { faceOf, fireMarks } from "../table.tsx";
@@ -231,6 +232,26 @@ describe("a card says one level and one number wherever it stands", () => {
     const row = [{ uid: shift, at }, { uid: junk, at: at + 2 }], laid = { inner: observe(game, s), row, turn: turnOf(game, s, row) } as unknown as DelveObs;
     expect(laid.turn!.lifts, "a level given to Rubble").toEqual([]);
     expect(rowFace(laid, junk)!.said.line).not.toMatch(/level/i);
+  });
+
+  // Regression (a player by hand, 2026-12-28): the forge says a Double Shift of level 4 gives the next card 3 levels; a Chisel
+  // raised hers from 3 to 4, it gave 2, and its note said "The level changes none of its numbers." Its block had a "+1".
+  it("a Double Shift a Chisel raised gives what its own level gives, says so, and has no sign of a level that changes nothing", () => {
+    const cards = [kindId("chisel"), kindId("doubleshift"), kindId("pick")];
+    const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 3 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const course = s.screen.enc.mech![COURSE] as unknown as CourseState, at = course.len - 4;
+    course.built = [];
+    const [chisel, shift, pick] = cards.map((card) => Number(Object.entries(s.run.deck).find(([, c]) => c.card === card)![0])) as [number, number, number];
+    const paged = (row: DelveState["row"]) => engine.observe({ inner: s, row } as DelveState);
+    const o = paged([{ uid: chisel, at }, { uid: shift, at: at + 1 }, { uid: pick, at: at + 3 }]), gives = o.turn!.lifts.find((l) => l.by === shift && l.to === pick)!.n;
+    expect(o.turn!.lifts.filter((l) => l.to === shift).map((l) => l.n)).toEqual([1]);
+    const note = laidWords(o, shift, rowFace(o, shift)!.said).line;
+    expect(note).toContain(`gains ${gives} level`);
+    expect(note).toContain("go by its own level");
+    expect(laidWords(o, pick, rowFace(o, pick)!.said).line, "all of a Pick rises").not.toContain("own level");
+    const held = paged([{ uid: chisel, at }]), gainsOf = (uid: number) => heldPlaces({ obs: held, shown: held, view: { ...engine.present({ inner: s, row: held.row } as DelveState), fired: 0 } } as unknown as Model, uid).gains.filter((g) => g.at === at + 1);
+    expect([gainsOf(shift), gainsOf(pick).length]).toEqual([[], 1]);
   });
 
   it("on an offer, on the forge's tile and on its raised face, under a keepsake too", () => {

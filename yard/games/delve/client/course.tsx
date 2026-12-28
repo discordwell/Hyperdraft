@@ -37,8 +37,7 @@ import { signText } from "../mechanics/course/foes/words.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { growsTo, levelName, levels, tierName } from "../mechanics/course/words.ts";
-import type { Grows } from "../mechanics/course/words.ts";
+import { levelName, levels, tierName } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp, FoeSign } from "../mechanics/types.ts";
@@ -62,7 +61,7 @@ import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wa
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { LAMP_WORDS, NOBODY, ROOM_LIFTS, TAKEN_LIGHT, jarLights, spikeLine } from "../mechanics/course/cards-now.ts";
-import { burntBlocks, listed, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, digsAfar, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { burntBlocks, listed, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, digsAfar, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, staysWords, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
@@ -600,11 +599,11 @@ export function HeldMark(props: { readonly m: Model; readonly uid: number; reado
   );
 }
 
-/** How much of a marked card grows with the tier it fires at. */
-function growsBy(o: DelveObs, mark: FireMark): Grows {
+/** What a marked card says of the numbers that stay as they are at the tier it fires at. */
+function staysBy(o: DelveObs, mark: FireMark): string {
   const played = playedGame(o.inner), card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === mark.uid);
   const data = card === undefined ? null : cardData(played, card.card);
-  return card === undefined || data === null ? "all" : growsTo(data, card.tier, mark.tier, courseTuning(played));
+  return card === undefined || data === null ? "" : staysWords(data, card.tier, mark.tier, courseTuning(played));
 }
 
 /**
@@ -631,8 +630,7 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone
   const covered = guardsInstead(o, uid), dealt = (o.turn?.dealt[uid] ?? []).filter((d) => d.guard === true).reduce((n, d) => n + d.amount, 0), turns = turnsGuard(o, uid);
   const instead = turns ? ` This turn the Guard ${covered ? "it gives in place of activating" : "it gives"} hits the front foe instead, for ${dealt}.` : covered ? ` This turn it does not activate: it gives ${(o.turn?.guards[uid] ?? []).reduce((a, b) => a + b, 0)} Guard.` : "";
   // A lifted card whose numbers do not all rise says so: its number on the row stands where it was.
-  const grows = fires !== undefined && o.turn?.lifts.some((x) => x.to === uid) === true ? growsBy(o, fires) : "all";
-  const stays = grows === "all" ? "" : ` ${GROWS[grows]}`;
+  const same = fires !== undefined && o.turn?.lifts.some((x) => x.to === uid) === true ? staysBy(o, fires) : "", stays = same === "" ? "" : ` ${same}`;
   // Its number is what they come to.
   const walls = wallHits(o, uid), each = walls === "" ? hitsInTurn((o.turn?.dealt[uid] ?? []).filter((d) => d.guard !== true)) : "";
   return { title: said.title, line: `${said.line}${stays}${dug}${instead}${again}${hits}${unpaid}${walls}${each === "" ? "" : ` In this Work it hits for ${each}.`} ${back}` };

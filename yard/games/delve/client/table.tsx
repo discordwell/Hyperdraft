@@ -33,9 +33,8 @@ import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { besideBlocks } from "../mechanics/course/ops/counts.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, doesText, levelName, timesWord } from "../mechanics/course/words.ts";
+import { cardText, doesText, growsTo, levelName, raiseTells, timesWord } from "../mechanics/course/words.ts";
 import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lightsSaid, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
-import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { pinnedOf } from "./pins.ts";
@@ -2431,12 +2430,17 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
   return lifted === null ? c.text : `It stands at ${levelName(at)}. ${lifted}`;
 }
 
-/** What a raised card's hover says of its tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
-export const GROWS: Readonly<Record<Grows, string>> = {
-  all: "The higher the level, the bigger its numbers.",
-  some: "Some of its numbers grow with the level, and the rest stay as they are.",
-  none: "The level changes none of its numbers.",
-};
+/**
+ * What a raised card's hover says of the numbers its row does not raise (words.ts `growsTo`), and nothing where all of them rise.
+ * Regression (a player by hand, 2026-12-28): the forge says a Double Shift of level 4 gives 3 levels, a Chisel raised hers to
+ * level 4, it gave 2, and its hover said only "The level changes none of its numbers." So it says whose level they go by.
+ */
+export function staysWords(data: CourseCardData, own: number, tier: number, t: CourseTuning): string {
+  const grows = growsTo(data, own, tier, t);
+  if (grows === "all") return "";
+  if (!raiseTells(data, own, t)) return "The level changes none of its numbers.";
+  return grows === "some" ? "Some of its numbers go by its own level, and only the forge raises those." : "Its numbers go by its own level, and only the forge raises that.";
+}
 
 /** What the mark over a thing that fires more than once says. */
 export const fireWords = (m: Pick<FireMark, "times">): { readonly title: string; readonly line: string } => {
