@@ -33,6 +33,9 @@ const usesOn = new Map<PlainUse["on"], typeof USES>();
 for (const [, { on }] of USES) if (!usesOn.has(on)) usesOn.set(on, USES.filter(([, u]) => u.on === on));
 const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => (usesOn.get(on) ?? []).filter(([k]) => r[k]);
 
+/** The events in which a door that shuts heals him, each with how much (`give`). */
+export const HEALS_AT_DOOR: readonly string[] = USES.flatMap(([k, u]) => (u.on === "caught" && u.heal !== undefined ? [`plain:${k}`] : []));
+
 /** The loose thing with the most nerve, the first on the board on a tie. */
 const hardest = (all: readonly ThingView[]): readonly ThingView[] => all.reduce<readonly ThingView[]>((best, th) => (best[0] === undefined || th.nerve > best[0].nerve ? [th] : best), []);
 

@@ -203,6 +203,14 @@ export function hitsAfter(o: TurnEnd, lead: string): string[] {
 const asItShuts = (o: TurnEnd, held: DoorTrophies): string =>
   `${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
 
+/**
+ * What holding the door takes from him, and what the door then heals: the number under its control is both together (`TurnEnd.costs`).
+ * Regression (a player, 2026-12-28): "-2 HEALTH" stood under HOLD DOOR, whose words said that he loses 4, and Catch and Release healed 2.
+ */
+const heldPrice = (o: TurnEnd): string => `You lose ${priceSaid(o.hype.pays, o.takes)}${o.heals === undefined ? "" : `, heal ${o.heals}`}`;
+/** What the door heals, where no price is said beside it. */
+const healSaid = (o: Pick<TurnEnd, "heals">): readonly string[] => (o.heals === undefined ? [] : [`You heal ${o.heals}.`]);
+
 const walksSaid = (o: TurnEnd): string => `Nobody is awake and your cage is empty${walksFree(o) ? ", so walking on costs nothing" : ""}.`;
 const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.length === 0 ? "" : `You take home ${nameList(pays.map(takesHome))}.`);
 
@@ -220,7 +228,7 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     const shuts = o.clears ? line : `${title}.${o.brings === undefined ? "" : ` ${cellBarsLine(o, held.padlock)} ${bringsSaid(o.brings)}`}${asItShuts(o.brings === undefined ? o : { ...o, barsLeft: 0 }, held)}`;
-    out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
+    out.push(o.payload === "hold" ? `${heldPrice(o)}, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts, ...(o.payload === "hold" ? [] : healSaid(o)));
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples !== undefined ? [tramplesSaid(o.tramples)] : o.stuns === true ? [STUNNED] : []));
   }
@@ -234,10 +242,11 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
 
 /** The same in a room one hand long: that the room is then over, what the door does, what he takes home and who still hits (as asked, 2026-12-24). */
 function roomEndLine(o: TurnEnd, held: DoorTrophies, noHold: string | null): string {
-  const door = o.oneHand!.walks ? walksSaid(o) : o.does === "shut" ? `${o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
+  const door = o.oneHand!.walks ? walksSaid(o) : o.does === "shut" ? `${o.payload === "hold" ? `${heldPrice(o)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
   return [
     "You get one hand here, so this ends the room.",
     door,
+    ...(o.payload === "hold" ? [] : healSaid(o)),
     homeSaid(o.oneHand!),
     ...(walksFree(o) || (o.hits.total === 0 && o.hits.unknown === 0) ? [] : hitsAfter(o, o.does === "none" ? "They" : thenWho(o))),
     ...dareSaid(o.dare),
@@ -254,10 +263,10 @@ export function pastTheDoor(o: TurnEnd, held: DoorTrophies): string {
   const plain = o.payload === "press" && o.hits.bars === 0 && (o.doors?.swings ?? 0) === 0;
   const quiet = o.clears || o.still === true || ((o.hits.total === 0 || plain) && o.hits.unknown === 0 && !o.endsRun);
   const hits = (quiet ? (o.rams === undefined ? [] : [ramSaid(o.rams, o.hits, false)]) : hitsAfter(o, o.does === "none" ? "They" : thenWho(o))).join(" ");
-  if (o.oneHand !== undefined) return [o.oneHand.walks ? walksSaid(o) : "", homeSaid(o.oneHand), hits].filter((x) => x !== "").join(" ");
+  if (o.oneHand !== undefined) return [o.oneHand.walks ? walksSaid(o) : "", ...healSaid(o), homeSaid(o.oneHand), hits].filter((x) => x !== "").join(" ");
   const door =
     o.does === "shut"
-      ? [o.clears ? shutSays(o).line : asItShuts(o, held).trim()]
+      ? [o.clears ? shutSays(o).line : asItShuts(o, held).trim(), ...healSaid(o)]
       : o.does === "burst"
         ? [o.stays === undefined ? breaksLine(o) : "", o.tramples !== undefined ? tramplesSaid(o.tramples) : o.stuns === true ? STUNNED : ""]
         : [o.stays !== undefined && o.stays.breaks > 0 && o.barsLeft > 0 ? `${barsStay(o.barsLeft)}.` : "", breaksLine(o)];
