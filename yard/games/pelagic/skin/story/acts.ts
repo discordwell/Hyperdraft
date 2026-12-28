@@ -34,10 +34,10 @@ function last() {
 /**
  * What the fight left of Broadbill: his sword to the hilt in the rock above, and he before it without it, a splintered stump
  * where it was (the owner, 2026-12-21: he is drawn without it, also in the picture that opens Act 2, where it now sticks in
- * the rock).
+ * the rock). His eyes are shut, as they were beside the prizes: he swam off awake (the owner's Mac, 2026-12-28).
  */
 const swordless = (): readonly Piece[] => [
-  alive(stand('broadbill','sparks',1352,176,300,{ angle: -10, n: 1 }),{ ms: 6800, ways: [hangs(9,6,4700,900,1.2,[1352,176])] }), still(sword(),[1520,-20,460,390])]
+  moves(drawn(stand('broadbill','sparks',1352,176,300,{ angle: -10, n: 1, sink: .6, breath: 0 }),'shut'),[1052,-124,600,600],hangs(6,5,5100,0,1.4,[1352,176])), still(sword(),[1520,-20,460,390])]
 const sword = () =>
   path('M1556 128l10 -8 -4 -5 13 -6L1712 88V101L1577 126l-9 -1 4 6Z',SWORD.steel,edge,6) + stroke('M1582 113L1704 93',SWORD.shine,4.5) +
   path('M1556 128l10 -8 -4 -5 13 -6 4 17 -11 -1 4 6Z',SWORD.bone,edge,3) + gradient('crag',['#8f86a8','#54477c','#2a2050']) +
@@ -158,8 +158,8 @@ const shut = (x: number, y: number, r: number, color: string) => lids([{ part: 0
 export const act_3 = opens3(() => [kept(beaten('glim','sparks',1130,150,290,{ up: false, angle: 14, n: 0 }),arm(1108,236,1,158))])
 /** Mother Holdfast, the arm in one of hers. */
 export const act_3_holdfast = opens3(() => [kept(beaten('holdfast','sparks',1150,150,300,{ up: false, angle: 10, n: 0 }),shut(1129,140,18.5,'#7d2a44') + arm(1064,150,1,160))])
-/** The Flasher, the arm among its hooks. */
-export const act_3_flasher = opens3(() => [kept(beaten('flasher','sparks',1150,150,320,{ up: false, angle: 10 }),arm(1072,214,1,158))])
+/** The Flasher, as pale as she fell, the arm among its hooks. */
+export const act_3_flasher = opens3(() => [kept(white(beaten('flasher','sparks',1150,150,320,{ up: false, angle: 10 })),arm(1072,214,1,158))])
 /** The Fire Body, the arm in its open end. */
 export const act_3_fire_body = opens3(() => [kept(beaten('fire_body','sparks',1160,150,320,{ up: false, angle: 10 }),arm(1046,136,1,164))])
 
