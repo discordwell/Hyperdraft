@@ -320,13 +320,15 @@ function Raises(props: { readonly offer: Offered; readonly o: Observation; reado
 /** The forge's mark, and while the ore pays for no raise what one takes; the rest is said where it is pointed at (2026-12-23, as asked: on the page a sign and its number, no sentence beside it). */
 function ForgeHead({ o, tiles, lists }: { readonly o: DelveObs; readonly tiles: readonly ForgeTile[]; readonly lists: boolean }) {
   const line = forgeWords(o, tiles), tip = useTip({ title: "The forge", line }), labels = useSnap().shell.settings.labels, px = usePixels(), phone = useForm() === "phone";
+  // Act 3 has three prices, and a phone's column room for them only so small. Regression (a player by finger, 2026-12-28): the board ended behind the third ore, its number gone.
+  const prices = lists ? [] : forgePrices(o), many = phone && prices.length > 2, size = many ? 15 : 20;
   return (
-    <span {...tip} role="img" aria-label={`The forge. ${line}`} data-forge-head="" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8, ...onPlank(frameCell(px, phone)) }}>
-      <Glyph name="forge" size={30} />
-      {!lists && forgePrices(o).map((p, i) => (
-        <TileGlyph key={p.metal} name="ore" size={20} labels={labels && i === 0}>
-          <span className="display" data-forge-price={`${p.metal}:${p.n}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)" }}>
-            <OreCount metal={p.metal} n={p.n} size={20} />
+    <span {...tip} role="img" aria-label={`The forge. ${line}`} data-forge-head="" className="row" style={{ display: "inline-flex", alignItems: "center", gap: many ? 5 : 8, ...onPlank(frameCell(px, phone)) }}>
+      <Glyph name="forge" size={many ? 24 : 30} />
+      {prices.map((p, i) => (
+        <TileGlyph key={p.metal} name="ore" size={size} labels={labels && i === 0 && !many}>
+          <span className="display" data-forge-price={`${p.metal}:${p.n}`} style={{ display: "inline-flex", alignItems: "center", gap: many ? 2 : 3, fontSize: many ? 14 : "var(--fs-md)" }}>
+            <OreCount metal={p.metal} n={p.n} size={size} />
           </span>
         </TileGlyph>
       ))}

@@ -93,7 +93,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
             <span>{deck.length} cards</span>
             {cards.map((card, i) => { const next = cards[i + 1]; return <i key={i} data-kind={card.type} data-same={(next?.type === card.type && next.cost === card.cost) || undefined}>{card.cost ?? ""}</i>; })}
           </button>
-          {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
+          {relics.length > 0 && <div className="m-kept" style={{ ["--n" as string]: relics.length }}>{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
         </section>
         {/* Its answer stands where the deck and the sum were. On a phone the question, and then the way to see it, stand in the row with the ways on. */}
         {lost !== null && (asked ? <Why lost={lost}>{!phone && <ShowMe lost={lost} />}</Why> : !phone && <p className="m-ask"><AskWhy lost={lost} /></p>)}

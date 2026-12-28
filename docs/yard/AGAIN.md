@@ -85,5 +85,28 @@ Household and Victorian things in space, light out of a parcel, the generic mons
 - **A branch without its pictures, or pictures without their branch:** Only Skating 22 (220 that nobody could fetch), Last Train 27. **Made by:** one push was to do both. **Changed on the
   28th:** `yard land` sends the pictures first.
 
+## Met by new players, by hand, in two games or more
+From the lists `yard/games/*/hands.md`, since the 27th. Where nothing else is said it is mended in the shared parts, and no game has to do anything but merge.
+- **A sign of ours lies on a button:** the speaker on the Tutorial's SKIP in Pelagic, Mothlight and Only Skating, on a tab of Moult's shop, on the menu in Santa Claude and Make Them Work!; there SKIP itself lay
+  under the deck's sign 27. **Made by:** what is new in the corner is laid over every page of every game at once, and nobody looks at the pages that had something there already. **Changed on the 28th:** the
+  speaker steps aside by itself (`ui/Sound.tsx`), and a lesson's line asks the corner for the room it leaves (`wiki/Coached.tsx`). Both with a test in a browser.
+- **A number that is not what happens:** Santa Claude, Mothlight, Harrow, Moult, Make Them Work! 27. With two foes there, 19 of 100 aimed cards in Harrow and 26 in Mothlight said the number of neither or of one.
+  **Made by:** the words of a card were read with nobody aimed at. **Changed on the 28th:** they say the least and the most (core `text/hand.ts`); `loops/says-deals.ts` counts what is left. What a button counts ahead of a press is still each game's own.
+- **Which of two cards one gets:** Mothlight, Make Them Work! 27. **Made by:** the better card was set beside the one held where there was room for it, and its caption was left out for want of room. **Changed on the
+  28th:** "Once upgraded" stands over it.
+- **Cards laid one over the other where they are to be read:** the wiki's hints, Santa Claude, Pelagic, Moult, Last Train 27. **Made by:** they were laid like a hand, for the look. **Changed on the 27th:** side by side.
+- **An empty line, or an empty box, under a button:** REGULAR in Santa Claude and Make Them Work! 27. **Made by:** room kept for a line that is not always there. **Changed on the 27th.**
+- **A list ends and one does not see how to get back up; a finger on its strip does nothing:** Moult, Make Them Work!, Only Skating 27. **Made by:** the arrow at the foot was made for the way down alone and took the finger. **Changed on
+  the 28th:** it turns round at the end, and the strip scrolls (`ui/ScrollMore.tsx`).
+- **What a speech bubble points at, or lies on:** in Make Them Work! and Last Train it is read as the words of whoever stands under its corner 27; a sentence of the page's own in a bubble is read as a foe's. Each
+  game draws its own; in both the mend was the same: the words stand on the body of the one who speaks, and the page speaks from a plate without a corner.
+- **A button does nothing while a note stands open:** Mothlight, Last Train, HOLD FAST, Moult, Delve! 26 to 28. **Made by:** a rule from the time when a note let a press through to what lay under it: the tap that shuts a note presses
+  nothing. Notes take their own presses since the 19th, and the rule had stayed. **Changed on the 28th** in `ui/Tip.tsx`: a button is pressed, a thing one would take is read first.
+- **A word or a sign on a thing one can take: does a tap on it explain, or take?** Harrow, Mothlight, HOLD FAST, Moult, PONDEROUS, Delve!, Make Them Work! 26 to 28. Mothlight takes, Moult explains. **Made by:** the shared rule that a word
+  on a card or a button takes no press of its own ([shell/pointing.md](shell/pointing.md), 6), which a player on a phone does not expect of a word that is underlined. Not changed: whoever does it next does it for all games, and asks the owner first.
+- **A finger that begins on the empty room beside or above a list does not roll it:** Mothlight, Only Skating 28. Open: the list is as wide as its cards, and the room beside it belongs to nobody.
+- **After an upgrade the page closes at once, and nothing says which card got better:** Make Them Work!, Last Train 27. Open.
+- **The tests of a shared rule lean on one game's cards:** core's on Harrow's, three red on the 28th as soon as its shop had finds of its own. **Changed that day:** they build the few things they need.
+
 ## What has held since the 22nd
 Damage on turn one that nobody can avoid (the engine); kettles (the painting tool); money, map, wiki, mute and undo in sight (the shell). All of it is code, or stands in the order itself.

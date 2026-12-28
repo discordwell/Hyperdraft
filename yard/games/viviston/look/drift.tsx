@@ -125,7 +125,7 @@ function Rises({ deed, at, over, down, can, will, days: n, is, phone, title, pul
     <span className="hf-thing-at" data-solid="" data-deed={deed} data-can={can.open} {...(is === null ? {} : { 'data-is': is })} style={{ left: all.x - all.w / 2, top, width: all.w, height: down - top }} onPointerDown={pulls} onDragStart={(e) => e.preventDefault()}>
       <Choice k={deed} className="hf-part" control={deed} can={can} quiet will={will} picks={deed !== 'grow' || is === 'lifted'} style={{ height: '100%' }}>
         <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18, bottom: down - over }}><b><Named>{title}</Named></b><span>{children}</span>{!can.open && can.why !== null && <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small>}
-          {can.why !== 'done' && <span className="lk-days">{Array.from({ length: n }, (_, i) => <i key={i} />)}<b>{days(n)}{is === 'lifted' ? '?' : ''}</b></span>}
+          {can.why !== 'done' && <span className="lk-days">{Array.from({ length: n }, (_, i) => <i key={i} />)}<b>{days(n)}</b></span>}
         </span>
       </Choice>
     </span>

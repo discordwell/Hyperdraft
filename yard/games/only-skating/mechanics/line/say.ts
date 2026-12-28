@@ -2,7 +2,7 @@
 // words (words.ts), the registry of what cards do (effects.ts) and the screens all say them from here.
 
 import { andList, capitalize } from "../../../../packages/core/src/index.ts";
-import type { FoeParts, GodTrick, Kind, Symbols } from "../types.ts";
+import type { FoeParts, GodTrick, Kind, LineView, Symbols } from "../types.ts";
 import { KINDS } from "../types.ts";
 import type { Closer } from "./in-place.ts";
 import { closes } from "./in-place.ts";
@@ -22,6 +22,9 @@ export const whoCloses = (alone: Closer | null): string => capitalize(closes(alo
 
 /** What `who` takes of her Block after an end of the turn, what it wears then where that is another number (a move of its own gives it more), and what else it does. */
 export const takesBlockWords = (who: string, n: number, wears: number, ...other: readonly string[]): string => `${who} ${andList([`takes the ${n} Block you have left`, ...(wears === n ? [] : [`wears ${wears} then`]), ...other])}.`;
+
+/** The points on her line that no card on it brought: what lay on it as it began (the last landing's Style, Block she lost), and what came besides. */
+export const ofNoCard = (v: Pick<LineView, "cards" | "points">): number => Math.max(0, Math.round((v.points.tricks - v.cards.reduce((n, c) => n + (c.framed !== undefined ? 0 : c.plain ? c.into ?? 0 : c.points), 0)) * 100) / 100);
 
 /** Each kind's word, one and many ("a spin", "spins"; "a hand trick"). The kind of the last is Hands by name. */
 export const KIND_WORD: Readonly<Record<Kind, { readonly one: string; readonly many: string }>> = {

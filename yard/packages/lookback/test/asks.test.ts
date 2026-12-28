@@ -144,3 +144,10 @@ describe("a card that asks", () => {
     expect(t.lines[0]).toMatch(/had you played Spyglass, and gone on from there, you would have lived through it\.$/);
   });
 });
+
+// 2026-12-28: a boss met with 1 health was lost as the fight began, and the page said that it can't be played again in this version of the game.
+it("says of a fight that was lost as it began that it was, and what cost the health", async () => {
+  const played = lostFrom(fightOf(9, [START.strike, START.guard])), over = played.keys.reduce((s, key) => ((x) => (x.ok ? (x.state as GameState) : s))(engine.step(s, key)), played.base as GameState);
+  const told = await toldOf({ ...played, base: over, keys: [], before: [{ name: "The Ox", cost: 27 }] }, () => false);
+  expect(told).toEqual({ lines: ["This fight was lost before your first turn.", "On the way here The Ox cost you the most: 27 health."], end: "nothing" });
+});

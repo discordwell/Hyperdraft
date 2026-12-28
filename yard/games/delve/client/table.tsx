@@ -33,9 +33,8 @@ import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { besideBlocks } from "../mechanics/course/ops/counts.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, doesText, levelName, timesWord } from "../mechanics/course/words.ts";
-import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lightsSaid, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
-import type { Grows } from "../mechanics/course/words.ts";
+import { cardText, doesText, growsTo, levelName, raiseTells, timesWord } from "../mechanics/course/words.ts";
+import { NOBODY, besideWalls, dugSoFar, higherWords, honedWords, keepsakesAdd, liftWords, lostSoFar, readsLights, riseAdds, sidesSaid, wallsCounted } from "../mechanics/course/cards-now.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { pinnedOf } from "./pins.ts";
@@ -1859,8 +1858,9 @@ export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block =
 export function lightsChip(n: number): StatusChip {
   // The lamp, as a card's face draws the count of lights (ops/counts.tsx `countGlyph`), so the plate's number and a face's
   // read as one count. A4 carry (2026-12-19; ADDENDUM 10 item 5): titled for what it counts, the lights lit; it took the
-  // lamp's name, "Lampstone", with no Lampstone in hand.
-  return { glyph: "lamp", n, title: LIGHTS_TITLE, tip: `${lightsSaid(n)} Every card that counts lights counts these.` };
+  // lamp's name, "Lampstone", with no Lampstone in hand. The number stands by the name, on the plate and in its sheet, so the
+  // line has none: "Lights lit 0 0 lights are lit" (a player on a phone, 2026-12-28).
+  return { glyph: "lamp", n, title: LIGHTS_TITLE, tip: `${n > 0 ? "Every foe is lit." : "A light you set lights every foe."} Every card that counts lights counts these.` };
 }
 
 /** The lights count's name, its tooltip's title (`lightsChip`). */
@@ -2431,12 +2431,17 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
   return lifted === null ? c.text : `It stands at ${levelName(at)}. ${lifted}`;
 }
 
-/** What a raised card's hover says of its tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
-export const GROWS: Readonly<Record<Grows, string>> = {
-  all: "The higher the level, the bigger its numbers.",
-  some: "Some of its numbers grow with the level, and the rest stay as they are.",
-  none: "The level changes none of its numbers.",
-};
+/**
+ * What a raised card's hover says of the numbers its row does not raise (words.ts `growsTo`), and nothing where all of them rise.
+ * Regression (a player by hand, 2026-12-28): the forge says a Double Shift of level 4 gives 3 levels, a Chisel raised hers to
+ * level 4, it gave 2, and its hover said only "The level changes none of its numbers." So it says whose level they go by.
+ */
+export function staysWords(data: CourseCardData, own: number, tier: number, t: CourseTuning): string {
+  const grows = growsTo(data, own, tier, t);
+  if (grows === "all") return "";
+  if (!raiseTells(data, own, t)) return "The level changes none of its numbers.";
+  return grows === "some" ? "Some of its numbers go by its own level, and only the forge raises those." : "Its numbers go by its own level, and only the forge raises that.";
+}
 
 /** What the mark over a thing that fires more than once says. */
 export const fireWords = (m: Pick<FireMark, "times">): { readonly title: string; readonly line: string } => {
@@ -2857,11 +2862,11 @@ export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string
 
 const TIMES_OVER = ["", "once", "twice", "three times"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
-export const wakeWords = (w: Pick<Wakes, "kind" | "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "blow">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }, { he, him, He } = calledOf(w.kind)): { readonly title: string; readonly line: string } => ({
+export const wakeWords = (w: Pick<Wakes, "kind" | "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "blow" | "rise">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }, { he, him, He } = calledOf(w.kind)): { readonly title: string; readonly line: string } => ({
   title: `This Work wakes ${him}`,
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: ${he} wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so ${he} goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds ${him} until next turn. ${He} ${w.blow === undefined ? "strikes" : "hits the front foe"} the turn after.` : w.blow === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.blow === null ? "" : ` for ${w.blow}`} from next turn.`}`,
+  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: ${he} wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health${(w.rise ?? 0) > 0 ? `, each hit ${w.rise} harder` : ""}) ${w.ahead !== null ? `is awake as the fight is won, so ${he} goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds ${him} until next turn. ${He} ${w.blow === undefined ? "strikes" : "hits the front foe"} the turn after.` : w.blow === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.blow === null ? "" : ` for ${w.blow}`} from next turn.`}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
@@ -2991,12 +2996,12 @@ export function digFires(o: DelveObs, uid?: number): FaceDig | null {
 
 /** The ore the card or thing `uid` takes in the Work as laid, from wherever it lies or stands, or null for none. */
 function digOf(o: DelveObs, uid: number): FaceDig | null {
-  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0);
+  const fires = o.turn?.dug[uid] ?? [], took = fires.reduce((a, n) => a + n, 0), more = o.turn?.shaken.find((x) => x.uid === uid);
   if (took === 0) return null;
   const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card, blast = blastName(o);
   // Only a dig that takes the place of the card's hit leaves a hit where it digs nothing (a Pick, not a Digging Cairn).
   const instead = card !== undefined && keptData(heldOf(o), cardData(playedGame(o.inner), card)!, card).digs !== undefined;
-  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }) };
+  return { took, hits: instead ? fires.filter((n) => n === 0).length : null, ...(blast === null ? {} : { blast }), ...(more === undefined ? {} : { more }) };
 }
 
 /**
@@ -3015,7 +3020,7 @@ export function digsAfar(o: DelveObs, phone: boolean): ReadonlyMap<number, FaceD
 }
 
 /** What `digFires` says of a dig: the ore it takes, and how often the card hits in its place, or null for one that never does; `blast`: whose blast that ore goes up in. */
-export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string };
+export type FaceDig = { readonly took: number; readonly hits: number | null; readonly blast?: string; /** What a keepsake shakes loose beside it (2026-12-28: "+7" stood there and 9 came). */ readonly more?: { readonly n: number; readonly by: string } };
 
 /**
  * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so

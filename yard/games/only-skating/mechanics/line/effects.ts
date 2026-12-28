@@ -32,6 +32,7 @@ import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { picks } from "./weakest.ts";
 import { WHOLE, counts, holdsOn, shareFor, shareNext, shareNow, shareOf as countsFor, worn, wornAct, wornDo } from "./stale.ts";
 import { spotAdds } from "./spots.ts";
+import { waitsForNext } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -379,6 +380,20 @@ export function addPoints(es: EncSim, s: LineState, mine: LineCard | null, n: nu
   jams(es, s);
 }
 
+/**
+ * Magazine Shin Guards: Block she loses and did not spend, whatever took it, is a point each on the line: on the last trick
+ * of it that counts, or on the line alone where none does. What goes while the line is landing is the next one's.
+ */
+export function lostBlock(es: EncSim, s: LineState, n: number): void {
+  if (n <= 0 || es.enc.outcome !== null || !holds(es, "magazine_shin_guards")) return;
+  if (!waitsForNext(es, n)) {
+    const last = s.cards.findLast((c) => !c.plain && counts(c));
+    if (last !== undefined) addPoints(es, s, last, n);
+    else s.trickPoints += n;
+  }
+  partDid(es, "magazine_shin_guards", n);
+}
+
 /** "one more spin", "two more spins". */
 const more = (n: number, k: Kind): string => (n === 1 ? `one more ${KIND_WORD[k].one}` : `${numberWord(n)} more ${KIND_WORD[k].many}`);
 const some = (n: number, k: Kind): string => (n === 1 ? `a ${KIND_WORD[k].one}` : `${numberWord(n)} ${KIND_WORD[k].many}`);
@@ -436,14 +451,17 @@ export function hurtable(es: EncSim, uid: EnemyUid): number {
  */
 export const inAPile = ({ enc: { piles } }: EncSim): ((uid: CardUid) => boolean) => ((lies) => (uid: CardUid) => lies.has(uid))(new Set<CardUid>([...piles.discard, ...piles.window, ...piles.unseen]));
 
+/** Whether a card that lands can go on top of her draw pile: it lies in the discard or in the draw pile already, and does not come back to her hand. */
+export function canGoBack(es: EncSim, s: LineState, uid: CardUid): boolean {
+  return inAPile(es)(uid) && !s.next.back.includes(uid) && !clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
+}
+
 /**
  * The cards that landed and can go on top of her draw pile, each once, in the order played: one that lies in the discard or
  * is in the draw pile already. Not one that is used up, that stayed in the line, or that is in her hand or comes back to it.
  */
 function goesBack({ es, s, landed }: At): readonly CardUid[] {
-  const lies = inAPile(es);
-  const toHand = (uid: CardUid): boolean => s.next.back.includes(uid) || clausesOf(es, uid).some((c) => (c.on === "land" || c.on === "end") && c.do.some((d) => d.act === "hand"));
-  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => lies(uid) && !s.cards.some((c) => c.uid === (uid as number)) && !toHand(uid));
+  return [...new Set(landed.map((c) => c.uid as CardUid))].filter((uid) => canGoBack(es, s, uid) && !s.cards.some((c) => c.uid === (uid as number)));
 }
 
 /** On top of her draw pile. One that lies further down in it is a card of the line she has before her and none she has yet to see, so what comes after this can still be told. */

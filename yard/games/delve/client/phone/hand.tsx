@@ -152,8 +152,9 @@ function Tab(props: { /** It lies in the pocket, whose front comes up over its f
         </span>
       )}
       {(item.chips.length > 0 || item.raised !== undefined) && (
-        // Over its top edge at the right, clear of its name and its words.
-        <span style={{ position: "absolute", right: 0, bottom: `calc(100% - ${CHIPS_OVER - 11}px)`, display: "flex", gap: 2, pointerEvents: "none" }}>
+        // Over its top edge at the right, clear of its name and its words, and a press on them is one on the card, whose sheet has their words.
+        // Regression (a player on a phone, 2026-12-28): a press on the green sign of a Ring Wall went through it, and the sheet of the sleeper behind it opened.
+        <span data-tab-signs="" style={{ position: "absolute", right: 0, bottom: `calc(100% - ${CHIPS_OVER - 11}px)`, display: "flex", gap: 2, pointerEvents: "auto" }}>
           {item.raised !== undefined && <MossTag says={`+${item.raised}`} phone attrs={{ "data-would-gain": item.raised }} />}
           <LeftChips chips={item.chips} u={0.6} />
         </span>

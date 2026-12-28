@@ -20,6 +20,12 @@ const BROUGHT: readonly number[] = [1, 2, 3, 4, 5];
 /** The move it opens on where a fight says so (content/act3/fights.ts `turnOne`), by name: it bites from the turn after. */
 const GROWLS = "Growl";
 
+/**
+ * What a player knows of it over block 1 the turn before. Regression (a player on Hard, 2026-12-28): it stood over block 1, a Rampart, a Brace and a
+ * Double Shift laid there changed nothing of a bite that felled her, and nothing on the page had said so while something could be done.
+ */
+export const NONE_BEFORE = "No card activates before block 1, so only a wall that stands there by then meets the bite.";
+
 /** What its bite is more by from under a wall of hers, all its hits together. */
 const FROM_UNDER = 12;
 
@@ -41,6 +47,7 @@ export const hound: Foe = {
     "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "In the foes' turn it runs one block nearer to you, and from block 1 back to the last. No two are over one block: the second takes the next one nearer. If it loses its move it stays.",
     "It bites just before that block activates, with a card on it or none. Your Guard so far meets the bite, then the walls standing on its block or left of it.",
+    NONE_BEFORE,
     `In the King's Country, on the turn a King's Miner digs under a wall of yours, a Hound of the fight's own that stands with him goes in there too. It bites as the Work comes to that block, for ${FROM_UNDER} more, and that wall does not meet the bite. One the noise brings keeps to its own block.`,
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
     `Of two who open a fight together the second opens on ${GROWLS}, and bites from the next turn on.`,

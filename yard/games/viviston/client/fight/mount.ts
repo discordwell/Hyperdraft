@@ -62,7 +62,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     const as = `${Math.round(from)} ${Math.round(to)} ${top} ${foot}`; if (!fresh && as === stood_ && edges !== null) return edges; stood_ = as;
     const { style } = card; card.dataset["stands"] = ""; style.left = `${x}px`; style.top = `${top}px`; style.maxWidth = `${Math.min(wide, to - from)}px`; style.fontSize = `${px}px`;
     if (card.offsetHeight > foot - top) for (const el of card.querySelectorAll(":scope > .hs-means")) el.remove();
-    const half = card.offsetWidth / 2; style.left = `${Math.max(from + half, Math.min(to - half, x))}px`; const r = card.getBoundingClientRect(); return (edges = { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    let left_ = from; /* the plate of the Absolute ran out of a phone at its foot: such a one is broader, and stands higher (a player, 2026-12-28) */ if (top + card.offsetHeight > innerHeight - 8) { left_ = Math.max(8, Math.min(from, to - 370)); style.maxWidth = `${to - left_}px`; style.top = `${Math.max(stage.bar + 6, Math.min(top, innerHeight - 8 - card.offsetHeight))}px`; }
+    const half = card.offsetWidth / 2; style.left = `${Math.max(left_ + half, Math.min(to - half, x))}px`; const r = card.getBoundingClientRect(); return (edges = { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
   };
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; edges = null; stage.cardLies = null; } return edges; }
