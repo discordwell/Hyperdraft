@@ -210,6 +210,24 @@ describe("each laid card's face", () => {
     for (const form of FORMS) expect(draw({ inner: stands.s, row: [...rowOf(stands.payload)!] }, form), form).not.toContain("data-late");
   });
 
+  // Regression (a player by hand, 2026-12-27): "+1" stood over each of four empty blocks between Leave a Gap and a Sledgehammer that
+  // said ×4: the fight was over at the fourth of five, and nothing said so.
+  it("each empty block Leave a Gap counts says +1 where that activation comes, and has the flag where the fight is over by then", () => {
+    const seen = new Set<string>();
+    for (const hp of [1, 6, 14, 24, 34, 900]) {
+      const f = foeFight([{ key: "wolf", hp, full: 9000 }], ["gap", null, null, null, "hammer"], { len: 6 });
+      const x = told(`${hp} health`, f.s, observe(game, f.s), f.payload), hammer = x.row[1]!.uid;
+      const came = x.work.filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === hammer).length;
+      for (const form of FORMS) {
+        const page = draw({ inner: f.s, row: x.row }, form);
+        const over = [1, 2, 3].map((at) => ((marks) => (marks.includes('data-glyph="late"') ? "flag" : marks.includes("+1") ? "+1" : "none"))(page.split(`data-marks-at="${at}"`)[1]?.split("data-marks-at=")[0] ?? ""));
+        expect(over, `${x.where}, ${form}: activated ${came} times`).toEqual([1, 2, 3].map((k) => (k < came ? "+1" : "flag")));
+      }
+      seen.add(`${came}`);
+    }
+    expect([...seen].sort()).toEqual(["1", "2", "3", "4"]);
+  });
+
   // Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the row."
   it("keeps what a foe stops of it, struck through, and that does not happen, in the air too", () => {
     const laid = (puts: readonly FoePut[], row: Row, more: Parameters<typeof foeFight>[2] = {}) => {
