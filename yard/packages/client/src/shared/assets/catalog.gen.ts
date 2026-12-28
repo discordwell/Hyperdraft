@@ -1799,6 +1799,7 @@ const RELIC_ROWS: readonly CatalogRow[] = [
   {"key":"relic/matchbook","kind":"relic","contentId":"matchbook","file":"relic.matchbook","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"relic/monocle","kind":"relic","contentId":"monocle","file":"relic.monocle","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"relic/mouthguard","kind":"relic","contentId":"mouthguard","file":"relic.mouthguard","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
+  {"key":"relic/novocain","kind":"relic","contentId":"novocain","file":"relic.novocain","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"relic/old_badge","kind":"relic","contentId":"old_badge","file":"relic.old_badge","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"relic/party_line","kind":"relic","contentId":"party_line","file":"relic.party_line","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"relic/pawn_ticket","kind":"relic","contentId":"pawn_ticket","file":"relic.pawn_ticket","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},

@@ -28,7 +28,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
-import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
@@ -73,7 +73,7 @@ import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
-import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine, wareFace } from "./views.tsx";
+import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine, wareFace } from "./views.tsx";
 import { laidAs, placesOf, widths } from "./wide.ts";
 import { widthOf } from "./plays.ts";
 
@@ -436,8 +436,8 @@ export function AddsGold(props: { readonly n: number; readonly goes?: boolean; r
 const WIDE_TAG = 120;
 
 /** What pays for one of hers: a card for a card, or a starting card and its gold, or either, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
-function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number; readonly says: TipWords }) {
-  const { card, gold } = props.ways, tip = useTip(props.says, { focusable: false });
+function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number; readonly tip?: ReturnType<typeof useTip> | undefined }) {
+  const { card, gold } = props.ways, { tip } = props;
   const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
     <span {...tip} data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
@@ -480,8 +480,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const f = faceOf(shown, uid, props.o);
   const tip = useListed({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
-  // What pays for it, on its tag: the card's own words are on the card (2026-12-23: the tag had nothing under the pointer).
-  const price = { title: f.said.title, line: tradeLine(c.slot, props.s.starter) };
+  // What pays for it, on a phone's tag. On a desk the card stands large with that under it as the pointer comes to the tag (views.tsx `WarePrice`).
+  const price = useTip({ title: f.said.title, line: tradeLine(c.slot, props.s.starter) }, { focusable: false }), tag = useForm() === "phone" ? price : undefined;
   const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
   const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
@@ -506,7 +506,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
       </Peekable>
       {/* What pays for it stands where a ware for gold has its price, over the light; the gold a starting card takes, while one is held. */}
       <span style={{ position: "relative", zIndex: 1, flex: "none", margin: "0 -8px", transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
-        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} says={price} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} says={price} />}
+        {lit.gold > 0 ? <PriceTag price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} tip={tag} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} tip={tag} />}
       </span>
     </span>
   );

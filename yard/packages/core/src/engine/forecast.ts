@@ -54,6 +54,7 @@ import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, clearsHisOwn, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
+import { wayPaid } from "../run/rewards.ts";
 import { hasStatic } from "./in-force.ts";
 import { activeTriggers } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
@@ -219,6 +220,8 @@ export type TurnForecast = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
   readonly bleedNext: number;
+  /** Where a blow is felt late (`blowsLate`): what comes off your health as this turn ends, for blows from before it, and what as the next one does. Null where nothing waits. */
+  readonly late: { readonly now: number; readonly then: number } | null;
   /** Rules 60 to 62: the boxes filled on the rival's meter as your next turn begins, or as the case ended if it does first; null with no meter. */
   readonly meter: number | null;
   /** How often what a step asks to be done (content `DeedGoal`) has been done by then: Dunphy's pots. Empty where none asks. */
@@ -227,6 +230,8 @@ export type TurnForecast = {
   readonly asks: readonly { readonly step: StepKey; readonly size: number }[];
   /** What the module's own count comes to (`Mechanic.comesTo`); null where it says none. */
   readonly comesTo: number | null;
+  /** By what name the case pays as it closes so (`PayWay.says`); null where it does not close, or pays in one way. */
+  readonly pays: string | null;
 };
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
@@ -316,11 +321,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let closes = false;
   let closesThen = false;
   let bleedNext = 0;
+  let late: TurnForecast["late"] = null;
+  let lateNow = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
   let deeds: TurnForecast["deeds"] = [];
   let asks: TurnForecast["asks"] = [];
   let comesTo: number | null = null;
+  let pays: string | null = null;
   const then: Record<EnemyUid, FoeThen> = {};
   const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
     for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
@@ -349,6 +357,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if (unheard === null) opts.listen?.(e, enemyTurn);
         else if (opts.listen !== undefined) unheard.push([e, enemyTurn]);
         if (e.e === "hit") gold += e.gold ?? 0;
+        if (e.e === "hp" && e.cause === "late") lateNow -= e.delta;
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
@@ -491,11 +500,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     const later = left === null || next.enc.outcome === "victory" ? left : copy();
     closesThen = !closes && (next.enc.outcome === null ? closesAsItStarts(next) : next.enc.outcome === "victory" && next.enc.unpaid !== true);
     lost = es.run.hp + spare - sim.run.hp;
+    const lateThen = next.enc.outcome === null ? (next.enc.late?.due ?? 0) : 0;
+    if (lateNow + lateThen > 0) late = { now: lateNow, then: lateThen };
     meter = sim.enc.progress.meter?.filled ?? null;
     deeds = progressSteps(sim.enc.progress).flatMap((s) => (s.deeds === undefined ? [] : [{ step: s.key, times: s.deeds.times }]));
     const sizes = new Map(progressSteps(es.enc.progress).map((s) => [s.key, stepSize(s.def)]));
     asks = progressSteps(sim.enc.progress).flatMap((s) => ((size) => (size === null || size === sizes.get(s.key) ? [] : [{ step: s.key, size }]))(stepSize(s.def)));
     comesTo = mechComesTo(sim);
+    if (closes) pays = wayPaid(sim)?.says ?? null;
     // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
     // may be gone by then.
     const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
@@ -602,10 +614,12 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     closesThen: closesThen && unknown.length === 0,
     kept,
     bleedNext,
+    late,
     meter,
     deeds,
     asks,
     comesTo,
+    pays,
   };
   return { told, fell };
 }

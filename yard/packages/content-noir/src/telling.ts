@@ -5,7 +5,7 @@
 
 import type { Action, ActNo, CaseId, Content, EncounterResult, FlagId, GameEvent, LeadId, LogEntry, Observation } from "@yard/core";
 import type { Arrival, ArrivalWhy, Did, Story, Told } from "./story/index.ts";
-import { noirStory, tell } from "./story/index.ts";
+import { caseStory, noirStory, tell } from "./story/index.ts";
 import { dayOffBuilding, noirCity } from "./city/index.ts";
 
 function* eventsOf(entries: readonly LogEntry[]): Generator<GameEvent> {
@@ -61,8 +61,18 @@ export function placeOf(content: Content, did: Did | null, act: ActNo, flags: re
   return null;
 }
 
+/** The close of the run's last case, which no day follows: null where it says nothing, or where whoever would say it did not fall. */
+function lastClose(story: Story, content: Content, did: Did | null, before: Observation, es: readonly GameEvent[], flags: readonly FlagId[]): Telling | null {
+  if (did?.kind !== "case" || before.screen.view !== "encounter") return null;
+  const who = caseStory(story, did.case)?.fallen;
+  const stood = before.screen.enemies.find((x) => x.enemy === who);
+  if (stood !== undefined && !es.some((e) => e.e === "defeated" && e.enemy === stood.uid && e.how === "killed" && e.up === undefined)) return null;
+  const { scene } = tell(story, did, [], flags, before.run.act, before.run.day);
+  return scene === null || scene.lines.length === 0 ? null : { told: { scene, office: [] }, place: placeOf(content, did, before.run.act) };
+}
+
 /**
- * The telling of one step, or null for a step that neither turned the day nor started an act. A step that turns the
+ * The telling of one step, or null for a step that neither turned the day, nor started an act, nor won the run. A step that turns the
  * day tells the new day's passages, its own passage among them on its day (R8). A boss's step tells two things: the
  * case's twist as its scene, in the act it closed, and the next act's call to the office.
  */
@@ -70,10 +80,12 @@ export function toldOf(story: Story, content: Content, step: { readonly before: 
   const es = [...eventsOf(step.events)];
   const turned = es.some((e) => e.e === "day");
   const started = es.find((e): e is Extract<GameEvent, { e: "actStarted" }> => e.e === "actStarted");
-  if (!turned && started === undefined) return null;
+  const won = es.some((e) => e.e === "runEnded" && e.result === "won");
+  if (!turned && started === undefined && !won) return null;
   const flags: readonly FlagId[] = step.after.run.flags;
-  const arrivals = arrivalsOf(content, step.events);
   const did = didOf(step.before, step.action, step.last);
+  if (won) return lastClose(story, content, did, step.before, es, flags);
+  const arrivals = arrivalsOf(content, step.events);
   if (started !== undefined) {
     const close = tell(story, did, [], flags, step.before.run.act, step.before.run.day);
     const call = tell(story, { kind: "actStart" }, arrivals, flags, started.act, step.after.run.day);

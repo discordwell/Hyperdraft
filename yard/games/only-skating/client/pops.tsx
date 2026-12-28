@@ -13,9 +13,10 @@ import { type PartKey, part } from "../content/keys.ts";
 import { mostKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
-import type { LineView } from "../mechanics/types.ts";
+import type { LineView, Towed } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
-import { ART } from "./shape.tsx";
+import { ART, mechOf } from "./shape.tsx";
+import { FoeSign } from "./stop-figure.tsx";
 
 /** A part that did something: its relic, how much, when on the replay's clock, which row it stands in, and the cue it is of, so that the same part twice pops twice. */
 export type PartPop = { readonly relic: string; readonly n: number; readonly at: number; readonly row: number; readonly k: string };
@@ -97,16 +98,22 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
 }
 
 /** A part in the run bar, ringed as it does something. */
-export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[]; readonly size?: number }) {
-  const { part, pops } = props;
+export function PartHeld(props: { readonly part: Observation["run"]["relics"][number]; readonly pops: readonly PartPop[]; readonly size?: number; /** Who hangs on it (`towedOn`). */ readonly towed?: Towed | undefined }) {
+  const { part, pops, towed } = props;
   const lit = pops.filter((p) => p.relic === part.relic).at(-1);
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
-      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} {...(props.size === undefined ? {} : { size: props.size })} />
+      <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: withTowed(part.text, towed) }} {...(props.size === undefined ? {} : { size: props.size })} />
+      {towed !== undefined && <span data-towed={towed.enemy} style={{ position: "absolute", right: "-12%", bottom: "-10%", display: "inline-flex", pointerEvents: "none" }}><FoeSign foe={towed.enemy} size={Math.round((props.size ?? 44) * 0.56)} /></span>}
       {lit !== undefined && <span key={lit.k} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -3, borderRadius: "50%", border: "3px solid var(--hot)", boxShadow: "0 0 10px 2px var(--hot)", opacity: 0, animation: `skate-held ${POP_MS}ms ease-out`, pointerEvents: "none" }} />}
     </span>
   );
 }
+
+/** Whoever hangs on this part of hers now: on the Tow Rope alone somebody does. */
+export const towedOn = (o: Observation, relic: string): Towed | undefined => (relic === ("tow_rope" satisfies PartKey as string) ? (mechOf(o)?.line.towed ?? undefined) : undefined);
+/** A part's words, with who hangs on it. */
+export const withTowed = (text: string, towed: Towed | undefined): string => (towed === undefined ? text : `${text} That's ${towed.name} now.`);
 
 /**
  * A part of hers that rules the page she is on (a reward taken whole, a fix that takes the copies along), said at its top:

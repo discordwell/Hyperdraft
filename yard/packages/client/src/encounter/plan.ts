@@ -86,6 +86,15 @@ export function fireAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
 }
 
 /**
+ * What the case pays where the end of the turn closes it: the sum it closes with is the one that is lit. Regression (a new
+ * player at the Bag Man's, 2026-12-28): both his steps were full, the button said CLOSE THE CASE, and the sum without the money stood lit.
+ */
+export function paysAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView {
+  const now = plan.pays === undefined ? undefined : enc.paying?.ways.find((w) => w.says === plan.pays);
+  return now === undefined ? enc : { ...enc, paying: { ways: enc.paying!.ways, now } };
+}
+
+/**
  * The plan as it would be with the card he has in hand let go where it is (places.ts `thenOf`): whoever it fells stands
  * there still, and his move comes to nothing. Where the fight would end with it nobody acts at all. A play whose
  * end cannot be said beforehand leaves the plan as it is.
@@ -172,7 +181,7 @@ export const closeCosts = (plan: EndTurnPlan, heart: Heart | null): Pick<Heart, 
 const inBlock = (plan: EndTurnPlan): number => coming(plan).total - coming(plan).afterBlock - (plan.taken ?? 0);
 
 /** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
-export type Heart = { readonly loss: number; /** The health you have after it all, `loss` being what the swings take: where you change places with one of them once everybody has swung (`swap`), or where the case gives some as it closes (`heart`). */ readonly then: { readonly n: number; readonly by: "swap" | "heart" } | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; /** What is not known only adds to the number (core `EndTurnPlan.least`): it wears a plus. */ readonly least: boolean; readonly tip: TipWords };
+export type Heart = { readonly loss: number; /** What blows take a turn late (core `EndTurnPlan.late`), absent for none. */ readonly late?: { readonly now: number; readonly then: number }; /** The health you have after it all, `loss` being what the swings take: where you change places with one of them once everybody has swung (`swap`), or where the case gives some as it closes (`heart`). */ readonly then: { readonly n: number; readonly by: "swap" | "heart" } | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; /** What is not known only adds to the number (core `EndTurnPlan.least`): it wears a plus. */ readonly least: boolean; readonly tip: TipWords };
 
 /**
  * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, what your Block takes
@@ -207,8 +216,9 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
   const title = floor ? (loss > 0 ? (plan.least === true ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : swap !== undefined && total === 0 ? `You have ${swap.gets} next turn` : "All blocked";
-  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${blocked === total ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc, total > 0)]), ...(goes === "" ? [] : [goes]), ...plan.unknown.map(unknownLine)].join(" ");
-  return { loss, then: swap === undefined ? mended : { n: swap.gets, by: "swap" }, gold, unknown: plan.unknown, least: floor && (loss === 0 || plan.least === true), tip: { page: "t:incoming", title, line } };
+  const felt = [...(plan.late === undefined || plan.late.now === 0 ? [] : [`${plan.late.now} from blows of before.`]), ...(plan.late === undefined || plan.late.then === 0 ? [] : [`${plan.late.then} more comes off as your next turn ends.`])];
+  const line = [...(swap !== undefined && total === 0 ? [] : said), ...felt, ...(blocked > 0 ? [`Your Block takes ${blocked === total ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc, total > 0)]), ...(goes === "" ? [] : [goes]), ...plan.unknown.map(unknownLine)].join(" ");
+  return { loss, ...(plan.late === undefined ? {} : { late: plan.late }), then: swap === undefined ? mended : { n: swap.gets, by: "swap" }, gold, unknown: plan.unknown, least: floor && (loss === 0 || plan.least === true), tip: { page: "t:incoming", title, line } };
 }
 
 /**
@@ -266,7 +276,7 @@ export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: str
 /** What the symbols that fit nothing come to where two of them make a wild (`matched`). */
 export function matchedSaid(l: EndTurnPlan["landing"]): string {
   const { wilds = 0, left = 0 } = l.matched ?? {};
-  return `${wilds > 0 ? ` Two by two, they make ${wilds} wild.` : ""}${left > 0 ? ` ${left} waits for another.` : ""}`;
+  return `${wilds > 0 ? ` Two by two, they make ${wilds} ${wilds === 1 ? "wild" : "wilds"}.` : ""}${left > 0 ? ` ${left} waits for another.` : ""}`;
 }
 
 /** Why a card of the spend comes to nothing: no step takes what it shows. */
@@ -283,7 +293,7 @@ export function wasteWhy(l: EndTurnPlan["landing"], enc: EncounterView, shows: r
 export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
   const fit = l.steps.reduce((n, p) => n + p.adds, 0) > l.floorPlaced;
   const because = fit ? `You spend ${cards} ${cards === 1 ? "card" : "cards"}` : cards === 1 ? "It fits no step" : cards === 2 ? "Two cards, and neither fits a step" : `${cards} cards, and none fits a step`;
-  return `${because}, so you get ${l.floor} wild.`;
+  return `${because}, so you get ${l.floor} ${l.floor === 1 ? "wild" : "wilds"}.`;
 }
 
 /**

@@ -60,9 +60,10 @@ export function shareNext(es: EncSim, s: LineState, uid: CardUid): Share {
   return { n: upTo(es, s, uid) ?? lasts, lasts };
 }
 
-/** How much of itself each card of her hand would count for now, by uid, where that is less than the whole; and which of those she did before this turn alone. */
+/** How much of itself each card of her hand, and each a Scry has laid out, would count for now, by uid, where that is less than the whole; and which of those she did before this turn alone. */
 export function wornNow(es: EncSim, s: LineState): HandShares & Pick<LineView, "wornBefore"> {
-  const shares = es.enc.piles.hand.map((h) => [h.uid, shareNext(es, s, h.uid)] as const);
+  const asks = es.enc.pending?.choice, laid = asks?.choice === "scryPlace" ? [...es.enc.piles.window, ...asks.revealed] : [];
+  const shares = [...es.enc.piles.hand.map((h) => h.uid), ...laid].map((uid) => [uid, shareNext(es, s, uid)] as const);
   return {
     ...sharesSaid(shares.map(([uid, x]) => [uid, clausesOf(es, uid).some((c) => c.do.some((d) => outlasts(d.act))) ? x : { ...x, lasts: x.n }] as const)),
     wornBefore: shares.filter(([uid, x]) => x.n < 1 && (s.done?.turn[keyOf(es, uid)] ?? 0) === 0).map(([uid]) => String(uid)),

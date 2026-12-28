@@ -3,7 +3,7 @@
 // with no shot of its own here has the plain one: slowly up to the heads in it (framing.ts `PAGE_KEPT`). Pure.
 
 import type { Size } from "../../../../packages/shell/src/game.ts";
-import { PAGE_KEPT } from "../framing.ts";
+import { AIR, PAGE_KEPT, type Box } from "../framing.ts";
 
 /** A point of a painting, as shares of its width and height from its upper left. */
 export type Spot = readonly [x: number, y: number];
@@ -114,9 +114,14 @@ const SHOTS: readonly Shot[] = [
   },
 ];
 
-/** The middle of the heads in a painting, or of all that must stay in it, as shares of it. */
+/** The heads in a painting, or all that must stay in it where it has none. */
+function headsIn(key: string): readonly Box[] {
+  const kept = Object.entries(PAGE_KEPT[key] ?? {}), heads = kept.filter(([what]) => /head|face|under his cap/.test(what));
+  return (heads.length > 0 ? heads : kept).map(([, b]) => b);
+}
+/** Their middle, as shares of the painting. */
 function headsOf(key: string): Spot {
-  const kept = Object.entries(PAGE_KEPT[key] ?? {}), heads = kept.filter(([what]) => /head|face|under his cap/.test(what)), boxes = (heads.length > 0 ? heads : kept).map(([, b]) => b);
+  const boxes = headsIn(key);
   if (boxes.length === 0) return [0.5, 0.42];
   const middle = (i: 0 | 1, all: number): number => (Math.min(...boxes.map((b) => b[i])) + Math.max(...boxes.map((b) => b[(i + 2) as 2 | 3]))) / 2 / all;
   return [middle(0, PAINTED.w), middle(1, PAINTED.h)];
@@ -170,13 +175,6 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** How far its doors are to, 0 as painted and 1 where they have met: slow at first, for they are heavy, and with all their weight at the end. */
 export const doorsAt = (ms: number): number => Math.min(1, Math.max(0, (ms - SHUTS.from) / (SHUTS.meets - SHUTS.from))) ** 2.2;
 
-/** Where the camera is `ms` into a picture. It never quite stands still: it goes out fast enough to be felt and comes to its end slowly. */
-export function eyeAt(shot: Shot, ms: number): Eye {
-  const x = (ms - shot.goes[0]) / shot.goes[1], k = 1 - (1 - ease(x)) ** 1.5;
-  const [a, b] = [shot.from, shot.to];
-  return { at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], near: mix(a.near, b.near, k) };
-}
-
 /** The part of a painting a frame shows, as shares of it: `x`, `y` its upper left. */
 export type Shown = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** The paintings' own size. */
@@ -187,3 +185,36 @@ export function shownBy(eye: Pick<Eye, "at" | "near">, size: Size): Shown {
   const k = Math.max(size.w / PAINTED.w, size.h / PAINTED.h) * Math.max(1, eye.near), w = size.w / (PAINTED.w * k), h = size.h / (PAINTED.h * k);
   return { x: within(eye.at[0], w), y: within(eye.at[1], h), w, h };
 }
+
+/** How a length that shows `long` of a painting `all` long lies so that it holds `from` to `to`, as near `at` as it can; where that is too much for it, from its beginning. */
+const holding = (at: number, long: number, from: number, to: number): number => (to - from > long ? from : Math.min(from, Math.max(to - long, at)));
+/**
+ * Where the camera is in a frame of this size, so that what must stay in the picture does. Regression (a new player's phone lying down, 2026-12-27:
+ * 844 by 390 shows four fifths of a painting's height): it set out from the middle, and he stood on the van without his horns. The plain shot comes no
+ * nearer than it can hold them all; one of a painting's own goes as near as it is meant to, and only cuts off no head it shows at its top.
+ */
+function framed(shot: Shot, eye: Eye, size: Size): Eye {
+  const own = shot !== plain.get(shot.key), kept = Object.values(PAGE_KEPT[shot.key] ?? {});
+  if (kept.length === 0) return eye;
+  const whole = shownBy({ at: [0.5, 0.5], near: 1 }, size);
+  const round = (boxes: readonly Box[]) => ({ x0: Math.max(0, Math.min(...boxes.map((b) => b[0])) - AIR) / PAINTED.w, y0: Math.max(0, Math.min(...boxes.map((b) => b[1])) - AIR) / PAINTED.h, x1: Math.min(PAINTED.w, Math.max(...boxes.map((b) => b[2])) + AIR) / PAINTED.w, y1: Math.min(PAINTED.h, Math.max(...boxes.map((b) => b[3])) + AIR) / PAINTED.h });
+  if (own) {
+    const shown = shownBy(eye, size), seen = headsIn(shot.key).filter((b) => (b[0] + b[2]) / 2 / PAINTED.w > shown.x && (b[0] + b[2]) / 2 / PAINTED.w < shown.x + shown.w && b[3] / PAINTED.h > shown.y);
+    if (seen.length === 0) return eye;
+    const r = round(seen);
+    return { at: [eye.at[0], holding(shown.y, shown.h, r.y0, r.y1) + shown.h / 2], near: eye.near };
+  }
+  const all = round(kept), fits = all.x1 - all.x0 <= whole.w && all.y1 - all.y0 <= whole.h, r = fits ? all : round(headsIn(shot.key));
+  const near = Math.max(1, Math.min(eye.near, whole.w / (r.x1 - r.x0), whole.h / (r.y1 - r.y0))), shown = shownBy({ at: eye.at, near }, size);
+  const wide = r.x1 - r.x0 > shown.w ? (r.x0 + r.x1 - shown.w) / 2 : holding(shown.x, shown.w, r.x0, r.x1);
+  return { at: [wide + shown.w / 2, holding(shown.y, shown.h, r.y0, r.y1) + shown.h / 2], near };
+}
+
+/** Where the camera is `ms` into a picture. It never quite stands still: it goes out fast enough to be felt and comes to its end slowly. */
+export function eyeAt(shot: Shot, ms: number, size: Size): Eye {
+  const x = (ms - shot.goes[0]) / shot.goes[1], k = 1 - (1 - ease(x)) ** 1.5;
+  const [a, b] = [framed(shot, shot.from, size), framed(shot, shot.to, size)];
+  return { at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], near: mix(a.near, b.near, k) };
+}
+/** Where it stands while nothing moves. */
+export const eyeStill = (shot: Shot, size: Size): Eye => framed(shot, shot.still ?? shot.to, size);

@@ -132,6 +132,9 @@ describe("what a hunter was told to do and did not", () => {
   it("one that strikes twice, the first the harder, says each for itself: they come to what the hunter loses (a stranger, 2026-12-23)", () => {
     const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", "bill-chip"] }), s = go(stateOf(w), KEY.order(w.follower("grouper").id, { kind: "s" })), { fish: [f], hunter } = boardIn(s);
     expect([f!.blows.length, f!.blows[0]! > f!.blows[1]!, f!.blows[0]! + f!.blows[1]!]).toEqual([2, true, hunter!.hp - hunter!.after]);
+    // On its sign too, where "+12 ×2" stood for one of 12 more and one of 6 (a player on a phone, 2026-12-28).
+    const page = drawn(storeOf(s)), says = (at: string): string => page.slice(page.indexOf(at)).replace(/^[^>]*>/, "").replace(/<svg.*?<\/svg>|<[^>]*>/gs, " ").trim().split(/\s+/)[0]!;
+    expect([says('data-adds="'), says('data-strikes="')]).toEqual(f!.blows.map((n) => `+${n - f!.view.now.power}`));
   });
 
   // Rent Book has her biggest strike once more: "1/4 ×2" stood on a Brittle Star that struck once, for the Goatfish that ate first was the biggest by then.
@@ -187,6 +190,17 @@ describe("what a turn's sum is made of is on the page", () => {
     const b = boardIn(s), each = b.lanes.filter((l) => l.comes && l.reaches > 0), html = drawn(storeOf(s));
     expect(each.some((l) => l.foe !== b.hunter!.uid)).toBe(true);
     for (const l of each) expect(html).toContain(`data-bait="${b.bait.each * l.reaches}" data-bait-of="${l.ref}"`);
+  });
+
+  it("the cards a strike let through will bring, on its own arm, and so many come (the owner's page, 2026-12-28)", () => {
+    const w = new Water({ hunt: "a2-blackfish", floor: ["rockfish"], hand: ["remora"], health: 300 });
+    const alone = w.hand.length - 1;
+    w.board("rockfish", "remora");
+    const lanes = boardIn(stateOf(w)).lanes, html = drawn(storeOf(stateOf(w)));
+    expect(lanes.map((l) => l.brings)).toEqual([1, 1]);
+    for (const l of lanes) expect(html).toContain(`data-brings="1" data-brings-of="${l.ref}"`);
+    const bare = new Water({ hunt: "a2-blackfish", floor: ["rockfish"], hand: [], health: 300 }).end();
+    expect(w.end().hand.length - bare.hand.length - alone).toBe(2);
   });
 
   it("what a keepsake heals as her turn ends, less for each mana she spends (a stranger, 2026-12-24)", () => {

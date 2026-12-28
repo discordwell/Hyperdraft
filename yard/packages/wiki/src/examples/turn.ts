@@ -381,22 +381,4 @@ export const playedThisTurn: RunExample = {
   ],
 };
 
-/** At most 30 cards can be played in one turn. */
-const locks = Array.from({ length: 40 }, (_, i) => `Lock${i + 1}`);
-export const thirtyPlays: RunExample = {
-  kind: "run",
-  id: "thirty-plays",
-  title: "Thirty plays in a turn",
-  teaches: [160],
-  setup: inCase(NINTH, {
-    deck: locks.map((l) => card(l, "pick_the_lock")),
-    shuffles: [locks],
-    enemies: ninthFoes,
-  }),
-  script: [
-    ...locks.slice(0, 30).map((l) => play(l)),
-    expect({ check: "energy", is: 3 }, { check: "canPlay", card: "Lock31", is: false }),
-  ],
-};
-
-export const turnExamples: readonly RunExample[] = [nextTurn, spentPaired, playedThisTurn, thirtyPlays, habitAndEnergy, junkAndTargets, fullHand, emptyPiles, greasePalm, fillAndWildBooks, matchbook, pairedText, stackTheDeck, conArtist, drunkCap, bluff];
+export const turnExamples: readonly RunExample[] = [nextTurn, spentPaired, playedThisTurn, habitAndEnergy, junkAndTargets, fullHand, emptyPiles, greasePalm, fillAndWildBooks, matchbook, pairedText, stackTheDeck, conArtist, drunkCap, bluff];

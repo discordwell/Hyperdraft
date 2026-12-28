@@ -75,10 +75,11 @@ export function litOf(store: Store<GameShape>, goesOn: boolean): StartId {
 }
 
 /** Whether deals are laid out for whoever begins on this difficulty: their page is the first of the run. */
-export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0;
+export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => (store.game.engine.deals?.on ?? HARD).includes(difficulty) && (store.dealsNow()?.offered.length ?? 0) > 0;
+const HARD: readonly Difficulty[] = ["hard"];
 
 /**
- * Begins a run on a difficulty, now: on Hard, for one who is laid out deals there, on the page they lie on, which is the
+ * Begins a run on a difficulty, now: for one who is laid out deals on it (Hard, or what the game says), on the page they lie on, which is the
  * first of the run (his saved one is safe until he takes one). `again`: from an ending, which shows no introduction.
  */
 export function beginOn(store: Store<GameShape>, difficulty: Difficulty, again = false): void {

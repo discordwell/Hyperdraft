@@ -27,6 +27,7 @@ import { useTextFactor, useTextPx } from "../../../packages/shell/src/ui/text-px
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
+import { ofNoCard } from "../mechanics/line/say.ts";
 import { numberWord } from "../mechanics/line/words.ts";
 import type { Bar, Symbols } from "../mechanics/types.ts";
 import { WheelInLine } from "./brakes.tsx";
@@ -442,10 +443,14 @@ function sumWide(s: Sum, empty: boolean, ground: Ground, as: Sized): number {
 /** What is between two parts of the sum, of its figures' size. */
 const SUM_GAP = 0.24;
 
-/** The line's sum in words: what the tricks come to, times what, and what comes after. */
-export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string {
-  const { points, times, plain } = sumOf(v);
-  const from = [...(points > 0 || plain === 0 ? [`${figure(points)} from your tricks${times === 1 ? "" : `, times ${figure(times)}`}`] : []), ...(plain > 0 ? [`${figure(plain)} from your plain cards`] : [])].join(", and ");
+/**
+ * The line's sum in words: what the tricks come to, times what, and what comes after. Regression (played by hand, 2026-12-28):
+ * one trick of 11 stood there, and "22 from your tricks", since 11 lay on the line before it.
+ */
+export function sumSaid(v: Pick<LineView, "cards" | "times" | "points">, t: Tally): string {
+  const { points, times, plain } = sumOf(v), none = ofNoCard(v);
+  const tricks = [...(points > none || none === 0 ? [`${figure(points - none)} from your tricks`] : []), ...(none > 0 ? [`${figure(none)} that came without a card`] : [])].join(" and ");
+  const from = [...(points > 0 || plain === 0 ? [`${tricks}${times === 1 ? "" : `, times ${figure(times)}`}`] : []), ...(plain > 0 ? [`${figure(plain)} from your plain cards`] : [])].join(", and ");
   return `${from}${t.more.map((x) => `, ${x.words}`).join("")}. Nothing hits until you land it.`;
 }
 
@@ -478,10 +483,10 @@ function useGoesIn(v: Pick<LineView, "times" | "stars">, plate: RefObject<HTMLSp
 const PIECE_FRAMES = `@keyframes skate-piece-comes { from { transform: translateY(-0.5em) scale(1.3); opacity: 0.2 } }
 @keyframes skate-piece-goes { to { transform: translateY(100%) scale(0.6); opacity: 0.35 } }`;
 
-/** On a multiplier that is as high as it goes: a lid, and on it the part of hers that holds it down. */
-const Lid = (props: { readonly by: string | undefined; readonly px: number | string }) => (
+/** On a multiplier that is as high as it goes: a lid that says so. Regression (played by thumb, 2026-12-28): the part that holds it down stood on it as a small round picture, and nothing said what that was. */
+const Lid = (props: { readonly px: number | string }) => (
   <span aria-hidden="true" data-stops="" style={{ position: "absolute", left: 0, right: 0, top: 0, fontSize: typeof props.px === "number" ? u(props.px) : props.px, height: "0.13em", borderRadius: "0.12em 0.12em 0 0", background: WORSE_INK }}>
-    {props.by !== undefined && <span style={{ position: "absolute", left: "-0.56em", bottom: "-0.2em", width: "0.95em", height: "0.95em" }}><Art artKey={ART.part(props.by)} w={40} h={40} fit="contain" style={{ ...ROUND, width: "100%", height: "100%" }} /></span>}
+    <span className="display" style={{ position: "absolute", left: "50%", bottom: 0, translate: "-50% 0", padding: `0 ${u(4)}`, borderRadius: "3px 3px 0 0", background: WORSE_INK, color: "var(--game-ink)", textShadow: "none", fontSize: `max(${u(12)}, 0.34em)`, lineHeight: 1.05, letterSpacing: "0.04em" }}>MAX</span>
   </span>
 );
 
@@ -502,7 +507,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
           {s.times !== 1 && (
             <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}.${stopWords(v)} Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ position: "relative", display: "inline-flex" }}>
               <TimesPlate plate={plate} px={as(platePx(s.times, ground))} says={<Taking key={`times:${key}`} now={said(s.times, "×")} takes={TIMES} attrs={{ "data-line-times": said(s.times) }} />} />
-              {stop !== undefined && <Lid by={stop.from?.[0]?.key} px={as(platePx(s.times, ground))} />}
+              {stop !== undefined && <Lid px={as(platePx(s.times, ground))} />}
               {brings !== null && brings.adds !== 0 && (
                 <PieceMark key={would ? `would:${brings.adds}` : "goes"} adds={brings.adds} four={brings.four} px={as(piecePx(brings.adds) * g.gold)} attrs={{ "aria-hidden": true, [would ? "data-docks" : "data-goes-in"]: brings.adds, ...(would ? { "data-tip-clear": "" } : { onAnimationEnd: goes.gone }) }} style={{ position: "absolute", right: u(-4 * g.gold), bottom: "calc(100% + 0.08em)", pointerEvents: "none", animation: would ? "skate-piece-comes var(--short) var(--ride-ease)" : "skate-piece-goes var(--short) var(--fall-ease) forwards" }} />
               )}
@@ -573,7 +578,7 @@ const stopWords = (v: Pick<LineView, "times">): string => ((p) => (p === undefin
 export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${stopWords(v)}${stayedWords(v.stayed)}${ultimateWords(v.stars)}` });
 /** The line in words, for whoever hears the page, and for a finger that has read the total's and asks for more: what it comes to, what is in it and what can be done with it. `coin`: what landing it gives her for being her longest. */
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean, coin = 0): TipWords {
-  if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
+  if (v.cards.length === 0) return { title: "Your line", line: `${v.points.tricks > 0 ? `${figure(v.points.tricks)} ${v.points.tricks === 1 ? "point is" : "points are"} on it already${v.points.from === undefined ? "" : `, left by ${andList(v.points.from)}`}. ` : ""}Every card you play goes in here. Nothing hits until you land it.` };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.stars)}`;
   const named = !each ? "" : ` In it: ${cards.filter((c) => c.comes !== true).map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${KINDS.some((k) => (c.off?.[k] ?? 0) > 0) ? ` (${kindsSaid(c.off!, "the")} came off the bar as you rode on)` : ""}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ")}.`;
   const loses = cards.find((c) => c.loses !== undefined)?.loses?.says;
@@ -598,9 +603,10 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const hand: Symbols = ((x) => (x === null ? {} : KINDS.some((k) => x[k] === UNSURE) ? (v.inHand ?? {}) : (x as Bar)))(then === null ? v.inHand : then.inHand), lying = besides(loose, hand), held = lying.some((x) => x.held === true);
   // A card on its way there has its place at the end, where nothing of it is seen yet.
   const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
-  // The cards end before the total and before the sum that stands over it.
+  // The cards end before the total and before the sum that stands over it: on a phone that is on the iron, over them too.
+  // Regression (played by thumb, 2026-12-28): ×13.25 took all the room of a line of six, and what was left of it lay on her Block.
   const comesTo = totalOf(then?.total ?? tally.total, stars, ground, as), had = then === null ? null : hadOf(tally.total, then.total);
-  const sums = Math.max(comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = sums + 12;
+  const totals = comesTo.wide + (had === null ? 0 : had.length * 0.4 * HAD.of * comesTo.px + HAD.gap), sums = Math.max(totals, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground, as)), takes = (phone ? totals : sums) + 12;
   const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
   const lay = lineLies(lying, cards, long, ground, takes, waits), { pile, rest, n } = lay, piles = pile.length > 0 ? 1 : 0;
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0)), paged = terms?.byId.has(TERM.line) === true;
@@ -750,13 +756,13 @@ const heldLine = (): DragState | null => { const d = drags.get(); return d?.from
 const lineGoesHome = (): DragBack | null => { const b = drags.getBack(); return b?.from === ZONE.line ? b : null; };
 
 /** One card on it, with its words. */
-/** Round one that the card she looks at does something with: the multiplier's gold. */
+/** Round one that the card she looks at does something with: the multiplier's gold. On a phone that alone tells it: raised, one lay over her coin (by thumb, 2026-12-28). */
 const LIT: CSSProperties = { boxShadow: "0 0 0 2px var(--game-spin), 0 0 9px 2px var(--game-spin)" };
 function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly stays: boolean; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
   const { card: t, up } = props;
   return (
     <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}), ...(t.lit === true ? { "data-lit": "" } : {}) }} style={props.style}>
-      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} stays={props.stays} /></span>
+      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || (t.lit === true && !props.phone) ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} stays={props.stays} /></span>
     </Told>
   );
 }

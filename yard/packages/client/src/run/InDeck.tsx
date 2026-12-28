@@ -58,3 +58,9 @@ export function givenWith(content: Content, caller: string, answer: string): Pie
   for (const g of content.callers?.list.find((c) => c.name === caller)?.ways.find((w) => w.label === answer)?.gets ?? []) if ("relic" in g) return { relic: g.relic as RelicId };
   return null;
 }
+
+/** The cards an answer puts into his deck, for its price or as a gift (content `Callers`): only named in its words, they are drawn beside them. */
+export function cardsWith(content: Content, caller: string, answer: string): readonly string[] {
+  const way = content.callers?.list.find((c) => c.name === caller)?.ways.find((w) => w.label === answer);
+  return [...(way?.pays ?? []).flatMap((p) => ("holds" in p ? [p.holds] : [])), ...(way?.gets ?? []).flatMap((g) => ("card" in g ? [g.card] : []))];
+}

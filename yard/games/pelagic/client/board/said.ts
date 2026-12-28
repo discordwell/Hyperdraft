@@ -102,7 +102,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
     changed,
   ].find((x) => x !== null) ?? null;
-  return said(cardSaid(v), more);
+  return said(`${cardSaid(v)}${v.shoalBy === null ? "" : ` ${v.shoalBy} gives it Shoal.`}`, more);
 }
 
 // ---- the hunt's ----------------------------------------------------------------------------------------------------------

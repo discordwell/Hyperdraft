@@ -22,7 +22,7 @@ import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.ts
 import { marginOf } from "./margins.ts";
 import { MARK_H } from "./marks.tsx";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
-import { PartHeld } from "./pops.tsx";
+import { PartHeld, towedOn, withTowed } from "./pops.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE, pageObs } from "./shape.tsx";
 import { pictureStands } from "./over.tsx";
@@ -118,12 +118,12 @@ export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullab
   const most = props.o.diary?.most ?? 0, parts = props.o.run.relics.map((p) => (most > 0 && p.relic === part("no_brakes") ? { ...p, text: `${p.text} Most rounds in a turn: ${most}.` } : p)), n = parts.length, phone = useForm() === "phone";
   if (n === 0) return null;
   const step = partsStep(n, props.px, props.wide);
-  if (phone || step < LEAST_STEP) return <span style={ROW}><PhoneParts parts={parts} /></span>;
+  if (phone || step < LEAST_STEP) return <span style={ROW}><PhoneParts parts={parts.map((p) => ({ ...p, text: withTowed(p.text, towedOn(props.o, p.relic)) }))} /></span>;
   return (
     <span data-region="parts" style={ROW}>
       {parts.map((p, i) => (
         <span key={p.relic} style={{ display: "inline-flex", marginLeft: i === 0 ? 0 : step - props.px }}>
-          <PartHeld part={p} pops={props.pops} size={props.px} />
+          <PartHeld part={p} pops={props.pops} size={props.px} towed={towedOn(props.o, p.relic)} />
         </span>
       ))}
     </span>

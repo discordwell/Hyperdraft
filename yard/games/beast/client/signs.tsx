@@ -841,8 +841,17 @@ export function wishOf(plays: readonly (PlayPreview | null)[], card: number): { 
 
 /** Where the slips on a card of the hand lie, over the middle of what is seen of it: at its top edge, side by side. */
 export const slipsOnCard = (seen: number): CSSProperties => ({ position: "absolute", left: 0, top: -17, width: seen, height: 0, display: "flex", justifyContent: "center", gap: 3 });
+/**
+ * A card pointed at rises, and what lies on its top edge rises with it, from under a pointer that rests there: its reach goes down to where it lay.
+ * `by` and `y`: how much larger the card stands and how far down it still stood; `off`: how far to the right of its place it lies now. Regression (a
+ * player, 2026-12-28): with the pointer on the half shut eye only the card rose, and no word came.
+ */
+export const slipsReach = (by: number, y: number, off: number): CSSProperties => ({ "--slip-down": `${Math.max(0, (y + SLIP_FOOT) / by - SLIP_FOOT)}px`, "--slip-left": `${Math.max(0, off / by)}px` }) as CSSProperties;
+export const SLIPS_CSS = `[data-slips-reach] > *::after { content: ""; position: absolute; top: 100%; left: calc(-1 * var(--slip-left)); right: 0; height: var(--slip-down); }`;
+/** How far over its card's top edge one's foot stands. */
+const SLIP_FOOT = 7;
 /** One of them. */
-const slipOnCard = (background: string): CSSProperties => ({ flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
+const slipOnCard = (background: string): CSSProperties => ({ position: "relative", flex: "none", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
 
 /** On a card of the hand, at its top edge: what SCP-738 makes of it. */
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {

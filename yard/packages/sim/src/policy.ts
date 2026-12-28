@@ -663,6 +663,9 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
     case "hurtHitHalf":
       // Half the blow of whoever attacks, while he is hurt.
       return add(x, "block", (rates.counts["enemies"] ?? 1.5) * 0.6 * (UNREAD["blow"]! / 2) * condShare({ cond: "targetHurt" }, rates) * perTurn);
+    case "blowsLate":
+      // The blows of the last round of a case, which never come off.
+      return add(x, "block", ((rates.counts["enemies"] ?? 1.5) * 0.6 * UNREAD["blow"]! * perTurn) / turns);
     case "misfitsMatch":
       // Guess: about one symbol of a turn's spend fits nothing, and two of them are a wild.
       return add(x, "fill", 0.5 * perTurn);

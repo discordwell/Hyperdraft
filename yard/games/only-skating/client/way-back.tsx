@@ -12,6 +12,7 @@ import { didBy } from "../../../packages/shell/src/session/did.ts";
 import type { Stood } from "../../../packages/shell/src/session/stood.ts";
 import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Img } from "../../../packages/shell/src/ui/Img.tsx";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { Kind } from "../mechanics/types.ts";
 import type { SmallCard } from "./card-plus.tsx";
@@ -87,7 +88,7 @@ function Known(props: { readonly line: WayLine<Shape>["line"]; readonly got: rea
   const { line, obs, step, none } = props, z = Z[useForm()], art = useStore().game.art, s = obs.screen;
   const thing = (name: string): ReactNode => {
     const url = art.picture(name);
-    return url !== null && <img src={url} alt="" draggable={false} data-known={name} style={{ width: z.head, height: z.head, objectFit: name.startsWith("person/") ? "cover" : "contain", objectPosition: "50% 0" }} />;
+    return url !== null && <Img src={url} data-known={name} style={{ width: z.head, height: z.head, objectFit: name.startsWith("person/") ? "cover" : "contain", objectPosition: "50% 0" }} />;
   };
   const picture = (of: SmallCard, w: number = z.head): ReactNode => <span data-got={of.art} style={{ position: "relative", width: w, height: z.head }}><CardPicture of={of} w={w} h={z.head} /></span>;
   /** One over the other's edge, all in the room there is: four stand closer, whose last one's head was on the first letter. */

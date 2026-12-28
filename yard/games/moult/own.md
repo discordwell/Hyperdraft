@@ -40,3 +40,4 @@ their own say it.
 | What you can lose, and what is lost for good | Shell, limbs and Might last a fight. Health is one bar for the run |
 | How you get it back | a rest, 30%. A boss's death, most of what is missing |
 | What the road lets you choose | three or four stops a row, thirteen rows, all seen from the first step, the boss by name |
+| What goes over from one run to the next | the shell of a boss of Act 1 she has broken, five of them. In each a moult does another thing for the whole run. Nothing else goes over, and none of them is an upgrade of her own: each has its price |

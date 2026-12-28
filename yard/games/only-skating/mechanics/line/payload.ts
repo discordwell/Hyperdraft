@@ -32,9 +32,9 @@ import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struc
 import { partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { oneOf } from "./say.ts";
-import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotBeside, spotLands, spotNow, spotOut, spotOutSays, spotTakesCoin, spotTraits, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
-import { freshLine } from "./state.ts";
+import { freshLine, landingOpens } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The act whose feats the Last Park asks (2.6): the 8x4 is two of Act 4's Groove. */
@@ -305,6 +305,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const reached = all ? open.length : 1;
   const made = stampOf(es, s);
   landOn(es, s, foe, { all });
+  spotTakesCoin(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   // One that wins the fight ends the turn with it.
   else if (es.enc.outcome === "victory") stamps(es, s, made);
@@ -359,6 +360,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const t = lineTuning(es.game);
   const spot = spotNow(es, s);
   const thing = mid?.on;
+  landingOpens(es);
   // It is counted whole: nobody who steps in after it takes a point of it.
   delete s.crumples;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
@@ -441,6 +443,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const { mult, gave, trickPoints } = s;
   const counted = landed.reduce((n, c) => n + (c.into ?? 0), 0);
   freshLine(es, s);
+  const came = s.trickPoints;
   if (es.enc.outcome === null) wormsStart(es, s);
   if (es.enc.outcome === null && barSize(lies) > 0 && holds(es, "folded_deck")) {
     s.bar[mostOn(lies)] += t.parts.foldStays;
@@ -465,7 +468,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (stays.rest) {
     s.mult = mult;
     if (gave !== undefined) s.gave = gave;
-    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
+    s.trickPoints = came + landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints - counted);
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   jams(es, s);

@@ -42,15 +42,13 @@ test("a tap opens a thing's words, to stay, whole on the screen, with a mark a f
   expect(await revision(page)).toBe(before);
 });
 
-// 2026-12-19: the tap that closed the words over END TURN ended the turn.
-test("a hold reads a control and presses nothing, the tap that closes the words presses nothing under it, and the next one does", async ({ page, browserName }) => {
+// Players of five games, 2026-12-26 to 28: with a sign's words open, the tap on END TURN only shut them.
+test("a hold reads a control and presses nothing, and a tap on it presses it, with another thing's words open too", async ({ page, browserName }) => {
   const { f, thing, end } = await fight(page, browserName), before = await revision(page);
   for (const at of [end, thing]) {
     await hold(page, f, at);
     await opens(page, at.title);
   }
-  await tap(f, end);
-  await opens(page, null);
   await settle(page);
   expect(await revision(page)).toBe(before);
   await tap(f, end);

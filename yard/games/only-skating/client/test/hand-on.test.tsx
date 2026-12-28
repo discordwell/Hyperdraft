@@ -23,14 +23,14 @@ const at = (clientX: number, target: unknown = null, pointerType = "mouse") => (
 const upTo = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => i + 1);
 afterEach(() => void vi.useRealTimers());
 
-/** Her hand with these cards on a page of its own; `within`: what the page has it in. */
-async function handOf(first: readonly number[], rules = HAND_ROW, within = (hand: ReactNode): ReactNode => hand) {
+/** Her hand with these cards on a page of its own; `within`: what the page has it in, `room`: how wide that lets it lie. */
+async function handOf(first: readonly number[], rules = HAND_ROW, within = (hand: ReactNode): ReactNode => hand, room = ROOM) {
   let on!: ReturnType<typeof useHandOn>, lies!: HandLies, holds!: (cards: readonly number[]) => void, lifts!: (uid: number | null) => void;
   const Hand = () => {
     const [cards, setCards] = useState(first), [up, setUp] = useState<number | null>(null);
     [holds, lifts, on] = [setCards, setUp, useHandOn()];
     on.zone.ref.current = ZONE;
-    lies = on.lay(cards, ROOM, rules, up, false);
+    lies = on.lay(cards, room, rules, up, false);
     return null;
   };
   const page = await stands(within(<Hand />));
@@ -105,16 +105,19 @@ it("a fight that comes brings no card up under a mouse that only lies there", as
   expect(h.up()).toBe(3);
 });
 
+type Drawn = ReadonlyMap<number, { readonly x: number; readonly w: number }>;
+/** The row as it is to stand: where each card begins, and how wide it is. */
+const drawnOf = ({ row, way, at: up }: HandLies): Drawn => new Map(row.uids.map((uid, i) => [uid, i === up ? way! : { x: row.spots[i]!.x + (way?.by[i] ?? 0), w: row.spots[i]!.w }]));
+/** The row as the page draws it `share` of the way from one to the next, and which card is seen at `x`, the one `up` over the others. */
+const between = (a: Drawn, b: Drawn, share: number): Drawn => new Map([...a].map(([uid, p]) => [uid, { x: p.x + (b.get(uid)!.x - p.x) * share, w: p.w + (b.get(uid)!.w - p.w) * share }]));
+const seen = (row: Drawn, up: number | null, x: number) => [...row].filter(([, p]) => x >= p.x && x < p.x + p.w).map(([uid]) => uid).reduce<number | null>((top, uid) => (top !== null && top === up ? top : uid), null);
+const mouse = (row: Drawn, up: number | null, x: number) => ((uid) => at(x, uid === null ? null : new Place(uid)))(seen(row, up, x));
+
 // Regression (2026-12-24; somebody's first run won, 2026-12-25): Powerslide+ was pressed in a hand of ten and Body Armour+
 // beside it was played. The row was still on its way, for cards that came or for the one the mouse had just left, and the press
 // went to the card that was to stand there.
 it("a mouse picks up the card it presses, at its middle and at both edges in sight, while the others go aside or come", async () => {
-  type Drawn = ReadonlyMap<number, { readonly x: number; readonly w: number }>;
-  const h = await handOf(upTo(10)), drawn = (): Drawn => (({ row, way, at: up }) => new Map(row.uids.map((uid, i) => [uid, i === up ? way! : { x: row.spots[i]!.x + (way?.by[i] ?? 0), w: row.spots[i]!.w }])))(h.lies());
-  /** The row as the page draws it `share` of the way from one to the next, and which card is seen at `x`, the one `up` over the others. */
-  const between = (a: Drawn, b: Drawn, share: number): Drawn => new Map([...a].map(([uid, p]) => [uid, { x: p.x + (b.get(uid)!.x - p.x) * share, w: p.w + (b.get(uid)!.w - p.w) * share }]));
-  const seen = (row: Drawn, up: number | null, x: number) => [...row].filter(([, p]) => x >= p.x && x < p.x + p.w).map(([uid]) => uid).reduce<number | null>((top, uid) => (top !== null && top === up ? top : uid), null);
-  const mouse = (row: Drawn, up: number | null, x: number) => ((uid) => at(x, uid === null ? null : new Place(uid)))(seen(row, up, x));
+  const h = await handOf(upTo(10)), drawn = () => drawnOf(h.lies());
   /** Presses each card where it is seen, the hand trembling as it comes down. */
   const presses = async (row: Drawn, up: number | null, again: () => Promise<void>) => {
     for (const uid of row.keys()) {
@@ -140,6 +143,26 @@ it("a mouse picks up the card it presses, at its middle and at both edges in sig
   const six = drawn();
   await h.holds(upTo(10));
   await presses(six, null, h.leaves);
+});
+
+// Regression (played by mouse, 2026-12-28): one quick move from LAND to the middle of 540+, a press, and Ledge Hog+ beside it was played. It had gone aside
+// for a card the mouse had passed before, and lay there still.
+it("a card is picked up where it was seen as the mouse set out for it, however many that passes on its way; and one the mouse stays on comes up", async () => {
+  vi.useFakeTimers();
+  // As wide as a page of 1500 has it: each lies over the next, and all of them go aside for one that comes up.
+  const h = await handOf(upTo(10), HAND_ROW, undefined, 1000), rest = drawnOf(h.lies()), middle = (uid: number): number => (rest.get(uid)!.x + (rest.get(uid + 1)?.x ?? Infinity)) / 2;
+  for (const share of [0, 0.25, 0.5, 0.75, 1]) for (const way of [[9, 8, 7, 6, 5, 4, 3], [9, 7, 5, 3], [10, 8, 7, 5, 4, 2], [1, 3, 5, 8]]) {
+    await h.leaves();
+    let row = rest;
+    for (const [i, uid] of way.entries()) {
+      const from = i === 0 ? 0 : middle(way[i - 1]!), press = () => mouse(row, h.up(), middle(uid));
+      await h.moves({ ...press(), movementX: middle(uid) - from, movementY: 12 });
+      if (uid === way.at(-1)) expect(h.lies().under(press(), false), `${share} of the way`).toBe(uid);
+      row = between(row, drawnOf(h.lies()), share);
+    }
+    await act(async () => void vi.advanceTimersByTime(100));
+    expect(h.up()).toBe(way.at(-1));
+  }
 });
 
 // Regression (played by thumb at 844 by 390, 2026-12-24): each card played had the others spread anew at once, and the thumb

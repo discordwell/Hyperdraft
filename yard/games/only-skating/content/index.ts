@@ -96,7 +96,8 @@ const economy: Economy = {
   relicPrice: { common: 200, uncommon: 300, rare: 400 },
   // How often a part turns up, by how rare it is: nothing else keeps a strong one back (content/parts.ts).
   relicOdds: { common: 6, uncommon: 4, rare: 2 },
-  finds: { odds: 6, price: 300 },
+  // About one run in five meets one before its first boss, which has one hard fight or two on its way. A shop has none: nobody in Act 1 has the coin a shop would ask for it.
+  finds: { odds: 12 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
   deck: "changes",

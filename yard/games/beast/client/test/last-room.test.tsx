@@ -26,6 +26,7 @@ import { Fight } from "../fight.tsx";
 import { beforeGate } from "../gate.ts";
 import { wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
+import { lastSignsAt } from "../last-opens.ts";
 import { CLOSES_ON, linesAt, readsIn, sceneAt, sceneHold, STANDS, type Timed, timed } from "../script-lines.ts";
 import { cutOf, scriptNow } from "../script-shots.ts";
 import { heardBetween, ScriptAt, scriptBeats, ScriptOver, scriptSpots } from "../script-stage.tsx";
@@ -34,6 +35,7 @@ import { lidNow, lidOf } from "../skin/lid.ts";
 import { enterDown, mouthOf } from "../skin/saying.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { toldAfter } from "../slice.tsx";
+import { BAR_H, meets, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE } from "../phone/rect.tsx";
 import { cagedOf, DESK as TERMINAL_DESK, encounterOf, fightLayout, pageObs, sceneWith, type Stand, standing, wonByThisStep } from "../table.tsx";
 import { cageBursts, caught, caughtPart, press } from "./rooms.ts";
 import { boxAt, FORMS, inPage, pageOf, plain, plainly, storeAt, tagged } from "./page.tsx";
@@ -116,6 +118,20 @@ describe("the script's lines", () => {
       expect(now(toldAfter(told, { cue: turnBegins, at: 1000 * lines.length } as never))).toEqual({ turn: t, held: null, waits: false });
     }
   });
+});
+
+// Regressions (a player on a phone, 2026-12-28): the field's two signs lay across the bar, half over UNDO, and a finger on them opened nothing; Beast Mode's
+// lay on the number of his Hype.
+it("on a phone the last fight's own signs stand under the bar and over his Hype, and open to a finger", () => {
+  const store = storeAt(press(caughtPart(), "endTurn:press"));
+  for (const size of [PHONE_NARROW, ...PHONE_SIZES, PHONE_WIDE]) {
+    const l = fightLayout(DRESS, store.getSnapshot().model as unknown as Model, boxAt("phone", size))!, { field, beast } = lastSignsAt(l, 0.7)!;
+    expect(field.y, `the field at ${size.w}x${size.h}`).toBeGreaterThanOrEqual(BAR_H);
+    expect(beast.y, `Beast Mode at ${size.w}x${size.h}`).toBeGreaterThanOrEqual(BAR_H);
+    expect([field, l.counts].filter((r) => meets(beast, r)), `Beast Mode at ${size.w}x${size.h}`).toEqual([]);
+  }
+  const signs = tagged(pageOf(store, "phone", PHONE), "data-sign").filter((t) => t.v === "field" || t.v === "beast-mode");
+  expect(signs.map((t) => [t.v, t.tag.includes("pointer-events:auto")])).toEqual([["field", true], ["beast-mode", true]]);
 });
 
 // The script played through on the page, by the engine, the replay and the page's own clock together.
