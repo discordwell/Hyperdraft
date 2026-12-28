@@ -49,7 +49,7 @@ import { BossName, bossName, laidName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { TollAsk } from "../tolls.tsx";
-import { cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
+import { asksWhom, cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidBy, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
 import { GOES_UP, ON_HEAD, STRIP_ON_HEAD, hopped, onItsHead } from "../on-head.ts";
@@ -447,14 +447,18 @@ export function PhoneFight(props: Props) {
       ...(now === undefined ? {} : { now }),
       blocked,
       takes: (target) => cardMeets(playsOf(m.legal, uid), target),
-      onDrop: (card, target) => {
+      away: true,
+      onDrop: (card, target, drag) => {
         if (target === DROP.chipper) {
           const feed = feedOf(m.legal, card);
           if (feed !== null) act(feed);
           return feed === null ? "none" : "taken";
         }
         const key = playAt(playsOf(m.legal, card), target);
-        if (key === null) return "none";
+        if (key === null) {
+          if (target === null && asksWhom(playsOf(m.legal, card), drag, l.hand.y) && aim !== card) send({ kind: "local", msg: { t: "aim", card } });
+          return "none";
+        }
         act(key);
         return "taken";
       },

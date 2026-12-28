@@ -26,7 +26,9 @@ import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { asksToRead } from "../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import type { DragState } from "../../../packages/shell/src/ui/drag.ts";
 import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { refusals } from "../../../packages/shell/src/ui/refused.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { Said as Line_ } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -283,6 +285,17 @@ export function cardGoes(plays: readonly { readonly key: ActionKey; readonly tar
  * front of the stage and does not. Let go on one of those it goes home, and is never played on somebody else past it.
  */
 export const cardMeets = (plays: Parameters<typeof playAt>[0], target: string): boolean => target === DROP.chipper || playAt(plays, target) !== null || (foeOfFigure(target as FigureId) !== null && playAt(plays, DROP.stage) !== null);
+
+/**
+ * A card that has to be told which of them it is for, let go over the stage and over none of them: it is asked there, and
+ * the card stays picked, as a click on it leaves it. Regression (played by mouse, 2026-12-28): Stomp let go on the empty
+ * stage, where every other card had been played, lay in the hand again without a word.
+ */
+export function asksWhom(plays: Parameters<typeof playAt>[0], held: Pick<DragState, "x" | "y">, handTop: number): boolean {
+  if (plays.length < 2 || held.y >= handTop) return false;
+  refusals.say("On which one?", held);
+  return true;
+}
 
 /** The face of the Style held, which goes among those in play; null for any other card, and with none held. */
 export function styleOf(hand: readonly HandCard[], held: number | null): CardFace | null {
@@ -969,14 +982,18 @@ export function Fight(props: Props) {
       ...(now === undefined ? {} : { now }),
       blocked,
       takes: (target) => cardMeets(playsOf(m.legal, uid), target),
-      onDrop: (card, target) => {
+      away: true,
+      onDrop: (card, target, drag) => {
         if (target === DROP.chipper) {
           const feed = feedOf(m.legal, card);
           if (feed !== null) act(feed);
           return feed === null ? "none" : "taken";
         }
         const key = playAt(playsOf(m.legal, card), target);
-        if (key === null) return "none";
+        if (key === null) {
+          if (target === null && asksWhom(playsOf(m.legal, card), drag, l.hand.y) && aim !== card) send({ kind: "local", msg: { t: "aim", card } });
+          return "none";
+        }
         act(key);
         return "taken";
       },
