@@ -108,28 +108,45 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
 };
 /**
  * Where one is seen that nobody sees go, from where the stage has it, in its own heights: where it last stood, for as long as it is on its way; and in
- * a blow beside whom it strikes, from where it stops until a quarter of the way home is behind it. `back`: it has struck and is home again, though the stage is not done.
+ * a blow beside whom it strikes, from the moment that lands until it is well on its way home. The stage has whoever strikes go over, draw back there
+ * and lunge: it is there at the end of the lunge, or where it stopped, if none comes. `back`: it has struck and is home again, though the stage is not done.
  * Regression (filmed, 2026-12-28): SCP-303 slid over the floor to him with its whole steel doorway, and SCP-738's man with his desk.
  */
 export function jumping(): { readonly goes: (at: Spot, took: number, leans: number) => Spot; readonly back: () => boolean } {
-  let was: Spot | null = null, home: Spot = [0, 0], there: Spot | null = null, back = false;
-  const far = (a: Spot, b: Spot): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  type Stop = { readonly far: number; for: number };
+  let was: Spot | null = null, home: Spot = [0, 0], there: Spot | null = null, most: Spot = home, stop: Stop | null = null, back = false;
+  const far = (a: Spot, b: Spot = home): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
   return {
     back: () => back,
     goes(at, took, leans) {
-      const still = was === null || took <= 0 || far(at, was) / took < HOME;
+      const still = was === null || took <= 0 || far(at, was) / took < HOME, stops = was === null || far(at) - far(was) <= HOME * took;
       was = at;
       if (leans <= LEANS) {
-        [there, back] = [null, false];
+        [there, stop, back] = [null, null, false];
         if (still) home = at;
-      } else if (there === null) {
-        if (still && !back && far(at, home) > HOME) there = at;
-      } else if (far(at, home) < 0.75 * far(there, home)) [there, back] = [null, true];
+        most = home;
+        return still ? [0, 0] : [home[0] - at[0], home[1] - at[1]];
+      }
+      if (far(at) > far(most)) most = at;
+      if (there !== null) {
+        if (stops) there = most;
+        if (far(at) < LEAVES * far(there)) [there, back] = [null, true];
+      } else if (!back) {
+        if (stops && far(at) > HOME) stop ??= { far: far(at), for: 0 };
+        if (stop !== null) {
+          stop.for += took;
+          if ((stops && far(at) > stop.far + LUNGES.far) || stop.for > LUNGES.within) there = most;
+        }
+      }
       const seen = there ?? home;
-      return leans <= LEANS && still ? [0, 0] : [seen[0] - at[0], seen[1] - at[1]];
+      return [seen[0] - at[0], seen[1] - at[1]];
     },
   };
 }
+/** How far, in its heights, it lunges at the least, and in how many seconds after it drew back. */
+const LUNGES = { far: 0.2, within: 0.15 } as const;
+/** How much of its way home it still has as it is seen to be there. */
+const LEAVES = 0.6;
 /** So long, in seconds, somebody has to have been on his way home before he is seen to be: the stage throws whoever lands a blow back a little. */
 export const RECOILS = 0.12;
 /** How far he leans into a blow before he is seen in it. Regression (filmed, 2026-12-28): it was 0.35, and whoever strikes from where it stands goes a seventh of the way: SCP-3092 shot and was never seen to. */

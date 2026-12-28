@@ -87,12 +87,15 @@ it("shows somebody in his blow however little he leans into it, and as he stands
 });
 
 // 2026-12-28, filmed: SCP-303 slid over the floor to him with its steel doorway, and SCP-738's man with his desk; and what the stage throws a striker back made it flicker between two places.
-it("has one that nobody sees go stand at home, then beside whom it strikes, then at home, and nowhere between", () => {
-  // Where the stage had it, every 33 ms, in its heights: over to him, thrown back as it lands, a moment there, and home.
-  const way = [0.91, 0.91, 0.75, 0.42, 0.12, 0, -0.35, -0.65, -0.64, -0.62, -0.68, -1.046, -1.04, -1.037, -1.06, -1.02, -0.96, -0.93, -0.91, -0.91, -0.84, -0.72, -0.58, -0.48, -0.38, -0.11, 0.09, 0.36, 0.69, 0.9, 0.91, 0.91];
-  const jumps = jumping(), seen = way.map((x, k) => Number((x + jumps.goes([x, 0], 0.033, x === 0.91 ? 0 : 1)[0]).toFixed(2)));
-  expect(seen.filter((x, k) => x !== seen[k - 1])).toEqual([0.91, -1.04, 0.91]);
-  expect(seen.filter((x) => x === -1.04).length).toBeGreaterThan(6);
+it("has one that nobody sees go stand at home, then beside whom it strikes as the blow lands, then at home, and nowhere between", () => {
+  // Where the stage had it, every 33 ms and halfway between, in its heights: over to him, drawn back there, its lunge, a moment, and home; at a desk and on a phone.
+  const seenOf = (way: readonly number[]): readonly number[] => {
+    const jumps = jumping(), all = way.flatMap((x, k) => [x, x + ((way[k + 1] ?? x) - x) / 2]).map((x) => Number((x + jumps.goes([x, 0], 0.0165, x === way[0] ? 0 : 1)[0]).toFixed(1)));
+    expect(all.filter((x) => x < -0.9).length, "long enough there to be seen").toBeGreaterThan(9);
+    return all.filter((x, k) => k === 0 || Math.abs(x - all[k - 1]!) > 0.15);
+  };
+  expect(seenOf([0.91, 0.91, 0.75, 0.42, 0.12, 0, -0.35, -0.65, -0.64, -0.62, -0.68, -1.046, -1.04, -1.037, -1.06, -1.02, -0.96, -0.93, -0.91, -0.91, -0.84, -0.72, -0.58, -0.48, -0.38, -0.11, 0.09, 0.36, 0.69, 0.9, 0.91, 0.91])).toEqual([0.9, -1, 0.9]);
+  expect(seenOf([1.31, 1.31, 1.04, 0.45, -0.02, -0.17, -0.68, -1.25, -1.46, -1.36, -1.34, -2.01, -1.99, -1.985, -2.01, -2.005, -1.91, -1.14, -1.12, -1.11, -1.11, -1.08, -0.97, -0.83, -0.73, -0.5, 0.1, 0.7, 1.2, 1.31, 1.31])).toEqual([1.3, -2, 1.3]);
 });
 
 // 2026-12-28, seen before it went out: as photographs both SCP-966 stood there whole, and which of them the next card misses was to be seen nowhere.
