@@ -473,7 +473,7 @@ const act3: Scene[] = [
       say("retired", "That's a pasture.", { when: "the line ends in a field", only: "ezra" }),
       say("stoker", "You can stop now.", { when: "the second picture: the line ends in a field, and she has a hoof in the grass" }),
       say("ox", "Well, the cows came home.", { when: "the third picture: the herd steps down, and the brands fade in the sun" }),
-      say("villain", "Ma'am, that is adding insult to injury.", { when: "the fourth picture: before the bars, which no hoof can cross, looking at his coat on the last post" }),
+      say("villain", "Ma'am, that is adding insult to injury.", { when: "the fourth picture: before the bars, which no hoof can cross; on the far post hang the rags of his coat, and she chews on a sleeve of it and looks at him" }),
       // He was forced to learn it, and now that nobody makes him he can't stop. (Bernadotte, a marshal of Napoleon's, was chosen in 1810.)
       say("stoker", "And then Sweden picks one of Napoleon's guys to be king. And he's good at it!", { when: "the last picture: the two of them in the grass, he on his back with a smoke, the men all over the cold engine behind them, and up the hill the shut gate of Cow Heaven with a long line before it" }),
     ],

@@ -2,6 +2,7 @@
 // all know: where its painting lies, who comes down off her train into the grass and how, and whether the stage has it up.
 
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { MEN } from "./ends.ts";
 import type { InGrass } from "./ends.ts";
 
 /** What the scene says of it, in JSON (scene.tsx `Running.field`): where its painting lies, who comes down where, and how fast all of it goes against Normal, 0 for at once. */
@@ -48,7 +49,7 @@ export const stageDrew = (): void => void (drawn = true);
 export const hasDrawn = (): boolean => drawn;
 
 /** Who stands in it, by their pictures: those who are there after every run, a cow of the herd wherever nobody rode, and whoever did. */
-export const fieldArts = (aboard: readonly { readonly key: string }[]): readonly string[] => ["daisy", "ox", "bright", "stoker", "herd", ...aboard.map((a) => a.key)];
+export const fieldArts = (aboard: readonly { readonly key: string }[]): readonly string[] => ["daisy", "ox", "bright", "stoker", "herd", ...MEN.map((m) => m.art), ...aboard.map((a) => a.key)];
 
 /** The stage's loading of it (rail/field.ts), and the page's asking for it while the story's last pictures still lie over the page: so she comes in as they go. */
 let loads: ((arts: readonly string[]) => void) | null = null;

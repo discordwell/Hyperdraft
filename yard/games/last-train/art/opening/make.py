@@ -148,7 +148,7 @@ def daisy():
 # Her number on the pictures that have nothing else to be set: where the lower half of her tag is.
 TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_late_land": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691),
         "a1_desk": (1504, 371, 1523, 389), "a1_points": (1540, 298, 1563, 317), "a2_bar": (265, 413, 297, 444), "a3_auction": (146, 262, 161, 276), "a3_tent": (131, 338, 148, 355),
-        "a1_deal": (530, 262, 551, 281), "a1_form": (578, 380, 599, 397), "a1_sorry": (510, 301, 532, 320), "a2_store": (241, 440, 263, 459)}
+        "a1_deal": (530, 262, 551, 281), "a1_yard": (1109, 523, 1126, 537), "a3_end_4": (168, 530, 185, 546), "a1_form": (578, 380, 599, 397), "a1_sorry": (510, 301, 532, 320), "a2_store": (241, 440, 263, 459)}
 
 # Those named `_land` are the second paintings of scenes whose first shows the Company Town, for runs with another boss.
 PICTURES = {"a2_open_land": a2_open} | {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a2_open, act3_open, a3_camp, a3_mid, a3_end_5)}

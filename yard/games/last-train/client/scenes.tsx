@@ -41,6 +41,8 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly M
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
   "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.22 }], player: { at: [0.708, 0.525], side: "below", grows: "left" } },
   "panel/a1_late": { stoker: { at: [0.875, 0.49], side: "below", grows: "left" }, ox: { at: [0.33, 0.3], side: "below", grows: "right" }, player: { at: [0.79, 0.59], side: "below", grows: "left" } },
+  // On the coal, before the engines nobody drives any more.
+  "panel/a1_yard": { stoker: { at: [0.752, 0.268], side: "right", most: 0.28 } },
   // He asks past her, from beside his hat; and whoever hides behind her answers from behind his shovel, so that the question
   // is over the answer (two who played it by hand, 2026-12-27: the answer stood left of the question, which lay on his hat).
   "panel/a1_close": { villain: { at: [0.718, 0.13], side: "right", most: 0.5 }, stoker: { at: [0.432, 0.46], side: "left", most: 0.2 } },
@@ -59,7 +61,7 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly M
   "panel/a1_desk": { filer: { at: [0.27, 0.76], side: "above", grows: "right" } },
   "panel/a3_end_2": { retired: { at: [0.505, 0.7], side: "right", most: 0.3 }, stoker: { at: [0.71, 0.365], side: "below", grows: "left" } },
   "panel/a3_end_3": { ox: { at: [0.468, 0.54], side: "above", grows: "left" } },
-  "panel/a3_end_4": { villain: { at: [0.795, 0.215], side: "right", most: 0.3 } },
+  "panel/a3_end_4": { villain: { at: [0.797, 0.245], side: "right", most: 0.3 } },
   "panel/a3_end_5": { stoker: { at: [0.487, 0.735], side: "left", most: 0.3 } },
 };
 /** Where the plate of `by` points, `n` of his plates in the painting before it. */

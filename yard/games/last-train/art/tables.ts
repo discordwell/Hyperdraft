@@ -607,8 +607,8 @@ export const art: GameArt = {
     },
     a1_yard: {
       act: 1,
-      scene: `A yard where dead locomotives have been left: two long rows of old steam engines, all of one make, pale ash-grey and lilac-grey, sunk to their axles in tall dead weeds, their stacks leaning, their round lamps blank, nose down like horses asleep on their feet. A family of black crows has a nest in the nearest one's stack and looks out of it, offended. The line runs between the rows, and down it, at the right, comes ${STORY.engine} with its lamp lit, whole and bright; ${STORY.daisyShort} on its footplate has her head low, and on the flat car behind her an old brown ox with long pale horns and a broken half of a wooden yoke has taken a long look and shut his eyes. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.buck, CAST.engine],
+      scene: `A yard where dead locomotives have been left: two long rows of old steam engines, all of one make, pale ash-grey and lilac-grey, sunk to their axles in tall dead weeds, their stacks leaning, their round lamps blank, nose down like horses asleep on their feet. A family of black crows has a nest in the nearest one's stack and looks out of it, offended. The line runs between the rows, and down it, at the right, comes ${STORY.engine} with its lamp lit, whole and bright; ${STORY.daisyShort} on its footplate has her head low, and on the coal behind her Clinker, a huge crimson-red bull on two legs, leans on his shovel with both hands and looks sadly at the dead engines. The Low Country at dusk: pale dust and grey-green dead grass, bone-white fences far off, a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, CAST.engine],
     },
     a1_deal: {
       act: 1,

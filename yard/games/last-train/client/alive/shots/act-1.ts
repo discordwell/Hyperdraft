@@ -135,13 +135,13 @@ export const ACT_1: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[1330, 830], [1560, 815], [1580, 930], [1330, 930]], soft: 24 }, root: [1440, 935], tip: [1450, 835], by: [9, 1], beat: { every: 2400, phase: 0.5, calm: 0.25 }, lag: 0.15 },
   ],
 
-  // Past the engines nobody drives any more. MOVES: her smoke, her headlamp, the two young crows that want feeding, the ox's tail, the dry flowers. STANDS: the old crow, Daisy, the ox, both trains.
+  // Past the engines nobody drives any more. MOVES: her smoke, her headlamp, the two young crows that want feeding, Clinker's tail, the dry flowers. STANDS: the old crow, Daisy, Clinker on his shovel, both trains.
   "panel/a1_yard": [
     { kind: "run", spine: [[626, 306, 72], [634, 264, 85], [662, 226, 100], [722, 202, 112], [800, 166, 135], [900, 132, 152], [1010, 104, 162], [1110, 78, 170], [1220, 46, 175], [1340, 10, 178], [1500, -36, 180]], in: { at: [[545, 262], [600, 259], [690, 260], [712, 274], [860, 276], [1000, 245], [1180, 222], [1300, 170], [1520, 130], [1520, -20], [740, -20], [600, 120], [545, 215]], soft: 2 }, speed: 24, churn: 0.05, edge: 0.27, level: 1, seam: 0.2, from: [0.24, 0.68], fade: [0, 0.35] },
     { kind: "light", in: { at: round([540, 447], 20, 32), soft: 7 }, more: 0.06, less: 0.2, like: "lamp" },
     { kind: "cut", of: { at: YARD_CHICK, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [204, 244], tip: [228, 200], by: [3, -5], beat: { every: 760, calm: 0.4, spell: 2600 }, lag: 0 } },
     { kind: "cut", of: { at: YARD_CHICK_2, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [245, 250], tip: [266, 207], by: [3, -5], beat: { every: 690, phase: 0.4, calm: 0.4, spell: 2200 }, lag: 0 } },
-    { kind: "sway", in: { at: [[1491, 482], [1483, 479], [1476, 470], [1473, 442], [1476, 422], [1467, 388], [1460, 371], [1452, 365], [1442, 352], [1446, 337], [1464, 330], [1471, 331], [1484, 340], [1496, 357], [1502, 378], [1505, 413], [1514, 439], [1514, 454], [1509, 465], [1497, 479]], soft: 8 }, root: [1464, 350], tip: [1492, 472], by: [4.6, -0.7], beat: { every: 1700, calm: 0.45, spell: 5000 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[1391, 418], [1408, 414], [1416, 446], [1405, 478], [1384, 464], [1386, 438]], soft: 6 }, root: [1398, 404], tip: [1400, 470], by: [5, 0], beat: { every: 1900, calm: 0.35, spell: 3800 }, lag: 0.25 },
     { kind: "sway", in: { at: round([1200, 838], 56, 46), soft: 24 }, root: [1222, 930], tip: [1196, 818], by: [8, 1], beat: { every: 2600, calm: 0.2 }, lag: 0.1 },
     { kind: "sway", in: { at: round([1332, 800], 50, 52), soft: 22 }, root: [1366, 880], tip: [1328, 768], by: [7, 1], beat: { every: 2300, phase: 0.4, calm: 0.25 }, lag: 0.1 },
     { kind: "sway", in: { at: [[-20, 560], [130, 600], [160, 700], [160, 800], [-20, 800]], soft: 30 }, root: [70, 820], tip: [70, 610], by: [10, 1], beat: { every: 3000, phase: 0.7, calm: 0.2 }, lag: 0.15 },
