@@ -11,6 +11,7 @@ import { fallRunOf } from "../state.ts";
 import type { FallRun, FallState } from "../types.ts";
 import { caseOf, idOf, keepsakeWords, wordsOf } from "./data.ts";
 import { allMine, wordsNow } from "./floor.ts";
+import { hardFrom } from "./foes.ts";
 import { newLedger } from "./ledger.ts";
 import { Ctx } from "./lines.ts";
 import { floorNow, ownHears } from "./own.ts";
@@ -42,7 +43,7 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     playing: null,
     ledger: newLedger(),
     floorPump: { power: 0, toughness: 0 },
-    flags: { [SHUT]: 1 },
+    flags: { [SHUT]: 1, ...hardFrom(es) },
     kitWaiting: [],
     orders: [],
     touched: false,
