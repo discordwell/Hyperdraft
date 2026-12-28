@@ -64,6 +64,7 @@ The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the six decks are even on the whole (45 to 55 of 100), but Old Money wins only 26 ±17 between two Hard players, 23 matches; its Golden Goose is played in 36 ±8 of 100 times it comes to a hand. No trick rules it; the Vulture Fund's Zombie Company comes nearest (28 great turns in 100 matches of the deck, 33 would).
 - **The bot's judge is older than the rules it judges.** `src/ai/finance/judge.json` was learned with 1 Cash on the first turn (`FIRST_CASH` is 2). A card that is not in the file looks worthless to the bot, in the hand and on the floor: after a new card run `scripts/table/learn.py play finance` and `fit finance`, and let the new judge play the old one.
 - **Regular blocks by a simple rule on purpose.** This is its weakness against Hard, chosen because it costs all six decks about the same. When it tried every block as Hard does, the decks that attack fell behind, Quick Money to 42 of 100. Hard wins 75 against it.
 - **A change to a deck has to be counted on both levels,** which play the same lists as two different games: a swap that made Hard's table more even put Bear Raid at 61 on Regular. The lists in `DECKS` were picked for both at once.

@@ -62,6 +62,7 @@ The other cards and the older decks of the CLAN set are in the code and are not 
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the most even of the twelve, every deck 48 to 53 of 100, and the better player wins (Regular beats Hard in 13 ±3). One robot with everything on it wins for Forge alone, in 11 ±3 of 100 by its fourth turn, and has to be earned.
 - **What is left of a hit goes on into the workshop, blocked or not, and there is no limit to robots. The two belong together.** Without the first the matches stalled and one tall robot won 0 to 4 of 100 against a swarm, with it 71; a limit of five robots brought the stalls back.
 - **A chassis has little power for its price, about a half for each compute, and a drone built alone costs 1 more** (`DRONE_ALONE`). That is what makes welding worth it: without the extra 1 a Mirth that never welds won 53 to 62 of 100. A new chassis with good power for its price undoes this.
 - **The hand is filled to six every turn** (`HAND`). So a card that draws a card is worth next to nothing, and a cheap card has to be a worse rate than a dear one, since cheap ones never run out.

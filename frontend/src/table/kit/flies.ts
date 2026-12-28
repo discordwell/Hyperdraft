@@ -50,6 +50,7 @@ export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, 
   }
   Object.assign(float.dataset, { of, by: String(sum), way: (sum > 0) === (good === 'up') ? 'good' : 'bad' });
   float.textContent = signed(sum);
+  float.style.animationName = 'none'; // it sets out once it is known how far it may go: a browser that has begun draws the way it was told first, across the words at the top (Magic, 2026-12-28)
   if (much !== undefined) float.style.setProperty('--much', Math.min(1, much + (one ? Number(last.style.getPropertyValue('--much')) || 0 : 0)).toFixed(2));
   if (!one) {
     Object.assign(float.dataset, { lands: String(lands), ...(step !== undefined && { step: String(step) }) });
@@ -64,6 +65,7 @@ export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, 
   within(float);
   besides(over, float);
   underStrip(float);
+  float.style.animationName = '';
   return float;
 }
 

@@ -75,6 +75,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the decks are even as far as 254 matches can tell (44 to 57 of 100), and no game stays open longer: 45 ±10 of 100 matches to the last turn. The Defector in Blue and Agent No-Name are hardly ever anything but fuel, played in 7 to 20 of 100.
 - **Nothing in the repository can teach the bots' three nets again** (`net.json`, `guest.json`, `read.json` in `src/ai/scp`). They were fitted on matches of a copy of the game in C++, which is on the branch `saved/cards-labs`, `coordinator/reports/next/kept/scp/`; that the fits beside it are the very ones is not proved. Each reads a fixed row of numbers (`facts` and `more` in `value.py`, `facts` in `read.py`): another row or order there makes it wrong without an error.
 - **A lie has to cost the one who opens it** (`LIE_BURNS`, and one more card for each heat). When it cost nothing the thieves opened every cell and the guards won none. Now guards who never lie win 32 of 100 and those who lie 49: count these two again after a change to the rules.
 - **The thieves need 9 points and both sides start with 5 cards:** with 8 and 6 the guards won 39 of 100, with these 49 (320 matches each).

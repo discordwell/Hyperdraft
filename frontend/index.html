@@ -30,7 +30,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&family=Cinzel:wght@400;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
-    <div id="root"></div>
+    <!-- What stands here until the scripts have come: the ground of the table and a wheel, as in `LoadingFallback` (App.tsx, table/ground.ts). -->
+    <div id="root"><div class="coming"><span aria-label="Loading" role="status"></span></div></div>
+    <script>
+      (function (at, ground) {
+        if (at[1] !== 'play' && !(at[1] === 'draft' && at[2])) return;
+        try { ground = JSON.parse(localStorage.getItem('hyperdraft:table:grounds'))[at[2]]; } catch (none) { /* nothing is kept here */ }
+        document.querySelector('.coming').style.background = ground || '#14181b';
+      })(location.pathname.split('/'));
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

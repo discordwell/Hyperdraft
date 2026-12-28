@@ -55,6 +55,7 @@ One page a deck in `src/table/guides/hearthstone/`: the plan, what to keep, the 
 
 ## For whoever builds on
 
+- **Counted in whole matches (28 December 2026, [count.md](count.md)):** the Shaman is the weakest of the nine, 40 ±7 of 100, and no better in strong hands; Rogue over Warlock is the one pairing surely beyond 60 to 40 (79 ±18, 19 matches). Four Winds, Forest Kirin, Lantern Goblin and The Woods Walk are played in 2 to 5 of 100 times they come to a hand; they are only ever burned.
 - **A new card has three other places beside its class's file.** `CHOOSY` in `src/ai/hearthstone/win.py`, if what it does hangs on the card that is chosen for it: left out, Hard may call a win sure that rests on a card it has not seen. `COUNTS` and `MAKES` in `src/table/games/hearthstone.py`, if it counts something or asks for a stone or a card: left out, its number is missing on the page.
 - **`worth=` on a card does nothing any more.** What a card is worth is learned and lies in `src/ai/hearthstone/judge.json`; one that is not in there counts by its Attack, health and cost alone.
 - **That a stone gets 1 cheaper each turn (`MELLOW`) is what makes burning a choice.** Without it, and without Ember, Glow and Trap, a bot that chose what to burn won 45 of 100 against one that burned the cheapest; with them 66. On Hard one that burns by lot wins 20.
