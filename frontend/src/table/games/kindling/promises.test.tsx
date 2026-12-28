@@ -13,8 +13,9 @@ import type { Move, Step, Who } from '../../types';
 import { flight } from './beat';
 import { measure } from './figures';
 import { DESK } from './layout';
+import { candlesOf } from './Story';
 import type { KinBoard } from './types';
-import { tell } from './words';
+import { inside, tell } from './words';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 
@@ -266,6 +267,23 @@ it('the line of an attack names who was hit and who fell, whoever it was sent at
   const said = (...beats: object[]) => tell({ kind: 'attack', by: 'you', source: 'a', targets: ['f'], placement: null, label: '', board, beats: [{ kind: 'attack', id: 'a', on: 'f', n: 0 }, ...beats] } as unknown as Step<KinBoard>, board);
   expect(said(hurt('f', 4), hurt('b1', 2), { kind: 'fall', id: 'b1', side: 'foe' })).toBe('brings down Rattle and deals 4 to Mossling with Skyfork');
   expect(said(hurt('f', 4), { kind: 'turn', who: 'foe' }, hurt('b1', 2, 'me'))).toBe('attacks Mossling with Skyfork for 4'); // what comes after the turn is no part of it
+});
+
+// "Twinbough goes back to It" (a new player, 2026-12-27): no board has a card for what it was before.
+it('a creature that shrinks goes back to one with a name, also when it falls by that', () => {
+  const b = { kind: 'shrink', id: 'x0', form: 'twiglet' }, before = { cards: { x0: { name: 'Twinbough' } } } as unknown as KinBoard;
+  const said = (name: string) => inside(b, { kind: 'play', targets: ['x0'], placement: null, beats: [b], board: { cards: { x0: { name } } } } as unknown as Step<KinBoard>, before).says;
+  expect(said('Twiglet')).toBe('Twinbough goes back to Twiglet');
+  expect(said('Ghost of Twiglet')).toBe('Twinbough goes back to Twiglet');
+});
+
+// "Highsun put out four candles", and it was a Highsun for all six: there had been two (a new player, 2026-12-27).
+it('the last page counts the candles of two creatures of one name together', () => {
+  const half = (front: string, candles: number) => ({ candles, front, bench: [] });
+  const board = (front: string, left: number) => ({ you: half(front, 3), foe: half('y', left), cards: { [front]: { name: 'Highsun', form: 'highsun', kind: 'creature' } } });
+  const blow = (n: number, front: string, out: number, left: number) => ({ n, by: 'you', kind: 'attack', source: front, targets: [], placement: null, undoes: null, board: board(front, left), beats: [{ kind: 'candles', who: 'foe', n: out, left }] });
+  const steps = [{ n: 0, by: null, kind: 'deal', source: null, targets: [], undoes: null, beats: [], board: board('a', 6) }, blow(1, 'a', 2, 4), blow(2, 'a', 2, 2), blow(3, 'b', 0, 2), blow(4, 'b', 2, 0)];
+  expect(candlesOf(steps as unknown as Step<KinBoard>[]).most).toMatchObject({ name: 'Highsun', candles: 6 });
 });
 
 // Their creature said "your deck" and meant theirs (2026-12-23).

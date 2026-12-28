@@ -79,11 +79,11 @@ export const usually = ([least, usual, most]: Span): string => `${least === most
 /** "+3 to 11", "−3 to +4"; "+6" where there is no doubt. */
 export const between = ([least, , most]: Span): string => (least === most ? signed(most) : `${signed(least)} to ${least > 0 || most <= 0 ? most : signed(most)}`).replace(/-/g, '−');
 
-/** The kinds of cat that may lie under the blanket, before you hold an answer over it. */
+/** The kinds of cat that may lie under the blanket, before you hold an answer over it, with the number each has whatever answers it. */
 export function covered(board: CatsBoard): Rival[] | null {
   if (!board.trick?.covered) return null;
-  const any = Object.values(board.bets).find(isBet);
-  return any ? [...any.rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, null, null]) : null;
+  const all = Object.values(board.bets).filter(isBet), same = (key: string) => { const met = new Set(all.map((bet) => bet.rivals.find(([k]) => k === key)?.[1] ?? null)); return met.size === 1 ? [...met][0] : null; };
+  return all.length ? [...all[0].rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, same(key), null]) : null;
 }
 
 /** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */
