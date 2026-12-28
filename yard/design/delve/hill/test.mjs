@@ -159,6 +159,28 @@ function wander(how, each, chased = false) {
   });
   holds(`the bear sleeps through as many noises as the page says (${woken} woken)`, woken > 20 ? bad : ["too few woken to say so"]);
 }
+{
+  // The straight way down leaves it asleep in every hill, on Regular and on Hard: whoever wakes it has dug for more.
+  const bad = []; let most = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const how = { seed, hard: seed % 2 === 0 }, s = { ...start(how), health: 999, most: 999 }, end = play(PLAYERS.down, s).state;
+    most = Math.max(most, s.breath - end.breath);
+    if (end.bear.up) bad.push(how);
+  }
+  holds(`no hill forces it awake (${most} noises at most)`, bad);
+}
+{
+  // As long as it sleeps the boss takes less, and the number at the hall says how much; the swing that wakes it takes that away.
+  const bad = []; let woke = 0;
+  for (const how of hills) wander(how, (s, key) => {
+    const f = forecast(s), n = NUM[s.hard ? "hard" : "regular"], r = step(s, key).state;
+    if (f.asleep !== (s.bear.up ? 0 : Math.min(n.asleep, f.boss + f.asleep - n.least))) bad.push([how.seed, key, f]);
+    if (s.bear.up || !r.bear.up || r.bear.hers || r.end) return;
+    woke++;
+    if (forecast(r).asleep !== 0) bad.push([how.seed, key, "still asleep"]);
+  });
+  holds(`the boss is warned when the bear wakes (${woke})`, woke > 20 ? bad : ["too few woken to say so"]);
+}
 /** The same moment of a hill, with a block beside her that takes a hundred swings: so many noises can be made without her taking a step. */
 function knocking(s) {
   const mine = ground(s), i = sides(s.at).find((j) => s.rock[j] === R.STONE || s.rock[j] === R.EARTH);

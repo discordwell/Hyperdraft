@@ -63,6 +63,7 @@ export function step(before, key) {
   const s = copy(before), ev = [], q = [];
   if (key === "b") {
     if (!canMeet(s)) throw new Error("she can't get at the bear from here");
+    s.at = walks(s, s.bear.at, ground(s)).at;
     meets(s, ev);
     return { state: s, events: ev };
   }
@@ -143,14 +144,17 @@ const bossOf = (s) => { const n = num(s); return Math.max(n.least, n.boss - n.bo
 const bearOf = (s) => { const n = num(s); return Math.max(n.least, n.bear - n.bearPer * levelOf(s)); };
 /** Whether the bear is on its feet. `breath` are the noises it still sleeps through; the first one after that, and `over` counts those, wakes it (2026-12-28, as asked: the number is what is still safe). */
 export const risen = (s) => s.bear.up;
-/** How the hall would end if she stood in it now, with what she carries. The fight in the hall is this function. Her own bear takes half of it. */
+/**
+ * How the hall would end if she stood in it now, with what she carries. The fight in the hall is this function. Her own bear takes
+ * half of it. As long as the bear sleeps nobody has warned the boss, and it takes less from her: `asleep` says how much (2026-12-28).
+ */
 export function forecast(s) {
-  const n = num(s), all = bossOf(s), bear = s.bear.hers ? Math.floor(all / 2) : 0, boss = all - bear, ahead = s.ahead * n.ahead[BANDS];
+  const n = num(s), all = bossOf(s), bear = s.bear.hers ? Math.floor(all / 2) : 0, asleep = s.bear.up ? 0 : Math.min(n.asleep, all - n.least), boss = all - bear - asleep, ahead = s.ahead * n.ahead[BANDS];
   const health = s.health - boss - ahead;
-  return { boss, bear, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
+  return { boss, bear, asleep, ahead, health: Math.max(0, health), short: Math.max(0, -health) };
 }
-/** What the bear takes from her if they meet now: half of it for each time the hill has hit it. A stone that lies on its den hits it as soon as the den is open. */
-const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(bearOf(s) / 2 ** hits); };
+/** What the bear takes from her if they meet now: only `hit` of it for each time the hill has hit it. A stone that lies on its den hits it as soon as the den is open. */
+const bearCost = (s) => { const den = denOf(s), hits = s.bear.hurt + (!den.open && den.cells.some((i) => s.rock[i - W] === R.LOOSE) ? 1 : 0); return Math.ceil(bearOf(s) * NUM.hit ** hits - 1e-9); };
 const denOf = (s) => s.rooms.find((r) => r.kind === "den");
 /**
  * What the page says of the bear if she stays where she is: what it takes from her now, in how many noises it is with her (`null`
