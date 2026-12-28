@@ -324,11 +324,11 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 
 | | Which | How much | How | It pays | From |
 |---|---|---|---|---|---|
-| Bell-Metal Bearings | size only |  |  | a place | boss; Act 1, a boss |
+| Bell-Metal Bearings | size only |  |  | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Folded Deck | saves | the bar at a ride, and 1 symbol at a landing | When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays. | a place | uncommon; Act 1, any shop or hard fight |
 | Slate Tape | size only |  |  | a place | common; Act 1, any shop or hard fight |
-| Organ Trucks | size only |  |  | a place | common; Act 1, one hard fight's own |
-| The Dark God's Wheels | size only |  |  | a place | boss; Act 1, a boss |
+| Organ Trucks | size only |  |  | a place | common; Act 1, one hard fight's own, or any shop or hard fight |
+| The Dark God's Wheels | size only |  |  | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Cracked Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Spare Pads | size only |  |  | a place | common; Act 1, any shop or hard fight |
 | Shrine Nose | size only |  |  | a place | common; Act 1, any shop or hard fight |
@@ -338,26 +338,26 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Marble Bearings | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
 | Patchwork Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Trench Wheels | size only |  |  | a place | boss; Act 1, a boss |
-| Flat Bar | gives | each card's cost over 1; takes 1 of one that is free | Whatever a card costs, you pay 1. | a place | boss; Act 1, a boss |
-| Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
+| Flat Bar | gives | each card's cost over 1; takes 1 of one that is free | Whatever a card costs, you pay 1. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
+| Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
-| Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 2, one hard fight's own |
+| Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 1, one hard fight's own, or any shop or hard fight |
 | The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn, and nobody closes in. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
 | Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |
 | Locals Only | size only |  |  | a place | common; Act 1, the first stash |
 | Long Ride Home | saves | the bar of the first line that could win, after turn 1 | Win after turn 1: the bar of your first line that could win starts the next fight. | a place | rare; Act 1, the first stash |
-| Cargo Shorts | saves | the hand; 1 card a turn fewer | The cards left in your hand stay there. Draw 1 fewer each turn. | a place | boss; Act 1, a boss |
-| Blood Tape | gives | energy at 3 health each, no end | Out of energy, you can still play cards, for 3 health for each energy you are short. | a place | boss; Act 1, a boss |
+| Cargo Shorts | saves | the hand; 1 card a turn fewer | The cards left in your hand stay there. Draw 1 fewer each turn. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
+| Blood Tape | gives | energy at 3 health each, no end | Out of energy, you can still play cards, for 3 health for each energy you are short. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Dumpster Key | size only |  |  | a place | uncommon; Act 1, the first stash |
 | Pay to Play | gives | 2 energy a turn | Each fight takes 25 coin from you and gives 2 more energy every turn. | a place | uncommon; Act 1, a shop |
 | Knee Pads | size only |  |  | a place | common; Act 1, any shop or hard fight |
-| Double Set | gives | a second landing a turn | Your first landing each turn does not end it. | a place | boss; Act 1, a boss |
+| Double Set | gives | a second landing a turn | Your first landing each turn does not end it. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Bolts | saves | 1 trick a landing, at 2 times its points | When you land, your last trick stays in the line with twice its points. | a place | rare; Act 1, any shop or hard fight |
 | Training Wheels | saves | every ride's fall | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 4, plus 5 for each ride. | a place | rare; Act 1, the first stash |
-| The Cleaver | size only |  |  | a place | boss; Act 2, its boss |
-| Grip Tape Halo | size only |  |  | a place | boss; Act 1, a boss |
+| The Cleaver | size only |  |  | a place | boss; Act 1, its boss, seldom a shop or hard fight |
+| Grip Tape Halo | size only |  |  | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Thin Soles | gives | 2 cards a turn | Draw 2 more cards every turn. Lose 25 of your most health. | 25 most health | boss; Act 1, a boss |
 | Bald Grip Tape | gives | 2 cards for each Grip | Draw 2 cards for every Grip you spend. Every ride spends one, hurt or not, or 3 health in its place. | a place | uncommon; Act 1, the first stash |
 | Best Trick Medal | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
@@ -369,11 +369,11 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Kicker | size only |  |  | a place | common; Act 1, any shop or hard fight |
 | Sawdust | size only |  |  | a place | common; Act 1, any shop or hard fight |
 | Loose Trucks | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
-| Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss |
+| Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss, seldom a shop or hard fight |
 | Pro Model | gives | a card and an energy for each Style, once a fight | Each fight starts with all your Styles in play. | a place | rare; Act 1, any shop or hard fight |
 | Worn-In Deck | size only |  |  | a place | rare; Act 1, the first stash |
 | Two-Tone Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
-| Notched Deck | size only |  |  | a place | rare; Act 2, one hard fight's own |
+| Notched Deck | size only |  |  | a place | rare; Act 1, one hard fight's own, or any shop or hard fight |
 | Hat on the Ground | size only |  |  | a place | rare; Act 1, a shop |
 | Unbending Plate | saves | all her Block, every turn | Your Block stays from turn to turn. | a place | rare; Act 1, one hard fight's own |
 | Bolt Cutters | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
@@ -400,6 +400,6 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | More | gives | 2 cards a turn | Draw 2 more cards every turn. | a debt and its Bailiffs | Act 1, the gods |
 | Again | gives | a trick's symbols a turn | Your first trick each turn puts its symbols on the bar twice. | a debt and its Bailiffs | Act 1, the gods |
 | Afterglow | gives, saves | 1 energy on turn 1 and after a ride; 1 symbol a flip | Each flip saves 1 more symbol. 1 more energy on turn 1 and after a ride. | a debt and its Bailiffs | Act 1, the gods |
-| On Guard | saves | 1 Grip a turn, so a ride | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | a debt and its Bailiffs | Act 2, the gods |
+| On Guard | saves | 1 Grip a turn, so a ride | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | a debt and its Bailiffs | Act 1, the gods |
 | Loophole | denies | 2 closings in, and a Bailiff's turn | They start closing in 2 turns late. Bailiffs start hitting a turn late. | a debt and its Bailiffs | Act 1, the gods |
 | Up the Sleeve | gives | 1 energy a turn | The first card you play each turn costs 1 less. | a debt and its Bailiffs | Act 1, the gods |
