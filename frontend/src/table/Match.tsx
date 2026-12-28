@@ -1,5 +1,5 @@
 /** `/play/<match>`: a board with the frame around it. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
@@ -30,7 +30,7 @@ import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
-import { PLACE_LOUD, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
+import { PLACE_LOUD, onSounds, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
 import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
@@ -292,7 +292,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd, begins }: {
 /** One switch for all the card games, and beside it how loud the place is. */
 function SoundSwitch({ game }: { game: string }) {
   const [on, setOn] = useState(soundOn);
-  const [loud, setLoud] = useState(placeLoud);
+  const [loud, setLoud] = useState(placeLoud), rooms = useSyncExternalStore(onSounds, () => hasRooms(game));
   const press = () => {
     switchSound(!on);
     setOn(!on);
@@ -300,7 +300,7 @@ function SoundSwitch({ game }: { game: string }) {
   return (
     <>
       <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>
-      {on && hasRooms(game) && (
+      {on && rooms && (
         <button type="button" className="t-icon t-air" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
       )}
     </>

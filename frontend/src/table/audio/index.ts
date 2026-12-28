@@ -185,6 +185,13 @@ function fromItsPicture(after: number, then: (after: number) => void): void {
 /** The sounds of the game whose page this is; null while they are not there, or when it has none. */
 export const soundsOf = (game: string): Palette | null => (palette?.game === game ? palette.sounds : null);
 
+const awaited = new Set<() => void>();
+/** `tell` is called when the sounds of a game have come, which is after its page stands. */
+export function onSounds(tell: () => void): () => void {
+  awaited.add(tell);
+  return () => awaited.delete(tell);
+}
+
 function settle(): void {
   if (!player) return;
   const sounds = here && soundsOf(here.game);
@@ -208,6 +215,7 @@ export function enter(game: string, at: Place): void {
     if (palette?.game !== game) return;
     palette.sounds = made.default as Palette;
     settle();
+    awaited.forEach((tell) => tell());
   }, () => {}); // it sounds as the frame does
   settle();
 }
