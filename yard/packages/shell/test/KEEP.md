@@ -74,6 +74,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
 - A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
+- A foe stands with its limbs wherever a page shows it at rest: the wiki, the last runs (readers of a game's pages, 2026-12-27): wiki
 - The speaker of a page without a corner lies on nothing else one presses there (players by hand, three games, 2026-12-27): gfx/speaker.touch
 - What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
 - The story marks no term (2026-12-22): story-words

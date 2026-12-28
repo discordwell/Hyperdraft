@@ -15,8 +15,8 @@ import type { Store } from "../../app/store.ts";
 import type { CardFace, GameShape, WikiFrame } from "../../game.ts";
 import { WhyLost } from "../../lookback/WhyLost.tsx";
 import { useLostFight } from "../../lookback/asking.ts";
-import { Art, Picture } from "../../ui/Art.tsx";
-import { paintedOf, useFoePicture } from "../../ui/Foe.tsx";
+import { Art } from "../../ui/Art.tsx";
+import { FoeSheets, paintedOf, useFoePicture } from "../../ui/Foe.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { SoundButton, Speaker } from "../../ui/Sound.tsx";
 import { against } from "../../ui/Tip.tsx";
@@ -93,9 +93,9 @@ function FoeOf(props: { readonly foe: string; readonly w: number; readonly h: nu
   const picture = useFoePicture(foe), painted = paintedOf(game, foe);
   if (picture === "waiting") return null;
   if (picture === null) return <Art artKey={game.wiki?.foes?.key(foe) ?? `enemy/${foe}`} w={w} h={h} fit="contain" />;
-  if (painted === null) return <Picture url={picture.url} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />;
+  if (painted === null) return <FoeSheets of={picture} style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />;
   const [l, t, r, b] = painted.box, k = Math.min(w / (r - l), h / (b - t));
-  return <Picture url={picture.url} style={{ position: "absolute", maxWidth: "none", width: painted.w * k, height: painted.h * k, left: (w - (l + r) * k) / 2, top: h - b * k }} />;
+  return <FoeSheets of={picture} style={{ position: "absolute", maxWidth: "none", width: painted.w * k, height: painted.h * k, left: (w - (l + r) * k) / 2, top: h - b * k }} />;
 }
 
 function PicOf(props: PicLook) {

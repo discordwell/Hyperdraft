@@ -1985,6 +1985,11 @@ export type ArtTable = {
   picture(key: string): string | null;
   /** A figure's picture in a pose, or null: the stage then draws the stand-in, leaning as the pose would. */
   figure(art: string, pose: string): string | null;
+  /**
+   * What a figure is drawn with besides, in a pose, the lowest first: limbs its stage moves by themselves, each on a sheet of the same size
+   * and place as the figure's own. The wiki, the last runs and a kept run lay them on it (ui/Foe.tsx `FoeSheets`). Absent, or empty: its picture is all of it.
+   */
+  over?(art: string, pose: string): readonly string[];
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
   /** Every painting's own very small copy (art/small.ts): it stands in a picture's place until that is here, and no drawing made in code does. Absent: the drawings do. */
