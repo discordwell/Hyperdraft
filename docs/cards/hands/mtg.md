@@ -11,13 +11,6 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## CANNOT TELL
 
-### W13 CANNOT TELL: they gave their creatures +3/+3 and trample with Craterhoof Behemoth and then did not attack, though I had only my Llanowar Elves untapped
-where: match 2, turn 8, their turn, pictures 156-2 and 160
-did: ended my turn with Deep-Cavern Bat and Demon Wall tapped, then read "What happened"
-expected: an attack with Craterhoof Behemoth, which says "Haste" and "Can attack and tap the turn it comes"
-saw: "Craterhoof Behemoth's ability: +3/+3 for their Craterhoof Behemoth, Gene Pollinator and Llanowar Elves, trample ...", then "Simic Ouroboroid does not attack"
-**looked up:** what I found: Regular looks at its attack only as far as this turn's end, and saw no win in it; after Craterhoof Behemoth it should attack. Not mended: it is a matter of strength, see mtg.balance.md
-
 
 ## UNFINISHED
 
@@ -207,6 +200,13 @@ did: rested the pointer on Unholy Annex in my hand
 expected: its words upright in a field, as with Demon Wall (139) and Craterhoof Behemoth (159)
 saw: a photographed card standing on its short edge, both halves with small sideways print; upright below it only "Flying: Only creatures with flying or reach can block it."
 **looked up:** mended in e95014b043: a room is held up lying, its words upright under it
+
+### ~~W13 CANNOT TELL: they gave their creatures +3/+3 and trample with Craterhoof Behemoth and then did not attack, though I had only my Llanowar Elves untapped~~
+where: match 2, turn 8, their turn, pictures 156-2 and 160
+did: ended my turn with Deep-Cavern Bat and Demon Wall tapped, then read "What happened"
+expected: an attack with Craterhoof Behemoth, which says "Haste" and "Can attack and tap the turn it comes"
+saw: "Craterhoof Behemoth's ability: +3/+3 for their Craterhoof Behemoth, Gene Pollinator and Llanowar Elves, trample ...", then "Simic Ouroboroid does not attack"
+**looked up:** mended in 0439882ac0: on Regular the strike back was held against every attack and not against staying at home, though it is not to look so far. Test in tests/ai/mtg/test_combat_model.py; its strength is the same (docs/cards/mtg.md)
 
 ### ~~W14 WRONG: Demon Wall, pulled forward to attack, went back to its place~~
 where: match 2, turn 9, pictures 161-2, 161 and 162
