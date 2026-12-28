@@ -124,7 +124,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.open": {
     lines: [
       { by: "ida", text: "Keep it, Mr. Sloane. I won't have it in the house." },
-      { by: "dot", text: "Half the miners at Number Nine signed one of these, mister. They're still paying on them." },
+      { by: "dot", text: "Hire me, mister. Half the miners at Number Nine are still paying on these." },
     ],
   },
   "a2.call": {
