@@ -36,7 +36,8 @@ export const OWN: Kind = { holds: TUNING.holds, wears: TUNING.wears, grows: TUNI
 /** By the deal's id, and so by its file's name. */
 export const KINDS: Readonly<Record<ShellId, Kind>> = {
   stag: { ...OWN, throws: 3 },
-  wallfish: { ...OWN, holds: 10, grows: 0, swells: { won: 2, hard: 6 } },
+  // At 10, 2 and 6 it held 89 by Loy and won 38 of 40 on Regular, and stopped newcomers in Act 1 (2026-12-28; own.md has the count).
+  wallfish: { ...OWN, holds: 15, grows: 0, swells: { won: 1, hard: 3 } },
   hornet: { ...OWN, limbs: 3, runs: true },
   dor: { ...OWN, holds: 20, grows: 0, piles: true },
   "forty-legs": { ...OWN, most: 1, part: 4, leastMost: 5 },
