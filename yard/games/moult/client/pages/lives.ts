@@ -51,7 +51,7 @@ export const LIVES: Readonly<Record<string, Stirs>> = {
   } },
   // The whole of him breathes, with a town on his back.
   "scene/open-4": { whole: goes(2100, "none", "scaleY(1.018)"), limbs: {
-    stone: { cut: [[917, 316], [951, 316], [953, 402], [914, 402]], pin: [933, 316], ink: [33, 0], lives: goes(1050, "rotate(-6deg)", "rotate(6deg)") },
+    stone: { cut: [[917, 316], [951, 316], [953, 402], [914, 402]], pin: [933, 316], ink: [{ from: [33, 0] }], lives: goes(1050, "rotate(-6deg)", "rotate(6deg)") },
     feelers: { cut: [[1612, 406], [1700, 416], [1800, 440], [1900, 450], [1998, 520], [1998, 612], [1946, 640], [1928, 634], [1880, 590], [1830, 552], [1740, 512], [1680, 500], [1612, 474]], pin: [1613, 440], lives: goes(1300, "skewY(-2.4deg)", "skewY(2.6deg)", 650) },
     sheet: { cut: [[1130, 250], [1164, 256], [1164, 292], [1130, 290]], pin: [1147, 253], ink: "#5a5e81", lives: goes(520, "skewX(-9deg)", "skewX(10deg)") },
     shirt: { cut: [[1168, 256], [1201, 246], [1204, 280], [1168, 290]], pin: [1185, 252], ink: "#5a5e81", lives: goes(610, "skewX(-8deg)", "skewX(11deg)", 300) },
