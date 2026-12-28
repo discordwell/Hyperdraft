@@ -142,8 +142,8 @@ export const CHART = {
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
-  /** How many ships wait at a fight, for whoever hears the page: the chart draws them. */
-  ships: (n: number): string => `${n} ${n === 1 ? "ship" : "ships"}`,
+  /** The ships at a fight, for whoever hears the page: the chart draws them. */
+  ships: (whose: readonly string[]): string => [...new Set(whose)].map((who) => { const n = whose.filter((x) => x === who).length; return `${n} ${who === "" ? "" : `${who} `}${n === 1 ? "ship" : "ships"}`; }).join(", "),
   hits: "Harder than a plain fight.",
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
@@ -214,7 +214,9 @@ export const PICKS = {
 } as const;
 /** What a press has done, on the very place that was pressed, as long as that takes no other (`move/did.ts`). "Taken", "Hired" and "Grown" in these very words (asked for so, 2026-12-24). */
 export const DID = { taken: "Taken", hired: "Hired", grown: "Grown", eaten: "Eaten", stripped: "Stripped", aboard: "Aboard", better: "Made better", left: "Left here", sent: "Sent out", used: "Used up", loose: "Cut loose", done: "Done" } as const;
-export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
+export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them",
+  /** Where one that is better already is offered: whether it goes on getting stronger was asked, and no page said it (asked for so, 2026-12-28). */
+  ages: `A part with a + gets 1 stronger every ${FEEDS} days.` } as const;
 /** What time does for a part that was made better. */
 const ON = `From then on it gets 1 stronger every ${FEEDS} days.`;
 /** How it comes to its grip, where one looks at it. */
