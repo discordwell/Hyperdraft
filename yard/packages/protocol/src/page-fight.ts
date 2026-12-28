@@ -416,7 +416,7 @@ function incomingOf(v: EncounterView, w: Words, plainEnd: string | null): Incomi
   const { lost, total, afterBlock, unknown, least, gold, late, fromHand = [] } = v.incoming;
   // What is known to be lost beside the hits that are `said`: a price of the turn, Bleeding, less what heals.
   const beside = (said: number): readonly string[] =>
-    plainEnd !== null ? [] : late !== undefined ? [`${lost} ${heroHealthWord(w)} lost by your next turn, and ${late.then} more as that one ends`] : [
+    plainEnd !== null ? [] : late !== undefined ? [`${lost > 0 ? lost : "no"} ${heroHealthWord(w)} lost by your next turn${late.then === 0 ? "" : `, and ${late.then}${lost > 0 ? " more" : ""} as that one ends`}`] : [
       ...(gold === undefined ? [] : [`${sumSaid(w, gold)} goes in place of ${heroHealthWord(w)}`]),
       ...(lost === said || lost < 0 ? [] : [`${least === true ? "at least " : ""}${lost} ${heroHealthWord(w)} lost by your next turn${unknown.length > 0 && least !== true ? ", as far as you can see" : ""}`]),
     ];
