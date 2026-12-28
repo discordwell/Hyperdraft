@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 import type { Build, Finish, Paint } from "../foes/kit.ts";
-import { TAU, blink, clamp, fade, gold, ink, ivory, lit, mix, sides, times } from "../foes/kit.ts";
+import { TAU, blink, clamp, dice, fade, gold, ink, ivory, lit, mix, sides, times } from "../foes/kit.ts";
 import { FIRE, bar, brass, cold, coldEdge, cork, darkIron, darkTin, darkWood, facets, flame, foam, hemp, iron, lacquer, pane, paper, sea, slate, slateDark, tin, warmPane, wheel, wood } from "./stuff.ts";
 
 const { sin, cos, max, sqrt, PI } = Math;
@@ -285,8 +285,41 @@ const honey: Build = (kit) => {
   kit.moves(({ time }) => { const k = (time * 0.28) % 1; drop.scale.setScalar(k < 0.7 ? max(0.05, k / 0.7) : max(0.05, 1 - (k - 0.7) / 0.3)); drop.position.y = -24 - (k < 0.7 ? 0 : 220 * (k - 0.7) ** 2); });
 };
 
+/** The end of a harbour wall, and a sea that breaks on it. */
+const harbour: Build = (kit) => {
+  const { body } = kit, roll = dice(12);
+  // Four courses of hewn stone, their joints one over the middle of the other, under a pale coping.
+  const courses = [[-78, 0], [-48, 1], [-18, 0], [12, 1]] as const, from = -22, to = 88;
+  for (const [y, odd] of courses) for (let i = -1; i < 3; i++) {
+    const a = max(from, from + 44 * (i + (odd ? 0.5 : 0))), b = Math.min(to, from + 44 * (i + 1 + (odd ? 0.5 : 0)));
+    if (b - a < 6) continue;
+    const pale = roll();
+    body.block(pale > 0.66 ? ["#a3aecb", 0.1, 0.62, 0.06] : pale > 0.33 ? slate : ["#66749a", 0.12, 0.62, 0.05], (a + b) / 2, y, 0, b - a - 2.4, 27.6, 62 + 5 * roll(), 3.4);
+  }
+  body.block(slateDark, 33, -34, 0, 104, 116, 54, 1);
+  body.block(["#e4e2dc", 0.05, 0.6, 0.12], 33, 33, 0, 122, 13, 74, 3);
+  body.vessel(fade(darkIron, iron, 40, 70), 52, 38, 4, [[0, 0], [15, 0], [15, 4], [9, 8], [8, 22], [17, 27], [18, 33], [12, 38], [0, 39]]);
+  // The sea climbs from the left, stands against the stone and falls back over itself.
+  const sea1 = kit.joint(body, 0, 0, 0), water = fade(["#0f6a70", 0.15, 0.22, 0.1], ["#74e2d2", 0.15, 0.2, 0.24], -90, 50);
+  const back = [[-98, -92], [-96, -64], [-86, -34], [-74, -4], [-58, 26], [-40, 50], [-20, 64], [0, 66], [14, 56]] as const;
+  sea1.slab(water, [...back, [2, 50], [-12, 40], [-22, 22], [-24, 0], [-20, -28], [0, -56], [40, -72], [92, -78], [94, -92]], 58, 34, 8);
+  sea1.slab(fade(["#0c4f5c", 0.15, 0.25, 0.06], sea, -90, 40), [[-90, -92], [-84, -50], [-66, -8], [-44, 24], [-24, 34], [-22, -92]], 24, 60, 8);
+  const crest = new THREE.CatmullRomCurve3(back.map(([x, y]) => new THREE.Vector3(x, y + 1, 0)));
+  for (const [z, thick] of [[54, 5.4], [40, 6.6], [27, 5]] as const) sea1.tube(foam, 60, 9, (t) => { const p = crest.getPoint(0.3 + 0.7 * t); return [p.x, p.y, z]; }, (t) => thick * (0.5 + 0.7 * t) + 1.8 * sin(t * 24 + z));
+  for (const [x, y, z, r] of [[16, 52, 44, 11], [4, 62, 38, 10], [24, 44, 50, 8], [-16, 64, 50, 9]] as const) sea1.oval(foam, x, y, z, r);
+  // Where it runs along the foot of the wall.
+  sea1.tube(foam, 50, 8, (t) => [mix(-18, 92, t), -60 - 16 * t + 4 * sin(t * 17), 60], (t) => 4.6 - 1.8 * t);
+  const spray = ([[-30, 84, 40, 5], [-8, 92, 30, 6.5], [14, 82, 44, 4.6], [30, 68, 50, 4], [-48, 70, 44, 3.8]] as const).map(([x, y, z, r]) => { const on = kit.joint(body, x, y, z); on.oval(foam, 0, 0, 0, r); return [on, x, y] as const; });
+  kit.moves(({ time }) => {
+    const k = sin(time * 1.7);
+    sea1.scale.set(1, 1 + 0.03 * k, 1); sea1.position.y = 2.8 * k;
+    spray.forEach(([on, x, y], i) => { const up = max(0, sin(time * 1.7 - 0.5 + i * 0.12)); on.position.set(x + 4 * up, y - 12 + 14 * up, on.position.z); on.scale.setScalar(0.45 + 0.6 * up); });
+  });
+};
+
 export const shore = {
   fee: { build: fee, light: "#ffce7a", at: 0 }, owl: { build: owl, light: "#ffdca0", at: 0 }, stone: { build: stone, light: "#ff8a4a", at: -0.14 }, shell: { build: shell, light: "#ffb0a0", at: 0 }, kite: { build: kite, light: "#ff9a86", at: 0 }, wick: { build: wick, light: "#ff9a50", at: 0.3 },
   spyglass: { build: spyglass, light: "#9fd4ff", at: 0.2, aside: 0.3 }, ashpan: { build: ashpan, light: "#ff7a3a", at: 0 }, rope: { build: rope, light: "#ff6a3a", at: 0.3, aside: 0.24 }, gaff: { build: gaff, light: "#c79aff", at: 0 }, hook: { build: hook, light: "#ffe0a0", at: -0.2, aside: 0.12 }, vane: { build: vane, light: "#8fe0b4", at: 0.2 },
   porch: { build: porch, light: "#ffd98a", at: -0.08, aside: 0.12 }, flame: { build: flameOf, light: "#5aa4ff", at: 0 }, tide: { build: tide, light: "#7fe6d8", at: 0 }, honey: { build: honey, light: "#ffb84a", at: 0.1 },
+  harbour: { build: harbour, light: "#8fe6da", at: 0 },
 } as const;

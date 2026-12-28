@@ -22,6 +22,8 @@ const BY_HAND: Readonly<Record<string, number>> = {
   dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, port: 5, turning: 4.5, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
   trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4, bullseye: 3,
   dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 3, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
+  // A guess: the bench plays each fight by itself, and this one works from one fight to the next.
+  bag: 1.5,
 };
 
 const short = (id: string): string => id.slice("moth_".length);
@@ -118,6 +120,15 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
 export function thrown(es: EncSim, block: number): number {
   const walls = es.enc.piles.habits.map((uid) => es.run.deck[uid]!).filter((c) => c.card === "moth_wall").reduce((n, c) => n + 1 + Math.min(1, c.tier), 0);
   return walls === 0 ? 0 : FOE * 0.9 * es.enc.enemies.reduce((n, e) => n + Math.min(e.hp, walls * block), 0);
+}
+
+/** What a Harbour Wall deals then with so much Block lost, to the first foe alone. */
+export const broken = (es: EncSim, block: number): number => FOE * 0.9 * Math.min(es.enc.enemies[0]?.hp ?? 0, block);
+/** What it is worth to draw these cards next, and not whatever the deck would have brought: a card comes up about twice in the fight it is measured by. */
+export function drawnFirst(es: EncSim, uids: readonly CardUid[]): number {
+  const worth = ({ card, tier }: CardInstance): number => ((row) => row[tier > 0 && row.length > 1 ? 1 : 0]!)(CARDS[short(card)] ?? [0]);
+  const deck = Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter"), mean = deck.reduce((n, c) => n + worth(c), 0) / Math.max(1, deck.length);
+  return deck.reduce((n, c) => n + (uids.includes(c.uid) ? (worth(c) - mean) / 2 : 0), 0);
 }
 
 /** The cards a fight still has to play: in hand, to draw and to draw again. */

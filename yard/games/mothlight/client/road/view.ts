@@ -59,7 +59,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   const choosing = state.screen.screen === "board" ? choiceHere(run, r) : null;
   const last = run.lastEncounter;
   return {
-    row: lightRow(run, r), ...lightOf(game, run, r), drawn: chartDrawn(run), omens: carried(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before", game),
+    row: lightRow(run, r), ...lightOf(game, run, r), drawn: chartDrawn(run), omens: carried(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before", game, run),
     choice: choosing === null || here === null ? null : {
       stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, line: choosing.choice.line,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({
