@@ -499,7 +499,7 @@ function PhoneReward(props: Props) {
   const low = board === 0, room = low ? r.w + PHONE.edge - tailW(props.box) : r.w;
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((room - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((room - n * size.w) / Math.max(1, n - 1)));
-  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
+  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} rounds={m.rounds ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
   // All that hang there end before the tail. One alone has a broader slip, whose words take fewer lines.
   const k = unitOf(props.box), slip = relics.length === 1 ? ALONE : BOLTED.phone.slip, partW = Math.min((slip + PHONE.gap) * k, (low ? room : clear) / Math.max(1, relics.length));
   const all = choice?.choice === "card" && choice.all === true;
