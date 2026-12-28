@@ -184,6 +184,13 @@ export const statusHelp = {
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
   Hesitate: "It does nothing on its next turn.",
 };
+const stay = "It never fades, with your Drowned Bell.";
+/** What the marks on a foe say where they stay: Bleeding's paper went on saying that it sheds 1 stack (a new player, 2026-12-28). */
+const stays: Partial<Record<StatusChip["glyph"], string>> = {
+  exposed: `Takes 50% more damage from attacks. ${stay}`,
+  shaken: `Attacks deal a third less damage. ${stay}`,
+  bleeding: `Loses 1 health per stack at turn start. ${stay} Ignores Block.`,
+};
 
 export function statusChips(s: Statuses): StatusChip[] {
   const tips = { grit: statusHelp.Flame, exposed: statusHelp.Exposed, shaken: statusHelp.Shaken, bleeding: statusHelp.Bleeding };
@@ -300,12 +307,12 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-/** `rule`: how many of its next hits miss, and whether its Flame is yours when it falls. */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], rule: Pick<WickView, "missing" | "snuffs"> | null = null): PlateModel {
+/** `rule`: how many of its next hits miss, whether its Flame is yours when it falls, and whether its marks stay. */
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], rule: Pick<WickView, "missing" | "snuffs" | "stays"> | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses).map((c) => (c.glyph === "grit" && rule?.snuffs === true ? { ...c, tip: `${c.tip} When it falls, they are yours.` } : c))], intent: intentOf(e.intent, hidden, page, marks, rule?.missing[e.uid]), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses).map((c) => (c.glyph === "grit" && rule?.snuffs === true ? { ...c, tip: `${c.tip} When it falls, they are yours.` } : rule?.stays === true ? { ...c, tip: stays[c.glyph] ?? c.tip } : c))], intent: intentOf(e.intent, hidden, page, marks, rule?.missing[e.uid]), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */

@@ -5,7 +5,7 @@
 // to draw and keeps nothing.
 
 import type { Measure, Pt } from "../measure.ts";
-import { TAU, clamp, lerp, smooth } from "../measure.ts";
+import { TAU, clamp, lerp, letter, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { hers, outline } from "../../../skin/palette.ts";
 
@@ -52,6 +52,12 @@ export function slotsAt(n: number, m: Measure): readonly Slot[] {
     const d = i - (n - 1) / 2;
     return { x: first + i * step, y: y + d * d * (m.phone ? 4 : 6), w, h, s, rot: d * 0.05, side: i === n - 1 ? 1 : -1 };
   });
+}
+
+/** Where the two prices of her ink stand, under those places (ink.tsx `InkPrice`). */
+export function pricesBox(n: number, m: Measure): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
+  const box = slotsBox(n, m), size = letter(m, 24, 15) / m.k, mid = (box.l + box.r) / 2;
+  return { l: mid - 4.6 * size, t: box.b - 4, r: mid + 4.6 * size, b: box.b - 4 + 1.42 * size };
 }
 
 /** The water those places take up together, with the ends of the arms that hold them. */

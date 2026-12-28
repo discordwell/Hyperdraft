@@ -93,7 +93,7 @@ The page:
 51. `C` 12-24 The words of the owner's text size changed nothing of the game's own.
 52. `C` 12-24 A run left in a cove or on a choice and opened again stood on an empty page.
 53. `C` 12-22 Three foes that came in at once were heard as two; at Fast the sounds were played quicker.
-54. `C` 12-24 The moth stood still for twenty seconds, or gone, as the sea's clock began again.
+54. `C` 12-24, 12-28 The moth stood still for twenty seconds, or gone, as the sea's clock began again; and the relics of a boss undone and won again lay under a black sea.
 55. `C` 12-22 A refused card gave no reason; a relic too dear, a card removed and a bed showed no price.
 71. `C` 12-26 In a browser that gives no 3D picture a run opened on the chart stopped the page, and again at every "Go on".
 72. `C` 12-27 The way out of the Whale was over between two slow frames, and its mouth stayed over the last page.

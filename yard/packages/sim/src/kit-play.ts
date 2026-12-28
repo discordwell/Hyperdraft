@@ -237,6 +237,12 @@ const YARD = resolve(import.meta.dirname, "../../..");
 /** Flags of the sim that say which runs to play and where they go: the command's to say, never the player's. */
 const NOT_THE_PLAYERS = ["--game", "--runs", "--seeds", "--from", "--workers", "--task-size", "--out", "--runlog", "--tier0", "--hard", "--salt"];
 
+/** The game under the tuning a run is played on, whoever plays it: the one asked for, or that of the log it starts from. */
+function tunedFor(game: Game, start: Start): Game {
+  const tuning = start.tuning ?? start.log?.tuning;
+  return tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
+}
+
 export async function playerOf(ask: Ask): Promise<Player> {
   const file = join(YARD, "..", ask.pack.module);
   if (!existsSync(file)) throw new NoSuchPlayer(`it has no ${ask.pack.module}`);
@@ -252,9 +258,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const { turned, ...others } = ask.laid;
     if (more.length > 0 || Object.keys(others).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing but --turned is laid on it`);
     const plays = turned === undefined ? name : `${name} --turned ${turned}`;
-    const its = new OwnPilotBot(base, name.slice(4), pilot);
-    const bot = turned === undefined ? its : await turnedOf(base, its, turned);
-    return { plays, play: (start, cut) => playOne(ask.game, base, bot, start, plays, parse(ask.game, []).overrides, ask.acts, cut) };
+    return {
+      plays,
+      play: async (start, cut) => {
+        const game = tunedFor(base, start), its = new OwnPilotBot(game, name.slice(4), pilot);
+        return playOne(ask.game, game, turned === undefined ? its : await turnedOf(game, its, turned), start, plays, parse(ask.game, []).overrides, ask.acts, cut);
+      },
+    };
   }
   const own = name === "genre" ? [...(await strongestFlags(ask.game)), ...GENRE] : name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
@@ -307,8 +317,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   return {
     plays,
     play: async (start, cut) => {
-      const tuning = start.tuning ?? start.log?.tuning;
-      const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
+      const its = tunedFor(game, start);
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
   };
