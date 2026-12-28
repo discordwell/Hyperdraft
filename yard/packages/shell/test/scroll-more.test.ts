@@ -2,7 +2,7 @@
 // every render stops rendering. The browser half is gfx/input/rows.touch.spec.ts.
 
 import { createElement, createRef } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BoxContext } from "../src/app/box.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
@@ -137,23 +137,32 @@ describe("the strip under a list that scrolls", () => {
   });
 });
 
+/** A page's list, 300 px tall, that holds `holds` px at first; what its strip is, and what happens in it. */
+async function list(holds: number) {
+  const ref = createRef<HTMLDivElement>();
+  const drawn = () =>
+    createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
+      createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref }), createElement(ScrollMore, { list: ref, name: "sale" })));
+  const p = await mounted(drawn());
+  const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
+  Object.assign(el, { clientHeight: 300, scrollTop: 0, scrollHeight: holds });
+  await p.after(() => p.draw(drawn()));
+  const strip = () => (p.of("div").some((a) => "data-scroll-end" in a) ? "the end" : p.of("div").some((a) => "data-scroll-more" in a) ? "more below" : "none");
+  const tells = async (type: string, now = el.scrollHeight) => {
+    el.scrollHeight = now;
+    await p.after(() => el.hears.get(type)?.forEach((on) => on({ type })));
+  };
+  // It goes where it is sent at once.
+  Object.assign(el, { scrollTo: ({ top }: { top: number }) => void (el.scrollTop = Math.min(top, el.scrollHeight - 300)) });
+  const presses = async () => {
+    await p.clicked("data-control", {});
+    await tells("scroll");
+    return el.scrollTop;
+  };
+  return { strip, tells, presses };
+}
+
 describe("the strip under a list where a thing moves", () => {
-  /** A page's list, 300 px tall, that holds `holds` px at first; what its strip is, and what happens in it. */
-  async function list(holds: number) {
-    const ref = createRef<HTMLDivElement>();
-    const drawn = () =>
-      createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
-        createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref }), createElement(ScrollMore, { list: ref, name: "sale" })));
-    const p = await mounted(drawn());
-    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
-    Object.assign(el, { clientHeight: 300, scrollTop: 0, scrollHeight: holds });
-    await p.after(() => p.draw(drawn()));
-    const strip = () => (p.of("div").some((a) => "data-scroll-more" in a) ? "more below" : p.of("div").some((a) => "data-scroll-end" in a) ? "the end" : "none");
-    return { strip, tells: async (type: string, now: number) => {
-      el.scrollHeight = now;
-      await p.after(() => el.hears.get(type)?.forEach((on) => on({ type })));
-    } };
-  }
   // Regression (a game's shop, 2026-12-24): "More below" stayed on a page with nothing below.
   it("goes once a thing that hung under the foot has landed", async () => {
     for (const end of ["animationend", "animationcancel", "transitionend"]) {
@@ -162,6 +171,19 @@ describe("the strip under a list where a thing moves", () => {
       await page.tells(end, 300);
       expect(page.strip(), end).toBe("none");
     }
+  });
+});
+
+describe("the cue at the end of a list", () => {
+  // Somebody new on a phone, 2026-12-28: an arrow for more below, and none for more above.
+  it("leads back to where the list begins, but not by a tap that was meant to go on", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(5000), page = await list(500);
+    expect([page.strip(), await page.presses(), page.strip()]).toEqual(["more below", 200, "the end"]);
+    now.mockReturnValue(5200);
+    expect(await page.presses()).toBe(200);
+    now.mockReturnValue(6000);
+    expect([await page.presses(), page.strip()]).toEqual([0, "more below"]);
+    now.mockRestore();
   });
 });
 
@@ -177,7 +199,7 @@ describe("a list whose pieces are seen whole", () => {
           const { top, foot, next } = seenWhole(lies, at, room), from = at + top, to = at + room - foot;
           lies.forEach((l, i) => {
             const shown = Math.min(l.foot, to) - Math.max(l.top, from);
-            expect(shown <= 1 || shown >= l.foot - l.top - 1, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
+            expect(shown <= 1 || shown >= l.foot - l.top - 4, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
             if (shown > 1) seen.add(i);
           });
           if (next === null) break;
@@ -235,4 +257,10 @@ describe("a press on the cue that more is below", () => {
     const phone = cards(290, 5, 224, 236);
     expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
   });
+});
+
+/** 2026-12-28, somebody new at a desk: of a list of 15 lines the last was hidden, and no cue said so, for it held 2 px more than its room. */
+it("a list too little over its room for a cue hides none of its pieces", () => {
+  const lies = Array.from({ length: 15 }, (_, i) => ({ top: i * 42, foot: i * 42 + 42 })), holds = 15 * 42;
+  for (const over of [0, 1, 2, 3, 4]) expect([stripStands({ scrollHeight: holds, clientHeight: holds - over }, false, 0, null, () => 0)[0], seenWhole(lies, 0, holds - over)]).toEqual([false, { top: 0, foot: 0, next: null }]);
 });

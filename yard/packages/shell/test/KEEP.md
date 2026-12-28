@@ -27,7 +27,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - What lights is where it goes; a card just beside a carriage was spent on a foe (Last Train, 2026-12-23, 24): hand-plays, hand-dropped, drag
 - A card carried out of the window, let go over nothing, or taken by Escape or the other button goes home: drag, hand-carry
 - A small slow drag is no click, a quick one is (2026-12-19, 2026-12-23): drag
-- A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24): hand-carry, gfx/carry
+- A card taken up by a click goes with the mouse, and the next click lays it down (owner, 2026-12-24), and the line of what to do next hangs over it and not behind it (a player by hand, 2026-12-28): hand-carry, gfx/carry
 - A click on the page's own control while a card is up is the control's (RULES played the card, 2026-12-24): hand-carry, gfx/carry
 - A click on a foe with a card up strikes him and opens no wiki page (2026-12-22, 24): explain, hand-carry, gfx/carry
 - A card that needs a foe is aimed by an arrow from its place (owner, 2026-12-24): hand-aims
@@ -45,7 +45,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
 - The hand lies as the player laid it, over a play, a draw, UNDO and a reload, but where the rules read its order (owner, 2026-12-25), and a card keeps the width its name needs (Last Train's phone, 2026-12-26): hand-order
-- A card shown as a strip of itself in a full row is whole once it leaves the row, thrown or held (the owner's trailer, 2026-12-26): hand-whole
+- A card shown as a strip of itself in a full row is whole once it leaves the row, thrown or held (the owner's trailer, 2026-12-26), and says its name in the row, however little of it is in sight (a hand of thirteen on a phone, 2026-12-28): hand-whole
 - The card one keeps has a place beside the hand and is dragged there and back (owner, 2026-12-25): hand-side
 
 ## By finger (DESIGN 1.1)
@@ -131,6 +131,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - ... and stands on the page with all of its cards, from nine on too (2026-12-24): sort-tap
 - What waits for a phone or a larger window is drawn over the page, which stays (2026-12-19), and never tells a phone on its side to turn (2026-12-20): ask-over
 - A list ends on a whole row, and its arrow never sends the page round (blank pages, 2026-12-21, 23): scroll-more, gfx/rows
+- The arrow under a list leads back to its beginning from its end, a finger that begins there takes the list along, and a list too little over its room for an arrow hides nothing (players by hand, 2026-12-28): scroll-more, gfx/rows
 - A page whose drawing threw says so and goes on in the run (a stranger, 2026-12-24): stopped, gfx/stopped
 - The game stands still under a menu laid over it: held
 - The page of a step that is left stays until the cut (2026-12-03), and every replay ends on the engine's view: replay-screens, replay.soak
