@@ -61,9 +61,9 @@ From new players who play whole runs press by press (yard/tools/hands). Crossed 
 - ~~D16 Why the Chasers leave.~~ 28 Dec: the box says it. ~~D17 The same hit as 3 and as 2.~~ 28 Dec: the sum of all that could go there says "up to". ~~P59 Fire says "Nobody in reach" with two flights beside the guns.~~ ~~P60 Fire looks usable when it is not.~~ ~~P50 Torpedoes are not in "Ships out".~~ 28 Dec.
 - ~~H8 A Corvette of his does 4, and its words say 2.~~ 28 Dec: "Twice this turn". ~~P39 Three more armor for a turn, and no word why.~~ 28 Dec: "Seal the Bays: +3 armor" stands on him. ~~P51 "in 3 turns −8" was gone once the card was let go.~~ 28 Dec: it says "if he turns". ~~D19 "Undo the turn" on the page of finds.~~ 28 Dec: "the last turn of the fight".
 - ~~P46 Prices of the Foundry with signs and no words.~~ 28 Dec.
-- D18 A torpedo of hers turned red after Fire. D22 A green line to a rock. D23 Five crosses on one another. P40 Two square signs on his deck. P55 Which end of him is his bow. P64, P65: those are the shell's.
-- P24 "needs 1" beside a shield. 
-- P22 A flight at a side whose armor stops all of it shows no figure.
+- ~~P55 Which end of him is his bow.~~ 28 Dec: the pale hull where he will lie has an arrow on its bow.
+- D18 A torpedo of hers turned red after Fire. D22 A green line to a rock. D23 Five crosses on one another. P40 Two square signs on his deck. P64, P65: those are the shell's.
+- ~~P22 A flight at a side whose armor stops all of it shows no figure.~~ 28 Dec: a shield and "needs 2". ~~P24 What "1 short" says.~~ 28 Dec: "needs 1".
 
 ## Unfinished
 
