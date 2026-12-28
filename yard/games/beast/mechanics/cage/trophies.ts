@@ -17,10 +17,12 @@
 //   up. A door: Folding Fence's bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst:
 //   Catch and Release's Hype for each thing let out. A calm: Library Card's Hype. A held door: Shoulder Pads' price and
 //   its Block.
+// - 2026-12-28, five good for anybody: a hand left empty (Top Hat's cards), the hand as the turn ends (Oven Mitts' Block), a
+//   door's push on what is loose (Baby Monitor). Newton's Cradle is ops/clean.ts's, which sends spare Fright on.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
 //   The heads in the cage as a card counts them: Platypus Accountant's more.
 //
-// Never-Ending Pizza Box, The Eye Pods, Butler's Hand Bell and Reading Glasses act through core's passives (content/relics.ts
+// Never-Ending Pizza Box, The Eye Pods, Butler's Hand Bell, Sticky Fingers and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
 // a relic's passives itself (packages/sim/src/policy.ts `relicFeatures`).
 //
@@ -33,12 +35,13 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
-import { cageOps } from "./data.ts";
-import { statusesOn } from "./rules.ts";
+import { cageOps, ruleCtx, thingDataOf } from "./data.ts";
+import { frightenShort, shareFloor, statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
 import { caughtInRun } from "./ops/build.ts";
 import { creepOf } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
+import { worthOf } from "./ops/turn.ts";
 import { plainSaid } from "./plain.ts";
 import { cageTuning } from "./tuning.ts";
 import { BAR, BLOCK, FOE_HP } from "./value.ts";
@@ -59,6 +62,8 @@ export type TrophyState = {
   seats?: number;
   /** Foam Finger: things that ran into the cage this turn. */
   ran?: number;
+  /** Top Hat: his hand has been empty this turn. */
+  hat?: true;
 };
 
 const fresh = (): TrophyState => ({ carry: 0, aimed: [], start: { block: 0, hype: 0 }, ran: 0 });
@@ -164,6 +169,9 @@ const noiseWorth = (n: number): number => n * FIGHT.perNoise * FOE_HP * FIGHT.lo
 
 /** What a turn's Loud landing again as each turn after the first starts is worth: its Fright on what is loose, and its count for the noise readers. */
 const againWorth = (bps: number): number => (FIGHT.turns - 1) * (share(FIGHT.turnLoud, bps) * FOE_HP * FIGHT.loose + noiseWorth(share(FIGHT.noise, bps)));
+
+/** Whether an empty hand draws still this turn (Top Hat). */
+export const hatWaits = (es: EncSim, s: CageState): boolean => ruleCtx(es).r.top_hat && peek(s)?.hat !== true;
 
 /** What a point of Loud counted in the next turn is worth at a leaf: the best noise reader the fight's deck holds, at a hand's share. */
 function noiseRate(es: EncSim): number {
@@ -290,7 +298,33 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
       return FIGHT.holds * (paid * BLOCK - N.late_checkout.price);
     },
   },
-  // Core's passives act these four (content/relics.ts `TROPHY_PASSIVES`); the run policy weighs their passives, so the
+  // 2026-12-28, as asked: finds that say one plain thing and leave it unsaid what they go with. No word here, in a tip or in
+  // the wiki names a card or a kind of card for one of these five.
+  sticky_fingers: {
+    text: () => "What you don't play stays in your hand.",
+    worth: () => 0,
+  },
+  top_hat: {
+    text: () => `The first time each turn your hand is empty, draw ${cardsWord(N.top_hat.draw)}.`,
+    // A hand is played to its end in about half the turns.
+    worth: () => N.top_hat.draw * FIGHT.card * FOE_HP * FIGHT.turns * FIGHT.drawn,
+  },
+  newton: {
+    text: () => "Spare Fright always hits another thing.",
+    // What a thing runs in with past its nerve: that push is off the cage, and as much Fright lands on another where one is loose.
+    worth: () => FIGHT.runIns * FIGHT.panic * (BAR + FOE_HP * (FIGHT.loose - 1)),
+  },
+  baby_monitor: {
+    text: () => `As a door shuts, ${N.baby_monitor.share === 50 ? "half" : `${N.baby_monitor.share}% of`} the cage's push frightens everything loose.`,
+    // A door's push is about 7, and at one door in two something is still loose.
+    worth: () => FIGHT.doors * shareFloor(7, N.baby_monitor.share) * FOE_HP * FIGHT.loose * 0.5,
+  },
+  oven_mitts: {
+    text: () => `Each card left in your hand as your turn ends gives ${N.oven_mitts.block} Block.`,
+    // A card or two is left where playing it would burst the cage.
+    worth: () => N.oven_mitts.block * 1.5 * BLOCK * FIGHT.turns,
+  },
+  // Core's passives act these four, and Sticky Fingers (content/relics.ts `TROPHY_PASSIVES`); the run policy weighs their passives, so the
   // cage states no worth for them.
   snack_bag: {
     text: (game) => `After each fight you win, heal ${triggerAmount(game, "snack_bag", "heal")} health.`,
@@ -352,6 +386,7 @@ const at: Points = {
       }
     }
     if (r.foam_finger) own(s).ran = 0;
+    if (r.top_hat) delete own(s).hat;
     if (r.commentary) delete own(s).spoke;
     // Echo Chamber and The Loud Hawk: the turn before's own Loud lands again, and counts in this turn's (the cage's turn
     // start set it to none). What lands again is in no later turn's share, so nothing piles up over a fight.
@@ -378,7 +413,19 @@ const at: Points = {
       }
     }
   },
+  // His hand is empty: however the last card left it, once whatever took it is done.
+  done: ({ s, port, ctx, kit }) => {
+    if (!ctx.r.top_hat || port.handSize() > 0 || peek(s)?.hat === true) return;
+    own(s).hat = true;
+    const got = kit.dig(N.top_hat.draw);
+    if (got > 0) port.emit("trophies:top_hat", got);
+  },
   turnEnd: ({ s, port, ctx }) => {
+    if (ctx.r.oven_mitts && port.handSize() > 0) {
+      const block = N.oven_mitts.block * port.handSize();
+      port.emit("trophies:oven_mitts", block);
+      port.block(block);
+    }
     if (ctx.r.hard_hat) {
       const block = N.hard_hat.block * Math.floor(s.bars / N.hard_hat.per);
       if (block > 0) {
@@ -451,7 +498,15 @@ const at: Points = {
     if (more > 0) told?.("seekers_lamp", more);
     return push - off + more;
   },
-  door: ({ s, port, ctx, kit, cell, mid }) => {
+  door: ({ s, port, ctx, kit, cell, mid, push, loose }) => {
+    const fright = ctx.r.baby_monitor ? shareFloor(push, N.baby_monitor.share) : 0;
+    const on = fright > 0 ? kit.loose().filter((th) => loose.includes(th.uid)) : [];
+    if (on.length > 0) port.emit("trophies:baby_monitor", fright);
+    // A thing runs in on a card alone, so a door that no card shut leaves each 1 short.
+    for (const { uid } of on) {
+      if (port.card() === null) frightenShort(s, port, ctx, uid, fright);
+      else kit.frighten(uid, fright, { stray: true });
+    }
     if (ctx.r.folding_chairs && cell.heads > 0) {
       const bars = N.folding_chairs.bars * cell.heads;
       s.bars += bars;
@@ -516,13 +571,19 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${name}: this card counts ${n} more in the cage.`;
     case "padded":
     case "hard_hat":
+    case "oven_mitts":
     case "late_checkout":
     case "tally_wall":
       return `${name}: you gain ${n} Block.`;
     case "teleprompter":
     case "turnstile":
     case "commentary":
+    case "top_hat":
       return `${name}: you draw ${cardsWord(n)}.`;
+    case "newton":
+      return `${name}: ${it} has no need of ${n} Fright.`;
+    case "baby_monitor":
+      return `${name}: every loose thing takes ${n} Fright.`;
     case "night_vision":
       return `${name}: ${it} puts up ${barsWord(n)}.`;
     case "prop_box":
@@ -533,8 +594,21 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
+/**
+ * What a card that stays in his hand is worth at a leaf (Sticky Fingers, 2026-12-28), beside the third that core gives any card in a hand
+ * there: a card more next turn. Never so much that one with work to do now, on a single thing even, is better held.
+ */
+const STAYS = 0.5;
+
+/** All that stay, for as much as there is left to do here. Without it the searching player played what had no use this turn, for his turn's end stands behind the leaf. */
+function stays(es: EncSim, s: CageState, ctx: RuleCtx): number {
+  if (!ctx.r.sticky_fingers) return 0;
+  const left = es.enc.enemies.reduce((n, e) => (s.inCage.includes(e.uid) ? n : n + FOE_HP * e.hp + BAR * (thingDataOf(es.game, e.enemy)?.push ?? 0)), 0);
+  return Math.min(left, STAYS * es.enc.piles.hand.reduce((n, h) => n + worthOf(es, h.uid), 0));
+}
+
 /** Echo Chamber's and The Loud Hawk's at a leaf: the Loud that lands again as the next turn starts, on each loose thing as far as it goes, and for the noise readers the deck holds. */
-function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
+function landsAgain(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const was = peek(s)?.carry ?? 0;
   const n = was <= 0 ? 0 : LOUD_AGAIN.reduce((sum, k) => sum + (ctx.r[k] ? share(was, N[k].againBps) : 0), 0);
   if (n <= 0) return 0;
@@ -555,7 +629,7 @@ export const trophies: Family = {
   grows: {},
   line,
   counts: () => [],
-  value,
+  value: (es, s, ctx) => stays(es, s, ctx) + landsAgain(es, s, ctx),
   at,
   trophies: TROPHY_RULES,
 };

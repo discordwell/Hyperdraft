@@ -50,7 +50,7 @@ import { Deed, Plaster, Price, unit as unitStyle } from "./cost.tsx";
 import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, leadOf, nameOfFoe, standsAt } from "./stop-figure.tsx";
-import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf } from "./roped.tsx";
+import { NoWayBack, ROPED, Sweeps, behindWords, sweptOf, wonWords } from "./roped.tsx";
 import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
@@ -143,8 +143,8 @@ const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.k
 export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => trickAt(g, s);
 
 /** What of her run a stop is read with (mechanics/line/stops.ts `StopReads`), by the rules of the board she is on, and the stops where the place's trick came off. */
-export type Reads = StopReads & { readonly came?: readonly string[] };
-export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came });
+export type Reads = StopReads & { readonly came?: readonly string[]; /** She is in no fight: the one where she stands is won. */ readonly over?: boolean };
+export const readsOf = ({ run, marks, screen }: Pick<Observation, "run"> & { readonly marks?: ActMarks; readonly screen?: Observation["screen"] }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came, over: screen !== undefined && screen.view !== "encounter" });
 const NO_READS: Reads = { hard: false, kinds: false };
 
 const THEN_LAST = thenLast(game);
@@ -181,9 +181,9 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 
-/** What a stop says on her map, and the page it leads to: who waits there (`stopWords`), and that it is over once it is behind her (roped.tsx `behindWords`). Where she stands it is the fight she is in. */
+/** What a stop says on her map, and the page it leads to: who waits there (`stopWords`), and that it is over once it is behind her (roped.tsx `behindWords`). Where she stands it is the fight she is in, and once that is won, that it is, and what the ring under her is for. Regression (played by thumb, 2026-12-28): it went on telling of the fight just won, and nobody could say what the gold ring was. */
 function useStopWords(s: Stop, word: string, reads: Reads, here: boolean): { readonly title: string; readonly line: string; readonly page: string | null } {
-  const page = usePageOf(s, word), behind = s.been !== undefined && !here ? behindWords(s, word, reads.came?.includes(s.id) === true ? trickOf(s) : null) : null;
+  const page = usePageOf(s, word), did = reads.came?.includes(s.id) === true ? trickOf(s) : null, behind = s.been === undefined ? null : here ? (reads.over === true && caseAt(s) !== undefined ? wonWords(s, word, did) : null) : behindWords(s, word, did);
   return behind === null ? { ...stopWords(s, word, reads), page } : { ...behind, page: behind.page ?? page };
 }
 

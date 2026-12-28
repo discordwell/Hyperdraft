@@ -48,6 +48,11 @@ export const ASKS: Readonly<Record<string, string>> = {
   sitter: "Now, or when he hits harder?", aunt: "Whom does it roll through?", boy: "Who runs into him, or do you throw twice?", widow: "Is she off by then?", keeper: "Which end pulls him up again?",
   sailor: "Is a deep pull worth it without him?", night: "Who runs into him?", lift: "Who goes, and who stays?", cage: "This stop, or the next one?",
 };
+/** The last fight of the second act. */
+export const CORNERS: readonly string[] = [
+  `Floor ${2 * TO_AN_ACT} is the corner. The stairs are too narrow to turn there, and one end always hangs ${CORNER.awry} rungs lower. Whoever can't hold on slides to it as the turn ends, and loses nothing by that.`,
+  `Bring each end down once as far as the disc beside its ladder, and the piano comes round a bit. Then the other end is the low one. ${CORNER.takes.hard} bits and it is round, on Regular ${CORNER.takes.regular}, and that wins the floor, whoever still sits on it. Sending everybody home wins it too.`,
+];
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
 const pages: readonly AskPage[] = [
@@ -57,8 +62,7 @@ const pages: readonly AskPage[] = [
   page("rule", "u:afternoon", "The afternoon", [
     `On floors ${NOON + 1} to ${WET} some of them lie asleep on the piano. Whoever sleeps weighs as much as ever and does nothing. A slide, a push or a hit takes it off him like off anybody, and wakes him: he is cross, and wants it a quarter more than he did at first. Music takes it off him and lets him sleep. When only sleepers are left they wake by themselves, and are not cross.`,
     `On floors ${WET + 1} to ${2 * TO_AN_ACT - 1} the stairs have been washed, and everybody lets go one rung sooner. The dots over a head say how steep it has to be for him.`,
-    `Floor ${2 * TO_AN_ACT} is the corner. The stairs are too narrow to turn there, and one end always hangs ${CORNER.awry} rungs lower. Whoever can't hold on slides to it as the turn ends, and loses nothing by that.`,
-    `Bring each end down once as far as the disc beside its ladder, and the piano comes round a bit. Then the other end is the low one. ${CORNER.takes.hard} bits and it is round, on Regular ${CORNER.takes.regular}, and that wins the floor, whoever still sits on it. Sending everybody home wins it too.`,
+    ...CORNERS,
   ]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
