@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/only-skating/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 04:01 UTC.
+Last changed: 28 December 2026, 04:18 UTC.
 
 ## Where it stands
 
@@ -30,10 +30,14 @@ Last changed: 28 December 2026, 04:01 UTC.
    of these four goes with; it stays so. Next, somebody new plays with them and is asked nothing about them.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 8 (of 39), one with a person's habits 7, a first run 5; on Regular a first run 21 (of 39). Regular is kinder than asked for;
    two further steps are reckoned and not built ([later.md](../../../docs/yard/only-skating/later.md), top). Act 1 is never made harder to fill a table.
+   Counted again on 28 December, forty first runs on Hard after nothing waited for a later act any more (c1fbf923a9, the same starts): 5 won, as before, though five other ones. Where they end has moved to the back: 1 in Act 1, 11 in
+   Act 2 (17 before), 13 in Act 3 (11), 10 in the Last Park (6). Of fifteen who came to the Last Park ten lost there; they came with 51 health on average and it takes 42. Four took a boss's part on the road and none of the four won, so
+   early luck is no free win. The dearest fights after it: Gravy (36 health) and Suet the Cook (30).
 6. Chicken+ pays for itself every ride, and the Provost's Whistle blows at every line's second ride: "anything that skips enemy turns is really good by default". Once a fight would do for both.
 7. The painting of Hung Up, the last of the cards without one.
 8. A run is played through by program beside every batch (`pnpm yard full`, a line an action, a picture where the page and the rules part). Read what it says each time: it found the map that did not hear a click after the window had
-   changed its size, which no player wrote down.
+   changed its size, which no player wrote down. What is left of that guard is meant (`useAsItStood` in `client/grid.tsx`): when the gods' offer goes and the map moves up, a click on a stop within 0.9 s, where another stop had stood,
+   does nothing, for a fight begun by mistake cannot be taken back. It gives no sign that it did nothing; whether it should is open.
 
 ## Tried, and it did not work
 
