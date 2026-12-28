@@ -543,12 +543,12 @@ export const UNDER_ROOM = ENDS_UNDER + UNDER_ENDS;
 /** UNDO, across, design px. */
 const UNDO = 56;
 
-/** A slot's size: a card's. */
-export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A slot's size: a card's. As wide as the wordiest card of the game needs to keep its picture. Regression (three players, 2026-12-28): at 120 one in twelve faces had none in the hand. */
+export const SLOT = { w: 128, h: 170, gap: 10 } as const;
 /** A card's size in a hand's row, and the gap between two. */
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
-const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
+const SLOT_GROWS = { from: 120, w: 50, h: 48, perPx: 0.25 } as const;
 /**
  * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
@@ -558,7 +558,7 @@ const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
 export function slotOf(size: { readonly w: number; readonly h: number }): SlotSize {
   const grown = Math.min(SLOT_GROWS.w, Math.max(0, size.w - 1440) * SLOT_GROWS.perPx) / SLOT_GROWS.w;
   const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
-  return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
+  return { w: Math.max(SLOT.w, Math.round(SLOT_GROWS.from + SLOT_GROWS.w * grown)), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
 }
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
@@ -1627,12 +1627,14 @@ export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand"
 export const CARD_WHOLE_LEAST = 96;
 /** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
 const SIDE_BY_SIDE = 7, GIVES = 8;
+/** The least between two cards side by side: a row that has not the width gives of its gaps first, for a narrower card loses its picture to its words. */
+const GAP_LEAST = 6;
 
 /**
  * The hand's places in a row `room` wide (the shell's ui/hand/lay.ts): side by side with their words while that fits;
  * else one over the other, the same of each in sight, so that the one that is up, `up` wide, has its room at any place.
  */
-export const handSlots = (count: number, room: number, slot: SlotSize = SLOT, up = Math.round(slot.w * UP_BY)): readonly HandSpot[] => layHand(Math.max(1, count), room, { h: slot.h, w: slot.w, whole: count > SIDE_BY_SIDE ? slot.w - GIVES : CARD_WHOLE_LEAST, gap: slot.gap, raised: up });
+export const handSlots = (count: number, room: number, slot: SlotSize = SLOT, up = Math.round(slot.w * UP_BY)): readonly HandSpot[] => layHand(Math.max(1, count), room, { h: slot.h, w: slot.w, whole: count > SIDE_BY_SIDE ? slot.w - GIVES : CARD_WHOLE_LEAST, gap: count > SIDE_BY_SIDE ? slot.gap : Math.max(GAP_LEAST, Math.min(slot.gap, Math.floor((room - count * slot.w) / Math.max(1, count - 1)))), raised: up });
 
 /** A card in the hand as the page draws it: its face, whether it can be played now, and the pack's reason when not. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly why?: string | null };
