@@ -236,6 +236,14 @@ def test_what_is_still_open_in_a_fight_is_shown_as_open():
     assert all("most" not in lane for lane in t.fight["lanes"]) and t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
 
 
+# A player, 2026-12-28: "22-31" stood beside the life of an attacker that gains 9 however they block: the 22 was that of a match already won.
+def test_the_life_of_a_match_that_is_won_is_no_part_of_what_may_be_left_to_you():
+    s = Scene(hand=["Armadillo Cloak"], mine=["Vorstclaw"], theirs=["Restoration Angel"], their_life=9, colours="GW")
+    t = Table(s.cast("Armadillo Cloak", "Vorstclaw"))
+    t.do(f'send:{t.named("Vorstclaw")}')
+    assert t.fight["result"]["you"] == 29 and t.fight["result"]["between"] == {"foe": [0, 4]}
+
+
 # A player, 2026-12-27: Ragavan, who only goes away when the fight is over, came torn in two as one that dies of it.
 def test_a_token_that_goes_away_after_the_fight_does_not_die_in_it():
     t = Table(Scene(theirs=["Kari Zev, Skyship Raider"], mine=["Llanowar Elves"], colours="G"), attacks="Kari Zev, Skyship Raider")

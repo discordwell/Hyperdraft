@@ -49,6 +49,9 @@ it.each([[484, 688, 132, 56], [350, 560, 92, 44]])('two full graveyards laid out
 it.each(BOTH)('on %s nobody moves when one more comes or one goes, and who is brought back stands where it stood', (_, l) => {
   for (const n of [1, 3, 6, 11]) {
     const row = l.row.you, all = crowd(n, l), was = drawnUp(all, row, 0, null), one = { ...crowd(1, l)[0], ids: ['new'] }, now = drawnUp([...all, one], row, 0, was), less = drawnUp([...all.slice(1), one], row, 0, now);
+    // Three players, 2026-12-28: it lay over those who stood there, with the meadow empty beside them. Where it finds no place of its own they all move up.
+    if (n < 11) for (const b of [...all, one]) expect(seen([...all, one], now, b.ids[0])).toBeGreaterThan(0.7);
+    if (n === 3 || n === 6) continue;
     for (const b of all) expect(now.get(b.ids[0])).toMatchObject({ x: was.get(b.ids[0])!.x, y: was.get(b.ids[0])!.y, k: was.get(b.ids[0])!.k });
     for (const b of all) if (now.get(b.ids[0])!.y === now.get('new')!.y) expect(Math.abs(now.get(b.ids[0])!.x - now.get('new')!.x)).toBeGreaterThan(40);
     for (const b of all.slice(1)) expect(less.get(b.ids[0])!.x).toBe(was.get(b.ids[0])!.x);
@@ -76,15 +79,19 @@ it('in a fight at a desk whoever stays out of it keeps its size, beside the bann
 // 2026-12-23: what they hold up to be read lay over a creature of theirs and one of yours, in both dresses.
 it('a card they hold up lies on nobody, and moves nobody who is not under it', () => {
   const five = bodies(5), heads = (of: Layout) => {
-    const least = (who: 'you' | 'foe') => rows(five, of.row[who], 0).reduce((to, [, s]) => ({ left: Math.min(to.left, s.x - (190 * s.k) / 2), top: Math.min(to.top, s.y - 190 * s.k) }), { left: Infinity, top: Infinity });
+    const least = (who: 'you' | 'foe') => rows(five, of.row[who], 0).reduce((to, [, s]) => ({ left: Math.min(to.left, s.x - (190 * s.k) / 2), right: Math.max(to.right, s.x + (190 * s.k) / 2), top: Math.min(to.top, s.y - 190 * s.k) }), { left: Infinity, right: -Infinity, top: Infinity });
     return { you: least('you'), foe: least('foe') };
   };
   const at = { left: 238, right: 560, top: 20, foot: 560 }, clear = heads(under(DESK, at, heads(DESK)));
   expect(Math.min(clear.you.left, clear.foe.left)).toBeGreaterThan(at.right);
   expect(under(DESK, { ...at, right: 300 }, heads(DESK)).row).toEqual(DESK.row);
-  const was = heads(PHONE), top = { left: 8, right: 384, top: 8, foot: was.foe.top + 40 }, low = under(PHONE, top, was);
-  expect(heads(low).foe.top).toBeGreaterThan(top.foot);
-  expect([low.row.foe.y < was.you.top, low.row.you]).toEqual([true, PHONE.row.you]);
+  // A player, 2026-12-28: a card held up in the right half of the table drove both sides into a heap at its right edge.
+  const wide = layout(844, 350), low = heads(under(wide, { left: 1010, right: 1920, top: 240, foot: 650 }, heads(wide)));
+  expect(Math.max(low.you.right, low.foe.right)).toBeLessThan(1015);
+  expect(heads(under(DESK, { left: 500, right: 1250, top: 20, foot: 560 }, heads(DESK)))).toEqual(heads(DESK)); // no side has room: it lies over somebody for a moment
+  const was = heads(PHONE), top = { left: 8, right: 384, top: 8, foot: was.foe.top + 40 }, down = under(PHONE, top, was);
+  expect(heads(down).foe.top).toBeGreaterThan(top.foot);
+  expect([down.row.foe.y < was.you.top, down.row.you]).toEqual([true, PHONE.row.you]);
   // The draft's rows are boxes: who is under it steps aside, and stays in the window.
   const stand = (n: number): Box[] => Array.from({ length: n }, (_, i) => ({ left: (1728 - n * 262 + 18) / 2 + i * 262, top: 160, width: 244, height: 170 })), card: Box = { left: 1472, top: 150, width: 244, height: 436 };
   expect(makesRoom(stand(4), card, 1728)).toBeNull();

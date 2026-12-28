@@ -59,6 +59,9 @@ const AWAY = { hand: 40, table: 20 };
 const AWAY_HIGH = 100;
 /** And with a finger on the table, as far as the thing's own ground goes: whoever stands half on it is not meant by one who sets it down again. */
 const AWAY_FINGER = 30;
+/** Pulled so far, as a part of its own height or width, a thing of the table has left its place, however much of that is still under the pointer: a wide wall
+ * was pulled 130 px up into the fight, let go over its own head, and went back without a word (Magic, twice, 2026-12-28). */
+const LEFT = 0.4;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
@@ -615,12 +618,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
   const onself = useCallback((x: number, y: number): boolean => {
-    const { hold: held, inHand: ofHand } = live.current;
-    const { current: from } = taken;
+    const { hold: held, inHand: ofHand, by: grip } = live.current;
+    const { current: from } = taken, far = from === null ? Infinity : Math.hypot(x - from.x, y - from.y);
     if (!held) return false;
     if (setDown(x, y)) return true;
+    if (far < (from?.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) return true;
+    if (grip === 'drag' && !ofHand && from?.ground?.width && far > Math.min(from.ground.width, from.ground.height) * LEFT) return false;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
-    return (from !== null && Math.hypot(x - from.x, y - from.y) < (from.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) || under?.dataset.thing === held.source;
+    return under?.dataset.thing === held.source;
   }, [setDown]);
   /** On a card that stands lifted or under it, down to the hand it came from: a second quick tap falls there while it still
    * rises. Over the place it was taken from too: what is shown of the move can push the hand along, and the card slides
@@ -977,6 +982,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
       const id = dataset(target, 'thing'), own = target.closest(OWN);
       const button = !!own?.matches('button[data-move]') && !s.hold && dataset(target, 'hand') === null && usable(id);
+      if (!touch && !s.hold && s.raised !== id) setRaised(null); // read before, it stood there as if it were chosen (Clankers, 2026-12-28)
       if (own && !button) return;
       acting.current = e.pointerId;
       opened = null;

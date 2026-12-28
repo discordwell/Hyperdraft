@@ -70,6 +70,14 @@ Once it comes: Kindling, Clankers and SCP first, then Finance, Minecraft, Cats, 
 What works: a whole road in a browser at all four sizes, from the door to the last page, its matches ended by a program; four cards a taking, for which the common taking page got room; a deck met again says "Beaten once"; the beaten workshop's parts lie on its floor and yours on your bench; what each card is worth, from 70,000 matches (usual error a third of the best card's: twice the matches did not halve it).
 What is missing: a road whose matches somebody plays, `road_count.py`, a line of news for the shelf, and joining it with `cards/main` again.
 
+**SCP** is begun on the branch `cards/road-scp` and is not on the main line: the road stays in Nine Fires until its owner says otherwise (28 December 2026).
+
+- What works: a thieves' road was walked from the door to its end at 1728x934, 1500x811 and 844x390. "They robbed The Night Shift" stands under
+  each deck and says whose cards lie open. `road.json` is learned from 15,412 matches of Regular (usual error 0.0135, best card 0.09).
+- What is missing: upright (390x844) the cards of the taking page can jump between two sizes without end. `Rows` in `road/Cards.tsx` measures
+  how tall a card is at the width it has just set, and that changes with the width. A guards' road was looked at stage by stage and not walked.
+  "Continue the road" on the door, taking by pulling and the client's tests are not checked.
+
 **Blocks, for Pokémon.** To the road an id is only a name, so it can stand for a block of cards. A deck of 60 is then ten blocks of six:
 Charizard with its whole line, six Fire Energy. One taking is one block for one block, so a deck keeps its size and a line stays whole.
 `build_match` unfolds the blocks. The common piece needs one thing more, which is not begun: reading a block shows the cards in it. The

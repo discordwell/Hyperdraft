@@ -8,136 +8,21 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
-### D10 WRONG: with six creatures of mine on the table they lie on one another, though there is room left and right
-where: match 2, turn 4, picture 090
-did: played my second Badgermole Cub and turned the Swamp into a creature
-expected: each stands by itself, as five did
-saw: a Swamp and a Badgermole Cub stand behind the first Badgermole Cub, their number plates lie on its face, their pictures are half hidden. Left and right of the row the meadow is empty.
-
-### W10 WRONG: the names and values of their creatures lie over one another, and one creature has no name
-where: match 2, turn 4, their end step, picture 103
-did: ended my turn; they had five creatures afterwards
-expected: a name under each creature, as before
-saw: "Keen-Eyed Curator" and "Llanowar Elves" run into one another, the Elves stand over the Curator, and the 2/4 at the right (Formidable Speaker) has no name under it
-
-### W11 WRONG: Formidable Speaker lets them take a creature from their library and show it, but I was not told which one
-where: match 2, turn 4, pictures 103-3 and 104
-did: opened "What happened" to see what they had fetched
-expected: the name of the card, because Formidable Speaker says "search your library for a creature card, reveal it"
-saw: twice "Simic Ouroboroid chooses a card"; in their hand it lies with its back to me. The Multiversal Passage they threw away for it is not named either, it only lies on their graveyard
-(to 10: at my turn 5 the creatures stood apart, but Formidable Speaker still had no name under it, pictures 106 to 108)
-(to 6: in match 2, turn 5, picture 125, Formidable Speaker 2/4 with 1 damage does read "2/3" with the 3 in red, as the wiki says. So the number shown is what is left; the Claw with counter and damage read "2/2" with nothing to tell the damage apart)
-
-### W12 WRONG: the large picture of Unholy Annex lies on its side, its words have to be read with the head turned
-where: match 2, turn 9, picture 158
-did: rested the pointer on Unholy Annex in my hand
-expected: its words upright in a field, as with Demon Wall (139) and Craterhoof Behemoth (159)
-saw: a photographed card standing on its short edge, both halves with small sideways print; upright below it only "Flying: Only creatures with flying or reach can block it."
-
-### W14 WRONG: Demon Wall, pulled forward to attack, went back to its place
-where: match 2, turn 9, pictures 161-2, 161 and 162
-did: pulled Deep-Cavern Bat to 300,350, then Demon Wall from 670,480 to 670,350 and let go
-expected: both stand on banners, as in turn 8 after the very same pulls (picture 149); while I held it, "It dies" stood over Gene Pollinator and Craterhoof Behemoth
-saw: only the Bat on a banner, 14 going to 13; Demon Wall in its old place, no word why
-(to 14: the same pull failed a second time, pictures 163 and 164; let go at 670,310 instead of 670,350 it took, picture 165. The Wall still covers its own old place when let go at 350; nothing shows while I hold it whether it will take)
-
-### P19 WRONG: "All attack" and "To combat" are as wide as their buttons
-where: match 2, turn 4, picture 099
-did: my turn began with two creatures that can attack
-expected: words with a margin inside the button, as on "End turn"
-saw: "All attack" and "To combat" touch both side edges of their buttons
-
-### P20 WRONG: for a moment all creatures of both sides lay in a heap at the right edge
-where: match 2, turn 5, picture 106-3
-did: ended my turn; the other side played, my turn began
-expected: each creature stays in its place
-saw: the middle of the field empty; their three, very small, one upon another beside their piles, "2/" cut off by the next one; my two behind my piles, "1/1" over "/4"; in picture 106 all stand in the middle again
-
-### P22 WRONG: Vivien Reid stands on top of my Mightform Harmonizer
-where: match 2, turn 5, picture 113
-did: played Vivien Reid
-expected: her own place beside my creatures; there is free room on both sides
-saw: she covers the right half of the Harmonizer, only an arm and a shoulder of it can be seen; Llanowar Elves were partly covered in the same way in picture 101
-
 
 ## CANNOT TELL
-
-### D9 CANNOT TELL: "Undo" stays lit after a card has shown me the enemy's hand
-where: match 2, turn 2, picture 076
-did: played Deep-Cavern Bat, looked at the enemy's hand, exiled Badgermole Cub
-expected: no way back once hidden cards have been seen, as after the search in turn 1, where "Undo" went dark (picture 070)
-saw: "Undo" is lit. I did not press it, so I do not know how far it goes back.
-
-### D11 CANNOT TELL: one green mana I had made and not spent was gone after the attack, without a word
-where: match 2, turn 4, pictures 092 and 093
-did: attacked while one green lay under the left tree
-expected: it stays until I end the turn, or something says that it goes
-saw: before the attack a glowing green sign under the tree, after the attack nothing there. I had no use for it.
-
-(to 10, picture 094-1: with seven creatures they stand in one row again, smaller. But now only the two Badgermole Cubs have a name under them; both Bats, the Tomb, the Swamp and Qarsi Revenant have none.)
-
-(to 10, picture 101: with eight creatures the newest, Qarsi Revenant, stands behind a Badgermole Cub and the Tomb; its 3/3 lies on the Cub's face, right above the Cub's own 2/2.)
-
-### D12 CANNOT TELL: two small red flags on the banner after the match, with no word
-where: match 2, after the end, picture 106
-did: read the banner
-expected: a sign there says what it counts
-saw: one small and one bigger red flag with a yellow diamond under "Qarsi Revenant, two Badgermole Cubs, Swamp and three more hit them for 11". Perhaps my two wins.
-
-(to 12, picture 107: resting the pointer on the bigger one says "Won on Hard." Its small black note lies over the two lines of text above it.)
 
 ### W13 CANNOT TELL: they gave their creatures +3/+3 and trample with Craterhoof Behemoth and then did not attack, though I had only my Llanowar Elves untapped
 where: match 2, turn 8, their turn, pictures 156-2 and 160
 did: ended my turn with Deep-Cavern Bat and Demon Wall tapped, then read "What happened"
 expected: an attack with Craterhoof Behemoth, which says "Haste" and "Can attack and tap the turn it comes"
 saw: "Craterhoof Behemoth's ability: +3/+3 for their Craterhoof Behemoth, Gene Pollinator and Llanowar Elves, trample ...", then "Simic Ouroboroid does not attack"
-
-### P16 CANNOT TELL: Escape Tunnel offers one of its two uses when I tap it
-where: match 2, turn 2, picture 086
-did: tapped the Escape Tunnel's flower in the right tree
-expected: both lines of the card: the search, and "Target creature with power 2 or less can't be blocked this turn" (my Chocobo is 1/2)
-saw: one button only, "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle"; nothing says where the other use is
-cleared up (picture 087): pulling the flower onto a creature is the other use; a green arrow then stands at the Chocobo. Nothing on the page had said so.
-
-### P17 CANNOT TELL: a third number "0" has come between my two piles
-where: match 2, turn 3, pictures 092-4 and 092
-did: ended my turn; their Restless Cottage attacked
-expected: two piles with "50" and "1" as before
-saw: my card back has moved to the left, a "0" with nothing over it stands between it and the graveyard; the graveyard still says 1. No word says what the 0 counts
-cleared up (picture 094): a hold on the empty place says "Your graveyard: 0." So the 0 is the graveyard, which moved, and the pile at the right, with the Escape Tunnel their Cottage took out, is a new one.
-
-### P18 CANNOT TELL: the button for Fabled Passage leaves out half of what the card says
-where: match 2, turn 3, picture 095
-did: tapped Fabled Passage's flower in the right tree
-expected: also "Then if you control four or more lands, untap that land", as on the card (picture 084)
-saw: "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle", word for word the same as Escape Tunnel's; I cannot tell whether the rest will happen
+**looked up:** what I found: Regular looks at its attack only as far as this turn's end, and saw no win in it; after Craterhoof Behemoth it should attack. Not mended: it is a matter of strength, see mtg.balance.md
 
 ### P21 CANNOT TELL: Vivien Reid's note explains four words but not what she herself is
 where: match 2, turn 5, picture 108
 did: held the finger on Vivien Reid
 expected: what a "Planeswalker" is, what "+1", "-3", "-8" and the "5" at the corner mean
 saw: only Flying, Vigilance, Trample and Indestructible; not a word on the numbers, on how often I may use them, or on whether she can be attacked
-
-### P23 CANNOT TELL: tapping Vivien Reid shows her "+1" only, and the box lies over the creatures her "-3" is for
-where: match 2, turn 5, picture 114
-did: tapped Vivien Reid
-expected: her three lines, "-3" among them, as she has 5
-saw: one button, "+1: Look at the top four cards; you may put a creature or land card into your hand."; the other side's three creatures are covered by it, their Food glows red. Nothing speaks of "-3" or of pulling her
-cleared up (picture 115): pulling her onto the flying creature is the "-3"; a small red 2 stands over her 5.
-
-### P24 CANNOT TELL: Vivien looks at four cards and shows me three
-where: match 2, turn 6, picture 123
-did: Vivien Reid's "+1: Look at the top four cards"
-expected: four cards, the one I may not take marked as such
-saw: Forest, Escape Tunnel, Promising Vein and "All to the bottom"; not a word about the fourth card
-
-### P25 CANNOT TELL: what I have to do once I tapped the card I want
-where: match 2, turn 6, picture 124
-did: tapped Escape Tunnel among Vivien's cards
-expected: the card in my hand, or a button like "This one" at the lower right, as with the Harmonizer (picture 103)
-saw: the card's name gave way to small words "Choose your Escape Tunnel in the library"; no button; a pale Escape Tunnel stands in my hand
-cleared up (picture 125): a second tap on the same card takes it.
-again (picture 127): the 3/4 Treefolk came in behind Llanowar Elves and Vivien; its lower half and its foot are hidden, its "3/4" lies on the Elves' arm.
 
 
 ## UNFINISHED
@@ -207,12 +92,52 @@ saw: "›" lit, "›››" dark, above the enemy's 20. It stays after Burnout B
 (to 2, picture 061: at the second match's first hand the enemy already holds seven and its pile says 53. In the first match it did not.)
 **looked up:** mended in 7f1d71cc9f: the number of the speed stands beside the arrows
 
-### ~~D8 CANNOT TELL: one press on a card in the search window does not take it~~
+### ~~D8 CANNOT TELL: one press on a card in the search window does not take it~~  (also P25)
 where: match 2, turn 1, pictures 067 to 069
 did: pressed Swamp in the window "Analyze the Pollen: search for a basic land card"
 expected: the Swamp is taken, the window goes
 saw: the card's name became "Choose your Swamp in the library", a pale Swamp stood in my hand, the window stayed. I took it for done and pressed where "End turn" stands; that took the choice back without a word. It seems to want a second press on the same card.
 **looked up:** mended in 10fe16c42c: the card that was pressed says "Press again"
+**looked up:** P25: the same
+
+### ~~D9 CANNOT TELL: "Undo" stays lit after a card has shown me the enemy's hand~~
+where: match 2, turn 2, picture 076
+did: played Deep-Cavern Bat, looked at the enemy's hand, exiled Badgermole Cub
+expected: no way back once hidden cards have been seen, as after the search in turn 1, where "Undo" went dark (picture 070)
+saw: "Undo" is lit. I did not press it, so I do not know how far it goes back.
+**looked up:** meant so: Undo goes back to the choice and not to before the library was looked at; what has been seen stays seen
+
+### ~~D10 WRONG: with six creatures of mine on the table they lie on one another, though there is room left and right~~  (also W10, W17, W19, P28)
+where: match 2, turn 4, picture 090
+did: played my second Badgermole Cub and turned the Swamp into a creature
+expected: each stands by itself, as five did
+saw: a Swamp and a Badgermole Cub stand behind the first Badgermole Cub, their number plates lie on its face, their pictures are half hidden. Left and right of the row the meadow is empty.
+**looked up:** mended in 97eb80432f: where one more would hide somebody the row draws up anew; names keep clear of each other
+**looked up:** W10: the same
+**looked up:** W17: the same
+**looked up:** W19: the same; looked at with six and "All attack"
+**looked up:** P28: the same
+
+### ~~D11 CANNOT TELL: one green mana I had made and not spent was gone after the attack, without a word~~
+where: match 2, turn 4, pictures 092 and 093
+did: attacked while one green lay under the left tree
+expected: it stays until I end the turn, or something says that it goes
+saw: before the attack a glowing green sign under the tree, after the attack nothing there. I had no use for it.
+
+(to 10, picture 094-1: with seven creatures they stand in one row again, smaller. But now only the two Badgermole Cubs have a name under them; both Bats, the Tomb, the Swamp and Qarsi Revenant have none.)
+
+(to 10, picture 101: with eight creatures the newest, Qarsi Revenant, stands behind a Badgermole Cub and the Tomb; its 3/3 lies on the Cub's face, right above the Cub's own 2/2.)
+**looked up:** mended in e95014b043: mana that is left as a step ends is seen to fall
+
+### ~~D12 CANNOT TELL: two small red flags on the banner after the match, with no word~~  (also P32)
+where: match 2, after the end, picture 106
+did: read the banner
+expected: a sign there says what it counts
+saw: one small and one bigger red flag with a yellow diamond under "Qarsi Revenant, two Badgermole Cubs, Swamp and three more hit them for 11". Perhaps my two wins.
+
+(to 12, picture 107: resting the pointer on the bigger one says "Won on Hard." Its small black note lies over the two lines of text above it.)
+**looked up:** meant so: each flag is a match won, the larger one the last; pointing at it says so ("Won on Hard."), as the player found
+**looked up:** P32: the same
 
 ### ~~W1 WRONG: the sign for Exile on the Words page touches and partly covers the word beside it~~
 where: before match 1, wiki, page "Words and signs", picture 008
@@ -272,6 +197,53 @@ did: cast Deep-Cavern Bat and looked at their hand
 expected: a grey circle with X as on the wiki page of Simic Ouroboroid (picture 074)
 saw: a grey circle with a black-letter sign that looks like an E or a pound sign
 **looked up:** mended in 0f3aee9a64: X is an X
+
+### ~~W11 WRONG: Formidable Speaker lets them take a creature from their library and show it, but I was not told which one~~
+where: match 2, turn 4, pictures 103-3 and 104
+did: opened "What happened" to see what they had fetched
+expected: the name of the card, because Formidable Speaker says "search your library for a creature card, reveal it"
+saw: twice "Simic Ouroboroid chooses a card"; in their hand it lies with its back to me. The Multiversal Passage they threw away for it is not named either, it only lies on their graveyard
+(to 10: at my turn 5 the creatures stood apart, but Formidable Speaker still had no name under it, pictures 106 to 108)
+(to 6: in match 2, turn 5, picture 125, Formidable Speaker 2/4 with 1 damage does read "2/3" with the 3 in red, as the wiki says. So the number shown is what is left; the Claw with counter and damage read "2/2" with nothing to tell the damage apart)
+**looked up:** mended in c358971e41: a card shown on its way to a hand is named and lies face up there
+
+### ~~W12 WRONG: the large picture of Unholy Annex lies on its side, its words have to be read with the head turned~~
+where: match 2, turn 9, picture 158
+did: rested the pointer on Unholy Annex in my hand
+expected: its words upright in a field, as with Demon Wall (139) and Craterhoof Behemoth (159)
+saw: a photographed card standing on its short edge, both halves with small sideways print; upright below it only "Flying: Only creatures with flying or reach can block it."
+**looked up:** mended in e95014b043: a room is held up lying, its words upright under it
+
+### ~~W14 WRONG: Demon Wall, pulled forward to attack, went back to its place~~
+where: match 2, turn 9, pictures 161-2, 161 and 162
+did: pulled Deep-Cavern Bat to 300,350, then Demon Wall from 670,480 to 670,350 and let go
+expected: both stand on banners, as in turn 8 after the very same pulls (picture 149); while I held it, "It dies" stood over Gene Pollinator and Craterhoof Behemoth
+saw: only the Bat on a banner, 14 going to 13; Demon Wall in its old place, no word why
+(to 14: the same pull failed a second time, pictures 163 and 164; let go at 670,310 instead of 670,350 it took, picture 165. The Wall still covers its own old place when let go at 350; nothing shows while I hold it whether it will take)
+**looked up:** mended in cad9ae0138 (shared, every game): a large thing pulled well away goes where it is let go
+
+### ~~W15 CANNOT TELL: Unholy Annex, a card with two halves, came into play without asking which half I wanted~~
+where: match 2, turn 9, picture 168
+did: pulled Unholy Annex onto the field with eight mana to spend; its corner says "2 (skull) or 3 (skull)(skull)"
+expected: a question which of the two, as with Requiting Hex and its two costs (picture 108)
+saw: three mana were spent and a small round picture without a name appeared under my life; I take it that this is the half for 2 and a skull
+(to 15: the round picture is the whole card, and both halves can be had one after the other; resting the pointer on it says so, picture 171. Which half comes first I was not asked)
+**looked up:** mended in d19f6a38c1: with mana for both halves it asks which one, each with its cost and name
+
+### ~~W16 CANNOT TELL: once both doors of Unholy Annex are open its words speak of a "Level" that the card does not have~~
+where: match 2, turn 9, picture 171
+did: unlocked Ritual Chamber, then rested the pointer on the round picture, which had got a "2"
+expected: something like "both doors are open", because the button had said "Unlock Ritual Chamber"
+saw: "Level 2. What stands there up to level 2 works." and "Level: Pay for the next one in your main phase. What the ones before it do goes on."
+**looked up:** mended in d19f6a38c1: "Both doors are open."
+
+### ~~W18 WRONG: I pulled Badgermole Cub out of my hand, and Restless Cottage became a creature for four mana instead~~
+where: match 2, turn 10, pictures 175, 176-1 and 176
+did: played Restless Cottage (875,700 to 1100,320), gave a look, then pulled Badgermole Cub from 815,700 to 1000,320
+expected: Badgermole Cub cast for two mana
+saw: Badgermole Cub still in my hand, four flowers spent, and a 4/4 "Restless Cottage" among my creatures. In picture 175, after the land was played, its card still lay large over the field at the place where I had let it go
+(to 18: Undo took it back whole, the four flowers and the Cottage among the lands, picture 177)
+**looked up:** mended in 8ac1a7089f (shared, every game): a card that was just played lay unseen over the next one in the hand for as long as the answer was on its way, and took the next pull. Test in line.test.tsx
 
 ### ~~P1 CANNOT TELL: the word "planeswalker" on Sear is not explained~~
 where: match 1, first hand, picture 009
@@ -360,6 +332,94 @@ expected: the whole note, as with Badgermole Cub (picture 080)
 saw: the lower hem lies across "Wiki", half of the button is gone; nothing shows that the note goes on further down
 **looked up:** mended in 0f3aee9a64: "Wiki" stands beside the name, and the words roll under it
 
+### ~~P16 CANNOT TELL: Escape Tunnel offers one of its two uses when I tap it~~  (also P23)
+where: match 2, turn 2, picture 086
+did: tapped the Escape Tunnel's flower in the right tree
+expected: both lines of the card: the search, and "Target creature with power 2 or less can't be blocked this turn" (my Chocobo is 1/2)
+saw: one button only, "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle"; nothing says where the other use is
+cleared up (picture 087): pulling the flower onto a creature is the other use; a green arrow then stands at the Chocobo. Nothing on the page had said so.
+**looked up:** mended in 857d3b34d0 (shared) and 97eb80432f: the strip names every use of the card, also those that want a target; pressing one leaves its targets lit
+**looked up:** P23: the same
+
+### ~~P17 CANNOT TELL: a third number "0" has come between my two piles~~
+where: match 2, turn 3, pictures 092-4 and 092
+did: ended my turn; their Restless Cottage attacked
+expected: two piles with "50" and "1" as before
+saw: my card back has moved to the left, a "0" with nothing over it stands between it and the graveyard; the graveyard still says 1. No word says what the 0 counts
+cleared up (picture 094): a hold on the empty place says "Your graveyard: 0." So the 0 is the graveyard, which moved, and the pile at the right, with the Escape Tunnel their Cottage took out, is a new one.
+**looked up:** mended in 97eb80432f
+
+### ~~P18 CANNOT TELL: the button for Fabled Passage leaves out half of what the card says~~
+where: match 2, turn 3, picture 095
+did: tapped Fabled Passage's flower in the right tree
+expected: also "Then if you control four or more lands, untap that land", as on the card (picture 084)
+saw: "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle", word for word the same as Escape Tunnel's; I cannot tell whether the rest will happen
+**looked up:** mended in e95014b043: Fabled Passage says all it does
+
+### ~~P19 WRONG: "All attack" and "To combat" are as wide as their buttons~~
+where: match 2, turn 4, picture 099
+did: my turn began with two creatures that can attack
+expected: words with a margin inside the button, as on "End turn"
+saw: "All attack" and "To combat" touch both side edges of their buttons
+**looked up:** mended in 97eb80432f
+
+### ~~P20 WRONG: for a moment all creatures of both sides lay in a heap at the right edge~~
+where: match 2, turn 5, picture 106-3
+did: ended my turn; the other side played, my turn began
+expected: each creature stays in its place
+saw: the middle of the field empty; their three, very small, one upon another beside their piles, "2/" cut off by the next one; my two behind my piles, "1/1" over "/4"; in picture 106 all stand in the middle again
+**looked up:** mended in 97eb80432f: the row makes way to the left or right of the card that is held
+
+### ~~P22 WRONG: Vivien Reid stands on top of my Mightform Harmonizer~~
+where: match 2, turn 5, picture 113
+did: played Vivien Reid
+expected: her own place beside my creatures; there is free room on both sides
+saw: she covers the right half of the Harmonizer, only an arm and a shoulder of it can be seen; Llanowar Elves were partly covered in the same way in picture 101
+**looked up:** mended in 97eb80432f
+
+### ~~P24 CANNOT TELL: Vivien looks at four cards and shows me three~~
+where: match 2, turn 6, picture 123
+did: Vivien Reid's "+1: Look at the top four cards"
+expected: four cards, the one I may not take marked as such
+saw: Forest, Escape Tunnel, Promising Vein and "All to the bottom"; not a word about the fourth card
+**looked up:** mended in c358971e41: the card that is not to be had is shown beside the others
+
+### ~~P26 CANNOT TELL: the same question comes a second time as if my press had not counted~~
+where: match 2, turn 7, pictures 143 and 144
+did: "Fecund Greenshell: where does Ba Sing Se go?" - pressed "Onto the battlefield, tapped"
+expected: the question gone, or some word that this is another Ba Sing Se
+saw: the same box with the same picture and the same words; only the Treefolk's "x5" had become "x6" and two small Icetill Explorers "1st" and "2nd" stood in the field
+cleared up (picture 145): it was another Ba Sing Se; my tree has two more places and the Treefolk are "x7" and "x3".
+**looked up:** mended in 97eb80432f: they keep their places while something is asked. Seen in the test and at rest, not in motion
+
+### ~~P27 WRONG: my Forest that became a creature does not get the +2/+2 that all my creatures get~~
+where: match 2, turn 7, pictures 148 and 149
+did: Badgermole Cub's "Earthbend 1: choose a land you control", took the untapped Forest, with thirteen lands and Fecund Greenshell on my side
+expected: 3/3, as Fecund Greenshell says "As long as you control ten or more lands, creatures you control get +2/+2."
+saw: the Forest stands as "1/1" with a "1" on it; all my others have the +2/+2 in green (Elves 3/3, Treefolk 5/6, Explorer 4/6, Greenshell 6/8, Cub 4/4)
+**looked up:** mended in b5ff198fe1: what a land becomes is said before what is added to it, whichever is older. The same for vehicles of station, cards face down and what an aura turns into something else. Test in test_magic_rules.py
+
+### ~~P29 WRONG: after "All attack" the gold button says "End turn" for a while before it says "Attack"~~
+where: match 2, turn 7, pictures 153 and 154
+did: pressed "All attack"
+expected: my creatures step forward and the button says "Attack" at once
+saw: first nobody forward, no glow, "Undo" grey and only the gold "End turn"; at the next look all stand forward and the same button says "Attack"
+**looked up:** mended in d19f6a38c1: "All attack" stays, pressed, until they step forward
+
+### ~~P30 WRONG: with the skull beside it the other side's "12" runs over the edge of its flag~~
+where: match 2, turn 7, picture 154
+did: pressed "All attack"
+expected: number and skull inside the flag
+saw: the "1" of "12" lies on the flag's pole and left edge
+**looked up:** mended in d19f6a38c1: number and skull have room on the cloth
+
+### ~~P31 WRONG: three Treefolk stand as "5/3 x3" though only one of them was hurt~~
+where: match 2, end of turn 7, pictures 155-1 and 155
+did: attacked with three Treefolk among others; Sentinel of the Nameless City (3/4) stood before one of them
+expected: one "5/3" and two "5/6"
+saw: one pile, "5/3 x3", the 3 in red
+**looked up:** mended in d19f6a38c1: tokens stand on one another only while they are the same. Test in magic/board.test.tsx
+
 
 ## After each fight
 
@@ -395,6 +455,15 @@ saw: the lower hem lies across "Wiki", half of the button is gone; nothing shows
 - My best turn: turn 4. Mountain, Nova Hellkite for its warp cost, attack with it and Hired Claw for 7, then the second Hired Claw with the last mana. Needed: four lands, no blocker over there.
 - Their best turn: turn 4. Riverpyre Verge, Combustion Technique exiled my 2/3 Hired Claw, Burnout Bashtronaut as a blocker. Needed: three lands and a lesson already in the graveyard.
 
+# Match 2: Regular, Golgari Midrange (mine) against Simic Ouroboroid. Won in my turn 10
+- Asked of me: which card to take out of their hand with Deep-Cavern Bat (Ouroboroid, twice), when to spend Bitter Triumph, what to pay for it (3 life), mana kept for Demon Wall's counters in their turn and in the fight, and in the last turn a count of blockers.
+- Life: 20 at the start, 18 at the lowest (after turn 5: 3 paid for Bitter Triumph, 3 from Keen-Eyed Curator), 26 at the end. Theirs from turn 7 on: 15, 14, 6, 4, 2, 0.
+- Knew it from: turn 8, when two blockers died to Demon Wall and it lived; for certain in turn 10, by counting: four blockers against five attackers, one of them with menace, let 2 through at the least, and Unholy Annex takes the other 2.
+- Card not wanted: Analyze the Pollen. It lay in my hand from turn 7 or earlier to the end; my graveyard never held enough for its larger use and I did not need a land.
+- Nothing to decide: turn 1 (a land that came tapped).
+- My best turn: turn 9. Bat and Demon Wall (7/7) attacked unblocked for 8, then Unholy Annex and its second door for all eight mana: a 6/6 flying Demon, a card, 2 life from them to me. Needed: seven lands and Llanowar Elves, a Demon on the field (Demon Wall is one), counters put on it in the two turns before.
+- Their best turn: turn 5. Marang River Regent sent my creatures back to my hand, with that Ouroboroid came back to theirs, and Keen-Eyed Curator hit me for 3. Needed: the mana creatures they had put out in the turns before.
+
 ### P
 
 # Match 1
@@ -407,4 +476,15 @@ Regular. I: Mono-Red Aggro. They: Izzet Lessons. Won, in my turn 8.
 - Turns with nothing to decide: my own turns 3, 4 and 5: no land in hand, nothing but burn that is as good in their turn. Turn 2: play the land.
 - My best turn: 7. Fourth land, Sunspine Lynx: 3 damage at once, for their three lands that are not basic, and a 5/4 on the field. It needed four lands and their nonbasic ones.
 - Their best turn: 7. Firebending Lesson with its kicker, 5 damage, took the Lynx before it could attack. It needed all five of their lands; so they could not answer in my turn 8.
+
+# Match 2
+Hard. I: Mono-Green Landfall. They: Golgari Midrange. Won, in my turn 7.
+
+- What it asked of me: to bring lands every turn and twice over (Escape Tunnel, Fabled Passage), to choose between Vivien Reid's "+1" and "-3", to play Sapling Nursery before the land of the turn, and in turn 7 to put lands down in the right order to get to ten.
+- How I stood: 20 at the start, 14 at the lowest, 14 at the end. They: 20, 15, 12 (3 paid by themselves for Bitter Triumph), 0.
+- I knew the end from the middle of turn 7, as Fecund Greenshell's second look brought the tenth land and all my creatures got +2/+2; until turn 6 I did not know.
+- Card I did not want by then: the second Sapling Nursery; the first already made a Treefolk for every land.
+- Turns with nothing to decide: turn 1, one land and one card that could be paid.
+- My best turn: 7. Vivien Reid's "-3" took the 6/6 flying Demon, then Fecund Greenshell, Escape Tunnel out of the graveyard, a Forest out of it too: from 7 lands to 13 and from three Treefolk to ten, 18 damage at once with 12 needed. It needed Sapling Nursery and Icetill Explorer on the field from turn 6, five Forests for the Greenshell, and lands on top of my library.
+- Their best turn: 6. Sentinel of the Nameless City and in the same turn Bitter Triumph on my Mightform Harmonizer. It needed all four of their lands and 3 of their life. In turn 7 Ritual Chamber with the 6/6 Demon took all their lands again, and so nothing could answer me.
 
