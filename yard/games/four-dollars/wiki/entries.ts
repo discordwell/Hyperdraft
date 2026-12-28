@@ -7,7 +7,7 @@ import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { hardMove, moveText } from "../../../packages/wiki/src/behaviour.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
 import type { CaseDef, PatternDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/src/index.ts";
+import { cardTextAt, enemiesOfCase, faceSymbols, opsIn } from "../../../packages/core/src/index.ts";
 import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
@@ -519,12 +519,25 @@ const nobody = (f: CaseFacts): boolean => enemiesOfCase(content, f.def).size ===
 /** A room whose steps are open for a turn each, filled or not (mechanics rooms/act2/lines.ts), and what is remembered of one left alone. */
 type Lines = { readonly rule?: { readonly id?: string; readonly warns?: Readonly<Record<string, string>> } };
 
+/** What a step does as it fills, with what it does on Hard: said once where the two are the same but for their numbers. Regression (a newcomer, 2026-12-28): the Ball's page had one sentence twice. */
+function onBoth(does: string, hard: string): string {
+  if (hard === "") return does;
+  const a = does.split(/(\d+)/), b = cap(hard).split(/(\d+)/);
+  if (a.length !== b.length || a.some((x, i) => i % 2 === 0 && x !== b[i])) return `${does} On Hard, ${hard}`.trim();
+  // "(2 of book)" is "(2 of book, 3 on Hard)"; a number anywhere else has the other behind it.
+  return a.map((x, i) => (i % 2 === 0 || x === b[i] ? x : `${x}\u0000${b[i]}\u0000`)).join("").replace(/\((\d+)\0(\d+)\0([^()]*)\)/g, "($1$3, $2 on Hard)").replace(/\0(\d+)\0/g, " ($1 on Hard)");
+}
+
+/** The name a step has once this one is full, which may turn it into another (the Ball's side door). */
+const nameAfter = (by: CaseDef["beats"][number]["steps"][number] | undefined, s: { readonly key: string; readonly name: string }): string =>
+  opsIn(by?.onFill ?? []).flatMap((op) => (op.op === "rewriteStep" && op.step.step === "key" && op.step.key === s.key && "name" in op.to ? [op.to.name] : []))[0] ?? s.name;
+
 /** What comes once a step is full: the next ones by their names, or the end of the case. `ends`: the step beside it that closes the case by itself. */
 function thenComes(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined, ends: { readonly key: string; readonly name: string } | undefined, key: string): string {
   if (ends !== undefined) return ends.key === key ? "" : `“${ends.name}” closes the case.`;
   const beside = b.any === true ? [] : b.steps.filter((s) => s.key !== key).map((s) => `“${s.name}”`);
   const full = beside.length === 0 ? "" : `Once ${listed(beside)} ${beside.length === 1 ? "is" : "are"} full too, `;
-  return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${s.name}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
+  return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${nameAfter(b.steps.find((x) => x.key === key), s)}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
 }
 
 /** Everybody who is there from the first turn. */
@@ -550,7 +563,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
     const s = at.get(key)!, does = s.onFill === null ? "" : cap(filled(s.onFill)), hard = s.hardOnFill === undefined || s.hardOnFill === s.onFill ? "" : filled(s.hardOnFill);
     const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
-    return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([does, hard === "" ? "" : `On Hard, ${hard}`, left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
+    return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([onBoth(does, hard), left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
   };
   /** Whoever goes down and has the case close with him needs nobody's help for it. */
   const endsIt = (b: CaseDef["beats"][number]) => b.steps.map(({ key }) => at.get(key)!).find((s) => /\bthe case closes\b/i.test(s.onFill ?? ""));

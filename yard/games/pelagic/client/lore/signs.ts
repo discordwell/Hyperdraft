@@ -69,7 +69,7 @@ export const GROUPS = [
     mark("tapped", "plain", TERM.tapped), mark("stung", "plain", TERM.stung), mark("dazzled", "plain", TERM.dazzled), mark("grown", "plain", TERM.grown), sign({ young: 3 }, "plain", THING.term(TERM.young)),
     sign({ glyph: "health" }, "hers", THING.rule("health")),
   ] },
-  { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised), sign({ stars: 3 }, "plain", THING.rule("rarity"))] },
+  { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), mark("draws", "plain", TERM.draw, { name: "Cards to draw", says: "You draw this many as the strike beside it reaches you." }), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised), sign({ stars: 3 }, "plain", THING.rule("rarity"))] },
   { name: "The way down", signs: [stop("fight"), stop("hard"), stop("unknown"), stop("shop"), stop("rest"), stop("whale"), stop("treasure")] },
 ] as const;
 

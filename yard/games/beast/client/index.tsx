@@ -156,7 +156,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: skins,
   art,
-  glyphs,
+  // The page of a run kept looks for money's sign as `gold`, and for the plan's marks. Regression (a player on a phone, 2026-12-28): it wrote
+  // "Gold +2", and a square of dashes stood for the fights every way leads through and for the boss.
+  glyphs: { ...glyphs, gold: glyphs.prize },
+  stopGlyphs: () => mapGlyphs(),
   // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
   stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o.run.map === undefined ? o : { ...o, run: { ...o.run, map: opened(o.run.map) } }),
   slice,

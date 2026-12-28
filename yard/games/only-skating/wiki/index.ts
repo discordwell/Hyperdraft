@@ -151,6 +151,6 @@ export const wikiData: PackWikiData = {
     runParts,
     lines: { run: { title: "Debts, spots and boards", lede: "What a debt costs and what pays it, the undercity, every spot's trick, and the boards you can ride once you have won on Hard." } },
     // The last fight's own rules, and what the run has to have done for its other end.
-    held: { rules: { "line.crowd": true, "line.velvet": true, "line.receiver": true, "debt.feats": "At the Last Park" }, terms: ["skate-with-her", IDS.eightByFour] },
+    held: { rules: { "line.crowd": true, "line.velvet": true, "line.receiver": true, "debt.feats": "In the last fight" }, terms: ["skate-with-her", IDS.eightByFour] },
   },
 };

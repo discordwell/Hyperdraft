@@ -6,10 +6,12 @@ import type { CaseId, EnemyView, EventBlock, GameEvent, LogEntry, MovesView } fr
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { FOE_KEYS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { CRACKS } from "../../content/statuses.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
-import { foeFight, headOf } from "../../test/helpers/foe-fight.ts";
+import { foeFight, headOf, press } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
+import { afterListed } from "../fight.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { meantBy } from "../meant.ts";
@@ -17,13 +19,15 @@ import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
 import { calledOf } from "../../mechanics/course/foes/called.ts";
+import { NOTCHED, notchNext, notchTold } from "../../mechanics/course/foes/counts.ts";
+import { NONE_BEFORE } from "../../mechanics/course/foes/hound.ts";
 import { rowOf } from "../../mechanics/course/row.ts";
 import { courseLines } from "../../mechanics/course/words.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { FOE_WORDS, bothSides, courseOf, encounterOf, figuresOf, foeSaid, intentLine, wordsIn } from "../table.tsx";
 import { rowOf as laidWhole, obsOf } from "./deep-run.ts";
-import { FORMS, draw, valuesOf, words } from "./drawn.tsx";
+import { FORMS, draw, frame, pageOf, readOf, storeAt, valuesOf, words } from "./drawn.tsx";
 
 const movesOf = (key: string) => game.content.enemies[`delve_${key}` as keyof typeof game.content.enemies]!.pattern.actions;
 /** A foe alone on `move`, lit, with nothing laid. */
@@ -212,20 +216,62 @@ it("the ore on the block a stone faces goes from there once the row as laid fell
 });
 
 // Regression (a player by hand, 2026-12-27): the Great Digger's "8" lay over "next card digs." on the Brace laid there.
-it("a number at the foot of a block leaves the last line of the card laid there free, on a desk", () => {
-  const over: string[] = [], seen = new Set<string>();
+// And (a player on a phone, 2026-12-28): a Lake Eel's "15" lay on the green "+1" over a card of the hand, which stands there up to 6 px over the blocks' feet.
+it("a number at the foot of a block leaves the last line of the card laid there free on a desk, and the signs over the hand's cards on a phone", () => {
+  const over: string[] = [], seen = new Set<string>(), onPhone = new Set<string>();
   /** How far under the foot of its blocks what a number hangs on ends: a stretch's line, a shield's rim. */
-  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 };
+  const UNDER: Readonly<Record<string, number>> = { stretch: 4, turns: 9, lowers: 9 }, PHONE_UNDER: Readonly<Record<string, number>> = { stretch: -1, turns: 1.2, lowers: 1.2 };
+  const AT_FOOT = /data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g;
   for (const key of FOE_KEYS) for (const move of movesOf(key)) {
     const f = foeFight([{ key, move: move.name, hp: 900, full: 900 }], ["pick", "pick", "pick", "pick", "pick"], { hard: true, lit: true, before: (es, c) => void (key === "delver" && Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 })) }), page = draw({ inner: f.s, row: rowOf(f.payload)! }, "desk");
-    for (const [, kind, height, up, down] of page.matchAll(/data-sign="([\w-]+)"[^>]*?[;"]height:([\d.]+)px[^>]*?;bottom:(-?[\d.]+)(?:px)?;transform:translate\(-50%, (-?[\d.]+)%\)/g)) {
+    for (const [, kind, height, up, down] of page.matchAll(AT_FOOT)) {
       seen.add(kind!);
       const covers = Number(height) * (1 - Number(down) / 100) + Number(up) - (UNDER[kind!] ?? 0);
       if (covers > 5) over.push(`${key}, ${move.name}: ${kind} covers ${covers.toFixed(1)}`);
     }
+    if (page.search(AT_FOOT) >= 0) for (const [, kind, height, up, down] of draw({ inner: f.s, row: rowOf(f.payload)! }, "phone").matchAll(AT_FOOT)) {
+      onPhone.add(kind!);
+      const ends = Number(height) * Number(down) / 100 - Number(up) + (PHONE_UNDER[kind!] ?? 0);
+      if (ends > -4) over.push(`${key}, ${move.name}, on a phone: ${kind} ends ${ends.toFixed(1)} under the foot`);
+    }
   }
   expect(over).toEqual([]);
-  expect([...seen].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+  for (const kinds of [seen, onPhone]) expect([...kinds].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
+// Regression (a player on a phone, 2026-12-28): a yellow arrow and "1" stood beside "→ 0" on an eel's plate, and in the sheet a press on it opened no line had that sign.
+// Regression (a player on a phone, 2026-12-28): the eel at the act's end had 50 health on the map and 65 after the next fight, and no word said why.
+it("he who waits at the act's end says what the last Work gave him, on the page after the fight", () => {
+  const base = frame("reward"), { run } = base.inner, was = { kind: "delve_wolf", level: 2 }, own = { act: run.act, count: 0, waits: { ...was, level: 4 } };
+  for (const grew of [{ by: "delve_wolf", was }, undefined]) for (const form of FORMS) {
+    const s = { ...base, inner: { ...base.inner, run: { ...run, mech: { ...run.mech, [NOISE]: { ...own, ...(grew === undefined ? {} : { grew }) } } } } } as unknown as DelveState;
+    const his = readOf(draw(s, form)).els.filter((e) => "data-waits-for" in e.attrs || "data-boss-wait" in e.attrs).map((e) => e.attrs["aria-label"]!);
+    expect(his.map((x) => /What your last Work woke gave it \d+ health/.test(x)), form).toEqual([grew !== undefined]);
+  }
+});
+
+it("what the last to fall lets in has one sign on its plate and in its sheet", () => {
+  const rows = [{}, { comes: 1 }].map((x) => afterListed({ hp: 0, block: 0, down: true, lost: false, hit: null, back: [], ...x }, calledOf("delve_eel"), false));
+  expect(rows.map((r) => [r.glyph, r.lead])).toEqual([["", "→"], ["arrive", undefined]]);
+  expect(rows[1]!.line).toMatch(/one more comes in/);
+});
+
+// Regression (a player by hand, 2026-12-28): Crack It Open beside two Crawlers showed the first one's loss and nothing on the second, which had just come in.
+it("one that has just come in shows the Cracks a Work gives it, though they take nothing this turn", () => {
+  const f = foeFight([{ key: "crawler", hp: 200, full: 200 }, { key: "crawler", hp: 200, full: 200 }], ["faultline", null, null, null], { lit: true, before: (es) => void (es.enc.enemies[1]!.justIn = true) }), row = rowOf(f.payload)!;
+  const after = engine.observe({ inner: f.s, row }).turn!.after.foes, came = press(f).next.screen;
+  const cracks = came.screen === "encounter" ? came.enc.enemies.map((e) => e.statuses[CRACKS]) : [];
+  expect([after[0]!.waits, after[1]!.waits, after[1]!.bite]).toEqual([undefined, cracks[1], 0]);
+  expect(cracks[1]).toBeGreaterThan(0);
+  for (const form of FORMS) expect(partOf(draw({ inner: f.s, row }, form), "data-after-waits", f.foes[1]!), form).toContain(`>${cracks[1]}<`);
+});
+
+// Regression (a player on a phone, 2026-12-28): "1" and "-> 9", one sign under the other, covered a standing Rampart whole, and so with the Ring Wall beside it.
+it("a standing wall on a phone has one sign, with what it is and what it will be", () => {
+  const f = foeFight([{ key: "wolf", move: "Bite", hp: 900, full: 900 }], [{ stands: { kind: "wall", health: 9 } }, null, { stands: { kind: "fold", health: 9 } }, null], { lit: true, before: (_, c) => void ((c.built as { flat?: boolean }[])[1]!.flat = true) });
+  const page = pageOf(storeAt({ inner: f.s, row: [] }), "phone"), on = (at: number): string => page.split(`data-block="${at}"`)[1]!.split("data-block=")[0]!;
+  for (const at of [0, 2]) expect([on(at).match(/data-glyph="wall"/g)?.length, valuesOf(on(at), VALUE.wallAfter(at)).length], `block ${at + 1}`).toEqual([1, 1]);
+  expect(valuesOf(on(0), VALUE.wall(0))).toEqual(["9"]);
 });
 
 // Regression (a player by hand, 2026-12-27): what stands would have felled the foe at the next Work, so its move was crossed out over its
@@ -345,4 +391,35 @@ it("a piece of the King's house has one name on its block, in the marks and in t
   expect(lines.filter((l) => /(?:joins|leaves) your deck|^Piece of the House.*discard/.test(l))).toEqual([]);
   expect([lines.some((l) => /^Piece of the House.* breaks/.test(l)), lines.includes("Fight won.")]).toEqual([true, true]);
   expect(new Set(pages.flatMap((page) => valuesOf(page, VALUE.deck)))).toEqual(new Set([`${Object.keys(f.s.run.deck).length}`]));
+});
+
+describe("the next notch of a bar", () => {
+  // Regression (a player by hand, 2026-12-28): the King's page had "At 1365 health He closes: the next notch of his bar.", which told
+  // nobody what comes there. His own words for the move, "He closes", are asked for and stay.
+  it("says at what health it is, and of the King's what closing does", () => {
+    for (const ask of Object.keys(NOTCHED)) {
+      const next = notchNext(ask, 900, 900)!, { title, line } = notchTold(next);
+      expect(title, ask).toContain(`${next.at} health`);
+      expect(line, ask).toMatch(new RegExp(`^${next.who.He} ${next.does}\\b`));
+    }
+    expect(notchTold(notchNext("kinggold", 900, 900)!).line).toMatch(/^He closes: his number is full again/);
+  });
+});
+
+describe("a Stone Hound over block 1", () => {
+  // Regression (a player on Hard, 2026-12-28): a Rampart, a Brace and a Double Shift laid on block 1 changed nothing of its bite, it felled
+  // her, and the turn before the page had only said that it comes there.
+  it("is met by no card laid there, by a wall that stood there, and the turn before the page says so", () => {
+    const over = (at: number, row: Parameters<typeof foeFight>[1]) => {
+      const f = foeFight([{ key: "hound", stilled: true }], row, { hard: true });
+      return { ...f, s: edit(f.s, (es, c) => { Object.values(c.foes!)[0]!.at = at; for (const e of es.enc.enemies) Object.assign(e, { intent: { ...e.intent!, hesitate: false } }); }) };
+    };
+    const lost = (row: Parameters<typeof foeFight>[1]) => ((f) => f.s.run.hp - press(f).next.run.hp)(over(0, row));
+    const bare = lost([null]);
+    expect(bare).toBeGreaterThan(0);
+    expect([lost(["rampart"]), lost(["brace"]), lost(["doubleshift"])]).toEqual([bare, bare, bare]);
+    expect(lost([{ stands: { kind: "rampart", health: 99 } }])).toBe(0);
+    for (const form of FORMS)
+      for (const at of [1, 2]) expect(draw({ inner: over(at, [null]).s, row: [] }, form).includes(NONE_BEFORE), `${form}, over block ${at + 1}`).toBe(at === 1);
+  });
 });

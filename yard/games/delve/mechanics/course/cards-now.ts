@@ -60,8 +60,8 @@ export const jarLights = (n: number): string => `It counts as ${n === 1 ? "1 lig
 /** Whether a card reads the lights lit for the levels it gives, as Light the Room does. */
 export const readsLights = (data: CourseCardData): boolean => data.kind === "spike" && data.ops.some((x: CourseOp) => x.op === "tierPer" && x.count === "light");
 
-/** How many lights are lit, and what that does for her. */
-export const lightsSaid = (n: number): string => `${n === 1 ? "1 light is lit" : `${n} lights are lit`}, so ${n > 0 ? "every foe is lit" : "a light you set lights every foe"}.`;
+/** How many lights are lit, one at the least, and what that does for her. */
+export const lightsSaid = (n: number): string => `${n === 1 ? "1 light is lit" : `${n} lights are lit`}, so every foe is lit.`;
 
 /**
  * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark
@@ -93,6 +93,11 @@ const RING_LEVEL = "Each Ring Wall gives while it stands, by the level it last a
 export const wallsMove = (fewer: string | null, more: string, changes: boolean): string =>
   `The number goes by the walls that stand as the card activates: ${fewer === null ? "" : `${fewer} with one fewer, `}${more} with one more.${changes ? ` ${RING_LEVEL}` : ""}`;
 
+/**
+ * Which weighing of one Work is told of a card that weighs the row more than once: the first in which it hits, else the first. Regression (a
+ * player, 2026-12-28): with a Long Shift after it the last was told, the laid cards gone by then, "3 and 0, so it hits nobody", and it hit for 48.
+ */
+export const weighingTold = (had: readonly [number, number] | undefined, left: number, right: number): readonly [number, number] => (had === undefined || (had[0] !== had[1] && left === right) ? [left, right] : had);
 /** The cards on each side of one that hits only as the middle card (Rocking Stone), and what comes of it. `size`: what it hits for as that. */
 export const sidesSaid = (left: number, right: number, size = 0): string =>
   `${left === 0 ? "No card" : left === 1 ? "One card" : `${left} cards`} on its left, ${right === 0 ? "none" : right === 1 ? "one" : right} on its right. ${left === right ? `It is the middle card, so it hits every foe for ${size}.` : "It is not the middle card, so it hits nobody."}`;

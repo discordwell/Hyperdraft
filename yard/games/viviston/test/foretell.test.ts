@@ -15,7 +15,7 @@ import { BOOK, K, board } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s, true); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { left: () => null, adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(s as unknown as Fight, f), blunt: () => false, stays: () => false, rain: (_n, _bays, _blunt, flies) => (flies !== undefined ? "[lob]" : "[shot]"), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { took: (by) => by, left: () => null, adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(s as unknown as Fight, f), blunt: () => false, stays: () => false, rain: (_n, _bays, _blunt, flies) => (flies !== undefined ? "[lob]" : "[shot]"), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 // In the lesson a ship that never strikes said that it would, for 15, in the turn after (2026-12-23).
@@ -53,6 +53,8 @@ test("whatever has been done, the cards say what the end of the turn then does",
       for (const f of s.foes) {
         const text = says(s, f.id), left = after.foes.find((x) => x.id === f.id);
         if (left !== undefined && !end.events.some((e) => e.t === "mend" && e.id === f.id)) expect(f.hull - number(text, /Loses (\d+)/)).toBe(left.hull);
+        // Where that comes from adds up to it (a player saw 270 go to one hand of 5, 2026-12-28).
+        const parts = /Loses (\d+) this turn: ([^.]*)\./.exec(text); if (parts !== null) expect([...parts[2]!.matchAll(/(\d+) by/g)].reduce((n, m) => n + Number(m[1]), 0), text).toBe(Number(parts[1]));
         // It says a shot when, and only when, one is fired.
         expect(text.includes("[shot]")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t)));
         seen++;
@@ -105,4 +107,9 @@ test("a caught ship is said to come free next turn if and only if it does, and s
   expect(came).toBeGreaterThan(0.8 * unsure); expect(off).toBeLessThan(0.02 * came); expect(unsaid).toBeLessThan(0.1 * frees);
 });
 
-
+// A shutter that was to break as the turn ends still had the sign that it puts a light out, and the sum beside the city said otherwise (a player, 2026-12-28).
+test("a sign that a ship puts a light out stands only on those that do", () => {
+  const made = board({ hand: ["palm:6"], foes: ["everythingInItsPlace", "picket", "picket"], on: { a0: "f2" }, battle: "f1", lights: 20 }), s = { ...made, foes: made.foes.map((f) => (f.id === "f2" ? { ...f, hull: 3 } : f)) }, b = rules.battle(s as unknown as Fight)!;
+  expect(D.ask(s).caught("f2")).toBe(false); expect(b.shades.map((q) => q.id)).toEqual(["f3"]);
+  expect(b.shades.reduce((n, q) => n + q.n, 0)).toBe(b.lights.by.reduce((n, q) => n + q.n, 0));
+});

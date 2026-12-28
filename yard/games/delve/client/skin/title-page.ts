@@ -39,6 +39,8 @@ const PICTURE = Object.fromEntries(WAYS.map(([way]) => [way, inRules(`way-${way}
 export function titleSheet(phone: boolean): string {
   const page = ".mine-title [data-region=title]", way = `${page} button.way.way`, first = `${page} button.goes-on.goes-on`, less = `${page} button.less.less`;
   const on = phone ? ":focus-visible" : ":is(:hover,:focus-visible)", form = phone ? "phone" : "desk", high = HIGH[form], under = UNDER[form], side = phone ? 2 * PHONE.edge : 40;
+  // The foot is as wide as what stands in it, for the page is half the window's width alone and it may stand past that. Regression (a player by
+  // hand, 2026-12-28): SEE THE ENDING came to it after a lost run, and SETTINGS and CREDITS were pressed narrower than their words.
   const cells = (n: number) => `calc(${n}*var(--cell))`, row = `calc(2*var(--pitch) + ${WAY.w}*var(--cell))`;
   // The line about recording is in the page whether it is due or not, and hidden when it is not (app/NewRun.tsx `RecordNotice`): then it takes no room.
   const notice = "[data-region=record-notice]", gone = "[style*=hidden]";
@@ -76,13 +78,13 @@ export function titleSheet(phone: boolean): string {
   ${first} [data-region=goes-on]{font:600 ${asText(phone ? 13 : 18)}/1.2 var(--font-body);letter-spacing:0;text-transform:none}
   ${page}>[data-does]{position:absolute;left:var(--x);top:calc(var(--y) + ${WAY.h}*var(--cell) + ${phone ? 4 : 10}px);width:calc(var(--pitch) - ${phone ? 8 : 4}px);font-size:${asText(phone ? 13 : 17)};line-height:${phone ? 1.25 : 1.3}}
   ${page}>[data-does=hard]{left:calc(var(--x) + var(--pitch));width:${phone ? "calc(100cqw - var(--x) - var(--pitch) + 24px)" : `max(${cells(WAY.w + 4)},250px)`}}
-  ${page}>.foot{position:absolute;${phone ? "inset:auto 0 0" : `left:max(16px,var(--x));bottom:16px;display:flex;align-items:center`}}
+  ${page}>.foot{position:absolute;${phone ? "inset:auto 0 0" : `left:max(16px,var(--x));bottom:16px;width:max-content;display:flex;align-items:center`}}
   ${page}>.foot>.told{${phone ? `position:absolute;left:${PHONE.edge}px;bottom:3px;width:calc(200cqw - ${2 * PHONE.edge}px)` : "display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:394px"}}
   ${phone ? "" : `${page}>.foot>.told>*{margin-right:24px!important}`}
   ${page}>.foot>.rest{display:flex;align-items:center;gap:${phone ? 8 : 12}px${phone ? `;position:absolute;right:calc(${PHONE.edge}px - 100cqw);bottom:max(${PHONE.edge}px,calc(var(--told) + 2px))` : ""}}
   ${page} [data-region=record-notice]{font-size:${asText(phone ? 12 : 16)};line-height:1.25}
   ${page} [data-region=past]{display:flex;flex-direction:${phone ? "row" : "column"};align-items:${phone ? "center" : "flex-start"};gap:${phone ? 8 : 4}px${phone ? "" : ";width:370px"}}
-  ${less}{min-width:0!important;min-height:${phone ? PHONE.tap : 40}px;box-sizing:border-box;font-size:${asText(phone ? 13 : 17)}!important;letter-spacing:.06em!important;padding-left:${phone ? 8 : 16}px!important;padding-right:${phone ? 8 : 16}px!important}
+  ${less}{flex:none;white-space:nowrap;min-width:0!important;min-height:${phone ? PHONE.tap : 40}px;box-sizing:border-box;font-size:${asText(phone ? 13 : 17)}!important;letter-spacing:.06em!important;padding-left:${phone ? 8 : 16}px!important;padding-right:${phone ? 8 : 16}px!important}
   ${phone ? `/* The lowest phones have no room for the sentence: the name and the three stand alone. */
   @container delve-title (max-height:339px){${page}[data-over=hook]>*{--high:0px} ${page} [data-words=story]{display:none}}` : ""}
 `;

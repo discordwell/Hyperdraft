@@ -20,7 +20,7 @@ export function slipTip(slip: Slip, then: number | null): SignWords {
 /** What the Doorman's furnace says when pointed at. */
 export function furnaceTip(fire: Fire | null): SignWords {
   if (fire === null) return { title: "The furnace is shut", line: "It shut with the Doorman." };
-  return { title: "The Doorman's furnace", line: `As each turn ends it burns the last card you played, and he hits harder by the biggest number on it from then on. ${fire.fed === 0 ? "It has burned nothing yet." : `So far that is ${fire.fed}.`}` };
+  return { title: "The Doorman's furnace", line: `As each turn ends it burns the last card you played, or the one with the biggest number in your hand if you have played none that burns. He hits harder by the biggest number on it from then on. ${fire.fed === 0 ? "It has burned nothing yet." : `So far that is ${fire.fed}.`}` };
 }
 
 const paysBack = (foe: NonNullable<CageThing["foe"]>): string => `Shut a door on it, and you get ${givesBack(foe)} at once.`;

@@ -82,6 +82,9 @@ is, on which day, what it is called and where else one could have gone. It is as
 **A step that answers somebody** ("Friday Money: Gave it back") and changes no number is told only where the game says that it is an
 answer: `kept: { answers: (obs, key) => boolean }`.
 
+**A deck of which not every card goes into a fight:** `kept: { out: { says: "Stayed home", of: (obs) => [...] } }`, the uids of those
+that were in none as the run ended. In the list of its deck they stand after the others, under that word (Pelagic).
+
 **A client of a game's own** (Harrow's, `packages/client`) has the same shelf, story and file and draws them itself:
 `src/shared/session/kept.ts` gives the shell's `Keeps` (the shelf, and what a run is told by), `src/run/kept/` is the button, the row
 and the page.

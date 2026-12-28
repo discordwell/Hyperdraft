@@ -15,6 +15,7 @@ import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { economyValue } from "./economy.ts";
 import { onMap } from "./map.ts";
+import { shopped } from "./met.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
 import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, ofUse, offerTier, relicPool, relicWeight, rewardCards, roadRelics, rollRarity, rollSuited, shopOnlyCards, showRelics } from "./rewards.ts";
@@ -188,6 +189,7 @@ export function openFence(sim: Sim): void {
   const run = sim.state.run;
   spendOffDuty(run);
   run.fenceVisits += 1;
+  shopped(sim.game.content, run);
   const stock = rollFenceStock(sim.game, run);
   showRelics(sim.game, run, stock.relics.map((r) => r.relic));
   sim.state.screen = { screen: "fence", stock };

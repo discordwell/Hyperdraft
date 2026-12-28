@@ -19,6 +19,7 @@ import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE, PLACES, STATUS_WORDS } from "../mechanics/types.ts";
 import type { Card, Fight, Setup } from "./helpers/asked-fight.ts";
 import { FRAIL, IDLE, fight, lost } from "./helpers/asked-fight.ts";
+import { courseIn } from "./helpers/course-fixture.ts";
 import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
 const LEVELS = [0, 1, 2, 3, 4, 5];
@@ -350,5 +351,16 @@ describe("a keepsake does what its words say", () => {
     const f = fight(["pick"], { seam: RICH, relics: ["strap"], alone: true });
     expect(f.work("pick@4").events("loosed")).toHaveLength(1);
     expect(f.work("pick@4").events("loosed")).toEqual([]);
+  });
+});
+
+describe("the biggest Work of a run", () => {
+  // Regression (a player by hand, 2026-12-28): a Work that felled a Lamp-thief of 1347 by Cracks counted nothing, and the last page said 53.
+  it("counts what a Work's hits take and what the foes' Cracks take before they move", () => {
+    for (const row of [["sledge"], ["featherplug"], ["wedge", "pick"]] as const) {
+      const f = fight(row.map((k) => [k, 3] as const), { alone: true }), was = f.foes.map((e) => e.hp);
+      f.work(row.map((k, i) => `${k}@${1 + i}`).join(" "));
+      expect([row, courseIn(f.s, f.game).best]).toEqual([row, was.reduce((n, hp, i) => n + hp - (f.foes[i]?.hp ?? 0), 0)]);
+    }
   });
 });
