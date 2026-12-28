@@ -108,7 +108,7 @@ const SHOTS: readonly Shot[] = [
     from: { at: [0.66, 0.42], near: 1.3 },
     to: { at: [0.53, 0.47], near: 1.03 },
     goes: [0, 11000],
-    breathes: [{ at: [0.27, 0.45], far: 0.26, deep: 0.006, ms: 1900 }, { at: [0.61, 0.4], far: 0.14, deep: 0.004, ms: 3100 }],
+    breathes: [{ at: [0.33, 0.45], far: 0.26, deep: 0.006, ms: 1900 }, { at: [0.61, 0.4], far: 0.14, deep: 0.004, ms: 3100 }],
     says: [500, 1500, 4300, 5900],
   },
 ];

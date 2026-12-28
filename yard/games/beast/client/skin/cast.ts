@@ -38,7 +38,7 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { RECOILS, SEEN_AS, fights, filmFigure, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
+import { SEEN_AS, fighting, filmFigure, jumping, shotsIn, type Pose, type Seen } from './body/film-figure.ts';
 import { photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
@@ -616,11 +616,11 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       return as === 'sits' ? 3 : as === 'looksUp' ? 6 : (4 + says) as Pose;
     };
     // Its blow is seen as it was about to be when it began, to the end of it: how it stood is over once it has landed.
-    let blow: Pose | null = null, came = 0;
+    let blow: Pose | null = null;
+    const seenTo = fighting(jumps !== null);
     const poses = (leans: number): Pose => {
-      // Thrown back a little by the blow he lands, he is in it still; and one that jumps is, wherever the stage has it, until it is home.
-      const homeward = mood.goes > 0 && last - came < RECOILS, does = fights(jumps !== null || (homeward && blow !== null) ? { ...mood, goes: 0 } : mood, jumps?.back() === true ? 0 : leans);
-      if (mood.goes <= 0) came = last;
+      // One that jumps is home again before the stage is done.
+      const does = seenTo(mood, jumps?.back() === true ? 0 : leans, last);
       if (does !== 1) blow = null;
       return does === 1 ? (blow ??= now(filmed.hits) ?? 1) : does || (now(filmed.as) ?? 0);
     };

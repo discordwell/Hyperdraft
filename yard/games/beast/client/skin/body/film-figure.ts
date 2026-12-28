@@ -212,13 +212,29 @@ const LEAVES = 0.6;
 /** Where somebody is in a room he goes about in by himself, in what he stands in's own heights, from the middle of its floor; and how large. */
 export type Placed = { readonly here: boolean; readonly x: number; readonly y: number; readonly size: number };
 /** So long, in seconds, somebody has to have been on his way home before he is seen to be: the stage throws whoever lands a blow back a little. */
-export const RECOILS = 0.12;
+const RECOILS = 0.12;
 /** How far he leans into a blow before he is seen in it. Regression (filmed, 2026-12-28): it was 0.35, and whoever strikes from where it stands goes a seventh of the way: SCP-3092 shot and was never seen to. */
 const LEANS = 0.05;
 /** Which of his he is in: as he stands, as he strikes, as he is frightened, and what else there is of him. */
 export type Pose = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 /** As he strikes, on his way there, and as he is frightened: hit, on the run, or behind a door. */
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > LEANS && mood.goes < HOME ? 1 : 0);
+/**
+ * The same over the whole of a blow, one a figure: thrown back a little by the blow he lands, he is in it still; and once he is on his way
+ * home he has struck, until he is there or goes for another. `jumps`: one that jumps is in its blow wherever the stage has it. `at`: in seconds.
+ * Regression (filmed, 2026-12-28): he goes home in strides, and between two of them he was seen to strike again for a moment.
+ */
+export function fighting(jumps: boolean): (mood: Mood, leans: number, at: number) => Pose {
+  let came = 0, strikes = false, homeward = false;
+  return (mood, leans, at) => {
+    const thrown = strikes && mood.goes > 0 && at - came < RECOILS, does = fights(jumps || thrown ? { ...mood, goes: 0 } : mood, leans);
+    if (mood.goes <= 0) came = at;
+    if (leans <= LEANS || mood.goes < -HOME) homeward = false;
+    else if (strikes && does === 0) homeward = true;
+    strikes = does === 1 && !homeward;
+    return homeward && does === 1 ? 0 : does;
+  };
+}
 
 /** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
 export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly Picture[], pose: (leans: number) => Pose, looks: () => number, goes = true, { bendsFrom = 0, copies = [], doors = [], lever, rolls, upright }: Seen = {}, inside: readonly [shut: Picture, open: Picture] | null = null, places: (() => Placed) | null = null): Worn {

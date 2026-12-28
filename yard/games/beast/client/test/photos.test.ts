@@ -14,7 +14,7 @@ import { nextPictures } from "../next.ts";
 import type { BeastObs } from "../shape.tsx";
 import { BAYS } from "../skin/back_in.ts";
 import { photograph } from "../skin/body/film-files.ts";
-import { fights, jumping } from "../skin/body/film-figure.ts";
+import { fighting, fights, jumping } from "../skin/body/film-figure.ts";
 import { makeCast } from "../skin/cast.ts";
 import { type Stance, stanced } from "../skin/foe-acts.ts";
 import type { Mood } from "../skin/kit.ts";
@@ -86,6 +86,16 @@ it("gives everybody who is photographed a size, by which his small picture is ta
 it("shows somebody in his blow however little he leans into it, and as he stands on his way home", () => {
   const calm = { eyes: 1, down: 0, flees: 0, pale: 0, goes: 0 } as Mood;
   expect([fights(calm, 0), fights(calm, 0.14), fights({ ...calm, goes: 1 }, 0.14), fights({ ...calm, down: 1 }, 0.14)]).toEqual([0, 1, 0, 2]);
+});
+
+// 2026-12-28, filmed: on his way home he was seen to strike again for a moment, between two strides.
+it("shows somebody who goes over to him in one blow, and standing from the moment he turns home", () => {
+  // How far he leans into it and how fast he goes, every 33 ms, as the stage had the D-Class.
+  const way = [[0, 0], [0.96, -10], [1, -9.1], [1, -3.7], [1, -11.2], [1, -17.2], [1, 0], [1, 0.03], [1, -1], [1, 1.1], [1, 1], [1, 0.9], [1, 0.4], [1, 0.08], [1, 0.24], [1, 2.7], [1, 4.1], [1, 4.2], [1, 3], [1, 0.6], [1, 0.1], [1, 2.3], [1, 3.9], [1, 4.2], [0.83, 3.3], [0.73, 0.2], [0.69, 1.8], [0.52, 3.7], [0.26, 4.3], [0.13, 3.7], [0.01, 1.8], [0, 0]] as const;
+  const sees = fighting(false), seen = way.map(([leans, goes], k) => sees({ eyes: 1, down: 0, flees: 0, pale: 0, goes } as Mood, leans, 1 + k / 30));
+  expect(seen.filter((x, k) => x !== seen[k - 1])).toEqual([0, 1, 0]);
+  // And at once in the next one.
+  expect(sees({ eyes: 1, down: 0, flees: 0, pale: 0, goes: -10 } as Mood, 1, 3)).toBe(1);
 });
 
 // 2026-12-28, filmed: SCP-303 slid over the floor to him with its steel doorway, and SCP-738's man with his desk; and what the stage throws a striker back made it flicker between two places.
