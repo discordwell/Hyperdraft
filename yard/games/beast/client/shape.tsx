@@ -229,11 +229,6 @@ export type CageTurn = {
   /** Each legal play's preview, by its key. */
   readonly previews: Readonly<Record<string, PlayPreview>>;
   /**
-   * The cards played this turn, by uid, in the order played: out, face up, until the turn ends (2.2; core
-   * `playedStaysOut`). They fly from `played` to the discard as the turn ends.
-   */
-  readonly played: readonly number[];
-  /**
    * The Stick of Chalk's Fright waiting for his next card (ask T5-chalk-shown: `CageView.chalk` once the gameplay lane's
    * module carries it; 0 until then and with none).
    */
@@ -291,6 +286,12 @@ export type BeastObs = Observation & {
   readonly bosses: readonly string[];
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
+  /**
+   * The cards played this turn, by uid, in the order played: out, face up, until the turn ends (2.2; core
+   * `playedStaysOut`). They fly from `played` to the discard as the turn ends. Absent off a fight. Regression (a player, 2026-12-28): it was
+   * the turn's, which is null while a card asks for his choice, so with New Plan open the cards he had played counted as discarded.
+   */
+  readonly out?: readonly number[];
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
   readonly block: readonly BlockCell[];
   /** Heads in his cells this run and this fight's caught: the dress's bell counts it as the subscribed (packet section 2). */
@@ -748,6 +749,8 @@ export const CONTROL = {
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
+  /** The cards played this turn, on a desk: they open the discard pile's drawer, which lists them too. */
+  played: "played-pile",
   /** G2: the deck drawer's raised-face toggle; the cover's past videos and the Site's book; a past video in its list. */
   raised: "raised",
   videos: "videos",

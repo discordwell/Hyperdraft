@@ -53,6 +53,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
 | 40 | Who counts the cards that dig counts none that only shakes ore loose, or brings more of it. | 2026-12-25 | `foes` "the Foreman counts a card that only shakes ore loose" |
 | 41 | What is a Cairn, a wall or a dig is one for every card and keepsake, however it came to be one. A second Ring Wall is one more wall. | 2026-12-26; BRIEF 5.180 | `cards` "a wall that is a Cairn", "a Prospector's Lamp adds as much", "Put It Back gives Guard"; `rules`, the example `fold-two`; `wiki-questions`, the proofs `capstone-where`, `two-folds` |
+| 42 | The biggest Work of a run counts what its hits take and what the foes' Cracks then take before they move. | 2026-12-28 | `cards` "counts what a Work's hits take" |
 
 ## Rulings
 

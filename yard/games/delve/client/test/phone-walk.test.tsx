@@ -5,15 +5,22 @@ import type { MouseEvent, PointerEvent, ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cloneState } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape, Rect, StageProps } from "../../../../packages/shell/src/game.ts";
 import { App } from "../../../../packages/shell/src/app/App.tsx";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { cardWidth, cardData } from "../../mechanics/course/data.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
+import type { CourseState } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { frames as placing } from "../facts.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
@@ -24,7 +31,7 @@ import { beyond } from "../phone/hand.tsx";
 import { phoneFightLayout } from "../phone/fight.tsx";
 import { phoneFightPage, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineW, meets } from "../phone/rect.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
 import type { DelveState } from "../shape.tsx";
 import { tallOf } from "../table.tsx";
@@ -66,6 +73,17 @@ describe("a phone page as a finger's walk reads it", () => {
       }
     }
     expect([quietAnchors > 20, covered > 2, listed > 0]).toEqual([true, true, true]);
+  });
+
+  // Regression (a player on a phone, 2026-12-28): a press on the green sign over a Ring Wall of the hand went through it to the sleeper's hollow,
+  // which reaches up to the hand there, and his sheet opened.
+  it("a sign over a card of the hand takes a press as the card does", () => {
+    const cards = [kindId("doubleshift"), kindId("pick"), kindId("brace")], s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: cards.map((card) => ({ card, upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, 7));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const course = s.screen.enc.mech![COURSE] as unknown as CourseState, shift = Number(Object.entries(s.run.deck).find(([, c]) => c.card === cards[0])![0]);
+    course.built = [];
+    const signs = readOf(draw({ inner: s, row: [{ uid: shift, at: course.len - 3 }] }, "phone")).els.filter((e) => "data-would-gain" in e.attrs && around(e).some((x) => "data-hand-card" in x.attrs));
+    expect(signs.map(quiet)).toEqual([false, false]);
   });
 
   // Regressions (2026-12-20): a card's sheet left what it covers live under it, on the fight the bar and the figures, over the
@@ -146,6 +164,17 @@ it("a hand too long for its row says at each end how many cards lie past it, and
   expect(all.says).toEqual([undefined, `${all.past}`]);
   const slots = [0, 100, 200, 300].map((x) => ({ x, w: 95 }));
   expect([0, 50, 100, 145].map((x) => beyond(slots, x, 250))).toEqual([{ left: 0, right: 2 }, { left: 1, right: 1 }, { left: 1, right: 1 }, { left: 2, right: 0 }]);
+});
+
+// Regression (a player on a phone, 2026-12-28): in the forge beside the map "Spit on Your Hands++" ended at the paper's edge, half an "s" and no marks of its level.
+it("every card's name in the forge beside the map stands whole, on one line", () => {
+  const base = frame("run"), kinds = Object.keys(KINDS) as KindKey[], deck = Object.fromEntries(kinds.map((k, i) => [i + 1, { ...Object.values(base.inner.run.deck)[0]!, uid: i + 1, card: kindId(k), upgraded: true, tier: 3 }]));
+  const { els, texts } = readOf(pageOf(storeAt({ ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 3, deck, mech: { ...base.inner.run.mech, [COURSE]: { ...(base.inner.run.mech![COURSE] as object), ore: { 1: 99, 2: 99, 3: 99, 4: 99 } } } } } } as unknown as DelveState), "phone")), names = els.filter((e) => "data-tile-name" in e.attrs);
+  const cut = names.flatMap((e) => {
+    const name = texts.filter((t) => around(t.el).includes(e)).map((t) => t.text).join(""), room = around(e).some((x) => "data-own-row" in x.attrs) ? 148 - 6 - 12 : 148 - 6 - 44 - 12;
+    return lineW(name, 13, "display") > room ? [name] : [];
+  });
+  expect([names.length > 20, cut]).toEqual([true, []]);
 });
 
 // Regression (a player on a phone, 2026-12-28): WORK stood as yellow as ever beside Wren's sheet, and the press on it did nothing but shut that.
