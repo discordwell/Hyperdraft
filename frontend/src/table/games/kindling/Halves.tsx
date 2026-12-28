@@ -2,11 +2,12 @@
  * What letting a card go on one of your creatures does. Every card is food as well: a creature that is not in halves is only ever fed.
  * So is each of them by the card of a creature, in front and on the bench: that one is laid beside them, where a ring is free. (On the bench
  * it was laid wherever one did not hit the cups, 20 px of a finger's way, 2026-12-24.)
- * Where the card can also be played, on it or on nobody, the cups under it are where one feeds and the creature itself is the other, whether
- * or not one may still feed this turn. So the same drop never burns a card once and plays it the next time (a charm meant for the creature in
- * front was lost that way, 2026-12-24), and what aims at nobody, a charm or a place, is played wherever it is let go over the wall: a vast
- * creature takes up a quarter of that, and ate it with its wings. (A match was lost by the Red Tent, let go on the frame that such a wing hung
- * over, 2026-12-24.)
+ * Where the card can also be played on it, or does something to it as it is played, the cups under it are where one feeds and the creature itself is
+ * the other, whether or not one may still feed this turn. So the same drop never burns a card once and plays it the next time (a charm meant for the
+ * creature in front was lost that way, 2026-12-24).
+ * What aims at nobody, a charm or a place, is played on the wall. A vast creature takes up a quarter of that and is wall as well: it ate the Red Tent,
+ * let go on the frame that its wing hung over, and a match was lost (2026-12-24). Any other whom the card does nothing to eats it, as it eats a
+ * creature's card: Hold Fast, let go on Emberchick on the bench, was played and put Highsun to sleep (two of three new players, 2026-12-27).
  */
 import { useState, type CSSProperties } from 'react';
 import { Place, usePlay } from '../../kit';
@@ -41,13 +42,14 @@ export function useHalves(id: string, own: boolean): Halves {
   const goes = (to: string) => held !== null && play.table.moves.some((m) => m.source === held && m.placement === to);
   const card = held !== null && play.board.you.hand?.includes(held) ? play.card(held) : null;
   const eats = held !== null && play.open(mouth), full = !eats && goes('mouth'), food = eats || full;
-  const takes = food && play.open(thing(id)), wall = food && goesOnTheWall(card) && play.open(TABLE);
+  const takes = food && play.open(thing(id)), acts = !!card?.acts_on?.includes(id);
+  const wall = food && goesOnTheWall(card) && play.open(TABLE) && (acts || (play.board.you.front === id && play.card(id)?.size === 'vast'));
   const plays = takes || wall;
   const part = over?.hold === hold ? over.part : null;
   const now = plays && (takes ? aim === thing(id) : aim === TABLE && part === 'body');
   const doing = play.ways ? null : aim === mouth ? 'feed' : now ? 'play' : full && plays && part === 'mouth' ? 'shut' : null;
   // Aimed at things, it finds the nearest of them, and a creature that is none of them does not stand in its way.
-  return { eats, full: full && (plays || !hasThings(play.asked)), plays, doing, meant: takes || (wall && !!card?.acts_on?.includes(id)), comes: (to) => setOver(to && { hold, part: to }) };
+  return { eats, full: full && (plays || !hasThings(play.asked)), plays, doing, meant: takes || (wall && acts), comes: (to) => setOver(to && { hold, part: to }) };
 }
 
 /** What letting go of the card one carries does now, or what a second tap does with the one that was tapped. It stands at the card itself
