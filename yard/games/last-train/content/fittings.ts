@@ -66,7 +66,12 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }],
     says: "Each time your train activates, first generate {heat} Heat. Heal {heal} more after each fight.",
   },
+  // Three in the way of Ice Cream (the owner, 28 December 2026: "just a good card but there are definitely decks that build
+  // around it better than others"): each is good for anybody, says one plain thing and names no kind of card, and nothing on
+  // the page or in the wiki's hints tells what goes with it. `old_tarp`, `leftovers`, `loop_line`.
+  old_tarp: { name: "Old Tarp", rarity: "common", rules: [{ do: "on", hears: "turnEnd", then: [{ do: "block", n: 2, per: "empty" }] }] },
   // Uncommon.
+  leftovers: { name: "Leftovers", rarity: "uncommon", rules: [{ do: "while", what: "spills" }] },
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
   brass_bell: { name: "Cowbell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
   swing_coupling: { name: "Swing Coupling", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "hit", n: 1 }] }, { do: "while", what: "swingLay" }] },
@@ -113,6 +118,10 @@ export const FITTINGS = {
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 3 }] }], says: "Gain {scrip} more money after each fight." },
   grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at a station, a random card is upgraded too." },
   // Rare.
+  loop_line: {
+    name: "Loop Line", rarity: "rare", rules: [{ do: "on", hears: "shuffled", first: 1, then: [{ do: "activate", who: "all" }] }],
+    says: "The first time each turn your discard pile is shuffled into your draw pile, your whole train activates.",
+  },
   superheater: {
     name: "Superheater", rarity: "rare",
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],

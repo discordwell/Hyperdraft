@@ -15,7 +15,7 @@ import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.t
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE, keptZone, mechOf as fallIn } from "./shape.tsx";
-import { endMs, goesOf, heardAs, heardOfHers, lesson, toldOf } from "./ends.ts";
+import { endMs, goesOf, heardAs, heardOfArm, heardOfHers, lesson, toldOf } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { LoomSound } from "../audio/cues.ts";
@@ -802,10 +802,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // One of its own that its hunter eats goes into its mouth.
         if (kids.slice(i).some((x) => isEv(x, FALL_EV.cannibal) && isFoe(ownOf(mechOf(x)!).who, e.enemy as number))) return [own(lv, "fed", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
         if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
-        const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
+        const key = foeKey(e.enemy as number, at) ?? "", goes = goesOf(key);
         const weight = foeWeight(e.enemy as number, at);
         const ms = lv === "off" ? MS.fell.off : endMs(weight);
-        return [{ beat: "own", move: "fell", who, ms: Math.round(lv === "off" ? ms : ms * toldOf(weight)) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
+        return [{ beat: "own", move: "fell", who, ms: Math.round(lv === "off" ? ms : ms * toldOf(weight)) }, ...[...heardAs(goes, weight, ms), ...(lv === "off" ? [] : heardOfArm(key))].map((x): Beat => ({ beat: "sound", ...x }))];
       }
       case "cardMoved": {
         // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).

@@ -3,7 +3,7 @@
 One page, kept as the work goes. What the game is and what the owner asked for stands in [own.md](own.md), what new players ran into in [hands.md](hands.md), what waits in
 [later.md](../../../docs/yard/four-dollars/later.md). How a game is made: [`docs/yard/HOW.md`](../../../docs/yard/HOW.md); the faults that come back: [`docs/yard/AGAIN.md`](../../../docs/yard/AGAIN.md).
 
-Last changed: 28 December 2026, 01:50 UTC.
+Last changed: 28 December 2026, 01:48 UTC.
 
 ## Where it stands
 
@@ -19,9 +19,8 @@ Last changed: 28 December 2026, 01:50 UTC.
 2. The one large thing: its page stands beside this one once it is chosen.
 3. Nothing waits for a later act any more (the owner, 27 December: "if you find a combo enabler early you can build your run around it"): rarity, price and what a thing asks do that work, and one of five
    boss relics can lie on a hard fight's table before the first boss ([pairs.md](../../../docs/yard/four-dollars/pairs.md), "Where the halves are met"). Next, somebody new tries to break the first act.
-4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): three to six that are simply good and change what a deck wants, being chosen; built on
-   `harrow/cream`. The small row of cards on an offer's foot, which shows how many cards of your deck it speaks of, is there since 28 December: it is read off the piece's own rule (`packages/content-noir/src/speaks.ts`) and says
-   only what the piece says itself.
+4. Pieces like Ice Cream (the owner, 28 December: "I do like my "unstated combos" where you kind of have to figure it out"): three to six that are simply good and change what a deck wants, being designed; built on
+   `harrow/cream`. With them the line that shows how many cards of your deck a piece on offer speaks of, as Only Skating has it: it says only what the piece says itself.
 5. How hard. Counted on 25 December, runs won of 40: on Hard the strongest 17, one with a person's habits 16, a first run 5; on Regular a first run 14. On Hard 20 to 30 of 100 are meant for the strongest. If a first
    run is ever to be helped on Hard, Down Number Nine is made kinder first: it ends six of the seventeen that meet it.
 6. The thread to Dot breaks on days 6 to 9, and a third of the steps are done to nobody ([later.md](../../../docs/yard/four-dollars/later.md)).
