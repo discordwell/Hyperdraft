@@ -19,7 +19,7 @@ import { ART, TERM, VALUE, godGlyph } from "../shape.tsx";
 import { usePhoneTermTip } from "./term-tip.ts";
 
 /** The most board parts drawn one by one on a phone's bar; more are one count. */
-const PARTS_DRAWN = 2;
+export const PARTS_DRAWN = 2;
 /** A part's picture on the bar, and the gap that keeps each one's press room (ThingHeld pads it to a tap) clear of the next. */
 const PART_PX = 24;
 const PART_GAP = PHONE.tap - PART_PX;
