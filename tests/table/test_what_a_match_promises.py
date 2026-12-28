@@ -243,6 +243,14 @@ def test_only_what_the_deals_disagree_about_is_unsure():
     assert agreed([fewer, more]) == {"hand": ["a", "b", MAYBE], "life": 20, "words": UNSURE, "cards": fewer["cards"]}
 
 
+# 28, Yu-Gi-Oh!: Thestalos takes a random card of three, and the one that no deal had happened to pick had no question mark.
+def test_where_chance_picks_a_card_none_is_shown_to_stay():
+    was = {"hand": ["a", "b", "c"], "row": ["d", None], "cards": dict.fromkeys("abcd", {})}
+    deals = [{**was, "hand": hand} for hand in (["a", "b"], ["a", "c"], ["a", "b"])]
+    assert agreed(deals, was=was) == {**was, "hand": [UNSURE, UNSURE]}
+    assert agreed([{**was, "hand": hand} for hand in (["a", "b"], ["a", "b", "c"])], was=was)["hand"] == ["a", "b", MAYBE]
+
+
 # 22: the search bots sat at the table for a day without the clock that holds them to a second or three.
 @pytest.mark.parametrize("game", GAMES)
 def test_the_opponent_is_on_the_clock(game):

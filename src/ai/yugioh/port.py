@@ -168,7 +168,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF, "yes")
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF, "yes", Y.NO_ONE)
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:

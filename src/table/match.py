@@ -256,7 +256,7 @@ class Match:
         lost = reason is None and self._all_lost(worlds, me)
         if lost and not (certain and len(worlds) == 1):  # what is hidden decided part of it: only what every deal says is said
             lost = self._all_lost(self._other_deals(now, me, moves, max(self.rules.looks, LOSES_IN)), me)
-        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards),
+        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards, was=self.board(now.game, me)),
                 "lost": lost}
 
     def _all_lost(self, worlds: list[tuple[Any, Counter]], me: str) -> bool:
@@ -780,8 +780,8 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
     return zones
 
 
-def agreed(boards: list[Any], cards: Optional[set[str]] = None) -> Any:
-    """What several boards have in common; ``UNSURE`` where they differ. ``cards``: the ids of all that lie on them."""
+def agreed(boards: list[Any], cards: Optional[set[str]] = None, was: Any = None) -> Any:
+    """What several boards have in common; ``UNSURE`` where they differ. ``cards``: the ids of all that lie on them; ``was``: the board they come of."""
     first = boards[0]
     if all(b == first for b in boards[1:]):
         return first
@@ -789,8 +789,12 @@ def agreed(boards: list[Any], cards: Optional[set[str]] = None) -> Any:
         cards = {cid for b in boards if isinstance(b, dict) for cid in b.get("cards") or ()}
     if all(isinstance(b, dict) for b in boards):
         keys = [k for k in first if all(k in b for b in boards)]
-        return {k: agreed([b[k] for b in boards], cards) for k in keys}
+        return {k: agreed([b[k] for b in boards], cards, was.get(k) if isinstance(was, dict) else None) for k in keys}
     if all(isinstance(b, list) for b in boards):
+        stood = {x for x in was if isinstance(x, str) and x in cards} if isinstance(was, list) else set()
+        lost = {frozenset(x for x in stood if x not in b) for b in boards}
+        if len(lost) > 1 and len({len(gone) for gone in lost}) == 1:  # as many go in every deal, and not the same: chance picks, and it may be any of them
+            boards = [[dict(UNSURE) if isinstance(x, str) and x in stood else x for x in b] for b in boards]
         if len({len(b) for b in boards}) == 1:
             return [agreed([b[i] for b in boards], cards) for i in range(len(first))]
         if all(isinstance(x, str) and x in cards for b in boards for x in b):  # a zone: a card that is there in every deal surely stays

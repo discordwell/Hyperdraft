@@ -12,7 +12,8 @@ import { Stone } from './Slab';
 import type { DuelBoard, Side } from './types';
 import './ending.css';
 
-const PHONE_SLAB = 318;
+/** How high it is on a phone, px: upright, and held sideways, where it is one low row. */
+const PHONE_SLAB = 318, SIDEWAYS_SLAB = 128;
 
 /** The piece of the floor between two heights of the page. */
 function piece(court: Court, top: number, foot: number, wide: number, high = 0): Block {
@@ -25,7 +26,7 @@ function wordsAt(court: Court, side: Side, words: string) {
   const { phone, W, H, s } = court, all = words.toUpperCase().split(' ');
   const lines = phone && all.length > 1 ? [all.slice(0, -1).join(' '), all[all.length - 1]] : [all.join(' ')];
   const water = court.project(0, 0, 0)[1];
-  const [top, foot] = side === 'foe' ? [phone ? 68 * (W / 390) : Math.max(8, water - 372 * s), water - 12 * s] : [water + (phone ? 14 : 26 * s), H - (phone ? PHONE_SLAB + 26 : 222 * s)];
+  const [top, foot] = side === 'foe' ? [phone ? 68 * (W / 390) : Math.max(8, water - 372 * s), water - 12 * s] : [water + (phone ? 14 : 26 * s), H - (phone ? PHONE_SLAB + 26 : court.short ? SIDEWAYS_SLAB + 20 : 222 * s)];
   const wide = phone ? W - 34 : 1130 * s, gap = 0.16, rows = lines.length + (lines.length - 1) * gap;
   const cap = Math.min(((foot - top) * 0.9) / rows, wide / Math.max(...lines.map(widthOf)), phone ? 92 : 250 * s);
   const middle = (top + foot) / 2, high = cap * rows * 1.1;
@@ -62,11 +63,11 @@ function Words({ court, won, words }: { court: Court; won: boolean | null; words
   );
 }
 
-/** The slab before the nearer edge, of the court's own make; on a phone it is as wide as the screen, and seen from straight above. */
+/** The slab before the nearer edge, of the court's own make; on a phone, whichever way it is held, it is as wide as the screen, and seen from straight above. */
 function Slab({ court, children }: { court: Court; children: ReactNode }) {
-  const { phone, W, H, s } = court, stone = phone ? null : solid(court, piece(court, H - 200 * s, H - 20 * s, 1180 * s, 20));
+  const { phone, short, W, H, s } = court, high = phone ? PHONE_SLAB : SIDEWAYS_SLAB, stone = phone || short ? null : solid(court, piece(court, H - 200 * s, H - 20 * s, 1180 * s, 20));
   return (
-    <div className="yg-block yg-end-slab" data-tone="lapis" style={stone ? { ...stone.box } : { left: 8, top: H - PHONE_SLAB - 14, width: W - 16, height: PHONE_SLAB }}>
+    <div className="yg-block yg-end-slab" data-tone="lapis" style={stone ? { ...stone.box } : { left: 8, top: H - high - 14, width: W - 16, height: high }}>
       {stone ? <Stone of={stone} still>{children}</Stone> : <div className="yg-top">{children}</div>}
     </div>
   );
@@ -75,7 +76,7 @@ function Slab({ court, children }: { court: Court; children: ReactNode }) {
 function Laid({ court, won, words, cause, told, story, record, again, decks, back }: EndingProps<DuelBoard> & { court: Court }) {
   const { phone } = court;
   return (
-    <div className="yg-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-phone={phone ? '' : undefined}>
+    <div className="yg-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-phone={phone ? '' : undefined} data-short={court.short ? '' : undefined}>
       <Words court={court} won={won} words={words} />
       <Slab court={court}>
         <div className="yg-end-why"><p>{cause}</p>{!story && told && <p>{told}</p>}{!phone && record}</div>

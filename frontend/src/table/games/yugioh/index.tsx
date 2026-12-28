@@ -16,7 +16,7 @@ import { layCourt } from './paintings';
 import { MOMENTS, Sign, guessSign, passedBy, wordsOf } from './signs';
 import { Ending, cutAhead } from './Ending';
 import { ends } from './Ruin';
-import { endsWords } from './Slab';
+import { Chip, endsWords } from './Slab';
 import { Story } from './Story';
 import terms from './terms.json';
 import { withAnswers, withSigns } from './Told';
@@ -54,6 +54,10 @@ function modeName(move: Move, board: DuelBoard) {
   const own = move.label.split(': '), life = /^(they take|gain) (\d+)$/.exec(own[own.length - 1]);
   if (life) return <span className="yg-guess yg-uses" role="img" aria-label={own[own.length - 1]}><b className="yg-much" data-good={life[1] === 'gain' || undefined}>{life[1] === 'gain' ? '+' : '−'}{life[2]}</b></span>;
   if (move.kind === 'use' && card && own.length === 1) return useName(move, card, board);
+  const fall = move.kind === 'use' ? (['foe', 'you'] as const).map((side) => ({ side, n: board[side].monsters.filter((id) => id && board.cards[id]?.race === own[1] && board.cards[id].stands !== 'set').length })).filter(({ n }) => n) : [];
+  if (fall.length) { // a type is named: how many of theirs and of your own go with it
+    return <span className="yg-guess yg-type"><b>{own[1]}</b><span>{fall.map(({ side, n }) => <Chip key={side} tone={side === 'foe' ? 'attack' : 'guard'} label={`${n} of ${side === 'foe' ? 'theirs' : 'yours'}`}><Sign name="hit" /><b>{n}</b></Chip>)}</span></span>;
+  }
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
 }
 
