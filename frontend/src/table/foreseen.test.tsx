@@ -1,7 +1,7 @@
 /** What the page foretells is what happens, and nobody sees it go back and forth in between. Every test names what went wrong, and when (December 2026). */
 import { fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { usePlay } from './kit';
+import { Stat, usePlay } from './kit';
 import type { Board, Page } from './types';
 import { beats, board, button, can, cleared, drag, eachPicture, el, END, HIT, laid, later, letGo, looked, made, move, page, place, plays, point, press, pull, server, sit, Small, step, thing, under } from '../test/table';
 

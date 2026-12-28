@@ -411,7 +411,8 @@ def _answered(h: House, winner: Optional[int] = None) -> None:
         number(h, t.lead, h.leader, t.place, True, t.answer, why=t.parts[0])
         number(h, t.answer, 1 - h.leader, t.place, False, t.lead, why=t.parts[1])
         h.tell("fight", lead=t.lead, answer=t.answer, place=t.place, numbers=t.numbers, why=t.why, winner=t.winner,
-               low=low_wins(h, t.lead), unseen=unseen(h, t.lead))
+               low=low_wins(h, t.lead), unseen=unseen(h, t.lead),
+               hushed=next((c for c, by in ((t.answer, t.lead), (t.lead, t.answer)) if h.cats[by].power.quiets), None))
     if h.cats[t.best].power.picks and not h.cats[t.other].power.quiets:
         h.phase = PLACE
     else:

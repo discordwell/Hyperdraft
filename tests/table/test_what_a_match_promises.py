@@ -17,7 +17,7 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.table import patience
 from src.table.game import Setup, table_game
-from src.table.match import MAYBE, Match, agreed
+from src.table.match import MAYBE, UNSURE, Match, agreed
 from src.table.patience import Patience
 from tests.table.matches import GAMES, _Random, begin, enabled, setup, theirs, walk
 

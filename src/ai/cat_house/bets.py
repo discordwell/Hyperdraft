@@ -60,14 +60,16 @@ def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str,
     what comes of each cat they may answer with, once everybody has chosen."""
     hand = h.hand[1 - me]
     seen = {c for c in hand if h.seen[me] >> c & 1}
-    held, left, none = len(hand) - len(seen), len(met) - len(seen), 1.0
+    held, left, none, so_far = len(hand) - len(seen), len(met) - len(seen), 1.0, []
     for cat in sorted(met, key=lambda cat: (swing(met[cat]), cat)):
         none = 0.0 if cat in seen else none * (left - held) / left
         left -= cat not in seen
+        so_far.append(met[cat])
         if 1 - none >= LIKELY:
             break
     end = met[cat]
-    return {"you": {"points": end[0], "better": end[1]}, "foe": {"points": end[2], "better": end[3]}}
+    # How good the cats get is told beside the points and not weighed against them: the worst of these answers for ``me``.
+    return {"you": {"points": end[0], "better": min(e[1] for e in so_far)}, "foe": {"points": end[2], "better": max(e[3] for e in so_far)}}
 
 
 def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:
