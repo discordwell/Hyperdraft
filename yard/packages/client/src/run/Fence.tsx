@@ -25,7 +25,6 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardLine, cardName, cardWords } from "../shared/ui/card/words.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
@@ -288,9 +287,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                         id={c.card.card}
                         tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                       >
-                        <Find rarity={c.card.rarity}>
-                          <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} foot={<InDeck piece={c.card} />} />
-                        </Find>
+                        <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} foot={<InDeck piece={c.card} />} />
                       </Ware>
                     )}
                   </div>

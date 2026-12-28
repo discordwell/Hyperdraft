@@ -2,7 +2,7 @@
 // health than any fight takes, who only ends their turn, and the signs over each foe are read as the game's own page
 // draws them (`Reader`).
 
-import type { Action, Difficulty, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
+import type { Action, CaseId, Content, Difficulty, EnemyDef, EnemyId, FlagId, Game, GameState } from "@yard/core";
 import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
@@ -63,12 +63,19 @@ function endable(g: Game, state: GameState, ends: ComesInto["ends"]): { readonly
   return null;
 }
 
+/**
+ * What has happened in every run that comes to this case, where an act's boss is met here or there by it. Regression (a new player in Harrow's wiki,
+ * 2026-12-28): the Ragman is on the roofs only once he has been warned, and then calls nobody, but the page's table had him call on turns 2 and 5.
+ */
+const happened = (content: Content, id: CaseId): readonly FlagId[] =>
+  content.acts.flatMap((a) => a.boss.variants.find((v) => v.case === id)?.when.flatMap((w) => (w.cond === "flag" && w.set ? [w.flag] : [])) ?? []);
+
 /** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them; for one who comes `into` it, from just before. */
 export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS, into?: ComesInto): Played[] {
   const g = toughened(game);
   const c = g.content.cases[caseId as keyof typeof g.content.cases]!;
   const card = g.content.starterDeck[0]!;
-  const begun = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
+  const begun = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: happened(g.content, c.id), hp: TOUGH, act: c.act }, seed);
   let s = into?.from(begun) ?? begun;
   const met = new Map<number, { foe: string; from: number; turns: Turn[] }>();
   for (let t = 1; t <= turns; t++) {

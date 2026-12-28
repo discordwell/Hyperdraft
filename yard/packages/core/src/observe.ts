@@ -638,13 +638,14 @@ export type EncounterView = {
    * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
    * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
    * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
-   * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
+   * defect 3, 2026-12-06). `draws`: how many of the first in that order come into the hand at once, for what scries
+   * draws them next (Snoop); absent for none. `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
    * A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
    * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
    * With `list` its cards lie elsewhere than in the hand.
    */
   readonly pending:
-    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
+    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly draws?: number; readonly take?: 1 }
     | HandChoiceView
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
@@ -1208,6 +1209,17 @@ export function facesTaken(obs: Observation, card: string): readonly CardFaceVie
 function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardView | null {
   const source = pending.stack.at(-1)?.ctx.source;
   return source?.src === "card" || source?.src === "habit" ? cview(source.card) : null;
+}
+
+/** What draws as soon as the scry is answered: the draws written straight after it, of a plain number. */
+function drawsNext(pending: Pending): { readonly draws?: number } {
+  const from = pending.stack.at(-1);
+  let draws = 0;
+  for (const op of from?.effect.slice(from.next) ?? []) {
+    if (op.op !== "draw" || typeof op.n !== "number") break;
+    draws += op.n;
+  }
+  return draws === 0 ? {} : { draws };
 }
 
 /**
@@ -1896,7 +1908,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       pending === null
         ? null
         : pending.choice.choice === "scryPlace"
-          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
+          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...drawsNext(pending), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
           : pending.choice.choice === "fromList"
             ? listChoice(es, pending, pending.choice, cview)
             : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
