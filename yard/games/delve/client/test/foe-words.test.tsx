@@ -11,6 +11,7 @@ import { edit } from "../../test/helpers/course-fixture.ts";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, headOf, press } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
+import { afterListed } from "../fight.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
 import { meantBy } from "../meant.ts";
@@ -236,6 +237,13 @@ it("a number at the foot of a block leaves the last line of the card laid there 
   }
   expect(over).toEqual([]);
   for (const kinds of [seen, onPhone]) expect([...kinds].sort()).toEqual(expect.arrayContaining(["bursts", "stretch"]));
+});
+
+// Regression (a player on a phone, 2026-12-28): a yellow arrow and "1" stood beside "→ 0" on an eel's plate, and in the sheet a press on it opened no line had that sign.
+it("what the last to fall lets in has one sign on its plate and in its sheet", () => {
+  const rows = [{}, { comes: 1 }].map((x) => afterListed({ hp: 0, block: 0, down: true, lost: false, hit: null, back: [], ...x }, calledOf("delve_eel"), false));
+  expect(rows.map((r) => [r.glyph, r.lead])).toEqual([["", "→"], ["arrive", undefined]]);
+  expect(rows[1]!.line).toMatch(/one more comes in/);
 });
 
 // Regression (a player by hand, 2026-12-28): Crack It Open beside two Crawlers showed the first one's loss and nothing on the second, which had just come in.

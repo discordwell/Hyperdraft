@@ -427,9 +427,10 @@ function afterLine(a: After, w: Called, won = false, justIn = false): string {
 
 /**
  * A foe's after tag as a row of its column on a phone: its arrow, its title and its words, said as the tag says them
- * (`afterLine`, with the same end and arrivals).
+ * (`afterLine`, with the same end and arrivals). Whose fall lets more in has their sign there, as its plate does. Regression (a player on a
+ * phone, 2026-12-28): a yellow arrow with a "1" stood beside "→ 0", and the sheet it opened had no such sign.
  */
-export const afterListed = (a: After, w: Called, won: boolean, justIn = false): Listed => ({ glyph: "", lead: "→", title: AFTER_TITLE, line: afterLine(a, w, won, justIn) });
+export const afterListed = (a: After, w: Called, won: boolean, justIn = false): Listed => ({ ...((a.comes ?? 0) > 0 && a.down ? { glyph: "arrive" } : { glyph: "", lead: "→" }), title: AFTER_TITLE, line: afterLine(a, w, won, justIn) });
 
 /** Whether the Work as laid fells every foe standing and the fight goes on: a wave waiting for the cleared room comes in. */
 const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
