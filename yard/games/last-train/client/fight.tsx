@@ -1372,7 +1372,8 @@ export function Fight(props: Props) {
             {idleSaid?.alone !== true && <Held o={o.inner} rung={m.rung} still={levelOf(m.shell.settings.motion) === "off"} />}
           </>
         }
-        variant={run.tuning?.name ?? null}
+        // A line said on a phone's bar takes its room too.
+        variant={onBar && phone !== null ? null : (run.tuning?.name ?? null)}
       />
       {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), clear: Math.min(box.size.w, ...l.foes.flatMap((f) => [f.box.x, f.plate.x])), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />

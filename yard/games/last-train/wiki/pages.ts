@@ -55,7 +55,7 @@ const rider = (k: RiderKey): OwnPage => {
     cap(name),
     [
       riderWords(game, k),
-      ...(OWN ? [`${ownersName(cap(name))} carriage has that rule for whatever card stands on it, in every fight. ${STANDS}`, ...goesWith(k)] : []),
+      ...(OWN ? [`${ownersName(cap(name))} carriage has that rule for any card on it, in every fight. ${STANDS}`, ...goesWith(k)] : []),
       `Waits at a Pick-up in Act ${act}, one of ${numberWord(beside)} who may. Two stand there at a time, and the one you leave is at the act's next Pick-up.`,
       OWN
         ? `${health === undefined ? "" : `Costs you ${health} health. `}${bringsSaid(k)}`
