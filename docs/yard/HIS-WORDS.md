@@ -89,6 +89,7 @@ The page is public, as `BRIEF.md` is, where every line stands with its context. 
   interactibles super close together there should be [...] a pop-out [...] like I hover over another hand and then 3 little areas appear". (12-27) So: large fields
   with one meaning each, the thing itself is the target, letting go beside everything only lets go (BRIEF 5.218).
 - Of a map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
+- Of what a fight gives, on HOLD FAST's map: "Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire." (12-28)
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
 - "I really don't understand how "sand the rails" reduces drag." (12-24) One name, which said the opposite of what the card does to anybody

@@ -125,6 +125,8 @@ test("a hold on an offered card holds its explanation with what it becomes, whol
     return;
   }
   expect(await page.locator("[data-explain] [data-upgrades]").count()).toBe(1);
+  // Regression (newcomers to two games, 2026-12-27): "which one do I get?" Over the better card stands that it is what this one becomes.
+  expect(await page.locator("[data-explain] [data-upgrades]").innerText()).toMatch(/^(once|upgrades)\b/i);
   expect(await reach(page)).toEqual([]);
   // Regression (the kit, 2026-12-22): the way to the card's page lay under the fold, below its upgrades.
   expect(await inReach(page)).toEqual({ opened: { wiki: true, out: true }, scrolled: { wiki: true, out: true }, under: 0 });
