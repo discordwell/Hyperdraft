@@ -10,6 +10,7 @@
 import { AGAIN_MS } from "../../../../packages/shell/src/art/again.ts";
 import { askFor, hasLanded, inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import type { Shots } from "./body/film-figure.ts";
+import { FIRST_NAMES } from "./names.ts";
 
 type Urls = Readonly<Record<string, string>>;
 const only = <T>(from: Readonly<Record<string, T>>): T | undefined => Object.values(from)[0];
@@ -48,7 +49,8 @@ const ALL = only(import.meta.glob<Readonly<Record<string, Shots>>>("./figures/fi
 const REASONS = only(import.meta.glob<Readonly<Record<string, Readonly<Record<string, Shots>>>>>("./figures/film/reasons.json", { eager: true, import: "default" })) ?? {};
 /** His photographs in a fight, by its case, the kind of figure he is and which of several he is (prisoners.ts); null for one who has none. */
 export function shotsOf(fight: string, kind: string, who: number): Shots | null {
-  const of = (all: Readonly<Record<string, Shots>> | undefined) => all?.[`${kind}-${who + 1}`] ?? all?.[kind];
+  // The first few are called otherwise as figures (names.ts), and the photographs have them by their things' names.
+  const its = Object.entries(FIRST_NAMES).find(([, figure]) => figure === kind)?.[0] ?? kind, of = (all: Readonly<Record<string, Shots>> | undefined) => all?.[`${its}-${who + 1}`] ?? all?.[its];
   return of(REASONS[fight.replace(/^beast_/, "")]) ?? of(ALL) ?? null;
 }
 
