@@ -2,18 +2,18 @@
 
 import { type Act, type Did, foe, type FoeKind, onHard, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { AS_IT_COMES, asItComes, IN_PIECES, row, strewn } from "./common.ts";
+import { AS_IT_COMES, asItComes, everyTurn, IN_PIECES, row, strewn } from "./common.ts";
 
 /** The city goes dark, whoever holds it. */
 const shades = (turn: number, n: { readonly every: number; readonly lights: number }): Act => (turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true });
 /** Whose trouble is it? */
 export const monitor = foe({
-  act: 3, tells: true, blunt: true, hull: 112, pull: 24, wreck: 9, parts: CARRIES.monitor, n: { every: 2, lights: 1, hit: 4, bays: 2 },
+  act: 3, tells: true, blunt: true, hull: 112, pull: 24, wreck: 9, parts: CARRIES.monitor, n: { every: 2, lights: 1, hit: 4, bays: 2, /* the same on Hard */ each: 4, wide: 2 },
   text: "Strikes {bays:word} bays side by side. Shades the city: every {every:nth} turn a light goes out, caught or not.",
   plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), shades(turn, n)],
   hard: { even: 0.571,
-    pieces: 2, hull: 130, pull: 30, n: { hit: 7 }, text: `${AS_IT_COMES} Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
-    plan: (f, turn, roll, n) => [...asItComes(f, turn, roll, n), shades(turn, n)],
+    pieces: 2, hull: 130, pull: 30, n: { hit: 7 }, text: `Strikes {wide:word} bays side by side, and as it comes caught or not. Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
+    plan: (f, turn, roll, n, c) => [...everyTurn(c, f, turn, roll, n), shades(turn, n)],
   },
 });
 
@@ -81,11 +81,11 @@ export const duellist = foe({
 
 /** Do you use them before it takes them? */
 export const lighter = foe({
-  act: 3, blunt: true, hull: 96, pull: 23, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
+  act: 3, blunt: true, hull: 96, pull: 23, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3, /* the same on Hard */ each: 4, wide: 3 },
   text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops everything it took.",
   hard: { even: 0.571,
-    pieces: 2, hull: 112, pull: 29, n: { hit: 7, bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
-    plan: (f, turn, roll, n) => [{ t: "lift" }, ...asItComes(f, turn, roll, n)],
+    pieces: 2, hull: 112, pull: 29, n: { hit: 7, bays: 2 }, text: `Strikes {wide:word} bays side by side, and as it comes caught or not. Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
+    plan: (f, turn, roll, n, c) => [{ t: "lift" }, ...everyTurn(c, f, turn, roll, n)],
   },
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, ...row(roll, n.bays, n.hit)],
 });

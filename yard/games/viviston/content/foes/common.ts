@@ -19,6 +19,9 @@ export function strewn(roll: Roll, bays: number, n: number, t: "shot" | "lob" = 
  */
 export const asItComes = (f: SeenFoe, turn: number, roll: Roll, n: { readonly bays: number; readonly hit: number }): Act[] =>
   (turn === (f.since ?? 1) ? row(roll, n.bays, n.hit).map((a): Act => ({ ...a, always: true })) : row(roll, 1, n.hit)).map((a) => ({ ...a, blunt: true }));
+/** On Hard in the last act: on as many bays as on Regular in every turn, a tenth harder (`evened`), and as it comes caught or not. The last fight of a run, and one that began before 28 December 2026, has it as `asItComes`. */
+export const everyTurn = (c: Pick<C, "s">, f: SeenFoe, turn: number, roll: Roll, n: { readonly bays: number; readonly hit: number; readonly wide: number; readonly each: number }): Act[] =>
+  (c.s.even === undefined || c.s.rank === "boss" ? asItComes(f, turn, roll, n) : row(roll, n.wide, n.each).map((a): Act => ({ ...a, blunt: true, even: 1, ...(turn === (f.since ?? 1) ? { always: true } : {}) })));
 /** Wording asked for so, 2026-12-25. */
 export const AS_IT_COMES = "As it comes it strikes {bays:word} bays side by side, caught or not. After that it strikes one.";
 /** For a ship with `pieces`. "It breaks in five pieces" was read as something that falls off it (found 2026-12-25). */
