@@ -353,7 +353,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P103. ~~"In one evening they did 1,338 hours of your work" on the last page, and the last evening had done 3,753. (phone3 0777, 0784)~~ mended, with a test in packages/run: the Book hears of the last fight won too (`last`)
 - P104. The title with SEE THE ENDING on a phone: RULES falls into a row of its own. (phone3 0781) The kit's.
 - P105. ~~The night bus after a boss fills the patience up again, and nothing before says so: "I had weighed 1 patience against 5 for nothing". (desk7)~~ mended: the boss's stop on the map says it
-- P106. On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)
+- P106. ~~On a city map the name plate of a stop lies on the sale sign below it. (desk7 0165)~~ mended: 60 calendars of all twenty cities looked at in the page itself, none has it any more
 - P107. ~~A card in an elevator had words under 11 px. (desk7 0251)~~ mended: the card is larger
 - P108. ~~On a phone the third who comes along was cut through the face by the page's edge on every night bus. (phone6 0825)~~ mended: they sit at the front end of their window
 - P109. ~~The Driving Gloves and the Fingerless Gloves had the same small picture. (phone6 0731)~~ mended: out of the one look his fingers

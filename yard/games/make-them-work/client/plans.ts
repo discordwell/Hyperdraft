@@ -87,7 +87,7 @@ export function roomy(stops: readonly Room[], w: number, h: number, gap: number)
     p[1] = Math.max(t + 8, Math.min(h - b - 6, p[1]));
   });
   inside();
-  for (let round = 0, moved = true; moved && round < 900; round++) {
+  for (let round = 0, moved = true; moved && round < 2400; round++) {
     moved = false;
     for (let i = 0; i < at.length; i++)
       for (let j = i + 1; j < at.length; j++) {
@@ -96,7 +96,7 @@ export function roomy(stops: readonly Room[], w: number, h: number, gap: number)
         if (Math.min(right, left, down, up) <= 0.5) continue;
         moved = true;
         // The shorter way out, half of it each; where others stand in that way, now and then the longer one.
-        const [dx, dy] = (Math.min(right, left) <= Math.min(down, up)) !== (round > 60 && round % 5 === 0) ? [right <= left ? right : -left, 0] : [0, down <= up ? down : -up];
+        const [dx, dy] = (Math.min(right, left) <= Math.min(down, up)) !== (round > 60 && round % 400 < 200 && round % 5 === 0) ? [right <= left ? right : -left, 0] : [0, down <= up ? down : -up];
         p[0] -= dx / 2; q[0] += dx / 2;
         p[1] -= dy / 2; q[1] += dy / 2;
       }

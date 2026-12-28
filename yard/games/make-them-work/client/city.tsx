@@ -26,17 +26,25 @@ type Laid = { readonly at: (id: string) => Pt; readonly ways: readonly { readonl
 /** A picture as low as a phone's has no room for a ring gone round: its road runs over the top of the city there. */
 const LOW = 400, OVER_THE_TOP = [0.72, 0.5, 0.4, 0.4, 0.5, 0.72];
 
-/** How wide a line is, in shares of its letters' height: near enough to break it where the page does. */
-const long = (words: string): number => [...words].reduce((sum, c) => sum + (/[Iijlft',.:; ]/.test(c) ? 0.27 : c === "r" ? 0.34 : /[mwMW]/.test(c) ? 0.8 : /[A-Z]/.test(c) ? 0.69 : 0.54), 0);
-/** The room the words under a stop take. */
-function wordsOf(words: string, wide: number, px: number): readonly [w: number, h: number] {
+let pen: CanvasRenderingContext2D | null = null;
+/** How wide a stop's words are in the page's own letters, the hour bold: reckoned by eye they broke elsewhere than on the page, and a name lay on the next sign (a player by hand, 2026-12-28). */
+function long(words: string, px: number): number {
+  pen ??= document.createElement("canvas").getContext("2d")!;
+  const face = getComputedStyle(document.body).fontFamily, [, hour = "", rest = ""] = /^(\d+:\d\d)?(.*)$/.exec(words)!;
+  const of = (weight: string, part: string): number => ((pen!.font = `${weight} ${px}px ${face}`), pen!.measureText(part).width);
+  return of("700", hour) + of("400", rest);
+}
+/** The lines they stand in: the page breaks them here and nowhere else. Each has 6 px of its ground on either side. */
+function linesOf(words: string, wide: number, px: number): readonly string[] {
   const lines: string[] = [];
   for (const word of words.split(" ")) {
     const on = lines.length === 0 ? word : `${lines.at(-1)!} ${word}`;
-    if (lines.length > 0 && long(on) * px + 6 <= wide) lines[lines.length - 1] = on; else lines.push(word);
+    if (lines.length > 0 && long(on, px) + 12 <= wide) lines[lines.length - 1] = on; else lines.push(word);
   }
-  return [Math.min(wide + 12, Math.max(...lines.map(long)) * px + 12), lines.length * px * 1.15 + 3];
+  return lines;
 }
+/** The room they take. */
+const roomOf = (lines: readonly string[], px: number): readonly [w: number, h: number] => [Math.max(...lines.map((x) => long(x, px))) + 14, lines.length * px * 1.15 + 3];
 
 function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown: readonly string[], room: (s: MapFacts["stops"][number], lowest: boolean) => Room["box"]): Laid {
   const plan = from.way === "ring" && h < LOW ? { ...from, way: OVER_THE_TOP } : from;
@@ -97,9 +105,9 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
   const h = props.h - (phone ? 30 : 0);
   const shape = `${map.stops.map((s) => `${s.id}:${s.kind}`).join()} ${map.paths.join()}`;
   const size = phone ? 38 : 66, him = phone ? 56 : 84, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98);
-  const told = (id: string): string => ((sign) => `${sign.hour}${phone ? "" : ` ${sign.what}${sign.bus ? `, with ${PARTNER}` : ""}`}`)(props.signs(id));
+  const px = phone ? 13 : 16, told = (id: string): string => ((sign) => `${sign.hour}${phone ? "" : ` ${sign.what}${sign.bus ? `, with ${PARTNER}` : ""}`}`)(props.signs(id));
   const laid = useMemo(() => lay(PLANS[props.city]!, map, w, h, props.act, props.mown, (s, lowest) => {
-    const half = (size / 2) * (GROUNDS[s.kind]?.scale ?? 1) + 3, [ww, wh] = phone && !lowest ? [0, 0] : wordsOf(told(s.id), wide, phone ? 13 : 16);
+    const half = (size / 2) * (GROUNDS[s.kind]?.scale ?? 1) + 3, [ww, wh] = phone && !lowest ? [0, 0] : roomOf(linesOf(told(s.id), wide, px), px);
     return [Math.max(half, ww / 2), half, Math.max(half, ww / 2, props.signs(s.id).bus ? size / 2 + (phone ? 28 : 40) : 0), wh === 0 ? half : size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7 + wh];
   }), [props.city, shape, w, h, props.act, props.mown.join()]);
   const [pointed, points] = usePointedStop(), by = pointed === null ? null : waysBy(map, pointed);
@@ -136,8 +144,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
         }}
       />
       {map.stops.filter((s) => !phone || !map.stops.some((o) => o.row === s.row && laid.at(o.id)[1] > laid.at(s.id)[1])).map((s) => (([x, y], sign) => (
-        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
-          <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}${sign.bus ? `, with ${PARTNER}` : ""}`}</span>
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, display: "grid", justifyItems: "center", textAlign: "center", whiteSpace: "nowrap", fontSize: px, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
+          {linesOf(told(s.id), wide, px).map((line, i) => <span key={i} style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "0 6px" }}>{i === 0 ? <><b>{sign.hour}</b>{line.slice(sign.hour.length)}</> : line}</span>)}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
       {/* The ways out of here are chosen between, so the note of one stands clear of the others. */}
