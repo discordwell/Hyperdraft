@@ -298,6 +298,12 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     const seat = yields.has(f.id) && !isOut(f) ? seatOf(b, u, f.id) : null;
     return seat === null ? r : joined([r, { ...seat, x: seat.x + stage.x, y: seat.y + stage.y }]);
   };
+  /**
+   * One that stands in the lanes, at a strike or a guard, gives its place where that is, in her floor: a card let go in the
+   * open water over it named nobody. Regression (a player, 2026-12-28): six in the water, a Moray let go in the middle of
+   * it, and the 47/49 shark that guarded there sank for it. A press on it, with the card up, still means it.
+   */
+  const passed = (f: Fish): boolean => held?.now.by === "drag" && yields.has(f.id) && !(view?.aims.followers.includes(f.id) ?? false) && (f.order.kind === "g" || f.order.kind === "s");
   const full = new Set(view?.full.map(DROP.follower));
   const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
     const all = figs.flatMap((f) => boxes.get(f) ?? []);
@@ -355,7 +361,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, rect: whole(f, p.rect), exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
+    ...b.fish.filter((f) => !passed(f)).flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, rect: whole(f, p.rect), exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
     // The place of one that is out is hers too.
     ...b.fish.filter((f) => yields.has(f.id) && isOut(f)).flatMap((f): readonly Place[] => {
       const r = seatOf(b, u, f.id);
@@ -503,6 +509,7 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [
  * A name too long for the shell's last two steps is drawn closer together there, as its narrow face of a desk does.
  * Regression (the lead's look at a hand of eight, 2026-12-23): the shell leaves out a name that fits at no step, and The
  * Shoal Turns lay there with its picture alone.
+ * Regression (by finger, 2026-12-28): a shark grown to 35/37 had its price of 3 run into that, and its name was cut at both edges of the card.
  */
 export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
@@ -512,6 +519,8 @@ export function PhoneFaces(props: { readonly w: number }) {
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
 [data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: ${mark}px; height: ${mark}px; }
 [data-hand-card] [data-body] { ${body} }
+${props.w < TWO_COLOURS ? `[data-hand-card] [data-body][data-long] { padding: 2px 2px 2px 3px !important; font-size: 10px !important; }
+${closer(3, 1.14)}` : ""}
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
 ${closer(5, props.w < LONG_NAMES ? 1.7 : 1.4)}

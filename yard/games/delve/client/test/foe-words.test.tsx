@@ -12,6 +12,7 @@ import { foeFight, headOf } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
 import type { MovesRow } from "../foe-moves.tsx";
 import { movesRow } from "../foe-moves.tsx";
+import { meantBy } from "../meant.ts";
 import { ruleSign } from "../rule-signs.ts";
 import type { DelveObs, DelveState } from "../shape.tsx";
 import { KEY, VALUE, foeFigure } from "../shape.tsx";
@@ -34,6 +35,19 @@ function on(key: string, move: string, hard: boolean): { readonly o: DelveObs; r
 const partOf = (page: string, attr: string, uid: number): string => page.split(`${attr}="${foeFigure(uid)}"`)[1]?.split("</div>")[0] ?? "";
 
 describe("what a foe does next", () => {
+  // Regression (a player, 2026-12-28): the wiki's Turn by turn had The Geode take 39 "if you stop none of it", its throws alone. A blow that
+  // batters walls was no blow there, for no foe that has one, since it got a sign of its own.
+  it("the wiki's table of turns counts every blow of a move into what it takes", () => {
+    let two = 0;
+    for (const key of FOE_KEYS) for (const hard of [false, true]) for (const a of movesOf(key)) {
+      const { o, e } = on(key, a.name, hard), hits = (e.intent?.parts ?? []).filter((p) => p.part === "hit");
+      const takes = (meantBy(o, e.uid as unknown as number) ?? []).reduce((n, m) => (m.hurts === "you" ? n + (m.n ?? 0) * m.times : n), 0);
+      expect(takes, `${key}${hard ? " on Hard" : ""}, ${a.name}`).toBe(hits.reduce((n, p) => n + p.perHit * p.hits, 0));
+      if (hits.length > 1) two++;
+    }
+    expect(two).toBeGreaterThan(3);
+  });
+
   // 2026-12-12 (LN37, LN53, LN94), 12-22 and 12-23: a Snatch that passed three walls said nothing of it; a move's number over
   // his head was another than in his words. As asked, 2026-12-23: two sentences and the row of his moves, never over 45 words.
   it("the sign over his head and his words give one number, his row has every move of his order, one of them next, and no more than 45 words say it", () => {

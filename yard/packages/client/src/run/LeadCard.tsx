@@ -214,7 +214,7 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
 function WayLine(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
   return (
     <span className="pay">
-      {props.pay.mark !== undefined ? <PayMark pay={props.pay} size={props.phone ? 17 : 20} /> : props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
+      {props.pay.mark !== undefined && props.pay.mark.words !== true ? <PayMark pay={props.pay} size={props.phone ? 17 : 20} /> : props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
       <PayMarks {...props} />
     </span>
   );

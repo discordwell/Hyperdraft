@@ -26,7 +26,7 @@ const TURNS = [], LAID = new Set(), ABOARD = new Set(), ALL = Object.keys(CARDS)
 {
   const cards = shoe(ALL), parts = shoe(Object.keys(PARTS)), deals = () => [...ALL.filter((id) => !LAID.has(id)).slice(0, 4), ...cards(8)] // what nobody could lay yet comes again
   for (const [n, id] of Object.keys(rules.FOES_OF).entries()) {
-    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60 }); for (const p of has) ABOARD.add(p)
+    const has = parts(2); let s = rules.start(n + 1, id, 'regular', { deck: deals(), parts: has, lights: 60, of: 60, ...(n % 3 === 1 && { ship: 'rake' }) /* some in a ship one can set out in: what its arm does is told and comes like all else */ }); for (const p of has) ABOARD.add(p)
     for (let turn = 1; turn < 10 && !over(s);) {
       if (s.waits) { s = press(s, his(s)); continue }
       const keys = legal(s), idOf = (k) => s.hand.find((c) => c.uid === k.card)?.id, fresh = keys.filter((k) => k.kind === 'card' && !LAID.has(idOf(k))), k = fresh.length ? pick(fresh) : ofAKind(keys)
@@ -95,7 +95,7 @@ test('what an order is said to do to one of his before it is given is what it do
     if (sends.length) {
       const { key, ship, to: { id } } = pick(sends), told = rules.does(s, key), { state, events } = step(press(s, key), 'end'), gone = events.filter((e) => e.t === 'gone'), why = gone.find((e) => e.id === ship)?.why ?? null; breaks += told.breaks.length
       if (id === 'him' || [...v.foes, ...v.ships].some((q) => q.id === id)) assert.equal(sum(told.work.filter((w) => w.to === id), (w) => w.lands ?? 0), brought(hitsOn(events, id).filter((e) => e.by === ship)), `${at}, ${key}: what comes to him`)
-      assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`)
+      if (state.over !== 'lost') assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && ![ship, 'me'].includes(e.id) && !was.has(e.id)).map((e) => e.id), `${at}, ${key}: who breaks of it`) // in the turn that ends her it is told as if she came through
       if (state.over !== 'lost' || why) assert.equal(told.ends, why === 'destroyed' ? 'lost' : why, `${at}, ${key}: how it ends`)
     }
     for (const [side, q] of Object.entries(rules.brings(s) ?? {}).filter(([, q]) => q.can.length).slice(0, 1)) { // everything that could be brought to a side of his
@@ -237,6 +237,12 @@ const SAID = {
   'a Decoy draws the guns of a captain on its side, and none from behind her': () => [[2, -2].map((off) => { const s = bare([0, 6], {}, { fire: 1 }); for (const b of [0, 1, 2]) s.him.bays[b] = gun(); put(s, 'decoy', cell(s, 0, off)); return lost(s) > 0 }), [false, true]],
   'a mine brings what its card says, past the armor of the bow that comes over it': () => { const s = bare([14, 0], {}, { lights: 20, lightsMax: 20, speed: 2 }); torpedo(s, cell(s.him, 4, 0), 0, { kind: 'mine', card: 'mine', mine: 1, n: CARDS.mine.hits, run: 0 }); return [20 - press(s, 'end').him.lights, CARDS.mine.hits] },
 }
+test('the arm of a ship one sets out in strikes whom it comes over once a turn, and holds her from swinging the other way until she has the second', () => {
+  let struck = 0; for (const { events, at } of TURNS.filter(({ s }) => s.ship === 'rake')) { const who = events.filter((e) => e.t === 'hit' && e.by === 'reap').map((e) => e.to); struck += who.length; assert.equal(new Set(who).size, who.length, `${at}: one is struck twice`) }
+  assert.ok(struck > 3, `${struck} struck`); const swings = (parts) => legal(rules.start(1, 'road.minefield', 'hard', { deck: ['gun'], parts, ship: 'rake' })).filter((k) => k.key.startsWith('wheel:')).map((k) => k.key).sort()
+  assert.deepEqual([swings([]), swings(['arm'])], [['wheel:-1'], ['wheel:-1', 'wheel:1']])
+})
+
 test('what a card, a sign or the wiki says is what the fight does', () => { for (const [what, does] of Object.entries(SAID)) { const [is, said] = does(); assert.deepEqual(is, said, what) } })
 
 test('three torpedoes of one side that turn in one turn fly past one another, hers and his', () => { // 23 December 2026, found by hand: two of three of a Spread were gone

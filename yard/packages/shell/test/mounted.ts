@@ -15,7 +15,7 @@ class Knot {
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => void this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
@@ -192,6 +192,12 @@ export async function mounted(node: ReactNode, has: object = {}) {
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
     focus: (attr: string, value: string) => act(async () => body.all().find((k) => k.attrs.get(attr) === value)?.focus()),
+    /** What has the focus loses it, and is told. */
+    unfocus: async () => {
+      const at = focused();
+      at.blur();
+      await fire("focusout", at, null);
+    },
     /** The elements round what has the focus, the innermost first, by this attribute; none where nothing has it. */
     focused: (attr: string): readonly string[] => {
       const all: string[] = [];

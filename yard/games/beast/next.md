@@ -23,6 +23,8 @@ Last changed: 27 December 2026, 23:20 UTC.
 3. What gives something for nothing: [free-cards-2026-12-27.md](../../runs/beast/notes/free-cards-2026-12-27.md). The six cards have their prices
    (2026-12-28): no two the same, and one Just a Rehearsal a run. The Eye Pods is left. Count it by itself before it is changed.
    The strongest player by program plays Just a Rehearsal after a single card at a lone boss: nothing tells it that a card used up is gone for the turns after the next.
+   Odd, and left so: three Sneak Peeks in one turn say NEXT TURN −6, where five are all there is to deal.
+   To count as a pair: Sticky Fingers and Oven Mitts. A hand that is only kept gives 24 Block on the second turn and 39 on the third.
 4. WHAT'S THE VIDEO?, from the first video to six or so.
 5. Hard is too easy for a very strong player (12 of 20 won, the aim is 4 to 6) and a little kind to a first run (5 of 40, the aim 1 to 3). Regular is kind (22 of 40, the aim 12).
 

@@ -12,7 +12,7 @@ import { clauses } from "../text/render.ts";
 function againText(es: EncSim | undefined): string {
   if (es === undefined) return "the next wave comes in now. With none left, the last one comes back, once a case";
   const left = wavesToCall(es);
-  return left > 1 ? `the next of ${left} waves comes in now` : left === 1 ? "the last wave comes in now" : calledWaves(es, { waves: 1, again: true }).length > 0 ? "the last wave comes back now" : "the next wave comes in now";
+  return left > 1 ? `the next of ${left} waves comes in now` : left === 1 ? "the next wave, the last of the case, comes in now" : calledWaves(es, { waves: 1, again: true }).length > 0 ? "the last wave comes back now" : "the next wave comes in now";
 }
 
 export const call: OpModule<"call"> = {

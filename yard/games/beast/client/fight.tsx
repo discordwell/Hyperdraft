@@ -111,7 +111,7 @@ import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
 import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, HatMark, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, doorGivesNow, endingOf, endsHeld, fatesOf, hatOf, landsOn, missedBy, movesSays, overAgain, slipsOnCard, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
 import type { HandRead } from "./reads.ts";
 import { readTogether, sizesAt, throughTurn } from "./reads.ts";
 import { Deeds, rowBeside } from "./deeds.tsx";
@@ -2200,13 +2200,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
-  const alone = aloneNow(heldPlays, shownTurn);
+  const alone = aloneNow(heldPlays, shownTurn), doorGives = doorGivesNow(heldPlays, shownTurn, m.told);
   // The Fright the turn's end gives a thing, on its bar: the Doorman's by his own doors, what is loose by the burst
-  // Stampede waits for, and whoever he left alone by the vents; with the card held that brings it, it is that card's own preview.
+  // Stampede waits for, whoever he left alone by the vents, and what is loose by Baby Monitor; with the card held that brings it, it is that card's own preview.
   const tramples = (heldPlays.length === 0 ? shownTurn : (preview ?? heldPlays[0]))?.tramples ?? {};
   const givesTo = (uid: number): number => {
     const x = lineOf(cage, uid), then = aimedAt(uid), to = tramples[String(uid)];
-    const given = to === undefined || x === null || x.inCage || then?.burst === true ? (alone[String(uid)] ?? 0) : Math.max(0, to - (then?.fright ?? x.fright));
+    const given = to === undefined || x === null || x.inCage || then?.burst === true ? (alone[String(uid)] ?? 0) + (doorGives[String(uid)] ?? 0) : Math.max(0, to - (then?.fright ?? x.fright));
     return given + (doors?.on === uid ? doors.gives : 0);
   };
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
@@ -2643,7 +2643,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         );
       })}
       {dealt && l.gapAt !== undefined && signsStand(m) && <LastSigns cage={cage} turn={shownTurn} preview={preview} l={l} u={1} />}
-      <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} alone={alone} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} back={outOfCells} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} alone={alone} doorGives={doorGives} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} back={outOfCells} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <SmallFry things={signed} does={preview?.does ?? sureOf(heldPlays)} ends={ends} endsNow={signsNow} runs={(preview ?? shownTurn)?.runs ?? []} runsNow={shownTurn?.runs ?? []} over={early?.over ?? []} cage={l.cage} stage={l.stage} u={1} />
       <Prices things={signed} asked={asked} stage={l.stage} u={1} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={l.piles.discard} small={smallCard} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} />
@@ -2730,7 +2730,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const wish = wishOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const rot = rots.get(h.uid);
             const would = plays.map((k) => nowTurn?.previews[k.key] ?? null);
-            const again = overAgain(would), spare = spareOf(plays.map((k, at) => ({ target: k.target, does: would[at]! })).filter((k) => card !== h.uid || preview === null || k.does === preview));
+            const draws = hatOf(would), again = overAgain(would), spare = spareOf(plays.map((k, at) => ({ target: k.target, does: would[at]! })).filter((k) => card !== h.uid || preview === null || k.does === preview));
             const whole = faceOf(h, h.uid, onIt);
             const down = plays.length > 0 || (own.ordered && choice === null) ? startCardDrag(h.uid) : undefined;
             const drawn = covered ? (
@@ -2830,10 +2830,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {isUp && !stands && <Peg plays={!dead} w={size.w} drop={6} bite={6} />}
                   {rot !== undefined && <Fingers uid={h.uid} so={rot} w={size.w} u={covered ? 0.5 : 1} name={cardLabel(h)} />}
                   {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
-                  <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
+                  <span style={slipsOnCard(seen)}>
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
+                    {draws !== null && <HatMark n={draws} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>

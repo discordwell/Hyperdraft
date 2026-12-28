@@ -173,6 +173,9 @@ export const WAITS_THERE = "What is in the cage waits there for next turn.";
 
 export const tramplesSaid = (n: number): string => `The burst frightens everything ${n}, up to 1 short of breaking, and what got out makes no move.`;
 
+/** What Baby Monitor does as the door shuts at a turn's end (2026-12-28): a thing runs in on a card alone, so none does now. */
+export const givesSaid = (n: number): string => `The door frightens everything loose ${n}, up to 1 short of breaking.`;
+
 /** What Beast Mode does at one (2026-12-25). */
 const STUNNED = "What got out is stunned and makes no move.";
 
@@ -201,7 +204,7 @@ export function hitsAfter(o: TurnEnd, lead: string): string[] {
 
 /** What a door that shuts brings with it, each sentence with a space before it: the Doorman's cell, who gets out again, and the bars that are left. */
 const asItShuts = (o: TurnEnd, held: DoorTrophies): string =>
-  `${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
+  `${doormanSays(o)}${o.gives === undefined ? "" : ` ${givesSaid(o.gives)}`}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
 
 /**
  * What holding the door takes from him, and what the door then heals: the number under its control is both together (`TurnEnd.costs`).

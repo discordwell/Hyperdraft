@@ -37,6 +37,8 @@ export type TurnEnd = {
   readonly does: "none" | "shut" | "burst" | "holds" | "open";
   /** The Fright a cage that bursts at this end gives everything (Stampede, 2026-12-24); absent with none. */
   readonly tramples?: number;
+  /** The Fright the door this end shuts gives everything still loose, up to 1 short of breaking (Baby Monitor, 2026-12-28); absent with none. */
+  readonly gives?: number;
   /** Whoever gets out of the burst makes no move (Stampede, 2026-12-24; Beast Mode, 2026-12-25). */
   readonly stuns?: true;
   /** Holding the door takes his foot out of it first (Foot in the Door, 2026-12-24). */
@@ -169,6 +171,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const rams = mech.flatMap((e) => ((s) => (s?.kind === "rams" ? [s] : []))(signIn(e)));
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
+  const gives = said(mech, CAGE, "trophies:baby_monitor")[0];
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   // One that does nothing on its own turn (SCP-173).
   const idle = new Set(shown.filter((x) => x.idle).map((x) => x.uid));
@@ -184,6 +187,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     takes,
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
+    ...(gives === undefined ? {} : { gives }),
     ...(stuns ? { stuns: true as const } : {}),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,

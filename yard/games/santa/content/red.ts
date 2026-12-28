@@ -237,7 +237,7 @@ export const WAYS: Readonly<Record<string, Way>> = {
   },
   regression: {
     takes: (es, _, amount, source) => (source?.src === "card" && source.card === bested(es) ? 0 : amount),
-    traits: (es) => { const uid = bested(es); return uid === null ? [] : [{ id: "remembers", name: `Remembers ${nameOf(es, uid)}`, says: `You won your first fight with ${nameOf(es, uid)}. That card deals no damage to this foe.` }]; },
+    traits: (es) => { const uid = bested(es); return uid === null ? [] : [{ id: "remembers", name: `Remembers ${nameOf(es, uid)}`, says: Object.values(es.run.deck).filter((c) => c.card === es.run.deck[uid]!.card).length > 1 ? `You won your first fight with one of your ${nameOf(es, uid)} cards. That one deals no damage to this foe, and the others do.` : `You won your first fight with ${nameOf(es, uid)}. That card deals no damage to this foe.` }]; },
   },
   pager: {
     // It hits either way.
