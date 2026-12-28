@@ -11,14 +11,14 @@ Every press was made and looked at by whoever plays. Pictures: `PLAYER/pictures/
 
 ## WRONG
 
+### X3 WRONG: the strip at the end names Toby as the reason for round 7, when it was Doctor Naptime
+where: after match 1, picture 046
+did: nothing, it stood there with "You won"
+expected: that the reason is Doctor Naptime: he lay down and my five sick cats went from the bowl to the sunbeam (from -5 to +5 points; picture 037)
+saw: "Round 7: Whispertoes beat Doctor Naptime for the couch, but Toby the Tubster counts as two cats in your sunbeam. 7 points your way." Toby had counted as two cats at the bowl before, and moved only because of Doctor Naptime. The bowl is not named.
+
 
 ## CANNOT TELL
-
-### X2 CANNOT TELL: which of the ringed faces the count belongs to when I hold a cat over a place
-where: match 1, round 5, pictures 031 and 032
-did: lifted Empress Pomf (8) and rested her over my bowl while a cat under a blanket led
-expected: that the faces standing out beside a rosette and "4/7" are the four I would beat
-saw: three faces with a red ring (11, 8 and 1) and four grey ones. I had to work it out from the numbers: the ringed ones are those that beat me, the grey ones are the four I beat.
 
 
 ## UNFINISHED
@@ -419,6 +419,13 @@ did: read "How to play" from top to bottom
 expected: under "Breeds and powers" what each breed does, since it says "Every cat also has a breed and a power"
 saw: "The breed to know first is Scrappy: when such a cat leads, the smaller number wins." Sleek, Fluffy and Sneaky are not named there, and nothing on it leads on to them. I found a page "The four breeds" only by writing "Sneaky" into the search (picture 020, 021).
 **looked up:** mended in bada4ef90c: "How to play" says what each of the four breeds does, and each name leads to its word
+
+### ~~X2 CANNOT TELL: which of the ringed faces the count belongs to when I hold a cat over a place~~
+where: match 1, round 5, pictures 031 and 032
+did: lifted Empress Pomf (8) and rested her over my bowl while a cat under a blanket led
+expected: that the faces standing out beside a rosette and "4/7" are the four I would beat
+saw: three faces with a red ring (11, 8 and 1) and four grey ones. I had to work it out from the numbers: the ringed ones are those that beat me, the grey ones are the four I beat.
+**looked up:** mended in d1f38675e6: each face the count counts carries its rosette, and those cats are no longer so pale; the red ring stays for whoever beats you
 
 ### ~~Q1 CANNOT TELL: the line under my deck does not tell me what "lead" is or what "2 better" counts~~
 where: before match 1, first page, picture 005
