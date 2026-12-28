@@ -168,7 +168,7 @@ export function AskedChoice() {
   }, [moves, yours, step, game, stands, seasoned, stop]);
   const all = ways ?? beside, can = all?.filter((m) => game.modeName?.(m, board) !== null), asks = can?.length ? can : all; // null: the game leaves it out
   if (asks) {
-    const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
+    const at = ways && aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined; // what it can do itself is asked by it, whatever the pointer passes
     return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
   }
   if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
