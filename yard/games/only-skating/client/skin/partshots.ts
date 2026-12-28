@@ -101,6 +101,14 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.deck(C.pink, 1.5, .46, { at: [.24, .98, 0], turn: [0, 24, 74] }, C.ply, [-.4, 1]); k.wheel(C.black, .24, { at: [-.3, -.66, .42] }); k.wheel(C.black, .24, { at: [.32, -.66, .42] });
     k.rod(C.dark, [-.46, -.1, 0], [-.98, .2, 0], .17, .13); for (const [x, y, t] of [[-1.16, .36, 20], [-1.34, .16, 60], [-1.4, .48, -30], [-1.2, .62, 10]] as const) k.box(C.ply, .2, .07, .1, { at: [x, y, 0], turn: [0, 0, t] });
   } },
+  // One worn wheel on its bolt, cream and bare, flat where it was slid on, with what was printed on it rubbed to a line.
+  no_brakes: { from: [-32, 12], lean: -6, build(k) {
+    k.rod(C.steel, [0, 0, -1.05], [0, 0, .72], .11, .11, 20); k.rod(C.dark, [0, 0, -1.0], [0, 0, -.5], .26, .2, 28);
+    k.wheel(C.cream, 1.0, {}, C.dark); k.ring(C.stone, .74, .04, { at: [0, 0, .33] });
+    k.box(C.stone, .92, .07, .5, { at: [.5, -.84, 0], turn: [0, 0, 31] });
+    k.ring(C.bright, .4, .06, { at: [0, 0, .37] }); for (let i = 0; i < 7; i++) k.ball(C.bright, .075, { at: [Math.cos(i*Math.PI*2/7)*.27, Math.sin(i*Math.PI*2/7)*.27, .38] });
+    k.rod(C.honed, [0, 0, .42], [0, 0, .62], .19, .19, 6);
+  } },
   provosts_whistle: { from: [-18, 8], lean: 14, build(k) {
     k.rod(C.brass, [0, 0, -.3], [0, 0, .3], .56, .56, 44); k.box(C.brass, 1.12, .34, .6, { at: [.66, .39, 0] }); k.box(C.black, .2, .2, .62, { at: [.34, .5, 0], turn: [0, 0, 34] }); k.ball(C.red, .17, { at: [.02, .06, .34] }); k.rod(C.black, [0, 0, .29], [0, 0, .31], .34, .34, 40);
     k.ring(C.steel, .16, .045, { at: [-.6, .24, 0] }); k.wire(C.red, [[-.66, .36, 0], [-.86, .84, .06], [-.3, 1.1, .1], [.2, .92, .04], [.62, 1.12, 0]], .055);

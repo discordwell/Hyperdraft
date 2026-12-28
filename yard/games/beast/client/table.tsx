@@ -509,10 +509,12 @@ function placesOf(m: AsHeld): readonly { readonly uid: number; readonly enemy: s
  * by uid (a fight's things are dealt in board order, and one that comes in later stands to their right). The homes are
  * the page's whole fight from its first frame, so a figure stands where it ends from the moment it is drawn (the input
  * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved). What is in
- * the cage for good has none: it stands where the cage does (chained.tsx).
+ * the cage for good has none: it stands where the cage does (chained.tsx). Who stayed in the cage from an earlier room has the
+ * home beside it, before every other (2026-12-28): it is in there from the start.
  */
 export function rosterOf(m: AsHeld): readonly number[] {
-  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => a - b);
+  const { sits } = pageObs(m)?.video ?? {}, first = sits !== undefined && sits.rooms > 0 ? sits.uid : undefined;
+  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => Number(b === first) - Number(a === first) || a - b);
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
@@ -776,6 +778,8 @@ export type LayoutInput = {
   readonly gap?: number | undefined;
   /** The door that wins the fight has shut (`lastShut`). */
   readonly shut?: boolean;
+  /** Who stays in the cage all the time (`CageThing.sits`): the others in there stand behind it. Absent: nobody. */
+  readonly front?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
@@ -1210,7 +1214,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownWayOut(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m, box.form !== "phone"), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), front: cageOf(o)?.things.find((x) => x.sits === true)?.uid, pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true, leads: placesOf(m).find((x) => x.enemy === RISEN.chains)?.uid } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -2451,6 +2455,8 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
  */
 export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
   if (t === null || t.ends.length === 0) return false;
+  // Whoever sits in the cage all act (mechanics/cage/videos.ts) makes no move, in or out.
+  if (t.cage.things.some((x) => x.uid === uid && x.sits === true)) return true;
   if (t.ends.every((e) => e.does === "open")) return "waits";
   if (t.ends.every((e) => e.caught.includes(uid))) return true;
   return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || (e.stuns === true && e.out.includes(uid))) && "out";

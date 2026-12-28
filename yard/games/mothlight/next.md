@@ -5,8 +5,8 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
 ## Where it stands
 
 - Whole: three acts, a tutorial, two difficulties, a desk and a phone held sideways, a wiki. It plays from the title to the last page.
-- What new players run into is in `hands.md`, numbered for good. Two of them, a desk and a phone, both on Regular, came as far as Act 3 in their first
-  runs, and the one at the desk won: the last boss fell in three turns, at 56 of 69 health. **Nobody new has read the wiki first and played on Hard.**
+- What new players run into is in `hands.md`, numbered for good. Two of them, a desk and a phone, both on Regular, won their first runs: at the desk the last
+  boss fell in three turns, at 56 of 69 health; on the phone at 43 of 66. **Nobody new has read the wiki first and played on Hard.**
 - What the last round put in:
   - **The dark water remembers.** Whoever Pip meets between fights comes back later in the run because of what he did: the cat he played with has slept in his
     boat, the jellyfish he cut loose has grown. Six places (`after` in `content/road.ts`), and a new run asks first what a player has never met. Why it: 5.4 choices
@@ -34,11 +34,11 @@ For whoever leads it next: read this, then `own.md`, then `hands.md`. Last touch
 
 ## What is open, in this order
 
-1. **New players** for the last fight, and one on Hard who reads the wiki first.
+1. **New players:** one on Hard who reads the wiki first; and more who come to the last fight, which two have met so far.
 2. **The second six meetings,** by the same rule as the first (`after` in `content/road.ts`): the camp one robbed has found Pip (`falselight`, Act 2); the candle in a
    window again (`candle`, Act 3); one's own flame, sold, burns in somebody else's lamp (`oil`); a crab in the shell one gave away (`hermit`); the choir one let down
    (`loft`).
-3. What is open in `hands.md`: 41 and 43 first (what counts, and when, if a foe falls only after End turn), then 15 and 45 to 47.
+3. What is open in `hands.md`: 15, 30, 42 and 44 to 46, each small.
 4. `later.md`, none of it begun.
 
 ## What is weak

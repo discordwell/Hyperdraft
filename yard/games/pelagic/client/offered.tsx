@@ -22,9 +22,9 @@ const MS = { comes: 250, goes: 190, apart: 55 } as const;
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
  * kin that swim as low, on the bed, clear of the lives. Closer together where there is not the room, and narrower, to
  * `least`. What says a `least` keeps clear of their numbers too, and stands over them where not even so there is the room.
- * `past`: right of this where there is.
+ * `past`: right of this where there is. `whole`: as wide as they are asked for, over the hunter's side too, and only the page ends them.
  */
-export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number; readonly least?: number }, n: number, gap: number, past = 0): readonly Rect[] {
+export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number; readonly least?: number; readonly whole?: boolean }, n: number, gap: number, past = 0): readonly Rect[] {
   const at = homes(b, u), numbers = size.least === undefined ? 0 : PLATE_UNDER;
   const kin = b.kin.map((x) => {
     const p = at.get(x.uid)!, s = kinSize(x);
@@ -38,7 +38,7 @@ export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Me
   const bed = stage.y + stage.h - (u.phone ? 5 : 9), over = Math.min(bed, ...beside(bed).map((x) => x.top)) - NEAR;
   const foot = size.least !== undefined && !holds(bed) && holds(over) ? over : bed, free = freeAt(foot);
   // With no room between them it stands over the kin's side, never over her own.
-  const w = Math.min(size.w, Math.max(size.least ?? (u.phone ? LEAST.phone : LEAST.desk), Math.floor((free - from - near) / n)));
+  const w = Math.min(size.w, Math.max(size.whole === true ? Math.floor((stage.x + stage.w - 3 - from - near) / n) : (size.least ?? (u.phone ? LEAST.phone : LEAST.desk)), Math.floor((free - from - near) / n)));
   const gaps = Math.max(near, Math.min(gap * (n - 1), free - from - n * w));
   const all = n * w + gaps;
   const x0 = Math.max(from, Math.min(free - all, Math.max(past, stage.x + stage.w * 0.55 - all / 2)));

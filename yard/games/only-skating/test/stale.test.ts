@@ -11,7 +11,8 @@ import { POOL } from "../mechanics/line/cards.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import { standing } from "./helpers/spots.ts";
 
-const LIMIT = game.content.economy.playsPerTurn.limit;
+/** No turn of these decks comes near it: one that does goes on for ever. */
+const LIMIT = 30;
 /** A fight whose foes no line fells, with this deck; "relic x" is a part of hers. */
 const at = (deck: readonly string[], g: Game = game): GameState => {
   const cards = deck.filter((k) => !k.startsWith("relic ")), parts = deck.filter((k) => k.startsWith("relic ")).map((k) => k.slice(6));

@@ -8,8 +8,8 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { offerTip } from "../mechanics/cage/pay-words.ts";
 import { HEAD } from "./corners.ts";
-import { ThingPicture } from "./history.tsx";
 import { BAR_H } from "./phone/rect.tsx";
+import { ThingPicture } from "./thing-picture.tsx";
 import type { BeastObs, CageView, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -95,11 +95,11 @@ export function OfferFan(props: { readonly offer: CageOffer | undefined; readonl
  */
 export function shutInOf(o: BeastObs | null): readonly (readonly string[])[] {
   if (o === null || o.paid === undefined || o.paid.cells.length === 0 || o.screen.view !== "reward" || o.screen.choice.choice !== "card") return [];
-  return o.block.slice(-o.paid.cells.length).map((c) => c.kinds);
+  return o.block.slice(-o.paid.cells.length).map((c) => [...(c.with === undefined ? [] : [c.with]), ...c.kinds]);
 }
 /** Which of its kind each of them is, cell by cell, by the look it had in the fight; null for a fight saved before the cells said so. */
 export const cameOf = (o: BeastObs | null): readonly (readonly number[])[] | null => {
-  const cells = o?.paid === undefined ? [] : o.block.slice(-o.paid.cells.length).map((c) => c.came);
+  const cells = o?.paid === undefined ? [] : o.block.slice(-o.paid.cells.length).map((c) => (c.with === undefined || c.came === undefined ? c.came : [0, ...c.came]));
   return cells.length === 0 || cells.includes(undefined) ? null : (cells as readonly (readonly number[])[]);
 };
 
