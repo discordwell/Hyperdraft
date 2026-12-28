@@ -55,11 +55,11 @@ export const ICONS = {
   winds: { name: 'Draws the cable in', says: 'Whenever a turn ends, the cable draws both ships one space nearer to each other, until they lie side by side.' },
   alone: { name: 'Alone', says: 'None of his ships is out: at so much hull he breaks.' },
   halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
-  half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
+  half: { name: 'His back', says: 'So much hull has the half that broke off. The fight is won when both halves are gone.' },
   charge: { name: 'Runs', says: 'When these turns are over his back runs down the marked spaces and rams the first great ship there, his own front too. Her bow takes it best.' },
   falls: { name: 'Falls', says: 'When the turn ends, everything but him comes so many spaces nearer to him: she, her ships and every torpedo, his too.' },
   // between two fights
-  captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },
+  captain: { name: 'Captain', says: 'A fight against one ship as large as hers.' },
   mend: { name: 'Mends', says: 'Her hull gets so much back.' },
   refit: { name: 'Refit', says: 'One card is made better, for the rest of the run.' },
   strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },

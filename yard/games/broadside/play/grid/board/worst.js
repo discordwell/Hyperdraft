@@ -19,15 +19,19 @@ export function worst(all, kinds, lights) {
   return `The worst was in turn ${w.turn}: ${w.over ? `she ran over ${a}` : `${a} hit her${w.side ? ` ${w.side}` : ''}`}${w.over ? ',' : ''} for ${w.dmg}${w.had ? `, and she had ${lights(w.had)} left` : ''}.`
 }
 const named = (name) => (/[^s]s$/.test(name ?? '') ? name /* Fighters hit her */ : name ? `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}` : 'a shot')
-/** What killed her, in one line for the last page, from the END that did it: who, at which side, and how much of what she had left. sides: as rules.losses has them; those that were enough are named, the hardest first.
- *  The words are the lead's (2026-12-23): "Lead Flight and two Corvettes at her bow, 8 of 8". */
-export function felled(sides, had, kinds) {
-  const told = []; let n = 0; for (const s of sides.filter((q) => q.n).sort((a, b) => b.n - a.n)) { if (n >= had) break; n += s.n; told.push(s) }
-  const whole = { gun: 'his guns', ram: 'the ram', rubble: 'rubble' }, name = (k) => kinds[k]?.name ?? k, and = (l) => [l.slice(0, -1).join(', '), l.at(-1)].filter(Boolean).join(' and ')
-  const some = (k, many) => whole[k] ?? (many > 1 ? `${MANY[many] ?? many} ${/s$/.test(name(k)) ? name(k) : `${name(k)}${/o$/.test(name(k)) ? 'es' : 's'}`}` : /(s|Flight)$/.test(name(k)) ? name(k) : named(name(k)))
+/** The sides that were enough to end her, the hardest first: the line of the last page and the wound that burns there (road.js) both go by these. (A stranger, 27 December 2026: the line named a Frigate, and the largest word beside her a Torpedo.) */
+export function fatal(sides, had) { const told = []; let n = 0; for (const s of sides.filter((q) => q.n).sort((a, b) => b.n - a.n)) { if (n >= had) break; n += s.n; told.push(s) } return told }
+/** What killed her, in one line for the last page, from the END that did it: who, at which side, and how much of what she had left. sides: as rules.losses has them. whose: the captain's name, or null in a fight without one. */
+export function felled(sides, had, kinds, whose = null) {
+  const told = fatal(sides, had), n = told.reduce((a, q) => a + q.n, 0)
+  const whole = { gun: 'guns', ram: 'ram', rubble: 'rubble' }, name = (k) => kinds[k]?.name ?? k, and = (l) => [l.slice(0, -1).join(', '), l.at(-1)].filter(Boolean).join(' and ')
+  const some = (k, many) => whole[k] ?? (many > 1 ? `${MANY[many] ?? many} ${/s$/.test(name(k)) ? name(k) : `${name(k)}${/o$/.test(name(k)) ? 'es' : 's'}`}` : whose || /(s|Flight)$/.test(name(k)) ? name(k) : named(name(k)))
   const line = told.map(({ side, by }) => (side.startsWith('falls') ? kinds[side.slice(6)]?.falls ?? name(side.slice(6)) : `${and([...new Set(by)].map((k) => some(k, by.filter((b) => b === k).length)))} ${/^(port|star)/.test(side) ? `to ${side}` : `at her ${side}`}`)).join(', '); if (!line) return ''
-  return `${line[0].toUpperCase()}${line.slice(1)}, ${n > had ? `${n}, and she had ${had}` : `${n} of ${had}`}.`
+  const said = whose && told[0].by.some((k) => k !== 'rubble') && !told[0].side.startsWith('falls') ? `${owns(whose)} ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`
+  return `${said}: ${n} hull, ${n > had ? `and she had ${had} left` : 'all she had left'}.`
 }
+/** Whose it is: "Headlong's", "The Halves'". */
+export const owns = (name) => `${name}${/s$/.test(name) ? '’' : '’s'}`
 const MANY = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 /** Half a line: what ends the fight in that END. (A fresh player, 2026-12-22: "She is lost by then" gave no reason.) */
 export function ending(events, before, won, kinds) {

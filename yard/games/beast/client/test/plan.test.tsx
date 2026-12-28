@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { bossesOf, caseDef, cloneState, createLog, dealBeside, encSim, finishEncounter, type GameState, goldBounds, LAST_STOP, legalActions, nextStops, seed, step, stopAt, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import type { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { ONE_HAND } from "../../content/fights.ts";
@@ -94,6 +95,9 @@ describe("the plan", () => {
         expect(stop.some((t) => attr(t, "data-tip").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(withIt(markup, "data-path", `${a}>${b}`), `${a}>${b} on act ${act}`).toHaveLength(1);
+      // Regression (a player, 2026-12-27): ways that ran close by lay over where one began, and its room seemed to lead nowhere.
+      const begins = map.paths.map(([a, b]) => markup.indexOf(`data-way-begins="${a}&gt;${b}"`));
+      expect(Math.min(...begins), `act ${act}`).toBeGreaterThan(markup.lastIndexOf("data-corridor="));
       for (const s of map.stops.filter((x) => x.been === undefined)) {
         const [tag] = withIt(markup, "data-stop", s.id), line = attr(tag!, "data-tip-line");
         // Regressions (2026-12-20, 12-22): it said the middle of what a Hard fight pays, and of a fight "a card" alone.
@@ -324,15 +328,37 @@ describe("an Unknown, from the room before it", () => {
     for (const [i, s] of BESIDE.entries()) for (const form of FORMS) {
       const markup = drawn(s, form), map = s.run.map!, next = new Set(nextStops(map).map((x) => x.id));
       for (const x of map.stops.filter((y) => y.kind === "odd" && y.row > stopAt(map)!.row)) {
-        const tag = withIt(markup, "data-stop", x.id)[0]!, line = attr(tag, "data-tip-line").toLowerCase(), kase = map.dealt?.[x.id], is = !next.has(x.id) ? "unknown" : ROOMS.has(kase!) ? "asleep" : "fight";
+        const tag = withIt(markup, "data-stop", x.id)[0]!, line = attr(tag, "data-tip-line").toLowerCase(), [word, name] = attr(tag, "data-tip").split(": "), kase = map.dealt?.[x.id], is = !next.has(x.id) ? "unknown" : ROOMS.has(kase!) ? "asleep" : "fight";
         const [sign, title, says] = { unknown: ["unknown", "Unknown", unknownSays()], asleep: ["lids", ASLEEP_WORD, ASLEEP_SAYS], fight: ["fight", "Fight", "what your cage pays"] }[is] as [string, string, string];
         seen[is]++;
-        expect([/data-glyph="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${x.id}"`)))?.[1], attr(tag, "data-tip")], `board ${i}, ${x.id}, a ${form}`).toEqual([sign, title]);
+        expect([/data-glyph="([^"]*)"/.exec(markup.slice(markup.indexOf(` data-stop="${x.id}"`)))?.[1], word], `board ${i}, ${x.id}, a ${form}`).toEqual([sign, title]);
         expect(line).toContain(says.toLowerCase());
-        if (is !== "unknown") expect(line).toContain(caseDef(game.content, kase!).name.toLowerCase());
+        // Regression (a player, 2026-12-28): a fight called Held had its name at the head of the line, where it read as a state.
+        expect(name).toBe(is === "unknown" ? undefined : caseDef(game.content, kase!).name);
       }
     }
     for (const [is, n] of Object.entries(seen)) expect(n, is).toBeGreaterThan(3);
+  });
+
+  // Regression (2026-12-27): it was a question mark on one page and a fight on the next, and nothing said so.
+  it.each(FORMS)("turns over once in sight as he first stands beside it, and wears a small question mark from then on; with motion off nothing turns, on a %s", async (form) => {
+    const s = cloneState(BESIDE.at(form === "desk" ? 0 : -1)!), open = nextStops(s.run.map!).filter((x) => x.kind === "odd").map((x) => x.id as string);
+    delete (s.run.map as { scenes?: unknown }).scenes;
+    const signs = (page: Awaited<ReturnType<typeof stand>>) => open.map((id) => page.having("data-stop", id)[0]!.all().find((k) => k.attrs.has("data-glyph"))!.attrs.get("data-glyph"));
+    const opens = async (motion: "full" | "reduced") => {
+      const store = storeAt(s), clock = store.clock as unknown as { frozen: () => boolean };
+      store.setSettings({ motion });
+      clock.frozen = () => false;
+      return { page: await stand(store, boxAt(form)), clock: store.clock as unknown as ManualClock };
+    };
+    const seen: Record<string, unknown> = {};
+    for (const motion of ["reduced", "full", "full"] as const) {
+      const { page, clock } = await opens(motion), at = [signs(page).every((x) => x === "unknown")];
+      await page.after(() => clock.advance(2000));
+      seen[`${Object.keys(seen).length} ${motion}`] = [...at, signs(page).some((x) => x === "unknown"), page.having("data-was-unknown").map((k) => k.attrs.get("data-was-unknown")).filter((id) => open.includes(id!)).length];
+      await page.away();
+    }
+    expect(seen).toEqual({ "0 reduced": [false, false, open.length], "1 full": [true, false, open.length], "2 full": [false, false, open.length] });
   });
 
   it("is the room he walks into", () => {

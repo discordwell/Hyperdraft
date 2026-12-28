@@ -144,8 +144,8 @@ export function timesWord(k: number): string {
   return `${k <= 19 ? numberWord(k) : String(k)} times`;
 }
 
-/** How many times more: "once more", "twice more", "three times more". */
-const moreTimes = (n: number): string => `${timesWord(n)} more`;
+/** How many times a noise lands besides its own: "one extra time", "two extra times". Not "once more": a reader took "3 or more lands once more" twice (2026-12-27). */
+const extraTimes = (n: number): string => `${numberWord(n)} extra time${n === 1 ? "" : "s"}`;
 
 // ---- a card's words -----------------------------------------------------------------------------------------------
 
@@ -258,7 +258,7 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `this fight, each thing shut in gives ${num} Hype`;
     case "amp":
       // B2: each copy down adds a count.
-      return `this fight, each Loud of ${k > 0 ? num : said.bigLoud} or more lands once more`;
+      return `this fight, each Loud of ${k > 0 ? num : said.bigLoud} or more lands ${extraTimes(1)}`;
     case "megaphone":
       // B4: each copy this turn adds his Hype once more. A3 r2 (TT-4): Second Camera reads it twice.
       return `this turn, cards you aim frighten ${said.held.has("second_camera") ? TROPHY_NUMBERS.second_camera.times : 1} more for each Hype`;
@@ -308,7 +308,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
  */
 const MORE: Readonly<Record<string, { readonly floor: string; readonly each: string }>> = {
   scareByHype: { floor: "scare", each: "for each Hype" },
-  scareByNoise: { floor: "scareLoose", each: "for each Loud this turn" },
+  // Regression (2026-12-27): "for each Loud this turn" could count the loud cards.
+  scareByNoise: { floor: "scareLoose", each: "times this turn's Loud" },
   // A3 r1 (the fixer's F2): the probe's readers' floors, said with their readers.
   drawByHeads: { floor: "draw", each: "for each thing in the cage" },
   barsByClasses: { floor: "bars", each: "for each different class in the cage" },
@@ -535,7 +536,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       }
       // A put-back after a draw, one sentence: "on top" is of the pile just drawn from.
       if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
-        prev.text = `${prev.text}, put ${op.n === 1 ? "one" : op.n} on top`;
+        // Regression (a player, 2026-12-28): "put one on top", and the next card drawn that turn was another, for it waits for the next hand (cage.put-back).
+        prev.text = `${prev.text}, keep ${op.n === 1 ? "one" : op.n} for next turn`;
         prev.ev = op.op;
         prev.op = i;
         continue;
@@ -817,7 +819,8 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   const numbered: string[] = [];
   for (const b of body) {
     const numbers = beside([b.op, ...(b.also ?? []).map((c) => c.op)]);
-    const text = `${b.text}${numbers.length === 0 ? "" : ` (${numbers.join(" and ")} now)`}${b.tail ?? ""}`;
+    const counts = numbers.length === 0 ? "" : b.ev === "calm" ? `: ${numbers[0]} less push now` : ` (${numbers.join(" and ")} now)`;
+    const text = `${b.text}${counts}${b.tail ?? ""}`;
     numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
   }
   const sentences = [...lead, ...numbered].map(sentence);
@@ -1451,7 +1454,7 @@ export type FamilyMark = {
 };
 
 export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | "net"> | "hidingCaged" | "sitsNext", ThingMark>> = {
-  spooked: { id: "spooked", name: "Jumpy", tip: "Every Loud lands on it once more, until a door shuts on it." },
+  spooked: { id: "spooked", name: "Jumpy", tip: "Every Loud lands on it one extra time, until a door shuts on it." },
   // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
   prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
   hiding: { id: "hiding", name: "Hiding", tip: "Its intent shows once you aim a card at it." },
@@ -1791,11 +1794,11 @@ function cageView(
     p.scaffold > 0 ? `bars a door does not need stay up${doorBars(s) > 0 ? `, and each door puts up ${doorBars(s)}` : `, and another Scaffolding puts up ${CAGE_POOL.scaffoldBars} at each`}` : null,
     p.echo > 0 ? clauseOf("echo", p.echo, () => String(p.echo), "it", said) : null,
     p.wild > 0 ? clauseOf("wild", p.wild, () => String(p.wild), "it", said) : null,
-    p.amp > 0 ? `each Loud of ${ctx.t.bigLoud} or more lands ${moreTimes(p.amp)}` : null,
-    ...[...new Set(p.ampFrom ?? [])].map((from) => `each Loud of ${from} or more lands ${moreTimes(p.ampFrom!.filter((x) => x === from).length)}`),
+    p.amp > 0 ? `each Loud of ${ctx.t.bigLoud} or more lands ${extraTimes(p.amp)}` : null,
+    ...[...new Set(p.ampFrom ?? [])].map((from) => `each Loud of ${from} or more lands ${extraTimes(p.ampFrom!.filter((x) => x === from).length)}`),
   ].flatMap((x) => (x === null ? [] : [x.replace(/^this fight, /, "")]));
   const turn: string[] = [
-    s.ear !== undefined ? (names.has(s.ear) ? `only ${names.get(s.ear)!} hears your noise, ${timesWord(1 + s.louder)} over` : "nothing here hears your noise") : s.louder > 0 ? `every Loud lands ${moreTimes(s.louder)}` : null,
+    s.ear !== undefined ? (names.has(s.ear) ? `only ${names.get(s.ear)!} hears your noise, ${timesWord(1 + s.louder)} over` : "nothing here hears your noise") : s.louder > 0 ? `every Loud lands ${extraTimes(s.louder)}` : null,
     s.megaphone > 0 ? `cards you aim frighten ${s.megaphone} more for each Hype` : null,
   ].flatMap((x) => (x === null ? [] : [x]));
   // The pool's powers and this turn's effects, each family's in its card's words (A3 r1's integrator).

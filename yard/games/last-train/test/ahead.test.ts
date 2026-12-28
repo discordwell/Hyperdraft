@@ -196,6 +196,15 @@ it("an end of the turn after which one Cinder of a big draw pile may come up is 
   expect(burned).toBeGreaterThan(0);
 });
 
+// 27 December, a player on Regular: with Clinker's Cap on, which draws a card for the first Cinder, HIGHBALL said "?" for what
+// its one gun would deal and the foe's plate was no longer told, though a card more or less changes neither.
+it("with Clinker's Cap on, a HIGHBALL says for sure what its carriages leave of the foe", () => {
+  // Two hands on, the ten cards of the draw pile are gone, and the third draw shuffles the Cinders in.
+  const next = scene({ cars: ["headbutt", "brace"], fittings: ["clinkers_cap"] }).end().end().end({ lever: "highball" });
+  expect(Object.values(next.said!.foes).map((f) => [f.n, f.sure])).toEqual(next.foes.map((n) => [n, true]));
+  expect(givenBy(next.said!).damage.sure).toBe(true);
+});
+
 // 26 December, a check of what the text tells: of the Drovers, whose move smoke hides, a win was said that one of their three
 // moves undoes, by the carriage it takes.
 it("a win over a foe whose move is hidden is said where it comes with each move he may make, and only there", () => {

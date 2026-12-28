@@ -62,15 +62,19 @@ export type { TipExtra };
  * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
  * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
  * (`data-tip-line`). `opens`: what a right click on the anchor opens instead of holding these words, said under them. (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
- * now, so nothing on it could be weighed.)
+ * now, so nothing on it could be weighed.) `goes`: the press itself, for an anchor whose first tap by a finger only says
+ * these words: the first control in them. (By thumb, 2026-12-27: a stop's words lay over the stop, their one control was MARK IT,
+ * and nothing said how to go there.) `large`: where the card these words are of is drawn large on the page while they
+ * are open, as a hand draws the one it reads: its own words stand there and are not said again here, and on a phone these
+ * stand beside it.
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly goes?: TipMore | undefined; readonly held?: string | undefined; readonly large?: (() => HTMLElement | null) | undefined };
 
 /** A control as a finger finds it, whether or not it has words. */
 const CONTROL_ALONE = 'button, a[href], [role="button"]';
 
 /** Whether an explanation is a name and nothing more. */
-const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
+const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.goes === undefined && w.held === undefined;
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
@@ -213,7 +217,7 @@ export class Tips {
    */
   private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
   /** The press whose hold opened a control's words before its finger was heard to lift: the lift may still say that it was a tap (`touchUp`). */
-  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly untook: () => void } | null = null;
+  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly x: number; readonly y: number; readonly untook: () => void } | null = null;
   /** The finger's press under way, as the page's window heard it, and the innermost anchor it came down on, which the browser tells before the press itself. */
   private down: (TouchAt & { readonly target: EventTarget | null }) | null = null;
   private under: { readonly press: Press; readonly pointerId: number } | null = null;
@@ -591,13 +595,28 @@ export class Tips {
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, untook: p.untook };
+      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, x: e.clientX, y: e.clientY, untook: p.untook };
     });
     this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
+  /**
+   * The hold told already was none, by the press's own time: its words close. True where it was so.
+   *
+   * Regression (a new player on a phone, twice, 2026-12-27): on a page busy as the finger set off, a swipe over a list opened the words of the card it began on.
+   */
+  private untell(e: TouchAt): boolean {
+    const { told } = this;
+    if (told === null || told.pointerId !== e.pointerId || e.timeStamp === undefined || e.timeStamp - told.at >= TIP_PRESS_MS) return false;
+    this.told = null;
+    told.untook();
+    this.taken = this.heldPress = null;
+    this.hide(told.id);
+    return true;
+  }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
-    const p = this.pressing, m = this.mute;
+    const p = this.pressing, m = this.mute, told = this.told;
+    if (told !== null && Math.hypot(e.clientX - told.x, e.clientY - told.y) > TIP_SLOP) this.untell(e);
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
     if (m !== null && m.pointerId === e.pointerId && Math.hypot(e.clientX - m.x, e.clientY - m.y) > TIP_SLOP) this.mute = null;
   }
@@ -612,16 +631,8 @@ export class Tips {
    * words and began no run.
    */
   touchUp(e: TouchAt): void {
-    const told = this.told;
-    if (told !== null && told.pointerId === e.pointerId) {
-      this.told = null;
-      if (e.timeStamp !== undefined && e.timeStamp - told.at < TIP_PRESS_MS) {
-        told.untook();
-        this.taken = this.heldPress = null;
-        this.hide(told.id);
-        return;
-      }
-    }
+    if (this.untell(e)) return;
+    if (this.told?.pointerId === e.pointerId) this.told = null;
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
@@ -651,6 +662,7 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    this.untell(e);
     if (this.told?.pointerId === e.pointerId) this.told = null;
     this.untake(e.pointerId);
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = this.mute = null;
@@ -1165,7 +1177,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label || o.words.opens !== words.opens)) tips.show(o.id, words, o.el, o.pinned, o.from);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label || o.words.goes?.label !== words.goes?.label || o.words.opens !== words.opens || (o.words.large === undefined) !== (words.large === undefined))) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
@@ -1620,7 +1632,8 @@ function PinMark() {
 export const EXPLAIN_WORDS = {
   wiki: "Wiki",
   noUpgrade: "No further upgrade.",
-  upgraded: "Upgraded",
+  once: "Once",
+  upgraded: "upgraded",
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
@@ -1690,9 +1703,10 @@ const UPGRADE_FACE: { readonly desk: FaceSizes; readonly phone: FaceSizes } = {
  * The sizes for this form. On a desk the game's own (`CardSlots.upgrade`), else from the card's own width there on
  * (`wide`, in px of the page's design), so the card and what it becomes are read at one size. Regression (LN528,
  * 2026-12-22): beside cards offered at 188 and 152 px two games' upgrades stood at 120, half of them in 11 px words.
+ * `large`: a phone's hand draws the card itself large beside it, and the one it becomes is read with it: at its largest.
  */
-export function faceSizes(phone: boolean, own: FaceSize | undefined, wide = 0): FaceSizes {
-  if (phone) return UPGRADE_FACE.phone;
+export function faceSizes(phone: boolean, own: FaceSize | undefined, wide = 0, large = false): FaceSizes {
+  if (phone) return large ? [UPGRADE_FACE.phone[2]!] : UPGRADE_FACE.phone;
   if (own !== undefined) return [own];
   const all = UPGRADE_FACE.desk;
   const w = Math.round(Math.max(all[0].w, Math.min(all[all.length - 1]!.w, wide)));
@@ -1755,13 +1769,14 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { ups, part } = props, px = useTextPx();
-  // Beside its words the card's own name, with its mark of an upgrade, says what it is.
-  const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
+  // Regression (newcomers to two games, by finger, 2026-12-27): beside the words of a card held on a phone stood a second one, better
+  // and with a + to its name, and no word over it: "which one do I get?"
+  const words = useContext(StoreContext)?.game.words;
   const upgrades = ups !== null && ups.length > 0 && (
-    <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
-        {said}
-      </div>}
+    <div data-upgrades="" style={{ marginTop: part === "faces" ? 4 : 6 }}>
+      <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, lineHeight: 1.2, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+        {ups.length === 1 ? `${EXPLAIN_WORDS.once} ${words?.upgraded ?? EXPLAIN_WORDS.upgraded}` : EXPLAIN_WORDS.upgrades}
+      </div>
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
     </div>
   );
@@ -1874,6 +1889,8 @@ function Explanation(props: {
   readonly closes: boolean;
   /** The player has not yet held one by the mouse (`hasHeld`), and these words have some to go on to. */
   readonly teach: boolean;
+  /** The widest it may be where it stands, in px: the room beside a card drawn large on a phone. */
+  readonly within: number | null;
   /** As the game draws its own (`Skin.tips.slip`). */
   readonly slip: ReturnType<NonNullable<NonNullable<Skin["tips"]>["slip"]>> | null;
 }) {
@@ -1893,6 +1910,9 @@ function Explanation(props: {
   const cardOwn = card !== null && card.el === anchor;
   // Beside a picture the anchor's card is the page's: its words stand there, and what it becomes is not the picture's.
   const cardShown = card !== null && o.words.beside === undefined && (held || cardOwn);
+  // One drawn large by its explanation has said its words there. Regression (players by hand, 2026-12-27): held on a phone, a
+  // card said them grown, again in the note that lay over half of it, and a third time on the better card in the note.
+  const large = o.words.large !== undefined, saysOwn = cardShown && !large;
   const by = useRef("");
   // How large its upgrades' faces had to be drawn, for the card it is of: another card's start from the least size again.
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
@@ -1906,7 +1926,10 @@ function Explanation(props: {
   // numbers as they are this turn, which its upgrade's, as printed, would be marked against for nothing.
   const ups = becomes !== null && card !== null && card.el.hasAttribute("data-pick") ? against(card.face, becomes) : becomes;
   const wide = props.phone || card === null || !held ? 0 : (card.el.getBoundingClientRect?.().width ?? 0);
-  const sizes = faceSizes(props.phone, own, wide / scale);
+  // On a phone the one upgrade of a card stands at the right of its words. Regression (by finger at 844 by 390, 2026-12-24):
+  // under them its foot lay below the explanation's, half of what the card becomes, with the room at its right empty.
+  const besideWords = slip === null && props.phone && cardShown && ups?.length === 1;
+  const sizes = faceSizes(props.phone, own, wide / scale, besideWords && large);
   const drawn = props.phone || own === undefined || card === null || !held ? null : drawnAs(own, wide, scale);
   // The card itself is marked while its upgrade stands beside it, for the game's own style of the page round the two.
   const marked = drawn === null ? null : (card?.el ?? null);
@@ -1915,9 +1938,6 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined, plus: props.phone && store?.skin.card?.upgradePlus === true };
-  // On a phone the one upgrade of a card stands at the right of its words. Regression (by finger at 844 by 390, 2026-12-24):
-  // under them its foot lay below the explanation's, half of what the card becomes, with the room at its right empty.
-  const besideWords = slip === null && props.phone && cardShown && ups?.length === 1;
   // A slip has a held card's upgrades at the right of its words, where it says how wide it is so.
   const aside = besideWords || (slip?.card !== undefined && cardShown && (ups?.length ?? 0) > 0);
   const widest = besideWords ? `calc(${faces.size.w + ASIDE_GAP + ASIDE_EDGE}px + ${asWide(WORDS_ASIDE)})` : aside ? `${slip!.card}px` : slip === null || (ups?.length ?? 0) > 0 || (o.words.extra?.wide ?? 0) > 0 ? widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide) : `${slip.wide}px`;
@@ -1926,7 +1946,7 @@ function Explanation(props: {
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: `min(${widest}, calc(100% - ${2 * GAP}px))`,
+    maxWidth: `min(${widest}, ${props.within === null ? "" : `${props.within}px, `}calc(100% - ${2 * GAP}px))`,
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1964,10 +1984,10 @@ function Explanation(props: {
   );
   // Regression (the kit, 2026-12-22): a finger's popout alone drew it, so a mouse could not ask why a card was
   // refused.
-  const more = held ? o.words.more : undefined;
+  const controls = held ? [o.words.goes, o.words.more].filter((x) => x !== undefined) : [];
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const line = held ? (o.words.held ?? o.words.line) : o.words.line;
-  const said = `${line}\n${cardShown ? wordsOf(card.face) : ""}`;
+  const said = `${line}\n${saysOwn ? wordsOf(card.face) : ""}`;
   const head = held ? (
     <div data-tip-head="" style={!finger ? HEAD : slip === null ? FINGER_HEAD : { ...HEAD, flexWrap: "wrap" }}>
       {props.back && (
@@ -1994,7 +2014,7 @@ function Explanation(props: {
     title
   );
   const section = (part?: "words" | "faces") =>
-    cardShown && <CardSection {...(part === undefined ? {} : { part })} face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim()))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />;
+    cardShown && <CardSection {...(part === undefined ? {} : { part })} face={card.face} ups={ups} words={saysOwn && (cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim())))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />;
   const rest = (
     <>
       {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
@@ -2022,7 +2042,7 @@ function Explanation(props: {
   );
   const under = (
     <>
-      {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
+      {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} {...(cardShown && large ? { apart: wordsOf(card.face) } : {})} own={page} depth={depth} finger={finger} />}
       {!held && o.words.opens !== undefined && reads === "mouse" && <div style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>{o.words.opens}</div>}
       {!held && o.words.opens === undefined && reads === "keys" && depth === 1 && (
         <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
@@ -2038,18 +2058,23 @@ function Explanation(props: {
           {EXPLAIN_WORDS.holdMouse}
         </div>
       )}
-      {more !== undefined && (
-        <button
-          type="button"
-          data-tip-more=""
-          onClick={() => {
-            tips.clear();
-            more.go();
-          }}
-          style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
-        >
-          {more.label}
-        </button>
+      {controls.length > 0 && (
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          {controls.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              {...{ [c === o.words.goes ? "data-tip-goes" : "data-tip-more"]: "" }}
+              onClick={() => {
+                tips.clear();
+                c.go();
+              }}
+              style={{ flex: 1, minHeight: tap }}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       )}
       {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
     </>
@@ -2083,8 +2108,8 @@ function Explanation(props: {
         {slip === null ? (
           <>
             {head}
-            {besideWords ? <div data-tip-aside="" style={{ display: "flex", alignItems: "flex-start", gap: ASIDE_GAP }}><div style={{ flex: 1, minWidth: 0 }}>{rest}</div><div style={{ flex: "none", width: faces.size.w }}>{section("faces")}</div></div> : rest}
-            {under}
+            {besideWords ? <div data-tip-aside="" style={{ display: "flex", alignItems: "flex-start", gap: ASIDE_GAP }}><div style={{ flex: 1, minWidth: 0 }}>{rest}{large && under}</div><div style={{ flex: "none", width: faces.size.w }}>{section("faces")}</div></div> : rest}
+            {!(besideWords && large) && under}
           </>
         ) : (
           <>
@@ -2098,6 +2123,14 @@ function Explanation(props: {
       </ExplainContext.Provider>
     </div>
   );
+}
+
+/** Where an element stands once what moves it has ended: a card drawn large grows out of its row. */
+function standsAt(el: HTMLElement, rel: (r: DOMRect) => Box): Box {
+  const up = el.offsetParent;
+  if (up === null) return rel(el.getBoundingClientRect());
+  const at = rel(up.getBoundingClientRect());
+  return { x: at.x + el.offsetLeft, y: at.y + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
 }
 
 /**
@@ -2142,6 +2175,8 @@ export function TipLayer() {
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
+  // How wide it may be beside a card drawn large on a phone, where it came out wider than the room there.
+  const [within, setWithin] = useState<{ readonly id: number; readonly w: number } | null>(null);
   // And one whose anchor was on its way as it was placed (`underWay`), once that stands.
   const awaited = useRef(new WeakSet<Animation>());
   useEffect(() => () => watched.current?.ro.disconnect(), []);
@@ -2214,8 +2249,15 @@ export function TipLayer() {
         }
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
         const offer = offerOf(root.el);
-        const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
-        const anchor = rel((offer ?? root.el).getBoundingClientRect());
+        // On a phone a card its hand draws large takes the page's height: its words stand at a side of it, as wide as the room there.
+        const large = phone ? (root.words.large?.() ?? null) : null;
+        const beside = large !== null || (card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0);
+        const anchor = large !== null ? standsAt(large, rel) : rel((offer ?? root.el).getBoundingClientRect());
+        const most = large === null ? Infinity : Math.floor(Math.max(anchor.x, room.w - anchor.x - anchor.w) - 2 * GAP);
+        if (size.w > most && (within?.id !== o.id || within.w !== most)) {
+          setWithin({ id: o.id, w: most });
+          return;
+        }
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
@@ -2275,6 +2317,7 @@ export function TipLayer() {
           phone={phone}
           input={input}
           slip={slip}
+          within={within?.id === o.id ? within.w : null}
           teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.from ?? o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}

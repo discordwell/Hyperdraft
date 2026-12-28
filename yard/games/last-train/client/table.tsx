@@ -881,13 +881,15 @@ export type TrainCard = {
   readonly gives?: FlatcarView["gives"];
   /** For a dead carriage that works: the kind of the card whose Couple side it does. */
   readonly does?: FlatcarView["does"];
+  /** A dead carriage that nothing has work. */
+  readonly dead?: FlatcarView["dead"];
   readonly alight: number | null;
   /** Whether its fire goes out then, and leaves it. */
   readonly goesOut: boolean;
 };
 
-/** Whether a carriage is drawn in the dark: it sits out, and that stops something of what it does. */
-export const isDark = (c: Pick<TrainCard, "sits" | "unstopped">): boolean => c.sits !== null && c.unstopped !== true;
+/** Whether a carriage is drawn in the dark: it is dead, or it sits out and that stops something of what it does. */
+export const isDark = (c: Pick<TrainCard, "sits" | "unstopped" | "dead">): boolean => c.dead === true || (c.sits !== null && c.unstopped !== true);
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
 export type StaysFor = "counted" | "foe" | "full";
@@ -904,7 +906,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const tierOf = (uid: number): number => deckCard(m, uid)?.tier ?? 0;
   const hired = (m.obs?.fight ?? o?.fight)?.train.hired ?? {};
-  const works = (at: FlatcarView | null | undefined): Pick<TrainCard, "gives" | "does"> => ({ ...(at?.gives === undefined ? {} : { gives: at.gives }), ...(at?.does === undefined ? {} : { does: at.does }) });
+  const works = (at: FlatcarView | null | undefined): Pick<TrainCard, "gives" | "does" | "dead"> => ({ ...(at?.gives === undefined ? {} : { gives: at.gives }), ...(at?.does === undefined ? {} : { does: at.does }), ...(at?.dead === true ? { dead: true as const } : {}) });
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const c = deckCard(m, uid);
     const kind = c === undefined ? null : String(c.card);
@@ -925,7 +927,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const line = laid === null || laid.kind === null ? "" : (said?.chip ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const there = views[0]!.find((x) => x.flatcar === f);
     const stays: StaysFor | null = there?.laid?.stays !== true ? (there?.laid?.noRoom === true ? "full" : null) : there.boarded ? "foe" : "counted";
-    const marked = laid === null ? null : { ...laid, line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
+    const marked = laid === null ? null : { ...laid, ...(there?.laid?.better === true ? { name: `${laid.name}+`, upgraded: true } : {}), line, sits: said?.sits ?? null, cows: 0, herd: 0, alight: null, goesOut: false, ...works(said), lift, stays, paid: there?.laid?.paid ?? 0 };
     return { flatcar: f, coupled, marked };
   });
 }

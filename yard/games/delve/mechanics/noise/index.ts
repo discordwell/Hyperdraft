@@ -17,7 +17,7 @@
 // (`value`), and its events have words of their own (`tell`).
 
 import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, FlagId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, dealtAct, defeatEnemies, defeatEnemy, emitMech, enemyByUid, enemyDef, enemyId, enemyMaxHp, gainGold, moveEnemy, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, dealtAct, defeatEnemies, defeatEnemy, emitMech, enemyByUid, enemyDef, enemyId, enemyMaxHp, gainGold, moveEnemy, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Down, NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { moveHit } from "../course/foes/hits.ts";
@@ -791,9 +791,15 @@ export function fightHeard(game: Game, run: RunState): number {
   return r !== null && r.act === run.act ? Math.floor((r.fight ?? 0) / noiseTuning(game).unit) : 0;
 }
 
-/** Who waits with the act's boss, or in the next fight's room, as every screen shows them. */
+/** Whether she stands at the stop of the act's boss: his fight goes on, or is won. */
+const atHisStop = ({ map }: Pick<RunState, "map">): boolean => map?.stops.some((s) => s.id === map.at && s.kind === LAST_STOP) === true;
+
+/**
+ * Who waits with the act's boss, or in the next fight's room, as every screen shows them. Regression (a reader, 2026-12-28): once the boss
+ * was beaten, and who had waited there with him, a plate with both of them and that one's health stood beside the choice after it.
+ */
 export const waitsView = (game: Game, run: RunState, room: WaitRoom = "boss"): ArrivalView | null => {
-  const w = waitsIn(run, room);
+  const w = room === "boss" && atHisStop(run) ? null : waitsIn(run, room);
   return w === null ? null : arrivalView(game, run, w);
 };
 

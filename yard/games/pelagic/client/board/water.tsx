@@ -448,6 +448,16 @@ export function Water(props: Props) {
     send({ kind: "act", key });
   };
 
+  // One whose card was let go on a strike has joined: it guards there.
+  useLayoutEffect(() => {
+    const { sent } = live;
+    const f = sent === null || t === null || !b.planning ? undefined : b.fish.find((x) => x.view.card === sent.card);
+    if (f === undefined) return;
+    live.sent = null;
+    const order: OrderChoice = { kind: "g", guards: sent!.guards };
+    if (may(f.id, order)) give({ fish: f.id, order, does: null, refused: false });
+  });
+
   /** Takes hold of one of hers; or, `shield`, of its shield alone, where it strikes or eats and guards besides (shield.ts). */
   const grab = (f: Fish, shield = false) => (e: ReactPointer<HTMLElement>): void => {
     if (e.button !== 0 || !e.isPrimary || !latest.current.board.planning || latest.current.m.shell.replayKind === "other") return;
@@ -688,7 +698,7 @@ export function Water(props: Props) {
       )}
       {b.kin.map((x) => (
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
+          <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null || x.stings?.sinks === true} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
             {x.eaten !== null && !b.playing && <Goes size={size} />}
             {x.does === "brood" && !b.playing && x.dies === null && <span data-broods="" style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-hunt)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{broodsBy(b)}</span>}
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} was={x.plate} size={size} short={phone} />}
@@ -700,7 +710,7 @@ export function Water(props: Props) {
       ))}
       {b.fish.map((f) => (
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
+          <Plate fig={f.fig} p={f.plate} then={f.then} aside={steps.get(f.id)?.aside ?? 0} under={steps.get(f.id)?.under ?? 0} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null || f.stings?.sinks === true} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
             {/* What the slime will leave of it, once it has struck. */}
             {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}
@@ -1289,7 +1299,8 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
   const size = letter(u, 27, 15);
   const a = b.outcome?.after ?? null;
   const said = u.phone ? statusChips({ ...unlit(b).statuses, grown: 0, stung: 0 } as unknown as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, h.stings?.n ?? 0)) }, { page: THING.foe(h.foe.enemy as string) });
+  const rules = u.phone && h.boss && h.own !== null ? ` ${ruleSaid(h.own, b)}` : "";
+  const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${rules}${said}`, a === null ? null : foeLine(a, h.uid, h.stings?.n ?? 0)) }, { page: THING.foe(h.foe.enemy as string) });
   // What it grows, a meal, a tail, a throat and a dive have a sign of their own by now, and so has a sleep.
   const chips = besideLanes(h.foe).filter((c) => !["grow", "eat", "tail", "swallow"].includes(c.glyph) && (c.glyph !== "wait" || h.own === null));
   // Under his life on a desk; before it on a phone, where his kin stand right under it.
@@ -1334,7 +1345,8 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: cornerRoom(true).foot + 2, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(unlit(b))} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={h.own === null || !MARKED.has(h.own.word) || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing, fin: h.own.word === "blood" || h.own.word === "steals" }} splits={over || b.playing ? null : h.splits} tip={tip as unknown as Record<string, unknown>}><Named name={h.name} u={u} /><Held fig={h.fig} statuses={{ ...unlit(b).statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
-        <span style={{ display: "inline-flex", gap: 6 }}>
+        {/* What it has grown stands on a line of its own where both are wider than the page is there ("+1 → +3" was cut, by hand, 2026-12-27). */}
+        <span style={{ display: "inline-flex", gap: 6, ...(u.phone ? {} : { flexWrap: "wrap", justifyContent: "center", rowGap: 4, maxWidth: 2 * (u.W * u.k - kx) - 10 }) }}>
           {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} board={b} size={letter(u, 16, 11.5)} most={u.phone ? 10.3 : 13} />}
           {!under && grown}
         </span>
@@ -1342,7 +1354,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets && !carmine ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets && !carmine && !b.fish.some((f) => f.order.kind === "s") ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{grown}</span>
         </div>

@@ -141,7 +141,7 @@ function hushOf(es: EncSim, s: FallState, rule: readonly string[]): Hush | null 
   const n = rule.flatMap((line) => /\bhush\((\d+)\)/.exec(line)?.[1] ?? [])[0];
   return n === undefined ? null : ownHush(es, s, Number(n));
 }
-/** So much food falls as her next turn starts for each health she lost in this one, and all that comes to (Chum). */
+/** So much food falls as her next turn starts for each health she lost in this one (Chum), and all that falls then: a body that sinks from its Sting leaves its own. */
 export type BaitView = { readonly each: number; readonly comes: number };
 /** How much food the tricks in her arms drop for each health of the turn before: read out of their own lines (`drop(2*lastbled)`). */
 const baitOf = (es: EncSim, s: FallState): number => s.kept.reduce((n, k) => {
@@ -376,7 +376,7 @@ export type FallView = {
   /** Whether her sources skip this turn; and the mana she starts the next with where they skip that one, or null (King Tide). */
   readonly dry: { readonly now: boolean; readonly next: number | null };
   /** Her ink: how many cards this one takes, or, once it is done, the next; how many the one after that will; whether it is done this turn, the inks of this fight, how often each card does its own, what a card of each colour does in it, and the number of that: the part of a strike it leaves, the ghost's body, what a kin takes or, where none stands, the hunter. */
-  readonly ink: { readonly takes: number; readonly next: number; readonly done: boolean; readonly inks: number; readonly times: number; readonly does: Readonly<Record<Colour, string>>; readonly gives: Readonly<Record<Colour, string>> };
+  readonly ink: { readonly takes: number; readonly next: number; readonly done: boolean; readonly inks: number; readonly times: number; readonly does: Readonly<Record<Colour, string>>; readonly gives: Readonly<Record<Colour, string>>; /** The number of what it does to the small ones, and of what to the hunter: for a colour that does a thing to each, while small ones are there. */ readonly parts: Readonly<Partial<Record<Colour, { readonly small: string; readonly hunter: string }>>> };
   readonly kept: readonly KeptView[];
   /** Every trick in her hand costs nothing now, and only the next she plays will have. */
   readonly nextFree: NextFree;
@@ -825,7 +825,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
     ringed: a.ring?.sinks ?? [],
     names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, it]) => [id, creatureName(es.game, it.key, it.tier)])),
-    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: baitOf(es, after) * after.ledger.turn.bled }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
+    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: a.drops }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     counted: a.told.find((t) => t.ev === FALL_EV.smells || t.ev === FALL_EV.crowds)?.n ?? null,
     met: (a.whole ?? a).told.flatMap((t) => (t.ev === FALL_EV.guard && t.strike !== undefined ? hers(t.who).map((follower) => ({ follower, ref: t.strike!.ref })) : [])),
     unfound: [...new Set(a.told.flatMap((t) => (t.ev === FALL_EV.unfound ? hers(t.who) : [])))],
@@ -911,7 +911,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), next: inkTakes(es, s, s.ledger.fight.inks + 1), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, times: cloudTimes(es, s), does: { glow: `${kin.length > 0 ? "the small ones do nothing this turn, and " : ""}one of the hunter's strikes is halved`, drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `${kin.length > 0 ? `each of the small ones takes ${t.ink.kin}, and ` : ""}the hunter takes ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), next: inkTakes(es, s, s.ledger.fight.inks + 1), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, times: cloudTimes(es, s), does: { glow: `${kin.length > 0 ? "the small ones do nothing this turn, and " : ""}one of the hunter's strikes is halved: move its light to pick another`, drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `${kin.length > 0 ? `each of the small ones takes ${t.ink.kin}, and ` : ""}the hunter takes ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` }, parts: kin.length === 0 ? {} : { glow: { small: "0", hunter: "½" }, heat: { small: `${t.ink.kin}`, hunter: `${t.ink.hunter}` } } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);
@@ -935,7 +935,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met,
     eats: end?.eats ?? [],
-    fallAfter: end === null || end.eats.length === 0 ? null : end.left,
+    fallAfter: end === null || end.eats.length === 0 ? null : end.left + end.bait.comes,
     reaches: end?.reaches ?? null,
     heals: end?.heals ?? null,
     ends: end?.ends ?? null,

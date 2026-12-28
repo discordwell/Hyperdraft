@@ -1,7 +1,7 @@
 import type { Act } from '../palette.ts'
 import { flat, living, type Piece } from '../alive.ts'
 import { inked, lit } from '../unknowns/kit.ts'
-import { act_2, act_2_gloves, act_2_man_o_war, act_2_sea_lion, act_3, left } from './acts.ts'
+import { act_2, act_2_gloves, act_2_man_o_war, act_2_sea_lion, act_3, act_3_fire_body, act_3_flasher, act_3_holdfast, left } from './acts.ts'
 import { end } from './end.ts'
 import { frame } from './frame.ts'
 import { shelf } from './shelf.ts'
@@ -9,7 +9,7 @@ import { shelf } from './shelf.ts'
 /** A picture of the story: its pieces, each with the way it goes by itself, or a still drawing. */
 type Told = () => string | readonly Piece[]
 /** The story's pictures by name, under the depth whose outline each is drawn with. */
-const told: readonly (readonly [Act, Readonly<Record<string,Told>>])[] = [['blue',shelf],['sparks',{ act_2, 'act_2_boss-1b': act_2_gloves, 'act_2_boss-1c': act_2_sea_lion, 'act_2_boss-1d': act_2_man_o_war }],['bottom',{ act_3, left, ...end }]]
+const told: readonly (readonly [Act, Readonly<Record<string,Told>>])[] = [['blue',shelf],['sparks',{ act_2, 'act_2_boss-1b': act_2_gloves, 'act_2_boss-1c': act_2_sea_lion, 'act_2_boss-1d': act_2_man_o_war }],['bottom',{ act_3, 'act_3_boss-2b': act_3_holdfast, 'act_3_boss-2c': act_3_flasher, 'act_3_boss-2d': act_3_fire_body, left, ...end }]]
 
 function find(id: string) {
   const name = told.some(([,set]) => Object.hasOwn(set,id)) ? id : id.replace(/_boss-.*$/,'')

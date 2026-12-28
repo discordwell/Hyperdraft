@@ -52,6 +52,8 @@ describe("every hunter", () => {
         if (now === null) continue;
         expect(now.maren.hp, at).toBe(was.maren.after);
         expect(now.floor.now, at).toBe(was.floor.next);
+        // Regression (a player by hand, 2026-12-27): 3 food was foretold and 5 lay there, for one that sank from its Sting as the turn began left 2.
+        expect([at, now.food.now]).toEqual([at, was.food.after + was.bait.comes]);
         // Regression (a stranger, 2026-12-24): a first turn on which nothing struck, and nothing said how hard the second would be.
         expect(now.lanes.map((x) => [x.ref, x.amount]), `${at}: the next strikes`).toEqual(was.next.map((x) => [x.ref, x.amount]));
         // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.

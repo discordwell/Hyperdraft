@@ -3,7 +3,7 @@
 // content's, the map's or the fall's tuning.
 
 import type { CardId, Game, RelicRarity } from "../../../packages/core/src/index.ts";
-import { andList, nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
+import { nearestRarity, rewardCards } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { UNKNOWNS_A_PAGE } from "../content/map.ts";
 import { fightId } from "../content/fights.ts";
@@ -77,8 +77,6 @@ function keepsakes(game: Game): OddsPart {
   const shown = treasure?.does === "prize" ? (treasure.relics ?? 0) : 0;
   const all = Object.values(game.content.relics);
   const pool = all.filter((r) => (RARITIES as readonly RelicRarity[]).includes(r.rarity));
-  const first = pool.filter((r) => r.acts === undefined || r.acts.includes(1));
-  const later = pool.filter((r) => !first.includes(r)).map((r) => r.name).sort();
   const share = (of: string, from: typeof pool): Shares => ({ of, rows: RARITIES.map((r) => ({ what: RARITY_NAME[r], bps: Math.round((WHOLE * from.filter((x) => x.rarity === r).length) / from.length) })) });
   const ofBoss = Math.min(offerSize, ...FIGHTS.filter((f) => f.tier === "boss" && f.act < 3).map((f) => all.filter((r) => r.place?.at === "case" && r.place.cases.includes(fightId(f.key))).length));
   return {
@@ -91,9 +89,8 @@ function keepsakes(game: Game): OddsPart {
       `A Shop has ${numberWord(fence.relics)} for sale.`,
       "Every keepsake you do not own yet is as likely as any other, so a rare one comes less often only because there are fewer of them.",
       LIKELIER,
-      ...(later.length === 0 ? [] : [`${andList(later)} ${later.length === 1 ? "is" : "are"} not offered before Act 2.`]),
     ],
-    shares: [share("A keepsake from a Treasure, a Hard fight or a Shop in Act 1, while you own none", first), share("The same from Act 2 on", pool)],
+    shares: [share("A keepsake from a Treasure, a Hard fight or a Shop, while you own none", pool)],
     holds: [],
   };
 }

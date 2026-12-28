@@ -3,10 +3,11 @@
 //
 //   a foe shows a move it has, and the page can look at it (23: it died at the next look)
 //   what a foe says it does at a moult is what it does (24: a Blackbeetle came though its words said "while it is not attacking")
-//   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6)
-//   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty)
+//   the button's Might is what a moult gives (23: it said 2 and gave 4, said 7 and gave 6), and its Shell too (27: 12, and 20 came)
+//   what End turn says it costs, and the Shell she wakes with, is so (23: said 14, lost 19 with a grub drawn; one claw of two is empty), and whether it wins (27: it said nothing then)
 //   what stands over the foes' heads is what hits her (23: the Tongue said 42 and 82 came)
 //   what a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp's Wedge said 9 and 11 came)
+//   the move a foe is said to make next turn is the one it shows then (27: a Chucker-out's Claw, and it kicked; a Courser's run, and it stopped to look)
 //   the last page names the blow she died of, as hard as it was (23: it gave what was left of her health)
 //   the page's count of a foe's health is the engine's (23: the Queue's next suit and Loy in her cast changed it without a word)
 //   nothing is read out by its name in the code (24: "Moult: by:follows 0.")
@@ -20,10 +21,11 @@ import { narrate } from "../../../packages/protocol/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { beastsIn } from "../mechanics/beasts.ts";
+import type { NextBlow } from "../mechanics/beasts/own.ts";
 import type { MoultView } from "../mechanics/moult.ts";
 import { endCost } from "../mechanics/ends.ts";
 import { tallyOf } from "../mechanics/tally.ts";
-import { inFight, might, moult } from "./helpers/fight.ts";
+import { inFight, might, moult, shell } from "./helpers/fight.ts";
 
 const { cards, relics, cases } = game.content, CARDS = Object.values(cards).filter((c) => ["attack", "skill", "habit"].includes(c.type)).map((c) => c.id), RELICS = Object.keys(relics);
 /** With these there she cannot know all: which of two claws is empty, and where in her cards a grub lies. Nor whom a beetle kicks that loses its head as her turn ends. */
@@ -49,6 +51,7 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     if (now.legal.some((l) => l.key === "mech:moult:moult")) {
       const out = moult(state);
       if (inFight(out)) off("the button", her.moult.might, might(out) - might(state));
+      if (inFight(out)) off("the Shell after it", her.moult.after, shell(out));
       if (plain && i % 4 === 0) for (const e of foes) {
         const after = foesOn(observe(game, out)).find((f) => f.uid === e.uid);
         if (after !== undefined) off(`${e.enemy} smells a moult`, e.traits?.find((t) => t.id === "smells_moult")?.says.includes("If you moult this turn") === true, after.intent?.action === "lunge" && e.intent?.action !== "lunge");
@@ -60,6 +63,7 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     const { action } = ending ? ends : ways[rnd(ways.length)]!, was = JSON.stringify(state), said = ending ? endCost(game, state)! : null, went = step(game, state, action);
     if (!went.ok) { wrong.add(`${room}: refused ${JSON.stringify(action)}`); break; }
     off("the fight it started from", was === JSON.stringify(state), true);
+    if (said !== null && said.dies !== "yes" && !met.has(CLAWS) && !flat(went.events).some((e) => e.e === "mech" && e.ev === "headless")) off("End turn wins", said.won === true, !inFight(went.state));
     if (said !== null && said.dies === null && inFight(went.state)) {
       const lost = state.run.hp - went.state.run.hp, wakes = (went.state.screen as typeof state.screen).enc.player.block, sure = !met.has(CLAWS) && !met.has(GRUBS) && !flat(went.events).some((e) => e.e === "mech" && e.ev === "headless"), { least, most, shell } = said;
       if (lost < least || lost > most || (sure && (least !== most || shell?.least !== wakes || shell.most !== wakes))) off("End turn", said, { lost, wakes });
@@ -74,6 +78,12 @@ function walk(room: string, nth: number, plain: boolean, steps: number): string[
     const count = foldEvents(projectView(state), went.events, statusTableOf(game)).encounter?.enemies, real = projectView(went.state).encounter?.enemies, on = (all: NonNullable<typeof real>) => all.map((e) => [e.uid, e.hp, e.block]);
     if (count !== undefined && real !== undefined) off(`the count after ${action.t}`, on(count), on(real));
     const next = observe(game, went.state);
+    // One that smells a moult as her turn ends, loses its head, or strikes and has nothing in the claw does something else, and nobody can know it.
+    if (ending && !flat(went.events).some((e) => e.e === "mech" && ["smelt", "headless", "sham"].includes(e.ev))) for (const e of foes) {
+      const told = (e.traits?.find((t) => t.id === "next") as Partial<NextBlow> | undefined)?.what, came = foesOn(next).find((f) => f.uid === e.uid && f.enemy === e.enemy)?.intent?.name;
+      // Loy's falling shell stands there in other words than the move has.
+      if (came !== undefined && enemyDef(game.content, e.enemy).pattern.actions.some((a) => a.name === told)) off(`${e.enemy} next turn`, told, came);
+    }
     for (const line of narrate(went.events, now, next)) if (/^moult: /i.test(line)) wrong.add(`${room}: read out: ${line}`);
     const other = plain && now.screen.view === "encounter" ? (beastsIn(now.screen)?.otherwise ?? null) : null;
     // How much Shell it pulls off her hangs on how much she has on by then: only its blows are held to the word.

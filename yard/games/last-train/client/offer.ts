@@ -95,6 +95,11 @@ export type OfferLay = {
   readonly fittings: readonly FittingLay[];
   /** Where what is lettered on the car's side stands: its middle, or its left end, and the room it has there, up to the lever and down its boards; null where the plates leave it no room. */
   readonly side: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly from: "middle" | "left" } | null;
+  /**
+   * Where the place's own name stands, on a page no fight paid for: the same, but for a phone's fittings. Regression (a player by
+   * finger, 2026-12-27): his car ends short of the lever there, and "Left on a Siding" lay half on it and half on the grass.
+   */
+  readonly named: OfferLay["side"];
   readonly healed: { readonly x: number; readonly y: number; readonly h: number; readonly px: number };
   /** How far his car drops back while the way on is pointed at. */
   readonly back: number;
@@ -146,7 +151,8 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
     const [w, gap, x] = n > 3 ? t.four : t.three;
     const r = row(n, w, gap, x);
     const middle = r.from + r.all / 2;
-    return { ...base, deck, car: carAt(middle, deck, d.car * s), tickets: Array.from({ length: lies.tickets }, (_, i) => ({ x: r.at(i), y: top, w: r.wide, h: foot - top })), fittings: [], side: { x: middle, y: deck + d.money.tickets * s, w: r.all, h: boards, px: d.money.px * s, from: "middle" } };
+    const side = { x: middle, y: deck + d.money.tickets * s, w: r.all, h: boards, px: d.money.px * s, from: "middle" } as const;
+    return { ...base, deck, car: carAt(middle, deck, d.car * s), tickets: Array.from({ length: lies.tickets }, (_, i) => ({ x: r.at(i), y: top, w: r.wide, h: foot - top })), fittings: [], side, named: side };
   }
   const f = d.fittings;
   const n = Math.max(1, lies.fittings.length);
@@ -173,6 +179,7 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
   const long = Math.max(d.car * s, r.all + (phone ? 26 : 60) * s);
   const left = r.from - 20 * s;
   const from = Math.max(r.from + r.all + d.clear * s, d.money.x * s);
+  const side = n > 2 ? null : ({ x: from, y: deck + d.money.fittings * s, w: end - from, h: boards, px: d.money.px * s, from: "left" } as const);
   return {
     ...base,
     deck,
@@ -185,7 +192,9 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = 
       px: { name: nameAt(words), words },
       pad,
     })),
-    side: n > 2 ? null : { x: from, y: deck + d.money.fittings * s, w: end - from, h: boards, px: d.money.px * s, from: "left" },
+    side,
+    // Beside the pictures, over his car: as high as theirs.
+    named: side === null || !phone ? side : { ...side, y: deck + f.sunk * s - size, h: size },
   };
 }
 

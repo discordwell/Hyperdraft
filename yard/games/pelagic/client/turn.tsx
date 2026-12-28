@@ -12,7 +12,7 @@
 // - `gangOf`: the settings between fights (ask T4-settings-client).
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
-import type { EncSim, EnemyUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, EncSim, EnemyUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -295,10 +295,11 @@ export function ahead(t: TurnView, held: Held): Ahead | null {
   const key = held.t === "fish" ? KEY.order(held.follower, held.order) : held.key;
   const light = readKey(key);
   const soFar = held.t === "key" && held.soFar === true;
-  const id = soFar ? `so far ${key}` : key;
+  const guards = held.t === "key" ? (held.guards ?? null) : null;
+  const id = soFar ? `so far ${key}` : guards === null ? key : `${key} before ${guards}`;
   const was = memo.get(id);
   if (was !== undefined) return was;
-  const made = held.t === "fish" ? orderAhead(inner, ordered(inner, t.draft, held.follower, held.order)) : light?.t === "light" ? orderAhead(inner, { ...t.draft, light: light.on }) : keyAhead(soFar ? tellingInk(inner, 1) : inner, t.draft, held.key);
+  const made = held.t === "fish" ? orderAhead(inner, ordered(inner, t.draft, held.follower, held.order)) : light?.t === "light" ? orderAhead(inner, { ...t.draft, light: light.on }) : keyAhead(soFar ? tellingInk(inner, 1) : inner, t.draft, held.key, guards);
   memo.set(id, made);
   return made;
 }
@@ -395,18 +396,39 @@ export function idleInk(t: TurnView, soFar: ActionKey): boolean {
   return made;
 }
 
+/** Whom the card just played brought to her floor. */
+const joinedBy = (was: GameState, is: GameState, action: Action): number | undefined =>
+  action.t !== "play" ? undefined : fallOf(quiet(is))?.followers.find((f) => f.card === (action.card as number) && fallOf(quiet(was))?.followers.some((x) => x.id === f.id) !== true)?.id;
+
+const guarded = new WeakMap<TurnView, Map<ActionKey, readonly StrikeRef[]>>();
+/** The strikes that whoever this play brings may guard at once: the module's own rule, asked of the state the play leaves. */
+export function guardsOf(t: TurnView, key: ActionKey): readonly StrikeRef[] {
+  const inner = behind.get(t);
+  if (inner === undefined) return [];
+  const memo = guarded.get(t) ?? new Map<ActionKey, readonly StrikeRef[]>();
+  guarded.set(t, memo);
+  const was = memo.get(key);
+  if (was !== undefined) return was;
+  const g = played(inner), action = legalAction(g, inner, key)?.action, after = action === undefined ? undefined : runAhead(g, inner, action)?.after;
+  const es = after === undefined ? null : quiet(after), fs = es === null ? null : fallOf(es), id = after === undefined ? undefined : joinedBy(inner, after, action!);
+  const refs = es === null || fs === null || id === undefined ? [] : strikesOn(es, fs, [], []).flatMap(({ ref }) => (problemIn(es, { ...NO_DRAFT, orders: [{ follower: id, kind: "g", guards: ref }] }) === null ? [ref] : []));
+  memo.set(key, refs);
+  return refs;
+}
+
 function orderAhead(inner: GameState, draft: FallPayload): Ahead | null {
   const outcome = outcomeOf(inner, draft);
   return outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome, now: null, doubt: false, verdict: verdictOf(outcome, theHunter(quiet(inner))) };
 }
 
-function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead | null {
+function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey, guards: StrikeRef | null = null): Ahead | null {
   const g = played(inner);
   const action = legalAction(g, inner, key)?.action;
   const a = action === undefined || action.t === "endTurn" ? null : runAhead(g, inner, action);
   if (a === null || a.after.screen.screen !== "encounter") return null;
   const now = nowOf(inner, a, action?.t === "play" ? (action.card as number) : null);
-  const next = redraft(draft, a.after);
+  const joins = guards === null ? undefined : joinedBy(inner, a.after, action!);
+  const kept = redraft(draft, a.after), next = kept === null || joins === undefined ? kept : ordered(a.after, kept, joins, { kind: "g", guards: guards! });
   // A light she only holds has shown her nothing yet. Regression (the player of 2026-12-22): Lanternfish held over the
   // floor gave her exact life after a dark hunter's turn, and back in the hand it cost nothing to have looked.
   const outcome = next === null ? null : outcomeOf(a.after, next, unreadBy(inner));

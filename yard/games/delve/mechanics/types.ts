@@ -785,6 +785,8 @@ export type FoeSign = {
   readonly n?: number;
   /** Of a blow at Wren, what it takes from her past her Guard and her walls, where that is less than `n`. Only a forecast knows it (forecast.ts), so the log's own sign has none. */
   readonly takes?: number;
+  /** She has thrown him a bone (Throw It a Bone): the blow is the front foe's in her place, and `n` is what he hits him for. */
+  readonly turned?: true;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
   /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */

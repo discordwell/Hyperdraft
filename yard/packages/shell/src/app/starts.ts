@@ -63,6 +63,9 @@ export function givesUpQuestion(g: GivenUp): string {
   return g.ends >= 2 ? `${has}, and your ${g.ends} in a row` : has;
 }
 
+/** What pointing at Regular or Hard says besides, while a run is saved: nobody pressed them for fear of it (a player by hand, 2026-12-27). */
+export const GIVES_UP = "It gives up the run you have saved, but asks you first.";
+
 /** Whether the game's title starts its runs itself. One that has a new-run page of its own still leads there (game.ts `Views.newRun`). */
 export const startsHere = (store: Pick<Store<GameShape>, "game">): boolean => store.game.views.newRun === undefined;
 

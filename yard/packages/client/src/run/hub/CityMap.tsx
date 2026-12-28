@@ -382,8 +382,8 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     // His block lies on the foot of the Narrows: its name stands above the block.
     return m.x - 60 < his.column && m.y + 20 > his.block.y ? { x: Math.max(m.x, 70), y: his.block.y - 24 } : m;
   };
-  // Over another page a name shows only under the pointer.
-  const names = over !== undefined ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
+  // After the first map, and over another page, a name shows only under the pointer.
+  const names = !first ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = way === null && over === undefined ? dayLine(snap.lastEvents, content) : [];
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: his.column, y: 12, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];

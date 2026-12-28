@@ -16,7 +16,7 @@ import { useAsLeft } from "./as-left.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import type { Asking, StartId } from "./starts.ts";
-import { START_CONTROL, START_WORD, beginOn, beside, dealsFirst, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
+import { GIVES_UP, START_CONTROL, START_WORD, beginOn, beside, dealsFirst, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
 
 /** One way to begin, as it stands now. */
 export type Way = {
@@ -97,10 +97,11 @@ export function useStarts(own: OwnStarts = {}): Starts {
     begin();
   };
   const under = (d: Difficulty): string | null => (own.under === false ? null : underIt(words, d));
+  const ends = gives === null ? [] : [GIVES_UP];
   const tips: Readonly<Record<StartId, ReturnType<typeof useTip>>> = {
     continue: useTip(going?.words ?? NO_WORDS),
-    regular: useTip({ title: START_WORD.regular, line: beside(words, "regular") }),
-    hard: useTip({ title: levelName("hard", harder?.at), line: [beside(words, "hard"), ...(harder?.rules ?? []).map(ruleSays)].join("\n"), extra: own.hard }),
+    regular: useTip({ title: START_WORD.regular, line: [beside(words, "regular"), ...ends].join("\n") }),
+    hard: useTip({ title: levelName("hard", harder?.at), line: [beside(words, "hard"), ...(harder?.rules ?? []).map(ruleSays), ...ends].join("\n"), extra: own.hard }),
     tutorial: useTip(lesson),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));
@@ -120,7 +121,7 @@ export function StartLine({ way, className, style }: { readonly way: Way; readon
   if (rests === null && asks === null) return null;
   const gone: CSSProperties = { visibility: "hidden" };
   return (
-    <small data-start-line={asks === null ? "" : "asks"} className={className} style={style}>
+    <small data-start-line={asks === null ? "" : "asks"} data-start-bare={rests === null ? "" : undefined} className={className} style={style}>
       <span {...(way.id === "continue" ? { "data-region": "goes-on" } : {})} {...(asking ? { "aria-hidden": true, style: gone } : {})}>
         {rests}
       </span>

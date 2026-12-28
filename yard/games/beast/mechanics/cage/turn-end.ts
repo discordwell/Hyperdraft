@@ -69,6 +69,8 @@ export type TurnEnd = {
   readonly rams?: { readonly who: readonly string[]; readonly n: number };
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
+  /** Who comes in because this end's door shuts on the last one here, by name, with a cage that then stands empty (2026-12-27); absent where nobody does. */
+  readonly brings?: readonly string[];
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and how many of them hide a move that may add to it (0: all of it is known); and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
@@ -173,6 +175,9 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   // As asked, 2026-12-24: a dare this press loses is in its price also where the same door clears the room, whose plan ends before the forfeit lands.
   const later = dare.owed.reduce((a, n) => a + n, 0);
+  const caught = does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [];
+  // The wave a cleared room lets in is on the plan's board once the door has shut on the last one here.
+  const brings = !p.closes && caught.length > 0 && cage.things.every((x) => caught.includes(x.uid)) ? p.actors.flatMap((a) => (a.arrival === null ? [] : [a.arrival.name])) : [];
   return {
     payload,
     does,
@@ -183,7 +188,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost) + later,
     ...(later === 0 ? {} : { later }),
-    caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
+    caught,
     out: does === "burst" ? inside : [],
     ...(down === undefined ? {} : { sits: { name: down.name, down: true as const } }),
     ...(sitter === undefined ? {} : { sits: { name: sitter.name, ...(does === "burst" ? { gone: cageStateOf(state)?.video?.final === true ? ("last" as const) : ("next" as const) } : does === "shut" && inside.some((uid) => !outs.includes(uid)) ? { counts: true as const } : {}) } }),
@@ -191,6 +196,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
     ...(rams.length === 0 ? {} : { rams: { who: rams.map((s) => cage.things.find((x) => x.uid === s.foe)?.name ?? "It"), n: rams.reduce((n, s) => n + (s.n ?? 0), 0) } }),
     clears: p.closes,
+    ...(brings.length === 0 ? {} : { brings }),
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown: unknown ? Math.max(1, hiding) : 0 },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does !== "burst" ? barsStanding(game, state, payload, shown, unknown, cageStateOf(state)?.bars ?? 0) : p.falls || p.closes ? behind : barsStanding(game, state, payload, shown, unknown, behind),

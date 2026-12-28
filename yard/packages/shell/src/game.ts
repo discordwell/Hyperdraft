@@ -1809,6 +1809,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** What becomes of the figure once it has done the rest of its row: a small arrow stands before its glyph, and it is lit. */
+  readonly then?: true;
   /** Its number is what a card looked at would make of it, and not so yet. */
   readonly would?: true;
 };
@@ -1904,7 +1906,8 @@ export type ShellTokens = {
   readonly tip: Fill;
   readonly chip: Fill & { readonly frame: string };
   readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number; /** The least size, in design px, a desk prints a sign's name at with Names on, a chip's or a card's. Absent: 11. */ readonly named?: number };
-  readonly card: Fill & { readonly frame: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
+  /** `better`: what an upgraded card is told by, its + and the second line of its frame. Absent: the card's own ink, in which the line looked like a slip of the pen, and one could not tell it from the plain one in a full hand (players by hand, 2026-12-27). */
+  readonly card: Fill & { readonly frame: string; readonly better?: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
   readonly stage: {
     /** The line round every figure, or null for none. */
     readonly keyline: string | null;
@@ -1984,6 +1987,11 @@ export type ArtTable = {
   picture(key: string): string | null;
   /** A figure's picture in a pose, or null: the stage then draws the stand-in, leaning as the pose would. */
   figure(art: string, pose: string): string | null;
+  /**
+   * What a figure is drawn with besides, in a pose, the lowest first: limbs its stage moves by themselves, each on a sheet of the same size
+   * and place as the figure's own. The wiki, the last runs and a kept run lay them on it (ui/Foe.tsx `FoeSheets`). Absent, or empty: its picture is all of it.
+   */
+  over?(art: string, pose: string): readonly string[];
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
   /** Every painting's own very small copy (art/small.ts): it stands in a picture's place until that is here, and no drawing made in code does. Absent: the drawings do. */
@@ -2164,6 +2172,10 @@ export type GameWords = {
    * won." and "You lost." `null` for one its page says in a way of its own.
    */
   readonly over?: { readonly won?: string | null; readonly lost?: string | null };
+  /** What a turn of a fight is called where the game's pages have their own word for it ("day"): UNDO says "Back to day 3", its list and a kept run "Day 2". Absent: "turn". */
+  readonly turn?: string;
+  /** What is done to a card that gets better, where the game has its own word for it ("underlined"): over the better one, beside a card one holds, stands "Once underlined". Absent: "upgraded". */
+  readonly upgraded?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the

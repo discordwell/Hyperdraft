@@ -35,6 +35,7 @@ export type FightStepped<F> = {
 
 export type FightResult = {
   readonly health: number;
+  /** The turn it is in, from 1, and once it is over the one it ended in. */
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned?: readonly Use[];

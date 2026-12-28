@@ -13,6 +13,9 @@ export const isEmpty = (s: TrainState, flatcar: number): boolean => s.cars[at(fl
 /** The empty places, front to back. */
 export const emptyPlaces = (s: TrainState): number[] => Array.from({ length: s.flatcars }, (_, i) => i + 1).filter((f) => isEmpty(s, f));
 
+/** The first carriage with no card on it, coupled or laid, or null. */
+export const firstEmpty = (s: TrainState): number | null => emptyPlaces(s).find((f) => !s.laid.some((l) => l.flatcar === f)) ?? null;
+
 /** A record keyed by flatcar, renumbered (a flatcar mapped to null leaves it). */
 function renumbered<T>(r: Readonly<Record<string, T>>, to: (f: number) => number | null): Record<string, T> {
   const out: Record<string, T> = {};

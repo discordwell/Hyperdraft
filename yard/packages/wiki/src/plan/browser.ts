@@ -290,7 +290,19 @@ function start(root: HTMLElement, script: string): void {
       return;
     }
     const tab = at.closest<HTMLButtonElement>("[data-tab]");
-    if (tab !== null) return show(tab.dataset["tab"]!);
+    if (tab !== null) {
+      show(tab.dataset["tab"]!);
+      // The strip under the tabs stands over some of them and not over others. Regression (a player by hand, 2026-12-28): from
+      // the decks to the map the page went by the height the bar had, and the map's first line lay under it.
+      topped();
+      // Each opens at its first line. Regression (a player by hand, 2026-12-27): with the one before it rolled down it opened in its middle.
+      const view = one(`.pl-view[data-view="${CSS.escape(tab.dataset["tab"]!)}"]`);
+      if (view !== null && view.getBoundingClientRect().top < headEnd()) {
+        view.style.scrollMarginTop = "calc(var(--pl-top) + 8px)";
+        view.scrollIntoView();
+      }
+      return;
+    }
     const by = at.closest<HTMLButtonElement>("[data-count]");
     if (by !== null) {
       seen = by.dataset["count"] === "seen";

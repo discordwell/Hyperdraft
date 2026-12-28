@@ -100,7 +100,8 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         if (JSON.stringify(plates(enc, null)) !== JSON.stringify(plates(next, null))) meets("looked");
       } else if (does_ === "play" && was.tries![does] !== undefined) {
         meets("cards");
-        for (const [id, hp] of now.foes) if (foe === undefined || id === foe) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
+        // One that goes on without its head has no health on the page.
+        for (const [id, hp] of now.foes) if ((foe === undefined || id === foe) && (then.foes.has(id) || !then.over.has(id))) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
         // Where it hangs on whom the card goes to, the page says it once she holds it over him. What a shell too tight costs her stands at her feet.
         if (now.went !== null) meets("struck");
         const attack = enc.hand.find((c) => c.uid === Number(card))?.type === "attack";
@@ -125,4 +126,26 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
   expect(wrong).toEqual([]);
   // It looked at something of each.
   expect(Object.values(met).filter((n) => n === 0)).toEqual([]);
+});
+
+// 27 December: with two of three darts of 6 sure to miss, the sign said two of 3 and its note gave a fence for it that had been used up.
+it("hits that miss leave the others as they were", () => {
+  const wrong: string[] = [];
+  let met = 0;
+  // Loy knows where to hit you.
+  for (const room of ROOMS.filter((r) => !r.startsWith("a3_loy"))) {
+    const hits = (slip: number): readonly string[][] => {
+      const state = fight(room, { cards: "cut", hp: 900 });
+      (encOf(state).mech as unknown as { moult: { slip: number } }).moult.slip = slip;
+      const enc = encounterOf(open(state).getSnapshot().obs)!;
+      return enc.enemies.map((e) => over(e, enc).filter((c) => c.glyph === "hit").map((c) => `${c.n} x${c.times} ${/Fence/.exec(c.tip)?.[0] ?? ""}`));
+    };
+    const [[one] = []] = hits(0), [, n, times] = /^(\d+) x(\d+)/.exec(one ?? "") ?? [];
+    if (times === undefined || Number(times) < 2) continue;
+    met++;
+    const [[then] = []] = hits(Number(times) - 1);
+    if (then !== `${n} x1 `) wrong.push(`${room}: ${one}, and with all but one missing ${then}`);
+  }
+  expect(wrong).toEqual([]);
+  expect(met).toBeGreaterThan(2);
 });

@@ -249,11 +249,13 @@ export function payProblem(es: EncSim, s: FallState, cost: ManaCost): string | n
 
 type Pool = Readonly<Record<Colour, number>>;
 
-/** What the other cards of her hand cost now, those that ask for a colour. */
+/** What the other cards of her hand cost once this one is played, those that ask for a colour: a follower has joined by then. */
 function othersAsk(es: EncSim, s: FallState, but: number): readonly ManaCost[] {
+  const { turn } = s.ledger;
+  const then: FallState = cardByUid(es, but)?.data.kind === "follower" ? { ...s, ledger: { ...s.ledger, turn: { ...turn, joined: (turn.joined ?? 0) + 1 } } } : s;
   return es.enc.piles.hand
     .filter(({ uid }) => (uid as number) !== but)
-    .map(({ uid }) => costNow(es, s, uid as number))
+    .map(({ uid }) => costNow(es, then, uid as number))
     .filter((c) => COLOURS.some((k) => (c.pips[k] ?? 0) > 0));
 }
 
@@ -270,7 +272,8 @@ function sparest(mana: Pool, asks: readonly ManaCost[], generic: number): Pool {
  * What is left of each colour once they have paid this much of a generic cost: whatever keeps the most other cards of her
  * hand within reach, among those the most colours, and then what her hand asks for most. Regressions: a young Wreckfish took
  * her one Drift, which the Barrel Shrimp beside it needed, with two Heat to spare (by hand, 2026-12-22); a Moray took all
- * three Glow and left two Drift, with a second Moray about to rise (a stranger, 2026-12-23).
+ * three Glow and left two Drift, with a second Moray about to rise (a stranger, 2026-12-23); and a young Wreckfish took the
+ * one Glow of a Spawning Run that its own joining had made cheap enough (a player, 2026-12-27).
  */
 function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
   const { mana } = s;

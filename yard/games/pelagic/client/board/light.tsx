@@ -154,7 +154,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
 }
 
 /** The same in words, for whoever points at that number. */
-export const aimSaid = (light: LightAt | null): string | null => (light === null ? null : light.t === "lies" ? "A Dazzle halves it: drag that to another strike." : "Press to bring the Dazzle here.");
+export const aimSaid = (light: LightAt | null): string | null => (light === null ? null : light.t === "lies" ? "It is halved: drag the star to another strike." : "Press to halve this strike instead.");
 
 /** A strike's number, for a hand that has a Dazzle to put: `reach` is how far round it a press still finds it, in px. */
 export function Aimed(props: { readonly of: StrikeRef; readonly light: LightAt | null; readonly tip: TipProps; readonly reach: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {

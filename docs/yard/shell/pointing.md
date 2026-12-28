@@ -19,6 +19,8 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
    word or a thing that does nothing else opens its page.
 7. **A card's held explanation shows its upgrades,** each as the card it becomes, as large as the card pressed and in its
    letters. On a card that is offered only what is new is marked; the numbers of a card in the hand are live, so there none is.
+   A card the hand draws large has said its words: the explanation adds how it is played, or why it can't be, the words that can be
+   asked about, and what the card becomes. On a phone the two stand side by side.
 
 The owner's words behind them: "hovering over something should bring up a tooltip and clicking should bring up the wiki"
 (LN496), "right clicking on a card selection should show upgrades" (LN528), "a click once you're inside the menu takes you to

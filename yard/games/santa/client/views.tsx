@@ -87,7 +87,7 @@ export function RunCorner(props: Props) {
 function Heading(props: { readonly children: ReactNode; readonly line?: ReactNode }) {
   return (
     <div style={{ textAlign: "center" }}>
-      <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
+      <h1 className="display" data-tip-clear="" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.children}</h1>
       {props.line !== undefined && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-lg)", opacity: 0.85 }}>{props.line}</p>}
     </div>
   );

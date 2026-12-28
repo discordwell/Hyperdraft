@@ -7,6 +7,8 @@ import { GONE, nods, stirs, swung, sways, tossed, twitches } from "./stirs.ts";
 
 const FEELER: readonly At[] = [[1485, 1140], [1560, 1135], [1640, 1175], [1690, 1250], [1690, 1322], [1626, 1322], [1636, 1270], [1590, 1206], [1485, 1192]];
 const DARK = "#32281f";
+/** What the third squire has on under his letter: his breeches, and from its seam on the end of his sash. */
+const LAP = "linear-gradient(55.6deg, #62584e 66.7%, #32281f 66.78%, #32281f 67.12%, #46567a 67.2%)";
 /** The middle pole of the three the stag hangs from, where he hid it. */
 const POLE = "linear-gradient(90.8deg, transparent 57.2%, #32231b 57.25%, #32231b 57.8%, #8b7f47 57.85%, #8b7f47 60.28%, #32231b 60.33%, #32231b 60.92%, transparent 60.97%)";
 
@@ -113,12 +115,12 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
         one: { cut: [[340, 180], [420, 122], [540, 114], [616, 190], [626, 250], [570, 290], [548, 330], [500, 350], [500, 396], [440, 392], [396, 360], [350, 270]], pin: [520, 340], lives: twitches(4100, "rotate(-3deg)", "rotate(-1deg)") },
         two: { cut: [[832, 180], [900, 84], [1000, 70], [1086, 160], [1102, 200], [1056, 262], [1032, 300], [1004, 330], [1000, 370], [950, 354], [880, 330], [842, 250]], pin: [1004, 320], lives: twitches(3300, "rotate(3deg)", "rotate(1deg)") },
         three: { cut: [[1338, 80], [1420, 14], [1524, 14], [1570, 90], [1556, 190], [1520, 240], [1510, 276], [1412, 276], [1404, 230], [1344, 160]], pin: [1462, 270] },
-        letter: { cut: [[1394, 728], [1552, 692], [1568, 772], [1408, 808]], pin: [1480, 750], ink: "#5d585a" },
+        letter: { cut: [[1388, 726], [1546, 698], [1571, 776], [1412, 808]], pin: [1480, 750], ink: LAP },
       },
     },
     [
-      { limbs: { letter: { after: 120, ms: 560, ease: "cubic-bezier(.4,0,.8,.6)", frames: [[0, "none"], [0.3, "translate(-20u, -240u) rotate(-10deg) scale(1.3)"], [0.99, "translate(-5200u, -1600u) rotate(-36deg) scale(1.3)"], [1, GONE]] }, three: nods(0, 6), one: { after: 100, ms: 260, frames: ["none", "rotate(11deg)"] }, two: { after: 180, ms: 260, frames: ["none", "rotate(9deg)"] } }, heard: [{ sound: "card.up", after: 140 }] },
-      { limbs: { three: { ms: 1000, frames: [[0, "none"], [0.25, "rotate(-9deg) translate(0u, 6u)"], [0.7, "rotate(-9deg) translate(0u, 6u)"], [1, "none"]] }, one: { after: 240, ms: 260, frames: ["none", "rotate(9deg)"] }, two: { after: 160, ms: 260, frames: ["none", "rotate(11deg)"] } }, heard: [{ sound: "jar.opens", after: 60, gain: -3 }] },
+      { limbs: { letter: { after: 120, ms: 560, ease: "cubic-bezier(.4,0,.8,.6)", frames: [[0, "none"], [0.3, "translate(-20u, -240u) rotate(-10deg) scale(1.3)"], [0.99, "translate(-5200u, -1600u) rotate(-36deg) scale(1.3)"], [1, GONE]] }, three: nods(0, 6), one: nods(100, -8), two: nods(180, -7) }, heard: [{ sound: "card.up", after: 140 }] },
+      { limbs: { three: { ms: 1000, frames: [[0, "none"], [0.25, "rotate(-9deg) translate(0u, 6u)"], [0.7, "rotate(-9deg) translate(0u, 6u)"], [1, "none"]] }, one: nods(240, -7), two: nods(160, -8) }, heard: [{ sound: "jar.opens", after: 60, gain: -3 }] },
     ],
   ),
   // The stag hangs by its hind legs, and swings.

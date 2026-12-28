@@ -200,7 +200,8 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
       <button type="button" className="ph-answer planked" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} {...whyNot(key === null ? does : null)} aria-label={`${name}. ${does}`} onClick={() => setPicked(picked === control ? null : control)}>
         <Plank n={n} off={key === null} loose k={0.55} from={[0.5, 0]} />
         <b className="display">{name}</b>
-        <span className="tokens"><Sums of={sums} size={19} /></span>
+        {/* Chosen, it says what a mouse reads by resting there: that the bed takes nothing from the rest (a new player, 2026-12-27). */}
+        {picked === control ? <small>{does}</small> : <span className="tokens"><Sums of={sums} size={19} /></span>}
       </button>
     </div>
   );

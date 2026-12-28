@@ -57,11 +57,11 @@ type Fields = Readonly<Record<string, unknown>>;
 const TALLIES = Object.keys({
   heatRun: 1, heatCars: 1, otherHeatCars: 1, aheadHeat: 1, hitCars: 1, blockCars: 1, repeatsTurn: 1, repeatsSince: 1, cardsPlayed: 1, laid: 1, drawn: 1, drawnPast: 1, heatTurn: 1, spentTurn: 1,
   lostFight: 1, lostSelf: 1, lostLately: 1, burnedFight: 1, foeHits: 1, cinders: 1, hand: 1, cars: 1, full: 1, atBack: 1, wallCars: 1, colours: 1, cows: 1, cowCars: 1, ownCows: 1, cowsThere: 1,
-  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, heard: 1,
+  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, tookCost: 1, heard: 1,
 } satisfies Record<Tally, 1>) as Tally[];
 const NAMES = Object.keys({ ahead: 1, behind: 1, rear: 1, front: 1, self: 1, heard: 1, sides: 1, all: 1, others: 1, allAhead: 1, heaters: 1, cowed: 1 } satisfies Record<WhoName, 1>) as WhoName[];
 const HEARS = Object.keys({
-  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, coupled: 1, shuffled: 1,
+  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, stands: 1, coupled: 1, shuffled: 1,
   lost: 1, burned: 1, cowAboard: 1, foeHits: 1, struck: 1, stopped: 1, boarded: 1, felled: 1,
 } satisfies Record<Hears, 1>) as Hears[];
 
@@ -113,6 +113,8 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   light: (y) => ({ who: who(y) }),
   putOut: () => ({}),
   tune: (y) => ({ who: who(y) }),
+  stand: () => ({}),
+  away: () => ({}),
   change: (y) => may(y.roll, 2, () => ({ less: some(y.roll, 2) })),
   copy: (y) => ({ who: who(y), n: some(y.roll, 2) }),
   throw: (y) => ({ n: some(y.roll, 2), ...may(y.roll, 2, () => ({ to: "hand" })) }),
@@ -152,7 +154,7 @@ const HELD = Object.keys(HOLDS) as StandingName[];
 export const WORDS: readonly string[] = [...new Set<string>([...Object.keys(ACTS), ...TALLIES, ...NAMES, ...HEARS, ...HELD])];
 
 /** The kinds of act as often as they are said; past the second depth, only those that hold no other. */
-const KINDS: readonly ActKind[] = (Object.keys(ACTS) as ActKind[]).flatMap((k) => Array<ActKind>(({ on: 6, while: 8, hit: 4, heat: 3, block: 2 } as Partial<Record<ActKind, number>>)[k] ?? 1).fill(k));
+const KINDS: readonly ActKind[] = (Object.keys(ACTS) as ActKind[]).flatMap((k) => Array<ActKind>(({ on: 6, while: 8, hit: 4, heat: 3, block: 2, heal: 3, scrip: 3 } as Partial<Record<ActKind, number>>)[k] ?? 1).fill(k));
 const PLAIN = KINDS.filter((k) => !["on", "while", "if", "spend", "burn"].includes(k));
 
 function anyAct(y: By): Act {

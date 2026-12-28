@@ -72,7 +72,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, IN_THE_AIR, ForfeitFlies, Ends, endsAir, endShown, leftBy, NextUp, ThingLine, STAMPS, stampOn, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsForHim, barsMore, HE_HIDES } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import { filmedThen, stillIn } from "./video-corner.tsx";
 import { Marked } from "./video-marked.tsx";
@@ -113,7 +113,7 @@ import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { lifeOf, trophyKeyOf, worksOf } from "./trophy-lives.ts";
 import { TrophySign } from "./trophy-sign.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, SpareMark, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, spareOf, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, aloneNow, wishOf, AllGone, allGoneTip, BlankSheet, CellOpens, whoMinds } from "./signs.tsx";
 import type { HandRead } from "./reads.ts";
 import { readTogether, sizesAt, throughTurn } from "./reads.ts";
 import { Deeds, rowBeside } from "./deeds.tsx";
@@ -138,7 +138,7 @@ import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import { snapsNow, staysFor, withEye } from "./its-eye.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
+import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comersStand, comesNow, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownWayOut, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -1188,13 +1188,14 @@ function Expected(props: { readonly x: Arrival; readonly body: Rect; readonly pl
   );
 }
 
-type ComerSigns = { readonly comer: Comer; readonly says: ReturnType<typeof comingLine>; /** Where the signs' foot stands, in the middle. */ readonly over: { readonly x: number; readonly y: number }; readonly size?: number };
-const nextTip = (props: Pick<ComerSigns, "comer" | "says">): TipWords => ({ title: `Next: ${props.comer.name}`, line: props.says.line });
+type ComerSigns = { /** Whether it comes in as this turn ends (table.tsx `comesNow`), and whether only the card held has it so. */ readonly now: "comes" | "held" | null; readonly comer: Comer; readonly says: ReturnType<typeof comingLine>; /** Where the signs' foot stands, in the middle. */ readonly over: { readonly x: number; readonly y: number }; readonly size?: number };
+const nextTip = (props: Pick<ComerSigns, "comer" | "says" | "now">): TipWords => ({ title: `Next: ${props.comer.name}`, line: props.now === null || props.says.hit !== null ? props.says.line : asWho(props.comer.name, props.now === "held" ? "With this card everything here is shut in as the turn ends, and it comes in." : "Everything here is shut in as this turn ends, and it comes in.") });
 
 /**
  * The sign over a thing still to come, the phone's too: what it hits for next turn, as over a thing that winds up. As it
  * steps in by the side door it goes over with it, and gives way to its move once it stands in its place. That it is still
- * to come is said by the dark it stands in, and by its words: two small people stood here (as asked, 2026-12-23).
+ * to come is said by the dark it stands in, and by its words: two small people stood here (as asked, 2026-12-23). One that
+ * waits for the room to be shut in has a sign for the turn it comes in alone (`now`; 2026-12-27).
  */
 export function ComingSigns(props: ComerSigns) {
   const { comer, over } = props;
@@ -1202,8 +1203,13 @@ export function ComingSigns(props: ComerSigns) {
   const stands = useArrived(thingFigure(comer.uid));
   const isIn = useArrived(thingFigure(comer.into ?? comer.uid));
   const tip = nextTip(props);
-  if (props.says.hit === null) return null;
   const size = props.size === undefined ? {} : { size: props.size };
+  if (props.says.hit === null)
+    return props.now === null || comer.into !== null ? null : (
+      <span data-comes-now={props.now} {...(props.now === "held" ? { "data-preview": "" } : {})} style={{ position: "absolute", left: over.x, top: over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(props.now === "held" ? { borderRadius: 3, ...IN_THE_AIR } : {}), ...arrivedStyle(stands) }}>
+        <Count glyph="call" tone="warn" n={null} {...size} tip={tip} />
+      </span>
+    );
   const ms = levelOf(settings.motion) === "off" ? 0 : STEPS_IN_MS * speedFactor[settings.speed];
   return (
     <span style={{ position: "absolute", left: over.x, top: over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(comer.door ? { transition: `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out` } : {}) }}>
@@ -1215,13 +1221,14 @@ export function ComingSigns(props: ComerSigns) {
 }
 
 /** A thing still to come (table.tsx `comersOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
-function ComingSpot(props: ComerSigns & { readonly box: Rect }) {
+function ComingSpot(props: ComerSigns & { readonly box: Rect; /** Its plate's place, and it as it will stand there (table.tsx `comersStand`). */ readonly plate: Rect | undefined; readonly stands: CageThing | undefined; readonly turn: number; /** A card is held: its words stay off the plate, as off every other. */ readonly held: boolean }) {
   const figure = thingFigure(props.comer.uid);
   const arrived = useArrived(figure);
   const words = useTip(nextTip(props), { focusable: false });
   return (
     <>
       {props.comer.into === null && <div {...words} data-coming={figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />}
+      {props.comer.into === null && props.plate !== undefined && props.stands !== undefined && <ThingLine figure={figure} waits={props.now !== "comes"} thing={props.stands} enemy={null} onBody={[]} turn={props.turn} box={props.plate} held={props.held} preview={null} own={null} gives={0} calming={false} pick={null} signs={[]} play={undefined} />}
       <ComingSigns {...props} />
     </>
   );
@@ -2370,7 +2377,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hides = cage?.heHides === true && inCage === 0 && !burst && door === null;
   const cageAt = hides ? overHim(l.cage, hero, l.stage) : l.cage;
   const coming = comingOf(m);
-  const comers = comersOf(m);
+  const comers = comersOf(m), comerThings = comersStand(comers, shownTurn);
+  const comesIn = comesNow(shownTurn === null ? null : cage, null) ? "comes" : preview !== null && comesNow(cage, preview) ? "held" : null;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
   // The card that would stay in his hand, after the card held where one is.
   const keeper = keeperOf(o);
@@ -2429,7 +2437,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, pointEnd: setOnEnd, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, dealtHand, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], back: outOfCells, aimOver: early?.over ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, own, ownNow, overRow, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, hides, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, givesTo, body }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, pointEnd: setOnEnd, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, dealtHand, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], back: outOfCells, aimOver: early?.over ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, own, ownNow, overRow, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, hides, coming, comers, comerThings, comesIn, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver, givesTo, body }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage), beside = insideOf(l).length > 0;
   // SCP-2317 pushes: the upper beam goes up with its head for as long as that lasts (skin/scp_2317.ts `pushes`).
@@ -2520,7 +2528,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {comers.map((c) => {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));
-        return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} over={s.intent} />;
+        return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} now={comesIn} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} plate={l.lines.get(c.uid)} stands={comerThings.get(c.uid)} turn={v?.turn ?? enc.turn} held={lifted !== null} over={s.intent} />;
       })}
       {dealt && expectedOf(m).map((x) => {
         const s = l.stands.get(thingFigure(x.uid)), plate = l.lines.get(x.uid);
@@ -2702,10 +2710,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // While the card held would put away whoever minds; once it is in the cage nothing is minded, and no card has a mark (2026-12-25: a pale 0 stood on every card till the fight was over).
             const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
-            const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
+            const wish = wishOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const rot = rots.get(h.uid);
             const would = plays.map((k) => nowTurn?.previews[k.key] ?? null);
-            const again = overAgain(would);
+            const again = overAgain(would), spare = spareOf(plays.map((k, at) => ({ target: k.target, does: would[at]! })).filter((k) => card !== h.uid || preview === null || k.does === preview));
             const whole = faceOf(h, h.uid, onIt);
             const down = plays.length > 0 || (own.ordered && choice === null) ? startCardDrag(h.uid) : undefined;
             const drawn = covered ? (
@@ -2808,6 +2816,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
+                    {spare !== null && wish === null && again === null && <SpareMark spare={spare} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                     {o.video?.marked === h.uid && choice === null && <Marked name={cardLabel(h)} goes={card !== null && card !== h.uid} aside={wish !== null || again !== null || cage?.seen?.includes(h.uid) === true} />}
                     {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}

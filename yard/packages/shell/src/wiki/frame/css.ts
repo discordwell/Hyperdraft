@@ -102,6 +102,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root .wk-lit { border-radius: 12px; }
 .wk-root .wk-lit.wk-small { border-radius: 7px; }
 .wk-root .wk-lit.wk-on { box-shadow: 0 0 0 4px var(--w-hot); }
+.wk-part { position: absolute; pointer-events: auto; } .wk-part ~ .wk-tag { pointer-events: auto; }
 .wk-tag { position: absolute; left: 0; top: 100%; padding: 4px 10px; font-size: 17px; line-height: 1; border-radius: 4px; white-space: nowrap; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lit-foe .wk-tag { font-size: 22px; padding: 5px 12px; }
 .wk-lit.wk-on .wk-tag { background: var(--w-hot); color: var(--w-hot-ink); }
@@ -311,7 +312,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
 .wk-gang em { position: absolute; left: 50%; top: calc(100% - 10px); transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-dark .wk-pic { filter: brightness(0) opacity(.75); }
-.wk-act .wk-open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; padding: 16px 28px; }
+.wk-act .wk-open { position: absolute; right: ${D.gut}px; top: 20px; font-size: 22px; padding: 10px 20px; }
 .wk-spoil { padding: 14% 0; text-align: center; }
 .wk-spoil p { margin: 14px 0 22px; font-size: 22px; }
 .wk-scene { position: relative; isolation: isolate; overflow: hidden; margin: -10px -${D.gut}px 0; }
@@ -407,6 +408,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-first .wk-gl { grid-row: span 2; align-self: start; color: var(--w-hot); }
 .wk-first b { font-size: 25px; line-height: 1; }
 .wk-first p { margin: 5px 0 0; font-size: 17px; line-height: 1.32; }
+/* The game's own pages at the end of how to play: a picture where a first word has its sign. */
+.wk-firsts.wk-owns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-owns .wk-first { grid-template-columns: auto 1fr; } .wk-owns .wk-pic { grid-row: span 2; }
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }
@@ -442,9 +445,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hards b { font-size: 21px; }
 .wk-hards p { margin: 3px 0 0; font-size: 18px; }
 .wk-abouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 44px; }
-.wk-aboutc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
-.wk-begin { display: flex; }
-.wk-begin > * + * { margin-left: -34px; }
+.wk-aboutc { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px 22px; align-items: center; }
+.wk-begin { display: flex; flex-wrap: wrap; gap: 10px; }
 .wk-aboutc h3 { margin-bottom: 6px; font: var(--w-head-weight) calc(28px * var(--w-k))/1 var(--w-head); text-transform: var(--w-head-case); letter-spacing: var(--w-head-space); }
 .wk-aboutc p { margin: 0 0 4px; font-size: 18px; }
 .wk-aboutc p + p:not(.wk-from) { color: var(--w-ink-2); font-style: italic; }
@@ -473,7 +475,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
   .wk-wd dt { width: 118px; } .wk-wd dd { margin-left: 126px; } .wk-arrow { width: 32px; } .wk-onetop { gap: 28px; } .wk-firsts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wk-allw { columns: 5; } .wk-tn, .wk-trow, .wk-tsum { grid-template-columns: 150px repeat(var(--w-turns, 8), minmax(0, 1fr)); } .wk-tn::before { left: 162px; }
   .wk-tc { padding: 8px 4px 7px 7px; } .wk-tc .wk-sg { padding: 0 5px; } .wk-ph { --ph: 200px; } .wk-abouts, .wk-wrongs { gap: 20px 30px; }
 }
-@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
+@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
 
 /* a phone, and first what only its side lying down has */
 .wk-root${SMALL} { font-size: 16px; }
@@ -497,14 +499,14 @@ ${SMALL} .wk-prose > p, ${SMALL} .wk-told, ${SMALL} .wk-shown p, ${SMALL} .wk-sm
 ${SMALL} .wk-head { gap: 6px 14px; margin-bottom: 12px; } ${SMALL}.wk-root h1 { font-size: calc(38px * var(--w-k)); } ${SMALL} .wk-head p { font-size: 16px; } ${SMALL}.wk-root h2 { font-size: calc(27px * var(--w-k)); margin: 22px 0 10px; } ${SMALL}.wk-root h2 small { font-size: 16px; } ${SMALL} .wk-big { font-size: 19px; }
 ${SMALL} .wk-cg, ${SMALL} .wk-both .wk-cg { row-gap: 14px; } ${SMALL} .wk-sorter select { min-height: 40px; } ${SMALL} .wk-chip { font-size: 16px; min-height: 40px; } ${SMALL} .wk-more .wk-chip { min-height: 40px; } ${SMALL} .wk-filters { position: static; } ${SMALL} .wk-ways, ${SMALL} .wk-more { flex-wrap: nowrap; overflow-x: auto; touch-action: var(--pan-x, pan-x); margin-right: -${P.gut}px; scrollbar-width: none; } ${SMALL} .wk-more .wk-fg { flex-wrap: nowrap; } ${SMALL} .wk-more .wk-fg, ${SMALL} .wk-chip { flex: none; }
 ${SMALL} .wk-switch button { min-height: 40px; padding: 8px 12px; font-size: 16px; white-space: nowrap; }
-${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
+${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-act .wk-open { right: ${P.gut}px; top: 8px; font-size: 18px; padding: 8px 14px; } [data-form="tall"] .wk-act .wk-open { position: static; margin-top: 6px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
 ${SMALL} .wk-left { left: ${P.gut + 34}px; top: 12px; bottom: 8px; } ${SMALL}.wk-root .wk-left h1 { font-size: calc(36px * var(--w-k)); } ${SMALL} .wk-left p { font-size: 16px; margin: 6px 0; } ${SMALL} .wk-hp { font-size: calc(24px * var(--w-k)); } ${SMALL} .wk-left .wk-eyes p { font-size: 15px; margin-top: 4px; }
 ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big { font-size: 18px; } ${SMALL} .wk-rule .wk-door { font-size: 16px; }
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-any { gap: 2px 14px; } ${SMALL} .wk-tsum .wk-from { padding: 4px 2px; font-size: 17px; line-height: 1.4; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { --ph: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
-${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
+${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }
 /* a phone held upright: the line over the whole width, the shelf along the foot, and between them one column */

@@ -154,6 +154,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   frontRepeats: T.repeat,
   itsFires: T.repeat,
   took: null,
+  tookCost: T.energy,
   heard: null,
 };
 
@@ -172,6 +173,7 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
   drawnPast: T.extraCard,
   cinderDrawn: T.cinder,
   played: T.play,
+  stands: T.couple,
   coupled: T.couple,
   shuffled: T.drawPile,
   lost: T.loose,
@@ -272,6 +274,8 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   throw: () => makes(T.cinder),
   shuffle: () => reads(T.discard, T.drawPile),
   couple: (a) => (a.from === "cinder" ? makes(T.couple, T.dead) : a.from === "self" ? { makes: [T.couple], reads: [T.fight, T.drawPile] } : makes(T.couple)),
+  stand: () => makes(T.dead),
+  away: () => NONE,
   change: () => makes(T.couple, T.uncouple),
   return: () => NONE,
   next: (a) => (a.what === "noPass" ? reads(T.pass) : a.what === "passes" ? makes(T.pass) : a.what === "noHand" ? reads(T.turnStart) : makes(T.later)),

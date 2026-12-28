@@ -28,7 +28,7 @@ import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { GangDrawer } from "../gang.tsx";
 import { gestures } from "../gestures.tsx";
-import { cardsOf, hollowRect, placesOf } from "../hand.tsx";
+import { cardsOf, heldNow, hollowRect, placesOf } from "../hand.tsx";
 import client from "../index.tsx";
 import { pilesOf } from "../piles.tsx";
 import { giveInk, givePlace, inkKey, inkOf, keyNow, namesOf, placesAsked, placesTo, playKey, playsOf } from "../play.ts";
@@ -49,7 +49,7 @@ const key = (id: string): string => id.replaceAll("_", "-");
 function handAt(s: PgState, now: HandNow | null): { readonly cards: readonly HandCard[]; readonly shown: string | null } {
   const o = engine.observe(s), t = o.turn!, fall = fallIn(s), viewOf = (uid: number) => fall.hand.find((x) => x.card === uid) ?? null;
   const view = now === null ? null : viewOf(now.uid)!, plays = view === null ? null : playsOf(view, (k) => ahead(t, { t: "key", key: k }) !== null, now!.marked);
-  const held = plays === null ? null : { now: now!, view: view!, plays, key: keyNow(plays, now!), seat: null, waits: [] };
+  const held = plays === null ? null : { now: now!, view: view!, plays, key: keyNow(plays, now!), seat: null, strikes: [], guards: null, waits: [] };
   const row = o.screen.view === "encounter" ? o.screen.hand.map((x) => ({ ...x, uid: x.uid as number })) : [];
   const after = held?.key == null ? null : ahead(t, { t: "key", key: held.key as ActionKey })!.now;
   return { cards: cardsOf({ terms: null, dawns: null, row, viewOf, fall, t, given: 0, held, after, legal: engine.legal(o), answer: null }), shown: held?.key ?? null };
@@ -255,6 +255,22 @@ describe("a card let go where it was not meant", () => {
     }
   });
 
+  // Regression (2026-12-28): what a card of no colour may do as ink lay over the attack, unseen, and One Body let go on Bosun there was made ink.
+  it("one of no colour goes to whom it names, wherever that one swims, on its way past Maren too", () => {
+    const at = stateOf(new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish", "moray", "krill"], hand: ["one-body"], mana: { any: 3 } }));
+    const s = go(at, ...fallIn(at).followers.map((f) => KEY.order(f.id, { kind: "s" }))), m = modelOf(s), b = boardOf(m)!, uid = firstOf(s);
+    for (const box of BOTH) {
+      const l = layoutFor(m, box)!, u = measureOf(l.stage, box.form === "phone", tallOf(b.hunter));
+      const now = upAt(uid, DROP.maren, [], "drag"), held = { ...heldNow(m, now)!, atHer: true };
+      const places = placesOf({ board: b, u, stage: l.stage, fall: fallIn(s), held, given: 0, planning: true, pool: l.sources, sources: [], spent: [] });
+      const spots = spotsOf(handAt(s, now).cards[0]!, places);
+      for (const id of held.view.aims.followers) {
+        const r = places.find((p) => p.name === DROP.follower(id))!.rect;
+        expect(spotUnder(spots, l.hand, l.stage, r.x + r.w / 2, r.y + r.h / 2), `${id} on a ${box.form}`).toBe(DROP.follower(id));
+      }
+    }
+  });
+
   // Regression (a stranger's whole run, 2026-12-23): "The game chose for me without a word." A card of no colour was taken for the first there is.
   it("one of no colour given to her ink does nothing until she picks one, and one that has its own needs no picking", () => {
     const give = (hand: string, colour: "glow" | null) => {
@@ -284,6 +300,9 @@ describe("what a card says while it is up", () => {
 
   // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
   it("what of it does not count yet where it would come young, and nothing of the kind where it comes whole", () => {
+    // Lying in the hand too, where she can pay for the young one alone: two let it go in one pull (by hand, 2026-12-27).
+    const lies = (mana: number) => drawn(storeOf(stateOf(new Water({ hunt: "a1-shark", hand: ["wreckfish"], mana: { glow: mana, drift: 0, heat: 0, any: 0 } }))));
+    expect([lies(1), lies(6)].map((x) => x.includes("--not-yet"))).toEqual([true, false]);
     const page = (mana: number, over: string) => {
       const s = stateOf(new Water({ hunt: "a1-shark", hand: ["wreckfish"], mana: { glow: mana, drift: 0, heat: 0, any: 0 } })), uid = firstOf(s);
       drags.set({ uid, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });

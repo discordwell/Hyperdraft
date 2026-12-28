@@ -36,7 +36,7 @@ export default defineGame<Shape>({
     // Its own page says who is beaten (play/grid/board/table.js `cameTo`).
     over: { won: null, lost: null },
     // Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`. Regular has none.
-    starts: { hard: "He looks as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
+    starts: { regular: "Captains think one turn ahead.", hard: "Captains think as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
   },
   // What her first page cannot do without besides the shell's own files: the button pressed on the title counts it (packages/shell, firstFiles).
   firstFiles: () => import("./page.ts").then(({ pageUrl }) => [pageUrl]),

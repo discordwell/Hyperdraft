@@ -225,6 +225,8 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 const NIGHT = { comes: 240, turns: 1200 } as const;
 /** How wide the night's bar grows (style.ts `.heal-large`). */
 const NIGHT_BAR = 640;
+/** What the arrow of a page that goes on takes at the page's right edge (style.ts `.go-on`). */
+const GO_ON_W = 62;
 /** How long a case's picture with nothing said over it holds before it goes on. */
 const FOUND_MS = 2600;
 
@@ -314,15 +316,16 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.
   const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
-  const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
-  const cardAt = left + (W - cardW) / 2;
+  // Words that stand at the arrow's height end before it (new players on a phone, 2026-12-27: they lay over it, and its tip alone stuck out).
+  const cardW = box === null ? Math.min(840, W - GO_ON_W - (phone ? 2 * GAP : 64)) : Math.max(Math.min(560, W - 2 * GAP), box.w);
+  const cardAt = left + Math.min((W - cardW) / 2, box === null ? W - GO_ON_W - GAP - cardW : Infinity);
   // At the page's foot the words end where UNDO stands, while it does.
   const cardTo = (whole !== null || box !== null) && undoThere(snap) ? undo.x - 12 : Infinity;
   const short = total < 140;
   // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
   // was found, or the place itself: the man in the ice).
   const slipAt =
-    !phone && box === null && (words || leadsOn.length > 0) ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
+    !phone && box === null && (words || leadsOn.length > 0) ? { left: cardAt - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
     : { left: his.column + (phone ? 0 : GAP), width: slipW };
   const handOn =
     leadsOn.length === 0

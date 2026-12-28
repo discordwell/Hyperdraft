@@ -23,7 +23,7 @@ import type { Gone } from "../session/undo.ts";
 import { firstPast, storedPast, whereSaid, withRun, withoutRun, writePast } from "../session/past.ts";
 import type { EndedRun, Keeps } from "../session/kept.ts";
 import { figureOf, keepsOf, keptDrawer, keptIn, keptRunOf } from "../session/kept.ts";
-import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
+import type { KeyValueStore, Laid, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
@@ -1289,6 +1289,7 @@ export class Store {
     if (this.saveLoad.kind !== "ok") return false;
     const s = SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null);
     this.begin(s, false);
+    if (s.laid !== null) this.laysAgain(s.laid);
     // On the morning of a day with a case of its own, with nothing done in that case yet, he is in his office again and has the way
     // in before him. Regression (2026-12-24, looked for beside the boss's lost entrance): a run left there and gone on with stood in the
     // middle of the boss's room, his first hand dealt: no morning, and nobody had come in.
@@ -1697,6 +1698,7 @@ export class Store {
   unstage(uid: CardUid): void {
     const { [uid]: _, ...sent } = this.staging.sent;
     this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
+    this.keepLaid();
     this.emit();
   }
 
@@ -1768,19 +1770,20 @@ export class Store {
    * with a line saying why, and while the set is still too many the newest goes back.
    */
   private reconcileStaging(): void {
+    this.staging = this.stillStaged();
+    this.keepLaid();
+  }
+
+  private stillStaged(): Staging {
     const obs = this.session?.obs();
-    if (obs === undefined || obs.screen.view !== "encounter") {
-      this.staging = NO_STAGING;
-      return;
-    }
+    if (obs === undefined || obs.screen.view !== "encounter") return NO_STAGING;
     const enc = obs.screen;
     if (enc.turn !== this.stagedTurn) {
-      this.staging = NO_STAGING;
       this.stagedTurn = enc.turn;
-      return;
+      return NO_STAGING;
     }
     const s = this.session!;
-    if (this.staging.spend.length === 0) return;
+    if (this.staging.spend.length === 0) return this.staging;
     const spendable = this.spendable();
     const why: string[] = [];
     let spend = this.staging.spend.filter((u) => {
@@ -1803,7 +1806,26 @@ export class Store {
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, sent: enc.pending === null ? this.sentStill(spend) : this.staging.sent };
+    return { spend, sent: enc.pending === null ? this.sentStill(spend) : this.staging.sent };
+  }
+
+  /**
+   * What lies in the slots is saved with the run. Regression (a player by hand, 2026-12-27): a page opened again in the
+   * middle of a turn had the money he had paid on a step, and the cards he had laid for it back in the hand, unsaid.
+   */
+  private keepLaid(): void {
+    const { spend, sent } = this.staging;
+    const cards = spend.flatMap((uid) => this.laid.filter((x) => x.uid === uid));
+    this.session?.keepLaid(cards.length === 0 ? null : { turn: this.stagedTurn, cards, sent });
+  }
+
+  /** The cards of a run opened again, back in the slots he had laid them in: what still can lie there. */
+  private laysAgain(was: Laid): void {
+    this.laid = was.cards;
+    this.stagedTurn = was.turn;
+    this.staging = { spend: was.cards.map((c) => c.uid), sent: was.sent };
+    this.reconcileStaging();
+    this.emit();
   }
 
   /** Of the cards put on a step, those whose step still takes symbols: a step filled or passed over lets go of its cards. */

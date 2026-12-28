@@ -35,6 +35,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { figure } from "../mechanics/line/say.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
@@ -339,7 +340,7 @@ export function termsFor(g: Game): GameTerms {
     kindTerm("spin", "Spin is for big damage. Each one multiplies your landing.", ["line.spin", "line.ultimate", "line.spot-spin"]),
     kindTerm("grind", "Grind is for Block. Most grind tricks gain some.", ["line.last-rail", "line.spot-grind"]),
     kindTerm("hands", "Gives 1 Grip. A Grip saves you from a wipe-out while you ride.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
-    kindTerm("flip", "Flip protects your line. Each saves a symbol when the bar decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
+    kindTerm("flip", "Flip protects your line. Each goes in place of another symbol when the bar decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
     {
       id: "trick",
       name: "Trick",
@@ -348,8 +349,16 @@ export function termsFor(g: Game): GameTerms {
       short: "A card that puts a symbol on the bar. A plain Ollie puts none.",
       rules: only("line.trick"),
     },
+    {
+      id: "plain",
+      name: "Plain card",
+      kind: "term",
+      forms: ["plain card", "plain cards"],
+      short: `A card with damage and no symbol, like an ${POOL.ollie.name}. Its damage goes on after the multiplying.`,
+      rules: only("line.trick", "line.landing"),
+    },
     // What a beginner opens first: what makes the multiplier, and no rule that a trick, Decay or a landing says on a page of its own.
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses")] },
+    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses"), ...about("line.decay", "Each flip")] },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "What your cards add up to. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn. The whole line hits the foe you pick.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
@@ -368,7 +377,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Decay",
       kind: "term",
       forms: ["decay", "decays"],
-      short: "Riding costs the bar a symbol of each kind but flips. Each flip saves one.",
+      short: "Riding on takes a spin, a grind and a hand trick off the bar. Each flip goes in place of one.",
       rules: only("line.decay", "line.four-under", "line.spot-flip"),
       glyph: "decay",
     },

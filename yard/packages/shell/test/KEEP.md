@@ -70,9 +70,12 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Words cover neither what they are about, the cards beside it, nor what else may be pressed (the Beast, delve, last-train, 2026-12-21 to 24): tip-clear
 - A right click holds an explanation, three deep, and one press outside closes it and does nothing else: explain, gfx/explain
 - A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
+- A card held on a phone is read once: its note stands beside it and does not say its words again, and the better card in it says that it is what this one becomes (players by hand, 2026-12-27): gfx/explain.touch
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
 - A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
+- A foe stands with its limbs wherever a page shows it at rest: the wiki, the last runs (readers of a game's pages, 2026-12-27): wiki
+- The speaker of a page without a corner lies on nothing else one presses there (players by hand, three games, 2026-12-27): gfx/speaker.touch
 - What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
 - The story marks no term (2026-12-22): story-words
 - Names on names every glyph (T7-shell-words, T7-unread-name): words
@@ -96,6 +99,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - On Regular to the last act's boss, on Hard to what showed something; the same luck comes again; a lost run counts once: way
 - It is kept over a reload and by a newer build (2026-12-24), whole where no page shows what that build does otherwise (33 of 37 runs, 2026-12-25): way, way-newer
 - Its list: pointing shows, a press goes, and forward again: lines, way-back, gfx/way-back
+- ... and in a game with rules of its own it names every turn, and UNDO at a stop leads to where one came to it (three players, 2026-12-27): run-rules
 - UNDO works at the first press while the play still plays (three games, 2026-12-19): undo-live, gfx/replay-tap
 - No grey UNDO on the last page of a won run (two games, 2026-12-27): fight-ends
 - UNDO says what it took back, in words (T7-undo-said, T7-undo-start): undo-said, undo-words, did
@@ -109,11 +113,13 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - ... and one build is one build, whichever place its files come from: newest
 - The run shown on the last page is the one that begins; the next is one press away (2026-12-22): next-run, again
 - Wins in a row (owner, 2026-12-22): past, past-parts
+- The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
+- However long the lesson's sentence is, SKIP lies clear of the corner's signs and leaves it (somebody new on a phone, 2026-12-27): gfx/lesson-skip.touch
 - A lesson never waits behind a page for good (2026-12-24): lesson
 - An introduction of pictures goes on by mouse, key and finger, and by itself once only (5.24): intro, intro-phone, gfx/intro
 - No key and no press reaches the game under a layer (T7-intro-keys: 70 to 54 health; G2-drawer-inert): keys, escape, inert, intro
@@ -157,7 +163,9 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- On the lit page a press opens the page of what is seen there, never its neighbour's, and a foe only crossed answers nothing (a player by hand, 2026-12-28): gfx/wiki-lit
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
+- Each view of the plan opens at its first line (a player by hand, 2026-12-28): gfx/plan-page
 - The checks that read a page name a fault that is planted, words over words, a sign over what one reads or presses and what runs off the page among them (TESTS.md, 2026-12-25): gfx/readings, gfx/card-manners, gfx/explain-walker
 
 ## Before the script, and how a page turns

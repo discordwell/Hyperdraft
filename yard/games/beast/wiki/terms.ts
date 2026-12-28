@@ -30,6 +30,9 @@ import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
 
+/** What Loud is, in one wording wherever it is said short: a tip, the book, the words of the wiki (entries.ts). */
+export const LOUD_SAYS = "After the card, everything else, loose or in the cage, takes this much Fright. What the card itself frightens has it in the card's number already.";
+
 /** Every term's id, so the reading and the rows name one list. A status's term has its status's id. */
 export const T = {
   fright: "fright",
@@ -822,9 +825,10 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Loud"],
       // Regression (a reader, 2026-12-25): with Jump Scare he added its Loud to the number for the others, which has it in, and lost 12 health.
-      short: "After the card, everything else, loose or in the cage, takes this much Fright. A number on the card for them has it in already.",
+      // Regression (three readers, 2026-12-27): its plain words promised it to everything, and they looked for it on what they had aimed at beside the card's number.
+      short: LOUD_SAYS,
       page: [
-        "The one it is aimed at has it in its number too. A card that frightens more than once, or only by a count, adds it on top.",
+        "A card that frightens more than once, or only by a count, adds it on top.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
         "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
@@ -889,7 +893,7 @@ export const terms: GameTerms = {
       forms: ["Hype"],
       // Regression (a fresh player on Hard, 2026-12-22, shot 0042): it said only that the cards that say Hype use it, and not
       // for what. What it buys is every kind of card that reads it (test/wiki.test.ts).
-      short: "The more you have, the more Fright or Block some cards give you, and with one card it holds the door for you. It stays from turn to turn.",
+      short: `The more you have, the more Fright or Block some cards give you, and with ${cardName("crowd_barrier")} it holds the door for you. It stays from turn to turn.`,
       page: ["It falls only when a card spends it, or when you hold the door with it."],
       rules: ["cage.hype"],
     }),

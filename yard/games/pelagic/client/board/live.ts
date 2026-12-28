@@ -6,7 +6,7 @@
 import type { Beat, Input, Point } from "../../../../packages/shell/src/game.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { Colour } from "../../mechanics/types.ts";
-import type { Held, Msg, OrderChoice } from "../shape.tsx";
+import type { Held, Msg, OrderChoice, StrikeRef } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
 import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
@@ -206,10 +206,18 @@ class Live {
   private fish: Held | null = null;
   /** The hand's page says what it holds over the water, or that it holds nothing: a card, by the key it would send where it is. */
   hold(h: Held | null): void {
-    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key && h.soFar === this.card.soFar)) return;
+    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key && h.soFar === this.card.soFar && h.guards === this.card.guards)) return;
     this.card = h;
     this.told();
   }
+  /** The strikes that the follower of a held card may guard as it joins, and the one it is over: lit as for a fish that is held. */
+  guards(g: { readonly may: readonly StrikeRef[]; readonly over: StrikeRef | null } | null): void {
+    if (this.scene === null) return;
+    this.scene.guards = g;
+    this.draw();
+  }
+  /** A card let go on a strike: whom it brings is told to guard there once it stands in the water (water.tsx). */
+  sent: { readonly card: number; readonly guards: StrikeRef } | null = null;
   /** What is in the hand and what it would do where it is, the same object while that is unchanged: the page is drawn again only when it changes. */
   held = (): Held | null => {
     const h = this.scene?.hand ?? null, shield = this.scene?.shield ?? null;

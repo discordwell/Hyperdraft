@@ -356,7 +356,10 @@ const ROWS: readonly Row[] = [
   [/^highball once, plus once for each energy spent$/i, (t) => times(1 + t.took, () => highballs(t))],
   [/^put out every fire on your train$/i, (t) => { for (const c of t.cars) c.alight = false; }],
   [/^clear (your|\d+) Drag$/i, (t, m) => void (t.drag = m[1] === "your" ? 0 : Math.max(0, t.drag - num(m[1])))],
-  [/^uncouple (.+) to your hand$/i, (t, m, me) => { const cs = who(t, me, m[1]!)!; for (const c of cs) { leaves(t, c); t.cards++; } t.took = cs.length; }],
+  [/^uncouple (.+) to your hand$/i, (t, m, me) => { const cs = who(t, me, m[1]!)!; for (const c of cs) { leaves(t, c); t.cards++; } t.took = cs.length; t.it = cs; }],
+  [/^gain energy equal to its cost(?: and (\d+) more)?$/i, (t, m) => void (t.energy += t.it.reduce((n, c) => n + CARDS[c.key].cost[c.tier], num(m[1], 0)))],
+  // Behind the last carriage two places are empty.
+  [/^this card then stands on your train as a dead carriage$/i, (t) => void t.cars.push(...t.it)],
   [/^upgrade (.+) for this fight$/i, (t, m, me) => { t.it = who(t, me, m[1]!)!; for (const c of t.it) c.tier = 1; }],
   [/^highball now(, for no Cinders)?$/i, (t, m) => highballs(t, m[1] === undefined)],
   [/^(the front one|the one ahead) again$/i, (t, m, me) => { for (const c of who(t, me, m[1]!)!) activates(t, c); }],
@@ -388,6 +391,7 @@ function plays(t: Told, key: CardKey, tier: 0 | 1): void {
   t.energy -= CARDS[key].cost[tier];
   t.cards--;
   t.played++;
+  t.it = [{ key, tier, cows: 0, acted: 0, since: 0, worked: 0, alight: false }];
   for (const x of sentences(key, "played", tier)) reads(t, x, null);
   happens(t, "you play a card", null);
 }
@@ -437,6 +441,15 @@ const LATER: readonly (readonly [RegExp, (x: Says) => void, "alone"?])[] = [
   [/^You keep your hand at the end of /, (x) => {
     const s = has(x, { hand: [B, B] });
     expect(s.end().hand.length).toBe(Math.min(10, s.hand.length + HAND));
+  }],
+  [/^Gain 1 more energy next turn for every 3 cards you've drawn this turn$/, ({ k }) => {
+    const [had, s] = [scene({ draw: [k] }).end(), scene({ draw: [k] }).end().play(k)];
+    expect(s.end().energy).toBe(scene({}).end().energy + Math.floor((had.hand.length + s.hand.length - (had.hand.length - 1)) / 3));
+  }, "alone"],
+  // 27 December, "you have to earn it": what gives energy and a card back is had once a fight, or costs a place on the train.
+  [/^This card is then gone for the rest of the fight$/, ({ k }) => {
+    const after = [1, 2, 3].reduce<Scene[]>((all) => [...all, all.at(-1)!.end()], [scene({ hand: [k] }).play(k)]);
+    expect(after.flatMap((s) => [...s.hand, ...s.discard])).not.toContain(k);
   }],
   [/^You keep your energy between turns$/, (x) => expect(has(x, { energy: 2 }).end().energy).toBe(2 + scene({}).end().energy)],
   [/^Each turn, get back the last (\d+) cards you played the turn before$/, (x) => expect(has(x, { hand: many(num(x.m[1]) + 1, B) }).play(B).play(B).play(B).end().hand).toHaveLength(HAND + num(x.m[1]))],

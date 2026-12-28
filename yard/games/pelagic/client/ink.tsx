@@ -56,8 +56,8 @@ const orbRect = (o: { readonly x: number; readonly y: number; readonly r: number
 /** Where a card is let go to be ink, in the stage's units: her body and all she holds up; for a card of no colour, each of the three things it would do, out in the water. */
 export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = false): readonly { readonly drop: string; readonly rect: Rect }[] {
   const body = bodyRect(u);
-  // Once she takes none, only what is let go on herself is told so: the water over her is water.
-  if (takesNone) return [{ drop: DROP.maren, rect: { x: body.x + 24, y: body.y + 24, w: body.w - 48, h: body.h - 48 } }];
+  // Once she takes none, only what is let go on herself, or on the sign over her that says what the next one takes, is told so: the water over her is water.
+  if (takesNone) return [{ drop: DROP.maren, rect: { x: body.x + 24, y: body.y - 34, w: body.w - 48, h: body.h + 10 } }];
   const [arms, first] = [armsRect(u, takes), slotsAt(takes, u)[0]!];
   // From her body and the first card she holds up, and not from the tips of her arms: they reach over the floor's nearest places, and a card meant for one
   // of those, held by its left edge, has its middle there (a stranger, 2026-12-24: "fourth time something goes into the ink").
@@ -77,7 +77,7 @@ type Props = {
   readonly planning: boolean;
   readonly arms: readonly InkCard[];
   readonly faceOf: (uid: number) => CardFace | null;
-  readonly held: { readonly view: HandView; readonly over: string | null } | null;
+  readonly held: { readonly view: HandView; readonly over: string | null; /** The three it may do stand open in the water (hand.tsx `opensInk`). */ readonly opens: boolean } | null;
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
   /** What the card in arm `i`, which has no colour of its own, does in the ink, picked or picked again. */
@@ -358,9 +358,10 @@ export function Ink(props: Props) {
       arms: given,
       open,
       gives: fall.ink.gives,
+      parts: fall.ink.parts,
       idle,
       look,
-      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as, fills: held.view.fills },
+      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, opens: held.opens, as, fills: held.view.fills },
     };
   });
   // Where the held card is: the arms lean to it.

@@ -1,7 +1,7 @@
 // The Midnight Incline (docs/yard/four-dollars/fights.md, 54), one of the act's last cases: Ashworth at the top of the
 // cable line with five people asleep on their feet along the wall.
 // They are people this run has met, and he lives on them: what you deal him comes out of them first, one after another,
-// unless you have said their name. Hitting the big man with the big number is how you kill your friends.
+// unless you have woken them by their name. Hitting the big man with the big number is how you kill your friends.
 
 import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, PersonId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";
@@ -45,9 +45,9 @@ const people: readonly EnemyDef[] = [
 /** Where each stands along the wall: the next he spends nearest him, and the last ones clear of a row that grows. */
 const along: Readonly<Record<Sleeper, number>> = { nell: 0.508, doc: 0.448, rosa: 0.388, tuesday: 0.328, ida: 0.13 };
 
-const sayName = (id: Sleeper) => stepKey(`name_${id}`);
+const wakes = (id: Sleeper) => stepKey(`name_${id}`);
 const [first, ...rest] = SLEEPERS.map((w) =>
-  step(sayName(w.id), w.name, [symbols(3, w.symbol)], {
+  step(wakes(w.id), `Wake ${w.name}`, [symbols(3, w.symbol)], {
     at: 0.24, pose: "lips", ...(w.id === "ida" ? { faces: "left" as const } : {}), subject: { person: w.who },
     startFrom: [{ piece: w.piece, amount: 1 }],
     onFill: [setFlag(home(w.id))],
@@ -65,10 +65,10 @@ const flags: readonly FlagDef[] = SLEEPERS.map((w) => ({ id: home(w.id), meaning
 export const incline: Fight = {
   kase: {
     id: CASE, name: "The Midnight Incline", act: 3, tier: "boss", street: false,
-    mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`, { pic: "asleep", n: A_LIFE }),
+    mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Wake one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`, { pic: "asleep", n: A_LIFE }),
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
     opening: null,
-    people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
+    people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: wakes(w.id) })),
     enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
     scene: {

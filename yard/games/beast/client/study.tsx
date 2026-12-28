@@ -24,7 +24,7 @@ import { faceOf, readAgainst } from "./table.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import { SHORT } from "./trays.tsx";
 import type { StudyPlace } from "./views.tsx";
-import { MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
+import { MadeMark, PAGE_WORK, SomeMade, keptWhy, madeTip, workOf } from "./views.tsx";
 import { MAIN_KEY } from "./keys.ts";
 
 /** How Ruth's page lies in `room`: its list, and beside it two large cards where a card becomes another (`pair`). */
@@ -79,7 +79,7 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
           {drawn}
         </ActionButton>
       )}
-      {s.done > 0 && <MadeMark />}
+      {s.made ? <MadeMark /> : s.done > 0 && <SomeMade done={s.done} left={s.n} />}
     </>
   );
 }

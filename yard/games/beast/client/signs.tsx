@@ -805,14 +805,14 @@ function Strikes(props: { readonly blow: Blow; readonly who: string; readonly hi
   return <Lands tip={tip} attrs={{ "data-strikes": String(n), "data-strikes-left": String(left) }} left={left} faint him={props.him} u={props.u} />;
 }
 
-/** Fright past an Researcher's nerve (mechanics/cage/foes/chair.ts): an arrow from it to the one it rolls on to, over both their heads, with how much. */
-function Rolls(props: { readonly n: number; readonly from: Signed; readonly to: Signed; readonly faint: boolean; readonly stage: Rect; readonly u: number }) {
+/** Fright past an Researcher's nerve (mechanics/cage/foes/chair.ts), or that a card of his has to spare for its thing (`spare`): an arrow from it to the one it goes on to, over both their heads, with how much. */
+function Rolls(props: { readonly n: number; readonly spare?: true; readonly from: Signed; readonly to: Signed; readonly faint: boolean; readonly stage: Rect; readonly u: number }) {
   const { n, from, to, faint, stage, u } = props;
   const [w, h] = [104 * u, 54 * u];
   const back = to.head.x < from.head.x;
   const at = { x: (from.head.x + to.head.x) / 2 - w / 2, y: Math.max(stage.y + 50 * u, Math.min(from.head.y, to.head.y) - 44 * u), w, h };
   return (
-    <Said tip={{ title: `${n} rolls on to ${to.x.name}`, line: `${from.x.name} has broken, and the next thing in the row gets the rest.` }} attrs={{ "data-rolls": String(n), "data-rolls-to": String(to.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={at}>
+    <Said tip={props.spare === true ? { title: `${n} spare for ${to.x.name}`, line: `${from.x.name} breaks with less, and this card's spare Fright hits another loose thing.` } : { title: `${n} rolls on to ${to.x.name}`, line: `${from.x.name} has broken, and the next thing in the row gets the rest.` }} attrs={{ "data-rolls": String(n), "data-rolls-to": String(to.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={at}>
       <svg width={w} height={h} viewBox="0 0 104 54" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path d="M102 27L74 3V15H4V39H74V51Z" transform={back ? "matrix(-1 0 0 1 104 0)" : undefined} fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={faint ? 3 : 3.5} strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
       </svg>
@@ -824,11 +824,16 @@ function Rolls(props: { readonly n: number; readonly from: Signed; readonly to: 
   );
 }
 
-/** What SCP-738 makes of a card of his (mechanics/cage/foes/gold.ts), of the signs every play of it makes: it comes back to him, or it hits harder by `n` for the card played again. */
-export function wishOf(does: readonly FoeSign[], card: number): { readonly back: true } | { readonly harder: number } | null {
-  const harder = does.filter((s) => s.kind === "harder").reduce((n, s) => n + (s.n ?? 0), 0);
-  if (harder > 0) return { harder };
-  return does.some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
+/**
+ * What SCP-738 makes of a card of his (mechanics/cage/foes/gold.ts), by what each play of it does: every one of them has it come
+ * back to him, or it is the card handed back, and it hits harder by `n` for it played again, by any play that does not drive it in (`but`: one does).
+ * Regression (2026-12-27): with 3 of its nerve left a Surprise! aimed at it drives it in, so of two alike in his hand
+ * neither had the mark, and which of them has the price was a guess.
+ */
+export function wishOf(plays: readonly (PlayPreview | null)[], card: number): { readonly back: true } | { readonly harder: number; readonly but: boolean } | null {
+  const by = plays.map((p) => (p?.does ?? []).filter((s) => s.kind === "harder").reduce((n, s) => n + (s.n ?? 0), 0)), harder = Math.max(0, ...by);
+  if (harder > 0) return { harder, but: by.includes(0) };
+  return sureOf(plays).some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
 /** The slip a thing's rule puts on a card of the hand, at its top edge. */
@@ -838,7 +843,7 @@ const slipOnCard = (background: string): CSSProperties => ({ position: "absolute
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
   const { wish, name } = props;
   const back = "back" in wish;
-  const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and SCP-738 hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `SCP-738 handed ${name} back. Play it again and each of its hits grows by ${wish.harder}, for the fight.` }, { focusable: false });
+  const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and SCP-738 hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `SCP-738 handed ${name} back. Play it again and each of its hits grows by ${wish.harder} for the fight${wish.but ? ", unless that drives it in" : ""}.` }, { focusable: false });
   return (
     <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `SCP-738 hits ${wish.harder} harder`}`} className="display" style={slipOnCard(back ? PALETTE.cream : PALETTE.lemon)}>
       {back ? (
@@ -850,6 +855,26 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
           <Glyph name="hit" size={16} />+{wish.harder}
         </>
       )}
+    </span>
+  );
+}
+
+/**
+ * What the only play there is of a card of his, or the one it is held over, has over for its thing (`ThingAfter.spare`); null for none.
+ * Regression (2026-12-27): with nothing else loose a Surprise!+ aimed at a thing 6 short of its nerve said 7 and not 9, and nothing said what took the 2.
+ */
+export function spareOf(plays: readonly { readonly target: number | null; readonly does: PlayPreview | null }[]): NonNullable<ThingAfter["spare"]> | null {
+  const [only] = plays;
+  return plays.length !== 1 || only!.target === null ? null : (only!.does?.things[String(only!.target)]?.spare ?? null);
+}
+
+/** On a card of the hand, at its top edge: the Fright its thing has no need of. */
+export function SpareMark(props: { readonly spare: NonNullable<ReturnType<typeof spareOf>>; readonly name: string }) {
+  const { spare, name } = props;
+  const tip = useTip({ title: `${spare.n} Fright to spare`, line: `It breaks with less than ${name} has, and spare Fright hits another loose thing. ${spare.to === null ? "Nothing else loose can take it, so it is lost." : `${spare.to.name} gets it.`}` }, { focusable: false });
+  return (
+    <span {...tip} data-spare={spare.n} role="img" aria-label={`${name}: ${spare.n} Fright to spare`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="scare" size={16} />{spare.n} SPARE
     </span>
   );
 }
@@ -1121,6 +1146,10 @@ export function Signs(props: SignsProps) {
     const [from, to] = [props.things.find((t) => t.x.uid === s.foe), props.things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
     return from === undefined || to === undefined ? [] : [{ n: s.n ?? 0, from, to, faint }];
   });
+  const goesOn = Object.entries(props.preview?.things ?? {}).flatMap(([uid, { spare }]) => {
+    const [from, to] = [props.things.find((t) => t.x.uid === Number(uid)), props.things.find((t) => t.x.uid === spare?.to?.uid)];
+    return spare === undefined || from === undefined || to === undefined ? [] : [{ n: spare.n, from, to, faint: true, spare: true as const }];
+  });
   const { counted } = props.bars;
   const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Whom the turn's end itself brings into the cage before its door is judged.
@@ -1156,7 +1185,7 @@ export function Signs(props: SignsProps) {
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
       {props.preview?.strikes !== undefined && <Strikes blow={props.preview.strikes} who={nameOf(props.preview.strikes.by)} him={props.him} u={u} />}
-      {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
+      {[...rolls, ...goesOn].map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
       {loose.map((t) => {
         const n = does.filter((s) => s.kind === "harder" && "thing" in s.on && s.on.thing === t.x.uid).reduce((a, s) => a + (s.n ?? 0), 0);
         return n === 0 ? null : (

@@ -311,7 +311,8 @@ function nameOf(o: PgObs, key: ActionKey): string {
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
   // An Unknown's step after the price is paid costs nothing more: its name was "Take Firefly Squid, for paid" (2026-12-24, UNDO says it now).
-  return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "");
+  // And one practised has its + in every name (say.ts `withPlus`): UNDO read "Take Greenland Shark (practised)" (2026-12-27).
+  return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "").replace(/ \(practised\)/g, "+");
 }
 
 /** What she did by it, where its name does not turn into that by itself. */

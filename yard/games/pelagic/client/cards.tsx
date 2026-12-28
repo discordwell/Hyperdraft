@@ -59,6 +59,9 @@ export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follow
 /** What a face too narrow for its words says under its name: a body's numbers, a source's colours. */
 const marksOf = (card: string, body: CardHead["body"]): NonNullable<CardFace["marks"]> => (body !== null ? [[{ text: `${body.power}/${body.toughness}` }]] : cardOf(game, card as CardId)?.kind === "source" ? [[{ glyph: eitherOf(coloursOf(card)) }]] : []);
 
+/** A body with what its card has grown in this run on it. */
+const grownBody = (body: CardHead["body"], by: number): CardHead["body"] => (body === null || by === 0 ? body : plateOf(body, { power: body.power + by, toughness: body.toughness + by }, 0));
+
 /**
  * A face as the shell's frame draws it, with its head (ask T4-card-head): its picture is the card's art key (a drawing
  * made in code, LN2038), its title its name alone: a practised card is told by the frame's plus and second line.
@@ -68,8 +71,7 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
   const head = headOf(c.card, c.tier);
   const words = c.head ?? head?.words ?? null;
   // Regression (the player of 2026-12-22): a Greenland Shark was 5/7 in the hand and 3/5 among the deck's top cards.
-  const grown = words === null ? 0 : grownIn(words);
-  const body = head?.body == null || grown === 0 ? (head?.body ?? null) : plateOf(head.body, { power: head.body.power + grown, toughness: head.body.toughness + grown }, 0);
+  const body = grownBody(head?.body ?? null, words === null ? 0 : grownIn(words));
   return {
     uid,
     title: c.name,
@@ -188,7 +190,13 @@ export function upgradesOf(face: CardFace): readonly PgFace[] | null {
   if (cardOf(game, def.id) === null) return [];
   const top = game.content.tuning.topTier ?? 1;
   const from = face.tier ?? (face.upgraded ? 1 : 0);
+  // What it has grown stays with it. Regression (by finger, 2026-12-27): a Greenland Shark of 5/7 was shown to be 3/5 once practised.
+  const words = (face as Partial<PgFace>).head?.words ?? null, by = words === null ? 0 : grownIn(words);
+  const grown = (up: PgFace): PgFace => {
+    const body = grownBody(up.head?.body ?? null, by);
+    return up.head == null || by === 0 ? up : { ...up, head: { ...up.head, body }, marks: marksOf(up.card, body) };
+  };
   // Each read against the one before it, so what a practice changes is marked wherever the shell shows them.
-  const tiers = Array.from({ length: Math.max(1, top - from + 1) }, (_, i) => printedFace(def, from + i));
+  const tiers = Array.from({ length: Math.max(1, top - from + 1) }, (_, i) => grown(printedFace(def, from + i)));
   return tiers.slice(1).map((up, i) => besideThe(up, tiers[i]!));
 }

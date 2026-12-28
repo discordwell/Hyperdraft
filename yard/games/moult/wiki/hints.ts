@@ -75,7 +75,7 @@ export const hints: Hints = {
     },
     {
       name: "Several moults a turn",
-      lines: [`You can moult once a turn by yourself. ${card("split")} and ${relic("key")} give you more, and ${card("paper")} and ${relic("shoehorn")} as many as you like, for some health each. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. ${card("windback")} makes one of them pay in energy and cards, and ${card("attention")} pays when a foe comes for you because of one. Some of the extra moults cost health.`],
+      lines: [`You can moult once a turn by yourself. ${card("split")} and ${relic("key")} give you more, and ${card("paper")} and ${relic("shoehorn")} as many as you like, for some health each. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back from your discard pile with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. ${card("windback")} makes one of them pay in energy and cards, and ${card("attention")} pays when a foe comes for you because of one. Some of the extra moults cost health.`],
       cards: ["split", "attention", "paper", "cant", "eyes", "first", "spall", "skinoff", "windback"],
       relics: ["key", "shoehorn", "stone", "jack", "aniseed"],
     },

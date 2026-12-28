@@ -11,6 +11,7 @@ import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import { actOf } from "../mechanics/train/cards.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
@@ -228,6 +229,21 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   clinkers_cap: () => {
     expect(beside("clinkers_cap", { hand: ["salvage_crew"], draw: ["cinder", "headbutt"] }, (f) => handOf(f, plays(f, 0)).length)).toEqual([2, 1]);
     expect(beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (f) => train(f, ends(f, `${f.hand[0]}@1,${f.hand[1]}@2,${f.hand[2]}@3`)).fight.tuned.length), "the first two cards coupled alone").toEqual([2, 0]);
+    // 27 December 2026, a player: the Cap upgraded the two nearest the front, and not the first two they had coupled.
+    const [f] = beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (x) => x) as [Side, Side];
+    const laid = [3, 2, 1].reduce((s, on, i) => act(s, `mech:train:lay:${f.hand[i]}@${on}`, f.game).state, f.s);
+    expect(trainSeen(f, laid).flatcars.slice(0, 3).map((x) => x.laid?.better)).toEqual([undefined, true, true]);
+    expect(train(f, ends(f, "", laid)).fight.tuned).toEqual([f.hand[0], f.hand[1]]);
+    // 27 December 2026, a player: a card laid under the Cap was named and read as printed until the next turn, and as it coupled it did what is printed.
+    const [printed, better] = ([0, 1] as const).map((tier) => actOf("cowhand", "coupled", "hit", tier).n) as [number, number];
+    const o: Bench = { hand: ["cowhand"] };
+    const seen = (f: Side): (boolean | undefined)[] => {
+      const { laid, chip } = trainSeen(f, act(f.s, `mech:train:lay:${f.hand[0]}@1`, f.game).state).flatcars[0]!;
+      return [laid?.better, chip.includes(`Deal ${better} damage`)];
+    };
+    expect(beside("clinkers_cap", o, seen), "said of it while it is laid").toEqual([[true, true], [undefined, false]]);
+    const [with_, without] = beside("clinkers_cap", o, (f) => foeHp(f, ends(f, `${f.hand[0]}@1`)));
+    expect(without - with_, "as it couples, and as the next turn starts").toBe(2 * (better - printed));
   },
   shock_absorber: () => {
     expect(beside("shock_absorber", { block: 12 }, (f) => block(f, ends(f)))).toEqual([8, 0]);

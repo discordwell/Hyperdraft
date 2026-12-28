@@ -72,13 +72,15 @@ export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
 export type MovesAgain = ReturnType<typeof movesAgain>;
 /** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
 export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
+/** The energy there is once a card is let go where it is, with all its line gives, and the notches open now that this is too little for; null for the energy where the fight ends by it. */
+export type Paid = { readonly energy: number | null; readonly shuts: readonly Pull[] };
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the energy a card played or laid leaves and the notches that is too little for, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly paid: (key: ActionKey) => Paid; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly pays: Map<ActionKey, Paid>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), pays: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -109,12 +111,14 @@ export function leverWith(fight: FightObs, held: Held | null): LeverThen {
 export function shutBy(fight: FightObs, keys: readonly ActionKey[]): readonly Pull[] {
   const r = READERS.get(fight);
   if (r === undefined || keys.length === 0) return [];
-  const by = keys.map((k) => {
-    let shut = r.shut.get(k);
-    if (shut === undefined) r.shut.set(k, (shut = r.shuts(k)));
-    return shut;
-  });
+  const by = keys.map((k) => once(r.pays, k, () => r.paid(k)).shuts);
   return (["highball", "wide"] as const).filter((n) => fight[n] !== null && by.every((shut) => shut.includes(n)));
+}
+
+/** The energy a card let go by this key leaves, with all its line gives; null where the fight ends by it. */
+export function energyWith(fight: FightObs | null, key: ActionKey): number | null {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? null : once(r.pays, key, () => r.paid(key)).energy;
 }
 
 /** What of `had` a reader is asked for once. */
@@ -249,12 +253,14 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
 /**
- * The move of a foe that falls this turn: struck out and gray where it falls before it can act, for none of it comes, and as
- * it stands where it acts first, for all of it does. The skull on its body says that it falls (fight.tsx `FallsMark`), and is
- * the same for both. The house her train runs into is one that acts first.
+ * The move of a foe that falls this turn: struck out and gray where it falls before it can act, for none of it comes, and the
+ * skull on its body (fight.tsx `FallsMark`). Where it acts first, its move as it stands, for all of it comes, and the skull
+ * behind it in the same row, after an arrow: the row is read in the order things happen. The house her train runs into is
+ * one that acts first.
  * 2026-12-24, asked for: "its blow is what should change: struck out, gone gray. Then nobody needs to compare skulls". Regressions
  * (three players' runs, 2026-12-23 and 24): one that fell first had no move over it and the other a second skull behind an
- * arrow, which read as the same skull; and before that she took 3 from a foe with a skull she held for dead.
+ * arrow, which read as the same skull; and before that she took 3 from a foe with a skull she held for dead. 2026-12-27, a
+ * player on a phone: the skull lay on the body of both, and a dog that wore it still tore the carriage off that it aimed at.
  */
 export function asItFalls<C extends Omit<IntentChip, "tip"> & { readonly tip?: string }>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly C[] {
   const falls = a?.foes[String(uid)]?.falls ?? null;
@@ -265,8 +271,12 @@ export function asItFalls<C extends Omit<IntentChip, "tip"> & { readonly tip?: s
     : goesBroke(a, uid) ? "She can't pay, and she falls."
     : burstsIn(a, uid) ? "It bursts, and then it falls."
     : "It does this first, and then your train fells it.";
-  return chips.map((c) => ({ ...c, ...(falls === "before" ? { misses: true as const } : {}), ...(c.tip === undefined ? {} : { tip: `${c.tip}\n${says}` }) }));
+  const row = chips.map((c) => ({ ...c, ...(falls === "before" ? { misses: true as const } : {}), ...(c.tip === undefined ? {} : { tip: `${c.tip}\n${says}` }) }));
+  // One with no move over it has the skull on its body.
+  return falls === "before" || row.length === 0 ? row : [...row, { glyph: FALLS, n: null, times: 1, then: true, tip: says } as unknown as C];
 }
+/** Whether the skull of a foe that falls stands in the row of its move (`asItFalls`), and so not on its body. */
+export const fallsInRow = (chips: readonly Pick<IntentChip, "glyph">[]): boolean => chips.some((c) => c.glyph === FALLS);
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -286,7 +296,8 @@ const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy
 export function givesInAll(pulled: TurnAhead | null, till: "foes" | "next" = "next"): readonly Given[] {
   const by = pulled === null ? null : givenBy(pulled, till);
   const all = GIVES.map(([glyph, of]) => ({ glyph, ...(by?.[of] ?? { n: 0, sure: true }) }));
-  const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
+  // A card that may come up and may not is not said at all: "?" cards tells nobody anything.
+  const some = all.filter((g) => g.n !== 0 || (!g.sure && g.glyph !== "draw")).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
 }
 
@@ -1097,6 +1108,17 @@ export function sightOn(aim: number | null, shown: readonly { readonly uid: numb
     const data = f.kind === undefined ? null : foeDataOf(game, f.kind);
     return { uid: f.uid, hp: f.hp, role: data?.role ?? null, inWay: data?.inWay === true };
   }), null, up.flatMap((f) => (f.held === true ? [f.uid] : [])));
+}
+
+/**
+ * Why the carriages can't be aimed at this foe: whoever stands in the way; null for one they can. Regression (a player's
+ * run, 2026-12-27): only the sign on the model said so, and a press on the Company Town behind it opened its page.
+ */
+export function behindLine(uid: number, up: readonly { readonly uid: number; readonly name: string; readonly kind: EnemyId }[]): string | null {
+  const way = up.filter((f) => foeDataOf(game, f.kind)?.inWay === true);
+  if (way.length === 0 || way.some((f) => f.uid === uid)) return null;
+  const names = [...new Set(way.map((f) => f.name))];
+  return `Your carriages can't aim at it while ${names.join(" and ")} ${names.length > 1 || way.length > 1 ? "stand" : "stands"} in the way.`;
 }
 
 /** Where the sight stood that has just gone from its foe, and when: the next foe's comes from there. */

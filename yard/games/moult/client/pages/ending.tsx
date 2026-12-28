@@ -59,7 +59,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = won ? victor(last) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
+  const figures = won ? victor(last) : [...down(last?.worn === true), ...(last?.stood ?? []).map(({ foe, kin }) => beast(foe, kin))], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
   const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), side, low);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;

@@ -1,5 +1,6 @@
 // The last page of a run that was won: she stands on the ground of the last fight, and behind her on the same ground is Loy, as
-// that fight left him: on his back where she struck him down, or on his way to the door.
+// that fight left him: on his back where she struck him down, or on his way out to the right, as he went in the fight and goes
+// in the scene after it, with her looking after him.
 
 import type { CSSProperties } from "react";
 import type { At } from "./acts.ts";
@@ -24,7 +25,7 @@ export function Beaten(props: { readonly her: Stands | undefined; readonly loy: 
   const { her, loy, lies, room } = props, tall = loy?.tall ?? 0, wide = her === undefined ? 0 : her.tall * her.wide;
   // She is as large on either page: as he takes the room beside her where he lies.
   const one = Math.min(room.h / Math.max(her?.tall ?? 0, tall), room.w / (wide + (LIES.left + LIES.right) * tall - (loy === undefined ? 0 : UNDER))), high = tall * one;
-  const his: CSSProperties = { position: "absolute", height: high, width: (high * W) / H, bottom: BEHIND * one, left: 0 };
+  const his: CSSProperties = { position: "absolute", height: high, width: (high * W) / H, bottom: BEHIND * one };
   return (
     <div className="m-standing" aria-hidden="true" style={{ width: room.w, height: room.h }}>
       <div style={{ position: "relative", width: room.w, height: room.h }}>
@@ -32,8 +33,8 @@ export function Beaten(props: { readonly her: Stands | undefined; readonly loy: 
           <span className="m-figure" data-of="loy-lies" style={{ ...his, left: LIES.left * high - (high * W) / H / 2, bottom: BEHIND * one + LIES.down * high - high / 2, transform: `rotate(${TURNS}deg)` }}>
             {PIECES.map((piece, i) => <img key={i} src={loy.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, ...piece }} />)}
           </span>
-        ) : <span className="m-figure" data-of="loy-goes" style={his}><img src={loy.url} alt="" draggable={false} /></span>)}
-        {her !== undefined && <span className="m-figure" data-of="her" style={{ position: "absolute", height: her.tall * one, bottom: 0, right: 0 }}><img src={her.url} alt="" draggable={false} /></span>}
+        ) : <span className="m-figure" data-of="loy-goes" style={{ ...his, right: 0, transform: "scaleX(-1)" }}><img src={loy.url} alt="" draggable={false} /></span>)}
+        {her !== undefined && <span className="m-figure" data-of="her" style={{ position: "absolute", height: her.tall * one, bottom: 0, ...(loy === undefined || lies ? { right: 0 } : { left: 0 }) }}><img src={her.url} alt="" draggable={false} /></span>}
       </div>
     </div>
   );

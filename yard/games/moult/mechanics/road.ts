@@ -6,7 +6,7 @@
 
 import type { CardId, EncSim, Game, GameState, HubActs, HubOffer, Json, MapState, MapStop, Mechanic, MechFault, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  addBlock, applyStatus, byItemRoll, cardId, createCard, deckCards, drawFrom, favorId, favorsOf, gainFavor, gainGold, gainPlace, giveRelic, healRun, loseBlock, lowerMostHealth, modulesOf, raiseMostHealth, raiseTier, relicId, relicPool, removableAt,
+  addBlock, applyStatus, byItemRoll, cardId, createCard, deckCards, drawFrom, drawWeighted, favorId, favorsOf, gainFavor, gainGold, gainPlace, giveRelic, healRun, loseBlock, lowerMostHealth, mechLikelier, modulesOf, raiseMostHealth, raiseTier, relicId, relicPool, removableAt,
   rngKeys, seed, setFlag, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "../content/people.ts";
@@ -36,8 +36,8 @@ export type Cost =
 /** What a choice gives. */
 export type Gain =
   | { readonly health: number } | { readonly gold: number } | { readonly most: number }
-  /** A card by its id, or one of a rarity; a relic by its id, or one of those she lacks; a jar by its id. */
-  | { readonly card: string } | { readonly draft: "common" | "uncommon" | "rare" } | { readonly relic: string } | { readonly find: "relic" } | { readonly jar: string }
+  /** A card by its id, or one of a rarity; a relic by its id, or one of those she lacks, an ordinary one or one that bosses leave; a jar by its id. */
+  | { readonly card: string } | { readonly draft: "common" | "uncommon" | "rare" } | { readonly relic: string } | { readonly find: "relic" | "boss" } | { readonly jar: string }
   /** A card of her deck goes; so many are upgraded, named on the page. */
   | { readonly without: string } | { readonly better: number } | { readonly betterCard: string }
   | { readonly wears: number; readonly lasts: Lasts } | { readonly holds: number; readonly lasts: Lasts }
@@ -116,7 +116,8 @@ function drafted(game: Game, run: RunState, stop: MapStop, rarity: "common" | "u
   const pool = Object.values(game.content.cards).filter((c) => c.rarity === rarity);
   return drawFrom(mapSeed(run.map!), keyAt(run, stop, "card"), 0, pool, (c) => c.id)?.id ?? null;
 }
-const found = (game: Game, run: RunState, stop: MapStop): RelicId | null => [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(mapSeed(run.map!), keyAt(run, stop, "relic"), 0, (id) => id))[0] ?? null;
+const found = (game: Game, run: RunState, stop: MapStop, kind: "relic" | "boss"): RelicId | null =>
+  drawWeighted(mapSeed(run.map!), keyAt(run, stop, "relic"), 0, relicPool(game, run, kind === "boss" ? ["boss"] : ["common", "uncommon", "rare"]), (id) => id, (id) => mechLikelier(game, run, id)) ?? null;
 
 // ---- saying it ------------------------------------------------------------------------------------------------------
 
@@ -194,7 +195,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
     return { glyph: "upgrade", n: cards.length, text: `Upgrade ${list(names)}`, done: `${Upper(list(names))} ${cards.length === 1 ? "is" : "are"} upgraded`, cards: cards.map((k) => ({ id: k.card, from: k.tier, to: k.tier + 1 })), ...(cards.length === 1 ? { card: { id: c.card, tier: c.tier + 1 } } : {}) };
   }
   if ("relic" in x || "find" in x) {
-    const id = "relic" in x ? relicId(x.relic) : found(game, run, stop);
+    const id = "relic" in x ? relicId(x.relic) : found(game, run, stop, x.find);
     if (id === null) return nothing("relic");
     const name = game.content.relics[id]?.name ?? id;
     return { glyph: "relic", n: null, text: `Get ${name}`, done: `You have ${name}`, relic: id };
@@ -228,7 +229,7 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if ("better" in x) return bettered(game, run, stop, x.better).length === 0 ? "Those are all upgraded." : null;
   if ("betterCard" in x) { const c = copyOf(run, x.betterCard); return c === undefined ? `You have no ${nameOf(game, x.betterCard)}.` : c.tier >= topTier(game) ? "It is upgraded." : null; }
   if ("relic" in x) return run.relics.includes(relicId(x.relic)) ? "You have one." : null;
-  if ("find" in x) return found(game, run, stop) === null ? "There is nothing you lack." : null;
+  if ("find" in x) return found(game, run, stop, x.find) === null ? "There is nothing you lack." : null;
   if ("jar" in x) return favorsOf(run).length >= 3 ? "You have no room for a jar." : null;
   return null;
 }
@@ -269,7 +270,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   else if ("better" in x) for (const c of bettered(game, run, stop, x.better)) raiseTier(sim, c.uid);
   else if ("betterCard" in x) raiseTier(sim, copyOf(run, x.betterCard)!.uid);
   else if ("relic" in x) giveRelic(sim, relicId(x.relic));
-  else if ("find" in x) { const id = found(game, run, stop); if (id !== null) giveRelic(sim, id); }
+  else if ("find" in x) { const id = found(game, run, stop, x.find); if (id !== null) giveRelic(sim, id); }
   else if ("jar" in x) gainFavor(sim, favorId(x.jar));
   else { const owes = owedOf(x, cost); return owes === null ? null : { ...owes, from }; }
   return null;
@@ -403,7 +404,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   });
 }
 
-type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
+type Opening = { holds: number; lost: number; stand: { hp: number; of: number; readonly dead?: boolean } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -419,7 +420,7 @@ export function withRoad(inner: Mechanic): Mechanic {
       s.holds = Math.max(5, s.holds + total(s, "holds"));
       s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
       const up = total(s, "stands");
-      if (up > 0) s.stand = { hp: up, of: up };
+      if (up > 0) s.stand = { hp: up, of: up, dead: true };
       return s as unknown as Json;
     },
     run: {

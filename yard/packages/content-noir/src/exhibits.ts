@@ -17,7 +17,7 @@ export const TONIC_BOTTLE = flagId("tonic_bottle");
 /** What the president of the bank kept in his own bank (act2/fights/last-box.ts). */
 export const MERCHANTS_LETTERS = flagId("merchants_letters");
 export const exhibitFlags: readonly FlagDef[] = [
-  { id: MERCHANTS_LETTERS, name: "a bundle of letters", meaning: "You have the letters the Merchants' Bank's president locked up the day it failed. Half of them are from the Hill." },
+  { id: MERCHANTS_LETTERS, name: "a bundle of letters", meaning: "You have the letters the Merchants' Bank's president locked up the day it failed. Half of them are from Crown Hill." },
   { id: FELDS_NAMES, name: "Feld's names", meaning: "You have the names of forty people who never came back for their shoes." },
   { id: TONIC_BOTTLE, name: "the company doctor's tonic", meaning: "You have a bottle of the company doctor's tonic, with salt water in it." },
   { id: DOCS_CARBONS, name: "Doc's copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },

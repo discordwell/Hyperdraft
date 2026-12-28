@@ -79,9 +79,9 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
 const showsNow = (es: EncSim, s: FallState, blind: readonly EnemyUid[]): readonly NextStrike[] =>
   strikesOn(es, s, []).map((x) => ({ ref: x.ref, foe: Number(x.foe), flags: x.flags, ...(x.hidden === true || blind.includes(x.foe) ? { amount: 0, hidden: true as const } : { amount: x.amount }) }));
 
-const NOTHING_STARTS = { stings: [], ring: null, back: null, next: [] } as const;
+const NOTHING_STARTS = { stings: [], ring: null, back: null, next: [], drops: 0 } as const;
 /** What her next turn starts with, that start run on a copy of its own: what her own followers' Sting takes, the place the hunter's ring does, who joins her: none of the cards `unseen` as she ends this one, which the hunt may turn up; and what the hunt then shows. */
-function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back" | "next"> {
+function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], blind: readonly EnemyUid[]): Pick<Playing<GameState>, "stings" | "ring" | "back" | "next" | "drops"> {
   const then = cloneState(after);
   const told: Told[] = [];
   let seen: number | null = null;
@@ -101,6 +101,7 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], b
     stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
     ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
     next: es.enc.outcome === null ? showsNow(es, s, blind) : [],
+    drops: told.slice(0, seen ?? told.length).reduce((n, t) => n + (t.ev === FALL_EV.drop ? t.n : 0), 0),
   };
 }
 

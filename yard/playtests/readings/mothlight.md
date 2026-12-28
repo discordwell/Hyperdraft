@@ -1,4 +1,4 @@
-# Mothlight: first runs on Hard and on Regular (6d988b6c3), read by 08:06 UTC on 25 December 2026
+# Mothlight: first runs on Hard and on Regular (6d988b6c3), read by 08:06 UTC on 25 December 2026; live since 00:26 UTC on 28 December is c2d73d7f02, where whom Pip helped or robbed waits further on; its lead counts it
 
 - **On Hard a first run is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 7 of 40; about 4 of 100 is the aim. Nobody ended in Act 1, 19 ended in Act 2 and 14 in Act 3.
 - **Act 1 asks too little of him.** Its plain fights cost nothing in 37 of 113 and 4 health on average, and none of its 96 hard and last fights ended a run.

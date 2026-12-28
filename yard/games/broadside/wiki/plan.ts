@@ -18,6 +18,8 @@ import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET
 const { ROAD } = fight;
 /** Every card she can come by: those that are offered, and those that only a captain who has one leaves. */
 export const MET: typeof ROAD.cards = { ...ROAD.cards, ...ROAD.theirs };
+/** Who can hold the end of an act. The last act has one villain, who comes in several ways and has one name. (A player by hand, 2026-12-27: "The Other One, The Other One and The Other One, one of them".) */
+const holdsAct = (act: number): string => ((ids, names) => `${listed(names)}${names.length > 1 ? ", one of them," : ids.length > 1 ? `, in one of ${ids.length} ways,` : ""}`)(holders(act), [...new Set(holders(act).map((id) => run.captain(id).name))]);
 const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const tally = (xs: readonly string[]): Map<string, number> => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
@@ -197,7 +199,7 @@ function actOf(act: number): Act {
       ...(A.first === "fight" ? ["Every first stop is a fight."] : []),
       ...(A.captains.from > 1 ? [`No captain before stop ${A.captains.from}.`] : []),
       `Every way meets ${A.captains.least} or ${A.captains.most} captains, and at most ${many(A.fights, "short fight")}.`,
-      `Then ${listed(holders(act).map((id) => run.captain(id).name))}${holders(act).length > 1 ? ", one of them," : ""} at the end.`,
+      `Then ${holdsAct(act)} at the end.`,
     ],
     ways: [{ name: "The usual way", stops: usual }, ...(count(hardest, "captain") > count(usual, "captain") ? [{ name: "Most captains", stops: hardest }] : [])],
     pays: { fight: steel(FIGHT.steel), captain: steel(CAPTAIN.steel), ...(last ? {} : { [END_STOP]: steel(END.steel) }) },
@@ -214,7 +216,7 @@ const [first, ...further] = WRECK.looks;
 
 const STOPS: readonly Stop[] = [
   { id: "fight", name: STOP_NAMES["fight"]!, as: "fight", gives: [`Pays ${FIGHT.steel} steel, and mends ${REGULAR.mended} hull.`, `One of ${FIGHT.offer.cards} cards, all of the kind the map shows and one of them ${RARE.seldom} or ${RARE.old}, or none.`, jam] },
-  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", once: true, gives: [`Pays ${CAPTAIN.steel} steel.`, `One of ${CAPTAIN.cards} cards of his deck, or none.`, `And a part off his ship, or his yard crew, which mends ${ofIt(REGULAR.crew)} the match took, or neither.`, "If he gets away, it pays the steel and nothing else.", jam] },
+  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", once: true, gives: [`Pays ${CAPTAIN.steel} steel.`, `One of ${CAPTAIN.cards} cards of his deck, or none.`, `And a part off his ship, or his yard crew, which mends ${ofIt(REGULAR.crew)} the fight took, or neither.`, "If he gets away, it pays the steel and nothing else.", jam] },
   { id: "signal", name: STOP_NAMES["signal"]!, as: "event", gives: ["The map shows which one it is. One of the things you can do there costs nothing."], mayPay: true },
   {
     id: "wreck", name: STOP_NAMES["wreck"]!, as: "treasure", mayPay: true,
@@ -261,7 +263,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : []), ...ACTS.flatMap((a) => (a.mends === undefined ? [] : [`At the last stop of ${a.name}, a Foundry or Cover, no more than ${ofIt(a.mends)} you lack in hull can be mended.`]))],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the fight took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : []), ...ACTS.flatMap((a) => (a.mends === undefined ? [] : [`At the last stop of ${a.name}, a Foundry or Cover, no more than ${ofIt(a.mends)} you lack in hull can be mended.`]))],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 

@@ -20,7 +20,7 @@ const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.
 // tower answers": the tower grew under the pointer about its middle, and its name went out from under it by 20 px.
 export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
-.road-photo{position:absolute;inset:0;background:left center/auto 100% no-repeat;animation:road-photo 380ms ease-out 700ms both}
+.road-photo{position:absolute;inset:0;background:0 50%/cover no-repeat;animation:road-photo 380ms ease-out 700ms both}
 @keyframes road-photo{from{opacity:0}}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}

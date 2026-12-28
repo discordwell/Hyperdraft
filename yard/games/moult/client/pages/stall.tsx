@@ -34,8 +34,8 @@ const PASK = new URL("./pictures/stall/pask.webp", import.meta.url).href, BOARD 
 const PASK_SHAPE = 632 / 473;
 const { initial } = MANNER.book;
 
-/** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head. */
-const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 712, thick: 39, lies: 142, most: 484, peg: 1, pask: { x: 1132, h: 318 }, last: { x: 1262, w: 196 } };
+/** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head; `pask`: his fist ends with the frame, or it lies over the tabs (three players, 2026-12-27). */
+const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9, first: 62, wide: 222, gap: 9, board: 712, thick: 39, lies: 142, most: 484, peg: 1, pask: { x: 1122, h: 298 }, last: { x: 1262, w: 196 } };
 const PHONE = { ...DESK, x: 5, y: 3, w: 720, h: 417, k: 0.5, cord: 21, sag: 6, hangs: 6, first: 18, wide: 135, gap: 5, board: 384, thick: 24, lies: 79, most: 280, peg: 0.62, pask: null, last: null };
 /** The leaf these are drawn for, and how much higher the picture gets on a higher one: the cards may hang longer there. */
 const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 424;

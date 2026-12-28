@@ -111,8 +111,9 @@ describe("what a run is offered", () => {
     expect(share(at(2, ["giant-tube-worm"]), "heat")).toBeGreaterThan(1.3 * before);
   });
 
-  // The owner, 2026-12-23 (5.111): a pair that breaks the game keeps its strength, and its halves are met far apart.
-  it("holds the other half of a pair far more often from the next act on, and not in Act 1", () => {
+  // The owner, 2026-12-23 (5.111): a pair that breaks the game keeps its strength. And 2026-12-27: "if you find a combo enabler early you
+  // can build your run around it": nothing waits for a later act.
+  it("holds the other half of a pair far more often from the next act on, and any keepsake from the first page on", () => {
     const begun = (n: number, relics: readonly string[], cards: readonly string[] = []): GameState => {
       const state = { ...taking(game, fresh(game, n), cards) };
       Object.assign(state.run, { act: 2, day: 1 });
@@ -132,8 +133,7 @@ describe("what a run is offered", () => {
     const keepsake = (has: readonly string[]) => often((n) => relics(begun(n, [], has)).includes("ambergris"));
     expect(card(["ambergris"])).toBeGreaterThan(3 * card([]));
     expect(keepsake(["nine-brains"])).toBeGreaterThan(3 * keepsake([]));
-    // The other halves of these are cards of Act 1's first pages.
-    const late = ["ambergris", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
-    expect(ACTS.map((act) => late.filter((k) => (relicPool(game, at(act), ["common", "uncommon", "rare"]) as readonly string[]).includes(k)))).toEqual([[], late, late]);
+    const [first, ...later] = ACTS.map((act) => [...relicPool(game, at(act), ["common", "uncommon", "rare"])].sort());
+    for (const pool of later) expect(pool).toEqual(first);
   });
 });

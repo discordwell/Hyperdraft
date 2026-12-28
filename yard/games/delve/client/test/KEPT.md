@@ -7,18 +7,18 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 
 ## Real bugs
 
-- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). So is a wall's on its block, what the note on a Ring Wall or a Rocking Stone says it gives, and every number a page draws is the run's or the fight's. (2026-12-09, 12-19, 12-20, 12-22, 12-23, 12-24, 12-25, 12-26)
-  Shown by `preview-is-the-fight` "each foe is as his tag said, each wall as its block said" and "whoever flees as the boss falls", `pages` "every number of a fight is the fight's". Before: 137 tests in 18 files.
+- **B1** The number over each foe before Work is what he then has: his health as the next turn starts, his lost move, his flight, his Cracks and what Splitting Wedges take with them, what his own rule does. Each boss's own numbers too (Adder, Badger, Geode, Gas Toad, the King's house, the King in gold). So is a wall's on its block, what the note on a Ring Wall or a Rocking Stone says it gives, and every number a page draws is the run's or the fight's. (2026-12-09, 12-19, 12-20, 12-22, 12-23, 12-24, 12-25, 12-26, 12-27)
+  Shown by `preview-is-the-fight` "each foe is as his tag said, each wall as its block said", "whoever flees as the boss falls", "who wakes for a bone has his next blow over his hollow" and "a blow of one she has thrown a bone is said to be the front foe's", `pages` "every number of a fight is the fight's". Before: 137 tests in 18 files.
 - **B2** Who comes in later is told before: who, in how many turns, with what health, and whose fall brings him. (2026-12-12 (G2), 12-22, 12-24)
-  Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before". Before: 10 tests in 4 files.
+  Shown by `preview-is-the-fight` "whoever comes in stood on the page before" and "whoever comes in later stands on the page the turn before", `pages` "shows who waits with the act's boss". Before: 10 tests in 4 files.
 - **B3** A card says one level and one number wherever it stands: hand, block, offer, forge tile, raised face, under every keepsake. (2026-12-19 (LN449, LN450, LN456), 12-22, 12-23)
   Shown by `shown-is-got` "in the hand as laid on an empty course" and "on an offer, on the forge's tile and on its raised face". Before: 22 tests in 5 files.
 - **B4** The card, the metal and the sum a page shows are what she gets, at a stall, an event, a dig, a reward. (2026-12-23, 12-24 (LN446))
   Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
 - **B5** The price on a forge tile, on a tag and on the button that pays is what is then taken, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
   Shown by `shown-is-got` "a raise costs what its tile says", `never-pays` "a thing taken up says on its button what it then takes". Before: 9 tests in 2 files.
-- **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. (2026-12-22, 12-23, 12-24, 12-25)
-  Shown by `preview-is-the-fight` "says so where the card finds nothing to do". Before: 11 tests in 6 files.
+- **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. One the fight is over before is out, whatever it does. (2026-12-22, 12-23, 12-24, 12-25, 12-27)
+  Shown by `preview-is-the-fight` "says so where the card finds nothing to do" and "a card the fight is over before is out". Before: 11 tests in 6 files.
 - **B7** What a foe stops of a card is struck through on the card, in the air and laid. (2026-12-24)
   Shown by `preview-is-the-fight` "keeps what a foe stops of it, struck through". Before: 14 tests in 3 files.
 - **B8** A card held over a thing says what then comes of it (One Last Job, Both Hands, Elbow Grease, a card taken up from the row). (2026-12-24)
@@ -32,7 +32,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
 - **B12** Nothing that is read or pressed lies over another or outside the page, at a desk and on a phone, with Names on and off. (2026-12-12 (G2, six), 12-20 to 12-24 (45 marks in all))
   Shown by `phone-walk` "has every part of every page whole on it", `things` "hold its name whole on one line". Over the drawn page the graphics loop looks (`pnpm gfx --game delve`). Before: 308 tests in 32 files.
 - **B13** While a Work is played, and while a page goes, the page shows that moment: no foe jumps ahead, no card of the next turn, no button of the next page, nothing gone that comes back. (2026-12-12 (G2), 12-22 (six), 12-23, 12-24)
-  Shown by `leaves` "stays as it was until the picture changes", "is not drawn again at the setting Instant" and "brings each thing on the page once", `foe-words` "draws no sign on the course". Before: 116 tests in 10 files.
+  Shown by `leaves` "stays as it was until the picture changes", "is not drawn again at the setting Instant", "brings each thing on the page once" and "leaves who waits at the edge", `foe-words` "draws no sign on the course". Before: 116 tests in 10 files.
 - **B14** The one who strikes is the one whose blow it is, a wall's hit is the wall's, and every blow is struck by somebody. (2026-12-22, 12-23, 12-24 (two))
   Shown by `leaves` "each blow at her has a foe there who strikes it", "has the one strike whose blow it is" and "has a wall's hit come out of its own block". Before: 13 tests in 4 files.
 - **B15** One foe has one name: in the log, on his plate, in every hint, and is a he, a she or an it in all of them alike. So has a piece of the King's house, and it is no card of hers. (2026-12-20, 12-26)
@@ -47,10 +47,10 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `gave` "every choice of every event", "comes in once, each sum what the run then has more" and "a night's page says what it went on". Before: 28 tests in 8 files.
 - **B20** The forge's tiles stay where they stood as a card is raised or dug for, and two of one card are told apart. (2026-12-12 (G2), 12-22, 12-23 (four), 12-24)
   Shown by `gave` "no tile of the forge moves under the hand". Before: 11 tests in 4 files.
-- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear, a find past her reach; and Skip, that it leaves the seam. (2026-12-12, 12-19, 12-22, 12-23, 12-24 (two; LN443))
-  Shown by `pages` "says why, truly", "says at the stall why a card trades for none of hers", "has every card of the deck on the night's list" and "says of each find past her reach what it is", `gave` "says at Skip that it leaves the seam". Before: 22 tests in 8 files.
+- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear, a find past her reach; and Skip, that it leaves the seam. What looks chosen is chosen. (2026-12-12, 12-19, 12-22, 12-23, 12-24 (two; LN443), 12-27)
+  Shown by `pages` "says why, truly", "says at the stall why a card trades for none of hers", "has every card of the deck on the night's list", "has whatever is framed on the night's list picked" and "says of each find past her reach what it is", `gave` "says at Skip that it leaves the seam". Before: 22 tests in 8 files.
 - **B22** The run's last page names who felled her and where, in her own Work too, and leads on. (2026-12-12 (G2, three), 12-25)
-  Shown by `ending` "names who felled her" and "leads on". Before: 10 tests in 3 files.
+  Shown by `ending` "names who felled her", "leads on" and "has her lamp on the scale". Before: 10 tests in 3 files.
 - **B23** No hand, no page and no reload stops the game. (2026-12-21 (a blank page), 12-24 (fifteen cards in a hand; a card taken up at the rest))
   Shown by `things` "are 16 px or more", `never-pays` "a card taken up at the rest stops nothing". Before: 5 tests in 3 files.
 - **B24** No picture goes white: after another app was in front, after a thousand presses, or when one cannot be drawn. (2026-12-23, 12-24)

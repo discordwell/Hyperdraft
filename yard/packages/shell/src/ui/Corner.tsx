@@ -88,9 +88,11 @@ export function MapButton(props: DrawerButton & { readonly here?: boolean }) {
 
 /** The room at the corner's outer side, and between two of its signs, design px: the same in every game that uses the plain row. */
 export const CORNER_ROW = { desk: { edge: 12, gap: 14, h: 36 }, phone: { edge: 8, gap: 6, h: PHONE.tap } } as const;
+/** How many signs the row has with all of them there: what a game reckons its own room beside them with. */
+export const CORNER_SIGNS = 5;
 
 /**
- * The five signs in their row. `null` for a deck or a map leaves it out, as in a run with no map; `wiki`, `sound` and `menu`
+ * The signs in their row (`CORNER_SIGNS`). `null` for a deck or a map leaves it out, as in a run with no map; `wiki`, `sound` and `menu`
  * take the game's drawing alone. `h`: how tall the row is, the game's bar's height where it has one, whose line under it stays in
  * sight.
  */
@@ -98,7 +100,7 @@ export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0]
   const store = useStore();
   const row = CORNER_ROW[useForm() === "phone" ? "phone" : "desk"];
   return (
-    <div className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
+    <div data-corner-row="" className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
       {props.deck !== null && <DeckButton {...props.deck} />}
       {props.map !== null && <MapButton {...props.map} />}
       {store.game.words.terms !== undefined && <RulesButton {...props.wiki} />}

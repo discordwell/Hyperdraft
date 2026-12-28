@@ -1361,7 +1361,7 @@ function ShellCard(props: CardProps) {
     <CardBox card={props} thing={thing} flying={flying} names={labels && now.names === "after" ? "after" : undefined} smaller={one && ((worded ? said.px : textSize) < kept!.words || nameStep.px < (kept!.nameLeast ?? LINE_NAME_LEAST))}>
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
-        {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+        {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-better, var(--card-frame))", strokeWidth: 1.5 }} />}
       </svg>
       {slots?.cost === undefined && f.cost === null && props.says != null && <span {...says} style={{ display: "contents" }} />}
       {props.brief === true || now.cut === true ? (

@@ -71,7 +71,7 @@ export const hints: Hints = {
     "You leave a flight out until its fuel is gone, and it is lost. Bring it aboard the turn before, and one order sends it out again with a full tank.", // rules. strangers
     "You refuse cards in the first act to keep the deck small. Take one every time there, because with so few cards each one more helps.", // COUNTS 23 Dec 07:35: with twelve cards four more save over two hull a match, from seventeen on none does anything
     "You save steel for later, and it does nothing in a fight. Buy a part early, and it works in every fight after that.", // rules. sailor.mjs
-    "You show him your bow for the whole match, until its armor is gone. Turn a long side to him in between, for the armor there does not wear.", // rules: strips. COUNTS 23 Dec 07:23
+    "You show him your bow for the whole fight, until its armor is gone. Turn a long side to him in between, for the armor there does not wear.", // rules: strips. COUNTS 23 Dec 07:23
   ],
   // Counted, and nothing else is here: duel.md, "Two things together", 23 December, in brackets the hull each saves a match and how far that may be off. Both were refitted there.
   pairs: {

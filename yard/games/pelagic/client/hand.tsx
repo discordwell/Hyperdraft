@@ -4,7 +4,7 @@
 // Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -18,6 +18,7 @@ import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { moreOf } from "../content/more.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import { NO_HUSH } from "../mechanics/fall/observe.ts";
+import { numberWord } from "../mechanics/fall/words.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
@@ -28,7 +29,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE, TAKES } from "./board/skin-paint.ts";
-import { berth, giveSeat, hollowOf, openPlaces, placesOfSix, restOf, seatBack, seatOf as givenTo } from "./board/stand.ts";
+import { berth, giveSeat, hollowOf, openPlaces, openSpot, placesOfSix, restOf, seatBack, seatOf as givenTo } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
@@ -37,13 +38,13 @@ import { inkPlaces } from "./ink.tsx";
 import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { lesson } from "./ends.ts";
-import { armsOut, colourAt, eitherWay, giveInk, inkOf, inkSoFar, keyNow, namesOf, offers, playsOf, seatAt, takesPlace, withSeats } from "./play.ts";
+import { armsOut, colourAt, eitherWay, giveInk, inkOf, inkSoFar, keyNow, namesOf, offers, playsOf, seatAt, strikeAt, takesPlace, withSeats, withStrikes } from "./play.ts";
 import { laysLine } from "./pool.tsx";
-import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
+import type { FightLayout, Model, Now, PgObs, Shape, StrikeRef, TurnView } from "./shape.tsx";
 import { DROP, THING, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS } from "./table.tsx";
-import { ahead, doesAgain } from "./turn.tsx";
+import { ahead, doesAgain, guardsOf } from "./turn.tsx";
 import { doneRect, wayRects, waysAt } from "./ways.tsx";
 
 /**
@@ -51,7 +52,7 @@ import { doneRect, wayRects, waysAt } from "./ways.tsx";
  * place of her floor, from 0, that it is over or was let go on, where its follower comes to stand; null for the first that
  * is free. `waits`: those it can be let go on before it has been told all (play.ts `withSeats`).
  */
-export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; readonly seat: number | null; readonly waits: readonly string[] };
+export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; /** The strikes its follower may guard as it joins, and the one it is over. */ readonly strikes: readonly StrikeRef[]; readonly guards: StrikeRef | null; /** It is at Maren, or was a moment ago. */ readonly atHer?: boolean; readonly seat: number | null; readonly waits: readonly string[] };
 
 /** The card the hand holds, with what it can do and would do where it is; null where it holds none, or she plans no turn. */
 export function heldNow(m: Model, now: HandNow): CardHeld | null {
@@ -61,27 +62,45 @@ export function heldNow(m: Model, now: HandNow): CardHeld | null {
   if (t === null || fall === undefined || view === undefined) return null;
   const all = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
   // The first lesson has no use for them: its one follower stands where it always did.
-  const { plays, waits } = withSeats(all, view, lesson.on ? [] : openPlaces(live.spots).map((i) => DROP.hollow(i + 1)));
+  const { plays: seated, waits } = withSeats(all, view, lesson.on ? [] : openPlaces(live.spots).map((i) => DROP.hollow(i + 1)));
+  const joins = seated.at.get(DROP.stage);
+  const strikes = lesson.on || view.kind !== "follower" || joins === undefined || view.places.length > 0 || eitherWay(seated) ? [] : guardsOf(t, joins);
+  const plays = withStrikes(seated, strikes), guards = strikeAt(now.over, strikes);
   const over = seatAt(now.over);
   const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0 || (eitherWay(plays) && now.marked.length === 0)) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
   const colour = colourAt(now.over);
-  if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits };
+  if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits, strikes, guards };
   const arms = armsOut(fall, m.local.arms.length) > 0 ? giveInk(fall, view, m.local.arms, colour) : null;
   const whole = arms === null ? null : inkOf(fall, arms);
   // Over one of the three colours it shows what that brings, also where the ink wants a card more, or a place for its ghost.
   const soFar = whole === null && arms !== null && colour !== null ? inkSoFar(fall, arms) : null;
-  return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits };
+  return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits, strikes, guards };
 }
+
+/** ms that what a card may do as ink stays open once it has left Maren. */
+const LEAVES_HER = 600;
 
 export function useCardHeld(m: Model): CardHeld | null {
   const now = useHandNow((n) => (n?.by === "read" ? null : n));
   const fall = mechOf(m.obs)?.fall;
-  const held = now === null ? null : heldNow(m, now);
+  const told = now === null ? null : heldNow(m, now);
+  // At Maren, and for a moment after it has left her: the way from her to one of the three may cut a corner.
+  const [left, setLeft] = useState<number | null>(null);
+  const at = told !== null && colourAt(told.now.over) !== undefined ? told.view.card : null;
+  useEffect(() => {
+    if (at !== null) return setLeft(at);
+    const soon = window.setTimeout(() => setLeft(null), LEAVES_HER);
+    return () => window.clearTimeout(soon);
+  }, [at]);
+  const held = told === null ? null : { ...told, atHer: (at ?? left) === told.view.card };
   // Told while the page is drawn, since all that is drawn of it now stands by it; it stays told as the card is played.
   if (held !== null) giveSeat(live.spots, held.seat === null ? null : { card: held.view.card, place: held.seat });
   const key = held?.key ?? null;
   const soFar = held?.soFar === true;
-  useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key, ...(soFar ? { soFar } : {}) }), [key, soFar]);
+  const guards = held?.guards ?? null;
+  useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key, ...(soFar ? { soFar } : {}), ...(guards === null ? {} : { guards }) }), [key, soFar, guards]);
+  const strikes = held?.strikes.join(" ") ?? "";
+  useLayoutEffect(() => live.guards(held === null || held.strikes.length === 0 ? null : { may: held.strikes, over: guards }), [strikes, guards]);
   const uid = held?.view.card ?? null;
   const latest = useRef(fall);
   latest.current = fall;
@@ -132,6 +151,8 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean,
       const seat = latest.current.card?.seat ?? null;
       const from = seat !== null ? berth(seat, u) : p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k };
       live.scene.enterFrom = from === null ? null : { ...from, uid: now.uid };
+      const guards = latest.current.card?.guards ?? null;
+      live.sent = guards === null ? null : { card: now.uid, guards };
     };
     window.addEventListener("pointerup", up, true);
     return () => window.removeEventListener("pointerup", up, true);
@@ -143,6 +164,9 @@ const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly ActionKe
 
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
+
+/** What a card that takes several says once it is up: how many it has. Played, 2026-12-27: let go on one of two for One Body, it still said "Click where it goes.", and the click let that one go again. */
+const picksMore = (asks: HandView["asks"], has: number): { readonly next?: string } => (asks === null || asks.least < 2 || has >= asks.least ? {} : { next: has === 0 ? `Pick ${numberWord(asks.least)}.` : `${has} of ${asks.least}. Pick ${numberWord(asks.least - has)} more.` });
 
 /** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
 export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; /** Her new turn as it begins, while what it brings is told still. */ readonly dawns: FallView | null; readonly given: number; readonly held: CardHeld | null; /** What the play she holds comes to: the other cards show their price and their light as they will be then. */ readonly after: Now | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
@@ -179,17 +203,20 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       return { ...card, gives: ink, why, over: () => <Shade on={!plain && shut} ink={ink.length > 0} /> };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
+    // Before it is ever picked up: two players in one evening let one go in one pull and waited for what it does as it joins (2026-12-27).
+    const small = mine === null && view.young !== null && playsIn(o.legal, h.uid).every((key) => key.includes(YOUNG));
     return {
       ...card,
       // A trick that needs somebody is aimed from the hand (the owner, 2026-12-24, brief 5.137: "It could be like a targeting
       // arrow"). Whoever swims out, and what the open water takes, goes with the pointer.
       ...(view.kind !== "follower" && any === undefined && !at.has(DROP.stage) && namesOf(view).length > 0 ? { aims: true } : {}),
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
+      ...(view.places.length > 0 && view.aims.followers.length === 0 ? { next: "No room: pick who sinks." } : picksMore(view.asks, mine?.now.marked.length ?? 0)),
       ways: [...at].filter(([drop]) => mine !== null || (drop !== DROP.pool && drop !== DROP.rule)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       // Let go on an empty place, one that has more to be told waits there.
       gives: mine?.now.by === "drag" ? [...ink, ...mine.waits] : ink,
-      over: () => <><Shade on={shut} ink={inks} />{shut ? null : often}</>,
+      over: () => <><Shade on={shut} ink={inks} />{shut ? null : often}{small && <style>{notYet(h.uid)}</style>}</>,
       ...(any?.most === 1 && !eitherWay({ at, any }) ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
@@ -207,6 +234,22 @@ export type Laid = { readonly uid: number; readonly name: string; readonly rect:
 export function boxesAt(b: Board, u: Measure, yields: boolean): ReturnType<typeof boxesOf> {
   const stands: Board = yields ? { ...b, fish: b.fish.map((f) => (f.dies === "now" && f.room ? { ...f, dies: null, room: false } : f)) } : b;
   return boxesOf(stands, u, restOf(stands, u, live.spots, live.scene?.hand?.id ?? null));
+}
+
+/**
+ * Whether what a card of no colour may do as ink opens out in the water, each of the three a place of its own: once it has come
+ * to Maren, and not over anybody it may name, whose place is theirs; given to her, it is asked there. Seen, 2026-12-28: they
+ * were places all along, unseen, and One Body let go on Bosun went into the ink.
+ */
+export function opensInk(held: CardHeld | null, b: Board, u: Measure, takes: number): boolean {
+  if (held?.atHer !== true || held.view.clouds.length > 0) return false;
+  const boxes = boxesAt(b, u, false);
+  const three = inkPlaces(u, takes, true).slice(1).map((p) => ({ x: p.rect.x * u.k, y: p.rect.y * u.k, w: p.rect.w * u.k, h: p.rect.h * u.k }));
+  const named = [...b.fish.flatMap((f) => [f, ...f.riders]).filter((f) => offers(held.plays, DROP.follower(f.id))), ...b.kin.filter((x) => offers(held.plays, DROP.foe(x.uid)))];
+  return !named.some((x) => {
+    const r = boxes.get(x.fig);
+    return r !== undefined && three.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+  });
 }
 
 /** Whether one of hers is out of its place: at a strike, a guard, the food. */
@@ -262,7 +305,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   };
   const out = armsOut(fall, o.given);
   const does = (cs: readonly Colour[]): string => cs.map((c) => `${COLOUR_WORD[c]}: ${fall.ink.does[c]}.`).join(" ");
-  const ink = !o.planning ? [] : inkPlaces(u, fall.ink.takes, view?.clouds.length === 0 && out > 0, out === 0).map(({ drop, rect }): Place => {
+  const ink = !o.planning ? [] : inkPlaces(u, fall.ink.takes, out > 0 && opensInk(held, b, u, fall.ink.takes), out === 0).map(({ drop, rect }): Place => {
     const colour = colourAt(drop) ?? null;
     return {
       name: drop,
@@ -295,11 +338,20 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     if (either) return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: "Here: whole, or young?" };
     return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "Closed for this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };
   });
+  // The shield of each strike its follower may guard as it joins, where the water lights it (board/scene.ts `light`).
+  const lanes = restOf(b, u, live.spots).ways;
+  const strikes = (held?.strikes ?? []).flatMap((ref): readonly Place[] => {
+    const way = lanes.get(ref);
+    if (way === undefined) return [];
+    const q = openSpot(b.fish, way, u);
+    return [{ name: DROP.place({ kind: "g", guards: ref }), says: "this strike", rect: { x: stage.x + (q.x - 74) * u.k, y: stage.y + (q.y - 38) * u.k, w: 148 * u.k, h: 76 * u.k }, exact: true, near: u.phone ? 12 : 8, line: "It joins, and guards this strike." }];
+  });
   // The three a card of no colour may do stand over all that swims there.
   const [hers, three] = [ink.slice(0, 1), ink.slice(1)];
   return [
     ...hers,
     ...seats,
+    ...strikes,
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig]).map((p) => ({ ...p, rect: over(p.rect, stage.y + lifeTop(u, b.hunter!.boss)) }))),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
@@ -374,6 +426,7 @@ export const RING_COMES = "pg-ring";
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined && (card === null || card.plays.at.has(DROP.stage) || card.plays.any?.go(card.now.marked) != null) ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:") || place === DROP.done || place === DROP.rule) return { borderStyle: "none", background: "none", boxShadow: "none" };
+  if (place.startsWith("place:")) return { borderStyle: "none", background: "none", boxShadow: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
@@ -385,7 +438,7 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
 const OVER_ONE = { desk: { w: 84, h: 112, above: 34, way: 84 }, phone: { w: 64, h: 84, above: 34, way: 46 } } as const;
 
 /** Whether a card has places in the water besides the water: one of those that swim there, or its two ways in. An empty place that it joins at is the water. */
-const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...[...at.keys()].filter((drop) => seatAt(drop) === null), ...(any?.of ?? [])].some((drop) => drop !== DROP.stage && drop !== DROP.pool);
+const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...[...at.keys()].filter((drop) => seatAt(drop) === null && !drop.startsWith("place:")), ...(any?.of ?? [])].some((drop) => drop !== DROP.stage && drop !== DROP.pool);
 
 /** How large a card of the phone's hand is drawn while it is dragged. */
 export const PHONE_GHOST = { w: 80, h: 104 } as const;
@@ -410,6 +463,18 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
  */
 export const layerOf = (card: CardHeld | null): { readonly layer?: number } => (card !== null && card.view.aims.cards.length > 0 ? {} : { layer: 2 });
 
+/** What the key of a card cast young says. */
+const YOUNG = ">young";
+/**
+ * Where a card comes young, what of it does not count yet is grey: its words, its grown numbers and their price
+ * (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
+ * dragged as a small one, show that").
+ */
+function notYet(uid: number): string {
+  const of = `:is([data-drag-ghost="${uid}"], [data-hand-card="${uid}"])`;
+  return `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} .card-text [data-term="young"] { color: var(--on-card) !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+}
+
 /**
  * What holds while a card is held: what lies over its places in the water lets a press through to them, and the card at
  * the pointer has a layer of its own, so that it is moved and not painted anew with the water's words at every step (the
@@ -422,11 +487,7 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
   const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
-  // Where it would come young, what of its card does not count yet is grey: its words, its grown numbers and their price
-  // (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
-  // dragged as a small one, show that").
-  const of = `:is([data-drag-ghost="${view.card}"], [data-hand-card="${view.card}"])`;
-  const small = props.card.key?.endsWith(">young") !== true ? "" : `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+  const small = props.card.key?.includes(YOUNG) === true ? notYet(view.card) : "";
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 

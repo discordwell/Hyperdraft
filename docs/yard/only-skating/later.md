@@ -27,7 +27,7 @@ The rest, one line each:
 - Without 3D the last pages are weak (she stands small, a fist over her face).
 - The wiki's planner for a run does not know that the first card offer shows only what the first fight has shown.
 - On a phone the sentence told once beside RIDE ON lies over the last card of the hand till the first press.
-- The Town Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
+- The Gatehouse Clock is part of its street and stays there when it ends a run, so she lies small across the picture from it, most of all on
   a phone.
 - When the Framer ends a run the small frame that shuts round her melts away before she falls; some of it could lie about her.
 - On Fast Suet has his lid before his face in one picture, and the fire comes at once.
@@ -63,7 +63,7 @@ The rest, one line each:
 - On its fall page the Giant still stands with its eyes lit while the line says it is down.
 - The Sister's sign (a white board in a black box) is taken for something done to her own line: it is 1 more hit for each trick.
 - At the Plaza on a phone the plate of what the place favours touches the front man's star while the sentence stands.
-- The Town Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
+- The Gatehouse Clock's bell and the Giant's hammers are begun when the page has been written (`skin/clock.ts`, `skin/giant.ts`), where all else a
   place moves is as far along as its moment is due (`spot-play.ts` `since`): on a slow page they come a little after the number.
 - On Hard, when the Receiver is given what it wants, only the number, the health running down and its struck-out hit say so: it makes no gesture and no
   sound of its own as it takes it.
@@ -73,3 +73,13 @@ The rest, one line each:
 - The slip of the Receiver's own hit says that each of its hits grows by 4 every turn. Its next move can be two smaller hits: after a 14 came
   a 14 again (7 twice) and then a 19, where a reader had reckoned with 18. The slip could give the sum of its next move if she waits; the page
   has that number only once it no longer asks.
+
+**What the owner's words of 25 December for all games would ask here** (docs/yard/BRIEF.md 5.177 to 5.179, said over Santa Claude; every card,
+part and term read against them that evening):
+
+- "Anything that skips enemy turns is really good by default!": rare or used up, once a fight, and it costs. Two things here come round again.
+  Chicken (rare, 1 energy) costs 2 Grip a ride, but Chicken+ costs 1 and its own two hand tricks give 2, so it pays for itself. The Provost's
+  Whistle, a common part, blows at every line's second ride. The Velvet Rope's is once a fight. Once a fight for both would do.
+- "You should be able to explain a keyword without referencing other keywords": Dues, Interest, Feat, 720 and God trick can't be understood
+  from their own line alone (`wiki/terms.ts`). No card has more than 34 words or five short sentences.
+- Pointing at a stop shows the way there and all that can still be reached from it: comes with the shared map (`RunMap.tsx`) when that has it.

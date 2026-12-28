@@ -9,13 +9,13 @@
 import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, MapView } from "../../../packages/core/src/index.ts";
-import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Send } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -25,9 +25,10 @@ import { bodyWord } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { Bank } from "./bank.tsx";
+import { GANG_DRAWER } from "./drawers.ts";
 import { byHerCards } from "./frame.ts";
 import { called } from "./meant.ts";
-import type { Model, PgObs } from "./shape.tsx";
+import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
@@ -51,11 +52,14 @@ export const DECK_WORDS = {
   always: (name: string) => `${name} always goes down.`,
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
-  back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back from home.`,
+  back: (names: readonly string[], act: number, least: number) => `You need ${least} cards in Act ${act}, so ${listed(names)} ${names.length === 1 ? "is" : "are"} back in your deck.`,
+  /** Opens her cards, where she takes another in its place. */
+  choose: "CHOOSE",
+  chooseTip: { title: "Choose for yourself", line: "Opens your cards: who goes down and who stays home." },
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   come: (names: readonly string[]) => `${listed(names)} will be beside you against Carmine.`,
-  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
-  insteadOf: ["instead of one", "you began with?"],
+  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. A third could not tell whether one must go (2026-12-27). And one kind of those who may, `n` of them going down. */
+  insteadOf: ["for one you began", "with, if you like"],
   /** The rest of those who may stay home, where a low window has no room for them all. */
   more: "More",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
@@ -174,10 +178,11 @@ const NOTE_MORE = 42;
 /** A line of words alone is no higher than its letters: two of them lie under the cards a won hunt offers, not over what those say. */
 const NOTE_LINE = 24;
 
-/** What the note says now: who stays home for a card, who came back, who grew and who joined for the last fight; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
-export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[]; readonly come: readonly string[] } | null {
+/** What the note says now: who stays home for a card, who came back, who grew and who joined for the last fight; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx).
+ * On a phone it waits till the reward is taken: it lay over the words of the cards laid out and over PASS (by hand, 2026-12-27). */
+export function wentOf(m: Model, phone: boolean): { readonly out: readonly CardView[]; readonly back: readonly CardView[]; readonly grew: readonly CardView[]; readonly come: readonly string[] } | null {
   const o = pageObs(m);
-  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
+  if (o === null || o.deck === null || o.screen.view === "encounter" || (phone && o.screen.view === "reward") || o.deck.asks.length > 0) return null;
   const mine = (uids: readonly number[] = []): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const went = { out: mine(o.deck.sent), back: mine(m.local.went?.back), grew: mine(m.local.went?.grew), come: m.local.went?.come ?? [] };
   return went.out.length + went.back.length + went.grew.length + went.come.length === 0 ? null : went;
@@ -187,12 +192,13 @@ export function wentOf(m: Model): { readonly out: readonly CardView[]; readonly 
  * The word of it, in one line, on a bank of the hand's sand (bank.tsx) at the page's foot: on a desk by her cards at the foot
  * of the line, on a phone at the right, and at a stop over LEAVE.
  */
-export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) {
+export function WentNote(props: { readonly m: Model; readonly send: Send<Shape>; readonly box: DesignBox }) {
   const o = pageObs(props.m);
-  const went = wentOf(props.m);
+  const choose = useTip(DECK_WORDS.chooseTip);
+  const phone = props.box.form === "phone";
+  const went = wentOf(props.m, phone);
   if (o === null || went === null) return null;
   const { out, back, grew, come } = went;
-  const phone = props.box.form === "phone";
   const map = o.screen.view === "board";
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
@@ -208,7 +214,17 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
     <div key={`${uids(out)}:${uids(back)}:${uids(grew)}:${come.join()}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : out.length > 0 ? 4 : 1, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
       <style>{"@keyframes pg-bank{from{transform:translateY(110%)}}@keyframes pg-swim{from{translate:-110% 0;opacity:0}}"}</style>
       <Bank o={o} w={wide} h={high} open={map} />
-      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), props.m.local.went!.act, props.m.local.went!.least)}</span>}
+      {back.length > 0 && (
+        <div style={{ display: "flex", gap: 16, alignItems: "center", pointerEvents: "auto" }}>
+          <span style={word}>{DECK_WORDS.back(back.map(called), props.m.local.went!.act, props.m.local.went!.least)}</span>
+          {/* Two players, 2026-12-27: the game had picked who comes back. */}
+          {o.deck!.cards.some((c) => c.home && c.stands === "counts") && (
+            <UiButton control="choose-back" tip={choose} onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} style={{ flex: "none", minHeight: phone ? PHONE.tap : 36, padding: "0 14px", fontSize: phone ? 16 : NOTE_WORDS }}>
+              {DECK_WORDS.choose}
+            </UiButton>
+          )}
+        </div>
+      )}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
         return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(called(c), bodyWord(body))}</span>;

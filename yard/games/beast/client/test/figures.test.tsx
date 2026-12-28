@@ -676,6 +676,24 @@ describe.skipIf(WRITES)("a full cage", () => {
     expect(laid.map((x) => x.line)).toEqual(laid.map((x) => x.line).toSorted((a, b) => b - a));
   });
 
+  // Regression (a reader of pictures, 2026-12-27): the last door at the chains shut on a cage in which nobody found the Doorman.
+  it("has the Doorman of the chains in front of the two he let in, larger than either, both their faces at his sides", () => {
+    // He is the widest and the tallest there; the cage has him at least, with nobody else in it, as large.
+    const sizes: Readonly<Record<number, number>> = { 1: 330, 2: 240, 3: 240 }, of = (uid: number): number => sizes[uid]!, wide = (uid: number): number => (uid === 1 ? 1.2 : 0.6) * of(uid);
+    const cage = (roster: readonly number[]) => cagedLines({ roster, stands: new Map(roster.map((uid) => [uid, "cage" as const])), leads: 1 }, ROOM, wide, () => undefined, of, HIGH), high = (x: Laid[number]): number => of(x.uid) * x.fit;
+    const all = cage([2, 1, 3]), him = all.at(-1)!, two = all.slice(0, -1);
+    expect([him.uid, him.line, him.up]).toEqual([1, 0, 0]);
+    expect(high(him)).toBe(high(cage([1])[0]!));
+    for (const x of two) {
+      expect(x.line).toBeGreaterThan(0);
+      expect(high(x)).toBeLessThan(0.75 * high(him));
+      // The face, the upper sixth of it, is past his shoulders and under the frame.
+      expect(Math.abs(x.x - him.x)).toBeGreaterThan(0.2 * high(him));
+      expect((1 + x.up) * high(x)).toBeLessThan(high(him));
+    }
+    expect(Math.sign(two[0]!.x - him.x)).toBe(-Math.sign(two[1]!.x - him.x));
+  });
+
   it.each([5, 8])("has %i stand two by two under A Cell for Two, a pair side by side, larger than in one line and nobody's face behind a head", (n) => {
     const roster = Array.from({ length: n }, (_, k) => k + 1), wide = (uid: number): number => 0.62 * tall(uid), pairs = Array.from({ length: Math.ceil(n / 2) }, (_, k) => (2 * k + 1 < n ? { of: [2 * k + 1, 2 * k + 2] } : { of: [n], over: true as const }));
     const two = cagedLines({ roster, stands: new Map(roster.map((uid) => [uid, "cage" as const])), pairs }, ROOM, wide, () => undefined, tall, HIGH), high = (x: (typeof two)[number]): number => tall(x.uid) * x.fit;

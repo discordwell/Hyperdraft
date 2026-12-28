@@ -43,6 +43,7 @@ import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { fallPayload, stepOf } from "./hub.ts";
 import { LINE_W, PHONE_LINE_W, cornerRoom } from "./frame.ts";
+import { HOVER } from "./hover.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
@@ -101,7 +102,7 @@ export const STOP_WORDS = {
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
-  oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
+  oneOf: (names: readonly string[]) => `your pick of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: waySaid(price, gives) }),
 } as const;
 
@@ -414,22 +415,22 @@ export type Offer = { readonly face: CardFaceView; readonly uid: number; readonl
  */
 const OFFERED = `
 [data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
-[data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
-[data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
-[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: var(--radius-card); }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) { outline: none; box-shadow: none; }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: var(--radius-card); }
 [data-zone="unknown"] > [data-offered] { animation: pelagic-offered 340ms cubic-bezier(.2,.9,.3,1.15) backwards; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
 @keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
 [data-hung] [data-faint] { opacity: .28; transition: opacity 140ms ease-out; }
-[data-hung]:is(:hover, :focus-visible) [data-faint] { opacity: .75; }
+[data-hung]:is(${HOVER}, :focus-visible) [data-faint] { opacity: .75; }
 [data-comes-back] { color: var(--game-glow); transition: transform 140ms cubic-bezier(.2,.9,.3,1.4); }
-[data-hung]:is(:hover, :focus-visible) [data-comes-back] { transform: scale(1.22); }
+[data-hung]:is(${HOVER}, :focus-visible) [data-comes-back] { transform: scale(1.22); }
 [data-returned] { --from: 44vh; animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
 [data-tile][data-returned] { --from: 14vh; }
 @keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, var(--from)) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
-:is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
+:is([data-offered], [data-tile]):has(button:enabled:is(${HOVER}, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
 export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
@@ -705,8 +706,8 @@ function Asks(props: { readonly title: string; readonly line: string }) {
 const STONES = `
 [data-control="way"] > * { position: relative; transition: transform 170ms cubic-bezier(.3,1.5,.5,1), filter 120ms; }
 [data-control="way"] > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: brightness(.95); }
-[data-control="way"]:is(:hover, :focus-visible):enabled > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
-[data-control="way"]:is(:hover, :focus-visible):enabled > :not(img) { transform: translateY(-2px); }
+[data-control="way"]:is(${HOVER}, :focus-visible):enabled > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
+[data-control="way"]:is(${HOVER}, :focus-visible):enabled > :not(img) { transform: translateY(-2px); }
 [data-control="way"]:active:enabled > *, [data-control="way"][data-taken] > * { transform: translateY(3px); transition-duration: 60ms; }
 [data-control="way"]:disabled:not([data-taken]) { opacity: .5; }
 [data-control="way"][data-taken] { opacity: 1; }

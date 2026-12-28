@@ -23,11 +23,11 @@ import { endDay } from "./days.ts";
 import { dealFind, dealFindOf, kitHolds, pieceUse } from "./kit.ts";
 import { raiseTier, topTier, upgradable } from "./off-duty.ts";
 import { lastOpenDay } from "./leads.ts";
-import { dropFavor, favorsOf } from "../engine/favors.ts";
+import { dropFavor, favorsOf, nextInLine } from "../engine/favors.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { relicText } from "../text/render.ts";
 import { encounterWord, sumSaid, wordsOf } from "../text/words.ts";
-import type { CardId, CaseId, RelicId } from "../ids.ts";
+import type { CardId, CaseId, FavorId, RelicId } from "../ids.ts";
 
 // ---- who is in the chair --------------------------------------------------------------------------------------------
 
@@ -159,6 +159,12 @@ function pay(sim: Sim, id: string, p: CallerPrice): void {
 /** Whether a gift is a relic in a run that has none: somebody owes you one in its place (content `DealRules` favorsForRelics). */
 const owedInstead = (game: Game, g: CallerGift): boolean => dealRule(game, "favorsForRelics") !== undefined && ("relic" in g || "relics" in g || "bossRelics" in g);
 
+/** Who will owe you one for a gift from `id`, a caller or whoever is at the door: known before you take it, so the page can say who. */
+export function whoOwes(game: Game, run: RunState, id: string, g: CallerGift): FavorId | undefined {
+  if (owedInstead(game, g)) return nextInLine(game, run);
+  return "favors" in g ? drawFrom(run.seed, rngKeys.caller(id, "favor"), 0, g.favors, (f) => f) : undefined;
+}
+
 /** What is given on the spot; what has to be picked is a choice to come. */
 export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[] {
   const run = sim.state.run;
@@ -186,7 +192,7 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
   else if ("relics" in g) return [{ choice: "prizeRelic", key: rngKeys.caller(id, "relics"), count: g.relics }];
   else if ("bossRelics" in g) return [{ choice: "bossRelic", key: rngKeys.caller(id, "relics") }];
   else if ("favors" in g) {
-    const favor = drawFrom(run.seed, rngKeys.caller(id, "favor"), 0, g.favors, (f) => f);
+    const favor = whoOwes(sim.game, run, id, g);
     return favor === undefined ? [] : [{ choice: "favor", favor }];
   }
   return [];
@@ -227,8 +233,13 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   return `${many} in your deck${forGood} (${def.name})${asks}`;
 }
 
-export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
-  if (owedInstead(game, g)) return "somebody owes you one";
+/** What a gift is, in words. `from` is who gives it: with the run, it names who will owe you one. */
+export function giftWords(game: Game, run: RunState | null, g: CallerGift, from: string): string {
+  if ("favors" in g || owedInstead(game, g)) {
+    const one = run === null ? undefined : whoOwes(game, run, from, g);
+    const names = (one !== undefined ? [one] : "favors" in g ? g.favors : []).map((f) => game.content.favors?.[f]?.name ?? f);
+    return `${names.length === 0 ? "somebody" : names.length === 1 ? names[0] : `one of ${and(names)}`} owes you one`;
+  }
   if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(kindSaid(game, c.card, c.tier))))}`;
   if ("gold" in g) return sumSaid(wordsOf(game), g.gold);
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
@@ -248,9 +259,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("card" in g) return kindSaid(game, g.card, g.up === true ? topTier(game) : 0);
   if ("betters" in g) return `every ${g.betters.map((c) => cardDef(game.content, c).name).join(" and ")} you have, upgraded`;
   if ("waits" in g) return `every lead that can wait stays open ${g.waits === 1 ? "a day" : `${g.waits} days`} longer`;
-  if ("bossRelics" in g) return "1 of 3 boss relics";
-  const one = g.favors.length === 1 ? game.content.favors?.[g.favors[0]]?.name : undefined;
-  return `${one ?? "somebody"} owes you one`;
+  return "1 of 3 boss relics";
 }
 
 /** What a piece of the kit does in the last fight (rule 193), as a clause after its name; for a page about nobody's run, that it is for that fight. */
@@ -260,8 +269,8 @@ function pieceDoes(game: Game, run: RunState | null, kind: PieceKind): string {
   const use = pieceUse(game, run, kind);
   const does = [
     ...(use.own ? ["has a step of its own"] : []),
-    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of "${s.step}"`))}`]),
-    ...use.swaps.map((s) => `turns "${s.from}" into "${s.to}"`),
+    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of the step "${s.step}"`))}`]),
+    ...use.swaps.map((s) => `makes ${s.by} do "${s.to}" in place of "${s.from}"`),
   ];
   return does.length === 0 ? `which ${last} has no use for` : `which ${and(does)} in ${last}`;
 }
@@ -275,10 +284,10 @@ function inside(s: string): string {
   return OPENERS.has(said.split(" ")[0]!) ? said.charAt(0).toLowerCase() + said.slice(1) : said;
 }
 
-/** An answer's price and what it brings, in words; `run` null: for a page that is about nobody's run. */
-export function wayWords(game: Game, run: RunState | null, w: CallerWay): { readonly pays: string; readonly gets: string } {
+/** The price of an answer to `caller` and what it brings, in words; `run` null: for a page that is about nobody's run. */
+export function wayWords(game: Game, run: RunState | null, caller: string, w: CallerWay): { readonly pays: string; readonly gets: string } {
   const has = (xs: readonly string[]): string => and(xs.filter((x) => x !== ""));
-  return { pays: has((w.pays ?? []).map((p) => priceWords(game, run, p))), gets: has(w.gets.map((g) => giftWords(game, run, g))) };
+  return { pays: has((w.pays ?? []).map((p) => priceWords(game, run, p))), gets: has(w.gets.map((g) => giftWords(game, run, g, caller))) };
 }
 
 /** Who comes another day because of this answer. */
@@ -298,7 +307,7 @@ export function promisesOf(game: Game, run: RunState): readonly PromiseView[] {
     if (back.length === 0) return [];
     const came = called.flatMap((n) => {
       const then = back.find((x) => x.id === n.id)?.ways.find((x) => x.id === n.way);
-      return then === undefined ? [] : [{ act: n.act, day: n.day, ...wayWords(game, null, then) }];
+      return then === undefined ? [] : [{ act: n.act, day: n.day, ...wayWords(game, null, n.id, then) }];
     });
     return [{ name: c.name, by: c.by, label: w.label, says: w.later ?? "", open: came.length < back.length, came }];
   });
@@ -369,7 +378,7 @@ export const callersHub: HubActs = {
       .map((w) => ({ w, n: worth(game, run, c, w) }))
       .sort((x, y) => y.n - x.n)
       .map(({ w }) => {
-        const { pays, gets } = wayWords(game, run, w);
+        const { pays, gets } = wayWords(game, run, c.id, w);
         const gives = [gets, w.later ?? ""].filter((x) => x !== "").join(". ");
         return { payload: callerAct(c, w), name: `${c.name}: ${w.label}`, price: pays === "" ? "free" : pays, ...(gives === "" ? {} : { gives }), forced: true as const };
       });

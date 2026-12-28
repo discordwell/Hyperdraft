@@ -19,7 +19,7 @@ import { fishSize, ghostsAt } from "./board/stand.ts";
 import type { CardHeld } from "./hand.tsx";
 import { RING_COMES } from "./hand.tsx";
 import { called } from "./meant.ts";
-import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
+import { Said, comesMs, goesMs, landed, saidTall } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { eitherWay, namesOf } from "./play.ts";
 import type { TurnView } from "./shape.tsx";
@@ -104,7 +104,7 @@ export function Asked(props: { readonly card: CardHeld | null; readonly board: B
       <style>{`[data-where-it-goes]{visibility:hidden}[data-hand-card="${uid}"]${phone ? "" : ":not(:hover)"}{opacity:.5}`}</style>
       <UiButton control="wait-back" label={`Take ${called(waiting.view)} back`} onClick={props.onBack} style={{ position: "absolute", left: stage.x + (at.x - size.w / 2) * u.k, top: stage.y + (at.y - size.h / 2) * u.k, width: size.w * u.k, height: size.h * u.k, minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", boxShadow: "none", zIndex: 1 }}>{null}</UiButton>
       {/* On a phone the card itself lies open beside it and says so, and there is no room over its head. */}
-      {!phone && <Said x={Math.max(stage.x + half + 6, stage.x + at.x * u.k)} y={stage.y + (at.y - size.h / 2) * u.k - saidRoom(phone)} phone={phone} pace={pace}>{words}</Said>}
+      {!phone && <Said x={Math.max(stage.x + half + 6, stage.x + at.x * u.k)} y={stage.y + (at.y - size.h / 2) * u.k - saidTall(phone)} phone={phone} pace={pace}>{words}</Said>}
     </>
   );
 }

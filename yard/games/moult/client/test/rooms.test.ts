@@ -49,7 +49,7 @@ const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w &
 const within = (a: Rect, b: Rect): boolean => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.w <= b.x + b.w + 1 && a.y + a.h <= b.y + b.h + 1;
 const over = (e: EnemyView, enc: EncounterView) => landing(intentOf(e.intent, false, e.traits), e, enc);
 
-// Two men's signs lay over one another, a bar stood under the wrong foe, the third of three men had no name (23, 24); the note of the moult
+// Two men's signs lay over one another, a bar stood under the wrong foe, the third of three men had no name (23, 24), nor on a phone two of four (27); the note of the moult
 // lay over the first two cards, and on a phone 640 px wide it had no place, and the page stopped (24).
 it.each(["desk", "phone", "small"] as const)("each sign, bar and note has its own place: %s", (size) => {
   const box = boxAt(size), phone = size !== "desk", wrong: string[] = [];
@@ -67,7 +67,7 @@ it.each(["desk", "phone", "small"] as const)("each sign, bar and note has its ow
       ill(`the bar of ${e.name} under it`, mid < f.feet.x - f.before - 30 || mid > f.feet.x + f.behind + 30 || f.plate.y < l.floor);
       ill(`the bar of ${e.name} apart from the next`, next !== undefined && f.plate.x + f.plate.w >= next.plate.x);
     });
-    if (size === "desk" && room === "a2_men") ill("a name for each of three men", enc.enemies.some((e) => !l.written!.get(enemyId(e.uid))!.named));
+    if (size === "desk" ? room === "a2_men" : size === "phone" && room === "a1_nest" && enc.turn < 3) ill("a name for each of them", enc.enemies.some((e) => !l.written!.get(enemyId(e.uid))!.named));
     const v = viewOf(enc)!;
     if (v.moult.why !== null) continue;
     const hand = Array.from({ length: 10 }, () => ({ title: "All Four at Once+", text: "Every hit that would take health off you this turn takes a limb instead, while you have one to spare." })), order = enc.enemies.some((e) => e.traits?.some((t) => t.id === "order") === true);

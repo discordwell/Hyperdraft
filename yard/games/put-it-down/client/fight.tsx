@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { PointerEvent, ReactNode } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -12,7 +12,8 @@ import { Hand, placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { type HandNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { type HandCard, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, type Gold, HELD, endsOf, goldAt, placesOf, playOf, sendsHome, tried } from "../fight/board.tsx";
@@ -106,7 +107,19 @@ function Raised(props: { readonly uid: number; readonly up: boolean; readonly at
     const { pointerId, pointerType, isPrimary, clientX, clientY, button, buttons } = e.nativeEvent;
     document.querySelector(`[data-hand-card="${props.uid}"]`)?.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, pointerId, pointerType, isPrimary, clientX, clientY, button, buttons }));
   };
-  return <div data-raised-key={props.uid} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", touchAction: "none", pointerEvents: up ? "auto" : "none" }} {...(up ? { onPointerDown: hands, onClick: props.close } : {})}>{props.children}</div>;
+  // A word that explains itself does so, and the key stays up (a new player tapped "crate" and it went back, 12-28): there the row has the finger only once it goes somewhere.
+  const word = (e: MouseEvent | PointerEvent): boolean => (e.target as Element).closest("[data-term]") !== null;
+  const explains = (e: MouseEvent): void => {
+    const from = (e.target as Element).closest<HTMLElement>("[data-term]")!, { tip: title, tipLine: line, term } = from.dataset;
+    if (title !== undefined && line !== undefined) tips.hold({ id: tips.id(), words: { title, line }, el: e.currentTarget as HTMLElement, from, page: termPage(term ?? "") }, "touch");
+  };
+  const pressed = (e: PointerEvent): void => {
+    if (!word(e)) return hands(e);
+    const { clientX: x, clientY: y } = e, over = (): void => { window.removeEventListener("pointermove", goes); window.removeEventListener("pointerup", over); window.removeEventListener("pointercancel", over); };
+    const goes = (to: globalThis.PointerEvent): void => { if (Math.hypot(to.clientX - x, to.clientY - y) > 8) { over(); hands(e); } };
+    window.addEventListener("pointermove", goes); window.addEventListener("pointerup", over); window.addEventListener("pointercancel", over);
+  };
+  return <div data-raised-key={props.uid} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", touchAction: "none", pointerEvents: up ? "auto" : "none" }} {...(up ? { onPointerDown: pressed, onClick: (e) => (word(e) ? explains(e) : props.close()) } : {})}>{props.children}</div>;
 }
 
 /** In the lesson: what the step speaks of is ringed, and an end that is to be dragged shows which way. */
