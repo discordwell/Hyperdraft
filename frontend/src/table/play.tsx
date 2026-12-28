@@ -17,13 +17,13 @@ import { overRow } from './kit/read';
 import { OWN, PRESS_MS, meantOf, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
-import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
+import { agreed, changeAt, diesByDefault, fatesOf, goesHome, zoneOf } from './kit/compare';
 import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
-import { signOn, toldAt } from './kit/signs';
+import { signOn, tappedAt, toldAt } from './kit/signs';
 import { foreseen, isShown } from './trips';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, standingOf, stopOf, takesUp, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -31,7 +31,7 @@ const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): bool
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
 };
 
-const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) ? [m.source] : [])));
+const usedOf = (moves: readonly Move[]): ReadonlySet<string> => new Set(moves.flatMap((m) => (m.source !== null && can(m) && !m.pulled ? [m.source] : [])));
 
 /** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
  * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. The same while
@@ -363,7 +363,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if ((only && exact(only)) || (held.source !== null && !held.picked.length && exact(thing(held.source)))) q.spots.delete(TABLE);
     return q;
   }, [moves, nowhere, el]);
-  const asked = useMemo(() => questionOf(hold ?? NOTHING), [questionOf, hold]);
+  const pulling = by === 'drag';
+  const asked = useMemo(() => {
+    const q = questionOf(hold ?? NOTHING);
+    if (!pulling && !hold?.picked.length) q.spots.forEach((ms, spot) => ms.every((m) => m.pulled) && q.spots.delete(spot));
+    return q;
+  }, [questionOf, hold, pulling]);
   const lying = useMemo(() => (hold && by !== 'drag' && !sent ? waysOf(moves, hold, asked, inHand) : null), [moves, hold, by, sent, asked, inHand]);
   const again = by !== 'drag' && hold?.source && lying?.aimless && lying.ways.length === 1 && game.again?.(hold.source, board, by === 'tap') ? lying.ways[0] : null;
   const ways = chosen ?? (lying?.aimless && !again ? lying.ways : null);
@@ -467,7 +472,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
         foreseen(key);
         setPreview({
           move: aimed, from: board, board: seen.board, sure: seen.sure,
-          change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, seen.board, path)), // its skull says it all
+          change: (path) => {
+            const fate = fates.get(path.split('.')[0]);
+            return fate?.kind === 'dies' || goesHome(fate) ? null : changeAt(board, seen.board, path); // its skull, or its way home, says it all
+          },
           fate: (id) => fates.get(id) ?? null,
         });
       });
@@ -741,7 +749,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     if (s.ways || s.again) {
-      const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
+      const other = id !== null && id !== s.hold?.source && takesUp(s.moves, id);
       if (other) take(id);
       else drop();
       return;
@@ -818,19 +826,21 @@ export function PlayProvider({ game, table, children, strip, over }: {
       make(uses);
     }
     else if (mustWait(s, id)) note(BESIDE, POINTER);
-    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
+    else if (id !== null && id !== s.hold?.source && takesUp(s.moves, id)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
       const no = refusedUnder(x, y);
       note(no?.why ?? BESIDE, no?.spot ?? POINTER);
     } else {
-      const no = refusedUnder(x, y);
-      if (s.hold || s.aim || s.mark) drop();
+      const no = refusedUnder(x, y), idle = !s.hold && !s.aim && !s.mark;
+      if (!idle) drop();
       const why = no?.why ?? (id === null ? null : refusalOf(s.moves, id, game.refusal));
+      const told = touch && idle && !why && !(id !== null && isCard(id)) && mount ? tappedAt(mount, x, y, isCard) : null; // what lies there under something else, and a sign: as a finger that rests there is told
       if (why) note(why, no?.spot ?? thing(id!));
+      else if (told) setLooking(lookOf(told, true));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, isCard, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
   const { yours, answers } = table;
@@ -1134,7 +1144,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         else if (s.asked.spots.has(spot)) give(spot);
         else if (led) give(led);
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
-        else if (usable(id)) pick(id!, 'tap', null);
+        else if (usable(id) && takesUp(s.moves, id!)) pick(id!, 'tap', null);
         else if (id !== null) {
           const why = mustWait(s, id) ? BESIDE : refusalOf(s.moves, id, game.refusal);
           if (why) note(why, thing(id));

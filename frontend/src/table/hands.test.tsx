@@ -351,6 +351,27 @@ describe('a finger', () => {
     expect([read(), held('bolt')]).toEqual([null, 'drag']);
   });
 
+  // 27, the draft: their enchantment lay under the place of the fight, and a tap on it told nothing; nor did one on a tag. Only a finger that stayed was told.
+  it('that taps what it can do nothing with is told what one that rests there is told', async () => {
+    plays({ Board: () => <><Small /><p className="over" /><i className="tag" data-say="All out: attack with everything">All out</i></> });
+    server.match = page([step(0)], [move('burn', { source: 'bolt', placement: 'fire' })]);
+    await sit();
+    const [over, tag] = ['.over', '.tag'].map((c) => document.querySelector(c)!);
+    lies(el('imp'), 0, 0, 90, 60);
+    lies(tag, 0, 100, 60, 20);
+    document.elementsFromPoint = (_, y) => (y < 60 ? [over, el('imp')] : y < 120 ? [tag] : [table()]);
+    under(over);
+    press(over, 'touch', 40, 30);
+    expect(read()).toBe('Imp');
+    press(document.querySelector('.t-read-shade')!, 'touch', 300, 300);
+    expect(read()).toBeNull();
+    press(table(), 'touch', 300, 300);
+    expect(document.querySelector('.t-read')).toBeNull();
+    under(tag);
+    press(tag, 'touch', 30, 110);
+    expect(document.querySelector('.t-read')).toHaveTextContent('attack with everything');
+  });
+
   // 24, Minecraft: rested on, the number of one's own figure was explained, and from then on it stayed where it was however far the finger went.
   it('takes along what is no card too, when it is pulled while a sign on it is explained', async () => {
     plays({ Board: () => <><Small /><div ref={usePlay().bind('thing:me')} data-thing="me"><i className="fist" data-say="You strike for 1">1</i></div></> });
