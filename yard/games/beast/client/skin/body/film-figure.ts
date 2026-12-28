@@ -93,6 +93,8 @@ export const SEEN_AS: Readonly<Record<string, Seen | undefined>> = {
   scp_939: { as: { springs: 1, curls: 2 } },
   // With a card it has seen before it is bored; and it strikes in its sheet or out of it, as it said it would.
   scp_2006: { as: { seen_it: 3, huddles: 2, shoves: 2 }, hits: { boos: 0 } },
+  // O5 points at whom she sends, or pulls at her lever, before she does it.
+  director: { as: { orders: 1, switches: 1 } },
   a2_scp_3199: { as: { egg: 3, peers: 2 } },
   scp_096: { as: { seen: 2 } },
   scp_173: { bendsFrom: 1 },
