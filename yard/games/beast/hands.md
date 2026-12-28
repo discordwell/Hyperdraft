@@ -86,6 +86,14 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    They say what they do. The number was read on the gap in the wall, which no card reaches (9b5053469c).
 84. On a phone, act 3, stop 2: three signs over the narrowest line take two rows, and the upper one lies on the tag of what the thing pays, "$ 10".
    Open. What I would do: hang the tag as much higher as the signs under it have rows (`PhoneLine` and its `CHIPS_OVER`, client/phone/play.tsx).
+87. ~~On a phone, the wall of cells on the ending's last pages: a finger on any cell opened the same list, which ends before the later cells (P53).~~
+   It says who is in that cell; a finger beside the cells opens the list (f64c5c2199).
+88. ~~After the last boss, "Take the W" was marked by a press that was for CONTINUE, and one more press there would have ended the run (D19).~~
+   The two ways come by themselves after some seconds, and that one lies where CONTINUE stood. The first press there is CONTINUE's now (ec237b8d9e).
+89. ~~A run kept, on a phone: a tap on a stop opened a note and not that stop, and the ring stood on another than the one told of (P56).~~
+   For the shell, and mended there: a tap goes to the stop, and the ring goes along (packages/shell/src/kept/Kept.tsx, 1e4ff0ea43).
+90. On a phone, the title after a run: PAST VIDEOS and THE BOOK lie over his hand, SETTINGS over his arm, THE STORY over the corner of the cage (P62).
+   Open, the Mac's: the title's picture and its buttons belong together.
 
 ## Can't tell
 
@@ -169,6 +177,22 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Open. That turn is free, and its end wins. What I would do: END TURN says there that it ends the fight, in the line under it, once no limb is loose.
 86. The ending, "Day one!": over each cell on the wall stands a pink stroke and a number, "/ 35", which reads as the second half of "x / 35" (P52).
    Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
+91. ~~The Doorman Unlocked, start of turn 2: the furnace held up a card nobody had played, and his page told only of the last one played (D18).~~
+   Until a card that burns is played he takes the biggest number in the hand, and both pages say so now (2f81ac845a).
+92. The ending: 42 cells in the bar, 39 with somebody in them on the wall (P54).
+   Open. Counted: the three are the Doorman's, the Doorman Unlocked's and that of the first fight behind the door, who are elsewhere in the ending. What I would do: three dark cells more that say where they are (`ELSEWHERE`, client/back_in.tsx).
+93. ~~The last page, "CAUGHT AT THE GATE: 2": which gate, and when, was not said (P55).~~
+   It says that they came back in the Doorman's fight and were shut in there (1428eb74b8).
+94. ~~The page that pays a video's gold plaque said only HIGH SECURITY, and nothing that the video had earned the two trophies (V15).~~
+   The sign says VIDEO: GOLD PLAQUE (ce5d836b40). In Act 3, where a plaque pays after any fight, it is still HIGH SECURITY, for nothing on the page tells the two apart.
+95. ~~Before Act 2 the video already shot was gone from among them, and nothing said why (V16).~~
+   It stands there in the dark, "Shot in act 1" (ac979fbc25).
+96. ~~ONE MORE!: whether one may refuse to call, and who comes, was not said (V17).~~
+   The rule says "you may", and that it has to be frightened in; its note says who comes (1128cc6a8e).
+97. The title after a run: the box with a tick beside "You won your last run" does not say what a press on it does (P61).
+   For the shell, open. It opens that run. What I would do: say so in its note (`RunMark` in packages/shell/src/ui/Past.tsx).
+98. ~~A run kept, on a phone: eleven trophies in a row, and nothing said that five more lay to the right (P60).~~
+   For the shell, and mended there: they stand in two rows, all of them (packages/shell/src/kept/Kept.tsx, ed90ce1964).
 
 ## Unfinished
 
@@ -182,6 +206,12 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Open. The story pages are made elsewhere, so it is with whoever makes them.
 82. The story after the first fight behind the door: a grey hand with skin and hair stands in the cage, and the one caught was bare bone (P45).
    Open. The story pages are made elsewhere, so it is with whoever makes them.
+99. ~~A run kept: a square of dashes stood for six stops of the way, the first fight and the boss among them (P57).~~
+   They have the plan's marks (4cc73e3772).
+100. ~~A run kept: "Gold +2" in small letters where the round dollar sign stands everywhere else (P58).~~
+   The sign stands there too (4cc73e3772). The boxes of the turns that were empty say 0 now, by the shell.
+101. ~~A run kept: Echo Chamber's picture was a grey bar at the edge of an empty ring (P59).~~
+   Its rings were ink on a dark page, and are lilac with an edge of ink now (2eeb7e8c43).
 
 ## Great turns
 
