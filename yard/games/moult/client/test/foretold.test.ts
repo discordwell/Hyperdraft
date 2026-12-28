@@ -7,8 +7,10 @@
 import { expect, it } from "vitest";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { SHELLS } from "../../deals/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { viewOf } from "../../mechanics/moult.ts";
+import type { ShellId } from "../../mechanics/shells.ts";
 import type { Tried } from "../engine.tsx";
 import { wouldWear } from "../stage/worth.ts";
 import { encounterOf, intentOf, landing, plateShown } from "../table.tsx";
@@ -28,7 +30,7 @@ function read(page: string) {
   const costs = /data-region="end-costs"[^>]*aria-label="([^"]*)"/.exec(page)?.[1] ?? "", shell = num(page, /data-region="shell"[^>]*aria-label="Shell (\d+)/)!;
   return {
     hp: num(page, /data-value-of="player\.hp">(\d+)/)!, shell, limbs: num(page, /data-limbs="(\d+)"/)!, goes: num(page, /data-limbs="\d+" data-go="(\d+)"/) ?? 0,
-    might: num(page, /aria-label="Might (\d+)\.[^>]*data-status-of="player"/) ?? 0, gets: num(page, /aria-label="(\d+) Might/) ?? 0, tight: num(page, /aria-label="Too tight (\d+)\./) ?? 0,
+    might: num(page, /aria-label="Might (\d+)\.[^>]*data-status-of="player"/) ?? 0, gets: num(page, /aria-label="(?:\d+ damage, )?(\d+) Might/) ?? 0, tight: num(page, /aria-label="Too tight (\d+)\./) ?? 0,
     loses: range(/lose (\d+)(?: to (\d+))? health/.exec(costs), 0), wakes: range(/data-wakes="(\d+)(?:–(\d+))?"/.exec(page), shell),
     /** Her health after the card taken up, where that takes some. */
     went: num(page, /data-region="her-says"[^>]*><span>\d+ → (\d+)/),
@@ -45,11 +47,12 @@ const plates = (enc: EncounterView, then: EncounterView | null) => enc.enemies.m
 const over = (e: EncounterView["enemies"][number], enc: EncounterView) => landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [];
 const trait = (enc: EncounterView, foe: number, id: string): number | null => enc.enemies.find((e) => e.uid === foe)?.traits?.find((t) => t.id === id)?.n ?? null;
 
-it.each([1, 2, 3])("in every room of act %i", (act) => {
+/** What went otherwise than the page said in these rooms, and what of it was looked at. */
+function walk(rooms: readonly string[], act: number, shell?: ShellId): { readonly wrong: readonly string[]; readonly met: Readonly<Record<string, number>> } {
   const wrong: string[] = [], met: Record<string, number> = { cards: 0, struck: 0, moults: 0, looked: 0, turns: 0, less: 0 };
   const meets = (what: string): void => void (met[what] = (met[what] ?? 0) + 1);
-  for (const [i, room] of ROOMS.filter((r) => r.startsWith(`a${act}`)).entries()) {
-    const relics = some(RELICS, 2, 3 * i + act), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900 });
+  for (const [i, room] of rooms.entries()) {
+    const relics = some(RELICS, 2, 3 * i + act), state = fight(room, { cards: `cut cut cut+ ${some(CARDS, 11, 3 * i + act).join(" ")}`, relics, n: i + 1, hp: 900, shell });
     // Low enough that some fall, climb out or change on the way.
     for (const e of encOf(state).enemies) e.hp = Math.ceil(e.maxHp / 2);
     // And with some Shell to moult out of, also where a relic lets her come with none.
@@ -91,9 +94,11 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
       } else if (does === MOULT) {
         meets("moults");
         said("Might", now.gets, then.might - now.might);
-        said("over the foes", plates(enc, was.climb!), plates(next, null));
+        // Whoever an old shell has felled stands there no more, and has a part in what the others do then.
+        const stands = enc.enemies.filter((e) => next.enemies.some((x) => x.uid === e.uid)), felled = stands.length < enc.enemies.length;
+        said("over the foes", plates({ ...enc, enemies: stands }, was.climb!), plates(next, null));
         // What the note of one that smells a moult says it does then.
-        for (const e of enc.enemies) {
+        for (const e of felled ? [] : enc.enemies) {
           const tells = /: [^:]*?(\d+)(?:, (\d+) times)?\.$/.exec(e.traits?.find((t) => t.id === "smells_moult")?.says ?? ""), hits = next.enemies.find((x) => x.uid === e.uid)?.intent?.parts.flatMap((p) => (p.part === "hit" ? [`${p.perHit} x${p.hits}`] : [])) ?? [];
           if (tells !== null && viewOf(enc)!.moult.smells.includes(e.uid)) { meets("smelt"); said(`${e.name} then hits for`, [`${tells[1]} x${tells[2] ?? 1}`], hits); }
         }
@@ -103,8 +108,9 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
         for (const [id, hp] of now.foes) if (foe === undefined || id === foe) said(`${id} is left with`, now.left.get(id) ?? hp, then.foes.get(id) ?? 0);
         // Where it hangs on whom the card goes to, the page says it once she holds it over him. What a shell too tight costs her stands at her feet.
         if (now.went !== null) meets("struck");
-        const attack = enc.hand.find((c) => c.uid === Number(card))?.type === "attack";
-        said("her health", (now.went ?? now.hp - was.hers![does]!.health) - (attack ? now.tight : 0), Math.min(then.hp, now.hp));
+        // What a card takes of itself it says in its own words.
+        const held = enc.hand.find((c) => c.uid === Number(card))!, attack = held.type === "attack", owns = Number(/Lose (\d+) health\./.exec(held.text)?.[1] ?? 0);
+        said("her health", (now.went ?? now.hp - was.hers![does]!.health) - (attack ? now.tight : 0) - owns, Math.min(then.hp, now.hp));
         if (foe === undefined) said("her Shell", wears, then.shell > now.shell ? then.shell : null);
         if (foe === undefined) for (const [id, signs] of now.over) if (then.over.has(id)) said(`over ${id}`, signs, then.over.get(id));
         // The sign that stands over a foe with the card held to it.
@@ -122,7 +128,17 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
       }
     }
   }
+  return { wrong, met };
+}
+it.each([1, 2, 3])("in every room of act %i", (act) => {
+  const { wrong, met } = walk(ROOMS.filter((r) => r.startsWith(`a${act}`)), act);
   expect(wrong).toEqual([]);
   // It looked at something of each.
   expect(Object.values(met).filter((n) => n === 0)).toEqual([]);
+});
+// Every fifth room for each, or all of them: SHELLS=all.
+it.each(Object.keys(SHELLS) as ShellId[])("in the shell of the %s", (shell) => {
+  const { wrong, met } = walk(ROOMS.filter((_, i) => process.env["SHELLS"] === "all" || i % 5 === Object.keys(SHELLS).indexOf(shell)), 1, shell);
+  expect(wrong).toEqual([]);
+  expect(met["moults"]).toBeGreaterThan(0);
 });
