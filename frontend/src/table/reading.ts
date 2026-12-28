@@ -51,6 +51,12 @@ export const besideRead = (e: PointerEvent): Element | null => {
 export const lookOf = (it: Asked, pinned: boolean): Look => ('sign' in it ? { id: '', at: it.sign, pinned } : { id: it.id, at: it.at, on: signOn(it), pinned });
 export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
+/** Among the cards of the hand, and not only on the bench they lie on: whoever went from a card to a dial beside them left it standing up as if it were chosen (2026-12-27). */
+const inHand = (el: Element): boolean => {
+  const hand = el.closest('[data-hand]');
+  return !!hand && !hand.querySelector('.t-hand');
+};
+
 export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop, taps }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
@@ -190,7 +196,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType !== 'mouse' || quiet) return;
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
-      if (dataset(target, 'hand') === null) setRaised(null);
+      if (!inHand(target)) setRaised(null);
       const card = cardAt(target, e.clientX), same = card?.id;
       if (on && !e.buttons && dataset(target, 'hand') === null && stays(e.clientX, e.clientY)) {
         const it = asked(e.clientX, e.clientY, false);
@@ -224,7 +230,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType === 'mouse') return;
       const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
       if (!target.closest(FIELD)) rests = { pointer: pointerId, x, y, at: e.timeStamp };
-      if (target.closest<HTMLElement>('[data-thing], [data-look]')?.dataset.thing !== undefined && (card || mount?.contains(target)) && !target.closest(OWN)) return; // `play.tsx`: it may yet be pulled
+      const thing = target.closest<HTMLElement>('[data-thing], [data-look]')?.dataset.thing !== undefined && !!card, onBoard = !!mount?.contains(target) && dataset(target, 'thing') !== null; // also what is fixed to a thing, a gun on a robot
+      if ((thing || onBoard) && !target.closest(OWN)) return; // `play.tsx`: it may yet be pulled
       press = setTimeout(() => {
         press = undefined;
         const it = asked(x, y, true);

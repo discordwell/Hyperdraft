@@ -75,18 +75,19 @@ function Opening({ board }: { board: Hearthstone }) {
 }
 
 function Ask({ board }: { board: Hearthstone }) {
-  const { table, el, hold, sent, card } = usePlay<Hearthstone>();
+  const { table, el, hold, sent, card, asked } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
   if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards to swap</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
-  if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
+  const low = board.foe.hearth.some((id) => (ask ? picks.some((m) => m.targets.includes(id)) : asked.spots.has(`thing:${id}`))) ? '' : undefined; // off their stones when one of them is to be chosen
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask" data-low={low}><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   const over = away && el('root');
   if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
-  return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
+  return <div className="hs-ask" data-low={low}>{ask.what}{none && <MoveButton move={none} />}</div>;
 }
 
 /** Which traps could spring at the move being weighed, and what each would do to the card that makes it. */
