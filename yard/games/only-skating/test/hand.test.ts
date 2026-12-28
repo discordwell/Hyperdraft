@@ -1,69 +1,38 @@
-// The golden hand (mechanics/line/hand.ts): the longest line of the run brings it, five tricks at the least, more bring a fist bump, and its coin
-// is paid whether the fight goes on or that landing ended it. The Land button says it from the same reckoning.
+// 5.99, the owner, 2026-12-22: "a divine golden hand reaches out and gives you a high five", with coin, for the longest line of the run.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { STARTER } from "../content/keys.ts";
-import { landPrice } from "../mechanics/line/observe.ts";
+import { game } from "../content/index.ts";
+import { STARTER, fight } from "../content/keys.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { lineOf, lineRunOf } from "../mechanics/state.ts";
-import { LINE, LINE_EV, emptyBar } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, nextFight, read } from "./helpers/fight.ts";
-import { fixture as game, foesOn } from "./helpers/fixture.ts";
+import { edit, endTurn, fightOf, flat, lineIn, mechEvents, nextFight } from "./helpers/fight.ts";
+import { lineFor, standing, tricksFor, viewOf } from "./helpers/spots.ts";
+import { wonHere } from "./helpers/stops.ts";
 
-const kase = Object.keys(game.content.cases)[0]!;
-const { tricks: ASKS, coin: COIN } = lineTuning(game).hand;
+it("a golden hand comes for the longest line of the run, of five tricks at the least, with coin, and for no other; LAND says so", () => {
+  const { tricks, coin } = lineTuning(game).hand, PLAIN = "a1-new-boots";
+  let s: GameState = fightOf(game, fight(PLAIN), STARTER);
+  const lands = (n: number): readonly [hand: boolean, coin: number, said: boolean] => {
+    const at = edit(game, n === 0 ? lineFor(s, 9) : tricksFor(s, Array.from({ length: n }, () => [3, "grind"] as const)), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 9000 })));
+    const said = viewOf(at).lands[0]!.words.includes("A new best line"), after = endTurn(game, edit(game, at, (es) => void (lineIn(game, es.state).grip = 9, es.run.hp = 60)), `land:${standing(at)[0]!.uid}`);
+    s = after.state;
+    return [mechEvents(after.events).some((e) => e.ev === "hand"), flat(after.events as never).reduce((sum, e) => sum + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0), said];
+  };
+  const none = [false, 0, false], hand = [true, coin, true];
+  expect([lands(tricks - 1), lands(tricks), lands(tricks), lands(tricks + 1)]).toEqual([none, hand, none, hand]);
+  s = nextFight(game, wonHere(s), fight(PLAIN));
+  expect([lands(tricks + 1), lands(tricks + 2)]).toEqual([none, hand]);
+});
 
-/** A fight whose line holds `tricks` tricks and `plain` plain cards; every foe at `hp`. */
-function lineOfTricks(tricks: number, plain = 0, hp = 900): GameState {
-  return edit(game, fightOf(game, kase, STARTER), (es) => {
-    const l = lineOf(es)!;
-    l.cards = Object.values(es.run.deck).slice(0, tricks + plain).map((c, i) => ({ uid: c.uid as number, key: "ollie", tier: 0, points: 3, plain: i >= tricks, put: emptyBar() }));
-    l.trickPoints = 3 * tricks;
-    for (const e of es.enc.enemies) Object.assign(e, { hp, maxHp: 900 });
-    es.enc.waves = [];
+// Regression (somebody new, 2026-12-25): Bolts had kept a trick, the line was the longest there had been, and no coin came with nothing said of it.
+// Counted, what stays would pay for every turn of staying (Run It Back).
+it("a trick that stayed from a landing is none of the next one's: the line says so where that is why no hand comes", () => {
+  const { tricks } = lineTuning(game).hand, grinds = (n: number) => Array.from({ length: n }, () => [3, "grind"] as const);
+  const whole = edit(game, fightOf(game, fight("a1-new-boots"), STARTER, { parts: ["bolts"] }), (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp: 9000 })));
+  const lands = (s: GameState) => endTurn(game, s, `land:${standing(s)[0]!.uid}`), next = lands(tricksFor(whole, grinds(tricks))).state, [stays] = lineIn(game, next).cards;
+  const comes = [tricks - 1, tricks, tricks + 1].map((n) => {
+    const s = edit(game, tricksFor(next, grinds(n + 1)), (es) => { const line = lineIn(game, es.state); line.cards = [stays!, ...line.cards.filter((c) => c.uid !== stays!.uid).slice(0, n)]; });
+    return [lineIn(game, s).cards.length, viewOf(s).stayed, mechEvents(lands(s).events).some((e) => e.ev === "hand")];
   });
-}
-function land(s: GameState) {
-  const foe = foesOn(game, s)[0]!;
-  const words = edit(game, s, () => {}), after = endTurn(game, s, `land:${foe}`);
-  const flat = (xs: readonly unknown[]): { e?: string; by?: string; ev?: string; n?: number; delta?: number }[] => (xs as { children?: unknown[] }[]).flatMap((x) => (x.children ? flat(x.children) : [x as never]));
-  const all = flat(after.events);
-  return { said: landPrice(read(game, words), lineOf(read(game, words))!, foe).words, hands: all.filter((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.hand).map((e) => e.n), coin: all.filter((e) => e.e === "gold").map((e) => e.delta), order: all.map((e) => e.ev ?? e.e) };
-}
-
-describe("the golden hand", () => {
-  it(`comes for ${ASKS} tricks in the landed line, and not for one fewer, whatever plain cards ride with them`, () => {
-    expect(land(lineOfTricks(ASKS - 1, 2))).toMatchObject({ hands: [], coin: [] });
-    const five = land(lineOfTricks(ASKS));
-    expect(five).toMatchObject({ hands: [ASKS], coin: [COIN] });
-    expect(five.said).toContain(`A new best line: five tricks. A high five and ${COIN} coin.`);
-    expect(land(lineOfTricks(ASKS + 1)).said).toContain(`A new best line: six tricks. A fist bump and ${COIN} coin.`);
-  });
-
-  it("comes for the longest line of the run and for no other: as long again brings nothing, one trick more does, in the next fight too", () => {
-    const after = (s: GameState, tricks: number): GameState => {
-      const next = lineOfTricks(tricks);
-      return edit(game, next, (es) => void (lineOf(es)!.longest = lineOf(read(game, s))!.longest));
-    };
-    const landed = endTurn(game, lineOfTricks(6), `land:${foesOn(game, lineOfTricks(6))[0]!}`).state;
-    expect(lineOf(read(game, landed))!.longest).toBe(6);
-    const same = land(after(landed, 6));
-    expect(same).toMatchObject({ hands: [], coin: [] });
-    expect(same.said).not.toContain("best line");
-    expect(land(after(landed, 7))).toMatchObject({ hands: [7], coin: [COIN] });
-    // The run keeps it from one fight to the next, and a shorter line takes nothing off it.
-    let won = edit(game, after(landed, 3), (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    while (won.screen.screen === "encounter") won = endTurn(game, won, `land:${foesOn(game, won)[0]!}`).state;
-    expect(lineRunOf(won.run)!.record!.longest).toBe(6);
-    expect(lineOf(read(game, nextFight(game, won, kase)))!.longest).toBe(6);
-  });
-
-  it("answers the blow: after its hits, and paid where the landing ended the fight", () => {
-    const won = land(lineOfTricks(ASKS, 0, 1));
-    expect(won).toMatchObject({ hands: [ASKS] });
-    expect(won.coin[0]).toBe(COIN);
-    expect(won.order.lastIndexOf("defeated")).toBeLessThan(won.order.indexOf(LINE_EV.hand));
-    expect(won.order.indexOf(LINE_EV.hand)).toBeLessThan(won.order.indexOf("encounterEnded"));
-  });
+  expect(comes).toEqual([[tricks, 0, false], [tricks + 1, 1, false], [tricks + 2, 0, true]]);
 });

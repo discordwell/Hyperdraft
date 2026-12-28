@@ -102,7 +102,7 @@ export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly
       ? { left: car.x + car.w / 2 + (beside ? 2 : 0), top: car.y + car.h, transform: `translate(${beside ? 0 : -50}%, -100%)`, gap: 4 * u }
       : { left: card.x, top: card.y, width: card.w, height: card.h, flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", pointerEvents: "none" };
   return (
-    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
+    <span data-table="" data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", zIndex: "var(--z-live)", display: "flex", ...stands }}>
       {signs.map((s, i) => (
         <span key={i} style={{ display: "inline-flex", pointerEvents: "auto" }}>
           <IntentChipView chip={s.chip} u={u} />

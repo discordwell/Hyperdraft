@@ -40,7 +40,7 @@ export const bailiff: Fight = {
   kase: {
     id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
     mech: halfStopped(LOTT, {
-      says: { line: "Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", short: "Six tags, and he's gone", sign: { pic: "tag" } },
+      says: { line: "As each turn ends, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", short: "Six tags, and he's gone", sign: { pic: "tag" } },
       rule: { id: "first_tag", who: LOTT, of: TAGS, writ: WRIT },
     }),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },

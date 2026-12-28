@@ -25,7 +25,7 @@ export const farrow: Fight = {
   case: {
     id: CASE, name: "Fingers Farrow Wants Your Best", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
-    mech: says(`He shook your hand, and has your dearest card. Each turn he takes another, and each makes him hit ${EACH} harder.`, "He takes your dearest", { pic: "taken" }, { rule: { id: "light_fingers", who: FARROW } }),
+    mech: says(`He shook your hand, and has your dearest card. Each turn he takes another and then hits, ${EACH} harder for each.`, "He takes your dearest", { pic: "taken" }, { rule: { id: "light_fingers", who: FARROW } }),
     place: { plate: "bg/case/fingers_farrow", mirror: false, ways: [] },
     opening: null,
     people: [],

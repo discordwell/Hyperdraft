@@ -14,6 +14,7 @@ import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf, playOf, stateOf, took } from "./page.ts";
 
 type Told = { readonly key: ActionKey; readonly before: PgState; readonly after: PgState };
@@ -86,4 +87,29 @@ it("has no strike left in the water once a card has felled the hunter", () => {
   s.play({ beat: "own", move: "fell", who: b.hunter!.fig, ms: 1000 }, 1);
   for (let i = 0; i < 94; i++) s.step(0.016);
   expect([before > 0, due()]).toEqual([true, 0]);
+});
+
+// Regression (a player, 2026-12-27): Moray had a Rockfish strike at once, and the current of the strike it was still ordered to was gone.
+it("still shows the strike of one that a card has had strike before its turn", () => {
+  const w = new Water({ hunt: "a1-shark", floor: ["rockfish"], hand: ["moray"] }), rock = w.follower("rockfish").id;
+  w.s.mana = { glow: 1, drift: 0, heat: 0, any: 2 };
+  const before: PgState = { ...stateOf(w), draft: { ...NO_DRAFT, orders: [{ follower: rock, kind: "s" }] } }, key = engine.legal(engine.observe(before)).find((l) => l.key.startsWith("play:"))!.key;
+  const end = tell({ key, before, after: took(before, key).state }, 1, () => undefined)!;
+  expect(end.s.past.met.has(-rock), "it has struck, and that is over").toBe(false);
+  expect(end.s.runs.get(rock)?.open ?? 0).toBeGreaterThan(0.9);
+});
+
+// Regression (the owner's Mac on film, 2026-12-28): past the fifth link of a chain nothing takes time, and the hunter's fall was counted
+// with the rest: Broadbill and Mother Holdfast lay there at once after a last blow that came late.
+it("has the hunter fall as long after a blow late in a chain as after an early one", () => {
+  const fallOf = (shrimps: number, health: number): number => {
+    const before = stateOf(new Water({ hunt: "boss-1", hand: ["nip"], floor: Array.from({ length: shrimps }, () => "snapping-shrimp"), health }));
+    const r = engine.step(before, "play:1:e1" as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    const [was, now] = [engine.observe(before), engine.observe(r.state)];
+    const { cues: laid } = layoutReplay<Shape>(engine.present(before), { shown: engine.shown(r.log, was, now), panels: [] }, { engine, cues, obs: now, before: was, timing: { level: "lively", reach: () => 0 } }, "normal");
+    return laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === "fell"))!.dur;
+  };
+  const early = fallOf(4, 6);
+  expect([early > 2000, fallOf(6, 8)]).toEqual([true, early]);
 });

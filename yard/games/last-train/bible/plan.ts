@@ -33,7 +33,7 @@ export const PROMISES = [
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
-  "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+  "A highball's Cinders, one for every carriage that ran in it, go into the discard pile, and the next hand is real cards. A Cinder costs 1 energy to play, does nothing else by itself and is gone for the fight. The Cinders she has are the hand's and the discard pile's, and what burns them takes the hand's first. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
   "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
@@ -63,7 +63,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.repeats]: /\bfor each (?:new )?repeat\b|\beach time (?:it|your front carriage) (?:repeats|has (?:repeated|activated)) this turn\b/i,
   [SCALE_COUNTS.drawnPast]: /\bfor each extra card drawn this turn\b|\bwhenever you draw an extra card\b/i,
   [SCALE_COUNTS.named]: "for each carriage a foe is going for",
-  [SCALE_COUNTS.cinders]: /\bburn every Cinder you have\b|\bfor each Cinder (?:you have|burned this fight)\b|\bwhenever a Cinder burns\b|\byou can play Cinders\b/i,
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder you have\b|\bfor each Cinder (?:you have|burned this fight)\b|\bwhenever a Cinder burns\b|\bCinders you play\b/i,
   [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\b(?:double|triple) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
   [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcards? you play each turn\b|\bevery \w+ card you play in a turn\b/i,
   [SCALE_COUNTS.heatMade]: /\bplus (?:twice )?what your train just generated\b|\bfor (?:each|every other) carriage that just generated Heat\b|\bfor each Heat (?:your train just generated|generated this turn)\b/i,

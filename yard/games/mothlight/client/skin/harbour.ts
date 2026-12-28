@@ -3,6 +3,7 @@ import { titleLetters } from "./letters.ts";
 /** The shell's way to the rules and the plan, at the corner of a page with no quay: on the title from its first frame. */
 export const cornerStyle = `.left-corner { display: flex; gap: 8px; }
 :is([data-region="page-rules"], .left-corner) button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 22px; }
+[data-region="sound"] button { width: 62px; height: 44px !important; margin-top: 8px; }
 :is([data-region="page-rules"], .left-corner) button::first-letter { text-transform: uppercase; }`;
 
 // The title over the harbour (pages/title.tsx): the moon's half of the picture is left alone; the name and the ways to

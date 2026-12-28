@@ -2,12 +2,13 @@
 // a file that leads nowhere. What stands in the file of each game is entries/holds.ts's.
 
 import { expect, it } from "vitest";
+import type { GameState } from "@yard/core";
 import { probe1 } from "../../content-probe/src/index.ts";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
 import { hintFaults } from "../src/hints.ts";
 import type { FoesFrom } from "../src/made/foes.ts";
-import { fightsOf } from "../src/made/foes.ts";
+import { fightsOf, foesOf } from "../src/made/foes.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "../src/made/mark.ts";
 import { movedPages, ruledPages } from "../src/made/moved.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
@@ -104,6 +105,7 @@ it("finds nothing wrong with a whole file, and says each fault of another", () =
   expect(faults({ events: [{ id: "well", name: "The Well", kind: "sea" }] })).toContain("v:well: no kind of event has the id sea");
   expect(faults({ fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) })).toBe("fight beach: nothing stands at v:no_such");
   expect(faults({ same: { "Mana cost": "energy" } })).toContain("same");
+  expect(faults({ words: [{ ...tiny.words[0]!, plain: "[c:low_wall] takes hits for you." }] })).toMatch(/^t:block: its plain words read out an address/);
 });
 
 it("says what a game's own lines name that is not there: a fight, a sign, a picture, an old name still written out", () => {
@@ -128,4 +130,19 @@ it("gives no turns to a fight that is told as an event, nor to a foe that is sai
   expect([fight.event, fight.rows.map((r) => r.foe), fight.rows.flatMap((r) => r.regular.turns)]).toEqual(["well", plain[0]!.rows.map((r) => r.foe), []]);
   const its = told({ foes: { [row.foe]: { turns: false } } })[0]!.rows.find((r) => r.foe === row.foe)!;
   expect([...its.regular.turns, ...(its.hard?.turns ?? [])]).toEqual([]);
+  // Regression (2026-12-26): the page of one that no fight sends told its turns all the same, and a hit that grows by the cards played as 16 where it begins at 10.
+  const alone = (own: FoesFrom["own"]) => foesOf({ ...from, own }, [], m).find((f) => f.id === row.foe)!.alone;
+  expect(alone({})!.regular.turns).not.toEqual([]);
+  expect(alone({ foes: { [row.foe]: { turns: false } } })).toEqual({ regular: { turns: [] } });
+});
+
+// Regression (2026-12-26): one who comes back into his own fight had his turns told as if he stood alone in another room, so a hit that needs who is there with him was missing.
+it("tells one that comes into a fight by its turns there, from just before it comes", () => {
+  const foes = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies : []);
+  const oneLess = (s: GameState): GameState => (s.screen.screen === "encounter" ? { ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: foes(s).slice(1) } } } : s);
+  // Each here hits once for everybody who stands there: three in this fight as it begins.
+  const read: FoesFrom["read"] = { signs: (s) => [{ glyph: "hit", n: foes(s).length, times: 1, hurts: "you", say: "It hits you." }], unhidden: (s) => s };
+  const own: FoesFrom["own"] = { foes: { m_rat: { comesInto: { fight: "g_rats", from: oneLess } } } };
+  const its = foesOf({ game: probe1, own, read, unsaid: new Set(), comesBack: {} }, [], markerOf([], new Map())).find((f) => f.id === "m_rat")!.alone!;
+  expect(new Set(its.regular.turns.map((x) => x.takes))).toEqual(new Set([2]));
 });

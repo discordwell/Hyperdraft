@@ -1,4 +1,4 @@
-// A run's four signs: her cards, the map, the wiki and the settings, in that order at the top right of every page of a run,
+// A run's five signs: her cards, the map, the wiki, the sound and the settings, in that order at the top right of every page of a run,
 // as every game of the yard has them (the owner, 2026-12-24: "You should always have a map button that you can pull up
 // because sometimes when you're taking a card, you have to decide on the map"). The shell lays them there, over what they
 // open too, and presses the first two for D and M (packages/shell/src/ui/Corner.tsx); here is how they are drawn. While what
@@ -10,10 +10,11 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Rect, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { SettingsButton, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { WIKI_KEY } from "../../../packages/shell/src/wiki/glance.ts";
 import { openWiki, wiki } from "../../../packages/shell/src/wiki/store.ts";
-import { bubbleArt, cardsArt, mapArt, seahorseArt, snailArt } from "../skin/line.ts";
+import { cardsArt, mapArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { cornerRoom } from "./frame.ts";
 import { LINE_CSS, Pressed, picture } from "./line.tsx";
@@ -21,13 +22,14 @@ import { route } from "./route.ts";
 import type { Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
 import { saidOf } from "./stirs.ts";
+import { Bubble, Triton } from "./triton.tsx";
 import { RoadUndo } from "./undo.tsx";
 
 /** Each sign's place in the corner, by the window alone. Without a map, as in a hunt opened by itself, her cards stand in its place, so that there is no hole. */
-export function cornerAt(form: DesignBox["form"], map: boolean): { readonly deck: Rect; readonly map: Rect; readonly wiki: Rect; readonly menu: Rect } {
+export function cornerAt(form: DesignBox["form"], map: boolean): { readonly deck: Rect; readonly map: Rect; readonly wiki: Rect; readonly sound: Rect; readonly menu: Rect } {
   const { each, gap, top, right, wide } = cornerRoom(form === "phone");
   const from = (i: number): Rect => ({ x: wide - right - i * (each + gap) + gap, y: top, w: each, h: each });
-  return { menu: from(1), wiki: from(2), map: from(3), deck: from(map ? 4 : 3) };
+  return { menu: from(1), sound: from(2), wiki: from(3), map: from(4), deck: from(map ? 5 : 4) };
 }
 
 const SAY = {
@@ -51,7 +53,7 @@ export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   const lies = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
   /** The shell's button where a sign of ours stands. */
   const button = (r: Rect): CSSProperties => ({ position: "absolute", minWidth: 0, minHeight: 0, padding: 0, pointerEvents: "auto", ...lies(r) });
-  const bubble = <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0 }} dangerouslySetInnerHTML={picture(bubbleArt(each))} />;
+  const bubble = <Bubble each={each} />;
   /** A picture `w` wide and `top` down, in the middle of its sign's room. */
   const drawn = (html: string, w: number, top: number): ReactNode => (
     <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: (each - w) / 2, top: top * k, width: w, scale: `${k}`, transformOrigin: "50% 0" }} dangerouslySetInnerHTML={picture(html)} />
@@ -66,6 +68,7 @@ export function RunCorner({ box, model, send }: ViewProps<Shape>) {
       </DeckButton>
       {map && <MapButton opens={MAP_DRAWER} tip={here ? SAY.here : shell.drawer === MAP_DRAWER ? SAY.shut : SAY.map} style={button(at.map)}>{here ? drawn(mapArt, 46, 5) : opens(MAP_DRAWER, drawn(mapArt, 46, 5))}</MapButton>}
       <Seahorse asks={model.local.asks} send={send} each={each} at={lies(at.wiki)}>{drawn(seahorseArt, 28, 3)}</Seahorse>
+      <SoundButton style={button(at.sound)}><Triton each={each} /></SoundButton>
       <SettingsButton style={button(at.menu)}>{bubble}{drawn(snailArt, 34, 9)}</SettingsButton>
       {/* Laid with the signs, which stand still while one page turns into the next. */}
       <RoadUndo m={model} box={box} left={box.size.w - wide} />

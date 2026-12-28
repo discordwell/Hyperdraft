@@ -9,7 +9,7 @@ import { placeOf, victimOf } from './victim.ts';
 // SCP-106, the Old Man, for the body out of his painting (figures/foes/a2_scp_106.glb). He has no legs: a pillar of tar in a
 // round pool, and he goes down through it and comes up out of it (body/slick.ts). He never walks: for a blow he sinks, the
 // pool slides over to you, and he comes up before you, the arm first and then the head. Behind one of your cards his near arm
-// is in the wall up to the elbow, and the rest of him waits. All numbers are hundredths of his height; +x is his left, y up,
+// is round the edge of a hole as tall as a card, and the rest of him waits. All numbers are hundredths of his height; +x is his left, y up,
 // z towards us.
 const { sin, max, min, abs, PI } = Math;
 
@@ -61,8 +61,8 @@ const CLOSES = hands(leans(.16, .0, -.05, 0, [-.95, .16]), [[-39, 76, 20], [-.75
 const STROKES = (k: number): Pose => hands(leans(.13, .02, -.06, 0, [-.92, .06]), [[-41, 74 - 26 * k, 15], [-.35, .88 - .5 * k, .32], [-.90, -.10, -.42], [-.35, -.85, -.3]]);
 /** Struck: his chest goes back a little; he looks at you as he did. */
 const HIT = hands(leans(-.17, -.10, .14, 0, [FACE.yaw, .0, .06]), [[-30, 59, 9], [-.72, .42, .55], [-.70, -.2, -.70], [-.4, -.9, -.2]]);
-/** Behind a card: his near arm goes into the wall, he leans after it and waits. */
-const WAITS = hands(leans(.05, .02, -.10, .03, [-.86, .02, .03]), [[-44, 60, 6], [-.98, .06, .18], [-.18, -.2, -.95], [-.2, -.95, .1]]);
+/** Behind a card: a hole stands before him (body/slick.ts), and his fingers are round the edge of it, before his blow too. */
+const WAITS = hands(leans(.05, .02, -.10, .03, [-.86, .02, .03]), [[-39, 66, 14], [-.86, .10, .50], [-.30, -.25, -.92], [-.2, -.95, .1]]);
 /** Behind your bars, open or shut: close up to them, his long fingers round one. */
 const BEHIND = hands(leans(.02, -.02, .28, 0, [-.18, .03, .06]), [[-31, 60, 25], [-.55, .70, .45], [.35, .1, -.93], [-.8, -.6, 0]], [[13, 44, 27], [-.20, -.85, .45], [-.4, -.2, -.9], [.9, -.2, -.4]]);
 /** Both hands against the bars as they give. */
@@ -154,7 +154,7 @@ export const oldMan: Build = kit => {
     let p: Pose = still ? RESTS : leans(.012 * breath * calm, .020 * breath * calm, .035 * slow * calm, .012 * sin(time * .31) * calm, [FACE.yaw + .16 * sin(time * .27) * calm, FACE.bow + .03 * sin(time * .53), .04 * sin(time * .37)]);
     if (!still) p = like(p, { hands: [[p.hands[0][0] + .7 * slow, p.hands[0][1] + 1.0 * breath, p.hands[0][2], ...p.hands[0].slice(3)] as unknown as Hold, [p.hands[1][0] + .4 * sin(time * .7), p.hands[1][1], p.hands[1][2] + .7 * sin(time * .55), ...p.hands[1].slice(3)] as unknown as Hold] });
     p = toward(p, WAITS, wall * (1 - max(out, soft(deep))));
-    p = toward(p, DRAWS, draws * (1 - out) * (1 - under)); p = toward(p, OPENS, opens * (1 - out)); p = toward(p, STROKES(.1 + .12 * sin(time * 1.4)), strokes * (1 - out) * .8 * (1 - under));
+    p = toward(p, DRAWS, draws * (1 - out) * (1 - under) * (1 - .85 * wall)); p = toward(p, OPENS, opens * (1 - out)); p = toward(p, STROKES(.1 + .12 * sin(time * 1.4)), strokes * (1 - out) * .8 * (1 - under));
     p = toward(p, SINKS, max(soft(deep), out > 0 && !home && slaps < 0 ? 0 : soft(under * 1.6) * (out > 0 && !home ? 0 : 1)));
     if (out > 0) {
       const raised = hands(leans(-.02, -.10, -.05, .03, [-.95, -.05]), [[-37, 104, 9], [-.40, .88, .25], [-.84, -.30, -.45], [-.6, -.1, -.8]], [[14, 48, 20], [-.2, -.9, .4], [-.6, -.3, -.75], [.8, .1, -.7]]);

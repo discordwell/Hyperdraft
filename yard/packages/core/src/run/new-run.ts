@@ -12,7 +12,7 @@ import { cloneState } from "../engine/clone.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import type { EventBlock } from "../events.ts";
-import { initRunMech } from "../mechanic.ts";
+import { initRunMech, modulesOf } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import { dealBeside } from "./map.ts";
 import { midway } from "../math.ts";
@@ -51,12 +51,12 @@ export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 export const OPENED = 3;
 
 /**
- * The profile once this run is over or left for another: what it opened with, and the bosses its maps showed, met later
+ * The profile once this run is over or left for another: what it opened with, the bosses its maps showed and what its event stops asked, met later
  * than everything before and earlier than the next run finished, so a run given up does not deal the same one again.
  */
 export function withOpened<P extends Profile>(profile: P, state: GameState): P {
   const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  const shown = bossesShown(state.run);
+  const shown = [...bossesShown(state.run), ...(state.run.asked ?? [])];
   const at = midway(Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})), profile.runsPlayed + 1);
   return { ...profile, ...(shown.length === 0 ? {} : { met: { ...profile.met, ...Object.fromEntries(shown.map((c) => [c, at])) } }), opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
 }
@@ -96,6 +96,8 @@ export type RunSetup = {
   readonly profile?: Profile;
   /** A seeded replay names what its run was dealt (deal.ts), over any profile; without either, the seed alone deals. */
   readonly deal?: Deal;
+  /** The run is played by hand: its modules ask what they choose for a search (mechanic.ts `byHand`). A log of the run says so, for a replay. */
+  readonly byHand?: true;
   readonly forced?: Partial<Record<RngKey, ForcedRoll>>;
   // Overrides for examples and tests. Defaults: the content's starter deck (plus Hangover on Hard), max HP, start gold, nothing else.
   /** `tier` (X4b), where given, is the card's starting tier; with none, where a found card starts, a tier up if `upgraded`. */
@@ -225,10 +227,13 @@ export function runBegins(base: Game, setup: RunSetup): { readonly before: GameS
 /** Whether a player has started a run before, one given up included. */
 const startedBefore = (profile: RunSetup["profile"]): boolean => profile !== undefined && (profile.runsPlayed > 0 || profile.coldOpensSeen.length > 0);
 
+/** The run as whoever plays it by hand has it, where the setup says so. */
+const handed = (game: Game, setup: RunSetup, run: RunState): RunState => (setup.byHand === true ? modulesOf(game).reduce((r, m) => m.byHand?.(r) ?? r, run) : run);
+
 /** `before`: where the log is kept. */
 function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: GameState; readonly before: GameState | null } {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: handed(game, setup, initialRun(game, setup)), screen: { screen: "board" } };
   drawStartRelics({ game, state, log: createLog(false) });
   const before = log.enabled ? cloneState(state) : null;
   const sim: Sim = { game, state, log };

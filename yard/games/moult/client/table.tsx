@@ -14,17 +14,18 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
-import type { BeastsView, Dragging } from "../mechanics/beasts.ts";
+import type { Dragging } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import type { LaterBlow, NextBlow, Resting } from "../mechanics/beasts/own.ts";
-import { counted } from "../mechanics/beasts/own.ts";
+import { counted, pastSays } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
+import { cutOnHer, elsewhere } from "../mechanics/waits.ts";
 import type { ThingView } from "../mechanics/things.ts";
 import { figuresOf } from "./hand/figures.ts";
 import { comersOf } from "./stage/comers.ts";
 import type { Measure } from "./hand/lay.ts";
-import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
+import { artOf, glyphOf, spokenText, termsNow } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Ahead } from "./stage/NextShell.tsx";
@@ -38,7 +39,7 @@ import type { Letters, Sign } from "./plates.ts";
 import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, signsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
-import { sewnShut, underLeg, waitingOn, waitingOnFoe, worstHurt } from "./stage/waits.ts";
+import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -75,8 +76,8 @@ export type Layout = {
   readonly written?: ReadonlyMap<FigureId, Written>;
 };
 
-/** How what is on one stands at its feet: how large its signs are and how far apart, and whether its name is there. `rows`: on a place of its own, how many rows they take there. */
-export type Written = { readonly sign: number; readonly apart: number; readonly named: boolean; readonly rows?: number };
+/** How what is on one stands at its feet: how large its signs are and how far apart, and whether its name is there (`under`: before its signs). `rows`: on a place of its own, how many rows they take there. */
+export type Written = { readonly sign: number; readonly apart: number; readonly named: boolean; readonly under?: boolean; readonly rows?: number };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;
@@ -259,9 +260,9 @@ export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `$
 const tellsOf = (c: StatusChip) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip });
 export const toldOf = (p: PlateModel) => [...signsOn(p), ...p.statuses.filter(rests)].map(tellsOf);
 
-/** How wide it says how much of somebody is left: the health and what it is out of, or a suit's sign and its Shell, which ran into the next one's name on a phone while its health was measured. */
+/** How wide it says how much of somebody is left: the health and what it is out of, or a suit's sign and its Shell, which ran into the next one's name on a phone while its health was measured; one that nothing hurts says nothing. */
 const lifeOf = ({ hp, maxHp, instead }: PlateModel, by: Letters, measure: Measure): number =>
-  instead !== undefined && instead.bar !== true ? SUIT_SIGN + 4 + measure(instead.said.replace(/\D/g, ""), by.health, "pen") : measure(`${hp}`, by.health, "pen") + measure(`/${maxHp}`, by.most, "pen");
+  instead?.drawn === null ? 0 : instead !== undefined && instead.bar !== true ? SUIT_SIGN + 4 + measure(instead.said.replace(/\D/g, ""), by.health, "pen") : measure(`${hp}`, by.health, "pen") + measure(`/${maxHp}`, by.most, "pen");
 /** How large the sign of a suit's Shell is, that stands in its health's place. */
 const SUIT_SIGN = 24;
 /** The layout with what stands at everybody's feet. */
@@ -323,7 +324,7 @@ export function weightOf(def: string): Weight {
 }
 
 /** What a status or a count does, as RULES says it (pack.tsx `terms`). */
-const saysOf = (id: string): string => terms.terms.find((t) => t.id === id)?.short ?? id;
+const saysOf = (id: string): string => termsNow().terms.terms.find((t) => t.id === id)?.short ?? id;
 
 /** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
 function stillToCome(id: string, n: number): string {
@@ -362,7 +363,7 @@ export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : 
 /** What she counts at the foot of the page. */
 export const COUNTERS = {
   energy: { title: "Energy", line: "Pays for the cards you play this turn." },
-  draw: { title: "Draw pile", line: "Cards still to draw." },
+  draw: { title: "Draw pile", line: `Cards still to draw. Your hand holds ${game.content.economy.handCap} at most.` },
   discard: { title: "Discard pile", line: "Played and spent cards." },
 } as const;
 
@@ -370,7 +371,7 @@ export const COUNTERS = {
 export const dragsSays = ({ from, n, brings }: Dragging): string => `From turn ${from} every foe gains ${n} Might as each turn starts.${brings === true ? " Loy brings it into the next shell." : ""}`;
 
 /** A rule or a state that is not told by another's sign, or by a blow's. */
-export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "inTurns";
+export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "then" && id !== "inTurns";
 
 /** When a blow comes that does not wait for the turn's end: its sign stands over its head beside the blow's. */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
@@ -381,7 +382,7 @@ export type Mark = StatusChip & { readonly rests?: true };
 export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   const all = e.traits ?? [];
   // Its orders hang between it and her, and a blow that comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderStill" && t.id !== "next" && t.id !== "inTurns");
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderStill" && t.id !== "next" && t.id !== "then" && t.id !== "inTurns");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
@@ -389,10 +390,10 @@ export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   });
 }
 
-/** The shell Perkin Loy gets into next, with each rule he has in it: all but that he wears it, which he does in every one. */
-export function aheadOf(shell: string | null | undefined): Ahead | null {
-  const def = game.content.enemies[shell as keyof typeof game.content.enemies];
-  return def === undefined ? null : { name: def.name, own: traitChips({ traits: (def.traits ?? []).filter((t) => t.id !== "wears") }).map(tellsOf) };
+/** The shell Perkin Loy gets into next, with each rule he has in it (mechanics/beasts.ts `rulesNext`). */
+export function aheadOf(enc: EncounterView | null): Ahead | null {
+  const loy = beastsIn(enc)?.loy, def = game.content.enemies[loy?.next as keyof typeof game.content.enemies];
+  return loy === undefined || def === undefined ? null : { name: def.name, own: traitChips({ traits: loy.rules }).map(tellsOf) };
 }
 
 /** A status's name for a tooltip. */
@@ -449,13 +450,14 @@ const nextOf = (traits: EnemyView["traits"]): Pick<NextBlow, "what" | "hits"> =>
  * That one is drawn back, on one sign and without a number: a pale 10 over the Watchman in the first turn of all was read as this turn's blow, and
  * two Plates were laid against it (the sixth newcomer, 2026-12-24). How hard is told where it is pointed at, each blow as this turn's are: 26 three times, and not 78.
  */
-const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map(({ n, times }) => blowOf(n, times)).join(" and ")}.` }]))(nextOf(traits));
+const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map((hit) => `${blowOf(hit.n, hit.times)}${pastSays(hit)}`).join(" and ")}.` }]))(nextOf(traits));
 /** Whether that part of a move is such a blow, and its number all of it. */
 export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds" && nextOf(traits).hits.length > 0;
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
 export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
   // One blow, one sign: the move that draws it back shows it already.
   if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
+  if (t.id === "then") return (({ what, hits, says }) => (hits.length === 0 ? [{ glyph: "act", n: null, times: 1, tip: says }] : hits.map((hit) => ({ glyph: "hit", n: hit.n, times: hit.times, tip: `Then ${what}: ${blowOf(hit.n, hit.times)}${pastSays(hit)}.` }))))(t as NextBlow);
   // One some turns off: how many, and the blow, with its number: the hourglass before it says that it is not this turn's.
   if (t.id === "inTurns") return (({ n, times, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "winds", n, times, tip: says }])(t as LaterBlow);
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
@@ -488,7 +490,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   // One that was made to stop makes no move, and that too stands over it.
   const later = laterOf(traits, i.parts);
   if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
-  // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (stage/waits.ts `worstHurt`).
+  // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (mechanics/waits.ts).
   const cuts = (p: PartView): boolean => traits?.some((t) => t.id === "worst") === true && p.part === "hit" && p.flags?.includes(PAST) === true;
   return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : isNext(p, traits) ? [...all, ...nextChips(traits)] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
 }
@@ -532,42 +534,74 @@ function makers(e: EnemyView, enc: EncounterView, times: number, all: Intent["ch
   ];
 }
 /**
+ * The second of two moves where the first has changed it: the Antlion's sand puts its jaws in the next, and each of a Victualler's Man's blows makes
+ * the one after it harder. What comes in all is known, so its sign says the rest of that.
+ */
+function settled(means: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+  const she = enc === null ? null : viewOf(enc), then = means?.chips.filter((c) => c.tip.startsWith("Then ")) ?? [];
+  if (means === null || then.length === 0) return means;
+  // What it draws back in the first comes in the second, and nothing next turn.
+  const i: Intent = { ...means, chips: means.chips.map((c) => (c.glyph === "winds" ? { ...c, glyph: "act", n: null, times: 1, tip: `${c.tip.slice(0, c.tip.indexOf(": "))}.` } : c)) };
+  if (enc === null || she === null || enc.incoming.unknown.length > 0 || elsewhere(she, e.uid) || she.halved || she.stand !== null || she.slip + she.decoys > 0) return i;
+  const sum = (chips: Intent["chips"]): number => chips.reduce((n, c) => n + (c.glyph === "hit" || (c.glyph === "cutsOther" && beastsIn(enc)?.cuts?.on === "her") ? c.n! * c.times : 0), 0), first = i.chips.filter((c) => !then.includes(c));
+  const rest = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0) - sum(first);
+  if (rest === sum(then)) return i;
+  return { ...i, chips: [...first, rest > 0 ? { glyph: "hit", n: rest, times: 1, tip: `Then its next move, ${rest} damage in all.` } : { glyph: "act", n: null, times: 1, tip: "Then its next move, no blow." }] };
+}
+
+/**
  * An intent's hit as it will land on her or on her cast, before Shell: the engine's own number has the statuses in it, and
  * what a relic or a rule of hers takes off a hit is only in what ending the turn now comes to (`incoming`). A foe whose
  * blow goes to somebody else keeps the number it swings with. Its words begin with the number on its sign, and then say what
  * made it: a sign said 4 and its note 9, four times (a stranger, 2026-12-23).
  */
-export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+export function landing(means: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
+  const i = settled(means, e, enc);
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
   // It goes to another than her, by a rule of hers or since the way is shut.
-  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Bit of Fence halves it this once, as long as you stay Soft";
+  const passes = she === null || elsewhere(she, e.uid), halved = "the Bit of Fence halves it this once, as long as you stay Soft", half = she?.halved === true && she.soft;
   // The Headsman's cut has its own number, beside the blow's, and the hurdle halves that too: 14 stood there for 7.
-  const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = !elsewhere && she.halved ? Math.floor(deep / 2) : deep;
+  const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = cut === undefined || she === null ? 0 : (cutOnHer(she) ?? 0);
   const { n, times } = hit, swings = blowOf(n, times), name = hit.tip.slice(0, hit.tip.indexOf(": ") + 2), rest = hit.tip.slice(name.length + swings.length + 1).trim();
   const as = (now: { readonly glyph?: string; readonly n: number | null; readonly times: number }, begins: string, ...why: readonly string[]): Intent => {
     const tip = `${name}${[begins, ...why, ...(now.n === null ? [] : makers(e, enc, now.times, i.chips)), ...(rest === "" ? [] : [rest])].join(" ")}`;
     return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, ...now, tip } : c === cut && cutsHer !== deep ? { ...cut, n: cutsHer, tip: `${name}${cutsHer} damage, past Shell. It would be ${deep}: ${halved}.` } : c)) };
   };
-  const whole = as({ n, times }, `${swings}.`);
-  if (hits.length > 1) return i;
+  const whole = as({ n, times }, `${swings}.`), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cutsHer);
+  // Two blows in one move, the King's Tongue's: what misses is of the first, and then of the next. Where that is not what comes to her they stand as they are.
+  if (hits.length > 1) {
+    if (enc.incoming.unknown.length > 0 || passes) return i;
+    let away = she.slip + she.decoys;
+    const told = new Map(hits.map((c) => {
+      const m = Math.min(away, c.times), per = half ? Math.floor(c.n! / 2) : c.n!, lands = c.times - m, why = `It would be ${blowOf(c.n!, c.times)}${half ? `: ${halved}` : ""}.`;
+      away -= m;
+      const now = lands === 0 ? { glyph: "slip", n: null, times: 1 } : { n: per, times: lands };
+      return [c, { sum: per * lands, chip: per === c.n && m === 0 ? c : { ...c, ...now, tip: `${c.tip.slice(0, c.tip.indexOf(": ") + 2)}${lands === 0 ? "It will miss." : `${blowOf(per, lands)}.`} ${why}` } }] as const;
+    }));
+    // An old shell in front of her takes the first of it, whichever hit that is: the signs say what comes down.
+    const down = [...told.values()].reduce((n, x) => n + x.sum, 0);
+    return down === total || Math.max(0, down - (she.stand?.hp ?? 0)) === total ? { ...i, chips: i.chips.map((c) => told.get(c)?.chip ?? c) } : i;
+  }
   if (enc.incoming.unknown.length > 0) return whole;
-  const total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cutsHer);
-  if (total === n * times || elsewhere) return whole;
+  if (total === n * times || passes) return whole;
   // Behind the Hinge none of it reaches her as long as she keeps the energy: the blow stands as it is, for it is what she decides on.
   if ((she as Partial<ThingView>).door === "shuts") return as({ n, times }, `${swings}.`, "It does not reach you if you end your turn now.");
-  // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole.
-  const away = Math.min(times, she.slip + she.decoys), each = [n, Math.floor(n / 2)];
+  // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole. What a hit comes to is known and not read off
+  // the sum: one of 6 was told as two of 3, halved by a fence that had been used up (a player, 2026-12-27).
+  const { silk = false } = she as Partial<ThingView>, away = Math.min(times, she.slip + she.decoys + (silk ? 1 : 0)), per = half ? Math.floor(n / 2) : n;
+  // Whose doing it is where it hangs on her last energy: the sign went from a miss to 9 as she spent that, and a player looked through all her things for it (2026-12-28).
+  const whose = silk && she.slip + she.decoys === 0 ? ": Oiled Silk, as long as you stay Soft with energy left" : "";
   for (let m = 1; m <= away; m++) {
-    const lands = times - m, per = each.find((n) => n * lands === total);
-    if (per === undefined) continue;
+    const lands = times - m;
+    if (per * lands !== total) continue;
     // One that finds nobody has the sign of a miss, as she has it for the hits that will.
-    if (lands === 0) return as({ glyph: "slip", n: null, times: 1 }, "It will miss.", `It would be ${swings}.`);
-    return as({ n: per, times: lands }, `${blowOf(per, lands)}.`, `${m === 1 ? "One more" : `${m} more`} will miss.`, ...(per === n ? [] : [`It would be ${n}: ${halved}.`]));
+    if (lands === 0) return as({ glyph: "slip", n: null, times: 1 }, `It will miss${whose}.`, `It would be ${swings}.`);
+    return as({ n: per, times: lands }, `${blowOf(per, lands)}.`, `${m === 1 ? "One more" : `${m} more`} will miss${whose}.`, ...(per === n ? [] : [`It would be ${n}: ${halved}.`]));
   }
   // What her Might stops goes hit by hit, until it is gone: no two of them need be alike.
   const even = total === 0 || (she.barely === 0 && total % times === 0), lands = even ? { n: total / times, times } : { n: total, times: 1 };
-  return as(lands, `${blowOf(lands.n, lands.times)}${even ? "" : " in all"}.`, she.barely > 0 ? `It would be ${swings}: each Might of yours stops ${she.barely} of it and is then gone.` : `It would be ${even ? n : swings}: ${she.halved ? halved : "the rest does not reach you"}.`);
+  return as(lands, `${blowOf(lands.n, lands.times)}${even ? "" : " in all"}.`, she.barely > 0 ? `It would be ${swings}: each Might of yours stops ${she.barely} of it and is then gone.` : `It would be ${even ? n : swings}: ${half ? halved : "the rest does not reach you"}.`);
 }
 
 /** What every part of a move does, with the move's name once, before the first. */
@@ -582,17 +616,11 @@ export const casts = (enc: EncounterView): boolean => (viewOf(enc)?.stand ?? nul
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** Whom the Headsman cuts, and how deep: where it is her, by the number that stands over his head. */
-function cutsIn(enc: EncounterView): BeastsView["cuts"] {
-  const cuts = beastsIn(enc)?.cuts ?? null, over = cuts?.on === "her" ? enc.enemies.flatMap((e) => landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? []).find((c) => c.glyph === "cutsOther")?.n : null;
-  return cuts === null || over == null ? cuts : { ...cuts, n: over };
-}
-
 /** The hero's plate. On his turn its bar is striped over the health that ending the turn would cost him, now or after what he is about to do (`cost`), and pointing at it says the number. */
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
   const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(cutsIn(enc), "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: after } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc))], intent: null, ...(cost !== null ? { tip: after } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /** A foe as the page shows it: while the moult is pointed at (`then`), all of it is as it will be after that, its next turn's blow as well as this one's. */
@@ -610,8 +638,10 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const next = e.intent === null ? "" : hidden ? "Its next move is hidden." : e.intent.parts.length === 0 ? "It makes no move." : allOf(lands?.chips ?? []);
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
+  // One that nothing hurts has no health to show: a card was aimed at a headless one's "1/46", and went to the other (a player, 2026-12-27).
+  const unhurt = !suit && beastsIn(enc)?.unhurt.includes(e.uid) === true;
   const long = beastsIn(enc)?.drags[e.uid];
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: next };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(enc)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={SUIT_SIGN} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), ...(unhurt ? { instead: { drawn: null, said: "nothing hurts it" } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: lands, tip: next };
 }
 
 /** The plate of a foe as the page shows it: as the replay has told it, and while the moult is pointed at as it will be after that. The Second in the Queue stood at 51 of 74, and is whole then (a player, 2026-12-24). */

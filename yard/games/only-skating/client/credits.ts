@@ -23,7 +23,7 @@ export function creditLineOf(text: string): CreditLine {
 }
 
 /** The credits of a bible's strings: its `credits/` strings under "Story", in its order; none, no part. */
-export function creditsOf(strings: readonly { readonly path: string; readonly text: string }[]): Credits {
+function creditsOf(strings: readonly { readonly path: string; readonly text: string }[]): Credits {
   const lines = strings.filter((s) => s.path.startsWith("credits/")).map((s) => creditLineOf(s.text));
   return lines.length === 0 ? [] : [{ title: "Story", lines }];
 }

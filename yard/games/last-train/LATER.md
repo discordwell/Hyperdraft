@@ -13,6 +13,7 @@ Each with the sentence one player would tell another.
 - **The Ice Car**: "It snaps your train in two." Cold Snap breaks the coupling behind the third carriage: what stands behind it sits out one turn, shown a turn before.
 - **The Widow**: "She has the last word." She makes her move as she falls, if one turn took her from over half her health.
 - **The Drovers**: "Fell them in a hurry and they get up." Once, if they fall on a lap after the third of a turn.
+- **Steer Clear**, the two Gandy Dancers of Act 1: two of three careful readers called it the dullest fight of their runs. It needs a question of its own, and no harder blow: Act 1 gets no harder.
 
 ## Small things seen on the page
 

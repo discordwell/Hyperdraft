@@ -5,22 +5,22 @@ import { vertex } from "./room.ts";
 // dark behind it (as asked, 2026-12-25). What moves is the wall's own painting: each leaf is its half of the door, slid
 // aside behind the frame, so the door is the painted one until it stirs and as soon as it is shut.
 
-/** Its radius inside the frame, in the wall's px, 100 to a unit. */
-const RADIUS = 235;
+/** Its radius inside the frame, in px, 100 to a unit, and how wide the wall is, in units: of the wall painted in code. */
+const PAINTED = { radius: 235, wide: 38.4 };
 /** The least it takes to part, once he comes, and how long it takes to shut behind him, in ms. */
 const PARTS = 250, SHUTS = 700;
 
 const opening = `
   varying vec2 tex;
   uniform sampler2D wall;
-  uniform float open, middle;
+  uniform float open, middle, wide, radius;
   uniform vec3 lightTint;
   void main() {
     vec2 at = tex * 2. - 1.;
     float far = length(at), aside = open * .97, x = abs(at.x) - aside;
     if (far > 1.) discard;
-    vec2 leaf = vec2(at.x - sign(at.x) * aside, at.y) * ${(RADIUS / 100).toFixed(2)};
-    vec3 painted = texture2D(wall, vec2(leaf.x / 38.4 + .5, (leaf.y + middle) / 10.8 + .5)).rgb;
+    vec2 leaf = vec2(at.x - sign(at.x) * aside, at.y) * radius;
+    vec3 painted = texture2D(wall, vec2(leaf.x / wide + .5, (leaf.y + middle) / 10.8 + .5)).rgb;
     // In there: a passage that goes back into the dark, ring behind ring, with the last of a lamp at its end.
     vec2 back = at + vec2(0., .2);
     float deep = length(back);
@@ -35,10 +35,10 @@ const opening = `
   }`;
 
 /** Hangs it in a hall: `wall`, the painted wall, and `down`, the door's middle on it. `StageScene.scenery`'s `door` (../quiet.ts `doorNow`) is how long it takes to part, in ms; it shuts where nothing is said. */
-export function greatDoor(root: THREE.Group, plane: THREE.PlaneGeometry, wall: THREE.Texture, light: string, down: number): (time: number, scenery?: Readonly<Record<string, string | number>>) => void {
-  const middle = (540 - down) / 100, uniforms = { wall: { value: wall }, open: { value: 0 }, middle: { value: middle }, lightTint: { value: new THREE.Color(light) } };
+export function greatDoor(root: THREE.Group, plane: THREE.PlaneGeometry, wall: THREE.Texture, light: string, down: number, { radius, wide } = PAINTED): (time: number, scenery?: Readonly<Record<string, string | number>>) => void {
+  const middle = (540 - down) / 100, uniforms = { wall: { value: wall }, open: { value: 0 }, wide: { value: wide }, radius: { value: radius / 100 }, middle: { value: middle }, lightTint: { value: new THREE.Color(light) } };
   const door = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: opening }));
-  door.scale.set(RADIUS / 50, RADIUS / 50, 1);
+  door.scale.set(radius / 50, radius / 50, 1);
   door.position.set(0, middle, -5.795);
   door.visible = false;
   root.add(door);

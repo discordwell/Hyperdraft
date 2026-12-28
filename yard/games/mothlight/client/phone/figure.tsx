@@ -2,6 +2,7 @@
 // enough for a foe's share of a narrow sea, and one press over all of it that says each of them in words.
 
 import type { ReactNode } from "react";
+import { BLOCK } from "../wiki.tsx";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GlyphSet, PlateModel, Rect, StatusChip } from "../../../../packages/shell/src/game.ts";
@@ -20,7 +21,6 @@ import { habitLine } from "../table.tsx";
 import type { Over, Row } from "./words.tsx";
 import { listed } from "./words.tsx";
 
-const BLOCK = { own: "Absorbs damage before you lose health. Clears at the start of your turn.", foe: "Taken off a hit before health." } as const;
 
 const titled = (glyph: string): string => (glyphs as GlyphSet)[glyph]?.title ?? glyph;
 const worded = (s: StatusChip): string => s.title ?? titled(s.glyph);
@@ -29,7 +29,7 @@ const named = (s: StatusChip): string => `${worded(s)}${s.shown === "none" ? "" 
 /** Everything that stands on a figure, a row each. */
 export function rowsOf(p: PlateModel): readonly Row[] {
   const intent = p.intent === null ? [] : p.intent.unread ? [{ glyph: "unknown", name: "Hidden.", line: "Its next move is hidden." }] : p.intent.chips.map((c) => ({ glyph: c.glyph, name: "Next.", line: c.tip }));
-  const block = p.block > 0 ? [{ glyph: "guard", name: `Block ${p.block}.`, line: p.owner === "hero" ? BLOCK.own : BLOCK.foe }] : [];
+  const block = p.block > 0 ? [{ glyph: "guard", name: `Block ${p.block}.`, line: p.owner === "hero" ? BLOCK.line : BLOCK.foe }] : [];
   return [...intent, ...block, ...p.statuses.map((s) => ({ glyph: s.glyph, name: `${named(s)}.`, line: s.tip }))];
 }
 

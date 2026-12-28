@@ -17,7 +17,7 @@ import { FALL_CAUSE, fallIntentText, fallNarrate, fallObserve, fallTell } from "
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
-import { goneOn } from "./home.ts";
+import { byHand, goneOn } from "./home.ts";
 import { fallCarried, fallRunClose, fallRunInit, fallSettle, fallSitsOut } from "./run.ts";
 import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
@@ -85,6 +85,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   scales: fallScales,
   counts: fallCounts(),
   cause: FALL_CAUSE,
+  byHand,
   observe: fallObserve,
   narrate: fallNarrate,
   tell: fallTell,

@@ -11,13 +11,16 @@ import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTu
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
+import { lightsSaid, sidesSaid } from "./cards-now.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
+import { PIECE } from "./names.ts";
 import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperMore, temperStep, toppleHits } from "./standing.ts";
+import type { Tells } from "./tells.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, settled, sizeAt } from "./tiers.ts";
@@ -45,14 +48,16 @@ export function tierName(tier: number): string {
   return TIER_NAMES[tier] ?? `${TIER_NAMES[TIER_NAMES.length - 1]} +${tier - (TIER_NAMES.length - 1)}`;
 }
 
-/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the Old Country). */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the Old Country" };
+/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the King's Country). */
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the King's Country" };
 
 export { levels };
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
 export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
+/** That a raise is one card's, where the deck holds more just like it, before what the raise costs (2026-12-28, a player by hand: with three of a card and one line for them, she could not tell whether all three rise). */
+export const ofAlike = (alike: number): string => (alike > 1 ? `It raises one of your ${numberWord(alike)}. ` : "");
 export { timesWord };
 
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
@@ -157,12 +162,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "muffle":
       return op.at === "next" ? "a dig in the next block is silent" : "digs to its right are silent";
     case "topple": {
-      // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold: the keyword "throw down"
-      // names it, and the row shows it standing.
+      // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold. A reader, 2026-12-25: with
+      // that left to a keyword, one laid it for a Ring Wall that then stood. What their total is of, the keyword says.
       // Whom they hit is the hit's to say before it (Topple's own).
       if (t.toppleWalls === 1) return "throw down the wall on its left: it hits for its health";
       const last = toppleHits(op, t, 1, say.own);
-      return `throw down walls to its left: each hits for their total health${last === 1 ? "" : `, the last ${timesWord(last)}`}`;
+      return `throw walls to its left, each for their total${last === 1 ? "" : `, the last ${timesWord(last)}`}. Ring Wall stays`;
     }
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
@@ -178,8 +183,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     }
     case "edgeTier": {
       // Temper (round 5; LN92 (4)). A3 r1 (bold B1; the true-text judge's T2 and T3; LN159, the card's words were 78 at
-      // tier 1 over the 40 a card holds): it names edges, a keyword whose tooltip says which cards they are
-      // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
+      // tier 1 over the 40 a card holds): it names edges, a term whose pop-up says which cards they are
+      // (wiki/terms.ts), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       // 2026-12-23 (`temperGrows`): its step in the Work it is laid, and what each Work after adds.
@@ -202,8 +207,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "foldMend": {
       // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
-      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
+      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t, null) * sizeAt(t, { m: 1, plus: 0 }, tier);
+      const out = [`a card left of a wall heals it ${gives}${op.who === null ? "" : `, one right of it hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -212,7 +217,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "loose":
       return `shake ${n(op.n)} ore loose`;
     case "oreHits":
-      return `each ore dug hits for ${op.per}`;
+      // One hit for all the ore of a dig, so what is added to a hit is added once (a reader, 2026-12-25).
+      return `digs hit for ${op.per} per ore`;
   }
 }
 
@@ -244,8 +250,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
-  // 2026-12-22: Gatepost's walls gain health, and meet every hit.
-  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit from the front. What is left of one that breaks a wall goes on.
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return op.at === "next" ? ". It takes reaching hits" : ". They take reaching hits";
   if (before.op === "guard") {
     if (op.op === "reachToWalls") return " behind your walls. Spare Guard hits back";
     if (op.op === "guardPer") return `, +${say.n(op.size)} per ${countWords(op.count)}`;
@@ -259,7 +265,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     // Cave-In: the foes it has just hit.
     if (op.op === "stone" && op.who === before.who && op.who === "every" && say.n(op.size) === 0) return ". They lose their next move";
   }
-  // Keld's Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
+  // Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
   if (op.op === "tierKeep" && op.at === "self") return "";
   // 2026-12-22: a card that acts on the foe it has just named says no more than how much.
   if (before.op === "status" && before.who !== "self") {
@@ -348,7 +354,7 @@ const statusName = (st: StatusWord): string => cap(st);
  * A wall's numbers and its own rules (2.5; A3 r1 S16), short, since the wall's kind rule (it takes hits before your
  * health, and breaks at none) is the keyword "wall"'s (LN159): its health, with what `healthPer` gives it after the Work;
  * its gain; whom it bites; where it sends him; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
- * by its keyword alone (wiki/terms.ts `fold`): its card is full.
+ * by the word "Wall" alone (wiki/terms.ts `wall`): its card is full.
  */
 function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean): string[] {
   const n = (s: Size) => sizeAt(t, s, tier);
@@ -359,11 +365,12 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   const out = [per === undefined ? `Wall ${base}${gains}` : `Wall ${base > 0 ? `${base}, +` : ""}${n(per.per)} per ${countWords(per.count)}${gains}`];
   if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds attackers${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
   if (wall.turns === true) out.push("A foe that hits it goes to the end of the line");
-  if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
+  // Its gains and not its health (a reader, 2026-12-25): it gains nothing in the Work it is laid.
+  if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, what" : "What"} it gains is your Guard too`);
   if (spike) return out;
   // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
-  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
-  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Broken, it stands up again unless a card is laid over it");
+  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Stands up again if broken");
+  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Stands up again if broken, unless a card is laid over it");
   return out;
 }
 
@@ -406,7 +413,7 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   parts.push(...(data.beside === true ? [...built, ...acts] : [...acts, ...built]));
   if (data.digs !== undefined) digText(parts, data, tier, t, say);
   if (data.edgesAs !== undefined) parts.push(`Counts as ${numberWord(data.edgesAs)} tools`);
-  // Keld's Heirloom: back in the hand, and a level higher for each time it did its work.
+  // Heirloom: back in the hand, and a level higher for each time it did its work.
   if (data.comesBack === true) {
     const up = data.ops.find((o) => o.op === "tierKeep" && o.at === "self");
     parts.push(`Returns next turn${up?.op === "tierKeep" ? `, ${levels(say.n(up.n))} higher` : ""}`);
@@ -455,7 +462,7 @@ const OPENS: readonly { readonly on: RegExp; readonly first: (m: RegExpExecArray
   { on: /^Give (\d+ [A-Z][a-z]+)(?:, | |$)(.*)$/, first: (m) => [m[1]!, m[2]!] },
   { on: /^Give (every[a-z ]*?|the last foe) (\d+ [A-Z][a-z]+)(.*)$/, first: (m) => [m[2]!, `${m[1]}${m[3]}`] },
   { on: /^(The next card|Cards to its right|Tools to its right) gains? (a|\d+) (levels?)(.*)$/, first: (m) => [`+${m[2] === "a" ? 1 : m[2]} ${m[3]}`, `${m[1]!.toLowerCase()}${m[4]}`] },
-  { on: /^(The next card|Cards to its right) activates? twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
+  { on: /^((?:The next card|Cards to its right) activates?) twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
   { on: /^Light (every foe.*)$/, first: (m) => ["Light", m[1]!] },
   // 2026-12-24: the cards that ask where they lie.
   { on: /^Hit for (\S+?)( times| of)? (the health .*)$/, first: (m) => [`Hit ${m[1]}${m[2] === " times" ? "×" : ""}`, `${m[2] === " of" ? "of " : ""}${m[3]}`] },
@@ -624,7 +631,17 @@ export function edgeNames(game: Game): string {
   return said;
 }
 
-/** What a card the King lent says of itself (deals.ts `isLent`); the client's keyword says what it means. */
+/** The place beside the hand where the cards that stay lie, her coat's pocket (BRIEF 5.182, 2026-12-26). */
+export const POCKET_NAME = "Coat pocket";
+/** What it says of itself where it `holds` so many cards and `lie` lie in it. */
+export const pocketWords = (holds: number, lie: number): string =>
+  lie === 0
+    ? "A card you leave in here stays in your hand as the turn ends."
+    : holds === 1
+      ? "The card in here stays in your hand as the turn ends. Drag another card here to keep that one."
+      : "The cards in here stay in your hand as the turn ends. Drag a card here to keep it.";
+
+/** What a card the King lent says of itself (deals.ts `isLent`); its term says what it means (wiki/terms.ts `loan`). */
 export const ON_LOAN = "On loan.";
 
 /** What a wide card's words end on where no picture shows its width. A card's face says none: it is as wide as its blocks. */
@@ -635,7 +652,7 @@ export const takesBlocks = (width: number): string => `Takes ${width} blocks.`;
  * the blocks it takes, its only cost (rule course.width). `own` is the card's own metal where the row lifts it to `tier` (tiers.ts `amountAt`).
  */
 export function cardText(game: Game, card: CardDef, tier: number, held: readonly string[] = [], own: Tier = tier): string | null {
-  // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
+  // Hard's Rubble is junk, and on no screen did it say what it does (T5 r3, LN32 (3)).
   if (card.type === "junk") return junkText(game, card);
   const printed = cardData(game, card.id);
   if (printed === null) return null;
@@ -647,11 +664,11 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   return `${courseText(data, tier + faceTiers(held, card.id, data), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""}${width > 1 ? ` ${takesBlocks(width)}` : ""}`;
 }
 
-/** A junk card's words: that it is never laid, and how long it stays. */
+/** A junk card's words: that it does nothing and goes once it is laid, and how long it stays. */
 function junkText(_game: Game, card: Extract<CardDef, { type: "junk" }>): string {
   // A3 r2 (the true-text C9): Clear the Rubble takes it out of a fight, so what stays is the deck's.
-  const leaves = card.leaves === "never" ? "It stays in your deck" : card.leaves === "act" ? "It leaves your deck when the act's boss falls" : "It leaves your deck when the fight ends";
-  return `You can't lay it. ${leaves}.`;
+  const leaves = card.leaves === "never" ? "It stays in your deck for good" : card.leaves === "act" ? "It leaves your deck when the act's boss falls" : "It leaves your deck when the fight ends";
+  return `Does nothing. Once a fight. ${leaves}.`;
 }
 
 /** X4b's `tell`: the narration's words for one of the course's events, or null for another module's. */
@@ -704,7 +721,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "bridged":
       return `A hit of ${n} falls into the gap.`;
     case "dropped":
-      return `A foe drops down the hole. It stands in your next fight with ${n} health.`;
+      return `A foe drops down the hole, to stand in your next fight with ${n} health.`;
     case "rolled":
       return "A thing that stands rolls on.";
     case "rolledOff":
@@ -773,6 +790,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A block is drilled: each hit from it also gives ${n} Cracks, all fight.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
+    case "tilts":
+      return "A card that hits as the middle card is not the middle one, so it hits nobody.";
     case "stayed":
       return n === 1 ? "A card stays in your hand for next turn." : `${n} cards stay in your hand for next turn.`;
     case "drew":
@@ -800,6 +819,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A foe you felled joins your deck: a wall of ${n}.`;
     case "rose":
       return `A wall breaks and gets up with ${n} health.`;
+    case "strewn":
+      return `An empty block gives ${n} Guard.`;
+    case "carried":
+      return `What is left of the hit, ${n}, hits the next foe.`;
+    case "fed":
+      return n === 1 ? "The card still waiting heals you." : `The ${n} cards still waiting heal you.`;
+    case "guardKept":
+      return `${n} Guard stays from last turn.`;
     case "swung":
       return "A block breaks, and something hears it.";
     case "stirred":
@@ -817,9 +844,9 @@ export function tell(ev: MechEvent, _words: Words): string | null {
 
 /**
  * What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does), and
- * for the words that need them: the cards an edge is (Temper's) and the noise one ring makes.
+ * for the words that need them: the cards an edge is (Temper's), the noise one ring makes and the cards on a card's right.
  */
-export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number };
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string; readonly edges?: string; readonly ring?: number; readonly right?: number; /** The keepsake that did it. */ readonly relic?: string };
 
 /**
  * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
@@ -828,6 +855,15 @@ export type Named = { readonly card?: string; readonly block?: number; readonly 
 export function tellAbout(ev: string, n: number, a: Named): string | null {
   const { card, foe } = a;
   const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
+  // A piece of the King's house is no card of hers, and is gone (port.ts `toppled`). Regression (2026-12-26): the log sent it to the discard pile.
+  const discarded = card === PIECE ? "" : " and goes to the discard pile";
+  // What a keepsake does in the row, by its name (28 December 2026).
+  if (a.relic !== undefined) {
+    if (ev === "carried") return `${a.relic}: what is left of the hit, ${n}, hits ${foe ?? "the next foe"}.`;
+    if (ev === "strewn") return `${a.relic}: ${a.block === undefined ? "an empty block" : `block ${a.block + 1} is empty, and`} gives ${n} Guard.`;
+    if (ev === "fed") return `${a.relic}: ${n === 1 ? "the card still waiting heals" : `the ${n} cards still waiting heal`} you.`;
+    if (ev === "guardKept") return `${a.relic}: ${n} Guard stays from last turn.`;
+  }
   if (foe !== undefined) {
     // A3 r1: a status put on a foe, or dealt by one, names the foe.
     if (ev === "statused") return `${foe} gains ${n}${card === undefined ? "" : ` from ${card}`}.`;
@@ -840,7 +876,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "sentBack") return `${foe} goes to the end of the line${card === undefined ? "" : `, sent there by ${card}`}.`;
-    if (ev === "dropped") return `${foe} drops down the hole. It stands in your next fight with ${n} health.`;
+    if (ev === "dropped") return `${foe} drops down the hole, to stand in your next fight with ${n} health.`;
     if (ev === "turnsOn") return `${foe} turns on the front foe.`;
     if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
@@ -877,7 +913,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "flat":
       return `${card}${at} falls. It stands up again.`;
     case "broke":
-      return `${card}${at} breaks and goes to the discard pile; its block is free.`;
+      return `${card}${at} breaks${discarded}; its block is free.`;
     case "stood":
       return `${card}${at} stands up again with ${n} health.`;
     case "mended":
@@ -911,11 +947,11 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "lamped":
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
-      return `${card}${at} is laid over and goes to the discard pile.`;
+      return `${card}${at} is laid over${discarded}.`;
     case "wentOut":
       return `The flaw${a.block === undefined ? "" : ` in block ${a.block + 1}`} is gone, and ${card} goes to the discard pile.`;
     case "downed":
-      return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
+      return `${card}${at} is thrown down${discarded}; its block is free.`;
     case "heaped":
       return `${card} goes on the heap${at} for the rest of the fight: it counts as one Cairn more.`;
     case "reworked":
@@ -928,6 +964,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} counts ${n === 1 ? "an empty block" : `${n} empty blocks`} to its right: the card past ${n === 1 ? "it" : "them"} activates ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} more.`;
     case "nothing":
       return `${card}${at}: nothing is in the next block for it to change.`;
+    case "tilts":
+      return `${card}${at}: ${((said) => said.charAt(0).toLowerCase() + said.slice(1))(sidesSaid(n, a.right ?? 0))}`;
     case "short":
       return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
@@ -1030,7 +1068,7 @@ export type CourseView = {
   /**
    * Things that stand beside the course and hold no block (standing.ts `goesBeside`: a Lampstone, Temper and Light the
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
-   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a Heaped Cairn counts as there, under its Capstone.
+   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a thing under a Capstone counts as there.
    */
   readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly cairns?: number; readonly lift?: number }[];
   /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
@@ -1075,7 +1113,7 @@ export type CourseView = {
    */
   readonly lights: number;
   /**
-   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's
+   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone,
    * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
    * that keeps none is absent.
    */
@@ -1105,6 +1143,8 @@ export type CourseView = {
   readonly behind?: BehindView;
   /** 2026-12-23: who joins this fight on Hard and is still to come (joins.ts). Absent: nobody. */
   readonly joins?: readonly JoinView[];
+  /** What the page has only where something is pointed at, for the text (tells.ts). Absent: while a step runs or a choice is open. */
+  readonly tells?: Tells;
 };
 
 /**
@@ -1147,7 +1187,7 @@ function blockSpan(from: number, to: number): string {
 }
 
 /**
- * Where an unlit foe stands, by place: the Old Country's foes stand in starlight too dim to read a move by (2.11; the
+ * Where an unlit foe stands, by place: the King's Country's foes stand in starlight too dim to read a move by (2.11; the
  * story's 5.3), not in a dark of their own (T5 r3 looker-screen S21 found a place's light called a dark).
  */
 const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the dim starlight" };
@@ -1160,13 +1200,13 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  * as the Enemies list names them; its snap is said once for its kind (T5 r4 looker-screen S32: the clause was repeated
  * for each of three wolves, and the foes had no numbers).
  */
-function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
+function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean, tells: readonly string[] = []): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
   // Where the feet of The King's house come down is said whole in what he `has`.
   const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const pieces = f.pieces === undefined ? null : `its pieces from block 1 on: ${f.pieces.map((h) => (h === 0 ? "fallen" : `${h} health`)).join(", ")}`;
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces];
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces, ...tells.map((t) => t.charAt(0).toLowerCase() + t.slice(1))];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -1204,9 +1244,9 @@ function blockLine(b: BlockView): string {
   if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and activates, any other is spent on it)" : "free"}${liesLine(b)}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
-  const fired = firedLine(s.n, s.grows);
+  const fired = firedLine(s.n, s.grows), lamp = s.lamp === true ? ", holds a light" : "";
   // On a full course a card may be laid over it (rule course.full).
-  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
+  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${lamp}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
 }
 
 /**
@@ -1231,7 +1271,8 @@ export function courseLines(view: Json): string[] {
       `  Beside the blocks: ${v.beside
         .map((b) => {
           const fired = b.lights === undefined ? firedLine(b.n, b.grows) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
-          return fired === null ? b.name : `${b.name} (${fired})`;
+          const said = [fired, b.cairns === undefined ? null : `counts as ${b.cairns === 1 ? "a Cairn" : `${b.cairns} Cairns`}`].filter((x) => x !== null);
+          return said.length === 0 ? b.name : `${b.name} (${said.join(", ")})`;
         })
         .join(", ")}`,
     );
@@ -1242,19 +1283,21 @@ export function courseLines(view: Json): string[] {
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
   const found = v.extra ?? 0, burnt = v.burnt ?? 0, back = v.putBack ?? 0;
-  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const more = [...(v.loose > 0 ? [`${v.loose} shaken loose`] : []), ...(found > 0 ? [`${found} more found`] : [])];
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${v.dug} dug this fight${more.length > 1 ? `, ${more[0]!}` : ""}${more.length > 0 ? ` and ${more.at(-1)!}` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
-  const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
+  const dark = v.lit ? (v.lights > 0 ? lightsSaid(v.lights) : "Every foe is lit.") : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
   if (v.behind !== undefined) lines.push(`  ${v.behind.says}`);
   if (v.foes.length > 0) {
     const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
-    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
+    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f), v.tells?.foes[f.uid])).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
     for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}${f.ask === "kinggold" ? ` The number is ${f.n} now.` : ""}`);
     for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
+  lines.push(...(v.tells?.lines ?? []).map((l) => `  ${l}`));
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).
   if (v.example !== null) lines.push(`  To lay several cards, type them left to right with their blocks, counted from 1: "${v.example}".`);

@@ -40,7 +40,7 @@ function noneToCouple(ctx: TrainCtx, from: ActOf<"couple">["from"]): string | nu
   if (from === "self") return null;
   if (from === "cinder") return behindBack(ctx) === null ? "No carriage is coupled yet" : "No empty place is behind your back carriage";
   if (emptyPlaces(ctx.s).every((f) => ctx.s.laid.some((l) => l.flatcar === f))) return "No carriage is empty";
-  if (from === "discard") return "Your discard pile is empty";
+  if (from === "discard") return ctx.port.discarded().length === 0 ? "Your discard pile is empty" : "Your discard pile holds nothing but Cinders";
   if (from === "lost") return ctx.s.fight.gone.length === 0 ? "No carriage has been destroyed this fight" : null;
   return from === "hand" ? "You hold no other card" : "You have no card left to draw";
 }

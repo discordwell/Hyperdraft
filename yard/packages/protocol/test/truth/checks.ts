@@ -119,7 +119,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = /^Scry (\d+)\.$/.exec(s))) return [{ kind: "scry", n: Number(m[1]) }];
   if ((m = /^Fill (\d+)\.$/.exec(s))) return [{ kind: "fill", n: Number(m[1]) }];
   if ((m = /^Fill (\d+) on the optional step\.$/.exec(s))) return [{ kind: "fillOptional", n: Number(m[1]) }];
-  if (s === "No optional step to fill.") return [{ kind: "fillOptional", n: 0 }];
+  if (s === "Does nothing now: no optional step is open.") return [{ kind: "fillOptional", n: 0 }];
   if ((m = /^Drink( (\d+))?\.$/.exec(s))) return [{ kind: "drunk", n: m[2] === undefined ? 1 : Number(m[2]) }];
   if ((m = /^Your Drunk becomes (\d+)\.$/.exec(s))) return [{ kind: "drunkTo", n: Number(m[1]) }];
   // Big Score (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
@@ -137,11 +137,14 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$|^The others swing at him, not at you\.$|^Captain Royce holds back one blow this turn\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$|^The (?:next|last|next of \d+) waves? comes (?:in|back) now(?:; then .+)?\.$|^The .+ (?:is|are) yours\.$|^Every enemy about to do something else attacks you| next turn counts? twice\.$/.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Empty any number of circles |^They fill\.$|^The (?:next|last|next of \d+) waves?(?:, the last of the case,)? comes (?:in|back) now(?:; then .+)?\.$|^The .+ (?:is|are) yours\.$|^Every enemy about to do something else attacks you| next turn counts? twice\.$/.test(s)) return "none";
   // Come On In: whom it hits is whoever came in with it.
   if (/^Deal \d+ damage to each of them\.$/.test(s)) return "none";
   return null;
 }
+
+/** Words that say one number for several foes ("Deal 8 to 12 damage.", core `leastToMost`), read as the least of them: aimed at one, a card says that one's, and `checkPlay` holds it to what comes. */
+const leastOf = (text: string): string => text.replace(/(\d+) to \d+/g, "$1");
 
 /** The text's promises for this play: a "Paired:" sentence applies only to a Paired card, an "instead" one replaces the one before it, and an "If" sentence's kinds go unchecked. */
 export function promisesOf(game: Game, card: HandCardView): { expects: Expect[]; unchecked: Set<string>; unread: string[] } {
@@ -747,7 +750,7 @@ export function ask(what: Kind, on: Instrumented, state: GameState, r: Rand): { 
         const card = l.action.t === "play" ? hand.find((h) => l.action.t === "play" && h.uid === l.action.card) : undefined;
         // A favor is thrown from the rack beside the hand.
         if (card === undefined) continue;
-        bad.push(...promisesOf(on.game, card).unread.map((u) => `unread: ${u}`));
+        bad.push(...promisesOf(on.game, { ...card, text: leastOf(card.text) }).unread.map((u) => `unread: ${u}`));
         bad.push(...checkPlay(on, v, card, l, state, r).filter((b) => FIGHT_TAKES[at.id as string]?.test(b) !== true));
         checked++;
       }

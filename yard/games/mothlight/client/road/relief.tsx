@@ -44,7 +44,8 @@ function standing(): ChartStage | null {
   const { it } = RELIEF.now();
   if (it === null || gaveUp) return null;
   if (stage === null) {
-    stage = it.makeChartStage();
+    // A machine may give the sea its picture and none to the chart after it: the page stopped there (2026-12-26).
+    try { stage = it.makeChartStage(); } catch (error) { givesUp(error); return null; }
     stage.canvas.addEventListener("webglcontextlost", () => givesUp("its graphics are gone"));
   }
   return stage;

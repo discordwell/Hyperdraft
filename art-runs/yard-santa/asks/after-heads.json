@@ -1,0 +1,19 @@
+[
+ {
+  "prompt": "The same picture as the first reference, line for line: Santa Claude, the parcel, the band of light, the sky, the village and every roof stay where they are. One thing is gone: the small figure of Krampus on the roof at the lower left, with his basket. In his place that roof goes on under its snow, with the houses and the night sky behind it as they are beside him.\n\nWhy: on a phone the buttons of the title page lie over him and only his legs show below them. This one is for the phone alone; the wide page keeps the picture with him.\n\nThe same size as the reference, 1586 by 992, to its edges, no frame and no border. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../town/him/places/cover-phone.png",
+  "key": false,
+  "refs": [
+   "../town/him/places/cover.webp"
+  ]
+ },
+ {
+  "prompt": "The same picture as the first reference: a wall of thick clear ice closes a corridor from floor to ceiling. Only what is behind the ice is another: in place of the dark shaggy paw the flat open palm of a man's ordinary hand is pressed against its far side, fingers spread, out of the grey knitted sleeve of the second reference picture. It is large, seen through the ice, one white star of a crack under its heel, no hole.\n\nNo face, no body: only the hand and the sleeve.\n\nLight: cold light in the ice itself, flat planes of pale blue with hard white edges. Size: the ice fills the whole field, the hand a good third of it at the right of the middle. The large tone: pale blue. Nothing in it is red; nothing in it is yellow.\n\nNot to be taken for: somebody drowning, a hand waving, an aquarium.\n\nWhy: Krampus has no fur any more above the hips, and no other foe of the game has such a paw.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nWide picture, 3 by 2, to its edges, no frame and no border. It is seen as small as a thumbnail: one thing and one deed, readable by its outline alone. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../town/him/cards/freeze.png",
+  "key": false,
+  "refs": [
+   "../cards/freeze.webp",
+   "../town/him/card-trial.webp"
+  ]
+ }
+]

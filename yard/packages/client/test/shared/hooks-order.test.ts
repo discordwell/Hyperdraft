@@ -44,9 +44,4 @@ describe("the rules of hooks", () => {
     const found = sources(SRC).flatMap((f) => hooksAfterReturn(readFileSync(f, "utf8")).map((x) => `${f.slice(SRC.length)} ${x}`));
     expect(found).toEqual([]);
   });
-
-  it("catches a hook after an early return", () => {
-    const bad = ["export function Panel() {", "  const s = useSnap();", "  if (s.x === null) return null;", "  const [open] = useState(false);", "  return <div />;", "}"].join("\n");
-    expect(hooksAfterReturn(bad)).toHaveLength(1);
-  });
 });

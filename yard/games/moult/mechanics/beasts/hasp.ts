@@ -8,6 +8,7 @@ import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
 import { LUNGE, holdsNow, movesNow, throughSet, trim } from "../moult.ts";
+import { kindOf, partOf } from "../shells.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -51,6 +52,9 @@ const ruled = (es: EncSim, e: Pick<EnemyState, "enemy">, is: HaspRule["is"]): bo
   ((enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined)?.rules ?? []).some((r) => r.is === is);
 /** Those that stand there and have their heads. */
 const whole = (a: At): EnemyState[] => a.es.enc.enemies.filter((e) => !headless(a.es, a.s, e));
+
+/** One whose claw she knows for empty, this turn or the next: the sign still said "Next turn: The Claw", and it kicked (a player, 2026-12-27). */
+const kicksInstead = (a: At, r: Extract<HaspRule, { readonly is: "sham" }>, picked: string): string | null => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null);
 
 /** Whom a headless one walks into this turn: her as often as not. */
 function walksInto(a: At): void {
@@ -133,7 +137,7 @@ export const HASP: Table<HaspRule> = {
   lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` }, rests: (a) => shows(a.e) !== "drill" },
   // n: turns it still lies up full.
   gorges: {
-    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.` },
+    words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit of yours does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.`, more: () => "What the Chained Collars pass on from a kill is no hit of yours, and does all of it." },
     // Flat or full, its mark says what that does.
     rests: () => true,
     put: (a) => (a.mine.n > 0 ? "full" : null),
@@ -146,12 +150,12 @@ export const HASP: Table<HaspRule> = {
     },
     // The bite that filled it is no turn of lying up.
     acted: (a) => void (a.mine.flat ? (a.mine.flat = false) : a.mine.n > 0 && (a.mine.n -= 1)),
-    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit does more than ${r.most} to it.` }]),
+    marks: ({ mine }, r) => (mine.n > 0 ? [{ id: "full", name: "Full", n: mine.n, says: "Every hit on it does double." }] : [{ id: "flat", name: "Flat", says: `No hit of yours does more than ${r.most} to it.` }]),
     worth: (a) => 7 * a.mine.n,
   },
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
-    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. You cannot play them until you moult." },
+    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. Until you moult you cannot play them, and you draw a card fewer for each." },
     rests: (a, r) => shows(a.e) !== r.on,
     keepsHand: (a, r) => shows(a.e) === r.on,
   },
@@ -170,7 +174,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. Alone, it kicks you once.`, more: () => "Nothing hurts it then." },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. If it is the last one, it kicks you once and is gone.`, more: () => "Nothing hurts it then." },
     live: true,
     over: (a) => a.mine.in,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
@@ -211,7 +215,7 @@ export const HASP: Table<HaspRule> = {
     rests: (a) => a.mine.done,
     live: true,
     // There is no scaring anybody with an empty claw she has seen into.
-    put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
+    put: kicksInstead, ahead: kicksInstead,
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
     // The forecast is told no more than she is: it reads the whole blow, where it is not asked for one truth or the other.
     acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && (a.es.run.ahead !== true || a.s.beasts.guess !== undefined) && found(a)),
@@ -274,7 +278,7 @@ export const HASP: Table<HaspRule> = {
       const set = a.mine.more > 0;
       a.mine.more = 0;
       if (!set || shows(a.e) !== r.on || !yourTurn(a.es)) return;
-      say(a, "hair", a.hits(r.on).all, "The arm comes down.");
+      say(a, "hair", a.hits(r.on, true).all, "The arm comes down.");
       movesNow(a.es, a.e.uid);
     },
     marks: (a, r) => (shows(a.e) === r.on || a.order(1) === r.on ? [{ id: "atFirst", name: "Hair trigger", says: `${shows(a.e) === r.on ? "The" : "Next turn the"} first card you play brings the arm down, once the card has done its work.` }] : []),
@@ -301,7 +305,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
+    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both, past an old shell: ${r.falls}, and ${r.more} more each time.` },
     card: knocked,
     // Her shell hits the floor. By hand and by `knows` this was the cheapest hard fight of the act, over on the turn of her first moult (2026-12-24).
     moulted: knocked,
@@ -322,7 +326,7 @@ export const HASP: Table<HaspRule> = {
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
     words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} off it in a turn and it drops them.`}` },
-    size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a)),
+    size: (a, r, move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a, move)),
     turn: (a) => void (a.mine.n = 0),
     hurt(a, r, hit) {
       if (hit === null) return;
@@ -349,7 +353,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: how red she is; more: how much hotter the water is; flat: this turn's red is on her.
   cooks: {
-    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it all off.`, more: () => "After each moult you gain 1 more Red a turn. When it rakes the fire, each Red does 1 to you." },
+    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it off, and then you gain 1 more a turn.`, more: () => "When it rakes the fire, each Red does 1 to you." },
     live: true,
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),
@@ -408,7 +412,7 @@ export const HASP: Table<HaspRule> = {
       const off = Math.abs(a.es.enc.player.block - a.mine.n);
       a.mine.in = false;
       say(a, off === 0 ? "fits" : "misfit", off, off === 0 ? "It fits." : null);
-      if (off > 0) loseHp(a.es, PLAYER, off, { src: "enemy", enemy: a.e.uid });
+      if (off > 0) loseHp(a.es, PLAYER, partOf(kindOf(a.es.game), off), { src: "enemy", enemy: a.e.uid });
     },
     marks: (a) => (a.mine.in ? [{ id: "named", name: "Shell she wants", n: a.mine.n, says: `This turn: ${a.mine.n} Shell.` }] : []),
     // She has a turn to come nearer.
@@ -433,13 +437,14 @@ function knocked(a: At, r: Knocks): void {
 /** The cards she has still to play before the ceiling comes down. */
 const cardsTo = (mine: At["mine"], r: Knocks): number => Math.ceil((due(mine, r) - mine.n) / (mine.in ? 2 : 1));
 
-/** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up, if anything is there. With no card left to draw it said 36, and 30 came. */
-function stillTakes(a: At): number {
-  if (shows(a.e) !== "climbs") return 0;
+/**
+ * What the Robber has besides by the time it makes this move: the last card she plays this turn (21 was said, and 24 came, 2026-12-25), and what it
+ * takes on the way up, if anything is there. Called down by a moult it takes nothing on the way: 8 was said, and 5 came (2026-12-28).
+ */
+function stillTakes(a: At, move: string): number {
   const { window, unseen } = a.es.enc.piles, { last } = a.s.beasts;
-  // And before that the last card she plays this turn: 21 was said, and 24 came (2026-12-25).
-  const robbed = yourTurn(a.es) && last !== null && !isFavor(a.es.run, last) ? 1 : 0;
-  return robbed + (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0 ? 1 : 0);
+  const robbed = yourTurn(a.es) && last !== null && !isFavor(a.es.run, last), climbs = shows(a.e) === "climbs" && move !== LUNGE;
+  return (robbed ? 1 : 0) + (climbs && (a.s.cast > 0 || a.s.stand !== null || window.length + unseen.length > 0) ? 1 : 0);
 }
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {

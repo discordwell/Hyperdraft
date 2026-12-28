@@ -1,6 +1,6 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
-import type { CaseId, FavorId, FlagId, JobId, LeadId } from "../ids.ts";
+import type { CaseId, FavorId, FlagId, JobId, LeadId, RelicId } from "../ids.ts";
 import type { ActDef, ActNo, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, PayWay, StopPay, WayMark } from "../content.ts";
 import { dealRule, goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -15,7 +15,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorCard, favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyValue, goldMid, offerSlots, paidGold, wayGold } from "./economy.ts";
+import { changedBy, economyValue, goldMid, offDutyBar, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
@@ -540,12 +540,14 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  * Rules 115 and 116, read a day ahead for the board: the lead tomorrow's new
  * lead pushes out if the board the cap counts is still full once tomorrow's
  * cold leads have left, or null when tomorrow brings no new lead or room is
- * left.
+ * left, as it is on a day with no day off to take.
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
   // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
   if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow) || lastOpenTo(game, run, tomorrow, lastFreeDay(game, run)) === null) return null;
+  // No day off to take: he goes out on one of those the cap counts, and there is room.
+  if (offDutyBar(game, run) !== null && capped(game, run).length === run.leads.length) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -733,6 +735,8 @@ export type LeadPay = {
   readonly relic: boolean;
   readonly card: boolean;
   readonly takes: readonly TakePay[];
+  /** What its gold would be without the things he holds that change what a fight pays, and which they are; absent where none does. */
+  readonly usual?: UsualGold;
   /** Who owes you one for it, by name (content `PayWay.owes`). */
   readonly owes?: string;
   /** What he then does for you when asked, in words, and the symbols he is worth spent on a case. */
@@ -790,8 +794,14 @@ export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, s
 /** A `Gold` as a pay states it: its middle, and the range itself where it is one. */
 const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: goldMid(g), ...(g.min === g.max ? {} : { goldRange: g }) });
 
-/** A fight's gold as it will be paid: with what the relics held make of it. */
-const heldPay = (game: Game, run: RunState, g: GoldRange): GoldRange => ({ min: paidGold(game, run, g.min), max: paidGold(game, run, g.max) });
+/** A pay's gold before the things held changed it, and whose doing the change is. */
+export type UsualGold = GoldRange & { readonly by: readonly RelicId[] };
+
+/** A fight's gold as it will be paid: with what the relics held make of it, and what it was without them. */
+function heldPay(game: Game, run: RunState, g: GoldRange): Pick<LeadPay, "gold" | "goldRange" | "usual"> {
+  const paid = { min: paidGold(game, run, g.min), max: paidGold(game, run, g.max) };
+  return { ...goldPay(paid), ...(paid.max === g.max ? {} : { usual: { ...g, by: changedBy(game, run, "goldTimes") } }) };
+}
 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean, stop?: StopPay): LeadPay[] {
@@ -824,7 +834,7 @@ function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, nam
   const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game, g));
   return {
     // Gold paid as the way is taken is no fight's pay (rewards.ts `caseGold`).
-    ...withoutGold(pay), ...goldPay(w.upFront === true || run === null ? wayGold(run ?? {}, w) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
+    ...withoutGold(pay), ...(w.upFront === true || run === null ? goldPay(wayGold(run ?? {}, w)) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
     ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name, favor: worthOf(game, w.owes, run?.act ?? 1) }), ...(named ? { says: w.says, ...(w.mark === undefined ? {} : { mark: w.mark }) } : {}),
     ...(picks > 1 && pay.card && w.card ? { picks } : {}), ...(gives.length > 0 ? { gives } : {}), ...(w.upFront === true ? { upFront: true as const } : {}),
   };
@@ -836,7 +846,7 @@ function worthOf(game: Game, favor: FavorId, act: ActNo): NonNullable<LeadPay["f
   return { text: cardTextAt({ game, combat: null }, card, 0), symbols: card.type === "junk" ? [] : card.symbols };
 }
 
-const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;
+const withoutGold = ({ gold: _gold, goldRange: _range, usual: _usual, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange" | "usual"> => rest;
 
 type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays" | "goldTimes">;
 
@@ -860,7 +870,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game, op.grant)] : []));
-  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
+  return { ...heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold)), relic: paysRelic(game, kase.tier) && !run.relics.some((r) => { const held = game.content.relics[r]; return held?.noRelic === true && (held.against ?? kase.tier) === kase.tier; }), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */

@@ -17,6 +17,7 @@ import { PageRules, RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { useStore } from "./context.tsx";
 
 /** A screen's picture's shape where its screen gives none: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
@@ -95,7 +96,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         data-region="intro"
         className="col"
         onClick={props.onGo}
-        style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
+        style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}
       >
         {props.intro.lines.map((l, i) => (
           <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
@@ -171,7 +172,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       data-intro-screen={at + 1}
       data-intro-screens={screens.length}
       onClick={props.onGo}
-      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--paper)", padding: MARGIN, paddingTop: top }}
+      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--on-ground, var(--paper))", padding: MARGIN, paddingTop: top }}
     >
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={at} className="col" style={{ alignItems: "center", gap: GAP, flex: "none", margin: "auto 0", ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
@@ -236,14 +237,14 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
     if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_PICTURE_SHARES.length - 1) setStep({ at: props.at, n: n + 1 });
   });
   return (
-    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, paddingTop: top, gap: PHONE.gap }}>
+    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--on-ground, var(--paper))", padding: m, paddingTop: top, gap: PHONE.gap }}>
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={props.at} className="row" style={{ flex: 1, minHeight: 0, flexWrap: "nowrap", alignItems: "center", gap: 16, ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
         <div data-region="intro-picture" data-intro-share={share} style={{ width: pw, height: ph, aspectRatio: aspect, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
         </div>
         {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}
-        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y }}>
           <div className="col" style={{ gap: LINE_GAP, margin: "auto 0" }}>
             {screen.lines.map(introLine).map((l, i, said) => (
               <div key={i} className="col" style={{ gap: 2 }}>

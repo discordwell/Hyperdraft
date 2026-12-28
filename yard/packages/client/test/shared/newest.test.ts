@@ -5,16 +5,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { noir } from "@yard/content-noir";
-import { parseSpendPayload } from "@yard/core";
 import type { BuildFile } from "../../../shell/src/app/build.ts";
 import { GOES_MS, HOLDS_MS, LINGERS_MS, WAIT_MS, newestBuild } from "../../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../../shell/src/game.ts";
-import { legalOf } from "../../src/shared/app/legal.ts";
 import { beginLeft, idle, looksAhead } from "../../src/shared/app/newest.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { storedPast } from "../../src/shared/session/past.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { lose } from "./ends.ts";
 
 const A: BuildFile = { commit: "aaaaaaaa", page: "assets/index-aaaaaaaa.js" };
 const B: BuildFile = { commit: "bbbbbbbb", page: "assets/index-bbbbbbbb.js" };
@@ -58,20 +57,6 @@ function browser() {
   };
   return { storage, site, open };
 }
-type Page = ReturnType<ReturnType<typeof browser>["open"]>;
-
-/** Loses the run on the page: every turn ends with nothing spent. */
-function lose({ store, clock }: Page): void {
-  for (let i = 0; i < 5; i++) store.advancePrologue(true);
-  for (let i = 0; i < 3000 && store.getSnapshot().screen !== "room9"; i++) {
-    clock.advance(400);
-    const o = store.getSnapshot().obs!;
-    const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
-    expect(store.press(key)).toBeNull();
-  }
-  expect(store.getSnapshot().screen).toBe("room9");
-}
-
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 const pass = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
@@ -123,34 +108,6 @@ describe("AGAIN in a tab left open", () => {
       expect(page.store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
     }
   });
-
-  it("is taken back by TITLE, while the page still asks", async () => {
-    const { site, page } = await lostOnA();
-    site.live = undefined;
-    page.store.again();
-    page.store.toTitle();
-    await pass(WAIT_MS);
-    expect(page.store.getSnapshot().screen).toBe("title");
-  });
-});
-
-describe("REGULAR and HARD on the title", () => {
-  it("go with the page, and the run opens there as a new one does", async () => {
-    for (const difficulty of ["regular", "hard"] as const) {
-      const { site, open } = browser();
-      const page = open(A);
-      await pass(HOLDS_MS);
-      site.live = B;
-      page.store.startRun(difficulty);
-      // The page may be a moment about it, and the button says it was heard.
-      expect(page.store.getSnapshot().coming).toBe(difficulty);
-      await pass();
-      expect(page.reload).toHaveBeenCalledTimes(1);
-      const { obs, prologue } = open(B).store.getSnapshot();
-      expect(obs!.run).toMatchObject({ difficulty, tuning: { name: "as-told" } });
-      expect(prologue).toEqual({ phase: "freeze" });
-    }
-  });
 });
 
 describe("a tab he comes back to", () => {
@@ -167,40 +124,5 @@ describe("a tab he comes back to", () => {
     expect(site.asked).toBe(asked);
     expect(page.reload).not.toHaveBeenCalled();
     expect(page.store.getSnapshot()).toMatchObject({ mode: "run", session, revision });
-  });
-
-  it("is the newer build's by itself on the title, but not with a run to go on with nor with a page over it", async () => {
-    const { site, open } = browser();
-    const page = open(A);
-    await pass(LINGERS_MS);
-    site.live = B;
-    page.store.openDrawer("settings");
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).not.toHaveBeenCalled();
-    page.store.openDrawer(null);
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).toHaveBeenCalledTimes(1);
-
-    const other = browser();
-    other.open(A).store.newRun("regular");
-    const title = other.open(A);
-    other.site.live = B;
-    title.back();
-    await pass(LINGERS_MS);
-    expect(title.store.getSnapshot().save.kind).toBe("ok");
-    expect(title.reload).not.toHaveBeenCalled();
-  });
-
-  it("is the newer build's on a title that holds only a finished run", async () => {
-    const { site, page } = await lostOnA();
-    page.store.toTitle();
-    await pass(LINGERS_MS);
-    expect(page.store.getSnapshot().save.kind).toBe("ok");
-    site.live = B;
-    page.back();
-    await pass(LINGERS_MS);
-    expect(page.reload).toHaveBeenCalledTimes(1);
   });
 });

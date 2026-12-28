@@ -18,7 +18,7 @@ import type { InActTwo } from "./foes.ts";
 import { ACT_TWO_ENEMIES, FOES_TWO, nameTwo } from "./foes.ts";
 
 /** The act's title: its place's name (content/fights.ts `PLACE_NAMES.salt`). */
-export const ACT_TWO_NAME = "The King's Stair";
+export const ACT_TWO_NAME = "Where the Houses Go";
 
 /** Days a lead stays open on Regular (content/acts.ts). */
 const LIFESPAN = 6;

@@ -50,7 +50,7 @@ describe.each([["Regular", false], ["Hard", true]] as const)("a foe's blow on %s
   const bare = CASES.flatMap((c) => acts(c, hard, false));
 
   // 2026-12-22. Regression: on his second turn the King's Great Blow took 67 of her 70 past her walls, in a dark that hid it.
-  it("takes no more than about half her health past her walls in the Old Country, whose dark hides every move", () => {
+  it("takes no more than about half her health past her walls in the King's Country, whose dark hides every move", () => {
     const walled = CASES.filter((c) => c.act === 3 && !SHOWN.has(c.name)).flatMap((c) => acts(c, hard, true));
     expect(walled.filter((a) => a.past > HP / 2 + 1)).toEqual([]);
     expect(walled.some((a) => a.past > 0)).toBe(true);
@@ -62,7 +62,7 @@ describe.each([["Regular", false], ["Hard", true]] as const)("a foe's blow on %s
   });
 
   // BRIEF 5.24 (LN45, LN54, LN74). Regression: with the keepers' things in her hands the King's first two turns cost her nothing.
-  it("or somebody he calls comes in every turn of a boss of the Old Country, and of its hard fight's foe, once the fight is under way", () => {
+  it("or somebody he calls comes in every turn of a boss of the King's Country, and of its hard fight's foe, once the fight is under way", () => {
     const rooms = new Set(CASES.filter((c) => c.act === 3).map((c) => c.name)), theirs = bare.filter((a) => rooms.has(a.room) && (a.role === "boss" || a.role === "elite") && a.turn > 1);
     expect(theirs.length).toBeGreaterThan(0);
     expect(theirs.filter((a) => !a.asks)).toEqual([]);

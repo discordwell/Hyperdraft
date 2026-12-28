@@ -4,7 +4,8 @@
 //
 //   node loops/beast-seams.ts [URL]
 //
-// URL: where the game stands, ending in a slash (a page server or the site); with none, the client built in
+// URL: where the game stands: the site's address ends in a slash, tools/play-server's in /index.html, for at a bare slash that server
+// sends the page on without `?start=`, and every way then stands still on the title. With none, the client built in
 // packages/shell/dist/beast is served. About a minute. Exits 0 (every seam goes on), or 1 with where it stood still.
 
 import { join } from "node:path";

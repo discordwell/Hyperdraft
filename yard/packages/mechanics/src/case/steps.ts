@@ -1,13 +1,19 @@
 // Steps filling, on-fill effects and victory (rules 35, 37-40, 43, 138, 140, 183).
 // Unit: case track (U3).
 
-import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
+import type { EffectCtx, EffectSource, Effect, EncSim, EnemyId, StepKey, SummonOp } from "@yard/core";
+import { blowsToCome, called, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, strangersTo, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
 import { fillWilds, placeHeld, twiceOver } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
+
+/** Somebody the run has not stood before gets up under what he is called, not his name. */
+function asCalled(es: EncSim, enemy: EnemyId): Pick<SummonOp, "cast"> {
+  const { content } = es.game, { name } = content.enemies[enemy]!, as = called(strangersTo(content, es.run, es.enc.caseId), name);
+  return as === name ? {} : { cast: { cast: "fixed", name: as } };
+}
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -68,7 +74,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.enc.progress.meter = null;
     es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
   }
-  resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
+  resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null, ...asCalled(es, life.rises) }] : s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
   const goesOn = openBeatIndex(es.enc.progress.beats) !== -1;
   if (!lost && es.enc.outcome === null && (goesOn || blowsToCome(es))) {

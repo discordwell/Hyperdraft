@@ -185,7 +185,7 @@ const GAP = 16;
  * measured height, contained, never cropped (each blank a word is set over stays on screen at every size; at 1024 wide a
  * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together.
  */
-export function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
+function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
   const top = head + GAP;
   const below = cardH > 0 ? cardH + GAP : 0;
   const h = Math.max(0, Math.min(H - top - below - GAP, (W - 2 * GAP) / FOUND_ASPECT));
@@ -225,6 +225,8 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 const NIGHT = { comes: 240, turns: 1200 } as const;
 /** How wide the night's bar grows (style.ts `.heal-large`). */
 const NIGHT_BAR = 640;
+/** What the arrow of a page that goes on takes at the page's right edge (style.ts `.go-on`). */
+const GO_ON_W = 62;
 /** How long a case's picture with nothing said over it holds before it goes on. */
 const FOUND_MS = 2600;
 
@@ -257,8 +259,9 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   // Typed twice as fast as Augie speaks in Room 9, every other letter is heard.
   const typing = useTyping(total, scene, reduced, { on: (nth) => nth % 2 === 0 && how.join(" ")[nth] !== " " && sound("key") });
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
-  // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
-  const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
+  // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture." The run's last case has none: the run's account follows.
+  const last = snap.seam?.plan.act === null;
+  const slip = !dayOff && !last && toldAtOnce(snap.journal) ? snap.receipt : null;
   const found = scene?.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   // A close that is a picture with no words and nothing to choose (WORDS.md rule 8; a day off's, a case's whose receipt
   // was read) goes on by itself after a breath, as the intro's wordless panel does; a press still goes at once (the
@@ -309,20 +312,23 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const words = how.length > 0;
-  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0, his.head);
+  // With nothing said under it the picture ends over UNDO. Regression (a newcomer, 2026-12-28): UNDO lay on its lower edge.
+  const alone = !words && leadsOn.length === 0;
+  const box = found === null ? null : foundBox(W, alone && !phone && undoThere(snap) ? undo.y : H, alone ? 0 : cardH, his.head);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.
   const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
-  const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
-  const cardAt = left + (W - cardW) / 2;
+  // Words that stand at the arrow's height end before it (new players on a phone, 2026-12-27: they lay over it, and its tip alone stuck out).
+  const cardW = box === null ? Math.min(840, W - GO_ON_W - (phone ? 2 * GAP : 64)) : Math.max(Math.min(560, W - 2 * GAP), box.w);
+  const cardAt = left + Math.min((W - cardW) / 2, box === null ? W - GO_ON_W - GAP - cardW : Infinity);
   // At the page's foot the words end where UNDO stands, while it does.
   const cardTo = (whole !== null || box !== null) && undoThere(snap) ? undo.x - 12 : Infinity;
   const short = total < 140;
   // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
   // was found, or the place itself: the man in the ice).
   const slipAt =
-    !phone && box === null && (words || leadsOn.length > 0) ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
+    !phone && box === null && (words || leadsOn.length > 0) ? { left: cardAt - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
     : { left: his.column + (phone ? 0 : GAP), width: slipW };
   const handOn =
     leadsOn.length === 0
@@ -334,7 +340,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
         ));
   return (
     <div
-      ref={page} data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
+      ref={page} data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label={last ? "Go on" : "To the office"}
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
       onClick={goesOn(() => (!done ? typing.finish() : goOn()))}
     >

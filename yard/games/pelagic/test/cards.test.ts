@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS, STARTER } from "../content/keys.ts";
 import { faceAt, cardOf, idOf } from "../mechanics/fall/data.ts";
-import { fallView } from "../mechanics/fall/observe.ts";
+import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import { fightOf, packWith, read } from "./helpers/fight.ts";
@@ -18,7 +18,7 @@ import { Water, saidAs } from "./helpers/water.ts";
 
 const at = (given: Given): Water => new Water(given);
 /** Beside every card there is, some whose cost no tuning moves. */
-const pack = packWith({ free: {}, dear: { cost: { generic: 4, pips: {} } }, riser: { body: [1, 1], cost: { generic: 3, pips: {} }, keywords: [{ kw: "rise" }] } });
+const pack = packWith({ free: {}, hot: { cost: { generic: 0, pips: { heat: 2 } } }, dear: { cost: { generic: 4, pips: {} } }, riser: { body: [1, 1], cost: { generic: 3, pips: {} }, keywords: [{ kw: "rise" }] } });
 const names = (w: Water): readonly string[] => w.floor.map((f) => f.split(" ")[0]!);
 
 /** Every card that asks for something, in her hand on a floor where there is some of all. */
@@ -160,9 +160,50 @@ describe("keepsakes", () => {
   it("the Squid Pen counts the mana that is off a card (2026-12-23)", () => {
     expect(names(new Water({ floor: ["riser"], hand: ["free"], keepsakes: ["squid-pen"] }, pack).rise("riser").ink("free:g"))).toEqual(["riser"]);
   });
-  it("the Jawbone gives a ghost no Gulp, for it eats nothing (2026-12-23)", () => {
-    const w = at({ floor: ["ghost^2"], food: 5, keepsakes: ["jawbone"] });
-    expect(fallView(w.es, w.s).followers[0]!.gulp).toBe(0);
+  it("the Jawbone passes over a ghost, which eats nothing, and gives its Gulp to the biggest that does (2026-12-23, 2026-12-25)", () => {
+    const w = at({ floor: ["ghost^2", "krill"], food: 5, keepsakes: ["jawbone"] });
+    expect(fallView(w.es, w.s).followers.map((f) => f.gulp > 0)).toEqual([false, true]);
+  });
+  it("a Young one that has grown up is one more that joined, for the Mermaid's Purse too (2026-12-25)", () => {
+    const grown = (...keepsakes: string[]): number => {
+      const w = at({ hand: ["wreckfish", "rockfish"], food: 20, keepsakes }).cast("wreckfish", { young: true }).cast("rockfish").end();
+      while (w.follower("wreckfish").young !== null) w.end([["wreckfish", "e"]]);
+      return w.follower("wreckfish").growth;
+    };
+    expect(grown("mermaids-purse")).toBeGreaterThan(grown());
+  });
+
+  // The six out of the whale: each changes a rule for the whole run, so each is held to its sentence, and to what END TURN foretells of it (2026-12-28).
+  it("with the Abalone any mana pays for any colour", () => {
+    const w = new Water({ hand: ["hot"], mana: { drift: 1, glow: 1 }, keepsakes: ["abalone"] }, pack);
+    expect([w.cast("hot").hand, w.s.mana]).toEqual([[], { glow: 0, drift: 0, heat: 0, any: 0 }]);
+  });
+  it("the Crab Pot draws whenever her hand is empty, and stops with the deck", () => {
+    const w = new Water({ hand: ["free"], deck: ["free"], keepsakes: ["crab-pot"] }, pack);
+    expect([w.cast("free").hand, w.cast("free").hand]).toEqual([["free"], []]);
+  });
+  const nextMana = (w: Water): readonly [foretold: number, comes: number] => {
+    const { more } = endAhead(w.es, "")!.mana;
+    w.take({ t: "endTurn", payload: "" });
+    return [more, w.s.mana.any];
+  };
+  it("the Harpoon Head gives one mana next turn for each strike that reached her", () => {
+    const w = at({ hunt: "twice", keepsakes: ["harpoon-head"] });
+    expect([nextMana(w), nextMana(w)]).toEqual([[1, 1], [2, 2]]);
+  });
+  it("the Oil Flask turns the food that is left into mana before any more drops", () => {
+    const w = at({ food: 3, keepsakes: ["ash-tray", "oil-flask"] });
+    expect([nextMana(w), w.food]).toEqual([[3, 3], 2]);
+  });
+  it("the Glass Eye lets the first to strike guard too, and nobody after it", () => {
+    const w = (): Water => at({ floor: ["wreckfish^9", "krill"], keepsakes: ["glass-eye"] });
+    expect(() => w().end([["krill", "s"], ["wreckfish", "s>h"]])).toThrow("refused");
+    const first = w().end([["wreckfish", "s>h"], ["krill", "s"]]);
+    expect([first.dealt > 0, first.hurt]).toEqual([true, 0]);
+  });
+  it("the Pocket Watch gives all that one had grown to the smallest that is left", () => {
+    const w = at({ floor: ["wreckfish^5", "krill", "rockfish"], hand: ["down-they-go"], keepsakes: ["pocket-watch"] }).cast("down-they-go", { name: ["wreckfish"] });
+    expect(["krill", "rockfish"].map((k) => w.follower(k).growth)).toEqual([5, 0]);
   });
 
   // The owner, 2026-12-23: "they generally shouldn't be one-trick-combo-ponies". With the cards she starts with alone, in fights

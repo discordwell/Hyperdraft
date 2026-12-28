@@ -17,15 +17,17 @@ import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
-import { roomAt } from "@yard/mechanics";
+import { roomAt, wholeRule } from "@yard/mechanics";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { losesOne } from "./hub/day-off-why.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { ruleAhead } from "./rule-ahead.ts";
 import { SetWords } from "./SetWords.tsx";
-import { SET_WORDS, leadWords } from "./set-words.ts";
+import { SET_WORDS, leadWords, paperSays } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -33,8 +35,11 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
+import { Drawing } from "../shared/ui/Sym.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
+import { ruleDrawing } from "../encounter/rule-things.ts";
 import { useTextFactor } from "../shared/theme/text.ts";
 import type { Needs } from "../shared/app/hold.ts";
 import { fightNeeds } from "../shared/app/page-needs.ts";
@@ -57,16 +62,13 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
 };
 
-/** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
-export const PENCIL_PAD = 10;
-
 /**
  * The red pencil's ring around a title box `w` by `h` px (its left padding included), in that box's pixels: over the
  * text's top, round the right, under its foot, up the left padding, and a tail that crosses the start above the
  * text. Drawn in pixels, not stretched, so no width brings it over a letter. Regression (2026-12-03,
  * VERIFY-client-b): stretched to a long title, the stroke crossed its first letter ("TWELVE").
  */
-export function pencilPath(w: number, h: number): string {
+function pencilPath(w: number, h: number): string {
   const x0 = -8;
   const x1 = w + 8;
   const y0 = -7;
@@ -213,7 +215,7 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
 function WayLine(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
   return (
     <span className="pay">
-      {props.pay.mark !== undefined ? <PayMark pay={props.pay} size={props.phone ? 17 : 20} /> : props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
+      {props.pay.mark !== undefined && props.pay.mark.words !== true ? <PayMark pay={props.pay} size={props.phone ? 17 : 20} /> : props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
       <PayMarks {...props} />
     </span>
   );
@@ -286,16 +288,29 @@ function When(props: { readonly lead: LeadView; readonly day: number }) {
   );
 }
 
+/**
+ * The lead that is gone tomorrow, whatever day its leaf says: on its card, and on its pin beside the leaf. Regression (two
+ * players, 2026-12-28): a pin that hung aslant was all that told it, and a lead open "until day 8" was not there on day 8.
+ */
+export function PushedOff(props: { readonly size: number; readonly focusable?: boolean }) {
+  const { game } = useStore();
+  const holds = game.content.economy.leadCap;
+  return <Fact size={props.size} sym="flee" tone="hot" {...(props.focusable === undefined ? {} : { focusable: props.focusable })} tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: `The map holds ${holds}, and tomorrow brings a new one. This one is gone then, unless you follow one of the ${holds} today.` }} data={{ "pushed-out": "true" }} />;
+}
+
 /** What it leads to beside its pay, and what becomes of it if it is left: marks, each with its words as a tooltip. */
 function Fate(props: { readonly lead: LeadView; readonly day: number; readonly phone: boolean }) {
   const l = props.lead;
+  const { obs } = useSnap();
   const size = props.phone ? 15 : 20;
   const c = l.goesCold;
   return (
     <span className="lead-fate">
       {l.joined !== undefined && <Fact size={size} sym="link" tone="hot" tip={{ page: "t:goes-cold", title: "One or the other", line: joinedLine(l.joined) }} data={{ joined: "true" }} />}
       {l.sameCase.length > 0 && <Fact size={size} sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
-      {l.pushedOutNext && <Fact size={size} sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
+      {l.pushedOutNext && <PushedOff size={size} />}
+      {/* Regression (a player at a desk, 2026-12-28): he went out on this one with a day off left, and that was gone the day after; only the red number on the map had said so. */}
+      {obs?.screen.view === "board" && obs.screen.offDutyLosers.includes(l.lead) && <Fact size={size} sym="dayOff" n="−1" tone="hot" tip={{ page: "t:day", title: "Costs you a day off", line: losesOne(obs.screen) }} data={{ "costs-day": "true" }} />}
       {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: SOURED }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
@@ -373,6 +388,19 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
     <span ref={box} className="lead-hook typed" data-hook="true" data-said-by={by}>
       <span>{says}</span>
     </span>
+  );
+}
+
+/** What the room it goes to asks of how you play your cards (rule-ahead.ts), in a few words, and the whole of it under the pointer. */
+function RuleAhead(props: { readonly content: Content; readonly caseId: CaseId; readonly difficulty: Observation["run"]["difficulty"]; readonly phone: boolean }) {
+  const says = ruleAhead(props.content, props.caseId, props.difficulty);
+  const tip = useTip({ page: pageOfCase(props.caseId), title: says?.short ?? "", line: says === null ? "" : wholeRule(says) }, { focusable: false });
+  if (says === null) return null;
+  return (
+    <div {...tip} className="lead-rule" data-lead-rule={props.caseId}>
+      <Drawing svg={ruleDrawing(says.sign.pic)} size={props.phone ? 16 : 22} name={says.sign.pic} />
+      <span>{says.ahead}</span>
+    </div>
   );
 }
 
@@ -469,7 +497,7 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
   return (
     <span className="lead-marks" data-region="lead-marks">
       {shown.map((f) => (
-        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "ink"} size={phone ? 14 : 18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
       ))}
     </span>
   );
@@ -530,7 +558,9 @@ export function LeadCard(props: LeadCardProps) {
   const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
-  const says = words.says.join(" ");
+  // One that nobody told, and only a paper: what is written there, in letters like the others' words. Regression (a player by
+  // thumb, 2026-12-28): Pour Night's note, all that was said of it, stood in the picture's corner in letters a third as large.
+  const says = words.says.join(" ") || (words.corner === null || words.corner.startsWith("bust/") ? "" : paperSays(leadWords(words.corner, l.lead)));
   const [cut, setCut] = useState(false);
   const whole = useTip({ title: l.title, line: says, story: true, page: "t:lead" }, { focusable: cut });
   const hard = useTip({ page: "t:elite", title: "Hard case", line: HARD_CASE }, { focusable: false });
@@ -583,6 +613,7 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
+        {cases.map((c) => <RuleAhead key={c} content={props.content} caseId={c} difficulty={obs.run.difficulty} phone={phone} />)}
         {l.ready !== undefined && <Ready ready={l.ready} page={about === null ? "t:elite" : `e:${about.enemy}`} phone={phone} />}
         <Facts lead={l} day={obs.run.day} act={act} phone={phone} onButtons={l.routePays !== undefined && go.length > 0} />
         <div className="lead-foot">

@@ -27,9 +27,11 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CardWorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { TERM } from "../content/term-ids.ts";
+import { STOP } from "../content/keys.ts";
+import { STOP_TERM, TERM } from "../content/term-ids.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import { waySaid } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
@@ -43,12 +45,14 @@ import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { fallPayload, stepOf } from "./hub.ts";
 import { LINE_W, PHONE_LINE_W, cornerRoom } from "./frame.ts";
+import { HOVER } from "./hover.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
 import { Figure, footTaken } from "./stays.tsx";
 import { WAY_WORDS, WaySign } from "./way-sign.tsx";
+import { roadUndo } from "./undo.tsx";
 import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
@@ -71,6 +75,7 @@ const kindWord = (kind: string, or: string): string => game.content.map?.kinds[k
 export const STOP_WORDS = {
   reward: "Reward",
   keepsake: "Keepsake",
+  whale: kindWord("whale", "From the whale"),
   treasure: kindWord("treasure", "Treasure"),
   unknown: kindWord("unknown", "Unknown"),
   rest: NAMES?.rest ?? "Rest",
@@ -80,12 +85,13 @@ export const STOP_WORDS = {
   done: "DONE",
   back: "BACK",
   heal: (n: number) => `+${n}`,
+  backOnly: (n: number) => (n > 0 ? `${n} health back, and you are at full health` : "You are at full health: it heals nothing"),
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
   /** The page's title says that it is one card alone, and pointing at it how (a stranger's look, 2026-12-23: neither was seen). */
   practiseNow: (n: number) => ({ title: `Practise ${n === 1 ? "one" : n}`, line: "Look at each, then press one to practise it." }),
-  takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
+  takeKeepsake: (name: string, more: string) => ({ title: `Take ${name}`, line: more || "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
   leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
   doneTip: { title: "Done", line: "Go on from the den." },
@@ -101,7 +107,7 @@ export const STOP_WORDS = {
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
-  oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
+  oneOf: (names: readonly string[]) => `your pick of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: waySaid(price, gives) }),
 } as const;
 
@@ -414,22 +420,22 @@ export type Offer = { readonly face: CardFaceView; readonly uid: number; readonl
  */
 const OFFERED = `
 [data-offered] .card { transition: translate 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 140ms ease-out; }
-[data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
-[data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
-[data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: var(--radius-card); }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) { outline: none; box-shadow: none; }
+[data-offered] > button:enabled:is(${HOVER}, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: var(--radius-card); }
 [data-zone="unknown"] > [data-offered] { animation: pelagic-offered 340ms cubic-bezier(.2,.9,.3,1.15) backwards; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
 @keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
 [data-hung] [data-faint] { opacity: .28; transition: opacity 140ms ease-out; }
-[data-hung]:is(:hover, :focus-visible) [data-faint] { opacity: .75; }
+[data-hung]:is(${HOVER}, :focus-visible) [data-faint] { opacity: .75; }
 [data-comes-back] { color: var(--game-glow); transition: transform 140ms cubic-bezier(.2,.9,.3,1.4); }
-[data-hung]:is(:hover, :focus-visible) [data-comes-back] { transform: scale(1.22); }
+[data-hung]:is(${HOVER}, :focus-visible) [data-comes-back] { transform: scale(1.22); }
 [data-returned] { --from: 44vh; animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
 [data-tile][data-returned] { --from: 14vh; }
 @keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, var(--from)) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
-:is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
+:is([data-offered], [data-tile]):has(button:enabled:is(${HOVER}, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
 export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
   return (
@@ -478,19 +484,21 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
   const c = props.c;
   const comes = comesWith(pageObs(useSnap().model as Model), c.face);
   const tip = useCardTip(c.face, { also: comesSaid(comes) });
-  // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
-  // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
+  // On a phone no word on the card has an explanation of its own (LN4012, 2026-12-20): a hold opens the card's, each word in it,
+  // and a tap on an underlined word is the shell's to answer (ui/asked.ts; ADDENDUM-822, 2026-12-28).
   const tips = useForm() !== "phone";
   // Over the corner its price stands in; by what it costs in the great mouth on a phone, whose cards touch the page's top.
   const corner = tips || c.over !== undefined;
   const badge = comes.length === 0 ? null : <ComesWith all={comes} size={tips ? 20 : 15} />;
   return (
-    <span className="col" data-offered="" {...(props.returned ? { "data-returned": "" } : {})} {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
+    <span className="col" data-offered="" {...(props.zone === "unknown" ? { "data-offer": `card/${c.face.card}` } : {})} {...(props.returned ? { "data-returned": "" } : {})} {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
       <ActionButton actionKey={c.key} tip={tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {c.over?.who}
         {corner && badge !== null && <span style={{ position: "absolute", left: 0, top: (c.over?.high ?? 0) - (tips ? 30 : 23), zIndex: 2 }}>{badge}</span>}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
+        {/* The shell knows its zones of offers; an Unknown's is ours (`data-offer` above). */}
+        {props.zone === "unknown" && <CardWorksWith face={faceOf(c.face, c.uid)} zone="offer" />}
       </ActionButton>
       {corner || badge === null ? c.under : <span className="row" style={{ gap: 8 }}>{c.under}{badge}</span>}
     </span>
@@ -522,7 +530,7 @@ export function Reward(props: Props) {
   return o.screen.choice.choice === "prizeRelic" ? <Treasure {...props} /> : <Won {...props} />;
 }
 
-/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). Where the things from the whale lie is the same page for now, with its own picture and word (the lead's brief, 2026-12-28). */
 export function Treasure(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -530,7 +538,8 @@ export function Treasure(props: Props) {
   const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
   const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
-  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
+  const kind = o.run.map?.stops.find((s) => s.id === o.run.map?.at)?.kind === STOP.whale ? STOP.whale : STOP.treasure;
+  return <Lying m={m} box={props.box} send={props.send} region={kind} art={ART.stop(`${kind}-${o.run.act}`)} title={<Title glyph={`stop-${kind}`} word={STOP_WORDS[kind]} thing={THING.term(STOP_TERM[kind])} box={props.box} />} offers={offers} leave={leave} others={others} />;
 }
 
 // ---- an Unknown ---------------------------------------------------------------------------------------------------------------
@@ -570,7 +579,10 @@ export function unknownNow(o: PgObs): UnknownNow | null {
       // The three of a "one of three" are drawn on the button, and their faces are in its words (`WayButton`).
       const sign = o.ways[p] ?? null;
       const faces = sign?.gives.what === "cards" ? sign.gives.cards.flatMap((c) => printedView(c) ?? []) : [];
-      ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), sign, cards: faces });
+      // Health back is what there is room for. Regression (a player at 80 of 80, 2026-12-28): the stone said "+8", and it would have given nothing.
+      const back = sign?.gives.what === "health" ? Math.min(sign.gives.n, o.run.maxHp - o.run.hp) : null;
+      const gives = back !== null && back < (sign!.gives as { readonly n: number }).n ? STOP_WORDS.backOnly(back) : faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name));
+      ways.push({ key, name: h.name, price: h.price, gives, sign: back === null ? sign : { ...sign!, gives: { what: "health", n: back } }, cards: faces });
     } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
       const c = o.run.deck.find((x) => x.uid === Number(a));
       if (c === undefined) continue;
@@ -665,7 +677,9 @@ export function Unknown(props: Props) {
     );
   }
   if (now?.step === null && piece !== null) {
-    const met = metOf(props.box, piece, others.length > 0);
+    const at = metOf(props.box, piece, others.length > 0);
+    // On a phone the stones end over UNDO, which lay on a corner of the last (a player, 2026-12-28).
+    const met = phone ? { ...at, words: { ...at.words, h: Math.min(at.words.h, roadUndo(m, props.box).y - 2 - at.words.y) } } : at;
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div style={{ textShadow: ON_WATER }}>{title}</div>} met={met}>
         <style>{STONES}</style>
@@ -705,8 +719,8 @@ function Asks(props: { readonly title: string; readonly line: string }) {
 const STONES = `
 [data-control="way"] > * { position: relative; transition: transform 170ms cubic-bezier(.3,1.5,.5,1), filter 120ms; }
 [data-control="way"] > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: brightness(.95); }
-[data-control="way"]:is(:hover, :focus-visible):enabled > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
-[data-control="way"]:is(:hover, :focus-visible):enabled > :not(img) { transform: translateY(-2px); }
+[data-control="way"]:is(${HOVER}, :focus-visible):enabled > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
+[data-control="way"]:is(${HOVER}, :focus-visible):enabled > :not(img) { transform: translateY(-2px); }
 [data-control="way"]:active:enabled > *, [data-control="way"][data-taken] > * { transform: translateY(3px); transition-duration: 60ms; }
 [data-control="way"]:disabled:not([data-taken]) { opacity: .5; }
 [data-control="way"][data-taken] { opacity: 1; }
@@ -722,7 +736,7 @@ function WayButton(props: { readonly w: Way; readonly act: number; readonly wide
   const high = phone ? 74 : 112;
   const stone = useMemo(() => it?.slabArt(act, wide, high, 5 + 6 * i) ?? null, [it, act, wide, high, i]);
   return (
-    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ position: "relative", width: "100%", minHeight: Math.max(props.tap, phone ? 58 : 84), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: phone ? "10px 18px 16px 20px" : "13px 28px 21px 36px", border: "none", borderRadius: 36, outline: "none", boxShadow: "none", background: stone === null ? "var(--paper)" : "none", color: "var(--ink)", textShadow: "none", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} label={`${w.name}. ${told.line}`} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ position: "relative", width: "100%", minHeight: Math.max(props.tap, phone ? 54 : 84), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: phone ? "8px 18px 11px 20px" : "13px 28px 21px 36px", border: "none", borderRadius: 36, outline: "none", boxShadow: "none", background: stone === null ? "var(--paper)" : "none", color: "var(--ink)", textShadow: "none", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} />}
       <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}

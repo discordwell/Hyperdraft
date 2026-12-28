@@ -27,6 +27,7 @@ import { tablesFromData } from "../../../tools/art/catalog.ts";
 import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
 import { SIZE, cap, cardPicture, isSkip, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import { personBust } from "../../../tools/art/people.ts";
+import { COLOUR } from "../mechanics/types.ts";
 import type { GrownCard, GrownFigure, Like } from "./grown.ts";
 import { readGrown } from "./grown.ts";
 
@@ -82,9 +83,6 @@ const PAINT = {
   // #F7A6C8 (client/skin.tsx).
   pink: "a soft candy pink, the colour of the cars that carry cows",
 } as const;
-
-/** A paint's colour in one word, for "no other part of the car is painted <colour>". */
-const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac", pink: "pink" } as const satisfies Record<keyof typeof PAINT, string>;
 
 type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
 
@@ -279,7 +277,7 @@ const CAST = {
   daisy: { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
   devil: { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
   engine: { file: "char.engine.idle.png", who: "the locomotive", place: true },
-  stoker: { file: "char.stoker.idle.png", who: "Clinker, a small soot-black imp with a shovel" },
+  stoker: { file: "char.stoker.idle.png", who: "Clinker, a huge crimson-red bull on two legs with a shovel" },
   buck: { file: "char.ox.idle.png", who: "Buck, an old brown ox with half a wooden yoke" },
   herd: { file: "char.herd.idle.png", who: "three cows of the herd" },
   town: { file: "char.company_town.idle.png", who: "the Company Town, a town on two great wheels", place: true },
@@ -317,14 +315,14 @@ export const art: GameArt = {
     },
     stoker: {
       name: "Clinker",
-      kind: "Clinker, the stoker of the Devil's own engine, a small imp",
-      noun: "imp",
-      look: "A small imp about as tall as a man's knee, round-bellied and short-legged, with a big round head, two stubby horns, big round eyes, a wide mouth, long thin arms with big hands and a thin pointed tail. He carries a coal shovel taller than he is, held upright beside him",
+      kind: "Clinker, the stoker of the stolen engine, a bull demon who has walked out of his job in the Devil's motel",
+      noun: "bull",
+      look: "A huge crimson-red bull who stands upright on two hoofed legs, seven feet tall, with big soft shoulders and arms, three-fingered hands and a round belly: short thick horns of pale bone, a black shaggy forelock, heavy-lidded pale lemon eyes with bags under them, a pale steel ring in his broad nose, a thin tail with a black tuft. Black trousers with a steel buckle, no shirt, a loose jade-green neckerchief. He carries a long coal shovel",
       from: "idle",
-      facing: "right",
-      height: 0.6,
+      facing: "left",
+      height: 1.6,
       poses: {
-        idle: "standing in three-quarter view facing screen-right, leaning on the upright shovel with both hands, looking up, unimpressed",
+        idle: "standing seen from the side facing screen-left, leaning with both hands and his chin on the upright shovel, eyes shut, content",
       },
     },
     // T7 r2 first-timer 17: the Cash Cow spoke the shop's line and was never pictured.
@@ -449,8 +447,8 @@ export const art: GameArt = {
       look: "An old ox with a broad, heavy head, long curved horns of pale bone, heavy-lidded patient dark eyes and a grizzled face going grey round his muzzle and eyes. His coat is a deep cool cocoa brown, like strong coffee, never reddish, gold or orange. On his neck he still wears a broken half of a plain wooden yoke, weathered silver-grey. He is plainly a real animal drawn in a painted style: no clothes, no hands, no smile",
     },
     stoker: {
-      who: "Clinker, the stoker of the Devil's own engine, a small imp",
-      look: "A small round-bellied imp with a big round head, two stubby horns, big round eyes and a wide mouth. His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges; his big round eyes are lemon-white and the inside of his mouth soft greyish pink. He wears a jade-green neckerchief, and the top of his long shovel's pale ash-wood handle shows at his shoulder. He looks up, unimpressed",
+      who: "Clinker, the stoker of the stolen engine, a bull demon who has walked out of his job in the Devil's motel",
+      look: "A huge crimson-red bull who stands upright on two hoofed legs, seven feet tall, with big soft shoulders and arms, three-fingered hands and a round belly: short thick horns of pale bone, a black shaggy forelock, heavy-lidded pale lemon eyes with bags under them, a pale steel ring in his broad nose. He wears a loose jade-green neckerchief and no shirt. A tired big man in love",
     },
   },
   places: {
@@ -502,7 +500,7 @@ export const art: GameArt = {
           "the raspberry-pink lining stripes on the walls and round the windows are pale steel grey; the windows show a violet night sky paling to a cold blue low down, with no pink or rose anywhere; the frock coat on its hook is a deep charcoal slate, not violet, and hangs wholly inside the picture, clear of the right edge; nothing else changes",
       },
     },
-    // The intro's first two pictures (`panel.bbq`, `panel.losertown`) are built in 3D (art/scenes) and have no words here. The
+    // The intro's first two pictures (`panel.bbq`, `panel.losertown`) were built in 3D (art/scenes) until 2026-12-27; all seven are painted with blank signs now, and art/opening/make.py letters them. The
     // painted ones they took the place of (`panel.intro_road`, `panel.devil_desk`, `panel.a1_call`) are asked for no more;
     // art/props.py still reads the first.
     // The intro's third picture, and Act 1's midpoint (story 7.1): he rides up beside the cab, in his shirtsleeves. The train heads screen-left, as in
@@ -564,6 +562,20 @@ export const art: GameArt = {
       act: 2,
       scene: `Side-on and close at night on the pale slag flats, an iron-blue sky full of white steam behind. The right two thirds of the picture is one great iron wheel of the Company Town, as tall as a house, a treadmill with spokes and plank treads, sheds and lit blue-white windows above it; inside the wheel an old grey ox, thin, with long pale horns and the other half of a broken wooden yoke on his neck, walks and turns his head to look out between the spokes. At the left, on the flat deck of a railway car running on its rails beside the wheel, ${STORY.buck} stands with his neck stretched out toward him. ${STORY.band}`,
       cast: [CAST.buck, CAST.town],
+    },
+    // The second paintings of the two, for a run whose boss is another than the Town (content/seams.ts `ON_THE_LAND`): a player
+    // asked where Bright was, for they were spoken over the plain train (2026-12-28).
+    a2_open_land: {
+      act: 2,
+      scene:
+        "The Slag Flats picture without the Company Town: the same moon, works and train, Buck on the wagon behind the tender with his head raised, and where the Town rolled a huge iron treadwheel in a riveted frame on the ground, a thin pale-grey ox walking in it, its shaft run to a low pump house, and three more such wheels behind it toward the horizon.",
+      cast: [CAST.engine, CAST.daisy, CAST.stoker, CAST.buck],
+    },
+    a2_late_land: {
+      act: 2,
+      scene:
+        "The picture of Buck and Bright without the Company Town: the open cab with Daisy and Clinker, who has his neckerchief at his eye, Buck on the wagon behind it, and Bright stepping onto it out of an old iron treadwheel that stands in a riveted frame on a stone footing beside the track, nothing over it but the night.",
+      cast: [CAST.daisy, CAST.stoker, CAST.buck, CAST.engine],
     },
     a3_mid: {
       act: 3,

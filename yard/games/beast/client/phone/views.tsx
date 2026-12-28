@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button
 import type { Taken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { Card, Together } from "../pictured.tsx";
-import { CardsCell, cameOf, shutInOf } from "../offer.tsx";
+import { CardsCell, cameOf, givenIn, shutInOf } from "../offer.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
@@ -28,13 +28,16 @@ import { undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { behindCount } from "../behind.ts";
+import { VideoItem } from "../video-corner.tsx";
+import { VideoPick, videosAsked } from "../video-page.tsx";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE } from "../dress.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
 import { CardName } from "../plus.tsx";
 import { raisedOf } from "../raised.tsx";
-import { PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
+import { PRIZE_LINE, RestedNote } from "../fight.tsx";
+import { PILE_TIPS, pileTip } from "../../mechanics/cage/pile-words.ts";
 import { PhoneFinder } from "../finder.tsx";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
@@ -42,6 +45,7 @@ import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
 import { Explained, MiniThing, SHORT, TrophyFace, tagWords, thingName, trayCards, trayName, useLamps } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
+import { outAgain } from "../back_in.tsx";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
@@ -61,7 +65,7 @@ import { offeredFace } from "../in-deck.ts";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidIn, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, SomeMade, madeTip, useStudyPlaces, bonusAsks, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidIn, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -71,7 +75,7 @@ import { drawerBodyW, phonePlanOver, phoneRestLayout, phoneRewardLayout, phoneRu
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { rowsOf } from "../plan-lies.ts";
-import { SAID_TAB, TAP, lineH } from "./rect.tsx";
+import { SAID_TAB, SIDE, TAP, lineH } from "./rect.tsx";
 import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
 import { heldWords, trophyThing } from "./trophies.tsx";
@@ -95,7 +99,7 @@ export function barNeedsOf(o: BeastObs, unsaved = false, undo = false): BarNeeds
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, undo, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, video: o.video !== undefined, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, undo, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -127,11 +131,12 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
         held={
           <>
             <PhoneHeld o={o} />
+            <VideoItem o={o} />
             {!folds.has("behind") && <BehindItem o={o} />}
             {!folds.has("owed") && <OwedItem o={o} />}
           </>
         }
-        cells={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+        cells={<CellsItem block={o.block ?? []} out={outAgain(o, gameAt(o))} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
       />
     </>
   );
@@ -262,7 +267,9 @@ function PhoneHeading(props: PageHead & { readonly r: Rect }) {
 /** A card offered drawn whole at its place: a tap opens its sheet, where it is taken, bought or made better. */
 function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly r: Rect; readonly zone: string; readonly open: () => void; readonly faded?: boolean; readonly label: string }) {
   const face = offeredFace(props.card, props.uid, props.o);
-  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.` });
+  // Held, its words are there whole already, under what the sign on its picture counts. Regression (2026-12-27): the note said them twice,
+  // and to tap for them, and of the sign nothing.
+  const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.`, held: face.inDeck?.line ?? face.text });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
@@ -333,6 +340,23 @@ export function PhoneRun(props: Dressed) {
   );
 }
 
+/** The page before an act of a run with videos on a phone (video-page.tsx): all of them side by side, under the bar. */
+export function PhoneVideos(props: Dressed) {
+  const o = pageObs(props.model), { w, h } = props.box.size;
+  if (o === null) return null;
+  const at = { x: SIDE + 6, y: PHONE.bar + 4, w: w - 2 * (SIDE + 6), h: h - PHONE.bar - 8 };
+  return (
+    <PhonePage {...props} region="run">
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: w, height: h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
+        <Wall model={props.model} w={w} h={h} over={{ x: 0, y: PHONE.bar }} />
+      </div>
+      <div style={{ ...box(at), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <VideoPick offers={videosAsked(props.model)} o={o} w={at.w} h={at.h} />
+      </div>
+    </PhonePage>
+  );
+}
+
 /** The Rest room on a phone, until he has chosen (rest-room.tsx). */
 export function PhoneRest(props: Dressed) {
   const o = pageObs(props.model);
@@ -381,7 +405,7 @@ export function PhoneReward(props: Dressed) {
           <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
         </div>
       )}
-      {rectOf(l, "cell") !== null && <CardsCell shut={shut} came={cameOf(o)} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
+      {rectOf(l, "cell") !== null && <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o, parts.cards.length)} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div ref={cards} data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
@@ -694,9 +718,11 @@ export function PhoneStudy(props: Dressed) {
   const held = ruthHeld(o) && work === "upgrade";
   const cards = stacked(places).map((c) => {
     const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
-    return { c, card, face: faceOf(card, c.uid, o) };
+    // One that stays in his deck says why in place of its words, which a tap still opens. Regression (2026-12-27): it lay there grey, and only a tap said it.
+    const face = faceOf(card, c.uid, o), why = work === "remove" && !c.made ? keptWhy(card, c.k, true) : null;
+    return { c, card, face, says: why ?? face.text };
   });
-  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o), cards: cards.map((x) => ({ title: titleOf(x.face), text: x.face.text })), reading: held, ways: parts.plain.length });
+  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o), cards: cards.map((x) => ({ title: titleOf(x.face), text: x.says })), reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   const now = shown === null ? null : (o.run.deck.find((c) => c.uid === shown.uid) ?? null);
@@ -710,10 +736,10 @@ export function PhoneStudy(props: Dressed) {
       )}
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ position: "relative", height: l.tall }}>
-          {cards.map(({ c, card, face }, i) =>
+          {cards.map(({ c, face, says }, i) =>
             c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : (
-              <ReadTab key={c.key} control={`study-${face.title}`} title={titleOf(face)} said={face.text} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
-                {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
+              <ReadTab key={c.key} control={`study-${face.title}`} title={titleOf(face)} said={says} {...(says === face.text ? { says: PAGE_WORK[work].press } : {})} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
+                {c.done > 0 && <SomeMade done={c.done} style={{ right: c.n > 1 ? 34 : 4, top: 3 }} />}
               </ReadTab>
             ),
           )}
@@ -727,6 +753,8 @@ export function PhoneStudy(props: Dressed) {
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
+          // Regression (a player, 2026-12-28): over TAKE A SECOND stood the card and the card made better, and nothing said which one he gets.
+          asItIs={work !== "upgrade"}
           close={() => setSheet(null)}
           act={
             <SheetAct pays k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>
@@ -747,7 +775,7 @@ function SaidBody(props: { readonly title: string; readonly text: string; readon
         <CardName label={props.title} />
         {props.n > 1 && <span data-copies-chip={props.n}>×{props.n}</span>}
       </span>
-      <span data-words="rules" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
+      <span data-words="rules" data-said-words="" style={{ fontSize: SAID_TAB.words, lineHeight: `${lineH(SAID_TAB.words)}px` }}>
         <RulesText text={props.text} size={SAID_TAB.words} tips={false} />
       </span>
     </>
@@ -859,7 +887,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
 }
 
 /** The cards used up this fight (not the ones in Wait For It's box), as the replay has folded them, each faced as the deck faces it. */
-function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
+export function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || o === null) return [];

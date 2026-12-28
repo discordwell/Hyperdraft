@@ -28,21 +28,18 @@ import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
 import { closes } from "./click.ts";
+import { LevelMark } from "./Harder.tsx";
 import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
+import { SoundButton } from "./Sound.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /**
- * On a button of the bar that only opens something (the deck, the map, how the run goes, the rules, the settings): with an
- * explanation open, a finger's tap on it closes that and opens this, where a tap on any other control only closes it
- * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
- * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
- * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
- *
- * Nor does a press on it hurry a replay on: what plays waits under what it opens (app/App.tsx `PageStands`).
+ * On a button of the bar that only opens something (the deck, the map, how the run goes, the rules, the settings): a press on
+ * it does not hurry a replay on, for what plays waits under what it opens (app/App.tsx `PageStands`).
  */
-export const OPENS_ONLY = { "data-tip-through": "", "data-opens-over": "" } as const;
+export const OPENS_ONLY = { "data-opens-over": "" } as const;
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
@@ -70,7 +67,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--on-ground, var(--paper))", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -80,7 +77,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
 /** How the shell's plain sign stands while what it opens is on the page (ui/Corner.tsx). */
-export const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
+export const PRESSED = { background: "var(--ground)", color: "var(--on-ground, var(--paper))", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
 
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
 export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
@@ -109,6 +106,7 @@ function BarEnd() {
   return (
     <>
       {store.game.words.terms !== undefined && <RulesButton />}
+      <SoundButton />
       <SettingsButton />
     </>
   );
@@ -218,6 +216,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
           {rulesWord(store.game)}
         </TipButton>
       )}
+      <SoundButton row />
     </div>
   );
 }
@@ -338,9 +337,9 @@ export function Progress(props: { readonly line: ProgressLine; readonly style?: 
  * settings' button is always the last thing on it, or the corner's place (`BarEnd`). `dress` (with `middle`) dresses it, and its progress line stands
  * under it, inside the height the caller gives the bar. `gap`: between its items, for a game that reckons its row itself:
  * every item then keeps its whole width. Regression (the Beast at 1024 by 768, 2026-12-22): a row wider than the bar
- * squeezed its buttons under their own counts, so the deck's "17/25" was cut and the row read as narrower than it was. `dealNamed` false: the run's deal by its mark alone.
+ * squeezed its buttons under their own counts, so the deck's "17/25" was cut and the row read as narrower than it was. `dealNamed` false: the run's deal by its mark alone. `level` false: on a bar with no room for it, not what the run is called where it is harder than Hard; the menu says it.
  */
-export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode; readonly gap?: number; readonly dealNamed?: boolean }) {
+export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode; readonly gap?: number; readonly dealNamed?: boolean; readonly level?: false }) {
   const snap = useSnap();
   const dress = props.dress;
   // On a phone the bar is never shorter than PHONE.bar (theme/css.ts), so the buttons that fill it are a tap's size.
@@ -354,6 +353,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
     return (
       <div data-region="run-bar" {...whole} className="ink display" style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
         {props.left}
+        {props.level !== false && <LevelMark />}
         <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
         <span style={{ flex: 1 }} />
         {props.right}
@@ -366,7 +366,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
     <div {...whole} style={{ display: "flex", alignItems: "center", gap, padding: "0 12px", flex: 1, minHeight: 0 }}>
       {dress?.face !== undefined && <Face artKey={dress.face} size={28} />}
       {props.left}
-      <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
+      {props.level !== false && <LevelMark />}
+        <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
       <span style={{ flex: 1 }} />
       {props.middle}
       {props.middle !== undefined && <span style={{ flex: 1 }} />}

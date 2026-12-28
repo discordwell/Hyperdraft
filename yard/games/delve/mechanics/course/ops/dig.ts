@@ -65,16 +65,22 @@ export const oreKeptOf = (c: OreBooks): number => c.dug + c.loose - (c.burnt ?? 
  * forge; with all of it gone, a deck built round it won 6 of 44 Hard runs where it had won 18.
  */
 export function burnOre(x: FireCtx): void {
-  const { c } = x, { ore, burnt } = x.w.before;
+  const { c } = x, { ore, burnt, again, againGone } = x.w.before, won = oreDugOf(c) - ore;
   // Ore that lies in the seam again (Put It Back) burns no more, though the blast counts it.
-  const n = Math.min(oreKeptOf(c), Math.ceil((oreDugOf(c) - ore) / 2) - ((c.burnt ?? 0) - burnt));
+  const n = Math.min(oreKeptOf(c), Math.ceil(won / 2) - ((c.burnt ?? 0) - burnt));
   if (n <= 0) return;
   c.burnt = (c.burnt ?? 0) + n;
+  // What a Mother Lode had this Work's ore count goes with it, in the same part.
+  const gone = againGone + Math.round((((c.again ?? 0) - again) * (c.burnt - burnt)) / won);
+  if (gone > (c.againGone ?? 0)) c.againGone = gone;
   x.port.emit("burnt", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });
 }
 
+/** Whether an event of the course is a card's dig (`take`). Ore shaken loose is no dig, nor is what an Ore Cart brings. */
+export const isDig = (ev: string): boolean => ev === "dug" || ev === "quiet";
+
 /** What an event of the course adds to it as the Work plays (`take`, `shakeLoose`, `packOre`). */
-export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev === "quiet" || ev === "loosed" || ev === "packed" ? n : ev === "burnt" || ev === "putBack" ? -n : 0);
+export const oreWonBy = (ev: string, n: number): number => (isDig(ev) || ev === "loosed" || ev === "packed" ? n : ev === "burnt" || ev === "putBack" ? -n : 0);
 
 // ---- who digs, and where -------------------------------------------------------------------------------------------
 
@@ -84,7 +90,7 @@ export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev =
  */
 export const heldBy = (r: WorkRules): readonly string[] => ("held" in r && Array.isArray(r.held) ? (r.held as readonly string[]) : []);
 
-/** A card's digs as the keepsakes held leave them (keepsakes.ts point `digs`: Keld's Stamp's Picks dig no more). */
+/** A card's digs as the keepsakes held leave them (keepsakes.ts point `digs`: Stamp's Picks dig no more). */
 export function digsOf(card: string, data: CourseCardData, held: readonly string[]): number {
   return atPoint("digs", { c: null, n: data.digs ?? 0, card, data, held });
 }
@@ -289,7 +295,8 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
   digSeam: {
     part: "P-lode",
     fields: { d: is.count },
-    fire: (op, x) => take(x, Math.min(op.d * digAt(x.r.t, x.tier), x.c.seam.ore), false),
+    // With what a Prospector's Lamp adds to every dig (2026-12-26, BRIEF 5.180: it added nothing here).
+    fire: (op, x) => take(x, Math.min(op.d * digAt(x.r.t, x.tier) + digMore(x), x.c.seam.ore), false),
     words: (op, s) => `dig ${op.d * digAt(s.t, s.tier)}${s.each}, from any block`,
     worth: (op, _n, thing, r) => Math.min(op.d * digAt(r.t, thing.tier), r.c.seam.ore) * r.b.ore,
     scales: () => [],
@@ -315,7 +322,8 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     fields: { d: is.count },
     fire: () => undefined,
     holds: true,
-    words: (op, s) => `every dig finds ${op.d * digAt(s.t, s.tier)} more`,
+    // "Every dig finds 10 more" was read as ore out of nothing, and bought for 90 gold beside a seam of less (a reader, 2026-12-25).
+    words: (op, s) => `digs can take ${op.d * digAt(s.t, s.tier)} more`,
     worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
   },
@@ -351,19 +359,21 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     scales: () => [],
   },
   // Put It Back (2026-12-24): what is still hers of the ore dug this fight lies in the seam again, to be dug once more, and
-  // Guard for each. Ore Cart's ore was never in the seam and stays in the pack.
+  // Guard for each, as often as a Mother Lode has her cards count it (2026-12-26, BRIEF 5.180: the wiki lays it beside one,
+  // and it counted each once). Ore Cart's ore was never in the seam and stays in the pack.
   putBack: {
     part: "P-lode",
     fields: { size: is.size },
     fire: (op, x) => {
-      const n = oreKeptOf(x.c);
+      const n = oreKeptOf(x.c), again = x.c.again ?? 0, counted = n + again - (x.c.againGone ?? 0);
       if (n <= 0) return;
       x.c.seam.ore += n;
       x.c.putBack = (x.c.putBack ?? 0) + n;
+      if (again > 0) x.c.againGone = again;
       x.port.emit("putBack", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });
-      x.port.guard(n * sizeAt(x.r.t, op.size, x.tier));
+      x.port.guard(counted * sizeAt(x.r.t, op.size, x.tier));
     },
-    words: (op, s) => `put the ore you dug this fight back in the seam. Guard ${s.n(op.size)} for each`,
+    words: (op, s) => `put the ore you dug or shook loose this fight back in the seam. Guard ${s.n(op.size)} for each`,
     // The Guard it gives and the ore it takes are in the state the leaf reads.
     worth: () => 0,
     scales: () => [ORE_DUG_SCALE],

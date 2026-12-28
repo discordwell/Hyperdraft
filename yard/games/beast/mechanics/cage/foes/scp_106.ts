@@ -46,6 +46,7 @@ export const scp106: Foe = {
   says: () => "Play the card he's behind: it frightens him three times over. Leave him behind one, and he takes it.",
   more: [
     "As your turn starts he is behind the first card of your hand. Play another card and he moves to the next, which has a stain on it. After the last he goes round to the first.",
+    "In his fight your cards stay in the order you drew them in.",
     "Three times over is all the Fright his card gave him, its Loud too, twice more. What comes again stops as he breaks, so it brings no extra push.",
     "Once you have played his card he is gone into the wall, and he is behind no card until your next turn.",
     "He takes the card he is behind as your turn ends, and has three of yours at most. They are in no pile of yours, and you get them all back as he runs into your cage.",

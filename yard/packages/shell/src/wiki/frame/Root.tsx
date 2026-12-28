@@ -72,6 +72,8 @@ export type WikiRootProps = {
   readonly types: boolean;
   /** Nothing of the game's stands over it that shuts it: it has a way out of its own. */
   readonly shuts: boolean;
+  /** The game's speaker, beside that way out: its music goes on while one reads. */
+  readonly sound?: ReactNode;
   /** BACK leads from a page to the lit page it was opened from, and from there out; else out from anywhere. */
   readonly backToLit?: true;
   /** Nothing of the client's stands under it: it paints its own ground. */
@@ -87,8 +89,8 @@ export type WikiRootProps = {
 
 /** How long the pointer rests on a word before its answer opens, and how long an answer waits for the pointer to come to it, ms. */
 const WORD_MS = 90, LEAVES_MS = 170;
-/** From one lit thing to the next with an answer open: the pointer may only be on its way to that answer. */
-const NEXT_MS = 60;
+/** How long the pointer rests on a lit thing before its answer opens, ms: it may only cross that one on its way to another, or to the answer that is open. */
+const LIT_MS = 60;
 /** How long the pointer stays on a row that was found before its answer stands beside the list: on its way to that answer it crosses others. */
 const ROW_MS = 70;
 
@@ -102,13 +104,15 @@ const leadOf = (el: Element): string | null => {
 /**
  * Where the place over the shelf leads: out to the page the player was on, and from its list and back to it as it stands.
  * Regression (somebody new, 2026-12-24): BACK from the page of a thing pressed on the lit page shut the wiki, and for the
- * next thing one had to open it again; a client may ask for the lit page first (`backToLit`).
+ * next thing one had to open it again; a client may ask for the lit page first (`backToLit`). Regression (a newcomer,
+ * 2026-12-28): the page on that press is the game's, and it led to the lit one; where it does, its word has the question mark
+ * that opens the lit page (`asks`).
  */
 export function overShelf(at: { readonly stack: WikiRootProps["stack"]; readonly on: Place["on"]; readonly lit: boolean; readonly backToLit: boolean; readonly go: (page: string | null) => void; readonly nav: Pick<Nav, "back" | "close"> }): Over {
   const { stack, go, nav } = at, byLit = at.backToLit && at.lit && stack.includes(null);
   if (at.on === "table") return byLit && stack.length > 1 ? { out: nav.close } : { list: at.lit ? () => go(NOW) : null };
-  if (at.on !== "now") return { back: byLit ? () => go(null) : nav.close };
-  return { back: stack.at(-2) === null ? nav.back : () => go(null) };
+  if (at.on !== "now") return byLit ? { back: () => go(null), asks: true } : { back: nav.close };
+  return { back: stack.at(-2) === null ? nav.back : () => go(null), asks: true };
 }
 
 /** What an address says of the list of cards is chosen before the list is drawn. */
@@ -151,7 +155,7 @@ export function WikiRoot(props: WikiRootProps) {
   const pressed = useRef<{ readonly on: number; readonly finger: boolean; readonly lit: boolean }>({ on: -1, finger: false, lit: false });
   /** The lit thing that is to be pointed at once the page it stands on is there again. */
   const sought = useRef<number | null>(null);
-  /** Where the mouse was last, and whether it has rested there since a thing was shown: what comes to lie under it then is not pointed at. */
+  /** Where the mouse was last, and whether it has rested there since a thing or a page was shown: what comes to lie under it then is not pointed at. */
   const mouse = useRef<{ readonly x: number; readonly y: number; readonly rests: boolean } | null>(null);
 
   const later = (ms: number, does: () => void): void => {
@@ -160,6 +164,8 @@ export function WikiRoot(props: WikiRootProps) {
     if (ms === 0) does();
     else waits.current = setTimeout(does, ms);
   };
+  /** What the mouse lies on from here on was brought under it, until it moves (`rests`). */
+  const restsNow = (): void => void (mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true });
   const clear = (): void => later(0, () => (setOn(-1), setPeeks([]), setSaid(null)));
   const pick = (n: number | null): void => {
     if (picks.current?.n === n) return;
@@ -186,7 +192,7 @@ export function WikiRoot(props: WikiRootProps) {
   const see = (tos: readonly string[], page: string): void => {
     const now = lit.stands(), i = tos.map((to) => lit.things.findIndex((t, n) => (t.to === to || pageOfLit(t) === to) && now[n] != null)).find((n) => n >= 0) ?? -1;
     if (i < 0) return go(page, line);
-    mouse.current = { x: NaN, y: NaN, ...mouse.current, rests: true };
+    restsNow();
     clear();
     setLists(false);
     if (table) return pointAt(i);
@@ -209,6 +215,8 @@ export function WikiRoot(props: WikiRootProps) {
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
+    // Regression (new players, 2026-12-27): a word was pressed, the page it led to had a name where the mouse lay, and that name's answer covered the page before a line of it was read.
+    restsNow();
     clear();
     const i = sought.current;
     sought.current = null;
@@ -299,7 +307,8 @@ export function WikiRoot(props: WikiRootProps) {
     const thing = at.closest<HTMLElement>("[data-wk-lit]");
     if (thing !== null) {
       const i = Number(thing.dataset["wkLit"]);
-      return i === on ? later(0, () => {}) : later(peeks.length > 0 ? NEXT_MS : 0, () => point(i));
+      // Regression (a player by hand, 2026-12-28): the first answer came at once, of the foe crossed on the way to the one meant, and lay over that one.
+      return i === on ? later(0, () => {}) : later(LIT_MS, () => point(i));
     }
     const word = at.closest<HTMLElement>(WORDS), to = word === null ? null : leadOf(word);
     if (word !== null && to !== null && to !== page && w.at.has(to)) {
@@ -487,15 +496,18 @@ export function WikiRoot(props: WikiRootProps) {
             )}
           </label>
           {props.shuts && (
-            <button type="button" className="wk-shut" data-wk-shut="" aria-label="Close the wiki" onClick={nav.close}>
-              <FrameSign name="x" size={20} />
-            </button>
+            <>
+              {props.sound}
+              <button type="button" className="wk-shut" data-wk-shut="" aria-label="Close the wiki" onClick={nav.close}>
+                <FrameSign name="x" size={20} />
+              </button>
+            </>
           )}
         </div>
         {table ? (
           <Table lit={lit} on={on} onPoint={(i) => i !== on && !pressed.current.lit && point(i)} />
         ) : (
-          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), peeks.length > 0 && clear())}>
+          <main ref={leaf} className="wk-leaf" {...(place.on === "entry" ? { "data-wiki-page": place.to } : {})} tabIndex={-1} onScroll={(e) => ((scrolls.current[stack.length - 1] = e.currentTarget.scrollTop), restsNow(), peeks.length > 0 ? clear() : later(0, () => {}))}>
             {reads}
           </main>
         )}
@@ -655,7 +667,7 @@ function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high 
 }
 
 /** What the place over the shelf does: on the lit page it leads to its list, where there is anything on it, and elsewhere back. */
-type Over = { readonly list: (() => void) | null } | { readonly back: () => void } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
+type Over = { readonly list: (() => void) | null } | { readonly back: () => void; /** To the lit page, and not out of the wiki. */ readonly asks?: true } | { /** Out of the wiki, from the lit page one has come back to. */ readonly out: () => void };
 
 /** What stands over the shelf on the lit page: the way to its list, for whoever would rather read than point; or, once one has come back to it from a page, the way out. */
 const Beside = (props: { readonly over: Exclude<Over, { readonly back: () => void }>; readonly pic: (name: "list" | "back") => ReactNode }) => {
@@ -677,6 +689,7 @@ function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
       {"back" in over ? (
         <button type="button" className="wk-back" data-wk-home="" aria-label="Back" onClick={over.back}>
           <span className="wk-hole" style={{ width: holeWide(box, form), height: holeOf(box, form) }} />
+          {over.asks && <i className="wk-asks">?</i>}
         </button>
       ) : (
         <Beside over={over} pic={(name) => <FrameSign name={name} size={FOOT_PIC} />} />
@@ -703,7 +716,10 @@ function Shelf(props: { readonly form: Form; readonly on: SectionId | null; read
       {"back" in over ? (
         <button type="button" className="wk-back" data-wk-home="" onClick={over.back}>
           <span className="wk-hole" style={{ height: hole }} />
-          <span className="wk-lab">Back</span>
+          <span className="wk-lab">
+            {over.asks && <i className="wk-asks">?</i>}
+            Back
+          </span>
         </button>
       ) : "list" in over && over.list === null ? (
         <span className="wk-back" style={{ height: hole + back }} />

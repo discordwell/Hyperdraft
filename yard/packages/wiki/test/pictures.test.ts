@@ -48,6 +48,18 @@ it("shows a small copy in a thumb's frame, the one drawn for the wiki where ther
   if (made !== push) expect(sizeOf(made)).toEqual({ w: 240, h: 180 });
 });
 
+// Santa Claude, 2026-12-25: its list of cards fetched 97 paintings whole for frames an inch wide.
+it("shows a copy as wide as the game says on a page that lists all of a kind, and the painting anywhere else", async () => {
+  const seed = rolls(7), dir = folder({ "card.push.png": encodePng(600, 450, Uint8Array.from({ length: 600 * 450 * 3 }, () => Math.floor(seed() * 256))) });
+  const one = page("card/push").get("cards/x.html")!, files = new Map([["cards/index.html", one], ["cards/x.html", one]]);
+  const art = fillPictures(files, finalsIn(dir), undefined, {}, undefined, { "pic-hero": 320 });
+  expect([...art.keys()]).toEqual(["art/card.push.320.webp", "art/card.push.png"]);
+  expect(shown(files)).toEqual(["card.push.png"]);
+  const made = await carried("art/card.push.320.webp", art.get("art/card.push.320.webp")!, join(dir, "cache"));
+  // Where there is no ffmpeg it is the painting.
+  if (made !== join(dir, "card.push.png")) expect(sizeOf(made)).toEqual({ w: 320, h: 240 });
+});
+
 // Mothlight, 2026-12-23: its client hands out each drawing as an SVG's address, and 183 frames stood empty. Delve!, the same
 // day: its 120 cards stood under the 37 signs of their faces, while the game showed a picture on each.
 it("takes what a game's client draws: an address of an SVG, a card's own picture in cells, else its face's sign", () => {

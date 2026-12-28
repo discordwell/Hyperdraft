@@ -4,6 +4,7 @@
 // what is paid for this turn and what a card of hers would pay are all from here.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
+import { andList, capitalize } from "../../../../packages/core/src/index.ts";
 import type { BarRead, Kind, LineState, Priced, PriceTag } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
@@ -26,8 +27,9 @@ export function priceTag(row: Room, hard: boolean, at: { readonly es: EncSim; re
     own: row!.priced!,
     costs: PRICE,
     due: kinds.some((k) => !paid.includes(k)),
-    rule: `Every kind of trick but ${KIND_WORD[row!.priced!].many} costs you ${PRICE} health a turn.`,
-    says: "Only the first trick of a kind costs you, and Block doesn't stop it.",
+    // "Every kind of trick but grinds costs you 3 health a turn" was read as 3 for all of them together (somebody new, 2026-12-28).
+    rule: `Your ${andList(kinds.map((k) => `first ${KIND_WORD[k].one}`))} of a turn cost you ${PRICE} health each.`,
+    says: `${capitalize(KIND_WORD[row!.priced!].many)} are free here, and Block doesn't help.`,
   };
 }
 
@@ -40,7 +42,8 @@ export function owesFor(es: EncSim, s: LineState, row: Room, put: BarRead): Pric
 
 /** A trick has joined the line in her own turn: she pays for each kind of it that has its price and isn't paid for. */
 export function paysFor(es: EncSim, s: LineState, row: Room): void {
-  const owes = owesFor(es, s, row, s.cards.at(-1)!.put);
+  // None where the trick has landed already: Kick Out answers whoever hits her for laying it (Old No's No Hands).
+  const put = s.cards.at(-1)?.put, owes = put === undefined ? null : owesFor(es, s, row, put);
   if (owes === null) return;
   // Written anew and never changed in place: a copy of the fight shares what it does not write.
   s.paidKinds = { turn: es.enc.turn, kinds: [...paidNow(es, s), ...owes.kinds] };

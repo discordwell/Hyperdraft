@@ -412,7 +412,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     // Awake there is nothing more to it. Asleep it sleeps on: nothing wakes it, and it puts nothing on.
     idle: ({ es, s }) => awake(es, s),
     hushed: { form: (at) => WORDS.sleeps.form!(at) },
-    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? `A hit of ${own.from} or more wakes it, or turn ${own.until}.` : `It wakes on turn ${s.flags[WOKE]}.`),
+    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? wakesSaid(own, es.enc.turn) : `It wakes on turn ${s.flags[WOKE]}.`),
     figure: ({ es, s }) => (awake(es, s) ? 1 : 0),
     until: ({ s, own }) => (s.flags[WOKE] === undefined ? Math.max(own.until, (s.flags[HUSH] ?? 0) + 1) : null),
     form: ({ es, s, own }) => (awake(es, s) ? `w${((es.enc.turn - s.flags[WOKE]!) % own.turns) + 1}` : null),
@@ -676,7 +676,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       takes: (at, n) => Math.min(n, mayTake(at)), hides: (at) => mayTake(at) === 0, hurt: (at, lost) => WORDS.smallest.hurt!(at, lost), sends: (at, all) => WORDS.smallest.sends!(at, all),
       starts: (at) => WORDS.smallest.starts!(at), begins: ({ s, e }) => void (foeMark(s, e.uid).roused = s.flags[PACK_NOW] ?? 0), rose: (at, kin, power) => WORDS.smallest.rose!(at, kin, power),
     },
-    later: (own) => `When he falls he eats his pack and rises, safe until your next turn. Then each turn he strikes three times, eats ${numberWord(own.risen)} and one for each he ate, and takes ${own.jets} at most.`,
+    later: (own) => `When he falls he eats his pack and rises. Nothing more hurts him that turn, but he still strikes in it. From the next turn on he strikes three times and eats ${numberWord(own.risen)} creatures a turn, and one more for each of his pack that he ate as he fell. He takes ${own.jets} damage a turn at most.`,
     // Told a turn ahead, for any guard stops a heavy strike and only a thick one a light one. Not as "heavy" and "light": a
     // stranger (2026-12-24) read "light" and was hit for 19, 38 and 37.
     now: (at) => (at.s.risen ? `He has risen: he eats ${numberWord(at.own.risen + (at.s.flags[PACK] ?? 0))} a turn, and strikes 1 harder each turn. ${!rising(at.es, at.s) && mayTake(at) === 0 ? "He is out of reach until your next turn." : jetsSaid(at.own.jets)} ${strikeNext(at, (f) => f === "heavy") > 0 ? "Next turn any guard stops a strike of his." : "Next turn his strikes have Through."}` : null),
@@ -1007,6 +1007,9 @@ export const LOOSE = "own.loose";
 const holdsNow = (s: FallState): number => s.mouth?.length ?? 0;
 /** The flag that keeps the first turn a hunter that slept strikes on, once something has woken it. */
 export const WOKE = "own.woke";
+/** What wakes a sleeper, and when it strikes then. Regression (two strangers, 2026-12-27): "a hit of 3 wakes it" was read as "it strikes from the next turn on", and it struck for 25. */
+export const wakesSaid = (own: { readonly from: number; readonly until: number }, turn: number): string =>
+  `A hit of ${own.from} or more wakes it${turn > 1 ? ", and it strikes at once" : " for turn 2"}. Else it wakes on turn ${own.until}.`;
 /** Whether one that sleeps is awake in the turn that is played. */
 const awake = (es: EncSim, s: FallState): boolean => es.enc.turn >= (s.flags[WOKE] ?? Infinity);
 function wakes({ es, s, e }: At<OwnRule>, turn: number): void {
@@ -1088,11 +1091,13 @@ export function swordOf(s: FallState): { readonly f: number; readonly n: number 
 }
 /** How a rule turns its fight and what comes then, or null for one that never does. */
 export const laterSaid = (own: OwnRule, at: (hard: number) => number): string | null => (WORDS[own.word] as Word<OwnRule>).later?.(own, at) ?? null;
+/** Only ever on a copy that is asked (play.ts `SO_FAR`): so many ghosts of the ink have come and still want a place. */
+export const PLACELESS = "ink.placeless";
 /** Places on her floor now: what a ring leaves of them, and what the signs she hung do. */
 export function floorNow(es: EncSim, s: FallState): number {
   const all = fallTuning(es.game).floor;
   const r = ownNow(es, s);
-  return signed(s, r?.word.places?.(r.at, all) ?? all);
+  return signed(s, r?.word.places?.(r.at, all) ?? all) + (s.flags[PLACELESS] ?? 0);
 }
 /** The form of its turn that stands now, null for the turn as written; undefined where its rule picks none. */
 export function ownForm(es: EncSim, s: FallState): string | null | undefined {

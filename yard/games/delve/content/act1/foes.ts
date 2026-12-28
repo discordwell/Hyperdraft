@@ -23,7 +23,7 @@
 //   turn. The Ice Cave, the act's first harder fight. Its name read as a stand-in ("Ice-Cave Thing"; T5 r4
 //   looker-first-timer); the story says only that it thaws.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
-//   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
+//   grows harder (2026-12-22, course/foes/pebble.ts). The King's Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
 // - Leaning Stone (2026-12-23: Standing Stone is the card's name): the Stone Ring, the act's second harder fight. Three
 //   stand in the ring and move as one: they face in (Guard and Rise) once, as they open, then lean on you and topple onto
 //   your walls by turns (2026-12-23, as asked: until then they faced in again on every third turn, all three idle in the

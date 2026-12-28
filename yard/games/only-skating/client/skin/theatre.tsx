@@ -9,7 +9,8 @@ import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, plays, trickFor } from './plays.ts';
+import { ringOf, slopes } from './ring.ts';
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, isRound, plays, trickFor, whichRound } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
@@ -143,7 +144,7 @@ const RAISES = .5;
  * last, so one played on top of another goes on from it, and one cut short comes down.
  */
 function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate' | 'answers'> {
-  const marks = marksOf(rig.root), size = scale/TALL;
+  const marks = marksOf(rig.root), ring = ringOf(rig.root), size = scale/TALL;
   let hurt: { readonly from: Stance; readonly ms: number } | null = null;
   let sunk = 0, then = 0, raised = 0;
   // Her way home from a landing: from how she stood as it began, which way round she turns on it, and how much of it has been heard.
@@ -153,6 +154,8 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
+      const round = { far: told?.mood?.['ringFar'] ?? 3.9, down: told?.mood?.['ringDown'] ?? 0, bold: told?.mood?.['ringBold'] ?? 1, stands: told?.mood?.['ringStands'] ?? 0 };
+      ring.draw(told?.mood?.['rounds'] ?? 0, round, act && isRound(act.name) ? { n: whichRound(act.name), at: act.at } : null, time);
       // How she rides between all of it: ever lower as little is left of her, at once where the picture stands still.
       const low = told?.mood?.['low'] ?? 0, sinks = time > then ? (time-then)/SINKS : 1;
       const raises = time > then ? (time-then)/RAISES : 1;
@@ -186,7 +189,9 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
         else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
-        const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+        const done = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+        // A round takes her down to where they stand, where that is under her.
+        const own = isRound(act.name) && round.down !== 0 ? { ...done, at: [done.at[0], done.at[1]-slopes(done.at[0]/TALL, round.far)*round.down*TALL] as const } : done;
         stance = trick.downs ? knocked(from, trick.downs, act.at) : act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
         last = { stance, time };
       } else if (comes) {
@@ -254,5 +259,4 @@ function cinema(mode: Step): Cinema & { step: Step } {
   };
 }
 export const vigil = cinema(step);
-export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);

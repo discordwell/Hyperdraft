@@ -9,7 +9,10 @@
 
 import { dollars } from "@yard/core";
 import { economy } from "../economy.ts";
+import { bossRelics } from "../relics/boss.ts";
 
+const ODDS = economy.relicOdds!;
+const FINDS = bossRelics.filter((r) => r.found === true).map((r) => r.name).sort().join(", ").replace(/, ([^,]*)$/, " or $1");
 const GOLD = { normal: dollars(economy.gold.normal), elite: dollars(economy.gold.elite), boss: dollars(economy.gold.boss) };
 
 export const playerRules: Readonly<Record<number, string>> = {
@@ -40,7 +43,6 @@ export const playerRules: Readonly<Record<number, string>> = {
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
   21: "Your turn ends in this order: you choose the cards to spend, and the step that goes first, if any; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the wild of a bad hand, then effects that watch for it; each spent card's Spent: text, then effects that watch for it; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
-  160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
   173: "Effects that watch for a card you play happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",
@@ -61,7 +63,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   31: "Only the steps of the open beat can take progress.",
   32: "A symbol step asks for a number of symbols and lists the ones it accepts, such as \"2 of lens or book\".",
   33: "When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.",
-  34: "Progress on a step stays until the case ends, unless something takes it off.",
+  34: "Progress on a step stays until the case ends, unless something empties it.",
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them. One as the case starts, where more than one step could take it, waits for the first card you play or for that.",
@@ -108,7 +110,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. Its tooltip says what it means, and an effect that spares its bearers names them.",
 
   // Damage and statuses
-  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
+  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack, nor a hit where a case speaks of one.",
   65: "Each hit of an attack starts from its number: add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
   66: "Damage that is not an attack is changed by no status, and Block absorbs it.",
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
@@ -164,7 +166,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
+  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). Common, uncommon and rare relics are drawn ${ODDS.common} to ${ODDS.uncommon} to ${ODDS.rare}, and one boss relic in each act may be among them, or among a caller's: ${FINDS}. A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
@@ -174,7 +176,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the case starts.",
   // The kit (story v2 BUILD R4, rules 187 to 191 there; Her Mark stage 4, wave c, 2026-12-10): the next free numbers as
   // they landed, after the traits (188), in the plan's order; Act 1's two chalk steps named by their cases as the game
-  // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
+  // shows them (the steps' own names say "mark", which the interface's words keep for the title).
   189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
   190: "Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays $15.",
   191: "A hard case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
@@ -210,7 +212,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after a hard case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics, drawn by rarity as for a hard case; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
   127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
   128: "You start each run with $99.",
 

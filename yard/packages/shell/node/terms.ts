@@ -12,6 +12,9 @@ import type { GameTerms } from "../../wiki/src/registry.ts";
 export const wordsOf = (t: GameTerms): GameTerms => ({
   game: t.game,
   ...(t.names === undefined ? {} : { names: t.names }),
+  ...(t.kinds === undefined ? {} : { kinds: t.kinds }),
+  ...(t.goes === undefined ? {} : { goes: t.goes }),
+  ...(t.foes === undefined ? {} : { foes: t.foes }),
   terms: t.terms.map((x) => ({ ...x, page: [], rules: [], makes: [], reads: [] })),
 });
 

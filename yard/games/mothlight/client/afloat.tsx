@@ -113,7 +113,7 @@ export function Lights(props: { readonly n: number | null; /** The energy the ne
   });
   return (
     <>
-      <div {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-none={n === 0 ? "" : undefined} data-would={will === null ? undefined : ""} style={{ left: at.x, top: at.y, width: w, height: h }}>
+      <div {...tip} data-table="" role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-none={n === 0 ? "" : undefined} data-would={will === null ? undefined : ""} style={{ left: at.x, top: at.y, width: w, height: h }}>
         {seats.slice(0, Math.max(1, most)).map(([x, y, near], i) => (
           <span key={i} className="light" data-lit={i < seen || (i === 0 && catches) ? "" : undefined} data-wick={i === 0 ? "" : undefined} data-goes={will !== null && i >= will && i < seen ? "" : undefined} style={{ left: x, top: y, zIndex: Math.round(y), "--k": near, "--beat": `${1.1 + ((i * 0.37) % 0.7)}s`, "--phase": `${-0.6 * i}s` } as CSSProperties}>
             <i className={i === 0 ? "light-dish" : "light-cork"} />

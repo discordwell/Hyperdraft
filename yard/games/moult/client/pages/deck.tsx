@@ -1,6 +1,7 @@
 // The cards she owns, told apart: attacks first, copies as one with their number.
 
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
+import { OFFER } from "../../mechanics/beasts/loy.ts";
 
 const ORDER = ["attack", "skill", "habit", "junk"];
 export type Owned = CardFaceView & { readonly uid: number };
@@ -15,6 +16,8 @@ export const pileOf = (deck: readonly CardFaceView[], uid: number): number => {
   return c === undefined ? uid : uidOf(deck.find((x) => likeness(x) === likeness(c))!);
 };
 
+/** The cards that are hers beyond this fight: not what a foe has put among them, nor what Loy holds out to her. */
+export const ownOf = <C extends CardFaceView & { readonly foes?: boolean }>(deck: readonly C[]): readonly C[] => deck.filter((c) => c.foes !== true && (c.card as string) !== OFFER);
 export function pilesOf(deck: readonly Owned[]): readonly { readonly card: Owned; readonly n: number }[] {
   const piles = new Map<string, { card: Owned; n: number }>();
   for (const card of deck) {

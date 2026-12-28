@@ -1,10 +1,10 @@
-# Moult: first runs on Hard and on Regular (live, 06ad2e758; the rules are those of 821680496), read by 10:57 UTC on 25 December 2026
+# Moult on Hard and on Regular, in its own shell, counted by 00:46 UTC on 28 December 2026. Live 1fb7ca0736 plays the same in that shell, but that a turn has no limit of cards and the Bit of Fence halves every blow in her own turn too; whoever has broken the boss of Act 1 may wear one of five new shells, which only its lead has counted
 
-- **Regular is nearly where it should be.** Somebody who knows such games and has never seen this one won 25 of 98 runs its lead played and 2 of 20 of ours. The aim is about 30 of 100, and 25 to 45 will do.
-- **Hard is a little too hard for a first run:** 1 of 98 by its lead's count and none of our 20, where about 4 of 100 is the aim. Nobody lost our twenty in Act 1.
-- **No single room on Hard stands in the way any more.** Our twenty ended in sixteen different fights, none of them more than twice. The three Gentlemen of the Seam ended one of the nine runs that met them, six before they were softened.
-- **What wears a first run down on Hard is Act 2 as a whole:** an ordinary fight takes 15 blood there, 4 in Act 1, and its boss 30. Eleven of our twenty ended in it. The other nine came to Act 3 with 56 blood of 65.
-- **On Regular Loy is still the hardest door,** and ended 18 of the 43 runs that met Loy in its lead's count, 24 of 42 before. As the squire Loy takes 34 blood in five turns, in four shells 64 in nine.
-- **For good players, on Hard,** by its lead's counts: the strongest won 34 of 96 on 4ecf50aa0, by habit 9 of 96. So Hard is a little kind to the strongest.
-- **What to change first:** nothing until the owner has played it. After that, on Hard, what an ordinary fight of Act 2 takes.
-- How: whole runs, a new start each. Twenty can be some twenty in a hundred off either way, ninety-eight some ten. The player sees only what a player sees, looks one turn ahead and slips now and then.
+- **Hard is too hard for a first run:** none of 40 won on 8ef3b4a4e5, where about 4 of 100 is the aim. 8 ended in Act 1, 20 in Act 2, 12 in Act 3. The two builds before it: none of 40 each.
+- **Regular is near its aim or a little under it:** 7 of 40 won on 8ef3b4a4e5, 11 of 40 on each of the two builds before; the aim is about 30 of 100, and the difference is within chance. 2 ended in Act 1, 11 in Act 2, 19 in Act 3.
+- **Loy is the hardest door on Regular:** 10 of the 32 lost runs, 6 against the squire and 4 against Loy in four shells.
+- **For good players, by its lead's counts on 3e3b1730dc:** on Hard the strongest won 4 of 22, by habit none of 40; on Regular 27 of 32 and 19 of 40.
+- **Rare relics can be met from the first act on,** and Pask sells one of the nine that only bosses left before, for a limb. Three more relics since: Rag Bag, Wrist Loop, Knotted Laces. The counts here are from just before those three.
+- **One fight can go on for ever:** Loy, out of his shells, gets each turn into the old shell she leaves by moulting. With Shell Puller, Eat One of Your Own and You Should See the New One her Might grows without an end and nothing asks her to strike.
+- **What to change first:** nothing until the owner has said what Hard shall be. After that, on Hard, what Act 2 takes as a whole: half of all first runs end there.
+- How: whole runs, forty by the first-run player on each level, the same starts on all three builds. Forty can be some fifteen in a hundred off either way. That player sees only what a player sees, looks one turn ahead and slips now and then.

@@ -11,6 +11,7 @@ import { Menu } from "./menu.tsx";
 import { Game } from "./play.tsx";
 import { placeOf } from "./saved.ts";
 import { skins } from "./theme.ts";
+import picture from "./title.webp?inline";
 import { terms } from "../wiki/terms.ts";
 import { MENU, handAt } from "./window.ts";
 
@@ -28,11 +29,14 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   fillsWindow: true,
   bleeds: true,
+  // The title's picture, his own ship whole on it.
+  cover: { picture, wide: 1728 / 934, keeps: [0.53, 0.97] },
   words: {
     title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {}, terms,
-    // Under Regular stands the owner's clause of 24 December alone, which the shell writes ("Undo as far back as the last boss."): with a line of
-    // ours before it that would be two. Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`.
-    starts: { hard: "He looks as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
+    // Its own page says who is beaten (play/grid/board/table.js `cameTo`).
+    over: { won: null, lost: null },
+    // Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`. Regular has none.
+    starts: { regular: "Captains think one turn ahead.", hard: "Captains think as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
   },
   // What her first page cannot do without besides the shell's own files: the button pressed on the title counts it (packages/shell, firstFiles).
   firstFiles: () => import("./page.ts").then(({ pageUrl }) => [pageUrl]),
@@ -68,6 +72,8 @@ export default defineGame<Shape>({
     route: ({ run }): Route => ({ view: run?.place === "fight" ? "fight" : run?.place === "end" ? "ending" : "run" }),
     layer: () => ({ passed: [], open: [] }),
     over: () => null,
+    keepsS: true,
+    sounds: true,
     stage: () => null,
     keys: () => false,
   },

@@ -45,7 +45,7 @@ const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: f
  * fighting is all four (68 HP), each kill bringing the next at once.
  */
 export const somebodysBeenInHerRoom: CaseDef = {
-  id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
+  id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Dot's Room", act: 1, tier: "normal", street: false,
   place: dotsRoom,
   opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
@@ -142,7 +142,7 @@ export const fultonStreetAtDawn: CaseDef = {
   // cornered (encounter v2 6.6).
   beats: inOrder(
     // In the room: Augie watches the two of them to see whose coat sags (screen A4, 2026-12-05: `look`, art top-up 3).
-    step("which_one_has_it", "Spot her scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
+    step("which_one_has_it", "Spot Dot's scarf", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
     // In the room: Augie pins that one against the shutters, his mate swinging at him.
     // tune-attrition (2026-12-05): 2 (was 3): with the Mugger growing, four turns cost the starting deck 4.5 HP a fight.
     step("corner_him", "Corner him", [symbols(2, "boot", "key")], { at: 0.36, pose: "boot" }),
@@ -259,6 +259,12 @@ const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "
  */
 const dotBehindAugie = { who: DOT, at: 0.17 } as const;
 
+/**
+ * The Ragman's first words, in all three forms and in front of her: how Dot, who ran from him, is in his hands again, and
+ * what Augie has to do with it.
+ */
+const HE_HAS_HER_BACK: CaseDef["opening"] = { who: { by: "enemy", enemy: RAGMAN }, says: "My boys caught her at the rail yards. She's mine by the paper you signed." };
+
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
 
@@ -287,7 +293,7 @@ export const sorkinsVault: CaseDef = {
   // He speaks from the dark at the back, where he waits until the noise brings him down (his wave's `waits`), and Dot
   // stands behind her bars in the left corner, clear of where Augie works the vault (person.dot_vault; at 0.36 Augie
   // stood over her face, the fix's graphics loop).
-  opening: null,
+  opening: HE_HAS_HER_BACK,
   people: [{ who: DOT, at: { x: 0.06, lift: 0.08 }, figure: "person.dot_vault" }],
   enemies: [debtor, debtor, debtor, slot(SEWER_RAT)],
   // He comes down on turn 4 or 5 if nothing has brought him sooner: the noise of the heist reaches the loft. With no
@@ -335,7 +341,7 @@ export const theRoofs: CaseDef = {
   mech: interestSaid(LOFT_FROM),
   place: roofs,
   // Dot in the last pigeon loft on its legs at the centre (person.dot_loft).
-  opening: null,
+  opening: HE_HAS_HER_BACK,
   people: [{ who: DOT, at: { x: 0.49, lift: 0.4 }, figure: "person.dot_loft" }],
   // tune-fights (2026-12-06): warned, he has both his Debtors on the roof with him and swings from his first turn
   // (boss.ts) (the maintainer's ruling 29: the warned Ragman must not be the easiest of his three forms; measured on the
@@ -372,7 +378,7 @@ export const theLedgerCage: CaseDef = {
   mech: interestSaid(LOFT_FROM),
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
   // Dot behind the wire of his cage at the right (person.dot_cage).
-  opening: null,
+  opening: HE_HAS_HER_BACK,
   people: [{ who: DOT, at: { x: 0.92, lift: 0.1 }, figure: "person.dot_cage" }],
   enemies: ragmanEnemies,
   waves: [hisPickers],

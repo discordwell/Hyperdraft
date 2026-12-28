@@ -2,8 +2,9 @@
 // drawn by the game itself and not photographed, so it is never out of date and every card on it leads to its page.
 
 import { Fragment, useLayoutEffect, useRef } from "react";
-import type { Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, Wide, cls } from "../bits.tsx";
+import type { PageEntry, Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
+import { bare } from "../../../../../wiki/src/entries.ts";
+import { CARD_W, CardBox, Head, Pic, Plain, SmallAsks, To, Txt, Wide, cls } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
 import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
@@ -46,6 +47,42 @@ function Shown(props: { readonly pics: readonly PicKey[] }) {
 
 /** Where a page of the game's own is listed that says nothing else. */
 const REST = "The rest of it";
+/** Up to so many under one head stand each with its first line, as the first words do; more are a list of names. */
+const FEW = 6;
+
+/**
+ * The game's own pages under one head, at the end. Regression (two new players, 2026-12-27): of one page there stood its bare
+ * name, with no line under it and nothing that said it could be pressed.
+ */
+function Listed(props: { readonly pages: readonly PageEntry[]; readonly sign: number }) {
+  const { pages, sign } = props;
+  if (pages.length > FEW)
+    return (
+      <div className="wk-allw">
+        {pages.map((p) => (
+          <To key={p.id} to={`u:${p.id}`}>
+            {p.pic !== undefined && <Pic pic={p.pic} w={sign} h={sign} />}
+            <span className="wk-k">{p.name}</span>
+          </To>
+        ))}
+      </div>
+    );
+  return (
+    <div className="wk-firsts wk-owns">
+      {pages.map((p) => (
+        <To key={p.id} to={`u:${p.id}`} className="wk-first">
+          <Pic pic={p.pic ?? null} w={sign} h={sign} />
+          <b>
+            <span className="wk-k">{p.name}</span>
+          </b>
+          <p>
+            <Plain text={bare(p.text[0] ?? "")} />
+          </p>
+        </To>
+      ))}
+    </div>
+  );
+}
 
 /** A step: what it speaks of, and its words under that. With nothing to show it is its words alone, and its number stands beside them. */
 function StepOf(props: { readonly s: Step; readonly n: number | null }) {
@@ -128,6 +165,25 @@ export function HowPage() {
               </div>
             </>
           )}
+          {(how.harder ?? []).length > 0 && (
+            <>
+              <h2>After a win on Hard</h2>
+              <p>Win on Hard, and it gets one more rule, in this order. The ones before it stay. The minus and the plus under Hard on the title take them off and put them back, but only a win with all the rules you have opened opens the next one.</p>
+              <div className="wk-hards" data-region="harder">
+                {how.harder!.map((s, i) => (
+                  <div key={s.head} style={{ alignItems: "flex-start" }}>
+                    <span>
+                      {/* As the shell calls it (session/past.ts `levelName`), which this frame takes nothing from. */}
+                      <b>{`Hard +${i + 1}`}</b>
+                      <p>
+                        {s.head} <Txt text={s.text} />
+                      </p>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
       {once(pages.map((p) => p.under ?? REST)).map((head) => {
@@ -135,14 +191,7 @@ export function HowPage() {
         return under.length === 0 ? null : (
           <Fragment key={head}>
             <h2>{head}</h2>
-            <div className="wk-allw">
-              {under.map((p) => (
-                <To key={p.id} to={`u:${p.id}`}>
-                  {p.pic !== undefined && <Pic pic={p.pic} w={sign} h={sign} />}
-                  {p.name}
-                </To>
-              ))}
-            </div>
+            <Listed pages={under} sign={sign} />
           </Fragment>
         );
       })}

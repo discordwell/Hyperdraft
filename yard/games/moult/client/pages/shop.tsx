@@ -28,16 +28,6 @@ import { pearls } from "../../mechanics/kinds.ts";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
-/**
- * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
- * `leaveIfOneWay`). The removal says so before it is pressed.
- */
-export function removalEnds(f: FenceView, gold: number): boolean {
-  if (f.removalUsed || !(onMap(game) || game.content.oneWay === "on")) return false;
-  const left = gold - f.removalPrice;
-  return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
-}
-
 /** Why a card stays in the deck while others can come out (core run/fence.ts `removableAt`), or null: what nothing takes out says so in its own words. */
 function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
   const attack = (id: CardId): boolean => game.content.cards[id]?.type === "attack";
@@ -58,16 +48,15 @@ export function Shop(props: Props) {
   const u = unitOf(box);
   const phone = onPhone(box);
   const can = !shop.removalUsed && gold >= shop.removalPrice;
-  const ends = can && removalEnds(shop, gold);
   const open = takesOut(model), short = (price: number): number => Math.max(0, price - gold);
   const { shown, obs } = model, cut = shown === null || obs === null || shown === obs ? null : ((shown.run.deck.find((c) => !obs.run.deck.some((d) => d.uid === c.uid))?.uid ?? null) as number | null);
   const relics = o.run.relics.map((r) => r.relic), leave = legal.find((l) => l.action.t === "leaveFence");
   const wares: readonly Ware[] = [
-    ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), short: short(c.price), price: <Price n={c.price} full={c.full} sold={c.sold} short={short(c.price)} /> })),
+    ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), relics, name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), short: short(c.price), price: <Price n={c.price} full={c.full} sold={c.sold} short={short(c.price)} /> })),
     ...shop.relics.map((r): Ware => ({ id: `relic:${r.relic}`, art: `relic/${r.relic}`, name: r.name, says: r.text, gone: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic), short: short(r.price), price: <Price n={r.price} sold={r.sold} short={short(r.price)} /> })),
     ...moreOf(o).jars.map((j): Ware => ({ id: `jar:${j.id}`, art: `jar/${j.id}`, name: jarName(j.id), says: jarSays(j.id), gone: j.sold, k: j.key as ActionKey | null, why: j.not ?? undefined, short: j.not === null ? short(j.price) : 0, price: <Price n={j.price} sold={j.sold} short={j.not === null ? short(j.price) : 0} noRoom={j.not !== null} /> })),
   ];
-  const out = shop.removalUsed ? null : <OpenDeck price={shop.removalPrice} short={short(shop.removalPrice)} can={can} ends={ends} onOpen={() => taking(true)} />;
+  const out = shop.removalUsed ? null : <OpenDeck price={shop.removalPrice} short={short(shop.removalPrice)} can={can} onOpen={() => taking(true)} />;
   const on = leave === undefined ? null : <Way k={leave.key} on="leave" main>Leave</Way>;
   // What the run has bought here already, while the page still shows it on its way to her.
   const bought = model.obs?.screen.view === "fence" ? model.obs.screen : shop, sold = bought.cards.filter((c) => c.sold).length + (bought.removalUsed ? 1 : 0);
@@ -88,7 +77,7 @@ export function Shop(props: Props) {
           box={box}
           cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: changed(faceOf(c), relics), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), note: staysWhy(c.card, o.run.deck) }))}
           relics={relics}
-          line={!ends ? "It costs more each time." : phone ? "After this you have to leave." : "Nothing else here is in your reach, so you leave."}
+          line="A shop takes out only one, and the next shop asks more."
           price={<Price n={shop.removalPrice} sold={false} short={0} />}
           cut={cut}
           onBack={() => taking(false)}
@@ -147,12 +136,12 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
   );
 }
 
-/** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
-function OpenDeck(props: { readonly price: number; readonly short: number; readonly can: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
-  const line = !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. It costs more each time.";
+/** Opens the deck to take a card out of, and its price. */
+function OpenDeck(props: { readonly price: number; readonly short: number; readonly can: boolean; readonly onOpen: () => void }) {
+  const line = !props.can ? "You can't pay for it." : "Look through your deck and pick one. Looking is free. A shop takes out only one, and the next shop asks more.";
   const tip = useTip({ title: `Take a card out: ${pearls(props.price)}`, line });
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${pearls(props.price)}`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
+    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${pearls(props.price)}`} disabled={!props.can} onClick={props.onOpen}>
       <span className="m-remove">
         <Slip />
         <Halved />

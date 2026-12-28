@@ -10,7 +10,7 @@
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
 import type { CardInstance, Game, RunState, SettingOffer, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
+import { andList, cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../state.ts";
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
@@ -18,6 +18,7 @@ import { sourcesLine } from "./button.ts";
 import { cardOf, faceAt, idOf } from "./data.ts";
 import { TOGETHER, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { numberWord } from "./words.ts";
 
 /** How many cards beside its sources a deck holds at least in this act. */
 const leastIn = (game: Game, act: number): number => fallTuning(game).least[Math.min(Math.max(act, 1), 3) - 1]!;
@@ -146,17 +147,27 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
 /** What the next practice at the shop costs. */
 export const practicePrice = (game: Game, r: FallRun | null): number => fallTuning(game).practice.price + fallTuning(game).practice.more * (r?.practised ?? 0);
 
-/** Each card she can leave at home or put back, as a setting between fights. */
+/**
+ * The act's least beside how many of her cards go `down` that it counts. Regression (a reader of the text, 2026-12-26): "needs 10 of your cards or more, so none
+ * of these can stay home" stood under a deck of 18 and over an offer to leave Whale Ribs at home, which is a source.
+ */
+export const needsSaid = (act: number, least: number, down: number): string => `Act ${act} needs ${least} followers and tricks or more, and nothing else counts. ${down} are in the deck, so ${down <= least ? "none" : down === least + 1 ? "one" : numberWord(down - least)} of them can stay home.`;
+
+/** Each card she can leave at home or put back, as a setting between fights; over them what the deck's page says of the whole: its sources, and the act's least. */
 export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] {
   if (!fallTuning(game).collection) return [];
   const all = owned(run).filter((c) => canStay(game, c));
-  const spare = all.filter((c) => counts(game, c) && !r.home.includes(c.uid)).length > leastIn(game, run.act);
-  return all.flatMap((c): SettingOffer[] => {
+  const { least, down, came, asks } = deckView(game, run, r), spare = down > least;
+  const offers = all.flatMap((c): SettingOffer[] => {
     const name = nameOf(game, c);
     const now = `cast ${castOf(r, c)} ${castOf(r, c) === 1 ? "time" : "times"}`;
     if (r.home.includes(c.uid)) return [{ payload: `${DOWN}:${c.uid}`, name: `Put ${name} in the deck`, now }];
     return spare || !counts(game, c) ? [{ payload: `${HOME}:${c.uid}`, name: `Leave ${name} at home`, now }] : [];
   });
+  const named = (uid: number): string => nameOf(game, all.find((c) => c.uid === uid)!);
+  const asked = came.length === 0 ? "" : ` Nobody stays home yet for ${andList(came.map(named))}: one of those you began with may (${asks.map((x) => named(x.uid)).join(", ")}), or all of them go down.`;
+  const whole = `${sourcesLine(game, owned(run).filter((c) => !r.home.includes(c.uid)))}. ${needsSaid(run.act, least, down)}${asked}`;
+  return offers.map((x, i) => (i === 0 ? { ...x, over: whole } : x));
 }
 
 /** The run's state after one of `homeMenu`'s. One sent home while she is asked stays for a card taken, and taking that back leaves her asked again. */

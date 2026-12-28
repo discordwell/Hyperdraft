@@ -125,6 +125,7 @@ ${[
   `\`pnpm yard play --game ${g.id} --live\`: from now on each file you save is in the browser at once`,
   `games/${g.id}/own.md: his message at its head, whole, if only the sentence stands there; its one tension in a sentence, what only it does, then what it gives, sells and takes, in its own way and not the starter's`,
   ...starterOf(g).first(g.id),
+  `games/${g.id}/client/index.tsx: the few large words of a won run and of a lost one (\`over\`), in its own voice`,
   `games/${g.id}/client/skin.tsx, art.tsx and glyphs.tsx: its colours, its pictures and its symbols`,
   `\`pnpm yard playable --game ${g.id}\`: plays it for you and says what is broken. games/README.md has the rest`,
 ].map((l, i) => `  ${i + 1}. ${l}`).join("\n")}`;

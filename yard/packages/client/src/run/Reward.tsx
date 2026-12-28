@@ -12,8 +12,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, ThingView } from "@yard/core";
-import { exhibitSaid, fightHeal, relicsOffered, thingSaid, wordsOf } from "@yard/core";
+import type { ActNo, Action, CardFaceView, Content, OfferedFaceView, Observation, PartView, RelicId, ThingView } from "@yard/core";
+import { exhibitSaid, fightHeal, goldBounds, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { sound } from "../audio/door.ts";
 import { leaves } from "../shared/app/air.ts";
@@ -33,19 +33,18 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { newOn } from "../shared/wiki/pages.ts";
 import { useTerms } from "../shared/wiki/terms.ts";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicEmblem, RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { grantMark } from "../shared/theme/symbols.ts";
+import { grantMark, words } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { stageReach } from "../stage/reach.ts";
-import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, useRoom } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt, usualLine, useRoom } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
@@ -55,6 +54,7 @@ import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor }
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
 import { FoundList } from "./FoundList.tsx";
+import { InDeck } from "./InDeck.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 import { KEEPSAKES_APART, TurnUp } from "./TurnUp.tsx";
 
@@ -233,7 +233,7 @@ function Giver(props: { readonly from: { readonly name: string; readonly by: str
  * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit, and the one that went out for it struck
  * through; or the find the kit did not take, struck through, and the gold it paid instead. Names under the pointer.
  */
-export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
+function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
   const f = props.find;
   if ("took" in f && f.took.kind === "book") {
     // The book goes in as page one's picture at reading size (BUILD-WORDS 3, C8: "the book's find is page one's picture,
@@ -241,7 +241,7 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
     // was never read (the Her Mark 4c look, finding 4); the run bar's slot keeps it small after.
     return (
       <span className="receipt-find receipt-page" data-receipt-find="book" data-find="in">
-        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
+        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ width: `var(--page-one, ${PAGE_ONE.w}px)`, height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
       </span>
     );
   }
@@ -261,7 +261,7 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
   );
 }
 
-/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt. */
+/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt; on a phone's receipt, a strip over the cards, as high as the strip (style.ts). */
 const PAGE_ONE = { w: 220, h: 119 } as const;
 
 /** A kit piece's look: its picture, else its kind's. */
@@ -270,12 +270,14 @@ const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string;
 /** What the case gave on the spot: his health, the money, the optional step's. On its receipt, and at the head of a page where he picks the work it paid besides (PaidWork.tsx). */
 export function PaidFacts(props: { readonly r: CaseReceipt; readonly act: ActNo; readonly beside?: boolean }) {
   const { r } = props;
-  const healing = fightHeal(useStore().game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
+  const { game } = useStore();
+  const healing = fightHeal(game.content, props.act)[useSnap().obs?.run.difficulty ?? "regular"];
   return (
     // The heal; one of 0 only where a relic took away what the act heals (Head Start), never at full HP.
     <div className="receipt-facts">
-      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
-      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
+      {(r.heal > 0 || (healing > 0 && r.hpAfter < r.maxHp)) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `${healing > 0 ? `Each case you close in Act ${props.act} gives back ${healing}.` : "As the case closed."} HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
+      {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} was={r.usual?.gold} tip={{ title: `$${r.gold}`, line: r.usual === undefined ? "" : usualLine(game, { ...goldBounds(r.usual.gold), by: r.usual.by }) }} data={{ "paid-gold": r.gold }} />}
+      {r.tip === true && <Fact sym="tip" tip={words("tip")} data={{ "paid-tip": "true" }} />}
       {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} now={props.beside === true} />}
     </div>
   );
@@ -304,10 +306,10 @@ function OptionalPaid(props: { readonly name: string; readonly parts: readonly P
 /** The gap between two card offers. */
 const OFFER_GAP = 28;
 /** What an offer's button adds to its face's width: `.ware`'s 6 px of padding and its hairline border, each side. */
-export const OFFER_WARE = 16;
+const OFFER_WARE = 16;
 
 /** Whether the case's sheet lies beside the offers, on the file's left side; it goes along the file's upper edge on a narrow page and where more than three lie in it, so a card is never smaller for it. */
-export const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
+const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
 /** From this width on three cards at their whole size fit beside it. */
 const SHEET_FROM = 1420;
 
@@ -318,7 +320,7 @@ const SHEET_FROM = 1420;
  * the middle column (the receipt's column at least 190 beside it); below, the screen's width. Past 1440 the faces grow
  * with the page, so three cards hold as much of a wide one.
  */
-export function rewardFaceScale(boxWidth: number, n: number): number {
+function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
   const his = hisPlaces({ w: boxWidth, h: 900 });
@@ -340,11 +342,9 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
       <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
-          <Find rarity={props.face.rarity}>
-            <span className="flies" data-flies={`card:${props.face.card}`}>
-              <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} />
-            </span>
-          </Find>
+          <span className="flies" data-flies={`card:${props.face.card}`}>
+            <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} foot={<InDeck piece={props.face} />} />
+          </span>
         </TurnUp>
       </ActionButton>
     </div>
@@ -362,7 +362,7 @@ export type Row = { readonly page: number; readonly left: number; readonly place
  * empty and the others lie where they lay. Regression (a stranger on a phone, 2026-12-24): of a job that pays two cards
  * the ones left moved up as the first was taken, and the second tap took a card he had not meant.
  */
-export function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
+function rowAfter(was: Row | null, options: readonly OfferedFaceView[], left: number): Row {
   const lay = was?.places.filter((o) => o !== null).length;
   if (was !== null && lay !== undefined && ((left === was.left && options.length === lay) || (left === was.left - 1 && options.length === lay - 1))) {
     // From the end: of two alike the first is the one that goes.
@@ -420,6 +420,7 @@ function RelicOffer(props: { readonly nth: number; readonly taken: boolean; read
             <span className="tx" data-words="rules">
               <Words text={props.text} />
             </span>
+            <InDeck piece={{ relic: props.relic as RelicId }} />
           </span>
         </TurnUp>
       </ActionButton>

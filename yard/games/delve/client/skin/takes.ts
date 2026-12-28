@@ -1454,7 +1454,7 @@ export const TAKES: Readonly<Record<string, Take>> = {
       }
     },
   },
-  // What came down, as it lies, and nobody at it, since she cannot lay it: seen from the ground, the light on its top.
+  // What came down, as it lies, and nobody at it: seen from the ground, the light on its top.
   delve_rubble: {
     eye: { at: [-22,13,-54], to: [0,12,0], high: 34 },
     scene: s => {

@@ -1,12 +1,13 @@
 // A list that scrolls says so (tidy, 2026-12-06: Study's third row was cut at 900 px high with nothing to say there
 // was more): while more of it is below, a strip under it holds a down chevron, which a press scrolls on by, whole
 // rows at a time; the strip covers nothing (a fade over the cut row dimmed its words under the contrast check). At the end the
-// cue goes and the strip stays, empty, as long as the list overflows the room it would have without it: a strip that
+// chevron turns round and leads back to where the list begins (somebody new on a phone, 2026-12-28: an arrow for more below, and none
+// for more above). The strip stays as long as the list overflows the room it would have without it: a strip that
 // went at the end gave the list 44 px more, which cut its scroll back, which brought the strip back. Regression
 // (2026-12-07, gfx:input peek.spec "Study keeps ... its scroll", defect 5, about one load in eight): a look scrolled to its
 // end lost 44 px of scroll as its strip went, and the Study after the first upgrade opened 44 px higher.
 
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
@@ -19,8 +20,13 @@ const AXES = {
 } as const;
 type Axis = (typeof AXES)[keyof typeof AXES];
 
+/** So little of a thing may be out of sight, in px, and it is still whole: no cue is drawn for it, and nothing is hidden for it. */
+const HAIR = 4;
 /** Whether `el` has more past what shows. */
-const moreBelow = (el: HTMLElement, ax: Axis): boolean => el[ax.holds] - el[ax.at] - el[ax.room] > 4;
+const moreBelow = (el: HTMLElement, ax: Axis): boolean => el[ax.holds] - el[ax.at] - el[ax.room] > HAIR;
+
+/** For so long after the cue has turned round a press on it does nothing, in ms: it was meant to go on. */
+const TURNS = 600;
 
 /** The strip's height on the desk. */
 const STRIP = 44;
@@ -134,11 +140,12 @@ export type Lies = { readonly top: number; readonly foot: number };
 /**
  * A list at rest whose pieces are seen whole or not at all, `at` px down with `room` px in sight: how much is left empty at
  * its top and at its foot, where a piece would stand cut, and the top of the first piece below that is not whole in sight.
- * One taller than the room is seen as far as it goes.
+ * One taller than the room is seen as far as it goes. Regression (a list of 15 lines at a desk, 2026-12-28): it held 2 px more than its
+ * room, so no cue was drawn, and the last line was hidden as one that stands cut: nothing said that it was there.
  */
 export function seenWhole(lies: readonly Lies[], at: number, room: number): { readonly top: number; readonly foot: number; readonly next: number | null } {
-  const end = at + room, over = lies.find((l) => l.top < at - 1 && l.foot > at + 1), under = lies.find((l) => l.foot > end + 1);
-  const whole = lies.some((l) => l.top >= at - 1 && l.foot <= end + 1);
+  const end = at + room, over = lies.find((l) => l.top < at - 1 && l.foot > at + 1), under = lies.find((l) => l.foot > end + HAIR);
+  const whole = lies.some((l) => l.top >= at - 1 && l.foot <= end + HAIR);
   const below = under !== undefined && under.top > at + 1 ? under.top : null;
   return { top: over !== undefined && whole ? over.foot - at : 0, foot: below !== null && below < end ? end - below : 0, next: below };
 }
@@ -179,7 +186,7 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
   el.style.scrollSnapType = ax.snap;
   // What stands over the first piece is in sight with it.
   for (const [i, row] of rows.entries()) {
-    const unseen = (top > 0 && row.top < at + top - 1) || (foot > 0 && row.foot > at + room - foot + 1);
+    const unseen = (top > 0 && row.top < at + top - 1) || (foot > 0 && row.foot > at + room - foot + HAIR);
     for (const e of row.of) Object.assign(e.style, { scrollSnapAlign: "start", [ax.margin]: i === 0 ? `${Math.max(0, row.top)}px` : "", pointerEvents: unseen ? "none" : "" });
   }
   // A hair more, since a place that is no whole number left a line of the piece in sight.
@@ -212,8 +219,80 @@ export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down, 
   return by > room * 0.1 ? Math.min(by, room) : room * 0.8;
 }
 
+/** Where a press on the way back leads in a list that rests at whole pieces: a screen of it up, to the first row that is whole there. */
+export function backTo(el: HTMLElement, pieces: string): number {
+  const at = el.scrollTop, rows = piecesIn(el, pieces, AXES.down), to = rows.findIndex((r) => r.top < at - 1 && r.top >= at - el.clientHeight - 1);
+  // What stands over the first row comes into sight with it.
+  return to === 0 ? 0 : (rows[to]?.top ?? Math.max(0, at - el.clientHeight * 0.8));
+}
+
 /**
- * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
+ * The way back up a list that rests at whole pieces (`ScrollMore`'s `pieces`), where nothing of what is over them shows: a button
+ * as the one under it, while there is more above. It lies over the list and takes no room of its own: `style` says where.
+ * Regression (a shop by thumb, 2026-12-27): there was an arrow up at the list's head, a picture; pressed four times, as the one at its
+ * foot had taken a press each time, it did nothing.
+ */
+export function ScrollBack(props: { readonly list: RefObject<HTMLElement | null>; readonly pieces: string; readonly style?: CSSProperties }) {
+  const [above, setAbove] = useState(false), tip = useTip({ title: "More above", line: "Scroll, or press here." });
+  useEffect(() => {
+    const el = props.list.current;
+    if (el === null) return;
+    const read = () => setAbove(el.scrollTop > 4);
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    return () => el.removeEventListener("scroll", read);
+  }, [props.list]);
+  if (!above) return null;
+  return (
+    <button type="button" {...tip} tabIndex={-1} aria-label="More above" data-control="scroll-back" onClick={() => { const el = props.list.current; el?.scrollTo({ top: backTo(el, props.pieces), behavior: "smooth" }); }} style={{ minHeight: 0, minWidth: 0, width: 64, height: PHONE.tap, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: 22, ...props.style }}>
+      <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 15l6-6 6 6" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * A finger that begins on the cue's strip, or on the room left over it, takes the list along as one that begins on the
+ * list does. Regression (a game's list by finger, 844x390, 2026-12-28): the lowest 90 px of what looks like the list, where
+ * a thumb begins, did nothing.
+ */
+function takesAlong(el: HTMLElement, strip: () => HTMLElement | null, ax: Axis): () => void {
+  const around = el.parentElement, client = ax === AXES.down ? "clientY" : "clientX";
+  if (around === null) return () => {};
+  let last: { readonly at: number; readonly when: number } | null = null, speed = 0;
+  const begins = (e: TouchEvent) => {
+    const t = e.touches[0]!, on = e.target as Node, under = strip()?.contains(on) === true || (on === around && t[client] >= el.getBoundingClientRect()[ax.to] - 1);
+    last = e.touches.length === 1 && under ? { at: t[client], when: e.timeStamp } : null;
+    speed = 0;
+  };
+  const moves = (e: TouchEvent) => {
+    if (last === null) return;
+    const now = e.touches[0]![client], by = last.at - now;
+    speed = 0.7 * speed + 0.3 * (by / Math.max(8, e.timeStamp - last.when));
+    last = { at: now, when: e.timeStamp };
+    // Each of these would go on to the next whole piece (`standWhole`), which stands again once the list rests.
+    if (el.style.scrollSnapType !== "") el.style.scrollSnapType = "none";
+    el.scrollBy({ [ax.from]: by, behavior: "instant" });
+  };
+  // Let go of in the middle of a swipe, it runs on a little.
+  const ends = () => {
+    if (last !== null && Math.abs(speed) > 0.2) el.scrollBy({ [ax.from]: speed * 200, behavior: "smooth" });
+    last = null;
+  };
+  around.addEventListener("touchstart", begins, { passive: true });
+  around.addEventListener("touchmove", moves, { passive: true });
+  for (const end of ["touchend", "touchcancel"] as const) around.addEventListener(end, ends);
+  return () => {
+    around.removeEventListener("touchstart", begins);
+    around.removeEventListener("touchmove", moves);
+    for (const end of ["touchend", "touchcancel"] as const) around.removeEventListener(end, ends);
+  };
+}
+
+/**
+ * The cue under the scrolling element `list` (its next sibling in a column): while more of it is below it leads on, and at the list's
+ * end back to its beginning (`data-up` on the button, `data-scroll-end` on the strip). `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
  * clipping verdict (gfx/facts.ts reads a picture before it reads a scroller), as the bench's
@@ -225,9 +304,9 @@ export function onwards(el: HTMLElement, pieces?: string, ax: Axis = AXES.down, 
  * does by rows of cards in a list that names neither (`onwards`).
  * Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
  * `across`: the list is a row that scrolls to its right, and the cue stands at its right end; `whole` and `foot` are for one
- * that scrolls down.
+ * that scrolls down. `wayUp`: the list has a way up of its own (`ScrollBack`), so at its end the cue is not seen: two alike would stand there.
  */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean; readonly whole?: string; readonly pieces?: string; readonly across?: boolean }) {
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean; readonly whole?: string; readonly pieces?: string; readonly across?: boolean; readonly wayUp?: true }) {
   const { whole, pieces } = props;
   const across = props.across === true, ax = AXES[across ? "across" : "down"];
   const [more, setMore] = useState(false);
@@ -236,7 +315,10 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   const [given, setGiven] = useState(0);
   // Where the last press on the cue leads, and whether the list is on its way there.
   const led = useRef({ to: 0, goes: false });
-  const tip = useTip({ title: across ? "More to the right" : "More below", line: "Scroll, or press here." });
+  // When it last turned round, at the end of the list.
+  const turned = useRef(0);
+  const says = more ? (across ? "More to the right" : "More below") : across ? "Back to the start" : "Back to the top";
+  const tip = useTip({ title: says, line: "Scroll, or press here." });
   // On a phone the press is a tap's size: the strip's whole height.
   const phone = useForm() === "phone";
   const h = phone ? PHONE_STRIP : STRIP;
@@ -254,7 +336,9 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   };
   // Read on every render (the list's content may have changed), on each scroll and resize, and as a film in it ends (`landed`).
   const read = (el: HTMLElement) => {
-    setMore(moreBelow(el, ax));
+    const on = moreBelow(el, ax);
+    if (more && !on) turned.current = performance.now();
+    setMore(on);
     const [stands, now] = stripStands(reads(el, ax), strip, gives ? given : 0, took.current, () => bare(el));
     took.current = now;
     setStrip(stands);
@@ -313,7 +397,9 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
     for (const end of ENDS) el.addEventListener(end, onLanded);
     const ro = new ResizeObserver(onSize);
     ro.observe(el);
+    const letGo = takesAlong(el, () => drawn.current, ax);
     return () => {
+      letGo();
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("scrollend", onEnd);
       for (const end of ENDS) el.removeEventListener(end, onLanded);
@@ -325,18 +411,24 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   if (!strip) return null;
   const room = gives && given > 0 ? { marginTop: given } : {};
   const size = across ? { width: h } : { height: h };
-  if (!more) return <div ref={drawn} data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", ...size, ...room }} />;
   return (
-    <div ref={drawn} data-scroll-more={props.name} style={{ flex: "none", ...size, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
+    <div ref={drawn} data-scroll-more={props.name} {...(more ? {} : { "data-scroll-end": "" })} style={{ flex: "none", ...size, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
       <button
         type="button"
         {...tip}
         tabIndex={-1}
-        aria-label={across ? "More to the right" : "More below"}
+        aria-label={says}
         data-control="scroll-more"
+        {...(more ? {} : { "data-up": "" })}
         onClick={() => {
           const el = props.list.current;
           if (el === null) return;
+          if (!more) {
+            if (performance.now() - turned.current < TURNS) return;
+            led.current = { to: 0, goes: true };
+            el.scrollTo({ [ax.from]: 0, behavior: "smooth" });
+            return;
+          }
           // Pressed again on its way, it goes on from where it was heading. Regression (somebody new on a phone, 2026-12-24):
           // it was led on from where it was just then, so a quick second tap took it no further, or to the middle of a row.
           const from = led.current.goes ? led.current.to : el[ax.at];
@@ -345,9 +437,9 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
           if (room !== null) setGiven(room);
           el.scrollTo({ [ax.from]: to, behavior: "smooth" });
         }}
-        style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
+        style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17, ...(!more && props.wayUp === true ? { visibility: "hidden" } : {}) }}
       >
-        <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
+        <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true" style={more ? {} : { rotate: "180deg" }}>
           <path d={ax.way} style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
         </svg>
       </button>

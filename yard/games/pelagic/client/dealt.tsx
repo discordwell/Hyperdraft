@@ -6,20 +6,24 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { bedOf, grainsOf } from "./ground.tsx";
 import { ZONE } from "./shape.tsx";
 
-/** How long a drawn card is on its way, and how soon the next sets out, in ms at Normal. */
-export const DRAWN = { flies: 300, apart: 90 } as const;
+/**
+ * How long a drawn card is on its way, and how soon the next sets out, in ms at Normal; `given`: how soon after one a keepsake draws, so that one sees
+ * which it comes from. Played, 2026-12-28: three keepsakes drew four cards within a third of a second, and "nothing on the page told me why all came".
+ */
+export const DRAWN = { flies: 300, apart: 90, given: 260 } as const;
 /** How it goes into the sand: that long, so deep. */
 const SINKS = { ms: 260, deep: 9 } as const;
 
 /** Where the drawn ones come from: just off the page's edge, beside the sign of the pile, somewhat smaller than they lie. */
 const comesFrom = (hand: Rect, card: { readonly w: number; readonly h: number }): Rect => ({ x: -card.w * 0.86, y: hand.y - card.h * 0.62, w: card.w * 0.8, h: card.h * 0.8 });
 
-/** `spots`: where each card of the hand lies in its row, by its uid. */
-export function Dealt(props: { readonly hand: Rect; readonly spots: ReadonlyMap<number, Rect>; readonly card: { readonly w: number; readonly h: number }; readonly backdrop: string; readonly pace: number }) {
+/** `cards`: the hand's, by their uids. */
+export function Dealt(props: { readonly hand: Rect; readonly cards: readonly number[]; readonly card: { readonly w: number; readonly h: number }; readonly backdrop: string; readonly pace: number }) {
   const { fx } = useStore();
   const latest = useRef(props);
   latest.current = props;
@@ -27,11 +31,11 @@ export function Dealt(props: { readonly hand: Rect; readonly spots: ReadonlyMap<
   useEffect(() => {
     const flew = new Set<number>();
     return fx.subscribe(() => {
-      const { spots, pace, backdrop } = latest.current;
-      for (const uid of [...flew]) if (!spots.has(uid)) flew.delete(uid);
-      for (const [uid, spot] of spots) {
+      const { cards, pace, backdrop } = latest.current;
+      for (const uid of [...flew]) if (!cards.includes(uid)) flew.delete(uid);
+      for (const uid of cards) {
         if (fx.flying(uid)) flew.add(uid);
-        else if (flew.delete(uid) && pace > 0) sinks(uid, spot, sand.current, backdrop, pace);
+        else if (flew.delete(uid) && pace > 0) sinks(uid, sand.current, backdrop, pace);
       }
     });
   }, [fx]);
@@ -44,11 +48,13 @@ export function Dealt(props: { readonly hand: Rect; readonly spots: ReadonlyMap<
 }
 
 /** A card that has just come goes down into the sand, and some of that flies up at its foot. */
-function sinks(uid: number, spot: Rect, sand: HTMLElement | null, backdrop: string, pace: number): void {
-  const face = document.querySelector<HTMLElement>(`[data-hand-card="${uid}"] [data-aside]`)?.firstElementChild;
+function sinks(uid: number, sand: HTMLElement | null, backdrop: string, pace: number): void {
+  const card = document.querySelector<HTMLElement>(`[data-hand-card="${uid}"]`), face = card?.querySelector("[data-aside]")?.firstElementChild;
   const { ms, deep } = SINKS;
   face?.animate([{ translate: "0 0", easing: "cubic-bezier(.5, 0, .9, .6)" }, { translate: `0 ${deep}px`, offset: 0.34, easing: "cubic-bezier(.2, .7, .3, 1)" }, { translate: "0 0" }], { duration: ms * pace });
-  if (sand === null) return;
+  if (sand === null || card === null) return;
+  // Where it lies now: she lays her hand as she likes.
+  const [lies, row] = [designRect(card), designRect(sand)], spot = { ...lies, x: lies.x - row.x, y: lies.y - row.y };
   const { heap, lit } = bedOf(backdrop);
   for (const g of grainsOf(uid)) {
     const el = document.createElement("i");

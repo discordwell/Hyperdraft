@@ -1,4 +1,4 @@
-// Cards and keepsakes do what they say (KEPT.md, bugs 4 to 7, 11 to 14, 23, 31, 32; rulings 7, 9, 14, 46): every card of the pack read
+// Cards and keepsakes do what they say (KEPT.md, bugs 4 to 7, 11 to 14, 23, 31, 32, 41; rulings 7, 9, 14, 46): every card of the pack read
 // and played by itself, and those whose words were once untrue.
 
 import { describe, expect, it } from "vitest";
@@ -19,6 +19,7 @@ import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE, PLACES, STATUS_WORDS } from "../mechanics/types.ts";
 import type { Card, Fight, Setup } from "./helpers/asked-fight.ts";
 import { FRAIL, IDLE, fight, lost } from "./helpers/asked-fight.ts";
+import { courseIn } from "./helpers/course-fixture.ts";
 import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
 const LEVELS = [0, 1, 2, 3, 4, 5];
@@ -151,7 +152,7 @@ describe("every card of the pack, by itself", () => {
 
 describe("a card does what its words say", () => {
   // 2026-12-24: it hits or digs like any tool, and climbs for each.
-  it("Keld's Heirloom climbs when it digs, and digs more for it", () => {
+  it("Heirloom climbs when it digs, and digs more for it", () => {
     const f = fight(["heirloom"], { seam: RICH, alone: true });
     const dug = [1, 2, 3].map(() => -f.course.dug + f.work("heirloom@4").course.dug);
     expect(dug[2]).toBeGreaterThan(dug[0]!);
@@ -219,6 +220,49 @@ describe("a card does what its words say", () => {
     expect(cracks("brittle@1 buttress@2 wall@3")).toBeGreaterThan(cracks("buttress@1 brittle@2 wall@3"));
     const moss = fight(["cairn"], { seam: RICH, relics: ["mossy"], alone: true }).work("cairn@4"), { dug } = moss.course;
     expect([dug > 0, moss.on(4)?.name, moss.work().course.dug > dug]).toEqual([true, "Cairn", true]);
+  });
+
+  // 2026-12-26, BRIEF 5.180. Regression: what one card said of a Cairn, a wall or a dig held for some of them only.
+  describe("a Cairn, a wall and a dig are the same to every card and keepsake", () => {
+    const HALL = { place: "hall", foes: [{ hit: 3 }], alone: true, hp: 900, seam: RICH } satisfies Setup;
+
+    it.each([["throughstone", []], ["wall", ["dovetail"]], ["fold", ["dovetail"]]] as const)("%s, a wall that is a Cairn: a Capstone goes on it and it is a Cairn beside the blocks, and with a Mossy Cairn it digs and has its health", (wall, relics) => {
+      const f = fight([wall, "capstone", "drive"], { ...HALL, relics }).work(`${wall}@2`), { health } = f.on(2)!, hits = (g: Fight) => g.work("drive@2").hits.length;
+      expect(f.may("capstone@2")).toBe(true);
+      // It is no wall there: his 3 come through.
+      expect([f.costs("capstone@2"), f.on(2), f.course.beside.map((b) => b.cairns)]).toEqual([3, null, [1]]);
+      expect(hits(f)).toBe(hits(fight(["cairn", "drive"], HALL).work("cairn@1")));
+      const digs = fight([wall], { ...HALL, relics: [...relics, "mossy"] }).work(`${wall}@6`);
+      expect([digs.course.dug > 0, digs.on(6)!.health]).toEqual([true, health]);
+    });
+
+    it("a Prospector's Lamp adds as much to every card that digs", () => {
+      /** What a card digs from the last block; none for one that can't lie there or ends the fight. */
+      const dug = (k: KindKey, lamp = ""): number => {
+        const f = fight([k, "prospector"], HALL), row = `${lamp}${k}@${7 - KINDS[k].width}`;
+        return f.may(row) && !f.work(row).won ? f.course.dug : 0;
+      };
+      // One that digs the whole seam has no more to dig.
+      const more = KEYS.filter((k) => dug(k) > 0 && dug(k) < RICH.ore).map((k) => [k, dug(k, "prospector@1 ") - dug(k)] as const), adds = more[0]![1];
+      expect([more.length > 5, adds > 0, more.filter(([, n]) => n !== adds)]).toEqual([true, true, []]);
+    });
+
+    it("Put It Back gives Guard for each ore as often as a Mother Lode has it count, and for none that it put back before", () => {
+      const twice = (f: Fight): readonly number[] => ["putback@2", "putback2@2"].map((row) => guard(f.work("pick@6").work(row)));
+      const [one, again] = twice(fight(["pick", "putback", "putback"], HALL)) as [number, number];
+      expect([one > 0, again]).toEqual([true, one]);
+      expect(twice(fight(["pick", "putback", "putback", "motherlode"], HALL).work("motherlode@1"))).toEqual([2 * one, 2 * one]);
+    });
+  });
+
+  // Regression (2026-12-28): "What the next card does to one foe, it does to all", but a Crowbar passed over whoever stood in no line.
+  it("a card after Cast the Light hits every foe, one who stands in no line too, a Crowbar as any other", () => {
+    for (const k of ["mattock", "crowbar"] as const) {
+      const f = fight(["cast", k], { place: "salt", foes: [IDLE, { is: "crawler", hp: 900 }], alone: true });
+      f.state.foes![f.foe("crawler").uid]!.at = 4;
+      const all = f.foes.map((e) => e.uid as number);
+      expect([k, [...new Set(f.work(`cast@1 ${k}@2`).hits.map(([foe]) => foe))].sort()]).toEqual([k, all]);
+    }
   });
 
   // Regression (2026-12-22): Ambush did nothing to a foe of the next wave.
@@ -307,5 +351,16 @@ describe("a keepsake does what its words say", () => {
     const f = fight(["pick"], { seam: RICH, relics: ["strap"], alone: true });
     expect(f.work("pick@4").events("loosed")).toHaveLength(1);
     expect(f.work("pick@4").events("loosed")).toEqual([]);
+  });
+});
+
+describe("the biggest Work of a run", () => {
+  // Regression (a player by hand, 2026-12-28): a Work that felled a Lamp-thief of 1347 by Cracks counted nothing, and the last page said 53.
+  it("counts what a Work's hits take and what the foes' Cracks take before they move", () => {
+    for (const row of [["sledge"], ["featherplug"], ["wedge", "pick"]] as const) {
+      const f = fight(row.map((k) => [k, 3] as const), { alone: true }), was = f.foes.map((e) => e.hp);
+      f.work(row.map((k, i) => `${k}@${1 + i}`).join(" "));
+      expect([row, courseIn(f.s, f.game).best]).toEqual([row, was.reduce((n, hp, i) => n + hp - (f.foes[i]?.hp ?? 0), 0)]);
+    }
   });
 });

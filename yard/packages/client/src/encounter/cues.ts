@@ -37,8 +37,10 @@ export type FxRequest =
    * opens the beat mid-turn (game2-check: "Held: 3 on Out the rag chute").
    */
   | { readonly fx: "held"; readonly added: number }
-  /** The case is closed: its file comes to the middle and is stamped with these words. */
-  | { readonly fx: "closed"; readonly words: string }
+  /** The case is closed: its file comes to the middle and is stamped with these words, or with `last` where the run ends with it. */
+  | { readonly fx: "closed"; readonly words: string; readonly last: string }
+  /** He is down, and the run with him: these words under him while the dark holds round him. */
+  | { readonly fx: "down"; readonly words: string }
   /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
   | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number; /** As large as one of so many points. */ readonly as?: number }
   /** Block goes from one of you to the other. */
@@ -53,7 +55,7 @@ export type FxRequest =
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
-  | { readonly fx: "light"; readonly on: readonly string[] };
+  | { readonly fx: "light"; readonly on: readonly string[]; /** The relic that does it, for a page that shows them as one sign. */ readonly relic?: string };
 
 const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
 
@@ -80,6 +82,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
   hit: (e, d) => {
     const through = Math.max(0, e.amount - e.absorbed);
+    // Felt late, the number is no loss yet (`late`).
+    if (e.late === true) return null;
     const blow = d.cue.t === "event" ? d.cue.blow : undefined;
     return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: blow?.nth ?? 0, ...(blow?.ends === true ? { as: weighs(e, blow) } : {}) };
   },
@@ -103,7 +107,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     e.by.src === "habit"
       ? { fx: "light", on: [`[data-region=in-play] [data-card-uid="${e.by.card}"]`, "[data-region=in-play] button"] }
       : e.by.src === "relic"
-        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"] }
+        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"], relic: e.by.relic }
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
@@ -114,6 +118,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
+  late: (e) => ({ fx: "pop", target: unitTarget({ unit: "player" }), text: `${e.n} LATER`, dir: "up" }),
+  matched: (e) => (e.wilds === 0 ? null : { fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
@@ -126,7 +132,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   encounterStarted: null,
   turnStarted: null,
   // Rule 181: one passed by fighting, or whose last step filled, is CASE CLOSED; one whose pay had gone is not.
-  encounterEnded: (e) => (e.result !== "victory" ? null : { fx: "closed", words: e.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED" }),
+  encounterEnded: (e) => (e.result === "victory" ? { fx: "closed", words: e.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED", last: "CASE CLOSED FOR GOOD" } : { fx: "down", words: "YOU DIDN'T GET UP." }),
   gold: (e, d) => (e.delta > 0 && d.cue.t === "event" && d.cue.within.includes("reward") ? { fx: "coins", gold: e.delta } : null),
   flag: null,
   // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue

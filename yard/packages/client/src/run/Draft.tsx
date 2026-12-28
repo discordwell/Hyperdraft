@@ -21,8 +21,8 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { Find } from "../shared/ui/card/rarity.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { InDeck } from "./InDeck.tsx";
 import { CountPips, DeckStrip, RunScreen } from "./parts.tsx";
 import { said } from "./again.ts";
 
@@ -105,9 +105,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
         <div ref={page} className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
             <Pick key={i} id={c.card} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
-              <Find rarity={c.rarity}>
-                <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} />
-              </Find>
+              <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} foot={<InDeck piece={c} more={picked.filter((x) => x !== i).map((x) => cards[x]!)} />} />
             </Pick>
           ))}
           {relics.map((r, i) => (
@@ -120,6 +118,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
                 <span className="tx" data-words="rules">
                   <Words text={r.text} />
                 </span>
+                <InDeck piece={{ relic: r.relic }} />
               </span>
             </Pick>
           ))}

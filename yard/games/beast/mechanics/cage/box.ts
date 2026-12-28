@@ -5,13 +5,14 @@
 // fight does: the deck is whole.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { emitMech, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { emitMech, handAtEndOfTurn, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { ruleCtx } from "./data.ts";
 import { holdsWholeDeck } from "./deals.ts";
 import { cardSaid } from "./named.ts";
 import { moreDealt } from "./ops/marks.ts";
+import { fewerNext } from "./ops/turn.ts";
 import { cameToHand } from "./ops/volume.ts";
 
 /** The cards in the box now. */
@@ -29,14 +30,11 @@ export function usedUp(es: EncSim): readonly CardUid[] {
   return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
 
+/** The cards he played this turn that lie in his discard pile, in the order he played them (Just a Rehearsal). */
+export const playedOut = (es: EncSim): readonly CardUid[] => [...new Set(es.enc.turnState.out ?? [])].filter((uid) => es.enc.piles.discard.includes(uid));
+
 /** The cage's words that count the cards used up this fight. */
 export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "scareLooseByUsed", "blockByUsed"]);
-
-/** How many cards of his hand the choice the fight waits on may still use up; 0 while it waits on none. */
-export function mayUse(es: EncSim): number {
-  const choice = es.enc.pending?.choice;
-  return choice?.choice === "exhaustFromHand" && choice.by === undefined ? Math.min(choice.remaining, es.enc.piles.hand.length) : 0;
-}
 
 /** A card of his hand goes in the box. */
 export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
@@ -46,17 +44,17 @@ export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
   emitMech(es, CAGE, "turn:boxed", 1, () => `${name} goes in the box until your next turn.`, { card: uid });
 }
 
-/** Every card left in his hand goes in the box, but one that stays there as the turn ends (core `pocket`). */
+/** Every card left in his hand goes in the box, but those that stay there as the turn ends: by their own words, or for a trophy. */
 export function handToBox(es: EncSim, box: CardUid[]): void {
-  for (const { uid } of leftOver(es)) putInBox(es, box, uid);
+  for (const uid of leftOver(es)) putInBox(es, box, uid);
 }
 
 /** The cards of his hand the turn's end would take from it. */
-const leftOver = (es: EncSim) => es.enc.piles.hand.filter((h) => faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket") !== true);
+const leftOver = (es: EncSim): readonly CardUid[] => handAtEndOfTurn(es).thrown;
 
 /**
- * How many cards he starts his next turn with, were he to end this one now: the deal, as far as his piles go, and those
- * that come back beside it. Null while none would, or where his whole deck is his hand anyway (Enormous Trousers).
+ * How many cards he starts his next turn with, were he to end this one now: the deal, as far as his piles go and his hand
+ * holds, and those that come back or stay beside it. Null while none comes back, or where his whole deck is his hand anyway (Enormous Trousers).
  */
 export function nextHand(es: EncSim, s: CageState): number | null {
   const box = boxed(es).length;
@@ -65,7 +63,8 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   const { hand, window, unseen, discard } = es.enc.piles;
   const left = leftOver(es).length;
   const toDraw = window.length + unseen.length + discard.length + (back ? 0 : left);
-  return hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw);
+  const deals = Math.max(0, es.game.content.tuning.draw - fewerNext(s)) + moreDealt(s);
+  return Math.min(es.game.content.economy.handCap, hand.length - left + box + (back ? left : 0) + Math.min(deals, toDraw));
 }
 
 /** A card has come to his hand, drawn or given back: what it does only while he holds it starts anew (Hold It In). */

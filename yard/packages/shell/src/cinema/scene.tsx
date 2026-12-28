@@ -135,6 +135,8 @@ export interface Cinema {
   accent:number;
   /** How far behind a figure its glow, its streak of light and its shadow lie, in its heights: past the back of a stage where figures go about behind one another, or they lie over whoever is further back. Absent: close behind it. */
   glows?:number;
+  /** Ordinary light: nobody has a glow of his own behind him, or a streak of it and sparks as he strikes, and nothing floats in the air. */
+  plain?:true;
   /** What darkens the edges of the stage's picture, as a CSS background, in place of the shell's own, whose foot goes over the shoes of everybody who stands there. */
   dusk?:string;
   lightWorld?:boolean;
@@ -162,6 +164,8 @@ export interface Cinema {
    * is pressed itself.
    */
   titleSees?:{ readonly wheel:string; readonly press:string; readonly ms:number };
+  /** The coloured light that goes with the hero is on him alone (2026-12-25): it goes out while somebody else stands in it or strikes him, or it burns a spot of its colour into whoever that is. */
+  hisLamp?:true;
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
   /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps, the same everywhere or by the place; the title's hero has `titleLit`'s. */
@@ -327,6 +331,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const halo = flare(hero ? style.accent : 0x66ccff);
   halo.position.z = -(style.glows ?? .55);
   const streak = flare(hero ? style.accent : 0x91f4ff);
+  halo.visible = streak.visible = style.plain !== true;
   const flash = flare(0xffdfae);
   flash.position.z = .6;
   const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, ...lit, depthWrite:false}));
@@ -335,7 +340,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const particles = new THREE.BufferGeometry();
   const coords = new THREE.BufferAttribute(new Float32Array(48 * 3),3);
   particles.setAttribute("position",coords);
-  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
+  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.plain ? 0xd8d6c4 : style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
   const ward = model.ward ? warded(model.ward,map,lit) : null;
@@ -385,7 +390,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
     arc.material.opacity = power;
     arc.scale.setScalar((.55 + (1 - power) * .92) * (1 + 1.9 * force));
-    sparks.visible = power > 0 || attack > 0;
+    sparks.visible = power > 0 || (attack > 0 && style.plain !== true);
     if (sparks.visible) {
       sparks.material.opacity = Math.max(power, attack * Math.abs(trail) ** 2) * alpha;
       for (let index = 0; index < coords.count; index++) {
@@ -498,6 +503,9 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   camera.position.z = 10;
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
+  // How bright the hero has it now, where he stands and how tall, and how far into it the others are this frame (`Cinema.hisLamp`).
+  let bright = 3, his = {left:0,tall:1};
+  const others:{readonly left:number;readonly strikes:number}[] = [];
   const lit = title ? style.titleLit : litAt(style,backdrop);
   const keyed = lit?.stand({renderer,actors,camera});
   for (const scene of style.lightWorld ? [sky,actors] : [actors]) if (!keyed || scene !== actors) light(scene,style);
@@ -506,7 +514,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   specks.setAttribute("position",positions);
   const motes = new THREE.Points(specks, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
   motes.frustumCulled = false;
-  motes.visible = style.over !== true;
+  motes.visible = style.over !== true && style.plain !== true;
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
@@ -614,8 +622,9 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
     if (key === "hero") {
       lamp.position.set(left + scale * (.36 + across), up + scale * (rise - .08), 1.25);
-      lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
-    }
+      lamp.intensity = bright = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
+      his = {left:left + scale * across,tall:scale};
+    } else if (style.hisLamp && alpha > .01) others.push({left:left + scale * across,strikes:Math.max(Math.min(1,attack * 8),act?.to ? Math.min(1,act.at * 6,(1 - act.at) * 6) : 0)});
     return group;
   }
   const mouth = new THREE.Vector3();
@@ -751,6 +760,12 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       cast.delete(id);
     }
     seen.clear();
+    if (style.hisLamp) {
+      // All of it is on him alone from a height and a half of his to the next one, and none as that one stands in it.
+      const taken = Math.max(0,...others.map(({left,strikes}) => Math.max(strikes,1 - THREE.MathUtils.smoothstep(Math.abs(left - his.left),.8 * his.tall,1.5 * his.tall))));
+      lamp.intensity = bright * (1 - taken);
+      others.length = 0;
+    }
     if (scenery.root.visible) scenery.animate(time,mood,says);
     if (motes.visible) for (let index = 0; index < positions.count; index++) {
       const phase = index * 33.113;

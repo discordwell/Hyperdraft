@@ -501,7 +501,6 @@ const BUILDS = {
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
-export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
 /** What of these is a hand of his by itself, or an arm. */

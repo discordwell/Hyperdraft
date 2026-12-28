@@ -38,7 +38,7 @@ const reads = (ev: string, term: string): boolean => (SAYS[ev]?.reads ?? []).som
 const makes = (ev: string, term: string): boolean => [...(SAYS[ev]?.makes ?? []), ...(SAYS[ev]?.later ?? [])].some((t) => t === term);
 
 /** What a card counts, or null. One that counts the kinds of mark on a thing counts no Chills. */
-export function countedBy(o: Run | null, c: OfCard): Counted | null {
+function countedBy(o: Run | null, c: OfCard): Counted | null {
   const words = wordsOf(o, c).filter((ev) => !NO_COUNT.has(ev) && !reads(ev, T.mark));
   return COUNTED.find((x) => words.some((ev) => reads(ev, x.term))) ?? null;
 }

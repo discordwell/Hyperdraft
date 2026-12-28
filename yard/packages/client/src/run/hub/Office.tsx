@@ -85,12 +85,17 @@ const PROP_ASPECT: Readonly<Record<OfficeProp | "blotter", number>> = {
   landing_lamp: 189 / 512,
 };
 
+/** A thing as it lies there today: two leads that each come with a note are two notes, "note" and "note 2". */
+type Lying = OfficeProp | `${OfficeProp} ${number}`;
+type Shown = Omit<ArrivalShow, "prop"> & { readonly prop?: Lying };
+const kindOf = (id: string): OfficeProp => id.split(" ")[0] as OfficeProp;
+
 /** Where a prop lands in the picture's pixels: its middle at its spot, at its height, its width from its own picture's shape. */
-export function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | null {
+function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | null {
   const at = layout.props[id];
   if (at === undefined) return null;
   const h = at.height * pic.h;
-  const w = h * (PROP_ASPECT[id as OfficeProp] ?? 1);
+  const w = h * (PROP_ASPECT[kindOf(id)] ?? 1);
   return { x: at.at[0] * pic.w - w / 2, y: at.at[1] * pic.h - h / 2, w, h };
 }
 
@@ -107,10 +112,11 @@ const FLOOR_GAP = 0.006;
  * (the Her Mark 4b look, finding 8): on a day Pour Night's note came under the door with Doc's toe tag, the two lay
  * half on each other, and the note's press was half under the tag's.
  */
-export function floorLaid(layout: OfficeLayout, today: readonly string[]): OfficeLayout {
-  const on = today.filter((id) => FLOOR.has(id) && layout.props[id] !== undefined).sort((a, b) => layout.props[a]!.at[0] - layout.props[b]!.at[0]);
+function floorLaid(painted: OfficeLayout, today: readonly string[]): OfficeLayout {
+  const layout = { ...painted, props: { ...painted.props, ...Object.fromEntries(today.flatMap((id) => (painted.props[kindOf(id)] === undefined ? [] : [[id, painted.props[kindOf(id)]!]]))) } };
+  const on = today.filter((id) => FLOOR.has(kindOf(id)) && layout.props[id] !== undefined).sort((a, b) => layout.props[a]!.at[0] - layout.props[b]!.at[0]);
   if (on.length < 2) return layout;
-  const half = (id: string): number => (layout.props[id]!.height * (PROP_ASPECT[id as OfficeProp] ?? 1)) / OFFICE_ASPECT / 2;
+  const half = (id: string): number => (layout.props[id]!.height * (PROP_ASPECT[kindOf(id)] ?? 1)) / OFFICE_ASPECT / 2;
   const xs: number[] = [];
   for (const id of on) {
     const prev = xs.length === 0 ? null : { x: xs.at(-1)!, half: half(on[xs.length - 1]!) };
@@ -135,7 +141,7 @@ export function floorLaid(layout: OfficeLayout, today: readonly string[]): Offic
  * Mark stage 1's look, defect 10): the blotter kept the bills' box when its painting grew a third taller (art top-up 6,
  * height 0.045 to 0.06), so the bottom of Ida's handkerchief showed no tooltip.
  */
-export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect {
+function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect {
   const box = inPic(pic, boxOf(layout.things[thing]));
   const prop = propRect(layout, pic, thing);
   if (prop === null) return box;
@@ -145,17 +151,17 @@ export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect
 }
 
 /** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
-function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; readonly act: number; readonly layout: OfficeLayout }) {
+function Prop(props: { readonly id: Lying | "blotter"; readonly pic: Rect; readonly act: number; readonly layout: OfficeLayout }) {
   const r = propRect(props.layout, props.pic, props.id);
   if (r === null) return null;
   return (
     <span className="hub-pic office-prop" data-prop={props.id} style={{ ...pos(r), pointerEvents: "none" }}>
-      <Art assetKey={`office/prop/${props.id}`} act={props.act} fit="contain" />
+      <Art assetKey={`office/prop/${kindOf(props.id)}`} act={props.act} fit="contain" />
     </span>
   );
 }
 
-/** What stands on the door and brings no lead: what it is, for whoever holds it to ask. */
+/** What stands on the door and brings no lead: what it is, for whoever rests the pointer on it or holds it to ask. */
 const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string; readonly line: string }>>> = {
   chalk_cage: { title: "A birdcage in chalk", line: "The Ragman's men have the girl you're looking for." },
   landing_lamp: { title: "A lamp on the landing", line: "One of the League's. Nobody saw who brought it." },
@@ -167,7 +173,7 @@ const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string;
  */
 function OnTheDoor(props: { readonly id: OfficeProp; readonly at: Rect; readonly door: Rect }) {
   const { title, line } = ON_THE_DOOR[props.id]!;
-  const tip = useTip({ page: null, title, line, only: null }, { focusable: false });
+  const tip = useTip({ page: null, title, line }, { focusable: false });
   const { at } = props;
   const [w, h] = [Math.max(at.w, 44), Math.max(at.h, 44)];
   return <span {...tip} data-on-door={props.id} role="img" aria-label={title} style={{ position: "absolute", left: at.x + (at.w - w) / 2 - props.door.x, top: at.y + (at.h - h) / 2 - props.door.y, width: w, height: h }} />;
@@ -266,7 +272,7 @@ const FLOOR_FOOT = 6;
 export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): OfficeLayout {
   if (pic.y + pic.h <= screenH) return layout;
   const foot = (screenH - FLOOR_FOOT - pic.y) / pic.h;
-  const props = Object.fromEntries(Object.entries(layout.props).map(([id, p]) => [id, FLOOR.has(id) ? { ...p, at: [p.at[0], Math.min(p.at[1], foot - p.height / 2)] as const } : p]));
+  const props = Object.fromEntries(Object.entries(layout.props).map(([id, p]) => [id, FLOOR.has(kindOf(id)) ? { ...p, at: [p.at[0], Math.min(p.at[1], foot - p.height / 2)] as const } : p]));
   return { ...layout, props };
 }
 
@@ -410,6 +416,8 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
 const PAPER = { x: 0.6085, y: 0.1535, w: 0.0905, h: 0.214 } as const;
 const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
 const DRAWN_W = 1799;
+/** The leaves under today's, which hang out below its paper: a card under the calendar begins under them. */
+const LEAVES = 0.026;
 
 /** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */
 function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
@@ -418,7 +426,7 @@ function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; reado
   const teller = witnessOf(run.tuning?.name);
   return (
     <>
-      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h) * pic.h }}>
+      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h + LEAVES) * pic.h }}>
         <Owed run={run} />
       </span>
       <WallSays pic={pic} of={{ x: 0, y: 0, w: pic.w, h: pic.h }}>
@@ -485,7 +493,7 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  * A seen cutscene's name, as its button reads to a screen reader: the act's end or its start. Regression (Her Mark 4a's
  * look, nit): by the act alone, Act 2's closing and opening were both "Watch again: act 2".
  */
-export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
+const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
 /**
  * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
@@ -581,7 +589,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
  * that stay. Pure: the same telling and day give the same room.
  */
 export type OfficeToday = {
-  readonly props: readonly OfficeProp[];
+  readonly props: readonly Lying[];
   /** The prop the act's day itself lays this morning (Act 2 day 5's toe tag), apart from the arrivals'. */
   readonly own: OfficeProp | null;
   /** The face behind the door's glass: the day's, else the first arrival's. */
@@ -594,16 +602,21 @@ export type OfficeToday = {
   /** The leads that came today: their pins drop onto the wall map. */
   readonly fresh: ReadonlySet<string>;
   /** Each lead that came to the office today with the picture that brought it, so the picture names it under the pointer. */
-  readonly arrivals: readonly { readonly lead: string; readonly show: ArrivalShow }[];
+  readonly arrivals: readonly { readonly lead: string; readonly show: Shown }[];
 };
 
 export function officeToday(act: ActNo, day: number, office: readonly Passage[], scene: Passage | null): OfficeToday {
   const days = noirStory.acts.find((a) => a.act === act)?.days ?? {};
+  const lie = new Map<OfficeProp, number>();
   const arrivals = office.flatMap((p) => p.leads.flatMap((l) => {
     const show = arrivalShow(noirStory, l);
-    return show === null || show === undefined ? [] : [{ lead: l as string, show }];
+    if (show === null || show === undefined) return [];
+    if (show.prop === undefined || !FLOOR.has(show.prop)) return [{ lead: l as string, show }];
+    const n = (lie.get(show.prop) ?? 0) + 1;
+    lie.set(show.prop, n);
+    return [{ lead: l as string, show: n === 1 ? show : { ...show, prop: `${show.prop} ${n}` as const } }];
   }));
-  const shows: ArrivalShow[] = arrivals.map((a) => a.show);
+  const shows: Shown[] = arrivals.map((a) => a.show);
   const todays: OfficeDay | undefined = days[day];
   const kept = Object.entries(days).flatMap(([d, o]) => (o !== undefined && Number(d) < day && o.stays === true && o.prop !== undefined ? [o.prop] : []));
   const laid = [...new Set([...kept, ...(todays?.prop === undefined ? [] : [todays.prop]), ...shows.flatMap((s) => (s.prop === undefined ? [] : [s.prop]))])];
@@ -626,18 +639,18 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
 function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly onOpen: () => void }) {
   const words = useCardWords(props.lead as LeadId);
   const tip = useTip({ title: props.title, line: words.says.join(" "), story: true, page: "t:lead" });
-  return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={props.onOpen} />;
+  return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={{ ...pos(props.rect), minWidth: 0, minHeight: 0 }} onClick={props.onOpen} />;
 }
 
 /** A paper in the office that opens large under the pointer with words set on it: where it lies, what opens, its words. */
-type Paper = { readonly id: OfficeProp; readonly art: string; readonly words: string };
+type Paper = { readonly id: Lying; readonly art: string; readonly words: string };
 
 /**
  * The papers that open large today with their own words (Her Mark 4b, W11), each keyed where it is the only one of its
  * picture with them: the act's day's own prop (Act 2 day 5's toe tag, by act and day), and the thing a lead brings in
  * its card's corner (Pour Night's note, by lead). Sal's card and the handbill open as their own pictures.
  */
-export function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "own" | "arrivals">): readonly Paper[] {
+function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "own" | "arrivals">): readonly Paper[] {
   const own = today.own;
   const ownWords = own === null ? null : dayWords(`office/prop/${own}`, act, day);
   return [
@@ -656,11 +669,14 @@ const UNDER_TAG = 3;
 /** About how high the way's name is under the door. */
 const WAY_NAME = 28;
 
-/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size (move-on.spec). */
-const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
+/**
+ * Where whoever stands behind the door's glass is pressed: all of him that is seen, down to a little over the door's own middle, which stays GO
+ * OUT's at every size. Regression (a new player on a phone, 2026-12-28): it was the glass's upper half, and a press on his chest opened the map.
+ */
+const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h * 0.92 });
 
 /** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */
-function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
+function arrivalRect(layout: OfficeLayout, pic: Rect, show: Shown): Rect | null {
   if (show.ring === "telephone") return thingRect(pic, "telephone");
   if (show.ring === "window") return inPic(pic, layout.window);
   if (show.glass !== undefined) return faceAt(inPic(pic, layout.doorGlass));
@@ -739,10 +755,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
   });
-  const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
+  const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic);
   const onTheDoor = today.props.flatMap((id) => {
-    const at = ON_THE_DOOR[id] === undefined ? null : propRect(layout, pic, id);
-    return at === null ? [] : [<OnTheDoor key={id} id={id} at={at} door={doorAt} />];
+    const at = ON_THE_DOOR[kindOf(id)] === undefined ? null : propRect(layout, pic, id);
+    return at === null ? [] : [<OnTheDoor key={id} id={kindOf(id)} at={at} door={doorAt} />];
   });
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
@@ -796,10 +812,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
-          <WayPress way={way} className="hot hot-lit" style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
+          <WayPress way={way} className="hot hot-lit" onCard={(lead) => setCard({ lead, x: pic.x + wayAt.x + wayAt.w / 2, y: pic.y + wayAt.y + wayAt.h / 2 })} style={{ ...pos(wayAt), position: "absolute", ...(named ? { zIndex: 1 } : {}) }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.to === "case" ? way.lead : way.to })} />
             <span className="hot-label" style={nameAt}>
-              {wayLabel(way)}
+              {way.to === "case" ? way.name : wayLabel(way)}
             </span>
             {!shared && onTheDoor}
           </WayPress>
@@ -869,11 +885,17 @@ const FROSTED = "blur(3px) grayscale(0.6) contrast(0.7) brightness(0.8)";
  * Pacek at the glass was a grey person anyone could be; in her own blue pit coat she is the woman a player then meets at
  * the cage.
  */
-export function glassFigure(glass: string, real: (key: string) => boolean = isReal): string | null {
+function glassFigure(glass: string, real: (key: string) => boolean = isReal): string | null {
   if (!glass.startsWith("office/glass/") || real(glass)) return null;
   const figure = `person/${glass.slice("office/glass/".length)}`;
   return real(figure) ? figure : null;
 }
+
+/**
+ * How far under the pane's foot a visitor's portrait goes: each is painted down to another height, the night man's to 0.79 of
+ * his. Regression (a new player, 2026-12-28): he ended in a straight line a hand above the foot of the glass.
+ */
+const VISITOR_FOOT = "-19%";
 
 function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; /** The portrait of whoever is there with something to sell, seen where no other face is. */ readonly visitor: string | null; readonly lamp: Rect | null; readonly act: number; /** How long after the office he is at the glass, in ms at Normal; null where he stood there already. */ readonly comes: number | null }) {
   const r = props.rect;
@@ -901,7 +923,7 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       {props.glass === null && props.visitor !== null && (
-        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
+        <span className="hub-pic" data-visitor={props.visitor} data-comes={comes} style={{ ["--at" as string]: comes, left: "-45%", width: "190%", bottom: VISITOR_FOOT, height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
           <Shifting>
             <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
           </Shifting>
@@ -1104,12 +1126,12 @@ function Glove(props: { readonly pic: Rect }) {
  * unfolded), and `words` the key of its words, where they are its alone; a paper with no label of its own is read out by
  * its words.
  */
-function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; readonly words?: string; readonly pic: Rect; readonly act: number; readonly aria?: string; readonly layout: OfficeLayout }) {
+function PropOpens(props: { readonly id: Lying; readonly art?: string; readonly words?: string; readonly pic: Rect; readonly act: number; readonly aria?: string; readonly layout: OfficeLayout }) {
   const r = propRect(props.layout, props.pic, props.id);
   const key = props.art ?? `office/prop/${props.id}`;
   const words = props.words ?? key;
   const set = SET_WORDS[words];
-  const aspect = props.art === undefined || set === undefined ? PROP_ASPECT[props.id] : set.size[0] / set.size[1];
+  const aspect = props.art === undefined || set === undefined ? PROP_ASPECT[kindOf(props.id)] : set.size[0] / set.size[1];
   // As wide as the paper opens, or for a tall thing (the handbill) as tall as a wide one would stand.
   const w = aspect >= 1 ? OPEN_W : Math.round(OPEN_W * 0.62 * aspect);
   const tip = useTip({

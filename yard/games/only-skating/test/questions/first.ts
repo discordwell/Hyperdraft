@@ -18,8 +18,7 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
 import type { FightOpts } from "../helpers/fight.ts";
-import { act, debtIn, edit, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
-import { plantHand } from "../helpers/fixture.ts";
+import { act, debtIn, edit, fightOf, inHand, lineIn, nextFight, plantHand, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, closingHits, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -316,18 +315,27 @@ export const PROOFS: Proofs = {
   },
   "grip-and-a-card-that-falls": {
     says: "no",
-    shows: "Hospital Flip and Learn the Hard Way with two Grips and Block to spare: the health goes at once, the energy next turn, and the Grips stay; on a ride one of them answers a hit; with No Comply in the line the cards cost nothing",
+    shows: "Hospital Flip and Learn the Hard Way with two Grips and Block to spare: the health goes at once, the energy next turn, and the Grips stay; on a ride one of them answers a hit",
     run: (a) => {
       for (const k of ["hospital_flip", "drop_in"] as const) {
         const s = marked(blockIs(holding([k]), 50), { grip: 2 }), after = plays(s, [k]);
         expect(a).toContain(`for ${loses(s, after)} health and one energy less next turn`);
         expect(lineIn(game, after).grip).toBe(2);
         expect(energyOf(rides(s)) - energyOf(rides(after))).toBe(1);
-        const guarded = plays(holding(["no_comply", k]), ["no_comply"]);
-        expect(loses(guarded, plays(guarded, [k])), k).toBe(0);
       }
       const hit = marked(lined(start(), 5), { grip: 2 });
       expect([falls(hit), lineIn(game, rides(hit)).grip]).toEqual([false, 1]);
+    },
+  },
+  "stop-my-own-wipe-out": {
+    says: "yes",
+    shows: "Hospital Flip and Learn the Hard Way cost health with Grip and Block to spare, and none with No Comply in the line",
+    run: () => {
+      for (const k of ["hospital_flip", "drop_in"] as const) {
+        const s = marked(blockIs(holding([k]), 50), { grip: 2 }), guarded = plays(holding(["no_comply", k]), ["no_comply"]);
+        expect(loses(s, plays(s, [k])), k).toBeGreaterThan(0);
+        expect(loses(guarded, plays(guarded, [k])), k).toBe(0);
+      }
     },
   },
   "block-and-a-card-that-costs-health": {
@@ -571,7 +579,7 @@ export const PROOFS: Proofs = {
   // ---- the place's sign --------------------------------------------------------------------------------------------------------------
   "sign-not-done": {
     says: "fact",
-    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark; from turn 2 the Town Clock takes health whether she did a trick or not, and the Reading Room a card that is left in her hand",
+    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark; from turn 2 the Gatehouse Clock takes health whether she did a trick or not, and the Reading Room a card that is left in her hand",
     run: () => {
       const clock = blockIs(rides(at("a1-clock", STARTER, { keep: true })), 900);
       for (const x of [clock, plays(clock, ["ollie"])]) expect(hp(x) - hp(rides(x))).toBeGreaterThan(0);

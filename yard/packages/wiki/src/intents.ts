@@ -16,7 +16,11 @@ export type ChipPart =
   | { readonly part: "mech"; readonly glyph: string }
   | { readonly part: "harm"; readonly how: HowDone | null }
   | { readonly part: "grows" }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "fill" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
+  /** `himself`: he gets up where he lay, and nobody comes in by a door (core `SummonOp.inPlace`). */
+  | { readonly part: "arrives"; readonly himself?: true }
+  /** `empties`: the step stays as it was, and what lies on it goes. */
+  | { readonly part: "rewrite"; readonly empties?: true }
+  | { readonly part: "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "fill" | "drain" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -89,7 +93,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "status", status: "grit", on: "self" }, family: "help", n: num(op.n), note: "" });
         break;
       case "summon":
-        out.push({ part: { part: "arrives" }, family: "board", n: String(op.count), note: content.enemies[op.enemy]?.name ?? "" });
+        out.push({ part: { part: "arrives", ...(op.inPlace === true ? { himself: true } : {}) }, family: "board", n: String(op.count), note: content.enemies[op.enemy]?.name ?? "" });
         break;
       case "call":
         out.push({ part: { part: "call" }, family: "board", n: "", note: op.waves !== undefined ? `next ${op.waves} waves` : op.upTo === undefined ? "next wave" : `the next one waiting, up to ${op.upTo} in the room` });
@@ -117,7 +121,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "drain" }, family: "case", n: `−${op.n}`, note: "" });
         break;
       case "rewriteStep":
-        out.push({ part: { part: "rewrite" }, family: "case", n: "", note: "" });
+        out.push({ part: { part: "rewrite", ...("grow" in op.to && op.to.back !== undefined ? { empties: true } : {}) }, family: "case", n: "", note: "" });
         break;
       case "swapAction":
         out.push({ part: { part: "swap" }, family: "case", n: "", note: "" });

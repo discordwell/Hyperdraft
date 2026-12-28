@@ -9,9 +9,11 @@
 // Exits 0 (it can), 1 (it cannot, and each finding says how to see it again), or 75 (the machine did not let it answer).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { ManifestError, clientOf, readManifest } from "../../packages/core/node/manifest.ts";
+import { type Manifest, ManifestError, clientOf, readManifest } from "../../packages/core/node/manifest.ts";
+import { seamsSubdir } from "../../loops/cache.ts";
 import { MACHINE_EXIT } from "../../loops/steps.ts";
 import { unusedAdvice } from "../met/advice.ts";
 import { gameRefOf } from "../../packages/sim/src/index.ts";
@@ -28,6 +30,14 @@ const PATIENCE_MS = 30_000;
 
 /** Whether the game's folder holds something git has not: a new game's is all of it, and the commit alone would name another game. */
 const uncommitted = (game: string): boolean => spawnSync("git", ["status", "--porcelain", "--", `games/${game}`], { cwd: YARD, encoding: "utf8" }).stdout.trim() !== "";
+
+/** Whether both sides of a run's breaks were shown to a reader who knows nothing (../film/seams.ts) as the game is now: a line to do it by, or null. Every look at them had asked something else (2026-12-27). */
+function seamsAdvice(m: Manifest): string | null {
+  if (clientOf(m)?.kind !== "shell") return null;
+  const told = statSync(join(YARD, seamsSubdir(m.id), "reader.md"), { throwIfNoEntry: false })?.mtimeMs;
+  const changed = readdirSync(join(YARD, "games", m.id), { recursive: true, withFileTypes: true }).some((f) => f.isFile() && !/\/(?:test|players|readers|node_modules)(?:\/|$)/.test(f.parentPath) && statSync(join(f.parentPath, f.name)).mtimeMs > (told ?? 0));
+  return changed ? `how it opens, and how its fights and runs end, ${told === undefined ? "has not been told here by anybody who knows nothing of it" : "has changed since somebody told it who knows nothing of it"}: pnpm yard film seams ${m.id} (some minutes, beside everything else)` : null;
+}
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, changed: { type: "string" }, out: { type: "string" }, cards: { type: "boolean", default: false } } });
@@ -54,6 +64,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);
   const own = ownAdvice(p.game);
   if (own !== null) console.log(`  advice: ${own}`);
+  const seams = seamsAdvice(manifest);
+  if (seams !== null) console.log(`  advice: ${seams}`);
   const [lines, played] = await Promise.all([unused(3000), plays?.(PATIENCE_MS) ?? null]);
   if (lines !== null) console.log(`  advice: ${lines}`);
   for (const l of played?.lines ?? []) console.log(`  advice: ${l}`);

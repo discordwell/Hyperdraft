@@ -68,9 +68,10 @@ function dareSentence(d: Json | null): string {
 const LANDS: Readonly<Record<string, string>> = {
   turn: "at the start of the next turn",
   fight: "at the start of the next fight",
-  now: "at once",
+  room: "at the start of the next fight",
+  never: "never",
   heldFight: "at the start of the next turn if the cage bursts, or at the next fight if you hold the door",
-  heldNow: "at the start of the next turn if the cage bursts, or at once if you hold the door",
+  heldNever: "at the start of the next turn if the cage bursts, or never if you hold the door",
 };
 
 function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
@@ -123,6 +124,10 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
       return `Last One In would take ${byUid(m, is)} with it.`;
     case "picks.lockOne":
       return is === null ? "A Hundred Days would take no thing." : `A Hundred Days would take ${byUid(m, is)}.`;
+    case "air.given":
+      return is === 0 ? "Every letter of the name over the door is lit." : `The boss has taken ${is} Fright this turn.`;
+    case "air.off":
+      return "The name over the door is dark, and the boss is off the air.";
     case "turn":
       return Array.isArray(is) && is.length === 0 ? "No power is down for this turn." : `Down for this turn: ${(is as readonly Json[]).join("; ")}.`;
   }

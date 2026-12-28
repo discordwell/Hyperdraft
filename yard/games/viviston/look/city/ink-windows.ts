@@ -1,0 +1,9 @@
+// The forty mirrors of Viviston as it is drawn for the ink dress (`look/art/city-ink.webp`): read out of the painting, in the measure of `windows.ts`, tenths in a city
+// 1000 wide; the harbour's first. One picture serves from every distance.
+import type { Nearness } from '../../client/berths.ts';
+
+const BOX = [20, 37, 1615, 875] as const, MIRRORS: readonly (readonly number[])[] = [[5133, 2418, 220, 136, 0], [3647, 146, 158, 93, 0], [6669, 152, 158, 93, 0], [5136, 155, 254, 146, 0], [4415, 198, 158, 90, 0], [5901, 207, 158, 93, 0], [4037, 625, 152, 90, 0], [6341, 625, 152, 90, 0], [7533, 625, 155, 90, 0], [2641, 675, 155, 90, 0], [5539, 684, 149, 87, 0], [7000, 1062, 149, 87, 0], [4805, 1065, 152, 90, 0], [1693, 1068, 155, 93, 0], [3282, 1121, 152, 90, 0], [8424, 1121, 235, 146, 0], [2350, 1471, 149, 87, 0], [3867, 1471, 149, 87, 0], [7994, 1480, 152, 90, 0], [1152, 1529, 152, 90, 0], [6616, 1529, 149, 90, 0], [2907, 1901, 149, 90, 0], [539, 1916, 238, 149, 0], [7378, 1926, 149, 90, 0], [9124, 1960, 155, 93, 0], [5737, 1991, 149, 93, 0], [9774, 2409, 217, 139, 0], [1446, 2415, 136, 84, 0], [3399, 2452, 139, 84, 0], [6947, 2471, 139, 84, 0], [8808, 3452, 142, 87, 0], [2539, 3458, 139, 80, 0], [7170, 3477, 146, 87, 0], [217, 3517, 214, 139, 0], [4269, 3533, 142, 80, 0], [6960, 4040, 146, 87, 0], [6232, 4046, 142, 87, 0], [1266, 4050, 136, 84, 0], [8266, 4087, 152, 96, 0], [2901, 4090, 149, 93, 0]];
+export const INK_BOXES: Readonly<Record<Nearness, readonly [x: number, y: number, w: number, h: number]>> = { near: BOX, middle: BOX, far: BOX };
+export const INK_WINDOWS: Readonly<Record<Nearness, readonly (readonly number[])[]>> = { near: MIRRORS, middle: MIRRORS, far: MIRRORS };
+/** The large ones: the harbour's, the top one, and those at the ends of its arms. */
+export const INK_GREAT: readonly number[] = [0, 3, 15, 22, 26, 33];

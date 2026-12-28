@@ -20,6 +20,7 @@ import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
 import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { PLAN_TIP, SETTINGS_TIP, WIKI_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { PaperOf } from "./cost.tsx";
@@ -84,6 +85,7 @@ function Quiet(props: { readonly ending: Way | null }) {
   return (
     <div data-row="quiet">
       {props.ending !== null && <StartButton way={props.ending}>{props.ending.word}</StartButton>}
+      <SoundButton row />
       <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
         WIKI
       </TipButton>

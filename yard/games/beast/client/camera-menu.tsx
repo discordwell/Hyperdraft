@@ -86,7 +86,7 @@ const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w &
  * again (as asked, 2026-12-23); on a phone at least a finger's size. In the top right corner where that button would lie on
  * a line, or there is none.
  */
-export function closeAt(button: Rect | null, form: Form, size: Size, phone: boolean): Rect {
+function closeAt(button: Rect | null, form: Form, size: Size, phone: boolean): Rect {
   const corner: Rect = phone ? { x: size.w - 54, y: 2, w: 44, h: 44 } : { x: size.w - 80, y: 22, w: 56, h: 56 };
   if (button === null) return corner;
   const w = Math.max(button.w, phone ? 44 : 0), h = Math.max(button.h, phone ? 44 : 0);
@@ -95,7 +95,7 @@ export function closeAt(button: Rect | null, form: Form, size: Size, phone: bool
 }
 
 /** Where the menu's name stands: beside the close, where that button stands on it. */
-export const headAt = (form: Form, close: Rect): Rect => (meet(form.head, close) ? { ...form.head, x: close.x + close.w + 6 } : form.head);
+const headAt = (form: Form, close: Rect): Rect => (meet(form.head, close) ? { ...form.head, x: close.x + close.w + 6 } : form.head);
 
 const place = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 

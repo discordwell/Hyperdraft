@@ -76,7 +76,7 @@ export type ActRecord = {
 // ---- reading a step's events ----------------------------------------------------------------------------------------
 
 /** The events inside the step's blocks of one kind ("endTurn": the turn's end before the things' turn), in order. */
-export function eventsIn(entries: readonly LogEntry[], block: string, inside = false): GameEvent[] {
+function eventsIn(entries: readonly LogEntry[], block: string, inside = false): GameEvent[] {
   const out: GameEvent[] = [];
   for (const x of entries) {
     if ("block" in x) out.push(...eventsIn(x.children, block, inside || x.block === block));
@@ -89,10 +89,10 @@ export function eventsIn(entries: readonly LogEntry[], block: string, inside = f
 export const cagedIn = (events: readonly GameEvent[]): number => events.filter((e) => e.e === "defeated" && e.caged === true).length;
 
 /** Health the Beast loses in these events. */
-export const healthLostIn = (events: readonly GameEvent[]): number => events.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? -e.delta : 0), 0);
+const healthLostIn = (events: readonly GameEvent[]): number => events.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? -e.delta : 0), 0);
 
 /** Whether these events hold one of the cage's own of this word. */
-export const cageSaid = (events: readonly GameEvent[], ev: string): boolean => events.some((e) => e.e === "mech" && e.by === CAGE && e.ev === ev);
+const cageSaid = (events: readonly GameEvent[], ev: string): boolean => events.some((e) => e.e === "mech" && e.by === CAGE && e.ev === ev);
 
 // ---- a fight's start ------------------------------------------------------------------------------------------------
 

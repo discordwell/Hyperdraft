@@ -16,8 +16,8 @@ import { aimAhead, givenBy, playAhead, turnAhead } from "../mechanics/train/fore
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { drag } from "../content/foes/rows.ts";
-import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow } from "./helpers/ahead.ts";
+import { drag, onCar } from "../content/foes/rows.ts";
+import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, playsAsSaid } from "./helpers/ahead.ts";
 import { foe, scene } from "./helpers/scene.ts";
 import { edit } from "./helpers/train-fixture.ts";
 
@@ -194,4 +194,51 @@ it("an end of the turn after which one Cinder of a big draw pile may come up is 
     burned++;
   }
   expect(burned).toBeGreaterThan(0);
+});
+
+// 27 December, a player on Regular: with Clinker's Cap on, which draws a card for the first Cinder, HIGHBALL said "?" for what
+// its one gun would deal and the foe's plate was no longer told, though a card more or less changes neither.
+it("with Clinker's Cap on, a HIGHBALL says for sure what its carriages leave of the foe", () => {
+  // Two hands on, the ten cards of the draw pile are gone, and the third draw shuffles the Cinders in.
+  const next = scene({ cars: ["headbutt", "brace"], fittings: ["clinkers_cap"] }).end().end().end({ lever: "highball" });
+  expect(Object.values(next.said!.foes).map((f) => [f.n, f.sure])).toEqual(next.foes.map((n) => [n, true]));
+  expect(givenBy(next.said!).damage.sure).toBe(true);
+});
+
+// 26 December, a check of what the text tells: of the Drovers, whose move smoke hides, a win was said that one of their three
+// moves undoes, by the carriage it takes.
+it("a win over a foe whose move is hidden is said where it comes with each move he may make, and only there", () => {
+  const { s, game: own } = scene({ cars: ["headbutt", "headbutt", "headbutt"], foes: [foe([[drag(0)], [onCar(20, "car:middle")]], 200, { smoke: true })] });
+  const him = encOf(s)!.enemies[0]!, moves = own.content.enemies[him.enemy]!.pattern.actions.map((a) => a.id), wins = { any: 0, all: 0 };
+  for (let hp = 1; hp <= 40; hp++) {
+    const as = (action = moves[0]!) => edit(s, (es) => void Object.assign(es.enc.enemies[0]!, { hp, intent: { action, hesitate: false } }), own);
+    const won = moves.map((action) => done(own, as(action), "").won), said = turnAhead(own, as(), "")!;
+    expect([hp, said.won, said.foes[String(him.uid)]!.falls !== null]).toEqual([hp, won.every((x) => x), won.every((x) => x)]);
+    wins.any += won.some((x) => x) ? 1 : 0;
+    wins.all += said.won ? 1 : 0;
+  }
+  expect(wins.all).toBeGreaterThan(0);
+  expect(wins.any).toBeGreaterThan(wins.all);
+});
+
+// 28 December, a player by hand on Regular: with the last of the others about to fall, the cows in nightcaps wore a skull and
+// "0", as if they were to be felled. They are spared and ride along, and to fell them costs 15 health.
+it("a herd still standing as the last of the others falls is said to be spared with the health it has, by an end of the turn and by a card", () => {
+  const { s } = scene({ foes: "a3_herd", cars: ["headbutt", "headbutt"], hand: ["headbutt"] });
+  // The riders have fallen, and the Rustler Hard brings has 1 health left.
+  const last = edit(s, (es) => es.enc.enemies.forEach((e, i) => void (i !== 2 && (e.hp = i === 3 ? 1 : 0))), game);
+  const by = (a: TurnAhead) => Object.values(a.foes).map((f) => [f.n, f.falls]);
+  expect(by(endsAsSaid(game, last).said)).toEqual([[50, "spared"], [0, "after"]]);
+  const key = `play:${encOf(last)!.piles.hand[0]!.uid}:e${encOf(last)!.enemies[3]!.uid}`;
+  expect(by(playAhead(game, last, key, "")!)).toEqual([[50, "spared"], [0, "before"]]);
+  playsAsSaid(game, last, key);
+});
+
+// 28 December, a player by hand on Regular: the Heat was to be spent and 188 damage dealt with no carriage that does either,
+// for the Salvage Hook couples the discard pile's top card as the second turn starts, and nothing said so.
+it("the card the Salvage Hook couples as the next turn starts is said, with its carriage", () => {
+  const next = scene({ cars: ["brace"], hand: ["well_done"], fittings: ["salvage_hook"], flatcars: 4 }).end();
+  expect([next.said!.joins.map((j) => j.flatcar), next.train.length]).toEqual([[2], 2]);
+  expect(trainOf(next.s)!.cars["2"]).toBe(next.said!.joins[0]!.card);
+  expect(next.end().said!.joins).toEqual([]);
 });

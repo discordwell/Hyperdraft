@@ -148,14 +148,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
-/**
- * What a word that counts the room would give now (ops/family.ts `Family.now`). The marks, the aims, the points lost and
- * the move taken are its target's, so the aim's preview says those.
- */
-function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+/** What a word that counts the room, or gives Hype for the thing it is aimed at, would give now (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight, aim }: WordNow): number | null {
   if (fight === null) return null;
   if (ev === "scareByStars") return n * starsLoose(fight.kit.loose());
-  return null;
+  return ev === "hypeByMarks" && aim !== null ? n * fight.kit.marksOn(aim) : null;
 }
 
 // ---- worth --------------------------------------------------------------------------------------------------------------

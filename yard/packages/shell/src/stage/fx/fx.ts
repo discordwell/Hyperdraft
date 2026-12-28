@@ -17,6 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
+import { setWhole, wholeOf } from "../../ui/card/faces.ts";
 import type { HandMoves } from "../../ui/hand/way.ts";
 import { turnedBack } from "../../ui/hand/way.ts";
 import { CROSSES, HOME_MS } from "../timing.ts";
@@ -91,6 +92,9 @@ export function domCapture(selector: string): Element | null {
   const box = document.createElement("div");
   Object.assign(box.style, { position: "absolute", left: `${seen.x - at.x}px`, top: `${seen.y - at.y}px`, width: `${w}px`, height: `${h}px`, transform: `scale(${seen.w / w}, ${seen.h / h})`, transformOrigin: "0 0" });
   box.append(copy);
+  // One the row showed a strip of flies whole. Regression (the owner's trailer, 2026-12-26): thrown out of a hand of eight, its picture and its name lay in the left third of a white card.
+  const whole = el === card ? wholeOf(card) : null;
+  if (whole !== null) setWhole(box, whole);
   return box;
 }
 

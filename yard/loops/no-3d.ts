@@ -3,15 +3,21 @@
 // what it offers, go on and end) needs none of the picture, so there the page is given a WebGL that takes every call and
 // draws nothing. The page's own code runs as it is.
 
+import { existsSync } from "node:fs";
 import type { Browser, Page } from "./whole.ts";
+
+/** On Linux a graphics card is a device here. */
+const noCard = (): boolean => process.platform === "linux" && !existsSync("/dev/dri");
 
 /**
  * Whether this browser draws WebGL on the processor, or not at all. One that names a renderer in software does. A card's
  * name says nothing sure, for a Chrome that named an Intel card drew on the processor all the same, and there the time of
  * one drawing tells: a square of 512 px with 256 steps for each point takes a processor of eight cores 20 to 150 ms and a
- * laptop's card a few (2026-12-23).
+ * laptop's card a few (2026-12-23). A quiet machine with no card at all was quicker than that now and then, and its runs, their 3D drawn in
+ * earnest, took two to six times as long or ended at their limit (2026-12-26): so the card itself is looked for first, where that can be done.
  */
 export async function drawsSlowly(browser: Browser): Promise<boolean> {
+  if (noCard()) return true;
   const page = await browser.newPage();
   try {
     const ms = await page.evaluate(() => {

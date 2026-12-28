@@ -7,7 +7,8 @@
 // At both ends of the row there is room for its cards to stand aside for one that is lifted, which is wider than its place.
 // The letters are never made smaller to fit, but for the names of a hand of ten in a small window. Nothing here reads a page: how wide a word is, is handed in.
 
-import { textParts } from "../../../../packages/shell/src/ui/card/keywords.ts";
+import { newIn } from "../../../../packages/shell/src/ui/card/diff.ts";
+import { STOPS_ON, textParts, wordsMarked } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import type { CardMark } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { RULES } from "../pack.tsx";
@@ -32,24 +33,52 @@ export type Measure = (text: string, px: number, hand: "book" | "pen") => number
 /** The words as they are drawn, a rule's name on one line with its number; a sign in a sentence is about as wide as this. */
 const plain = (text: string): string => textParts(text, RULES).map((p) => (p.t === "glyph" ? "MM" : p.text)).join("");
 
+/** How much larger what is new in a card's words is written. */
+export const FRESH = 1.2;
+/**
+ * The words of a text as a line can be broken between them, and what is new in each. Read against what it was (`was`) a number holds to the
+ * word after it (packages/shell/src/ui/card/Card.tsx `NewRules`) and is written larger: counted as if neither were so, a card had a line more
+ * than its place while Moult was pointed at, and the page's edge cut it (a player, 2026-12-27).
+ */
+type Word = { readonly word: string; readonly fresh: string };
+function wordsIn(text: string, was: string | undefined): readonly Word[] {
+  if (was === undefined || was === text) return plain(text).split(/[ \n]+/).map((word) => ({ word, fresh: "" }));
+  const words = [{ word: "", fresh: "" }], put = (piece: string, fresh: boolean): void => piece.split(/[ \n]+/).forEach((part, i) => {
+    if (i > 0) words.push({ word: "", fresh: "" });
+    const last = words.at(-1)!;
+    last.word += part;
+    if (fresh) last.fresh += part;
+  });
+  newIn(was, text, (t) => wordsMarked(t, RULES)).forEach((run, i, runs) => {
+    if (i > 0) put((/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{")) || STOPS_ON.test(run.map((p) => p.text).join("")) ? "\u00a0" : " ", false);
+    for (const p of run) put(plain(p.text), p.fresh);
+  });
+  return words;
+}
+
 /** How many lines a text takes at a size and a width; none of its words is broken, so one too wide is no fit. */
-export function linesOf(text: string, px: number, wide: number, hand: "book" | "pen", measure: Measure): number {
+export const linesOf = (...as: Parameters<typeof wrapped>): number => ((it) => (it.fits ? it.lines : Number.POSITIVE_INFINITY))(wrapped(...as));
+/**
+ * On how many lines it is drawn, and whether each word `fits` on one. Only what looks for a place asks for that: what is drawn has a height in any
+ * place. Pointing at the moult after a card, its words were too wide for where it was raised, and the page stopped (a player, 2026-12-28).
+ */
+export function wrapped(text: string, px: number, wide: number, hand: "book" | "pen", measure: Measure, was?: string): { readonly lines: number; readonly fits: boolean } {
   const space = measure(" ", px, hand);
-  let lines = 1, at = 0;
-  for (const word of plain(text).split(/[ \n]+/)) {
-    const w = measure(word, px, hand);
-    if (w > wide) return Number.POSITIVE_INFINITY;
+  let lines = 1, at = 0, fits = true;
+  for (const { word, fresh } of wordsIn(text, was)) {
+    const long = measure(word, px, hand) + (fresh === "" ? 0 : (FRESH - 1) * measure(fresh, px, hand)), w = Math.min(long, wide);
+    if (long > wide) fits = false;
     if (at > 0 && at + space + w > wide) [lines, at] = [lines + 1, w];
     else at += (at > 0 ? space : 0) + w;
   }
-  return lines;
+  return { lines, fits };
 }
 
-export type Name = { readonly px: number; readonly lines: number };
+export type Name = { readonly px: number; readonly lines: number; /** Each word of it stands whole on its line. */ readonly fits: boolean };
 /** The largest of the sizes a name stands at in so many lines, each word whole; at the least of them it takes the lines it needs. */
 export function nameAt(name: string, wide: number, lines: number, sizes: readonly number[], measure: Measure): Name {
-  const at = (px: number): Name => ({ px, lines: linesOf(name, px, wide, "pen", measure) });
-  return sizes.map(at).find((n) => n.lines <= lines) ?? at(sizes.at(-1)!);
+  const at = (px: number): Name => ({ px, ...wrapped(name, px, wide, "pen", measure) });
+  return sizes.map(at).find((n) => n.fits && n.lines <= lines) ?? at(sizes.at(-1)!);
 }
 
 /** The narrowest a name stands on two lines in, each word whole. */
@@ -70,7 +99,7 @@ export function shareOut(room: number, needs: readonly number[], least: number):
   return needs.map((w) => Math.max(w, alike));
 }
 
-type Says = { readonly title: string; readonly text: string; /** What it comes to, where it has no room for its words. */ readonly sum?: CardMark | undefined; /** Why it cannot be played, where that is a sentence of its own. */ readonly why?: string | undefined; };
+type Says = { readonly title: string; readonly text: string; /** What it said before, where what is new in it is marked (`CardFace.was`). */ readonly was?: string | undefined; /** What it comes to, where it has no room for its words. */ readonly sum?: CardMark | undefined; /** Why it cannot be played, where that is a sentence of its own. */ readonly why?: string | undefined; };
 
 /** How one entry is written. `long`: its miniature, on `mini` lines, over its words; `close`: its words, if it has them, right under its name, and what is left is the picture's. */
 export type Form =
@@ -118,7 +147,7 @@ function narrowest(key: string, least: number, measure: Measure, fits: (w: numbe
 }
 /** The narrowest a close entry is written in, on `on` lines: its name on the lines of its head, and its words under it, or none of them (`px` null). */
 const needs = (card: Says, px: number | null, head: Head, on: number, measure: Measure): number =>
-  narrowest([px, head.beside, head.lines, head.small, on, card.title, card.text].join("|"), LEAST_W, measure, (w) => closeName(card.title, w, head, measure).lines <= head.lines && (px === null || wordsFrom(head) + linesOf(card.text, px, w - CLOSE_X, "book", measure) <= on));
+  narrowest([px, head.beside, head.lines, head.small, on, card.title, card.text, card.was].join("|"), LEAST_W, measure, (w) => ((n) => n.fits && n.lines <= head.lines)(closeName(card.title, w, head, measure)) && (px === null || wordsFrom(head) + linesOf(card.text, px, w - CLOSE_X, "book", measure, card.was) <= on));
 
 /** The least a sign is painted at (signs/signs.ts). */
 const PAINTED = 18;
@@ -144,9 +173,9 @@ const SLIP_PX = [20, 18.5, 17.5, 16.6, 15.6] as const;
 const GROWS = { long: 38, close: 18 } as const;
 /** The narrowest a slip so high holds all a card says in, whatever stands at its foot; `drawn`: with its picture over what a press does, and a little larger. */
 const slipNeeds = (card: Says, high: number, drawn: boolean, measure: Measure): number =>
-  narrowest(["slip", high, drawn, card.title, card.text, card.why].join("|"), 100, measure, (w) => {
+  narrowest(["slip", high, drawn, card.title, card.text, card.was, card.why].join("|"), 100, measure, (w) => {
     const at = (px: number, foot: string): SlipLaid => slipOf(card, w, px, high, foot, measure, true);
-    return drawn ? at(SLIP_PX[2], AGAIN).mini > 0 : [...FEET, ...(card.why === undefined ? [] : [card.why])].every((foot) => at(SLIP_PX[4], foot).h <= high);
+    return drawn ? ((l) => l.fits && l.mini > 0)(at(SLIP_PX[2], AGAIN)) : [...FEET, ...(card.why === undefined ? [] : [card.why])].every((foot) => ((l) => l.fits && l.h <= high)(at(SLIP_PX[4], foot)));
   });
 
 const sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
@@ -163,8 +192,8 @@ function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoom, meas
   if (n === 0) return { whole: true, tight: TIGHT, at: [] };
   const wide = Math.min(WIDEST.long, Math.floor((room - GAP.long * (n - 1)) / n)), spare = room - n * wide - TIGHT * (n - 1);
   for (const px of WORDS_PX) {
-    const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide - WORDS_X, "book", measure)));
-    if (HEAD + MINI.least + most <= on && cards.every((c) => longName(c.title, wide, measure).lines <= 2)) return { whole: true, tight: TIGHT, at: inRow(cards.map(() => wide), GAP.long, room, h, 0, () => ({ as: { form: "long", px, mini: Math.min(MINI.most, on - HEAD - most) }, lifted: { w: wide + Math.min(GROWS.long, spare), h: high } })) };
+    const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide - WORDS_X, "book", measure, c.was)));
+    if (HEAD + MINI.least + most <= on && cards.every((c) => ((n) => n.fits && n.lines <= 2)(longName(c.title, wide, measure)))) return { whole: true, tight: TIGHT, at: inRow(cards.map(() => wide), GAP.long, room, h, 0, () => ({ as: { form: "long", px, mini: Math.min(MINI.most, on - HEAD - most) }, lifted: { w: wide + Math.min(GROWS.long, spare), h: high } })) };
   }
   const free = room - GAP.close * (n - 1), least = WORDS_PX.at(-1)!;
   const bare = cards.map((c) => slipNeeds(c, high, false, measure)), drawn = cards.map((c, i) => Math.max(bare[i]!, slipNeeds(c, high, true, measure)));
@@ -190,7 +219,7 @@ function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoom, meas
 
 /** Whether a card says all it has to say in a place that was laid for other words: written there, and raised from there. */
 function holds({ as, w, lifted }: EntrySpot, card: Says, h: number, measure: Measure): boolean {
-  const lines = (from: number, x: number, px: number): boolean => from + linesOf(card.text, px, w - x, "book", measure) <= linesIn(h);
+  const lines = (from: number, x: number, px: number): boolean => from + linesOf(card.text, px, w - x, "book", measure, card.was) <= linesIn(h);
   const written = as.form === "long" ? lines(HEAD + as.mini, WORDS_X, as.px) : as.form === "close" && as.whole ? lines(wordsFrom(as.head), CLOSE_X, as.px) : sumNeeds(card, measure) <= w;
   return written && (lifted === undefined || slipNeeds(card, lifted.h, false, measure) <= lifted.w);
 }
@@ -218,21 +247,22 @@ function inTwo(cards: readonly Says[], { w: room, h, high }: HandRoom, measure: 
 export const PHONE_SLIP = { w: 186, px: 14.5, most: 200 } as const;
 
 /** How a slip is written: as wide as it is told, and as long as its words. */
-export type SlipLaid = { readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number; /** What is left bare round what is written on it, and how far in its words begin, for the penwork. */ readonly pad: number; readonly inset: number; /** Its picture stands under its words, as in a close entry. */ readonly close: boolean };
+export type SlipLaid = { /** Every word of it stands whole on its line. */ readonly fits: boolean; readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number; /** What is left bare round what is written on it, and how far in its words begin, for the penwork. */ readonly pad: number; readonly inset: number; /** Its picture stands under its words, as in a close entry. */ readonly close: boolean };
 /** `most`: the highest it may stand; its miniature gives way first. `foot`: what is written under its words. `close`: written as closely as a close entry. */
 export function slipOf(face: Says, w: number, px: number, most: number, foot: string | undefined, measure: Measure, close = false): SlipLaid {
   const line = Math.round(px * 1.26), initial = Math.round(px * (close ? 2.2 : 2.45)), [pad, inset] = close ? [8, 10] : [Math.round(px * 0.72), Math.round(px * 1.4)], wide = w - 2 * pad - inset;
-  const words = linesOf(face.text, px, wide, "book", measure) * line, feet = foot === undefined ? 0 : Math.round((linesOf(foot, footPx(px), wide, "pen", measure) + 0.25) * line), left = most - 2 * pad - words - feet;
+  const said = wrapped(face.text, px, wide, "book", measure, face.was), under = foot === undefined ? null : wrapped(foot, footPx(px), wide, "pen", measure);
+  const words = said.lines * line, feet = under === null ? 0 : Math.round((under.lines + 0.25) * line), left = most - 2 * pad - words - feet;
   const headOf = (n: Name): number => Math.max(initial, n.lines <= 2 ? 0 : n.lines * n.px * 1.04) + Math.round(px * 0.45), named = w - 2 * pad - initial - px * 0.5;
   // On three lines its name is no larger than leaves its words their room.
   const name = close ? nameAt(face.title, named, 3, NAME_PX.filter((s, i, all) => i === all.length - 1 || headOf(nameAt(face.title, named, 3, [s], measure)) <= left), measure) : nameAt(face.title, named, 2, [px * 1.24, px * 1.14, px * 1.05, px], measure);
   const head = headOf(name), room = left - head, mini = room < 2 * line ? 0 : Math.min(room, Math.round(wide * 0.62));
-  return { w, px, name: name.px, line, initial, head, mini, words, foot: feet, pad, inset, close, h: 2 * pad + head + mini + words + feet };
+  return { w, px, name: name.px, line, initial, head, mini, words, foot: feet, pad, inset, close, fits: said.fits && name.fits && under?.fits !== false, h: 2 * pad + head + mini + words + feet };
 }
 /** A slip in the place the shell gives it: with the largest letters its picture has room beside, or all its words; what they leave is the picture's. Its letters are as large while it is read as once it is taken up. `close`: as a close entry is written, and so is one of a long entry with no room else. */
 export function slipIn(card: Says, { w, h }: { readonly w: number; readonly h: number }, close: boolean, foot: string | undefined, measure: Measure): SlipLaid {
   const laid = (close ? [true] : [false, true]).flatMap((close) => SLIP_PX.map((px) => slipOf(card, w, px, h, foot ?? AGAIN, measure, close)));
-  const as = laid.find((l) => l.mini > 0) ?? laid.find((l) => l.h <= h) ?? laid.at(-1)!, l = slipOf(card, w, as.px, h, foot, measure, as.close);
+  const as = laid.find((l) => l.fits && l.mini > 0) ?? laid.find((l) => l.fits && l.h <= h) ?? laid.at(-1)!, l = slipOf(card, w, as.px, h, foot, measure, as.close);
   return { ...l, h, mini: l.mini === 0 ? 0 : l.mini + h - l.h };
 }
 /** The size of what is written at its foot. */

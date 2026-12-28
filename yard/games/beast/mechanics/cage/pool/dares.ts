@@ -1,5 +1,5 @@
 // The dares: the risk module's cards, each used up, each opening with its bet (A3 r1 synthesis 5.10; B1.4), P-dares's
-// cards at the shape content/pool/skeleton.ts gives them: the cage's `dared` first, so the cage counts the dare taken
+// cards: the cage's `dared` first, so the cage counts the dare taken
 // (Crowd Pleaser, Poker Chip), then the bet, then what the card does, its Loud last (kind.ts). Every number is the
 // synthesis's draft number (the run's results/A3/r1/p0/synthesis.md 5.10), tuned down from strong, but those dated. A dare
 // is a strong card with a bet, and each bridges into a route: Last to Leave into the Build, Double Dare into the Show, I

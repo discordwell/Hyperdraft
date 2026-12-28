@@ -118,7 +118,7 @@ export function courseCounts(): readonly CountDef[] {
     },
     {
       id: "dug",
-      name: "ore dug this fight",
+      name: "ore dug or shaken loose this fight",
       on: "fight",
       read: (_es, s) => {
         const c = stateOf(s);
@@ -141,7 +141,7 @@ export function courseCounts(): readonly CountDef[] {
     // Mother Lode, loose ore); never taken back. Taken away, a Burst the Vein hits for less.
     {
       id: "beyond",
-      name: "ore dug beyond the seam's own",
+      name: "ore beyond the seam's own",
       on: "fight",
       read: (_es, s) => oreBeyondOf(stateOf(s)),
       set: (_es, s, n) => {

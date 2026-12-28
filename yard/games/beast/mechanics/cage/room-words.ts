@@ -19,6 +19,9 @@ export const TWO_FIGHTS = "SCP-3125 fights you twice, each time from full health
 /** What a loss in there costs, said there too. */
 export const LOST_THERE = "Lose in there, and you lose the night you just won.";
 
+/** What the two ways come to, a sign each on the page (client/after.tsx `WAYS`) and a sentence each in the text game (gate.ts `goesOn`). */
+export const COMES_TO = { enter: { won: "Win both: SCP-3125 is beaten", lost: "Lose one: the run is lost" }, leave: { won: "The run is won, now", stays: "SCP-3125 stays in there" } } as const;
+
 /** What each limb is to the one before it (types.ts `WholeGate.nerves`; 2026-12-24, as asked), said by their own trait. */
 export const HARDER_EACH = "harder to scare than the last";
 

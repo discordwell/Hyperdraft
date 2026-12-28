@@ -37,7 +37,7 @@ import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { rollOf, rollsLeft } from "./ops/roll.ts";
-import { behindHits, handStays } from "./ops/row.ts";
+import { behindHits, guardKept, handStays } from "./ops/row.ts";
 import { thawGives } from "./ops/blocks.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
@@ -53,7 +53,7 @@ const FIGHTS_AN_ACT = 7;
 const TURNS_A_FIGHT = 4;
 /** The most turns ahead what stands is priced over (the simulation's leaf: six). */
 const HORIZON = 6;
-/** What a light is worth where it shows intents and does no more (the meadow and the Old Country): a share of the foes' hits (the simulation's leaf). */
+/** What a light is worth where it shows intents and does no more (the meadow and the King's Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
 // A3 r1 cap 8 (2026-12-12; synthesis section 2 and bold B7: "The leaf's EDGES_A_WORK 2 and WORKED_A_ROW 3: the course's
 // length"): Temper's term no longer counts at most two edges a Work and prices its lift at three edges. It reads the
@@ -159,6 +159,14 @@ const WIDER_TURNS = 3;
 export const STAY_TERM = 0.2;
 export const SAND_TERM = 0.6;
 
+/**
+ * The Guard that stays for her next turn (28 December 2026: Tortoise's all, a Standing Stone's half), at this weight a
+ * point, for she gains some every turn as it is. No more of it counts than this many of a card's hits come to, about a turn
+ * of the foes' there. It reads no foe, so no hit on one is ever worth less for it.
+ */
+export const GUARD_STAYS_TERM = 0.5;
+const GUARD_STAYS_HITS = 4;
+
 /** What lies on the blocks for the turns to come (2026-12-24, ops/blocks.ts) is worth at most this share of the foes' health, so no row that leaves something there is ever worth more than the hits. */
 export const LIES_CAP = 0.25;
 
@@ -199,7 +207,7 @@ export const LEAF: Leaf = {
   foesTerm: FOES_TERM,
 };
 
-/** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
+/** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the King's Country. */
 const placeTier = (place: Place): number => placeIndex(place) + 1;
 
 /**
@@ -340,12 +348,12 @@ function givenAt(r: Reading): { readonly mends: number; readonly hits: number } 
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const { mends, hits } = givenAt(r);
-  const each = foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
+  const each = foldGives(op, r.c, r.data, r.t, fold) * magnitudeAt(r.t, fold.tier);
   return (op.who === null ? 0 : FOE_HP * hits * each * targets(op.who, r.b)) + Math.min(mends * each, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
-const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && onCourse(thing));
+const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && cairnStands(thing));
 
 /** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
 function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
@@ -387,7 +395,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
 
 /**
  * What a light standing is worth over the Works the fight has left (2.11): at each Work, a share of the hits of each foe
- * it reaches (on the meadow the foes behind the front and in the Old Country every foe, whose move it shows; in the caves
+ * it reaches (on the meadow the foes behind the front and in the King's Country every foe, whose move it shows; in the caves
  * each night thing, which it settles), and for each foe never more than that foe's fall
  * is worth at the leaf (its health and its place in the room, the chassis's prices). 2026-12-12, A2 (LN86, LN90): priced
  * by the hits of the foes alive with no such bound, a light made a foe's fall cost the leaf more than it gave, so every
@@ -412,8 +420,8 @@ function workYield(r: Reading, thing: Built, n: number): number {
   let y = 0;
   for (const op of data.ops) y += opYield(op, n, thing, r);
   // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
-  // only up to the hits that come.
-  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
+  // only up to the hits that come. Beside the blocks it is no wall (ops/counts.ts `besideBlocks`).
+  if (data.wall !== undefined && thing.at >= 0) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 
@@ -544,7 +552,8 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
     v += FOE_HP * Math.min(front, h.amount);
     front -= Math.min(front, h.amount);
   }
-  // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
+  // What this turn leaves for the next (`GUARD_STAYS_TERM`, `STAY_TERM`, `SAND_TERM`).
+  v += GUARD_STAYS_TERM * Math.min(GUARD_STAYS_HITS * m, guardKept(c, data, es.enc.player.block, es.run.relics));
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
   // A drilled hole gives its Cracks to one hit a turn, and those take health in every turn after it.
@@ -641,7 +650,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
     cracks: (es.enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0,
   };
   // The one Fold that counts: the largest standing on the course, not flat (2.4; work.ts `foldNow`).
-  const folds = c.built.filter((x) => onCourse(x) && foldOf(data(x.card)) !== undefined);
+  const folds = c.built.filter((x) => cairnStands(x) && foldOf(data(x.card)) !== undefined);
   const fold = folds.reduce<Built | null>((best, x) => (best === null || x.tier > best.tier ? x : best), null);
   const r: Reading = { c, t, b, data, fold };
   const horizon = turnsLeft(c, t, foeHp, m);
@@ -695,7 +704,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
       const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
         const { mends, hits } = givenAt(r);
-        const add = (mends + hits) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
+        const add = (mends + hits) * foldGives(op, c, data, t, null) * magnitudeAt(t, best.tier);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
         stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
@@ -748,7 +757,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
       if (counts && (kind === "wall" ? onCourse(thing) : cairnStands(thing)) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)] * (kind === "wall" ? 1 : 1 + heapOn(d, thing));
     }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
+    if (fed !== undefined && !foldPaid && cairnStands(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

@@ -33,6 +33,9 @@ const usesOn = new Map<PlainUse["on"], typeof USES>();
 for (const [, { on }] of USES) if (!usesOn.has(on)) usesOn.set(on, USES.filter(([, u]) => u.on === on));
 const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => (usesOn.get(on) ?? []).filter(([k]) => r[k]);
 
+/** The events in which a door that shuts heals him, each with how much (`give`). */
+export const HEALS_AT_DOOR: readonly string[] = USES.flatMap(([k, u]) => (u.on === "caught" && u.heal !== undefined ? [`plain:${k}`] : []));
+
 /** The loose thing with the most nerve, the first on the board on a tie. */
 const hardest = (all: readonly ThingView[]): readonly ThingView[] => all.reduce<readonly ThingView[]>((best, th) => (best[0] === undefined || th.nerve > best[0].nerve ? [th] : best), []);
 
@@ -121,11 +124,14 @@ const spend = (on: PlainUse["on"], p: PointCtx): void => {
 };
 
 const at: Points = {
+  // A reader, 2026-12-25: cleared among the turn starts, the marks still stood as Echo Chamber's Loud had the turn's first thing run in.
+  newTurn: ({ s }) => {
+    const st = peek(s);
+    if (st !== undefined && st.turn.length > 0) st.turn = [];
+  },
   turnStart: (p) => {
     const { s, port, ctx, kit, turn } = p;
     if (turn === 1 && heldOn(ctx.r, "unhurt").length > 0) famOf(s, "plain").health = port.health();
-    const st = peek(s);
-    if (st !== undefined && st.turn.length > 0) st.turn = [];
     if (turn === 1) giveAll("fight", p);
     if (turn === 2) giveAll("second", p);
     // What a fight's start frightened out of its last nerve runs in at once, as it does after a card.
@@ -134,7 +140,7 @@ const at: Points = {
   aim: (p) => giveAll("aim", p, p.th),
   ran: (p) => giveAll("runIn", p, p.th),
   door: (p) => {
-    for (const [k, u] of heldOn(p.ctx.r, "caught")) give(k, { ...u, ...(u.heal === undefined ? {} : { heal: u.heal * p.cell.kinds.length }) }, p);
+    for (const [k, u] of heldOn(p.ctx.r, "caught")) give(k, { ...u, ...(u.heal === undefined ? {} : { heal: u.heal * p.cell.heads }) }, p);
   },
   // The Stick of Chalk is out as a fight starts, as after a door on one (rules.ts `loud`).
   init: ({ s, ctx }) => {

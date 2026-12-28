@@ -189,7 +189,8 @@ export const voxel: Skin = {
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
   // How it is read by a player who has the text larger, and what its words keep clear of, the page adds (index.tsx).
-  card: { frame: "game", reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
+  // The number on an offered card stands low enough for a phone, whose cards begin right under the page's edge.
+  card: { frame: "game", works: { top: -5 }, reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
 };
 
 /**
@@ -219,9 +220,9 @@ const strapInk = (tier: number): string => (tier >= Object.keys(METAL).length - 
  * Regression (a stranger, 2026-12-24): "a red 6 or 7 on my own card, I took it for damage to me". It was the level, in the
  * last metal. Red is what hurts the player, so no strap is red.
  */
-function Notches(props: { readonly n: number; readonly h: number }) {
+function Notches(props: { readonly n: number | null; readonly h: number }) {
   const { n } = props;
-  if (!(n > 0)) return null;
+  if (n === null || n <= 0) return null;
   const { u, w, tall, out, top, line } = strapOf(n, props.h), many = n > NOTCHES;
   return (
     <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -out * u, top: top * u, pointerEvents: "none", overflow: "visible" }}>

@@ -12,8 +12,7 @@ import type { CardKey } from "../../content/keys.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { Bar, LineState, LineView } from "../../mechanics/types.ts";
 import { LINE, emptyBar } from "../../mechanics/types.ts";
-import { act, edit, endTurn, fightOf, flat, inHand, lineIn, read } from "./fight.ts";
-import { plantHand } from "./fixture.ts";
+import { act, edit, endTurn, fightOf, flat, inHand, lineIn, plantHand, read } from "./fight.ts";
 
 /**
  * One answer's proof. `says` is the way the answer goes ("Yes" or "No" opens it, or it is a fact), held against the

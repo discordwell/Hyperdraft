@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { PressAt } from "./again.ts";
-import { isAgain } from "./again.ts";
+import { AGAIN_PX, isAgain } from "./again.ts";
 
 export type { PressAt } from "./again.ts";
 export { isAgain } from "./again.ts";
@@ -60,6 +60,17 @@ const made = new WeakSet<Event>();
 /** Whether a click is one of the page's own (`clickFor`), and none of the browser's. */
 export const isMade = (click: Event): boolean => made.has(click);
 
+const kept = new WeakSet<Event>();
+/** Marks a click as that of a press kept for the page that comes (ui/kept-press.ts). */
+export const keptClick = (click: Event): void => void kept.add(click);
+/**
+ * Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. Nor does a
+ * guard against one press too many, for the last press before a page came may be that very one. Regression (2026-12-27): it
+ * was taken for its own second (`pageCame`), and whoever began a run on the title and pressed at once where the story has its
+ * way on had pressed for nothing.
+ */
+export const isKept = (click: Event): boolean => kept.has(click);
+
 /**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
  * click after a touch held that long and some send none: where none has come once the lift has been heard, this one is it,
@@ -81,8 +92,55 @@ const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX 
 
 /** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */
 let last: PressAt | null = null;
-if (typeof window !== "undefined") window.addEventListener?.("click", (e) => void (last = pressAt(e)), { capture: true });
+/** And on which control (`controlOf`). */
+let lastOn: string | null = null;
+if (typeof window !== "undefined") window.addEventListener?.("click", (e) => { last = pressAt(e); lastOn = controlOf(e.target); }, { capture: true });
 export const lastPress = (): PressAt | null => last;
+
+/** A control by what a press on it does: drawn anew for the next page (CONTINUE, UNDO) it is the same one. Null: it is on none. */
+export function controlOf(at: EventTarget | null): string | null {
+  const on = typeof Element !== "undefined" && at instanceof Element ? at.closest<HTMLElement>("[data-action-key], [data-control], button, a[href], [role=button]") : null;
+  return on === null ? null : (on.dataset["actionKey"] ?? on.dataset["control"] ?? on.getAttribute("aria-label") ?? on.textContent);
+}
+
+/** So long after a page has been drawn a press just where the last one was made was meant for the page before it, ms. */
+export const COMES_MS = 700;
+/** The last press before a page came, the control it was on, and when that page was drawn. */
+let come: { readonly press: PressAt; readonly on: string | null; drawn: number; readonly ends: () => void } | null = null;
+/** Whether a press now is one more of those that were made for the page before: just where the last of them was, soon after this one was drawn, and what is there now is not what was there then. */
+const fallsThrough = (next: PressAt, on: string | null): boolean => come !== null && next.at >= come.press.at && next.at - come.drawn < COMES_MS && Math.hypot(next.x - come.press.x, next.y - come.press.y) <= AGAIN_PX && (on === null || on !== come.on);
+
+/**
+ * A page has come: a press meant for the one before chooses nothing on it. Two quick ones are told apart by `swallowAgain`; this is for whoever presses once more
+ * because nothing seemed to happen, or because the last thing wanted two presses. It ends with a press anywhere else, and by itself.
+ *
+ * Regression (two of four who had never played a game, 2026-12-27): a second press where the first had opened the choice of a part fell on that page and chose the part that
+ * had come to lie there. The rule of every game is that a click never spends or chooses anything by accident.
+ */
+export function pageCame(press: PressAt, on: string | null, to: EventTarget = window, frames: (then: (at: number) => void) => void = nextFrames, controlAt: (e: Event) => string | null = (e) => controlOf(e.target)): void {
+  come?.ends();
+  const click = (e: Event): void => {
+    // A key's click has no place.
+    if ((e as Partial<MouseEvent>).detail === 0) return;
+    if (isKept(e) || !fallsThrough(pressAt(e), controlAt(e))) return mine.ends();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  const mine = { press, on, drawn: press.at, ends: () => { come = null; to.removeEventListener("click", click, { capture: true }); } };
+  come = mine;
+  to.addEventListener("click", click, { capture: true });
+  frames((at) => void (mine.drawn = at));
+}
+
+/** Tells of each page that comes, `page` being what it is known by: a fight is one page however many steps are taken in it. */
+export function usePageCame(page: unknown): void {
+  const known = useRef(page);
+  useEffect(() => {
+    if (known.current === page) return;
+    known.current = page;
+    if (last !== null) pageCame(last, lastOn);
+  }, [page]);
+}
 
 /** The press whose second does nothing now (`swallowAgain`), when what it brought was drawn, and whether it took a step (`useStepsOnce`). */
 let guarded: { readonly first: PressAt; readonly step: boolean; drawn: number } | null = null;
@@ -91,7 +149,7 @@ type Shut = (at: number, spot: { readonly x: number; readonly y: number } | null
 let shut: Shut = () => false;
 export const shutsPlaces = (by: Shut): void => void (shut = by);
 /** Whether a finger's press is that second one, for what a tap does with no click: it opens the words under it as it lifts (ui/Tip.tsx). */
-export const isGuarded = (next: PressAt): boolean => (guarded !== null && isAgain(guarded.first, next, guarded.drawn)) || shut(next.at, next);
+export const isGuarded = (next: PressAt): boolean => (guarded !== null && isAgain(guarded.first, next, guarded.drawn)) || shut(next.at, next) || (come !== null && fallsThrough(next, controlOf(document.elementFromPoint(next.x, next.y))));
 
 /**
  * Whether a press at `at` where the last guarded one was made does nothing: what a machine that presses at once waits out
@@ -123,7 +181,7 @@ export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (
     "click",
     (e) => {
       // A key's click has no place, and is no second press of a finger or a mouse.
-      if ((e as Partial<MouseEvent>).detail === 0 || !isAgain(first, pressAt(e), mine.drawn)) return;
+      if ((e as Partial<MouseEvent>).detail === 0 || isKept(e) || !isAgain(first, pressAt(e), mine.drawn)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     },

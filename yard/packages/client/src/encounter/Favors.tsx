@@ -4,13 +4,13 @@
 
 import type { CSSProperties } from "react";
 import type { CardUid, HandCardView } from "@yard/core";
+import { favorLine } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Fact } from "../run/parts.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
-import { favorLine } from "../shared/ui/His.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";

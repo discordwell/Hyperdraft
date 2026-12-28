@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { ownOf } from "./pages/deck.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { Model, Shape } from "./engine.tsx";
 import { Event, eventOf } from "./event.tsx";
@@ -23,6 +24,7 @@ import { Rest, atRest } from "./pages/rest.tsx";
 import { Study } from "./pages/study.tsx";
 import type { Shown } from "./pages/scene.tsx";
 import { Scene } from "./pages/scene.tsx";
+import { SHELLS_DRESS } from "./pages/shells.tsx";
 import { Shop } from "./pages/shop.tsx";
 import { takesOut } from "./pages/more.ts";
 import { Title } from "./pages/title.tsx";
@@ -34,7 +36,7 @@ type Props = ViewProps<Shape>;
 /** The act's map, each stop she may go to a press. A rest just taken is said on it. */
 const Run = (props: Props) => <RunMapPage {...props} open={stopsOpen(props.model.legal)} under={overOf(props.model) !== null} />;
 
-const End = (props: Props) => <><Sizes box={props.box} /><Ending {...props} under={overOf(props.model) !== null} /></>;
+const End = (props: Props) => <><Sizes box={props.box} run={pageObs(props.model)?.run} /><Ending {...props} under={overOf(props.model) !== null} /></>;
 
 /** The cards of the draw pile, in no order, or of the discard pile. */
 function Pile(props: Props & { readonly of: "draw" | "discard" }) {
@@ -99,7 +101,7 @@ const bound = (V: (props: Props) => ReactNode) => (props: Props) => <V {...props
 /** What a tab opens lies on the leaf too, with the tabs in reach. */
 const opened = (name: string, V: (props: Props) => ReactNode) => (props: Props) => (
   <>
-    <TabsOver box={props.box} open={name} deck={props.model.obs?.run.deck.length ?? 0} />
+    <TabsOver box={props.box} open={name} deck={ownOf(props.model.obs?.run.deck ?? []).length} />
     <V {...props} box={leafOf(props.box)} />
   </>
 );
@@ -114,12 +116,14 @@ export const views: Views<Shape> = withLesson({
   rest: bound(Rest),
   services: { fence: bound(Shop), study: bound(Study), event: bound(Event) },
   ending: End,
+  deals: SHELLS_DRESS,
   drawers: { deck: opened("deck", Deck), map: opened("map", MapSheet), relics: opened("relics", Keeps), draw: opened("draw", (p) => <Pile {...p} of="draw" />), discard: opened("discard", (p) => <Pile {...p} of="discard" />) },
   // Its map draws the offered cards itself, under its list (pages/map-offers.tsx).
   keepsOffers: () => true,
   route,
   // What a choice at an event did is seen before anything the road comes to next.
   over: overOf,
+  keepsS: true,
   stage: (m, box) => (pageObs(m) === null ? null : sceneOf(m, box, null)),
   // E ends the turn with nothing spent.
   keys: (e, m, send) => {

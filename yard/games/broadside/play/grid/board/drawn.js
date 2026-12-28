@@ -63,9 +63,11 @@ export const DRAWN = {
   lay: p('b', 'M1 21H9V28H23V21H31V31H1Z') + p('a', 'M12.500 13H19.500V25H12.500ZM12.500 7H19.500V10.500H12.500ZM12.500 1H19.500V4.500H12.500Z'),
   foe: p('b', 'M2 2H10V6H6V10H2ZM30 2V10H26V6H22V2ZM2 30V22H6V26H10V30ZM30 30H22V26H26V22H30Z') + at(24, 16, DART('a', 0.9), ' scale(-1 1)'),
   stop: p('b', 'M4 14.5H28V17.5H4Z') + p('a', 'M5 11.5A4.500 4.500 0 1 1 4.990 11.500ZM16 11.500A4.500 4.500 0 1 1 15.990 11.500ZM27 11.500A4.500 4.500 0 1 1 26.990 11.500Z'),
-  // the corner of every page (corner.js): three stops and the ways between them, an open book, three strokes
+  // the corner of every page (corner.js): three stops and the ways between them, an open book, three strokes; before those the horn that all sound is switched by, and the same struck through
   map: p('b', 'M4 25L15 9.500L18 7.500L28.500 20L26 22.500L16.500 11.500L7 26.500Z') + p('a', 'M5.500 19.500A5.500 5.500 0 1 1 5.490 19.500ZM16 2.500A5.500 5.500 0 1 1 15.990 2.500ZM26.500 15.500A5.500 5.500 0 1 1 26.490 15.500Z'),
   wiki: p('a', 'M1 5C6 3 11.500 3.500 15 7V28C11.500 24.500 6 24 1 26Z') + p('b', 'M31 5C26 3 20.500 3.500 17 7V28C20.500 24.500 26 24 31 26Z'),
+  sound: p('b', 'M1 11H8V21H1Z') + p('a', 'M9.500 10.500L18 3V29L9.500 21.500ZM21 10.500H24V21.500H21ZM26.500 6H29.500V26H26.500Z'),
+  mute: p('b', 'M1 11H8V21H1Z') + p('a', 'M9.500 10.500L18 3V29L9.500 21.500Z') + '<path d="M4 3L29 28" fill="none" stroke="#ff5b6b" stroke-width="4.6"/>',
   menu: p('a', 'M3 5H29V10H3ZM3 13.500H29V18.500H3ZM3 22H29V27H3Z'),
   go: p('a', 'M3 13H23V8L29 16L23 24V19H3Z') + p('b', 'M3 17H23V24H3Z') + p('c', 'M8 11H11V14H8ZM13 11H16V14H13ZM18 11H21V14H18Z'),
   arm: p('b', 'M1 13H13V19H1Z') + p('a', 'M13 2H18V30H13ZM18 3H29V6.500H18ZM18 10.500H29V14H18ZM18 18H29V21.500H18ZM18 25.500H29V29H18Z'),

@@ -28,11 +28,12 @@ import type { Picture } from "./painted.tsx";
 import { Cells, Painted, comes, isPainted, paintAhead } from "./painted.tsx";
 import type { Shape } from "./shape.tsx";
 import type { Shaft } from "./skin/climb.ts";
-import { climbUp, shaftOf } from "./skin/climb.ts";
+import { climbUp, downThere, shaftOf } from "./skin/climb.ts";
 import { B } from "./skin/cut.ts";
 import type { Dug, Frame } from "./skin/lastdig.ts";
-import { grassAt, litHouse } from "./skin/lastdig.ts";
+import { grassAt, homeLamp, litHouse } from "./skin/lastdig.ts";
 import { climbs, stirs } from "./skin/quiet.ts";
+import { INK } from "./skin.tsx";
 
 /**
  * How long the climb takes at Normal, in ms: what every one does, so much more for each room, and the most (2026-12-23, as
@@ -59,7 +60,7 @@ export function useEndingAhead(measure: DigMeasure | null, dug: Dug | null, form
   useEffect(() => {
     if (measure === null || dug === null) return;
     const dig = pictured(measure.frame, dug);
-    ahead = lively && PACE[speed] > 0 && dug.hollows.length > 0 ? [dig, shaftPicture(measure.frame, dug, highOf(measure.frame, form))] : [];
+    ahead = lively && PACE[speed] > 0 && downThere(dug).length > 0 ? [dig, shaftPicture(measure.frame, dug, highOf(measure.frame, form))] : [];
     for (const p of [dig, ...ahead.slice(1)]) paintAhead(p);
   });
 }
@@ -104,11 +105,29 @@ function wayUp(f: Frame, cell: number, dug: Dug, form: "desk" | "phone", box: De
   const when = (part: number) => { let t = 0; while (t < ms && climbed(t) < part) t += 4; return Math.round(t); };
   const heard: Way["heard"][number][] = Array.from({ length: steps }, (_, i) => ({ at: when((i + 0.6) / steps), ask: { sound: "walk.step", gain: i % 2 ? -6.5 : -5, ...(i % 2 ? { rate: 0.92 } : {}) } }));
   heard.push({ at: Math.max(0, when(there) - WIND), ask: { sound: "climb.wind" } });
+  // Her lamp goes home by the ladders, from the King's floor to the grass by her house, a little faster than the page: it is home as that comes to rest.
+  const lamp = homeLamp(f), from = grass - shaft.h, start = from + low.y + low.h / 2, home: string[] = [];
+  const passes = (at: number) => Math.min(ms, when((from + at - start) / (lamp.y - start)));
+  const stands = (t: number, x: number, at: number) => home.push(`${((100 * t) / ms).toFixed(2)}% { transform: translate(${(x * cell).toFixed(1)}px, ${(-at * cell).toFixed(1)}px); }`);
+  for (let i = shaft.downs.length - 1, t = 0; i >= 0; i--) {
+    const d = shaft.downs[i]!, x = d.x + B - lamp.pic.w / 2, up = passes(d.y + d.h);
+    stands(t, x, from + d.y);
+    stands(up, x, Math.min(lamp.y, from + d.y + d.h));
+    // Across the next room's floor to its ladder.
+    t = Math.min(ms, up + Math.max(0, (passes(shaft.downs[i - 1] === undefined ? shaft.h : shaft.downs[i - 1]!.y + shaft.downs[i - 1]!.h) - up) * 0.3));
+  }
+  stands(ms, lamp.x, lamp.y);
+  // Her lamp on the scale at the page's edge climbs as she does (frame.tsx `Depth`).
+  const scale = Array.from({ length: PARTS + 1 }, (_, i) => `${((100 * i) / PARTS).toFixed(1)}% { transform: translateY(calc(var(--deep) * ${(1 - climbed((ms * i) / PARTS)).toFixed(3)})); }`);
   const css = `@keyframes delve-climb { ${page.join(" ")} }
 @keyframes delve-climb-back { ${fight.join(" ")} }
+@keyframes delve-lamp-home { ${home.join(" ")} }
+@keyframes delve-climb-scale { ${scale.join(" ")} }
 @keyframes delve-climb-opens { to { clip-path: inset(${(grass * cell).toFixed(1)}px 0 0 0); } }
 [data-climbs] { transform-origin: 0 0; animation: delve-climb ${ms}ms linear both; will-change: transform; }
 [data-climbs] [data-shaft] { animation: delve-climb-opens ${opens}ms steps(${Math.ceil(grass / B)}) ${ms - opens}ms both; }
+[data-climbs] [data-lamp-home] { animation: delve-lamp-home ${ms}ms linear both; }
+[data-depth-lamp="home"] { animation: delve-climb-scale ${ms}ms linear both; }
 html[data-turn-from="fight"][data-turn-to="ending"]::view-transition-old(root) { transform-origin: 0 0; animation: delve-climb-back ${ms}ms linear both; mix-blend-mode: normal; }`;
   return { ms, css, shaft, picture: shaftPicture(f, dug, high), grass, heard: heard.sort((a, b) => a.at - b.at) };
 }
@@ -173,6 +192,19 @@ export function Climbs(props: { readonly climb: ReturnType<typeof useClimb>; rea
         </div>
       )}
     </div>
+  );
+}
+
+/** How far her lamp shines about itself, in cells. */
+const SHINES = 34;
+/** Her lamp on a won run's last page: it comes up out of the hill with the page (`wayUp`), and stands by her house. */
+export function LampHome(props: { readonly measure: DigMeasure }) {
+  const { frame, cell } = props.measure, { pic, x, y } = useMemo(() => homeLamp(frame), [frame]), wide = 2 * SHINES * cell;
+  return (
+    <span aria-hidden="true" data-lamp-home="" style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1, pointerEvents: "none", transform: `translate(${x * cell}px, ${-y * cell}px)` }}>
+      <span style={{ position: "absolute", left: (pic.w * cell - wide) / 2, bottom: -wide * 0.4, width: wide, height: wide, background: `radial-gradient(circle, ${INK.lamp}cc, ${INK.lamp}55 38%, transparent 68%)`, mixBlendMode: "overlay" }} />
+      <Cells of={pic} cell={cell} />
+    </span>
   );
 }
 

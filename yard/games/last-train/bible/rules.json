@@ -13,7 +13,7 @@
     {
       "id": "train.lay",
       "by": "train",
-      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1 unless the card says so. Until you end your turn you can take a card you coupled back.",
+      "text": "Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost, but coupling never costs less than 1 unless the card says so. Until you end your turn you can take a card you coupled back, if your hand has room for it.",
       "kind": "exact",
       "examples": [
         "play-or-lay",
@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It drops one Cinder into your ash pan for every carriage that activated in it.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It puts one Cinder in your discard pile for every carriage that activated in it.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -150,7 +150,7 @@
     {
       "id": "train.cows",
       "by": "train",
-      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple. A carriage has room for 99 cows, and any more wait in the cab too.",
+      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab. As your turn ends, they climb aboard the front card you coupled this turn. A carriage has room for 99 cows, and any more wait in the cab too.",
       "kind": "exact",
       "examples": [
         "cows-climb"
@@ -314,7 +314,7 @@
     {
       "id": "train.berth",
       "by": "train",
-      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. It couples after a Carry On and the card that one brings. Once that carriage is destroyed, the Berth does no more in that fight.",
       "kind": "exact",
       "examples": [
         "berth-turn-one"
@@ -323,29 +323,28 @@
     {
       "id": "ash.throw",
       "by": "ash",
-      "text": "A Highball drops one Cinder into your ash pan for every carriage that activated in it.",
+      "text": "A Highball puts one Cinder in your discard pile for every carriage that activated in it.",
       "kind": "exact",
       "examples": [
-        "cinders-in-pan"
+        "cinders-in-discard"
       ]
     },
     {
-      "id": "ash.shuffle",
+      "id": "ash.play",
       "by": "ash",
-      "text": "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan.",
-      "kind": "pile",
-      "examples": [
-        "pan-shuffled-in"
-      ],
-      "shuffle": "pan-shuffled-in"
-    },
-    {
-      "id": "ash.hand",
-      "by": "ash",
-      "text": "What burns, counts, discards or plays Cinders takes those in your hand first, then those in your ash pan.",
+      "text": "A Cinder costs 1 energy to play. It does nothing else by itself, and is gone for the fight.",
       "kind": "exact",
       "examples": [
-        "pan-after-hand"
+        "cinder-played"
+      ]
+    },
+    {
+      "id": "ash.have",
+      "by": "ash",
+      "text": "The Cinders you have are those in your hand and in your discard pile. What burns them takes your hand's first.",
+      "kind": "exact",
+      "examples": [
+        "hand-before-discard"
       ]
     },
     {
@@ -478,18 +477,18 @@
     },
     {
       "n": 10,
-      "text": "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+      "text": "A highball's Cinders, one for every carriage that ran in it, go into the discard pile, and the next hand is real cards. A Cinder costs 1 energy to play, does nothing else by itself and is gone for the fight. The Cinders she has are the hand's and the discard pile's, and what burns them takes the hand's first. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
       "rules": [
         "ash.throw",
-        "ash.shuffle",
-        "ash.hand",
+        "ash.play",
+        "ash.have",
         "ash.burn",
         "ash.gone"
       ],
       "examples": [
-        "cinders-in-pan",
-        "pan-shuffled-in",
-        "pan-after-hand",
+        "cinders-in-discard",
+        "cinder-played",
+        "hand-before-discard",
         "cinder-burns",
         "cinders-gone"
       ]

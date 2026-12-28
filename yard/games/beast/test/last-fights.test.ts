@@ -2,16 +2,19 @@
 // field.ts, beast-mode.ts): the Doorman, then for one who goes on SCP-3125, and SCP-3125 again.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
+import type { CardUid, CaseId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, enemyDef, enemyMaxHp, legalAction, legalActions, observe, step, toDiscard } from "../../../packages/core/src/index.ts";
 import { encounterState, evaluate } from "../../../packages/sim/src/index.ts";
-import { AFTER_FIVE, FIGHT_TURNS, LAST_TURN, SCRIPT } from "../content/act3/script.ts";
+import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
+import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
+import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { fieldAhead } from "../mechanics/cage/field.ts";
+import { inThere } from "../mechanics/cage/gate.ts";
+import { landsNow } from "../mechanics/cage/lands.ts";
+import { cageCardText } from "../mechanics/cage/words.ts";
 import type { CageState, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -20,9 +23,9 @@ const WHOLE = caseDataOf(game, AGAIN).gate as WholeGate;
 const PART = foeId("scp_3125") as string;
 const DECK = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"];
 
-function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = []): GameState {
+function begin(kase: CaseId | string, extra: readonly string[] = [], relics: readonly string[] = [], hard = false): GameState {
   const deck = [...DECK, ...extra].map((k) => ({ card: kindId(k as "duck"), upgraded: false, tier: 0 }));
-  const s = encounterState(game, { caseId: kase as CaseId, difficulty: "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
+  const s = encounterState(game, { caseId: kase as CaseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: relics.map((k) => trophyId(k as "clipboard")), flags: [], hp: 70 }, 1);
   s.run.act = 3;
   return s;
 }
@@ -70,6 +73,26 @@ describe("the run's last fights", () => {
     hurt.run.hp = 20;
     const { state } = act(hurt, "mech:cage:enter");
     expect([board(state), state.run.hp]).toEqual([[PART], s.run.maxHp]);
+  });
+
+  // 2026-12-25: nothing told how much Fright SCP-3125 takes or how hard it hits, and two readers took the win for it.
+  it.each([false, true])("say before he goes in what stands there and how hard it hits (Hard: %s)", (hard) => {
+    /** The nerve of each of these as it comes, and what a turn's hits come to, for one who only stands there. */
+    const met = (kase: CaseId, who: string, turns: number): { readonly nerve: readonly number[]; readonly hits: readonly number[] } => {
+      const nerve = new Map<number, number>(), hits: number[] = [];
+      for (let s = begin(kase, [], [], hard), n = 0; n < turns; n++) {
+        s = caged(s, [], 0, 0);
+        s.run.hp = s.run.maxHp = 9999;
+        for (const e of sim(s).enc.enemies) if ((e.enemy as string) === who) nerve.set(e.uid, e.maxHp);
+        const r = act(s, "endTurn:press");
+        hits.push(r.events.reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount : 0), 0));
+        s = r.state;
+      }
+      return { nerve: [...nerve.values()], hits };
+    };
+    const one = met(FIRST, PART, 4), two = met(AGAIN, WHOLE.limb, 6);
+    expect(inThere(game, { difficulty: hard ? "hard" : "regular" }).match(/\d+/g)!.map(Number)).toEqual([one.nerve[0], Math.max(...one.hits), two.nerve[0], two.nerve.at(-1), two.hits.find((n) => n > 0)]);
+    expect(two.nerve).toHaveLength(FIGHT_TURNS.length);
   });
 
   // "two separate fights so your deck & properties are reset after each one"
@@ -124,6 +147,26 @@ describe("SCP-3125's field", () => {
         s = r.state;
       }
     }
+  });
+
+  // A reader, 2026-12-26: with New Plan alone in his hand it was said to cost no other card, and the field took the one New Plan drew.
+  it("says of the last card in his hand what it costs him where that one brings him another, whichever card it is", () => {
+    const apart: string[] = [];
+    let drew = 0;
+    for (const kase of [FIRST, AGAIN]) for (const k of KIND_KEYS) {
+      const s = structuredClone(begin(kase, [k])), { piles } = sim(s).enc, uid = (Object.keys(s.run.deck).map(Number) as (keyof typeof s.run.deck)[]).at(-1)!;
+      [piles.hand, piles.discard, piles.window] = [[{ uid, paired: false }], [], []];
+      piles.unseen = (Object.keys(s.run.deck).map(Number) as (typeof uid)[]).filter((x) => x !== uid);
+      const says = fieldAhead(sim(s))!, l = legalActions(game, s).find((x) => x.action.t === "play");
+      if (l === undefined) continue;
+      let r = act(s, l.key), took = mech(r.events, "field").length;
+      while (r.state.screen.screen === "encounter" && sim(r.state).enc.pending !== null) (r = act(r.state, legalActions(game, r.state)[0]!.key)), (took += mech(r.events, "field").length);
+      // One whose draw counts what isn't there brings nothing, and nothing is taken.
+      if (says.next !== 0 || took > says.drawn) apart.push(`${kase}, ${k}: says ${says.next}, and ${says.drawn} where it brings one, and takes ${took}`);
+      if (took > 0) drew++;
+    }
+    expect(apart).toEqual([]);
+    expect(drew).toBeGreaterThan(5);
   });
 
   it("has its cards replaced from a pile shuffled anew where it is empty, and no card he lets go of for one of his own", () => {
@@ -190,6 +233,19 @@ describe("SCP-3125's second fight", () => {
     expect([last.state.screen, last.state.run.flags.includes(WHOLE.won as never), last.state.run.flags.includes(WHOLE.kept as never)]).toEqual([{ screen: "over", result: "won" }, true, false]);
   });
 
+  // Regression (a player on Hard, 2026-12-28): the limb's page in the wiki had 95 to break with HARD marked on it, which is Regular's, and 165 stood in the fight.
+  it.each([["regular", false], ["hard", true]] as const)("begins with a limb that takes as much Fright to break as its wiki page says, on %s", (difficulty, hard) => {
+    const s = end(begin(AGAIN, [], [], hard)).state, limb = sim(s).enc.enemies.find((e) => (e.enemy as string) === WHOLE.limb)!;
+    expect(enemyMaxHp(game, { difficulty }, enemyDef(game.content, limb.enemy))).toBe(limb.maxHp);
+  });
+
+  it("remembers a limb that was shut in, to the run's end", () => {
+    let s = end(at(3), [WHOLE.limb]).state;
+    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
+    while (s.screen.screen === "encounter") s = end(s).state;
+    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
+  });
+
   // Regression (the count of 2026-12-25): with nobody loose on the turn to prepare, a searching player held every bar, power and Hype for worthless there, and on the last turn that hurts it paid health to frighten limbs that would never hit again.
   it("are worth to a searching player what is still to come: bars for the limb that comes next, and nothing off a limb that has had its last hit", () => {
     const worth = (s: GameState, change: (c: GameState) => void): number => {
@@ -204,11 +260,22 @@ describe("SCP-3125's second fight", () => {
     const scared = (t: number) => worth(at(t), (c) => { for (const e of sim(c).enc.enemies) if ((e.enemy as string) === WHOLE.limb) e.hp = 10; }) - worth(at(t), () => {});
     expect([scared(6) > 1, Math.abs(scared(7)) < 1e-6]).toEqual([true, true]);
   });
+});
 
-  it("keeps a limb that is shut in, and the ending knows of it", () => {
-    let s = end(at(3), [WHOLE.limb]).state;
-    expect(board(s).filter((e) => e === WHOLE.limb)).toHaveLength(1);
-    for (let t = 4; t <= LAST_TURN; t++) s = end(s).state;
-    expect(s.run.flags).toEqual(expect.arrayContaining([WHOLE.won, WHOLE.kept]));
-  });
+// Regression (a player, 2026-12-28): Bump in the Night+ and Echo+ said 0 and frightened the limb by 8 and by 67, for the number was read on the gap in the wall.
+it("a card for every loose thing says in SCP-3125's second fight what the limb gets of it", () => {
+  const cards = ["bump", "hello", "air_horn"] as const, s = act(begin(AGAIN, cards), "endTurn:press").state;
+  cage(s).noise = 6;
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const { enc } = s.screen, limb = enc.enemies.find((e) => thingDataOf(game, e.enemy)?.aside !== true)!;
+  expect(limb).toBeDefined();
+  for (const k of cards) {
+    const uid = (Object.keys(s.run.deck) as unknown as CardUid[]).map((u) => Number(u) as CardUid).find((u) => s.run.deck[u]!.card === kindId(k))!;
+    enc.piles = { ...enc.piles, hand: [{ uid, paired: false }], unseen: enc.piles.unseen.filter((u) => u !== uid), discard: enc.piles.discard.filter((u) => u !== uid) };
+    const says = landsNow(sim(s), uid, null, false).it, after = act(s, `play:${uid}`).state;
+    if (after.screen.screen !== "encounter") throw new Error(k);
+    expect(says, k).toBeGreaterThan(0);
+    expect(cageCardText(game, game.content.cards[kindId(k)]!, 0, s.run.relics, { run: s.run, fight: sim(s), inHand: uid, card: uid })!.match(/\d+/g)!.map(Number), k).toContain(says);
+    expect(says, k).toBe(limb.hp - after.screen.enc.enemies.find((e) => e.uid === limb.uid)!.hp);
+  }
 });

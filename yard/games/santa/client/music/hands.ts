@@ -1,4 +1,4 @@
-// The same pieces in another hand: Act 1 is an old house with a box, a piano and a clock; Act 2 is strings of gut under a fan, in warm rain;
+// The same pieces in another hand: Act 1 is an old house with a box, a piano and a clock; Act 2 is strings of gut over a fan, with water on the roof;
 // Act 3 is what is awake at night in a hall of machines, and the thing on somebody's belt keeps the four notes going. What a piece calls
 // `voice` sings its tune, `tolls` has the tune of a boss, and `says` is alone at a desk.
 

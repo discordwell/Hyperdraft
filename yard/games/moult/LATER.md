@@ -29,3 +29,11 @@ room costs a player who goes by habit three to six times as much, so more compan
 does not answer in passing, and that would be a new foe with its pictures.
 
 **The Annis has no picture for the moment she draws back.** She holds the pose she had until the blow lands.
+
+**Rooms in which nothing pressed.** A careful reader on a first run called these the dullest: three Victualler's Men, the Trap-jaw on day 1, Watchman
+and Squire. Each took four to five turns in which no turn asked for anything. The two who won on Hard thought least of Bet Hannaway in act 3,
+with two empty turns waiting for the next foe, and of the Two Blackbeetles in act 2, with two turns in which there was nothing to be hurt.
+
+**More things that are good for anybody and that a deck can be built round, as the owner likes them** (2026-12-28: "I do like my "unstated combos" where you kind of have to figure it out"). In the game since that day:
+Rag Bag, Wrist Loop and Knotted Laces. Each says one plain sentence and names no other card. What each goes with is to be found by whoever plays, so no page of the wiki tells it. Not built yet:
+energy left when a fight is won goes into the next one; what ails a foe that dies goes over to another; no foe acts on the first turn. See first whether players find anything in the three.

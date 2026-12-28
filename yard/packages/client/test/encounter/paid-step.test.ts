@@ -3,23 +3,16 @@
 
 import { expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
-import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { Session } from "../../src/shared/session/session.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { shown } from "../shared/stands.ts";
 
 it("counts every press that pays for a step, however close they come", () => {
-  const clock = new ManualClock();
-  const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "normal" });
   // Energy for three pushes at the lid: what one costs is the room's to change.
   const state = firstTurnState(noir, "ten_cards");
   if (state.screen.screen !== "encounter") throw new Error(state.screen.screen);
   const price = noir.content.cases[state.screen.enc.caseId]!.mech!["case"] as { energy: { price: number } };
   state.screen.enc.player.energy = 3 * price.energy.price;
-  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-  clock.advance(1000);
+  const { store, clock } = shown(state, { speed: "normal" });
   const step = () => {
     const s = store.currentSession()!.obs().screen;
     if (s.view !== "encounter") throw new Error(s.view);

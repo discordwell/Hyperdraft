@@ -44,3 +44,10 @@ export const fireIs = (now: Fire457 | null): void => {
   if (now === null || now.strikes === null) held = null;
 };
 export const fireNow = (): Fire457 | null => is;
+
+/** Whether a card burns between his fingers just now: the page has the card, and the figure its fire. */
+let inHand = false;
+export const burnsInHand = (now: boolean): void => {
+  inHand = now;
+};
+export const handBurns = (): boolean => inHand;

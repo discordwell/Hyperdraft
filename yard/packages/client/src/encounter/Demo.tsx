@@ -32,7 +32,7 @@ type Plan = {
  * stood on the tile, so what it matched was hidden, and on a phone, where a card is a wide tab, the next tile with it.
  * `health`: his plate, which on a phone hangs there too: it stops under that then.
  */
-export function underTile(card: Box, tile: Box, tiles: readonly Box[], health: Box | null = null): Box {
+function underTile(card: Box, tile: Box, tiles: readonly Box[], health: Box | null = null): Box {
   const h = tile.h * 1.1;
   const w = Math.min((card.w / card.h) * h, tile.w);
   const x = tile.x + (tile.w - w) / 2;

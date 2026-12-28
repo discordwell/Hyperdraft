@@ -607,6 +607,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   // (seed 1 falls in act 3), so else its last state before the end with the run won (core state.ts `over`): the page
   // the pack draws when the last hunter falls.
   const won = s.inner.screen.screen === "over" && s.inner.screen.result === "won" ? s : enter({ ...alive.inner, screen: { screen: "over", result: "won" } });
+  push("ending-left", own(won, maxHp), ["scene:left"]);
   push("ending-won", own(won, maxHp));
 
   // ---- the same policy at Maren's own health, to the run's loss
@@ -688,15 +689,15 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page;
+  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page, `scene:left` the one before the won run's last;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const card = tagValue(tags, "hand");
     if (card !== undefined) send({ kind: "local", msg: { t: "hand", card: Number(card) } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
-    const act = tagValue(tags, "scene");
-    if (act === "2" || act === "3") send({ kind: "local", msg: { t: "scene", act: act === "2" ? 2 : 3 } });
+    const scene = tagValue(tags, "scene");
+    if (scene === "2" || scene === "3" || scene === "left") send({ kind: "local", msg: { t: "scene", of: scene === "left" ? scene : scene === "2" ? 2 : 3 } });
     if (tagValue(tags, "removal") === "open") send({ kind: "local", msg: { t: "removal", open: true } });
   },
 };

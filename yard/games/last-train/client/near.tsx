@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { PAN_X, PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { GOES, paceOf } from "./going.ts";
 import type { Model } from "./shape.tsx";
@@ -90,7 +91,7 @@ const EDGES = "linear-gradient(to bottom, transparent, black 6px, black calc(100
 export function Rolls(props: { readonly r: Rect; readonly along: boolean; readonly length: number; readonly zone: string; readonly children: ReactNode; readonly list: RefObject<HTMLDivElement | null> }) {
   const { along } = props;
   return (
-    <div ref={props.list} data-lies="" data-rolls-in={along ? "along" : "down"} style={{ ...placed(props.r), overflowX: along ? "auto" : "hidden", overflowY: along ? "hidden" : "auto", overscrollBehavior: "contain", scrollbarWidth: "none", touchAction: along ? "pan-x" : "pan-y", ...(along ? {} : { maskImage: EDGES }) }}>
+    <div ref={props.list} data-lies="" data-rolls-in={along ? "along" : "down"} style={{ ...placed(props.r), overflowX: along ? "auto" : "hidden", overflowY: along ? "hidden" : "auto", overscrollBehavior: "contain", scrollbarWidth: "none", touchAction: along ? PAN_X : PAN_Y, ...(along ? {} : { maskImage: EDGES }) }}>
       <div data-zone={props.zone} style={{ position: "relative", ...(along ? { width: props.length, height: "100%" } : { height: props.length }) }}>
         {props.children}
       </div>

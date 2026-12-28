@@ -92,7 +92,7 @@ export const GIVES_HYPE = "Gives Hype";
 export const onCameraNow = (n: number): string => `Each card that frightens it gives ${n} Hype, until a door shuts on it.`;
 
 /** A thing's On Camera, for the page's chip (0: none). */
-export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
+const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
 
 /** n percent of x, rounded down; a third is exactly a third. */
 const share = (x: number, n: number): number => (n === 33 || n === 34 ? Math.floor(x / 3) : Math.floor((x * n) / 100));
@@ -253,7 +253,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hypeBlock":
       return `this fight, when you gain Hype, gain as much ${said.block}${k > 0 ? `, +${num} for each card` : ""}`;
     case "hypeLoud":
-      return `this fight, each Hype a card gives makes it ${num} louder`;
+      return `this fight, cards that give Hype are ${num} louder for each Hype they give`;
     case "hypeMore":
       return `this fight, cards that give Hype give ${num} more`;
     case "trend":

@@ -22,7 +22,7 @@
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { CORNER_ROW, CORNER_SIGNS } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, CAR_MOST, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, MOON, RIDER, SITS_BACK, byTrain, crateRect, goesUnder, hasTrain, inMoon, isRider, leverPress, leverRows, moonOver, runsBeside, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
@@ -43,7 +43,7 @@ const TAB_H = { short: TAP, tall: 56 } as const;
 const GAUGE_W = 92;
 /** The lever's scale on the shortest and the tallest phone (lever.tsx's units): each notch a finger's size, its words read. */
 const LEVER_K = { least: 0.6, most: 0.7 } as const;
-/** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
+/** The piles' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths, `column`: at most, where the counts are a column (`Way`). */
 export const PLATE_ROW = 26;
@@ -141,8 +141,8 @@ export type PhoneFightParts = {
   readonly lever: LeverPlace;
   readonly prompt: Rect;
   readonly done: Rect;
-  /** The draw pile's, the discard pile's and the ash pan's places: the two piles over the gauge and the pan over the draw pile, which it is emptied into; on a low box in a row after the gauge, the pan's lip at the draw pile's side. */
-  readonly piles: readonly [Rect, Rect, Rect];
+  /** The draw pile's and the discard pile's places: over the gauge, or on a low box in a row after it. */
+  readonly piles: readonly [Rect, Rect];
   /**
    * The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it;
    * from the bar's money on (`MONEY_ROOM`), which stays in sight (LN294).
@@ -337,7 +337,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const rowY = rail + PLATE_UNDER;
   /** Where the row under the rail ends: on the shorter phones the lever's top reaches the row's foot. */
   const rowEnd = Math.min(W - SIDE, ...leverAll.filter((r) => r.y < rowY + PLATE_H).map((r) => r.x - PLATE_GAP));
-  const pilesW = 3 * PILE.w + 2 * PILE.gap;
+  const pilesW = 2 * PILE.w + PILE.gap;
   /** Whether the counts stand at the right under the rail, the ground's left corner left to the foes. */
   const countsUp = gaugeAt === "rail";
   const pileY = countsUp ? rowY : groundFoot - PILE.h;
@@ -348,12 +348,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const pilesFrom = gaugeAt !== "band" ? gauge.x + gauge.w + PILE.gap : countsFrom;
   const half = (GAUGE_W - PILE.gap) / 2;
   const over = gauge.y - PILE.gap - PILE.h;
-  const piles: [Rect, Rect, Rect] = column
-    ? [{ x: SIDE, y: over, w: half, h: PILE.h }, { x: SIDE + half + PILE.gap, y: over, w: half, h: PILE.h }, { x: SIDE, y: over - PILE.gap - PILE.h, w: PILE.w, h: PILE.h }]
-    : ([0, 2, 1].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect]);
+  const pile = (nth: 0 | 1): Rect => (column ? { x: SIDE + nth * (half + PILE.gap), y: over, w: half, h: PILE.h } : { x: pilesFrom + nth * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h });
+  const piles: readonly [Rect, Rect] = [pile(0), pile(1)];
   const pilesEnd = column ? gauge.x + gauge.w : piles[1].x + piles[1].w;
-  /** Where the row under the rail begins: past the ash pan where that stands in it. */
-  const rowFrom = night ? pilesEnd + PLATE_GAP : column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
+  /** Where the row under the rail begins: past the piles where they stand in it. */
+  const rowFrom = night || (column && piles[0].y < rowY + PLATE_H + PLATE_GAP) ? pilesEnd + PLATE_GAP : SIDE;
 
   // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
   // The train keeps each car's chip a finger wide and apart: the foes ahead stand closer before it shortens further.
@@ -635,7 +634,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     heat,
     drag: dragCount,
     hand: tabs,
-    counters: { x: gauge.x, y: piles[2].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[2].y },
+    counters: { x: gauge.x, y: piles[0].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[0].y },
     endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",
     phone: { band, gauge, tabs, lever, prompt, done, piles, sheet, tabH, foeH: rows.foeH },
@@ -683,12 +682,18 @@ const barItem = (chars: number, sign = 18): number => sign + 5 + Math.ceil(textW
 
 /**
  * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
- * two digits, "10/12") and right (UNDO, and the four of the corner, the deck's as wide as its number), and what each fitting held adds. Regression
+ * two digits, "10/12") and right (UNDO, and the signs of the corner, the deck's as wide as its number), and what each fitting held adds. Regression
  * (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone, without the 14 px between them, the bar's
  * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
- * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
+ * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12". And (a player, 2026-12-27) with the corner's
+ * fifth sign, the sound's, the line lay over UNDO again: the signs are counted where they stand now.
  */
-export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: 5 * TAP + 14 + 3 * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
+export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: (1 + CORNER_SIGNS) * TAP + 14 + (CORNER_SIGNS - 1) * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
+
+/** DETAILS on the bar, and the gap beside it. */
+const DETAILS_W = 62 + 14;
+/** Where a tip of one row stands on the bar, between the day and DETAILS, so that it lies over nobody. */
+export const phoneTipRoom = (l: PhoneTrainLayout, fittings: number): Rect => ({ x: BAR_PARTS.left, y: 0, w: l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting - DETAILS_W, h: l.bar.h });
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {

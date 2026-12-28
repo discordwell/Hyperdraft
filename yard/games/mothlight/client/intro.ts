@@ -7,7 +7,7 @@ import type { Intro } from "../../../packages/shell/src/game.ts";
 export const INTRO: Extract<Intro, { readonly screens: unknown }> = {
   who: "Pip", doing: "relighting three beacons to guide the night ferry home",
   screens: [
-    { picture: "panel/harbour", lines: ["The Eclipse put out three beacons, and your sister's ferry is out at sea."] },
-    { picture: "panel/eclipse", lines: ["Beat each beacon's keeper to relight it. The Eclipse keeps the last one."] },
+    { picture: "panel/harbour", lines: ["You are Pip. The Eclipse put out the three beacons that guide your sister's ferry home."] },
+    { picture: "panel/eclipse", lines: ["Each beacon is guarded now. Beat its guard, and it burns again. The last guard is the Eclipse."] },
   ],
 };

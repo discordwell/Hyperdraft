@@ -24,7 +24,7 @@ import { faceOf, readAgainst } from "./table.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import { SHORT } from "./trays.tsx";
 import type { StudyPlace } from "./views.tsx";
-import { MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
+import { MADE_TOP, MadeMark, PAGE_WORK, SomeMade, keptWhy, madeTip, workOf } from "./views.tsx";
 import { MAIN_KEY } from "./keys.ts";
 
 /** How Ruth's page lies in `room`: its list, and beside it two large cards where a card becomes another (`pair`). */
@@ -47,13 +47,13 @@ export function stacked(places: readonly StudyPlace[]): readonly Stack[] {
 }
 
 /** The card as he has it now, for the page that would change it: null where the deck holds no such card. */
-export function nowOf(o: Observation | null, uid: number): BeastFace | null {
+function nowOf(o: Observation | null, uid: number): BeastFace | null {
   const now = o?.run.deck.find((c) => c.uid === uid);
   return now === undefined ? null : faceOf(now, uid, o);
 }
 
 /** A card on Ruth's page as it is, and as it is once she has worked on it, what is new on it marked: `now` is null where she makes it no other card. */
-export function facesOf(s: Stack, o: Observation): { readonly now: BeastFace | null; readonly then: BeastFace; readonly why: string | null } {
+function facesOf(s: Stack, o: Observation): { readonly now: BeastFace | null; readonly then: BeastFace; readonly why: string | null } {
   const work = workOf(o), now = work === "upgrade" && !s.made ? nowOf(o, s.uid) : null, plain = faceOf(s.card, s.uid, o);
   return { now, then: now === null ? plain : readAgainst(plain, now), why: work === "remove" && !s.made ? keptWhy(s.card, s.k, true) : null };
 }
@@ -79,13 +79,13 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
           {drawn}
         </ActionButton>
       )}
-      {s.done > 0 && <MadeMark />}
+      {s.made ? <MadeMark /> : s.done > 0 && <SomeMade done={s.done} left={s.n} />}
     </>
   );
 }
 
 /** The card pointed at or taken up, large: as it is and, beside it, as she makes it. `up`: it is taken up, and what she does with it is a button under it. `away`: she has it in her hands. */
-export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly up?: boolean; readonly away?: boolean }) {
+function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly up?: boolean; readonly away?: boolean }) {
   const { s, o, lay, pair } = props;
   const { w, h } = lay.large;
   const { now, then, why } = facesOf(s, o), both = pair && now !== null ? [now, then] : [then];
@@ -225,7 +225,7 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
             </span>
             <BlackBars w={w} h={h} />
             <span data-hers="mark" style={{ position: "absolute", left: "50%", top: 2, width: 0, height: 0, visibility: "hidden" }}>
-              <MadeMark style={{ left: 0, top: -12 }} />
+              <MadeMark style={{ left: 0, top: MADE_TOP - 2 }} />
             </span>
           </>
         )}

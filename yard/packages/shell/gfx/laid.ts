@@ -224,3 +224,14 @@ export function laidWrong(): Laid[] {
   }
   return out;
 }
+
+/**
+ * Whether the switch for all sound stands on the page and can be pressed there: the speaker, or the sound's own line where the
+ * settings are open. The owner, 2026-12-27: "if you're adding sound, it needs to have a mute button". Self-contained, for `page.evaluate`.
+ */
+export function speakerHere(): boolean {
+  return [...document.querySelectorAll<HTMLElement>('[data-control="sound"], [data-setting^="sound"]')].some((el) => {
+    const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.width > 0 && r.left >= -1 && r.top >= -r.height / 8 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && hit !== null && (el === hit || el.contains(hit) || hit.closest('[data-control="sound"], [data-setting^="sound"]') !== null);
+  });
+}

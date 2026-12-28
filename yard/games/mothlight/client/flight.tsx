@@ -64,13 +64,13 @@ export function useDrop(): () => { readonly x: number; readonly y: number } | nu
 }
 
 /** A card of the hand where it stands, saying what it says there. */
-export type Stand = { readonly held: HandCard; readonly at: Rect };
+export type Stand = { readonly held: HandCard; readonly at: Rect; /** Played from there, it leaves 1 energy. */ readonly one: boolean };
 /** Where each card of a hand stands, by its uid: the `i`th in the `i`th place, of a hand laid from `x`, `y`. */
-export const standsOf = (hand: readonly HandCard[], places: readonly Rect[], { x, y }: { readonly x: number; readonly y: number }): ReadonlyMap<number, Stand> =>
-  new Map(hand.map((held, i) => [held.uid, { held, at: { x: x + places[i]!.x, y: y + places[i]!.y, w: places[i]!.w, h: places[i]!.h } }]));
+export const standsOf = (hand: readonly HandCard[], places: readonly Rect[], { x, y }: { readonly x: number; readonly y: number }, one: (held: HandCard) => boolean = () => false): ReadonlyMap<number, Stand> =>
+  new Map(hand.map((held, i) => [held.uid, { held, one: one(held), at: { x: x + places[i]!.x, y: y + places[i]!.y, w: places[i]!.w, h: places[i]!.h } }]));
 
 type At = { readonly x: number; readonly y: number };
-type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect; readonly held: HandCard; /** It was let go of, not sent from the hand. */ readonly drawn: boolean };
+type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect; readonly held: HandCard; readonly one: boolean; /** It was let go of, not sent from the hand. */ readonly drawn: boolean };
 
 type Stood = { readonly feet: At; readonly height: number };
 /** The open sea between Pip and the first of the foes, over Pip's head. */
@@ -90,8 +90,8 @@ export function Played(props: { readonly played: PlayedCard | null; readonly sta
       last.current = played;
       const from = played === null ? undefined : stood.current.get(played.uid);
       if (played !== null && from !== undefined && pace > 0) {
-        const drop = played.to === "taken" ? null : dropped(), { held, at } = from;
-        set((all) => [...all, { n: ++made.current, card: played, held, drawn: drop !== null, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
+        const drop = played.to === "taken" ? null : dropped(), { held, at, one } = from;
+        set((all) => [...all, { n: ++made.current, card: played, held, one, drawn: drop !== null, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
       }
     }
     for (const [uid, r] of props.stands) stood.current.set(uid, r);
@@ -99,7 +99,7 @@ export function Played(props: { readonly played: PlayedCard | null; readonly sta
   return flights.map((f) => <Flying key={f.n} {...f} lamp={props.lamp} clear={props.clear} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
 }
 
-function Flying({ card, from, held, drawn, lamp, clear, pace, small, onOver }: Flight & { readonly lamp: At; readonly clear: At; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
+function Flying({ card, from, held, one, drawn, lamp, clear, pace, small, onOver }: Flight & { readonly lamp: At; readonly clear: At; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -143,7 +143,7 @@ function Flying({ card, from, held, drawn, lamp, clear, pace, small, onOver }: F
   // Only its flight shows it: a frame drawn without the flight had the whole card over the foe again (from film, 2026-12-24).
   return (
     <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", scale: 0, "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
-      {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} textLeast={HAND_WORDS.least} nameLeast={HAND_WORDS.least} wordsFirst />}
+      {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live one={one} /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} textLeast={HAND_WORDS.least} nameLeast={HAND_WORDS.least} wordsFirst />}
     </div>
   );
 }

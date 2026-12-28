@@ -5,15 +5,17 @@ import { trip } from '../foe-pose.ts';
 import { room } from '../fodder/coats.ts';
 import { OUT_OF_SIGHT, hangsFrom, thereNow } from '../whole-now.ts';
 import { type Cut, type Hangs, type V3, along, clamp, dice, eases, frameOn, keeps, lay, mix, shaped, step, ticks } from './flesh.ts';
-import { BONE, type Girth, bones, limb, opening } from './five.ts';
+import { BONE, type Girth, OWN_UV, bones, limb } from './five.ts';
 
 // “It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs.
 // So you're fighting parts of a giant spider the whole time.” (2026-12-25; before that each was an animal of its own, man-high,
 // with five legs.) One arm of it with one hand at the end, five long fingers to it: it comes down out of the dark over the gap
 // in the wall, where all of them hang on the one body (whole-now.ts), and stands on the ends of its fingers. It is quick and
 // then quite still, and its fingers drum. Shut in, the hand stays in the cage and the arm it hung on lets go at the elbow and
-// is drawn up into the dark. The first fight's is the same hand, larger, with a red wound with five sides in its back
-// (scp_3125.ts).
+// is drawn up into the dark. The first fight's is the same hand, larger (scp_3125.ts).
+//
+// It has the skin of the whole of it (five.ts), and flesh under it (2026-12-28; a player on the page between its two fights: "a grey hand with skin
+// and hair stands in the cage, and the one caught was bare bone"): until then it was bones, threads that hung off them, and a red wound in its back.
 const { sin, cos, abs, max, min, exp, PI } = Math;
 const D = PI / 180;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -26,12 +28,12 @@ const DIGITS = [
   { turn: -.15, at: [-3.4, -31], long: [26, 18.6, 14], thick: 1.5 }, { turn: -.42, at: [-9.6, -27.4], long: [21, 15, 12.2], thick: 1.36 },
 ] as const;
 /** The bones, in their order: the arm above the elbow, the one under it, the bend of the wrist at that one's end and at the hand's, the hand, two threads of each arm; and of a finger its three and the two bends between them. */
-const OF = { upper: 0, fore: 1, bend: 2, wrist: 3, hand: 4, threads: 5, finger: 9, each: 5 } as const;
+const OF = { upper: 0, fore: 1, bend: 2, wrist: 3, hand: 4, finger: 5, each: 5 } as const;
 
-/** What one kind of them is: how long and how thick its forearm is, whether the wound is in its back, and the room it is measured by. */
-export type Kind = { readonly name: string; readonly fore: number; readonly thick: number; readonly wound: boolean; readonly low: V3; readonly high: V3 };
+/** What one kind of them is: how long and how thick its forearm is, whether it is the one hand of the first fight, whose arm stays on it, and the room it is measured by. */
+export type Kind = { readonly name: string; readonly fore: number; readonly thick: number; readonly one: boolean; readonly low: V3; readonly high: V3 };
 
-const FINGER: readonly Girth[] = [[0, .5, .5], [.02, 2.0, 1.9], [.07, 2.5, 2.45], [.16, 1.75, 1.85], [.3, 1.42, 1.5], [.4, 1.7, 1.75], [.45, 2.12, 2.0], [.5, 1.72, 1.7], [.62, 1.2, 1.28], [.71, 1.42, 1.4], [.76, 1.72, 1.55], [.81, 1.36, 1.3], [.9, 1.12, 1.02], [.96, 1.06, .86], [1, .5, .4]];
+const FINGER: readonly Girth[] = [[0, .2, .2], [.012, 1.15, 1.1], [.035, 1.85, 1.8], [.075, 2.36, 2.36], [.16, 2.24, 2.36], [.3, 2.02, 2.14], [.4, 2.08, 2.12], [.45, 2.2, 2.12], [.5, 2.04, 2.02], [.62, 1.76, 1.84], [.71, 1.8, 1.8], [.76, 1.88, 1.76], [.81, 1.72, 1.64], [.9, 1.58, 1.44], [.96, 1.3, 1.08], [1, .5, .4]];
 
 function finger(cut: Cut, k: number, wide: number): void {
   const { long, thick } = DIGITS[k]!, all = long[0] + long[1] + long[2], one = long[0], two = long[0] + long[1], b = OF.finger + k * OF.each;
@@ -43,18 +45,16 @@ function finger(cut: Cut, k: number, wide: number): void {
   };
   // Its joints lie where its own bones meet, whatever share of it that is.
   const girths = FINGER.map(([at, w, t]): Girth => [at <= .45 ? at / .45 * one : at <= .76 ? mix(one, two, (at - .45) / .31) : mix(two, all, (at - .76) / .24), w * thick * wide, t * thick * wide]);
-  limb(cut, all, girths, [one, two], hangs, { rows: 40, cols: 11, bow: .35, salt: 30 + k * 9, uv: [k * .2, .885, .55, .09] });
+  limb(cut, all, girths, [one, two], hangs, { rows: 40, cols: 11, bow: .35, salt: 30 + k * 9, uv: [k * .2, OWN_UV.finger, 1, .09] });
   // Its nail: long, thick, and split.
   cut.sheet(6, 6, (u, v) => {
     const s = v * 2 - 1, down = all - 4.6 + 6.4 * u, w = 1.02 * thick * wide * (1 - .5 * u ** 3) * (1 - .18 * (1 - u) ** 4);
     return [s * w, -down, (.82 + .32 * (1 - s * s) - .55 * u * u) * thick * wide + .12];
-  }, [[b + 2, 1]], { coat: [0, .05, -.35], both: true, uv: [.2, .95, .2, .02], tint: (u, v) => { const q = .5 - .16 * u - .2 * exp(-(((v - .62) / .05) ** 2)) * u; return [q, q * .86, q * .7]; } }, false);
+  }, [[b + 2, 1]], { coat: [0, .05, -.35], both: true, uv: [.2, OWN_UV.nail, .2, .02], tint: (u, v) => { const q = .5 - .16 * u - .2 * exp(-(((v - .62) / .05) ** 2)) * u; return [q, q * .86, q * .7]; } }, false);
 }
 
-/** Where on the hand's back the wound is, and how large. */
-const WOUND = { down: 18, r: 7.2 } as const;
-function palm(cut: Cut, { wound, thick }: Kind): void {
-  const girth = [[-4, 4.6, 4.0], [0, 5.8, 4.6], [5.4, 7.8, 5.0], [12, 10.6, 5.0], [20, 12.8, 4.8], [27, 13.8, 4.4], [31.6, 13, 3.9], [34.3, 8.6, 2.1]] as const, here: number[] = [];
+function palm(cut: Cut, { thick }: Kind): void {
+  const girth = [[-4, 3.4, 2.7], [-1.5, 4.6, 3.7], [1, 5.9, 4.6], [5.4, 7.8, 5.0], [12, 10.6, 5.0], [20, 12.8, 4.8], [27, 13.8, 4.4], [31.6, 13, 3.9], [34.3, 8.6, 2.1]] as const, here: number[] = [];
   const knuckles = DIGITS.slice(1).map((d) => d.at[0]);
   cut.sheet(26, 34, (u, v) => {
     const t = clamp((u * 26 - 1) / 24), end = u === 0 || u === 1, down = mix(-4, 34.3, t), a = v * 2 * PI, s = sin(a), c = cos(a);
@@ -63,18 +63,17 @@ function palm(cut: Cut, { wound, thick }: Kind): void {
     // Four long bones stand out on its back with hollows between them, and the thumb's own at its side.
     let ribs = 0;
     for (const at of knuckles) ribs = max(ribs, exp(-(((x / thick - at * mix(.42, 1, step(-2, PALM, down))) / 1.35) ** 2)));
-    const back = max(0, c), hole = wound ? (Math.hypot(x / thick, (down - WOUND.down)) / (WOUND.r * 1.16)) ** 2 : 9;
-    const dents = wound && c > 0 ? -7.4 * step(1.0, .5, hole) + 1.1 * exp(-((hole - 1.25) ** 2) * 5) : 0;
+    const back = max(0, c);
     const k = end ? 0 : 1, web = 3.4 * step(24, 33, down) * (1 - ribs);
-    return [k * (x + 2.2 * thick * step(3, 12, down) * (1 - step(16, 27, down)) * max(0, s)), -down + web, k * (c * here[1]! * thick * (c < 0 ? .85 : 1) + back * (fan * (3.0 * ribs - 1.5) + dents))];
+    return [k * (x + 2.2 * thick * step(3, 12, down) * (1 - step(16, 27, down)) * max(0, s)), -down + web, k * (c * here[1]! * thick * (c < 0 ? .85 : 1) + back * fan * (1.5 * ribs - .5))];
   }, (_u, _v, p) => { const k = step(5, -3, -p[1]); return [[OF.hand, 1 - k], [OF.wrist, k]]; }, {
-    uv: [0, .86, 1, .08], coat: BONE,
+    uv: [0, OWN_UV.hand, 1, .08], coat: BONE,
     tint: (_u, v, p) => {
       const x = p[0] / thick, down = -p[1], back = cos(v * 2 * PI);
       let near = 0;
       for (const at of knuckles) near = max(near, exp(-(((x - at * mix(.42, 1, step(-2, PALM, down))) / 1.65) ** 2)));
-      const q = back > 0 ? mix(.52, 1, max(near, 1 - step(5, 19, down))) : .62, sore = wound && back > 0 ? exp(-((Math.hypot(x, down - WOUND.down) / (WOUND.r * 1.35)) ** 6)) : 0;
-      return [q * (1 - .5 * sore), q * .965 * (1 - .82 * sore), q * .93 * (1 - .82 * sore)];
+      const q = back > 0 ? mix(.80, 1, max(near, 1 - step(5, 19, down))) : .78;
+      return [q, q * .98, q * .96];
     },
   });
 }
@@ -84,16 +83,9 @@ function cutAll(cut: Cut, kind: Kind): void {
   // Above the elbow, thicker the nearer it is to what it hangs on.
   limb(cut, UPPER, [[0, 9.4 * u_, 9.0 * u_], [16, 7.4 * u_, 7.2 * u_], [34, 5.7 * u_, 5.7 * u_], [56, 4.4 * u_, 4.6 * u_], [74, 4.4 * u_, 4.5 * u_], [82, 5.7 * u_, 5.3 * u_], [88, 6.1 * u_, 5.6 * u_], [90, 2 * w, 2 * w]], [84], () => [[OF.upper, 1]], { rows: 40, cols: 18, bow: 5.5, salt: 3, uv: [0, 0, 1, .4] });
   // Under it, two bones in one skin, and the heads of the wrist.
-  limb(cut, kind.fore, [[0, 2.4 * w, 2.4 * w], [2, 6.0 * w, 5.6 * w], [7, 6.3 * w, 5.9 * w], [kind.fore * .22, 4.7 * w, 4.9 * w], [kind.fore * .5, 3.75 * w, 4.0 * w], [kind.fore * .78, 3.5 * w, 3.55 * w], [kind.fore - 5, 4.6 * w, 3.9 * w], [kind.fore - 1, 5.1 * w, 4.1 * w], [kind.fore + 2.4, 4.2 * w, 3.5 * w]], [5, kind.fore - 2], (down) => { const k = step(kind.fore - 7, kind.fore + 1, down); return [[OF.fore, 1 - k], [OF.bend, k]]; }, { rows: 58, cols: 18, bow: 1.1, salt: 11, uv: [.3, .4, 1, .46] });
+  limb(cut, kind.fore, [[0, 2.4 * w, 2.4 * w], [2, 6.0 * w, 5.6 * w], [7, 6.3 * w, 5.9 * w], [kind.fore * .22, 6.6 * w, 6.5 * w], [kind.fore * .5, 5.9 * w, 5.9 * w], [kind.fore * .78, 4.8 * w, 4.6 * w], [kind.fore - 5, 4.6 * w, 3.9 * w], [kind.fore - 1, 5.1 * w, 4.1 * w], [kind.fore + 2.4, 4.2 * w, 3.5 * w]], [5, kind.fore - 2], (down) => { const k = step(kind.fore - 7, kind.fore + 1, down); return [[OF.fore, 1 - k], [OF.bend, k]]; }, { rows: 58, cols: 18, bow: 1.1, salt: 11, uv: [.3, .4, 1, .46] });
   palm(cut, kind);
   for (let k = 0; k < 5; k++) finger(cut, k, w ** .5);
-  // Threads: along the arm for a while and then loose, each ending in nothing, as if it came undone.
-  for (let n = 0; n < 11; n++) {
-    const d = (s: number): number => dice(n + 90, s), low = n % 5 > 1, bone = low ? OF.fore : OF.upper, free = OF.threads + (low ? 2 : 0) + n % 2, all = low ? kind.fore : UPPER;
-    const side = n % 2 ? 1 : -1, y = -all * (low ? .1 + .62 * d(1) : .45 + .5 * d(1)), long = (low ? 13 : 20) + 16 * d(2), out = side * (3 + 6 * d(3)), z = 5 * (d(4) - .3), r = (.2 + .28 * d(6)) * w ** .5;
-    cut.cord([[side * 3.4 * w, y + 9, z, r * 1.8], [side * 4.4 * w, y, z, r * 1.5], [side * 4.4 * w + out * .4, y - long * .35, z * 1.4, r], [side * 3 * w + out, y - long * .7, z * 1.8, r * .8], [out * 1.25 + side * 2.6 * cos(n), y - long, z * 2, .03]], 12, 4,
-      (u): Hangs => { const s = step(.2, .8, u); return [[bone, 1 - s], [free, s]]; }, { uv: [d(7), low ? .5 : .3, .1, .1], coat: BONE, tint: (u) => .74 - .34 * u });
-  }
 }
 
 /** How it stands: its wrist, which way its hand points (0 at the lens, a quarter turn to the right) and how far down, how far it is rolled about that, how its forearm leans, how far its fingers are shut and spread, and how far they stand on the floor. */
@@ -102,11 +94,11 @@ const N = 11;
 /** One way each of the five has of its own, and what it does when nobody does anything. */
 export type Own = { readonly pace: number; readonly rest: Stand; /** The finger that feels ahead while the others stand. */ readonly feels: number };
 
-/** Drawn back over its fingers; out at him, all five open; round him; against the bars; in a fist on the floor; thrown open by a blow. */
+/** Drawn back over its fingers; out at him, all five open; round him; flat against the bars, a finger to each of five; in a fist on the floor; thrown open by a blow. */
 const WINDS: Stand = [14, 86, -4, -30 * D, .7, 0, .35, 0, .1, 1.25, 0];
 const STRIKES: Stand = [14, 70, 6, -74 * D, .12, 0, .5, 0, .16, 1.3, 0];
 const GRIPS: Stand = [10, 68, 6, -74 * D, .42, 0, .5, 0, .98, .9, 0];
-const HOLDS: Stand = [2, 68, 2, -34 * D, 1.06, 0, .1, 0, .7, 1.05, 0];
+const HOLDS: Stand = [2, 80, 8, -6 * D, .95, 0, .1, 0, .38, 1.55, 0];
 const FIST: Stand = [-10, 34, 0, -30 * D, .5, .25, .42, 0, 1.18, .55, 0];
 const THROWN: Stand = [10, 78, -4, -10 * D, .5, .1, .3, 0, -.12, 1.5, 0];
 const FALLS: Stand = [0, 86, 0, -24 * D, 1.3, 0, .1, 0, .06, 1.35, 0];
@@ -122,12 +114,9 @@ export type Reach = { readonly to: THREE.Vector3; readonly out: number; readonly
 export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Object3D) => Reach | null = () => null) {
   const { mood } = kit, f = frameOn(kit), tick = ticks();
   const upper = f.bone(), fore = f.bone(), bend = f.bone([0, -kind.fore, 0]), wrist = f.bone(), hand = f.bone();
-  const threads = [f.bone([4, -UPPER * .7, 0], upper), f.bone([-4, -UPPER * .7, 0], upper), f.bone([4, -kind.fore * .4, 0], fore), f.bone([-4, -kind.fore * .4, 0], fore)];
   const fingers = DIGITS.map(({ long: [one, two] }) => [f.bone(), f.bone([0, -one, 0]), f.bone([0, -one - two, 0]), f.bone([0, -one, 0]), f.bone([0, -one - two, 0])] as const);
   const skin = bones(kit);
   f.wears(shaped(`3125 ${kind.name}`, (cut) => cutAll(cut, kind)), skin.material);
-  const red = kind.wound ? opening(hand, WOUND.r * kind.thick, 5) : null;
-  red?.root.position.set(0, -WOUND.down, 5.3 * kind.thick);
   room(kit.joint(kit.body), kind.low, kind.high);
 
   const now = new Array<number>(N).fill(0), W = new THREE.Vector3(), H = new THREE.Vector3(), out = new THREE.Vector3(), back = new THREE.Vector3(), side = new THREE.Vector3(), q = new THREE.Vector3(), E = new THREE.Vector3(), R = new THREE.Vector3(), lean = new THREE.Vector3(), basis = new THREE.Matrix4(), bent = new THREE.Vector3();
@@ -146,7 +135,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
   function hangs(): void {
     const on = onStage();
     if (on !== null) {
-      const [x, y] = kind.wound ? OUT_OF_SIGHT : hangsFrom(kit.who);
+      const [x, y] = kind.one ? OUT_OF_SIGHT : hangsFrom(kit.who);
       f.root.updateMatrix();
       f.root.matrixWorld.multiplyMatrices(f.root.parent!.matrixWorld, f.root.matrix);
       R.set(x, y, on.getWorldPosition(q).z - .35).applyMatrix4(basis.copy(f.root.matrixWorld).invert());
@@ -188,7 +177,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
     // It comes down out of the dark with its fingers shut, opens them in the air, and is on the floor with all five at once.
     const above = comes === null ? 0 : 1 - step(0, 1, clamp(comes / 760)) , opens = comes === null ? 0 : trip(comes, 330, 560, 700, 800), lands = comes === null ? 0 : trip(comes, 750, 800, 840, 1040);
     // The first hand's arm stays on it: one sees all of it on the page that follows.
-    const holds_on = kind.wound ? 0 : fist;
+    const holds_on = kind.one ? 0 : fist;
     let_go = still || fresh ? holds_on : holds_on > .4 ? min(1, let_go + dt / .42) : max(0, let_go - dt / .5);
 
     // Thrown out at him with all its fingers open, it closes on him as it is there.
@@ -265,12 +254,6 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
       P.position.copy(j[1]!); P.quaternion.copy(A.quaternion).slerp(B.quaternion, .5);
       Q.position.copy(j[2]!); Q.quaternion.copy(B.quaternion).slerp(C.quaternion, .5);
     });
-    threads.forEach((b, k) => { b.rotation.set(still ? 0 : .3 * sin(t * 1.3 + k * 2), 0, (still ? 0 : .26 * sin(t * .9 + k * 1.7)) + .8 * (k % 2 ? 1 : -1) * hurt - .5 * running); });
-    // It burns through its back: higher as it winds up, white hot for a moment as it strikes, and shut with the hand.
-    if (red !== null) {
-      const flares = max(struck, far, .7 * wound, hurts < .22 ? 1 : 0), open = mood.comes !== null ? 1 : 1;
-      red.at(open * (1 - .82 * fist) * (1 + .1 * flares), (.85 + .2 * breath + .8 * flares) * (1 - .6 * fist) * (1 - .4 * asleep), still ? .12 : .12 + .08 * sin(t * .6) + .4 * wound, still ? .35 : t * .24 + 1.3 * struck);
-    }
     // What is left of its picture on the last turn, by fits, and as it goes.
     const fits = max(0, sin(time * 7.3) * sin(time * 2.9)) ** 2;
     skin.gone.value = clamp(max(thin * (.10 + .22 * fits), gone * 1.05));
@@ -283,7 +266,7 @@ export function reaching(kit: Kit, kind: Kind, own: Own, reach: (rig: THREE.Obje
   return { skin, frame: f };
 }
 
-const KIND: Kind = { name: 'limb', fore: 50, thick: 1, wound: false, low: [-52, 0, 0], high: [46, 112, 0] };
+const KIND: Kind = { name: 'limb', fore: 50, thick: 1, one: false, low: [-52, 0, 0], high: [46, 112, 0] };
 /** The five, in the order they come: one feels the floor, one stands on its fingers straight down, one is up and held out to him, one rests on its knuckles, and one lies low along the floor toward him. */
 const OWN: readonly Own[] = [
   { pace: 1, feels: 1, rest: [6, 58, 0, -30 * D, 1.0, .1, .16, 0, .2, 1.1, 1] },

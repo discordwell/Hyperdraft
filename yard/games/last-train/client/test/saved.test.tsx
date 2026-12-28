@@ -9,7 +9,7 @@ import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { game } from "../../content/index.ts";
-import { card } from "../../content/keys.ts";
+import { CINDER, card } from "../../content/keys.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { client } from "../index.tsx";
@@ -55,6 +55,15 @@ describe("a run an earlier build saved", () => {
     writeSlot(store, envelope);
     expect(readSlot(store, { ...now, migrateSave: () => null }).kind).toBe("ok");
     if (screen === "encounter") expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
+  });
+
+  // 26 December, the owner took the ash pan out of the game. Its Cinders are cards from then on, where a Highball puts them now.
+  it("has the Cinders of its ash pan in the discard pile", () => {
+    const lie = ({ inner: { run, screen } }: LtState): number => (screen.screen === "encounter" ? screen.enc.piles.discard.filter((uid) => run.deck[uid]!.card === CINDER).length : 0);
+    const pan = (s: LtState): LtState => ({ ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...encOf(s)!, mech: { ...encOf(s)!.mech, ash: { pan: 3, thrown: 5 } } } } as never } });
+    const { state } = opened(left("grown-fight", pan));
+    expect(lie(state)).toBe(3);
+    expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
   });
 
   // 24 December: new cards took the places of some in the offers. Whoever holds one keeps it, and it is played.

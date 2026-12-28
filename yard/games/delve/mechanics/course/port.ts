@@ -1,15 +1,16 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { dataFn, SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
-import { atPoint } from "./keepsakes.ts";
-import { namesIn, namesNow } from "./names.ts";
+import type { CourseKeepsake } from "./keepsakes.ts";
+import { atPoint, keepsakeId } from "./keepsakes.ts";
+import { PIECE, namesIn, namesNow } from "./names.ts";
 import { cracksFrom } from "./ops/blocks.ts";
 import { works } from "./ops/counts.ts";
 import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
@@ -24,7 +25,8 @@ export function ownName(game: Game, deck: RunState["deck"], card: number): strin
   const own = deck[card as CardUid], def = own === undefined ? undefined : game.content.cards[own.card];
   return own === undefined ? `card #${card}` : def === undefined ? own.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, own.tier) });
 }
-export const cardName = (es: EncSim, card: number): string => ownName(es.game, es.run.deck, card);
+/** What a thing of the fight is called wherever it is named: a card of the run by its own name, and a wall that fell off The King's house by its. */
+export const cardName = (es: EncSim, card: number): string => (courseState(es)?.pieces?.[card] === undefined ? ownName(es.game, es.run.deck, card) : PIECE);
 
 /** Whether a card's numbers come from its tier, so its lines say the tier. */
 function byTier(es: EncSim, card: number): boolean {
@@ -61,6 +63,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
     ...(about.relic === undefined ? {} : { relic: about.relic }),
+    ...(about.right === undefined ? {} : { own: { right: about.right } }),
   };
   emitMech(
     es,
@@ -74,10 +77,15 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
         ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
+        ...(about.right === undefined ? {} : { right: about.right }),
+        ...(about.relic === undefined ? {} : { relic: es.game.content.relics[about.relic]!.name }),
       }),
     Object.keys(data).length === 0 ? undefined : data,
   );
 }
+
+/** A keepsake as an event is about it. */
+export const byKeepsake = (key: CourseKeepsake): { readonly relic: RelicId } => ({ relic: keepsakeId(key) as RelicId });
 
 /** The course's state as a module's hook is given it. */
 export const stateOf = (s: Json): CourseState => s as unknown as CourseState;
@@ -111,6 +119,9 @@ export type WorkWatch = {
   readonly pairs: NonNullable<WorkPort["pairs"]>;
   readonly blockGives: NonNullable<WorkPort["blockGives"]>;
   readonly guarded: (gained: number, by?: number) => void;
+  readonly carries: () => void;
+  readonly strewn: (at: number, gained: number) => void;
+  readonly unfired: WorkPort["unfired"];
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
 
@@ -136,6 +147,7 @@ export function coursePort(es: EncSim): WorkPort {
   const foesAsk: typeof asks = watch === null ? asks : { ...asks, lets: (foe, hit) => ((struck = enemyByUid(es, foe as EnemyUid)), asks.lets(foe, hit)) };
   /** What a hit of `n` is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its hit dealt past the foe, not its own size). */
   const onFoe = (n: number, e: NonNullable<ReturnType<typeof enemyByUid>>): number => computeHit(n, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const pool = poolPort(es);
   return {
     foes: () => es.enc.enemies.map((e) => e.uid),
     night: (foe) => {
@@ -178,6 +190,32 @@ export function coursePort(es: EncSim): WorkPort {
       addBlock(es, { unit: "player" }, amount);
       watch?.guarded(es.enc.player.block - was, by);
     },
+    carries: (card, block, foe, n) => {
+      watch?.carries();
+      emitAbout(es, "carried", n, { ...(card === OF_THE_COURSE ? {} : { card, block }), foe, ...byKeepsake("longhandle") });
+    },
+    strews: (at, n) => {
+      const was = es.enc.player.block;
+      emitAbout(es, "strewn", n, { block: at, ...byKeepsake("bale") });
+      addBlock(es, { unit: "player" }, n);
+      watch?.strewn(at, es.enc.player.block - was);
+    },
+    // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
+    // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
+    // foe's fall is told as it falls, so the Work says its unfired cards at once.
+    unfired: (cards) => {
+      watch?.unfired(cards);
+      const c = courseState(es);
+      if (es.enc.outcome === "loss") {
+        if (c !== null) c.unfired = cards.length;
+        return;
+      }
+      emitAbout(es, "unfired", cards.length);
+      const heals = atPoint("late", { es, c, n: 0 }) * cards.length;
+      if (heals === 0 || es.run.hp >= es.run.maxHp) return;
+      emitAbout(es, "fed", cards.length, byKeepsake("supper"));
+      pool.mend(heals);
+    },
     counts: (card, count, n) => watch?.counts(card, count, n),
     ...(watch === null ? {} : { strikes: watch.strikes, lifts: watch.lifts, pairs: watch.pairs, blockGives: watch.blockGives, weighs: watch.weighs, guardHits: watch.guardHits }),
     stopped: (card, foe, n) => {
@@ -189,14 +227,7 @@ export function coursePort(es: EncSim): WorkPort {
     usedUp: (card) => leaveHand(es, card),
     // A piece of the King's house was no card of hers: it is gone.
     toppled: (card) => void (courseState(es)?.pieces?.[card] === undefined && toDiscard(es, card as CardUid)),
-    // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
-    // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
-    // foe's fall is told as it falls, so the Work says its unfired cards at once.
-    emit: (ev, n, about) => {
-      const c = courseState(es);
-      if (ev === "unfired" && es.enc.outcome === "loss" && c !== null) c.unfired = n;
-      else emitAbout(es, ev, n, about);
-    },
+    emit: (ev, n, about) => emitAbout(es, ev, n, about),
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
     // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
     // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).
@@ -234,7 +265,7 @@ export function coursePort(es: EncSim): WorkPort {
     },
     foesAsk,
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
-    ...poolPort(es),
+    ...pool,
   };
 }
 
@@ -245,15 +276,32 @@ export const OF_THE_COURSE = 0;
  * A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is
  * for answers it as it answers the Work's (2026-12-22, course/foes), and so does what stands to its left. Regression
  * (2026-12-24): "each hit to its right gives a foe with Cracks 10 more", and Brittle Ground gave none for a Bounce Back's.
+ * What is left of it as its foe falls goes on through the line under a Long Handle, as in the Work.
  */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
+  const along = (): readonly number[] => coursePort(es).foesAsk!.line("front", hit.block, hit.block + hit.width - 1);
+  const times = atPoint("carries", { es, c, n: 0 }), line = times > 0 ? along() : [];
+  for (let f = foe, left = hitOnce(es, c, f, hit) * times; left > 0 && es.enc.outcome === null; ) {
+    const now = along(), next = line.slice(line.indexOf(f) + 1).find((y) => now.includes(y));
+    if (next === undefined) return;
+    coursePort(es).carries(hit.card, hit.block, next, left);
+    f = next;
+    left = hitOnce(es, c, f, { ...hit, amount: left }) * times;
+  }
+}
+
+/** One hit of `hitOutside`'s, and what is left of it where its foe fell. */
+function hitOnce(es: EncSim, c: CourseState, foe: number, hit: FoeHit): number {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
-  if (amount <= 0) return;
+  let left = 0;
+  if (amount <= 0) return left;
   for (const piece of port.foesAsk!.pieces(foe, hit.block, hit.block < 0 ? hit.block : hit.block + hit.width - 1, false) ?? [undefined]) {
     const one = piece === undefined ? hit : { ...hit, piece };
     const most = port.foesAsk!.most(foe, one);
+    const need = port.toFell!(foe);
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
+    if (dealt !== null && !port.foes().includes(foe)) left = Math.max(left, dealt.amount - need);
     if (dealt !== null) {
       port.foesAsk!.landed(foe, one, dealt);
       cracksFrom(c, dataFn(es.game), port, foe, hit, dealt.lost);
@@ -261,6 +309,7 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     for (const thing of c.built.filter(works))
       for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });
   }
+  return left;
 }
 
 /** A thing a foe pushed off the end, which rolls (Runaway Cart, 2026-12-24): it hits every foe for `hits`, from the block it left. */

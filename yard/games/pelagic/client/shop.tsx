@@ -25,8 +25,10 @@ import { REFUSES, shortOf, whyNot } from "../../../packages/shell/src/ui/refused
 import { PHONE_STRIP } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { withMore } from "../content/more.ts";
 import { TERM } from "../content/term-ids.ts";
 import { answers } from "./carried.ts";
+import { HOVER } from "./hover.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import { Shell, toldIn } from "./shell.tsx";
 import { STONE, STONE_LIT } from "./stone.ts";
@@ -110,8 +112,8 @@ type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[
 
 /** What stands under the cleaners' cards on a desk: the shrimp's line, a row of keepsakes and the clean-out. */
 const REST = 240;
-/** What stands under each card, its price. */
-const PRICED = 28;
+/** What stands under each card, its price, and a little water under that: the sand of the swap question lay over its lower edge (a player, 2026-12-27). */
+const PRICED = 34;
 /**
  * A card for sale on a phone, where the title stands in the foot: a row stands whole with its prices over the strip that
  * says there is more below, wherever its words still have the room, and narrow, so the eyes and the mouth are seen round it.
@@ -125,7 +127,7 @@ const SHORT = `
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] [data-told] > img { filter: brightness(.86) saturate(.6); }
 [data-region="removal"] button { ${STONE} padding: 4px 26px 8px; }
-[data-region="removal"] button:enabled:hover { ${STONE_LIT} }
+[data-region="removal"] button:enabled${HOVER} { ${STONE_LIT} }
 [data-region="removal"] button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
 [data-part^="reach-"] { opacity: 0; }
@@ -239,7 +241,8 @@ function Stock(props: Page) {
   const footed = leave !== null || others.length > 0;
   const foot = !footed ? null : (
     <Foot box={props.box} others={others}>
-      {phone && <span className="plate" style={{ padding: "0 14px" }}>{title}</span>}
+      {/* No ground of its own: beside LEAVE it was taken for a second button, some service of theirs (a player, 2026-12-27). */}
+      {phone && <span style={{ padding: "0 14px", color: "var(--paper)", filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 4px var(--ink))" }}>{title}</span>}
       {leave !== null && <Leave k={leave} box={props.box} last={[...drawn].every((k) => k === leave)} />}
     </Foot>
   );
@@ -281,7 +284,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const phone = props.box.form === "phone";
   // On a desk all of it stands on the tile, and only its marked words say more.
-  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
+  const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, withMore(THING.relic(props.relic), props.text)), { page: THING.relic(props.relic), hovers: phone });
   const returned = useReturned(props.sold);
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
@@ -290,8 +293,9 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const place: CSSProperties = { display: "flex", flex: `0 1 ${tile}px`, minWidth: 0 };
   const faint = props.sold ? { "data-faint": "" } : {};
   const inner = (
-    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "17px 22px 24px" : "18px 30px 30px", paddingTop: `calc(${phone ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 24 : 30}px + 24px * var(--text-more, 0))` }}>
-      <Shell w={tile} h={phone ? 116 : wide ? 150 : 124} seed={props.relic} />
+    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "21px 22px 26px" : "18px 30px 30px", paddingTop: `calc(${phone ? 21 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 26 : 30}px + 24px * var(--text-more, 0))` }}>
+      {/* On a phone it is drawn as high as its words make it: a low one drawn out had a rim twice as thick, and that crossed its name (a player, 2026-12-27). */}
+      <Shell w={tile} h={phone ? 90 + 18 * Math.ceil(props.text.length / 24) : wide ? 150 : 124} seed={props.relic} />
       <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
           <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />

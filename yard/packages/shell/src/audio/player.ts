@@ -132,6 +132,8 @@ const LOG_MAX = 5_000;
 
 /** Drawn loops kept past their page: enough that the pages between two fights draw nothing again. */
 const LOOPS_KEPT = 5;
+/** How long the whole page takes to fall silent, and to be heard again, in s. */
+const MUTE = { off: 0.012, on: 0.5 } as const;
 /** The beds through a wall (game.ts `GameAudio.muffled`): what of them passes it, Hz, and in the open; and how fast it is between them, a time constant, s. */
 const WALL = { behind: 480, open: 18_000, opens: 0.12, shuts: 0.2 } as const;
 /**
@@ -278,6 +280,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Until when a sound wants to be alone (`leaveAlone`). */
   private aloneUntil = 0;
   private readonly loops = new Map<string, Loop>();
+  /** The beds that only stand in for others while those are drawn. */
+  private readonly pieces: ReadonlySet<string>;
   /** How often each bed that begins now here, now there (`AudioBed.begins`) has begun. */
   private readonly begun = new Map<string, number>();
   private readonly media = new Map<string, Media | null>();
@@ -290,6 +294,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   constructor(audio: GameAudio<G>, world: AudioWorld, settings: Settings) {
     this.audio = audio;
     this.files = Object.values(audio.beds).some((b) => "files" in b);
+    this.pieces = new Set(Object.values(audio.beds).flatMap((b) => ("files" in b || b.meanwhile === undefined ? [] : [b.meanwhile])));
     this.world = world;
     this.mix = mixOf(audio.mix);
     this.takes = new Takes(audio.sounds, world, this.mix, (why) => this.noteError(why));
@@ -400,11 +405,27 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     return bus === "music" ? this.settings.music : this.settings.effects;
   }
 
+  /** How loud the whole page was last told to be; null: it has not been heard yet. */
+  private master: number | null = null;
+  /**
+   * Off is off at once, whatever still rings, and only so soft that it does not click; on again the page's sound comes in from nothing, for its
+   * loops have gone on unheard and would jump in at full height (the owner, 2026-12-27: "it needs to have a mute button").
+   */
+  private setMaster(to: number): void {
+    const { gain } = this.buses!.master, was = this.master, now = this.ctx!.currentTime;
+    if (was === to) return;
+    this.master = to;
+    if (was === null) return void (gain.value = to);
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(to, now + (to === 0 ? MUTE.off : MUTE.on));
+  }
+
   private applyVolumes(): void {
     const b = this.buses;
     if (b === null) return;
     const g = this.mix.gain;
-    b.master.gain.value = this.settings.sound ? dbToGain(g.master) : 0;
+    this.setMaster(this.settings.sound ? dbToGain(g.master) : 0);
     b.music.gain.value = dbToGain(g.music) * this.settings.music;
     b.effects.gain.value = dbToGain(g.effects) * this.settings.effects;
     b.under.gain.value = dbToGain(g.music) * this.settings.effects;
@@ -469,20 +490,35 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private layBeds(): void {
     if (this.ctx === null) return;
     const [ground] = this.wanted;
+    // Asked for before what it stands in for, so that it is drawn first.
+    const piece = this.meanwhile(ground), short = piece !== null && this.isDrawn(piece) ? piece : null;
     const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.over.has(id) || this.isDrawn(id)));
     // A layer drawn before the loop it lies on waits for it.
     const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
     const heard = this.beds.get(this.ground ?? "")?.playing === true;
-    const kept = ground === undefined || !heard || (there.has(ground) && !this.isComing(ground)) ? null : this.ground;
+    const kept = ground === undefined || !heard || (there.has(ground) && !this.isComing(ground)) || (short !== null && short !== this.ground) ? null : this.ground;
     const tunes = this.wanted.slice(1);
     const tuneComes = tunes.length > 0 && !tunes.some((id) => there.has(id) && !this.isComing(id));
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept && !(tuneComes && this.stays(id))) this.endBed(id, this.mix.crossfadeMs / 1000);
-    if (kept === null) this.ground = ground ?? null;
+    if (kept === null) {
+      this.ground = short ?? ground ?? null;
+      if (short !== null && !this.beds.has(short)) this.startBed(short, this.audio.beds[short]);
+    }
     for (const id of this.wanted) if (there.has(id) && !this.beds.has(id) && !this.over.has(id)) this.startBed(id, this.audio.beds[id]);
     // One the browser cannot play at all keeps nothing waiting.
     if (kept !== null && ground !== undefined && there.has(ground) && !this.isComing(ground)) return this.layBeds();
     this.sinkGround();
     this.getReady();
+  }
+
+  /** What is heard while the page's ground is still being drawn (`AudioBed.meanwhile`): a short piece of it, drawn in a moment. Null: it has none, or is there itself, or what is heard has the same piece and so is of the same place: that goes on. */
+  private meanwhile(ground: string | undefined): string | null {
+    const piece = this.pieceOf(ground);
+    return piece === null || this.over.has(ground!) || this.beds.has(ground!) || this.loops.get(ground!)?.buffer != null || (this.beds.get(this.ground ?? "")?.playing === true && this.pieceOf(this.ground) === piece) ? null : piece;
+  }
+  private pieceOf(id: string | null | undefined): string | null {
+    const bed: AudioBed | undefined = this.audio.beds[id ?? ""];
+    return bed === undefined || "files" in bed ? null : (bed.meanwhile ?? null);
   }
 
   private stays(id: string): boolean {
@@ -681,7 +717,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.layBeds();
   }
 
-  /** A drawn bed's loop, drawn once; past `LOOPS_KEPT` of them, the one longest unasked for is let go. */
+  /** A drawn bed's loop, drawn once; past `GameAudio.loopsKept` of them, the one longest unasked for is let go. */
   private loopOf(id: string, bed: DrawnBed): Loop {
     const had = this.loops.get(id);
     if (had !== undefined) {
@@ -698,7 +734,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       ),
     };
     this.loops.set(id, loop);
-    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
+    // Short pieces take no room of a whole one: each kind has its own.
+    const kind = this.pieces.has(id), its = [...this.loops.keys()].filter((x) => this.pieces.has(x) === kind);
+    for (const old of its) if ([...this.loops.keys()].filter((x) => this.pieces.has(x) === kind).length > (this.audio.loopsKept ?? LOOPS_KEPT) && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
     return loop;
   }
 
@@ -707,7 +745,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const fade = this.mix.riseMs / 1000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const tune = id !== this.wanted[0];
+    const tune = id !== this.wanted[0] && id !== this.ground;
     const noise = bed?.bus === "effects";
     const way = tune && !noise ? this.wayIn() : null;
     gain.connect(way?.from[0] ?? this.buses![noise ? "under" : "music"]);

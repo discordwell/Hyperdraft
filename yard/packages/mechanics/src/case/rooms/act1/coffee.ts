@@ -3,7 +3,7 @@
 // makes the new man angrier, until all of them sit: then nobody stands by him, and he comes clean.
 
 import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
-import { changeStacks, defeatEnemy, emitMech, lying, rouse, showMove, yourDoing } from "@yard/core";
+import { changeStacks, defeatEnemy, emitMech, lying, rouse, showMove } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -35,8 +35,8 @@ export const coffeeRule: RoomRule<Fire | null> = {
       if (fire(s).hit.includes(foe)) return dataOf(es).swings;
       return enemyIs(es, foe, dataOf(es).host) && allSit(es) ? dataOf(es).clean : picked;
     },
-    struck: (es, s, foe, source) => {
-      if (!wantsOne(es, foe) || !yourDoing(source) || fire(s).hit.includes(foe)) return;
+    struck: (es, s, foe) => {
+      if (!wantsOne(es, foe) || fire(s).hit.includes(foe)) return;
       keep(es, { ...fire(s), hit: [...fire(s).hit, foe] });
       showMove(es, foe, dataOf(es).swings);
     },

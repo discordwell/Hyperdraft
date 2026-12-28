@@ -1,18 +1,19 @@
 // What the binding looks like (binding.tsx): her margin with its ruled line, the edges of the leaves before the board of the
-// cover, the four tabs, and under them the way back. Sizes are in `--k`, a pixel of a window of 1728 by 934; on a phone it is one of its own.
+// cover, the five tabs, and under them the way back. Sizes are in `--k`, a pixel of a window of 1728 by 934; on a phone it is one of its own.
 
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import type { Tab } from "./leather.ts";
-import { SEWN, SKINS, markOf, stripOf } from "./leather.ts";
+import { SEWN, SKINS, STILL, markOf, stripOf } from "./leather.ts";
 
-const LEAD = ["deck", "map", "rules", "settings"] as const, TABS = [...LEAD, "undo"] as const;
+const LEAD = ["deck", "map", "rules", "sound", "settings"] as const, TABS = [...LEAD, "undo"] as const;
 const k = (n: number): string => `calc(${n} * var(--k))`;
 /** A tab wherever it stands: on the shell's bar, which gives two of them, and over a drawer. */
 const on = (tab: Tab, tail = ""): string => `[data-region="run-bar"] > [data-control="${tab}"]${tail}`;
 const all = (tail = ""): string => TABS.map((t) => on(t, tail)).join(", ");
 /** The page it opens is the one she is on. */
 const open = (tab: Tab): string => [on(tab, '[aria-pressed="true"]'), `body[data-page-over="drawer:${tab}"] [data-region="run-bar"] > [data-control="${tab}"]`, ...(tab === "rules" ? [`[data-region="app"]:has([data-region="wiki"]) [data-region="run-bar"] > [data-control="rules"]`] : [])].join(", ");
+const LONE = `body:has(.m-out):has([inert] ${on("sound")}) [data-region="sound"]`;
 const RULE = "#b59a6c";
 /** How far a tab's end is from the window's edge, and an open one's is not. */
 const IN = 12, IN_PHONE = 4, SEWN_PHONE = 10;
@@ -53,34 +54,39 @@ ${all(":hover")} { filter: brightness(1.13); }
 ${all(":hover:not(:focus-visible)")} { outline: none; }
 ${all(":focus-visible")} { outline: 3px solid ${INK.iron}; outline-offset: 1px; }
 ${LEAD.map((t) => `${on(t)} { --mark: ${markOf(t)}; }`).join(" ")}
-${TABS.map((t) => `${on(t)} { top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 66, map: 60, rules: 57, settings: 69, undo: 66 }[t] + SEWN, { deck: 126, map: 112, rules: 78, settings: 72, undo: 92 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+:root[data-muted] ${on("sound")} { --mark: ${STILL}; }
+${TABS.map((t) => `${on(t)} { top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 66, map: 60, rules: 57, sound: 61, settings: 69, undo: 66 }[t] + SEWN, { deck: 126, map: 112, rules: 78, sound: 76, settings: 72, undo: 92 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${LEAD.map((t) => open(t)).join(", ")} { right: var(--at, 0px); padding-right: ${k(5 + IN / 2)}; }
 ${LEAD.map((t) => `${open(t)} { width: calc(var(--f-w-${t}) + ${k(SEWN + IN)}); }`).join(" ")}
 [data-region="run-bar"] > [data-control="map"][aria-pressed="true"] { cursor: default; filter: none; }
 [data-region="run-bar"] > .m-tab b { font-size: ${k(25)}; font-weight: 600; } [data-region="run-bar"] > .m-tab span { font-size: ${k(20)}; } .m-tab b { order: 0; } .m-tab span { order: 1; }
-/* The shell gives these two their sizes on themselves, and the wiki a book: on this tab its own sign stands. */
-${on("rules")}, ${on("settings")} { font-size: 0 !important; min-width: 0 !important; min-height: 0 !important; padding: 0 ${k(4)} 0 ${k(SEWN + 1)} !important; gap: ${k(5)}; }
-${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", " > svg")} { display: none !important; } ${on("rules", "::after")} { content: "Wiki"; } ${on("settings", "::after")} { content: "Settings"; }
+/* The shell gives these three their sizes on themselves, and the wiki a book: on this tab its own sign stands. */
+${on("rules")}, ${on("sound")}, ${on("settings")} { font-size: 0 !important; min-width: 0 !important; min-height: 0 !important; padding: 0 ${k(4)} 0 ${k(SEWN + 1)} !important; gap: ${k(5)}; }
+${on("rules", "::after")}, ${on("sound", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", " > svg")}, ${on("sound", " > svg")} { display: none !important; } ${on("sound", "::after")} { content: "Sound"; } :root[data-muted] ${on("sound", "::after")} { content: "Silent"; } ${on("rules", "::after")} { content: "Wiki"; } ${on("settings", "::after")} { content: "Settings"; }
 /* The way back is the shell's button too: its sign is painted, and it is there only while there is something to take back. */
 ${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !important; padding: 0 ${k(5)} 0 ${k(SEWN + 2)} !important; gap: ${k(5)} !important; font-size: ${k(19)} !important; text-transform: lowercase; }
 ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
 /* While the deck lies over the shop, that button stands over it once more. */
 [inert] [data-region="run-bar"] > [data-control="undo"] { visibility: hidden; }
+/* Over the page that asks which card goes the binding's own tabs stay in sight and take no press: the shell's lone speaker lies unseen on the one that says Sound, and not on the deck's. */
+${LONE} { top: var(--f-top-sound) !important; right: 0 !important; width: calc(var(--f-w-sound) + ${k(SEWN)}); height: var(--f-h-sound); }
+${LONE} > div { height: 100% !important; padding: 0 !important; }
+${LONE} [data-control="sound"] { width: 100% !important; height: 100% !important; background: none !important; border: none !important; box-shadow: none !important; } ${LONE} svg { opacity: 0; }
 .m-tabs-over { display: contents; --at: calc(-1 * var(--f-right)); } .m-tabs-over .m-tab[data-control="rules"] span, .m-tabs-over .m-tab[data-control="settings"] span { display: none; }
 
 /* In the lesson there is nothing to go to but the lesson: it is not the shell's, whose rule goes by another name. */
-[data-region="app"]:has([data-region="guide"][data-step]) [data-region="run-bar"] > :is(button) { visibility: hidden; }
+[data-region="app"]:has([data-region="guide"][data-step]) [data-region="run-bar"] > button:not([data-control="sound"]) { visibility: hidden; }
 
 /* What the shell has to say now and then: a tuning other than the game's own, and that nothing is being kept. */
 [data-region="run-bar"] > :is([data-variant], .small) { position: absolute; left: calc(var(--f-left) + ${k(20)}); top: ${k(6)}; }
 [data-region="run-bar"] > span:not([class]):not([data-variant]) { display: none; }
 
 ${phone(all())} { right: calc(var(--at, 0px) + ${IN_PHONE}px); padding: 0 3px 0 ${SEWN_PHONE}px; gap: 2px; }
-${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 48, rules: 41, sound: 42, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, sound: 44, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${LEAD.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
 ${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: var(--f-tab-sign, 28px); height: var(--f-tab-sign, 28px); }
-${phone(on("rules", "::after"))}, ${phone(on("settings", "::after"))} { content: none; }
-${phone(on("rules"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
+${phone(on("rules", "::after"))}, ${phone(on("sound", "::after"))}, ${phone(on("settings", "::after"))} { content: none !important; }
+${phone(on("rules"))}, ${phone(on("sound"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
 ${phone(on("undo"))}, ${phone(on("undo", ":hover:not(:disabled)"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; gap: 3px !important; font-size: 16px !important; } ${phone(on("undo", " > svg"))} { width: 30px; height: 25px; }
 ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="run-bar"] > .m-tab span { font-size: 16px; }
 /* On a page too low for it the deck's tab has its sign and its number, and no word. */
@@ -98,7 +104,11 @@ ${P} .m-badges { display: flex; flex-direction: column; gap: 1px; } ${P} .m-badg
 /* On a phone the fight has a column for all that is hers: her heart before her health, and her purse and her relics under it. */
 ${P} .m-margin[data-in="fight"] { left: 6px; top: calc(4px + var(--f-from)); bottom: auto; width: 146px; padding: 0; flex-flow: row wrap; justify-content: flex-start; gap: 2px 0; z-index: 1; }
 ${P} .m-margin[data-in="fight"] .m-heart { flex: 0 0 100%; justify-items: start; height: 50px; padding: 5px 0 0 1px; box-sizing: border-box; align-content: start; } ${P} .m-margin[data-in="fight"] .m-heart > b { display: none; }
-${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 56px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; } ${P} .m-margin[data-in="fight"] .m-badges > .m-thing { width: 42px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-next { margin-right: -46px; }
+${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; gap: 3px; min-width: 56px; } ${P} .m-margin[data-in="fight"] .m-badges { flex-flow: row wrap; max-width: 86px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-thing { width: 42px; } ${P} .m-margin[data-in="fight"] .m-badges > .m-next { margin-right: -46px; }
+
+${P} .m-badges > .m-thing > .m-more { position: static; margin: auto; padding: 0 2px; background: none; color: ${INK.iron}; font-size: 20px; border-bottom: 2px solid ${MANNER.book.fillet.gold}; }
+/* A page over it lies on the leaf alone, and what of hers stands beside the leaf was cut through its words (a player, 2026-12-27). */
+${P}:has([data-region^="drawer-"]) [data-region="fight"] :is(.m-margin, [data-region="moult"], [data-region="band"], .m-feet[data-vellum]) { visibility: hidden !important; }
 
 /* End turn keeps its corner under the thumb, on a piece of vellum over the cover's edge. */
 ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk}; }

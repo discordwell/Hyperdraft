@@ -113,6 +113,11 @@ type CardCommon = {
   readonly onlyMakes?: string;
   /** What the card spends of the things others make, by the same words. */
   readonly spends?: readonly string[];
+  /**
+   * A run holds one of it at the most: once it is in the deck no reward, shelf or list offers it, and nothing makes a
+   * second of it (`oneOfAKind`; beast, 2026-12-27). Absent: as many as he takes.
+   */
+  readonly onlyOne?: true;
   /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
   readonly favor?: true;
 };
@@ -155,6 +160,15 @@ export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
 export type PlayableCardDef = ActionCardDef | HabitCardDef;
 export type CardType = CardDef["type"];
 
+/** Whether a run holds one of this card at the most (CardDef `onlyOne`). */
+export function oneOfAKind({ content }: { readonly content: Content }, card: CardId): boolean {
+  const def = content.cards[card];
+  return def !== undefined && def.type !== "junk" && def.onlyOne === true;
+}
+
+/** Whether one more of this card may come to a run with this deck: always, but for the one of a kind that is in it. */
+export const mayGain = (game: { readonly content: Content }, run: { readonly deck: Readonly<Record<number, { readonly card: CardId }>> }, card: CardId): boolean => !oneOfAKind(game, card) || !Object.values(run.deck).some((c) => c.card === card);
+
 // ---------------------------------------------------------------------------
 // Relics
 
@@ -193,6 +207,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** The fights it is good for pay no relic: what a stop promises leaves it out. The fight itself is the module's (`EncounterState.noRelic`). */
+  readonly noRelic?: true;
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
   /**
@@ -202,6 +218,8 @@ export type RelicDef = {
    * often as it comes.
    */
   readonly is?: string;
+  /** A boss's relic that lies on the road too, seldom: it may be its act's find (`Economy.finds`). Its boss deals it as he deals any. Absent: only a boss has it. */
+  readonly found?: true;
   /**
    * What the pack's own pages say of a relic with a story of its own (Everybody Back In's trophies that are SCPs): its number, the
    * line said of it, and the foe it is as well. Core reads none of them.
@@ -280,7 +298,7 @@ export type PatternSwap = {
     | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
-  /** What the change comes to, for the step that makes it: "the Ragman swings his hook instead of calling more". */
+  /** What the change comes to, for the step or the piece that makes it: "the Ragman swings his hook instead of calling more", "Ashworth never Blocks". */
   readonly says?: string;
 };
 
@@ -536,7 +554,14 @@ export type AugiePose = "idle" | "boot" | "force" | "lens" | "look" | "lips" | "
  * landlady, Bridget, June Lacey; or a voice that speaks a line from out of
  * the picture (the desk sergeant).
  */
-export type PersonDef = { readonly id: PersonId; readonly name: string };
+export type PersonDef = { readonly id: PersonId; readonly name: string; readonly unmet?: Unmet };
+
+/**
+ * What somebody is called in a run he has not stood before, in small letters ("a miner's wife"), and where he does: in one of
+ * these cases, calling at the office, or behind the counter of the shop in these acts. Whoever says his name asks `called`
+ * (run/met.ts). Absent: he goes by his name.
+ */
+export type Unmet = { readonly as: string; readonly cases: readonly CaseId[]; readonly callers: readonly string[]; readonly keeps: readonly ActNo[] };
 
 /**
  * A bystander where the picture puts them (rule 184). The owner, 2026-12-04:
@@ -780,9 +805,9 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
 /**
  * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, three loaves over
  * the loaf and just 3. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
- * named in words.
+ * named in words. `words`: they say it in its room alone, beside whom it is about; on the lead it is named in words.
  */
-export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
+export type WayMark = { readonly pic: string; readonly words?: true } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };
@@ -1141,6 +1166,11 @@ export type FenceDef = {
    */
   readonly attacks?: number;
   /**
+   * From this act on, the first card of the shelf is one of these, while one of them can be offered; absent, none is asked for. (santa, 2026-12-26: of 55 first
+   * runs that came to its last act, 7 had been offered one card that is any help in a long fight, and a long fight is what it ends with.)
+   */
+  readonly sure?: { readonly from: number; readonly cards: readonly CardId[] };
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
@@ -1193,6 +1223,19 @@ export type Economy = {
   readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
+  /**
+   * How many times as likely a relic of each rarity is as one that counts 1, wherever ordinary relics are rolled: a hard fight's table,
+   * a stash, a shop, a door, a gift. Whole numbers, on top of what the defining module makes likelier (`likelier`); one only the shop
+   * sells counts as a common one unless `fence` says otherwise. Absent: all are as likely, and a rarity is only a price.
+   */
+  readonly relicOdds?: ByRarity<number> & { readonly fence?: number };
+  /**
+   * An act's find: one of the bosses' relics marked `found`, drawn by the run's seed, may lie at a hard fight's table, in a stash,
+   * in what a fight or a stop gives, and in a shop that has a `price` for it. An act has one and no other, so none is ever met beside
+   * a second; once held it is met no more. `odds`: how many times as likely it is there as a relic that counts 1. For what a whole
+   * run can be built around, so that it can be met before its boss (the owner, 2026-12-27, BRIEF 5.236). Absent: a boss's relics lie with bosses alone.
+   */
+  readonly finds?: { readonly odds: number; readonly price?: number };
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
   /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
   readonly deck?: "changes" | "stays";
@@ -1412,7 +1455,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   game's economy pays the case's tier (rule 100), but for what `pays` says of the kind's own stops (`StopPay`).
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
- * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
+ * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left
+ *   (`relicsOf`: drawn from these alone, for a stop with a pool of its own),
  *   then one of the things it holds (`oneOf`: `shows` of them, drawn by the stop, one taken), then its card (`PrizeCard`).
  *   With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
  *   the modules' forced acts between fights, taken on the board before the next row.
@@ -1429,7 +1473,7 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly relicsOf?: readonly RelicId[]; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
   | { readonly does: "event"; readonly says: string; readonly waits?: true; readonly worth?: number }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
@@ -1582,6 +1626,12 @@ export type MapRules = {
    */
   readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
   /**
+   * What a game's module asks at its event stops, by act, each by an id of the module's own. A new run is dealt those the player
+   * has met (`Deal.places[act].asks`), longest ago first, so the module can ask the others before them. It says which a run came to
+   * (`RunState.asked`). "I just don't want to get it every time" (the owner, 2026-12-27). Absent: the module lays them as it likes.
+   */
+  readonly asks?: Readonly<Partial<Record<ActNo, readonly string[]>>>;
+  /**
    * Rooms an act deals early (the Beast, 2026-12-24: ten new foes had rooms of their own, and one could play to row four of the first act and meet none of
    * them). A stop of `kind` dealt as the player enters, on a row before `before` (counted from 0), holds one of `rooms`: while the road has met fewer than
    * `least` of them, always where some way on may bring no other stop of the kind in time and else with the chance `bps`; and with that chance until it has
@@ -1652,6 +1702,13 @@ export type MapRules = {
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
   readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted" | "start")[];
+  /**
+   * An act is finished before the next one begins (santa, 2026-12-25: "you really should pick the card, then the present,
+   * then the act rollover"): the boss's reward has no relic in it, the board stays in the old act for as long as a module
+   * asks for something there, and the choice of the boss's relic is the first thing of the new act, on its map
+   * (days.ts `actEnds`). Absent: the relic comes before the card, and the new act begins after both.
+   */
+  readonly finishes?: true;
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

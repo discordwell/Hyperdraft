@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, CardDef, CardId, Game, GameState, RelicDef, RelicId, RunState } from "../../src/index.ts";
-import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock, rollRelics } from "../../src/index.ts";
+import { cardId, createCard, economyFaults, observe, rngKeys, rollCardOffer, rollFenceStock, rollRelics, roadRelics } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { changed, press, rewards, start, withEconomy, withModule } from "../play.ts";
@@ -146,6 +146,65 @@ it("a thing its module makes likelier comes that much more often, and where all 
   const plain = often(game);
   often(leans(5)).forEach((n, i) => expect(n, `${i}: ${plain[i]}`).toBeGreaterThan(plain[i]! * 2));
   for (const n of SEEDS) expect(offers(leans(1), n)).toEqual(offers(game, n));
+});
+
+// BRIEF 5.236 (the owner, 2026-12-27): "if you find a combo enabler early you can build your run around it". A game that asks for it
+// has a boss's relic on the road too, one an act, and its rarities say how often a relic comes and not only what it costs.
+describe("a find of the road", () => {
+  const FINDS = BOSSES.slice(0, 5);
+  // Four Dollars has finds and rarities of its own, and its shop sells any boss's relic under its counter as well: this game has none of the three.
+  const { finds: _finds, relicOdds: _odds, fence: { counter: _, ...fence }, ...economy } = game.content.economy;
+  const bare: Game = { ...game, content: { ...game.content, economy: { ...economy, fence }, relics: Object.fromEntries(Object.entries(game.content.relics).map(([id, { found: _found, ...r }]) => [id, r])) as Game["content"]["relics"] } };
+  const g = withEconomy(FINDS.reduce((x, r) => withRelic(r, { found: true }, x), bare), { finds: { odds: 6, price: 300 } });
+  const laid = (at: Game, n: number, act: 1 | 2, of: string | undefined, holds: readonly RelicId[] = []): readonly RelicId[] => {
+    const s = rewards(at, n, [{ choice: "bossRelic", options: [] }], (run) => { run.act = act; run.relics = [...holds]; }, [{ choice: "eliteRelic", key: rngKeys.relic(`x${of}` as never), ...(of === undefined ? {} : { of: of as never }) }]);
+    const after = press(at, s, "leaveRelic").s.screen;
+    return after.screen === "reward" && after.queue[0]?.choice === "eliteRelic" ? after.queue[0].options : [];
+  };
+  it("lies at hard fights and in shops, one and the same all act, until it is held; never at an ordinary fight's table, nor in a game that names none", () => {
+    const met = new Set<RelicId>();
+    for (let n = 1; n <= 40; n++) {
+      const { run } = start(g, n);
+      const at = Array.from({ length: 12 }, (_, i) => laid(g, n, 1, `t${i}`)).flat();
+      const shop = Array.from({ length: 6 }, (_, i) => rollFenceStock(g, { ...structuredClone(run), fenceVisits: i }).relics).flat().filter((r) => FINDS.includes(r.relic));
+      const seen = new Set([...at.filter((r) => BOSSES.includes(r)), ...shop.map((r) => r.relic)]);
+      expect(seen.size, `seed ${n}`).toBeLessThan(2);
+      for (const r of seen) met.add(r), expect(roadRelics(g, { ...run, relics: [r] }).filter((x) => BOSSES.includes(x)), `seed ${n}, held`).toEqual([]);
+      expect(shop.every((r) => r.price === 300)).toBe(true);
+      for (const none of [laid(g, n, 1, undefined), laid(bare, n, 1, "t0")]) expect(none.filter((r) => BOSSES.includes(r)), `seed ${n}`).toEqual([]);
+    }
+    expect([...met].sort()).toEqual([...FINDS].sort());
+  });
+  it("comes no more often than its odds say, and a rare one less often than a common one", () => {
+    const drawn = (at: Game): Record<string, number> => {
+      const by: Record<string, number> = {};
+      for (let n = 1; n <= 300; n++) for (const r of laid(at, n, 1, "t0")) by[at.content.relics[r]!.rarity] = (by[at.content.relics[r]!.rarity] ?? 0) + 1;
+      return by;
+    };
+    const all = drawn(g), weighed = drawn(withEconomy(g, { relicOdds: { common: 6, uncommon: 3, rare: 1 } }));
+    expect(weighed["rare"]! * 2).toBeLessThan(all["rare"]!);
+    expect(weighed["common"]!).toBeGreaterThan(all["common"]!);
+  });
+});
+
+// Only Skating, 2026-12-28: a rare part lay before 23 runs of 100 in their first act and a common one before 12, for one of three always suits
+// the deck and that one suited nearly every deck; and where no boss's part suited, a boss's page had an ordinary one.
+it("what suits the run says who comes of a rarity, and never how often the rarity comes or whose page it is", () => {
+  const odds = withEconomy(game, { relicOdds: { common: 6, uncommon: 3, rare: 1 } });
+  const [rare] = Object.values(game.content.relics).filter((r) => r.rarity === "rare" && r.place === undefined).map((r) => r.id);
+  const suiting = withModule(odds, { relicSuits: () => (r: RelicId) => r === rare });
+  const lie = (g: Game, choice: "eliteRelic" | "bossRelic", n: number): readonly RelicId[] => {
+    const s = press(g, rewards(g, n, [{ choice: "bossRelic", options: [] }], () => {}, [{ choice, key: rngKeys.relic("x" as never) }]), "leaveRelic").s.screen;
+    return s.screen === "reward" && s.queue[0]?.choice === choice ? s.queue[0].options : [];
+  };
+  const seeds = Array.from({ length: 300 }, (_, n) => n + 1), rarity = (r: RelicId) => game.content.relics[r]!.rarity;
+  for (const laid of [(g: Game, n: number) => lie(g, "eliteRelic", n), (g: Game, n: number) => rollFenceStock(g, start(g, n).run).relics.map((r) => r.relic)]) {
+    const [plain, suited] = [odds, suiting].map((g) => seeds.flatMap((n) => laid(g, n)));
+    const rares = (of: readonly RelicId[]): number => of.filter((r) => rarity(r) === "rare").length, it = (of: readonly RelicId[]): number => of.filter((r) => r === rare).length;
+    expect(rares(suited!)).toBeLessThan(rares(plain!) * 1.5);
+    expect(it(suited!)).toBeGreaterThan(it(plain!) * 1.5);
+  }
+  for (const n of SEEDS) expect(lie(suiting, "bossRelic", n).map(rarity), `seed ${n}`).toEqual(["boss", "boss", "boss"]);
 });
 
 // 2026-12-22: things unlike one another, of which one is taken: work on the deck can be looked at and left.

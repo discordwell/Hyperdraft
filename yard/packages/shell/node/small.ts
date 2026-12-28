@@ -24,9 +24,9 @@ import { pool, run, sizeOf } from "./pictures.ts";
 
 /**
  * `from`: the folder of the game's finals, from the list's own. `first`: which names are on the first sheet. `also`: files of a folder under it.
- * `copy`: a game that says it for each itself, in place of `first` and `TALL`: its sheet, how tall it is at most and how many times wider; null for one that has none.
+ * `copy`: a game that says it for each itself, in place of `first` and `TALL`: its sheet, how tall it is at most and how many times wider; null for one that has none; `all`: the names of every one there is.
  */
-type List = { readonly from: string; readonly also?: readonly string[] } & ({ readonly first: RegExp; readonly copy?: undefined } | { readonly copy: (name: string) => Size | null });
+type List = { readonly from: string; readonly also?: readonly string[] } & ({ readonly first: RegExp; readonly copy?: undefined } | { readonly copy: (name: string, all: ReadonlySet<string>) => Size | null });
 type Size = readonly [sheet: number, tall: number, wide: number];
 
 /** How tall a copy is at most, by how its painting's name begins, in the first sheet and in the rest, and how many times wider than that it may be (a strip of land is long and low). */
@@ -112,7 +112,8 @@ async function smallSheets(list: string, cache: string): Promise<readonly Made[]
   const from = resolve(dirname(list), l.from);
   const copy = l.copy ?? ((n: string): Size | null => plainly(n, l.first));
   const names = [...(existsSync(from) ? readdirSync(from) : []), ...(l.also ?? [])].filter((f) => f.endsWith(".webp") && !/^char\.(?!.*\.idle\.webp$)/.test(f)).map((f) => f.slice(0, -".webp".length)).filter((n) => existsSync(join(from, `${n}.webp`))).sort();
-  return sheetsOf(new Map(names.flatMap((n) => { const size = copy(n); return size === null ? [] : [[n, { file: join(from, `${n}.webp`), size }] as const]; })), cache);
+  const all = new Set(names);
+  return sheetsOf(new Map(names.flatMap((n) => { const size = copy(n, all); return size === null ? [] : [[n, { file: join(from, `${n}.webp`), size }] as const]; })), cache);
 }
 
 /** Under this many bytes a picture comes as fast as its copy. */

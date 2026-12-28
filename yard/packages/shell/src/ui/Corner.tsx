@@ -1,6 +1,6 @@
-// The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (app/corner.ts has the owner's
+// The corner at the top right of every page of a run: deck, map, wiki, sound, menu, in this order (app/corner.ts has the owner's
 // words, 2026-12-24). A game gives it as a view of its own (game.ts `Views.corner`), made of these signs in its own
-// drawing, and leaves the four out of its bar. The shell lays that view over every page of a run: over the ground a card of
+// drawing, and leaves the five out of its bar. The shell lays that view over every page of a run: over the ground a card of
 // the hand is laid on, and over an open drawer, so that the press that opened the map shuts it.
 
 import type { ReactNode } from "react";
@@ -19,6 +19,7 @@ import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { OwnButton } from "./RunBar.tsx";
 import { OPENS_ONLY, PRESSED, RulesButton, SettingsButton } from "./RunBar.tsx";
+import { SoundButton } from "./Sound.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { UndoHere } from "./UndoButton.tsx";
@@ -49,7 +50,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
       {...OPENS_ONLY}
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
-      {...(covered ? { "aria-pressed": false, onClick: closes(() => store.openDrawer(null)) } : props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
+      {...(covered ? { "aria-pressed": false, onClick: closes(() => store.openDrawer(null)) } : props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens, sign: true })) })}
       className={props.className}
       style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here && !covered ? { cursor: "default" } : {}), ...(pressed && props.children === undefined ? PRESSED : {}), ...props.style }}
     >
@@ -87,27 +88,30 @@ export function MapButton(props: DrawerButton & { readonly here?: boolean }) {
 
 /** The room at the corner's outer side, and between two of its signs, design px: the same in every game that uses the plain row. */
 export const CORNER_ROW = { desk: { edge: 12, gap: 14, h: 36 }, phone: { edge: 8, gap: 6, h: PHONE.tap } } as const;
+/** How many signs the row has with all of them there: what a game reckons its own room beside them with. */
+export const CORNER_SIGNS = 5;
 
 /**
- * The four signs in their row. `null` for a deck or a map leaves it out, as in a run with no map; `wiki` and `menu` take the
- * game's drawing alone. `h`: how tall the row is, the game's bar's height where it has one, whose line under it stays in
+ * The signs in their row (`CORNER_SIGNS`). `null` for a deck or a map leaves it out, as in a run with no map; `wiki`, `sound` and `menu`
+ * take the game's drawing alone. `h`: how tall the row is, the game's bar's height where it has one, whose line under it stays in
  * sight.
  */
-export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0] | null; readonly map?: Parameters<typeof MapButton>[0] | null; readonly wiki?: OwnButton; readonly menu?: OwnButton; readonly h?: number; readonly gap?: number; readonly edge?: number; readonly className?: string }) {
+export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0] | null; readonly map?: Parameters<typeof MapButton>[0] | null; readonly wiki?: OwnButton; readonly sound?: OwnButton; readonly menu?: OwnButton; readonly h?: number; readonly gap?: number; readonly edge?: number; readonly className?: string }) {
   const store = useStore();
   const row = CORNER_ROW[useForm() === "phone" ? "phone" : "desk"];
   return (
-    <div className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
+    <div data-corner-row="" className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
       {props.deck !== null && <DeckButton {...props.deck} />}
       {props.map !== null && <MapButton {...props.map} />}
       {store.game.words.terms !== undefined && <RulesButton {...props.wiki} />}
+      <SoundButton {...props.sound} />
       <SettingsButton {...props.menu} />
     </div>
   );
 }
 
 /**
- * UNDO beside what stands at the page's top right, at its free end, so that the four signs stand where they stand without
+ * UNDO beside what stands at the page's top right, at its free end, so that the signs stand where they stand without
  * it: left of a row, under a column. `fight`: the page is a fight, whose table has its own place for it. `away`: the wiki
  * lies over the page, and what a step back would change cannot be seen.
  */

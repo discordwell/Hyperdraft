@@ -28,10 +28,6 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 
 /** The Heat count's line over the train: the wiki's own. */
 export const HEAT_LINE: string = term("heat").short;
-/** The ash pan's: the owner's own words (wiki/terms.ts). */
-export const PAN_LINE: string = term("ash-pan").short;
-/** Said under it while it hangs aslant. Regression (a stranger's look, 2026-12-24): it tipped, and its explanation was the level pan's. */
-export const PAN_TIPS = "It tips now: your next hand needs a shuffle.";
 
 const TRAIN = trainTuning(game);
 
@@ -42,6 +38,24 @@ const TRAIN = trainTuning(game);
  * cars fire in order and then the foes act, so a Brace car's Block was looked for before a hit that came first.
  */
 export const END_TURN_LINE = "Cards you coupled this turn activate, then the foes act, then your whole train activates.";
+
+/**
+ * The same with `burning` of the `standing` carriages alight for the last turn. Regression (a player by hand on a phone, 2026-12-27): it said that
+ * the whole train activates where all of it had burnt up by then, and the lever's 9 damage beside a Highball's 90 had no reason.
+ */
+export const endTurnLine = (burning: number, standing: number): string =>
+  burning === 0
+    ? END_TURN_LINE
+    : burning >= standing
+      ? "Your whole train burns up, then the foes act."
+      : `Cards you coupled this turn activate, ${burning === 1 ? "1 carriage burns up" : `${burning} carriages burn up`}, then the foes act, then the rest of your train activates.`;
+
+/**
+ * And the cards that couple of themselves as the next turn starts, by name. Regression (a player by hand, 28 December):
+ * 188 damage and all of the Heat were foretold with no card on the train that does either; the Salvage Hook was to couple one.
+ */
+export const joinsLine = (joins: readonly { readonly name: string; readonly flatcar: number }[]): string =>
+  joins.map((j, i) => `${i === 0 ? " As your next turn starts, " : " Then "}${j.name} couples on carriage ${j.flatcar}.`).join("");
 
 /**
  * What a Highball does, in the same order: `passes`, the passes it makes, and the `drag` it clears, told while there is some. Regression (a player's run, 2026-12-23): it said
@@ -66,8 +80,7 @@ export const wideLine = (m: { readonly passes: number; readonly alight: number; 
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
 
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
-// 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
-export const throwsLine = (cinders: number): string => `\nIt drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
+export const throwsLine = (cinders: number): string => `\nIt puts ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} in your discard pile.`;
 
 /** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). `works`: it activates with a foe aboard all the same (forecast.ts `worksBoarded`). */
 // 2026-12-24, as asked: this sentence, on the carriage he will take.
@@ -136,4 +149,4 @@ export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.",
 /** The way to move the sight, on a foe it can be moved to. */
 export const AIM_HERE = { mouse: "Press it to aim your carriages at it.", touch: "Tap it to aim your carriages at it.", keys: "Press it to aim your carriages at it." } as const;
 /** What the sight says on the foe it is on; the rule whole is the wiki's (mechanics/train/words.ts `train.aim`). */
-export const SIGHT_LINE = { mouse: "Press another foe to move the sight there, for nothing.", touch: "Tap another foe to move the sight there, for nothing." } as const;
+export const SIGHT_LINE = { mouse: "Press another foe to move the sight there, for nothing. Unless you set it, it goes to the foe with the least health.", touch: "Tap another foe to move the sight there, for nothing. Unless you set it, it goes to the foe with the least health." } as const;

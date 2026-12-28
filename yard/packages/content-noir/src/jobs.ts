@@ -26,7 +26,8 @@ const way = (says: string, gold: Gold, more: Partial<PayWay> = {}): PayWay => ({
 /** One way in every act, whatever the act. */
 const always = (w: PayWay): readonly (readonly PayWay[])[] => [[w], [w], [w]];
 
-const nobodyDown: Condition = { cond: "compare", of: { count: "beaten", only: "down" }, atMost: 0 };
+/** Whoever has got up again was put down all the same: the fee is gone for good. */
+const nobodyDown: Condition = { cond: "compare", of: { count: "beaten", only: "everDown" }, atMost: 0 };
 const byTurn = (atMost: number): Condition => ({ cond: "compare", of: { count: "turn" }, atMost });
 /** The turn a Rush Job has to be closed by: the later acts' cases ask for more. */
 const TRAIN = [3, 4, 4] as const;
@@ -53,7 +54,7 @@ const kinds: readonly JobDef[] = [
     inKind: [{ grant: "rest" }, { grant: "deck", does: "upgrade", n: 1 }, { grant: "maxHp", amount: 4 }],
   },
   {
-    id: EVIDENCE, name: "Evidence", says: "What you find is proof. In the last act each piece you have fills 1 of a step, up to 3.",
+    id: EVIDENCE, name: "Evidence", says: "What you find is proof: you start Act 3's first case with 1 symbol filled for each piece, up to 3.",
     pays: always(way("What he had on him", { min: 5, max: 10 })),
     inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },

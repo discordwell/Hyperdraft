@@ -15,7 +15,9 @@ import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { Drawn, SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import type { Shape } from "./engine.ts";
+import { DRAWN } from "../play/grid/board/drawn.js";
 import { lettered } from "../play/grid/board/letters.js";
 import { INK } from "../play/grid/pieces/palette.js";
 import { plate } from "../play/grid/pieces/plate.js";
@@ -27,6 +29,7 @@ const CSS = lettered(`
 .sa-title .sa-in{position:absolute;inset:0;padding:clamp(10px,5vh,52px) clamp(16px,5vw,90px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:clamp(6px,2vh,20px);box-sizing:border-box}
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
 .sa-title p{margin:0;line-height:1.35}
+.sa-title .sa-flat{max-width:min(100%,clamp(480px,49vw,900px));font-size:clamp(18px,1.5vw,26px);text-wrap:pretty}
 .sa-title .sa-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.7vw,12px);width:clamp(520px,49vw,900px);max-width:100%}
 /* The plates. Their size never follows what they say: the two faces of a way lie in one place, and the one that is not said is only not seen. */
 .sa-title button{text-transform:none;letter-spacing:normal;text-align:left;border:1px solid;color:var(--game-white);--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:clamp(9px,.85vw,15px)}
@@ -62,6 +65,7 @@ ${plate(".sa-title button")}
 /* What is not a way to begin is smaller, and stands under them. */
 .sa-title .sa-foot{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px);min-height:44px;max-width:clamp(520px,49vw,900px)}
 .sa-title .sa-foot button{font:600 clamp(16px,1.05vw,18px)/1.1 var(--font-display);padding:8px 14px;min-height:40px;--plate:var(--game-deep);--cut:8px;flex:none}
+.sa-title .sa-foot .sa-horn{padding:0 11px}.sa-horn .a{fill:currentColor}.sa-horn .b{fill:currentColor;fill-opacity:.62}
 .sa-title [data-region=record-notice]{font-size:clamp(14px,1vw,16px)}
 @media (max-height:480px){
 /* All of it stands clear of the two ships and of the freighters: her bow lies beside Continue, so that is shorter than the row under it. */
@@ -125,7 +129,8 @@ const Plate = ({ way, sign }: { readonly way: Way; readonly sign: ReactNode }) =
   </button>
 );
 
-export function Title({ model, send }: ViewProps<Shape>) {
+/** `flat`: this browser gives no 3D, and all of the game is drawn in it. */
+export function Title({ model, send, flat }: ViewProps<Shape> & { readonly flat: boolean }) {
   const store = useStore();
   const { save } = model.shell;
   const { onward, regular, hard, tutorial, ending } = useStarts();
@@ -153,16 +158,18 @@ export function Title({ model, send }: ViewProps<Shape>) {
       <style>{CSS}</style>
       <div className="sa-in">
         <h1>{store.game.words.title}</h1>
-        <div className="sa-go">
+        {flat && <p className="sa-flat" role="status">This game needs 3D graphics, and this browser can’t draw them. Turn on graphics acceleration in its settings, or try another browser.</p>}
+        {!flat && <div className="sa-go">
           {onward !== null && <button {...pressed(onward)} className="sa-wide sa-on"><Face name={onward.word} line={<StartLine way={onward} />} /></button>}
           {ending !== null && <button {...pressed(ending)} className="sa-wide"><Face name="See the end again" line={<small>{won && placeOf(won)}</small>} /></button>}
           <Plate way={regular} sign={<Looks far={1} />} />
           <Plate way={hard} sign={<Looks far={3} />} />
           {tutorial !== null && <Plate way={tutorial} sign={<Hand />} />}
-        </div>
+        </div>}
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div className="sa-foot">
           <button type="button" data-control="settings" onClick={() => send({ kind: "drawer", open: MENU })}>Settings</button>
+          <SoundButton row className="sa-horn"><Drawn size={22} box="0 0 32 32" on={DRAWN["sound"]!} off={DRAWN["mute"]!} /></SoundButton>
           <RecordNotice holds style={{ maxWidth: "none", textAlign: "left", textWrap: "wrap" }} />
         </div>
       </div>

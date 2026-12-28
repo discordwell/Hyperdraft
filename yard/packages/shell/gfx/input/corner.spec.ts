@@ -1,4 +1,4 @@
-// The corner of every page of a run (ui/Corner.tsx) by mouse and keys: deck, map, wiki, menu at the top right, and a map
+// The corner of every page of a run (ui/Corner.tsx) by mouse and keys: deck, map, wiki, sound, menu at the top right, and a map
 // that is called up over any page and put away again with that page as it was. (The owner, 2026-12-24: "You should always
 // have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map.")
 // A game whose pages are not under the shell's corner skips it.
@@ -50,7 +50,7 @@ async function withMap(page: Page, only: RegExp, more?: string): Promise<unknown
   return null;
 }
 
-test("the four signs stand at the top right of every page of a run, in one order, and nothing lies over one", async ({ page }) => {
+test("the five signs stand at the top right of every page of a run, in one order, and nothing lies over one", async ({ page }) => {
   let seen = 0;
   const wrong: string[] = [];
   for (const [kind, f] of await pages(page)) {
@@ -58,7 +58,7 @@ test("the four signs stand at the top right of every page of a run, in one order
     const at = await page.evaluate((corner) => {
       const app = document.querySelector('[data-region="app"]')!.getBoundingClientRect(), el = document.querySelector(corner);
       if (el === null) return null;
-      // UNDO stands with them where the game's page has none, at their free end, so that none of the four moves (ui/Corner.tsx).
+      // UNDO stands with them where the game's page has none, at their free end, so that none of the five moves (ui/Corner.tsx).
       const signs = [...el.querySelectorAll<HTMLElement>('[data-control]:not([data-control="undo"])')].filter((e) => e.checkVisibility()).map((e) => {
         const r = e.getBoundingClientRect();
         return { name: e.dataset["control"]!, x: r.left, y: r.top, right: r.right, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(corner) != null };

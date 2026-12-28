@@ -1,10 +1,13 @@
-import { cos, define, glow, gradient, ledge, oval, p, path, PI, round, sequence, sin, stand, standHer, stroke, use, water } from '../unknowns/kit.ts'
+import { bubbles, cos, define, drained, drawn, glow, gradient, ledge, lids, oval, p, path, PI, round, sequence, sin, stand, standHer, stroke, use, water, type Lid, type Pose } from '../unknowns/kit.ts'
 import { alive, hangs, moves, still, together, type Box, type Piece, type Way } from '../alive.ts'
+import type { Animal } from '../figures.ts'
+import { hers, outline, type Act } from '../palette.ts'
 import { carmine } from './carmine.ts'
+import { hollis } from './hollis.ts'
 import { SWORD } from '../hunters.ts'
 import { snow } from './end.ts'
 import { dart } from './shelf.ts'
-import { flecks, shafts } from './water.ts'
+import { flecks, rising, shafts } from './water.ts'
 import { whale } from './whale.ts'
 
 const edge = '#561873'
@@ -31,10 +34,10 @@ function last() {
 /**
  * What the fight left of Broadbill: his sword to the hilt in the rock above, and he before it without it, a splintered stump
  * where it was (the owner, 2026-12-21: he is drawn without it, also in the picture that opens Act 2, where it now sticks in
- * the rock).
+ * the rock). His eyes are shut, as they were beside the prizes: he swam off awake (the owner's Mac, 2026-12-28).
  */
 const swordless = (): readonly Piece[] => [
-  alive(stand('broadbill','sparks',1352,176,300,{ angle: -10, n: 1 }),{ ms: 6800, ways: [hangs(9,6,4700,900,1.2,[1352,176])] }), still(sword(),[1520,-20,460,390])]
+  moves(drawn(stand('broadbill','sparks',1352,176,300,{ angle: -10, n: 1, sink: .6, breath: 0 }),'shut'),[1052,-124,600,600],hangs(6,5,5100,0,1.4,[1352,176])), still(sword(),[1520,-20,460,390])]
 const sword = () =>
   path('M1556 128l10 -8 -4 -5 13 -6L1712 88V101L1577 126l-9 -1 4 6Z',SWORD.steel,edge,6) + stroke('M1582 113L1704 93',SWORD.shine,4.5) +
   path('M1556 128l10 -8 -4 -5 13 -6 4 17 -11 -1 4 6Z',SWORD.bone,edge,3) + gradient('crag',['#8f86a8','#54477c','#2a2050']) +
@@ -74,44 +77,107 @@ const opens2 = (behind: () => readonly Piece[], over: readonly Piece[] = []) => 
   ]
 }
 export const act_2 = opens2(swordless)
-/** What the fight left of Gloves: he hangs in his own blood up there with his white gloves drawn in, and his own pack goes round him. */
+/** One that is beaten: its eyes shut, as limp as it lay at the end of its fight; belly up, but for one that lay down. */
+const beaten = (id: Animal, act: Act, x: number, y: number, w: number, { up = true, angle = 0, ms = 5100, lid = 'shut', ...held }: Pose & { up?: boolean, ms?: number, lid?: Lid } = {}): Piece =>
+  moves(drawn(stand(id,act,x,y,w,{ sink: 1, breath: 0, ...held, angle: angle+(up ? 180 : 0), flip: true }),lid),[x-w,y-w,2*w,2*w],hangs(6,5,ms,0,1.4,[x,y]))
+/** The same without a colour left in it, as a squid is that has given up. */
+const white = (it: Piece): Piece => ({ ...it, art: drained(it.art,outline.bottom) })
+/** What the fight left of Gloves: he drifts belly up in his own blood, and his own pack goes round him. */
 const bled = (): readonly Piece[] => {
   const silky = (x: number, y: number, w: number, angle: number, flip: boolean, i: number) =>
     alive(stand('silky','sparks',x,y,w,{ angle, flip }),{ ms: 3000+400*i, ways: [{ ms: 5200+700*i, from: 1500*i, back: true, ease: 'ease-in-out', steps: [{ x: flip ? 46 : -46, y: 12 },{ y: -10 },{ x: flip ? -52 : 52, y: 6 }] }] })
-  return [silky(1130,190,150,-6,false,0), silky(1606,96,136,8,true,1), alive(stand('gloves','sparks',1366,164,330,{ angle: -4, n: 1 }),{ ms: 8200, ways: [hangs(6,5,5100,0,1.4,[1366,164])] }), silky(1712,226,120,-12,true,2)]
+  return [silky(1130,190,150,-6,false,0), silky(1606,96,136,8,true,1), beaten('gloves','sparks',1366,164,330,{ angle: -8, sink: .3, n: 1 }), silky(1712,226,120,-12,true,2)]
 }
 const wisp = (d: string, c: string, w: number) => stroke(d,c,w,.5)
 const gore: readonly Piece[] = [moves(glow(1366,140,580,290,'#a3123c',.95) + glow(1366,160,390,200,'#c21c46',.9) + glow(1330,170,220,130,'#7a0b2c',.8),[780,-160,1180,600],{ ms: 4400, back: true, ease: 'ease-in-out', about: [1366,150], steps: [{ size: .96, seen: .86 },{ size: 1.04 }] }),
   moves(wisp('M1040 70C1120 40 1170 100 1250 66M1480 290C1550 270 1600 316 1690 286','#d2365a',16) + wisp('M1060 280C1120 252 1170 302 1240 274M1490 30C1560 10 1640 56 1720 30','#5e0a26',14),[1020,0,720,330],hangs(16,5,6100,0,1.5,[1366,150]))]
 export const act_2_gloves = opens2(bled,gore)
+/** What it left of the Bull Sea Lion: he drifts belly up with nothing in his jaws, and the breath he held goes up without him. */
+export const act_2_sea_lion = opens2(() => [...rising((x,y,r) => bubbles([x,y,r]),[[1566,66,13],[1588,30,8],[1548,22,18]]), beaten('sea_lion','sparks',1390,164,310,{ angle: -20, sink: .5, n: 0 })])
+/** What it left of the Man o' War: limp, its sail fallen flat, as it lay there. */
+export const act_2_man_o_war = opens2(() => [beaten('war_sail','sparks',1370,130,300,{ up: false, angle: 8 })])
+
+/** The pale plain of the bottom. */
+const plain = () => water('bottom',{ pool: [1100,330,900,360], far: ['fight',.3], foot: .1, top: 1, shine: .6, light: '#b9b6e6' }) + ledge('bottom',[[-20,470],[420,452],[980,446],[1500,454],[1990,470]])
+/** The whale come to rest on it, silt drifted up against her. */
+const lies = (x: number, y: number, k = 1): Piece => still(`<g transform="translate(${x} ${y}) scale(${k})">${whale(0,-22,.6,2)}${gradient('heap',['#efe8ee','#b9abc4'])}${path('M-430 92C-330 50 -220 76 -90 62C40 50 150 66 260 44C380 34 450 70 520 92Q0 126 -430 92Z','url(#heap)')}</g>`,[x-round(520*k),y-round(260*k),round(1060*k),round(420*k)])
 
 /**
- * Act 3 begins: the pale plain and the whale come to rest on it, and Carmine there first, his pack going round her in a
- * ring with no way through.
+ * Act 3 begins: from the last ledge, far down, the pale plain and the whale come to rest on it, and Carmine there first, his
+ * pack going round her in a ring with no way through. She stood beside the whale here, with all of Act 3's way down still
+ * before her (a stranger, 2026-12-27).
  */
-export const act_3 = (): readonly Piece[] => {
-  const r = sequence(88), [X,Y] = [1230,556], parts = 8
+const opens3 = (behind: () => readonly Piece[]) => (): readonly Piece[] => {
+  const r = sequence(88), [X,Y] = [1290,650], parts = 8
   const half = (): { all: string; red: string[] } => ({ all: '', red: Array<string>(parts).fill('') }), far = half(), near = half()
   for (let i=0; i<168; i++) {
-    const a = 2*PI*(i+.6*r())/168, lane = 1+.15*(i%3-1)+.1*(r()-.5), y = Y+190*lane*sin(a), k = .5+.34*(1+sin(a))/2
-    const put = [X+580*lane*cos(a),y,k,round(atan2(190*cos(a),-580*sin(a))*180/PI+(r()-.5)*14)] as const, side = sin(a) < 0 ? far : near
+    const a = 2*PI*(i+.6*r())/168, lane = 1+.15*(i%3-1)+.1*(r()-.5), y = Y+124*lane*sin(a), k = .34+.2*(1+sin(a))/2
+    const put = [X+410*lane*cos(a),y,k,round(atan2(124*cos(a),-410*sin(a))*180/PI+(r()-.5)*14)] as const, side = sin(a) < 0 ? far : near
     side.all += use('dart',...put)
     if (r() < .5) side.red[i*parts/168|0] += use('flashes',...put)
   }
   // The red runs on round the ring, and never stops: there is no way through.
-  const RUN = 3600, box: Box = [X-760,Y-290,1520,580]
+  const RUN = 3600, box: Box = [X-540,Y-200,1080,400]
   const pack = ({ all, red }: typeof far): readonly Piece[] => together([still(dart + all,box), ...red.flatMap((some,i) => some === '' ? [] :
     [moves(dart + some,box,{ ms: RUN, from: RUN*(1-i/parts), steps: [{ seen: 1 },{ at: .16, seen: .9 },{ at: .4, seen: 0 },{ at: .86, seen: 0 },{ seen: 1 }] })])],
     { ms: 5200, back: true, ease: 'ease-in-out', about: [X,Y], steps: [{ x: -7, turn: -.7 },{ x: 7, turn: .7 }] })
   return [
-    still(water('bottom',{ pool: [1100,330,900,360], far: ['fight',.3], foot: .1, top: 1, shine: .6, light: '#b9b6e6' }) +
-      ledge('bottom',[[-20,470],[420,452],[980,446],[1500,454],[1990,470]]) + glow(X,Y,820,300,'#e0566a',.38) + snow(60,31)),
+    still(plain() + glow(X,Y,600,210,'#e0566a',.38) + snow(60,31)),
     ...flecks(26,57,{ y: -150, ms: 15000, color: p.pearl }), ...pack(far),
-    still(whale(X,Y-22,.6,2) + gradient('heap',['#efe8ee','#b9abc4']) + path(`M${X-430} ${Y+92}C${X-330} ${Y+50} ${X-220} ${Y+76} ${X-90} ${Y+62}C${X+40} ${Y+50} ${X+150} ${Y+66} ${X+260} ${Y+44}C${X+380} ${Y+34} ${X+450} ${Y+70} ${X+520} ${Y+92}Q${X} ${Y+126} ${X-430} ${Y+92}Z`,'url(#heap)'),[X-520,Y-260,1060,420]),
-    ...pack(near), still(glow(1560,280,360,230,'#e0566a',.5),[1190,40,740,480]),
-    ...together(carmine(1500,270,.42,-6),{ ms: 9000, once: true, ease: 'cubic-bezier(.12,.6,.3,1)', about: [1500,270], steps: [{ x: 60, y: -24 },{}] },hangs(6,4,4300,0,.6,[1500,270])),
+    lies(X,Y,.7),
+    ...pack(near), still(glow(1540,440,270,170,'#e0566a',.5),[1260,260,560,360]),
+    ...together(carmine(1500,430,.3,-6),{ ms: 9000, once: true, ease: 'cubic-bezier(.12,.6,.3,1)', about: [1500,430], steps: [{ x: 60, y: -24 },{}] },hangs(6,4,4300,0,.6,[1500,430])),
+    ...behind(),
+    still(last(),[-20,340,780,400]),
+    alive(stand('bosun','bottom',196,300,280),{ from: 1600, ways: [hangs(3,3,4100)] }),
+    alive(standHer('bottom',456,268,350,{ arms: { 5: { to: [[552,280],[650,300],[740,350],[800,430]], front: true } } }),{ ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [456,372], steps: [{ tall: .985 },{ tall: 1.018, turn: .7 }] }] }),
+    alive(stand('whisk','bottom',800,206,190,{ angle: 30 }),{ ms: 3300, ways: [hangs(6,7,1900)] }),
+  ]
+}
+
+/** The arm Maren goes on without, its cut end at `x`, `y`: it rolls itself up yet. */
+function arm(x: number, y: number, k: number, angle: number, curl = 1): string {
+  const n = 30, at: (readonly [number, number, number, number])[] = []
+  for (let i=0, u=0, v=0, a=0; i<=n; i++) {
+    const t = i/n
+    at.push([u,v,a,15*(1-t)**.8+2.4])
+    a += curl*(.035+.42*t**2.4)
+    u += 8.6*(1-.62*t)*cos(a); v += 8.6*(1-.62*t)*sin(a)
+  }
+  const side = (s: number) => at.map(([u,v,a,r]) => `${round(u-s*r*sin(a))} ${round(v+s*r*cos(a))}`)
+  const cups = at.filter((_,i) => i%2 === 1 && i < n-3).map(([u,v,a,r]) => { const s = curl*.5*r, cu = u-s*sin(a), cv = v+s*cos(a); return oval(round(cu),round(cv),.42*r,.42*r,hers.ring) + oval(round(cu),round(cv),.2*r,.2*r,hers.well) }).join('')
+  return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${k})">${path(`M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`,hers.back,outline.bottom,5) + cups + oval(0,0,6,14,hers.pale) + oval(0,0,2.6,6,hers.ring)}</g>`
+}
+/** What was left of Act 2's boss on the way down, `goes` in its own time, and her arm in its hold still. */
+const kept = (it: Piece, own: string): Piece => ({ ...it, art: it.art + own })
+
+/** An eye shut that `drawn` leaves open: Mother Holdfast's own heavy lid lies over it, and there it goes unseen. */
+const shut = (x: number, y: number, r: number, color: string) => lids([{ part: 0, x, y, r, color, belly: color }],'shut')
+
+/** Auntie Glim, her lamp out and the arm between her teeth. */
+export const act_3 = opens3(() => [kept(beaten('glim','sparks',1130,150,290,{ up: false, angle: 14, n: 0 }),arm(1108,236,1,158))])
+/** Mother Holdfast, the arm in one of hers. */
+export const act_3_holdfast = opens3(() => [kept(beaten('holdfast','sparks',1150,150,300,{ up: false, angle: 10, n: 0 }),shut(1129,140,18.5,'#7d2a44') + arm(1064,150,1,160))])
+/** The Flasher, as pale as she fell, the arm among its hooks. */
+export const act_3_flasher = opens3(() => [kept(white(beaten('flasher','sparks',1150,150,320,{ up: false, angle: 10 })),arm(1072,214,1,158))])
+/** The Fire Body, the arm in its open end. */
+export const act_3_fire_body = opens3(() => [kept(beaten('fire_body','sparks',1160,150,320,{ up: false, angle: 10 }),arm(1046,136,1,164))])
+
+/** Carmine is beaten: he lies on the plain as he fell, white; his whole pack goes off without him; Old Hollis is on his way to him; and nobody is between Maren and the whale. */
+export const left = (): readonly Piece[] => {
+  const r = sequence(61), parts = 4, going = Array<string>(parts).fill('')
+  for (let i=0; i<150; i++) {
+    const t = r()**.8, x = 1500-1120*t+(r()-.5)*190*(1.15-t), y = 330-330*t**.8+110*sin(3.4*t)+(r()-.5)*150*(1.15-t)
+    going[i%parts] += use('dart',x,y,.62-.46*t,196+18*cos(3.4*t)+(r()-.5)*20,false,1-.5*t)
+  }
+  return [
+    still(plain() + snow(60,31)), ...flecks(26,57,{ y: -150, ms: 15000, color: p.pearl }),
+    ...together(hollis(1720,300,.2,-4),{ ms: 60000, once: true, ease: 'linear', steps: [{ x: 60, y: -10 },{ x: -160, y: 60 }] }),
+    ...going.map((all,i) => moves(dart + all,[180,-60,1560,560],{ ms: 52000, once: true, ease: 'cubic-bezier(.1,.5,.5,1)', about: [300,20], steps: [{ x: 60+20*i, y: 26 },{ x: -150-30*i, y: -70, size: .8 }] },hangs(6,4,1700+260*i,400*i))),
+    lies(1130,520),
+    white(beaten('carmine','bottom',1370,732,380,{ up: false, angle: 60 })),
     alive(stand('bosun','bottom',206,668,290),{ from: 1600, ways: [hangs(3,3,4300)] }),
-    alive(standHer('bottom',452,560,330,{ arms: { 1: { to: [[372,590],[320,560],[300,510],[326,480]] } } }),{ ms: 6400, ways: [{ ms: 3700, back: true, ease: 'ease-in-out', about: [452,660], steps: [{ y: 2, tall: .985 },{ y: -3, tall: 1.018 }] }] }),
-    alive(stand('whisk','bottom',300,400,180,{ angle: 6 }),{ ms: 3000, ways: [hangs(5,6,1700)] }),
+    alive(standHer('bottom',500,560,330,{ arms: { 5: { to: [[600,560],[660,520],[700,500],[730,506]], front: true } } }),{ ms: 6400, ways: [{ ms: 3700, back: true, ease: 'ease-in-out', about: [500,660], steps: [{ y: 2, tall: .985 },{ y: -3, tall: 1.018 }] }] }),
+    alive(stand('whisk','bottom',640,372,180,{ angle: 14 }),{ ms: 3000, ways: [hangs(5,6,1700)] }),
   ]
 }

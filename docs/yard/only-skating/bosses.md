@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, the Town Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Gatehouse Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not built:** the Huntsman's section below. He has another idea now, his net over the kind of trick she does most
 (`hard-asks.md`, 1).
 
@@ -75,7 +75,8 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
 his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
 name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
-since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+since before that it is a sign nobody can read yet. On Act 3's map the road goes on behind him to the Last Park, dark and by its name
+(three first runs on Hard took him for the end of the run, 2026-12-25); who waits there isn't said. A player's second run and every later one opens on this page, with her before
 the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
@@ -209,7 +210,7 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 
 **The guns came on 24 December.** Until then its cannon fired on turns 2, 4 and 6, for 8, 13 and 18, and a player wrote that it
 never threatened: his men hit for 2, the cannon fired once, and the right last click was always the last man. It took 3 to 4
-health of a good deck, a third of what the Town Clock takes of the same ones. Thirteen decks from the Town Clock's door, 62
+health of a good deck, a third of what the Gatehouse Clock takes of the same ones. Thirteen decks from the Gatehouse Clock's door, 62
 health, on Hard, the careful player: 3.5 health before, 8.8 with the guns, 9.3 in 3.0 turns with the guns and 470 health where he
 had 430; nobody fell, and the one who came with 41 health went on with 4. Six of the thirteen still pay nothing or 1: they stop
 two turns with 30 Block and more, and land 450 on turn 3 before it can fire at them a third time. A gun that adds more is no
@@ -241,7 +242,7 @@ turn 2, when three men and a shot of 17 meet 13 Block. Most of those it ended fe
 |---|---|---|---|
 | the Pay Wagon with 10 and 4 | 13.2 | 17 of 144 | 2.9 |
 | **with 5 and 3** | **8.0** | **9 of 144** | **2.9** |
-| the Town Clock | 6.6 | 1 of 144 | 3.1 |
+| the Gatehouse Clock | 6.6 | 1 of 144 | 3.1 |
 | the Giant at the Gate | 7.9 | 9 of 144 | 4.0 |
 
 The players counted it after, their own beginner before 35 decks and the strongest player before 20 of his, four deals each on Hard. The beginner paid 24.0 with 10
@@ -265,7 +266,7 @@ and the Wagon standing when it landed; a deck with Broken Record paid 1 by felli
 
 Regular has its own numbers and they stay (2, and 1 for each plate). A beginner's decks there pay the Wagon 0.3, the Clock 2.0 and the Giant 1.4.
 
-## The Town Clock (`a1-clock`, the other boss of Act 1): built
+## The Gatehouse Clock (`a1-clock`, the other boss of Act 1): built
 > **Every trick of hers moves its hand an hour. The hour is in her multiplier, and as her turn ends it strikes: she loses as
 > much health. A landing uses the hour up, and the hand drops back to one.**
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
@@ -348,7 +349,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
 - **On the stage, before a card:** the only way out of the city, and a man of the gate's own stones sat in it, the
   portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
   left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
-  out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
+  out (`skin/giant.ts`; the square is the Gatehouse Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
 - **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
   hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
   one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in before turn 10,
@@ -694,7 +695,9 @@ Block:* 27 for the first two pieces and 7 a turn after that, two big landings, a
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
 
-The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`.
+The rule is `mechanics/line/spots4.ts`, every number is in `content/park-level.ts`. That sentence is Regular's now: on Hard, since 25 December, she
+gives it one of four things each time and each only once, and no card costs her health there
+([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)).
 - **What was right in it and stays:** she hangs there and can't fall, and she has 60 health. So everybody lands on her, she
   stops at 1, whatever the landing was, and an arm comes out of her. That is an answer to a huge landing with something to
   see and no cap. Then it wears whatever Block she kept and hits for half of it more, and harder every turn, so her own good

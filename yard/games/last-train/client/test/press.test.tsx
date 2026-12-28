@@ -28,7 +28,6 @@ import type { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { Knot as Drawn, mounted } from "../../../../packages/shell/test/mounted.ts";
 import { aspectOf } from "../art.tsx";
 import { HELD_AT, fightKeys } from "../fight.tsx";
-import { handSpots } from "../layout.tsx";
 import { trainOf } from "../../players/record.ts";
 import { client } from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -63,19 +62,24 @@ async function stands(store: Store<Shape>, { form, size, by }: Form) {
   const model = store.getSnapshot().model as unknown as Model, l = layoutOfModel(model, box, aspectOf)!, hand = presentedHand(model)?.hand ?? [];
   const at = (x: number, y: number, timeStamp: number) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp, detail: 1 });
   const all = (): Knot[] => page.pressable()[0]!.up((k) => k.nodeName === "BODY")!.all();
+  /** The middle of a card where it lies in the row: one let go over the row lies there from then on. */
+  const lies = (uid: number): number => {
+    const { left, width } = page.styleOf("data-hand-card", String(uid));
+    return Number.parseFloat(String(left)) + Number.parseFloat(String(width)) / 2;
+  };
   return {
     ...page, store, l, hand, all, at,
     /** The card is taken from the hand and brought here. */
     brings: async (uid: number, to: { readonly x: number; readonly y: number }): Promise<void> => {
-      const from = handSpots(hand.length, l.hand.w)[hand.findIndex((h) => Number(h.uid) === uid)]!, y = l.hand.y + l.hand.h / 2;
-      await page.press("data-hand-card", String(uid), at(from.x + from.w / 2, y, 1000));
+      const x = lies(uid), y = l.hand.y + l.hand.h / 2;
+      await page.press("data-hand-card", String(uid), at(x, y, 1000));
       // A finger takes it by a slide up: one along the row moves the row.
-      await page.tells("pointermove", at(from.x + from.w / 2, y - 90, 1050));
+      await page.tells("pointermove", at(x, y - 90, 1050));
       for (const i of [2, 1, 0]) await page.tells("pointermove", at(to.x - 40 * i, to.y + 60 * i, 1300 - 100 * i));
     },
     /** It is pressed where it lies, and let go there. */
     taps: async (uid: number): Promise<void> => {
-      const r = handSpots(hand.length, l.hand.w)[hand.findIndex((h) => Number(h.uid) === uid)]!, here = at(r.x + r.w / 2, r.y + r.h / 2, 1000);
+      const here = at(lies(uid), l.hand.y + l.hand.h / 2, 1000);
       await page.press("data-hand-card", String(uid), here);
       await page.tells("pointerup", { ...here, timeStamp: 1080 });
       await page.point("data-hand-card", String(uid), here);
@@ -240,6 +244,18 @@ describe("a press", () => {
     }
   });
 
+  // BRIEF 5.179: that the sight moves was said only where a foe was pointed at (2026-12-25).
+  it.each(FORMS)("on the empty sight of any foe it can be set on sets it there: $form", async (f) => {
+    const { store } = drawnAt("fight-three-places", f.size, f.form, f.by), page = await stands(store, f);
+    const empty = page.all().filter((k) => k.attrs.has("data-sight-here")), keys = store.getSnapshot().legal.map((l) => l.key).filter((k) => k.includes(":aim:"));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(empty.map((k) => k.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key")).sort()).toEqual(keys.sort());
+    const last = empty.at(-1)!, key = last.up((x) => x.attrs.has("data-action-key"))!.attrs.get("data-action-key");
+    await page.pressOn(last, f.by);
+    expect(store.lastStep()?.key).toBe(key);
+    await page.away();
+  });
+
   it("anywhere on a card offered to a finger takes that card", async () => {
     const met = new Set<string>();
     for (const [id, takes] of [["reward", "takeCard:"], ["shop", "buyCard:"]] as const)
@@ -363,6 +379,9 @@ describe("a press", () => {
     // On a phone, 25 December: CONTINUE pressed just as the script came did nothing. She had that painting before her already.
     painting.comes(true);
     expect(painting.goesOn(7000)).toBe(true);
+    // Something more is said on it: a press that comes with it doesn't go past it unread.
+    painting.said(8000);
+    expect([8100, 8400].map((t) => painting.goesOn(t))).toEqual([false, true]);
 
     expect([meantBefore({ key: "Enter", repeat: false }, 120), meantBefore({ key: "Enter", repeat: true }, 900), meantBefore({ key: "Enter", repeat: false }, 900), meantBefore({ key: "Tab", repeat: false }, 120)]).toEqual([true, true, false, false]);
   });

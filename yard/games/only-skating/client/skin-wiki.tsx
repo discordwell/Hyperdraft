@@ -76,7 +76,7 @@ ${Object.entries(WITH_IT).map(([glyph, icon]) => `.wk .wk-sg:has(b):has([data-gl
 .wk .wk-ph > em { font-size: 29px; }
 .wk .wk-tc.wk-nowt { background: none; }
 .wk .wk-tray { background: ${laid("kerb_stone", "0 0 / 1200px 100%", BOOK.raise)}; }
-/* No page of this game writes a card's kind on it (test/looked.test.tsx). */
+/* No page of this game writes a card's kind on it. */
 .wk .card-kind { display: none; }
 [data-form="phone"].wk-root .wk-tab .wk-pic, [data-form="phone"].wk-root .wk-tab .wk-gl { scale: .86; }
 [data-form="phone"].wk-root .wk-peek { padding: 0 14px 10px; }

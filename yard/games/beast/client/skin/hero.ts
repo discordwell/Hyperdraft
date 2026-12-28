@@ -9,7 +9,7 @@ import type { CardAct } from './acts.ts';
 import { actNamed, goesTo, stays } from './acts.ts';
 import type { Loose, Motion, Spot, Stance } from './motions.ts';
 import { MOTIONS, READY } from './motions.ts';
-import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts';
+import { BACK, FAR_UP, ROOM, meets, placeFor, type Place, type Room } from './places.ts';
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
 import { mouthOf } from './saying.ts';
@@ -581,7 +581,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     if (stands === 'cage') goal.set(max(room.cage[0], place.x + .36), .04, .4);
     else if (stands === 'door') goal.set(room.cage[1] - .04, .06, .4);
     else if (stands === 'home' || act.to === null) goal.set(place.x + place.face * ((row.lets ?? motion.lets) === 'throws' ? .3 : .55), .1, .4);
-    else goal.set(act.to.across, -.5 + act.to.tall * .55, .4);
+    else goal.set(act.to.across, -.5 + (act.to.up > FAR_UP ? act.to.up : 0) + act.to.tall * .55, .4);
   }
 
   /** What he holds, `size` large: in his hand and turned as the stance turns it, or on his head. `behind`: how far he has it behind his back. */
@@ -661,7 +661,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     if (holder.visible && !worn && !hisOwn(row.hand)) holder.getWorldPosition(mouth); else if (man !== null) man.mouth(mouth); else head.getWorldPosition(mouth);
     root.worldToLocal(mouth);
     aimed(act, place, row, motion, room);
-    flies.show(row.fly ?? motion.fly, t, mouth, goal, spot, place.face);
+    flies.show(row.fly ?? motion.fly, t, mouth, goal, spot, place.face, act.to !== null && act.to.up > FAR_UP ? act.to.tall : 1);
   }
   const kept = new THREE.Vector3();
 

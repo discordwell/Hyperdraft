@@ -48,9 +48,11 @@ describe("a status that ends (ask delve T5-status-zero)", () => {
 describe("a hit told by what reached health (asks delve T5-take-partial, beast T5-hit-forms)", () => {
   const hit = (amount: number, absorbed: number, taken?: number) => ({ e: "hit", source: { src: "enemy", enemy: euid(1) }, target: player, amount, absorbed, attack: true, ...(taken === undefined ? {} : { taken }) });
   const act = (events: readonly unknown[]) => ({ block: "enemyAct", label: "Sewer Rat", children: events });
+  // A module says what a hit struck, by its place, beside the hit it took from.
+  const struck = (h: ReturnType<typeof hit>) => ("taken" in h ? [{ e: "mech", by: "walls", ev: "struck", n: 0, told: "", about: { block: 0 } }] : []);
   const lines = (words: Partial<Words>, ...hits: ReturnType<typeof hit>[]) => {
     const o = fight({ actorLead: "name", ...words });
-    return narrate([{ block: "enemyTurn", label: "", children: hits.map((h) => act([h])) } as never], o, copy(o));
+    return narrate([{ block: "enemyTurn", label: "", children: hits.map((h) => act([...struck(h), h])) } as never], o, copy(o));
   };
 
   it("says one form every time: what Block and a module took, and what you take off your health", () => {
@@ -407,13 +409,13 @@ describe("what the step's own events name", () => {
 });
 
 describe("what your next turn finds gone (Mothlight's lead, 2026-12-23: 32 said, 34 lost)", () => {
-  it("is said after Incoming where it is not the hits past Block alone, at least so much where something is hidden", () => {
-    const said = (lost: number, unknown: readonly unknown[] = []) => {
+  it("is said after Incoming where it is not the hits past Block alone, at least so much where what is hidden only adds to it", () => {
+    const said = (lost: number, unknown: readonly unknown[] = [], least?: true) => {
       const o = fight({ heroHealth: "health" }) as Observation & { screen: EncounterView };
-      Object.assign(o.screen.incoming, { lost, unknown });
+      Object.assign(o.screen.incoming, { lost, unknown, least });
       return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
     };
-    expect([said(3), said(5), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn"]);
+    expect([said(3), said(5), said(5, [{}], true), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn", "Incoming: 3, 3 after Block; 5 health lost by your next turn, as far as you can see"]);
   });
 });
 

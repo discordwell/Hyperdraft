@@ -10,7 +10,7 @@
 //     (index.ts `rime`, `beforeBlock`), core as the hand is discarded (`keepsHand`), and Wren's turn clears them as it
 //     starts (`rowTurnStart`).
 //   - Which counting stones have given a block its fires more this Work (`COUNTED`).
-//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Favour's free raises, written
+//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Favour's free raises, written
 //     here by the port's `forgeFree` through forge.ts `withFree`; the forge spends them and the run's close carries them.
 //
 // The op registry (ops/index.ts) loads this family; it reads the Work, the leaf, the measure's words and the forge only
@@ -21,6 +21,7 @@ import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from 
 import type { CourseCardData, CourseOp, CourseRun, CourseState, InHand, OpOf, OreByMetal, Size, Who, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { cardData, cardWidth, metalOf } from "../data.ts";
+import { atPoint } from "../keepsakes.ts";
 import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { courseTuning } from "../tuning.ts";
@@ -84,6 +85,10 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
+/** The ops that go along the hand from the left as a card fires: whom Set Aside keeps, what Bright as Day and Tool on Tool activate from it. */
+const ALONG: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["keep", "fireHand", "edgesFromHand"]);
+export const alongHand = (d: CourseCardData): boolean => allOps(d).some((o) => ALONG.has(o.op));
+
 /** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
 export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
@@ -100,11 +105,11 @@ export const behindWalls = (c: CourseState): boolean => rowMarks(c).behind !== u
 
 /**
  * What stays of `guard` as Wren's next turn starts: half of it, rounded down, while a Standing Stone stands, however many
- * do, so it grows by a sum and never by a product (2026-12-22); else none. The course's `keepsBlock` reads it as the
- * turn starts, and the fight's page before the Work is pressed.
+ * do, so it grows by a sum and never by a product (2026-12-22); all of it by a keepsake `held` (Tortoise); else none. The
+ * course's `keepsBlock` reads it as the turn starts, and the fight's page before the Work is pressed.
  */
-export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number): number =>
-  c.built.some((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0;
+export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number, held: readonly string[]): number =>
+  Math.max(atPoint("guardStays", { held, c, n: guard }), c.built.some((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0);
 
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
@@ -316,6 +321,8 @@ export const ROW_OPS: Family<RowOp> = {
       const left = on.filter((i) => i < x.b).length, right = on.length - left;
       x.port.weighs?.(x.s.uid, left, right);
       if (left === right) x.hit(x.foes(o.who), x.sized(x.tier, o.size));
+      // Regression (a reader of the text, 2026-12-25): it activated turn after turn, hit nobody, and no line said why.
+      else x.port.emit("tilts", left, { ...about(x), right });
     },
     // 2026-12-24: "with as many cards left as right" stood in four lines, and left no room for its picture in the hand.
     (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} as the middle card`,
@@ -354,7 +361,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // S34 Wheelbarrow: the next card comes back for next turn where it would go to the discard pile: a move or an edge
   // laid this Work. A thing that stands keeps its block and a used-up card is gone, so neither comes back (a used-up card
-  // coming back every turn would make Keld's Favour and Crust of Bread a loop a stalled fight farms).
+  // coming back every turn would make Favour and Crust of Bread a loop a stalled fight farms).
   returnNext: op<"returnNext">(
     { at: is.word("next") },
     (op, x) => {
@@ -482,7 +489,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `if the foe falls, gain ${s.n(o.n)} ore`,
   ),
 
-  // S45 Keld's Favour.
+  // S45 Favour.
   forgeFree: op<"forgeFree">(
     {},
     (_o, x) => void (x.c.freeRaise = true),
@@ -523,7 +530,7 @@ export const ROW_OPS: Family<RowOp> = {
   // S45 Clear the Rubble (2026-12-22: it hits for the cards left first, words.ts `addedTo`).
   exhaustJunk: op<"exhaustJunk">(
     {},
-    (_op, x) => void x.port.exhaustJunk(),
+    (_op, x) => x.port.exhaustJunk(leftInHand(x).flatMap((h) => (h.junk ? [h.uid] : []))),
     () => "throw out the Rubble",
   ),
 
@@ -598,7 +605,7 @@ function drawLater(es: EncSim, n: number): void {
   if (n > 0) es.enc.delayed.push({ effect: [{ op: "draw", n }], source: BY, turn: es.enc.turn + 1 });
 }
 
-/** A foe takes a card that was held for next turn: one that would stay in the hand stays no more, and of one called back to it (Keld's Heirloom, `returnNext`) the one more draw that would bring it goes too. */
+/** A foe takes a card that was held for next turn: one that would stay in the hand stays no more, and of one called back to it (Heirloom, `returnNext`) the one more draw that would bring it goes too. */
 export function letGo(es: EncSim, card: number): void {
   const c = courseState(es);
   if (c !== null && handStays(c).includes(card)) mark(c, { stay: handStays(c).filter((uid) => uid !== card) });
@@ -653,10 +660,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
     es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
     emitMech(es, COURSE, "healed", healed);
   },
-  exhaustJunk: () => {
-    const junk = es.enc.piles.hand.map((h) => h.uid).filter((u) => isJunk(es, u));
-    for (const u of junk) toExhausted(es, u);
-    return junk.length;
+  exhaustJunk: (left) => {
+    for (const uid of left) toExhausted(es, uid as CardUid);
   },
   ore: () => Object.values(courseRun(es).ore).reduce((a, n) => a + n, 0),
   spendOre: (n) => {

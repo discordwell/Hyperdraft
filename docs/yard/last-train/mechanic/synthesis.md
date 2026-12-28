@@ -127,10 +127,15 @@ What the whistle will fire is shown before it is blown: each laid card's chip, a
 
 ### 3.6 Cinders: the risk module `ash`
 
-- A highball throws **one Cinder for every car that ran in it**. They land on top of the draw pile at the next turn's
-  start, before the draw: the next hand pays.
-- A Cinder cannot be played. It can be laid for 1 as a dead car.
-- A Cinder in the hand at the whistle burns away. At the next turn's start Daisy loses **2** for each.
+What holds since 26 December 2026, in the owner's words in the game's own.md:
+
+- A highball puts **one Cinder for every car that ran in it** in the discard pile, and so does whatever else makes one
+  without saying "in your hand".
+- A Cinder costs **1** to play. By itself it does nothing else, and it is gone for the fight. It can be laid for 1 as a dead car.
+- A Cinder in the hand at the whistle burns away, and Daisy loses **2** for each, before the foes act.
+- The Cinders she has are the hand's and the discard pile's. What burns them takes the hand's first.
+- Asbestos Gloves and a coupled Slingshot each add damage to a Cinder played. The Cinder Pan (`ash_pan`) makes one free and
+  its burn cost nothing. No one of the three is enough by itself: a cost becomes a weapon by collecting them.
 - Cinders are gone when the fight ends.
 
 ### 3.7 Foes on the train (LN219)

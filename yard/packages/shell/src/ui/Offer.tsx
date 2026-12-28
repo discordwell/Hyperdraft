@@ -13,6 +13,7 @@ import { Art } from "./Art.tsx";
 import { ActionButton } from "./Button.tsx";
 import { RulesText } from "./card/Card.tsx";
 import { useTip } from "./Tip.tsx";
+import { WorksWith } from "./WorksWith.tsx";
 
 export type Thing = {
   /** The art key of its picture (`relic/<id>`); the game's stand-in is drawn until it is painted. */
@@ -54,7 +55,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
     const pic = Math.round(Math.min(PHONE_OFFER_PICTURE, props.width * 0.32));
     return (
       <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
-        <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ flex: 1, display: "flex", flexDirection: "row", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: PHONE.tap, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+        <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ position: "relative", flex: 1, display: "flex", flexDirection: "row", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: PHONE.tap, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
           <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
             <Art artKey={props.thing.picture} w={pic} h={pic} fit="contain" />
           </span>
@@ -68,6 +69,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
             </span>
             {props.under}
           </span>
+          <WorksWith thing={props.thing} />
         </ActionButton>
       </div>
     );
@@ -75,7 +77,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
   const pic = Math.round(props.picture ?? Math.min(160, props.width * 0.5));
   return (
     <div data-offer={props.thing.picture} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, display: "flex", ...props.style }}>
-      <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 18px", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>
+      <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 18px", minHeight: 0, textTransform: "none", whiteSpace: "normal" }}>
         <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={props.thing.picture} w={pic} h={pic} fit="contain" />
         </span>
@@ -90,6 +92,7 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
           {props.words ?? <RulesText text={props.thing.text} size={16} tips={true} />}
         </span>
         {props.under}
+        <WorksWith thing={props.thing} />
       </ActionButton>
     </div>
   );

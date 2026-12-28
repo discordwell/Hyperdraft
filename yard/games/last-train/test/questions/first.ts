@@ -119,7 +119,7 @@ export const PROOFS: Proofs = {
           now(car(1, "brace"), car(2, "brace"), foeHp("One", healthOf("model_one"))),
           end(),
           // The turn's hand follows them.
-          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
+          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(3)), "#21", "#22", ...labels(spare(5, 4)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
           now(car(1, null), car(2, null), hand("Rail1", "Rail2", ...labels(spare(5, 14)))),
         ],
       },
@@ -428,9 +428,9 @@ export const PROOFS: Proofs = {
       const g = withRoom("a1_heelers", "heeler", "heeler", "heeler");
       const full = healthOf("heeler");
       playedIn(g, {
-        // A Cinder at the back for the Heeler that goes for it on turn 2.
-        setup: fightOf("a1_heelers", { A: 1, B: 2, C: 3 }, [c("Head", "headbutt"), ...cinders(1), ...spare(3), c("Steam", "blowdown"), c("Card", "headbutt"), ...STRIKE, ...cinders(1, 2), ...spare(5, 4)]),
-        script: [end("{Head}@1,{Ash1}@2"), aim(1), play("Steam"), play("Card", "C"), ...strikes("A"), now(foesAre("B", "C")), end("{Ash2}@3"), now(foeHp("B", full), foeHp("C", full - HEADBUTT - BUTT))],
+        // Second Wind stands at the back for the Heeler that goes for it on turn 2.
+        setup: fightOf("a1_heelers", { A: 1, B: 2, C: 3 }, [c("Head", "headbutt"), ...cinders(1), ...spare(3), c("Steam", "blowdown"), c("Card", "headbutt"), ...STRIKE, ...spare(6, 4)]),
+        script: [end("{Head}@1,{Ash1}@2"), aim(1), play("Steam"), play("Card", "C"), ...strikes("A"), now(foesAre("B", "C")), end(), now(foeHp("B", full), foeHp("C", full - HEADBUTT - BUTT))],
       });
     },
   },

@@ -17,13 +17,13 @@ export const KNOWN: readonly Known[] = [
     check: "small",
     match: /^(hat|exposed) 10\.4 px$/,
     owner: "screen",
-    why: "At 1024 by 768 a rider's status symbol (Exposed on a Grab) and the tell's hat draw 10.4 px, under table.spec's 12 (seen on v2-tell-after and v2-crowd5, which table.spec never measured).",
+    why: "At 1024 by 768 a rider's status symbol (Exposed on a Grab) and the tell's hat draw 10.4 px, under the check's 12 (seen on v2-tell-after and v2-crowd5).",
   },
   {
     check: "marks",
     match: /^a by-then mark is 15\.6 px tall$/,
     owner: "screen",
-    why: "At 1024 by 768 on the five-enemy row (v2-crowd5) the by-then mark draws 15.6 px, under stage-v2's 18; the browser suite was not run after the retuning's merge (notes/loops-trunk.notes.md).",
+    why: "At 1024 by 768 on the five-enemy row (v2-crowd5) the by-then mark draws 15.6 px, under the check's 18.",
   },
   {
     check: "faces",

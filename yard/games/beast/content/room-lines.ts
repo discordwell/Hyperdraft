@@ -14,9 +14,9 @@ export type RoomLine = { readonly by: Voice; readonly text: string };
 /**
  * When an exchange is said. `in`: as the first hand is dealt. `comes`: when the thing that says its first line has come in
  * later. `shut`, `changed` and `helped`: the first door is shut on the Doorman, he has let himself out changed, and his help
- * is in. `won`: the last door is shut.
+ * is in. `won`: the last door is shut. `dark`: a boss's name has gone dark, the same in every room (`NAME_DARK`).
  */
-export type Moment = "in" | "comes" | "shut" | "changed" | "helped" | "won";
+export type Moment = "in" | "dark" | "comes" | "shut" | "changed" | "helped" | "won";
 export type RoomLines = Readonly<Partial<Record<Moment, readonly RoomLine[]>>>;
 
 const he = (text: string): RoomLine => ({ by: "player", text });
@@ -24,6 +24,7 @@ const ruth = (text: string): RoomLine => ({ by: "keeper", text });
 const loud = (text: string): RoomLine => ({ by: { loud: O5 }, text });
 const it = (thing: EnemyId, text: string, all?: true): RoomLine => ({ by: { thing, ...(all === undefined ? {} : { all }) }, text });
 
+const GUARD = one("guard"), SHIELD = one("hands"), RESEARCHER = two("chair");
 const GREY = one("grey"), DOG = one("scp_939"), JUMPS = one("scp_2006"), GORILLA = one("gorilla");
 const DIRECTOR = two("director"), DOCTOR = two("scp_049");
 const COMPUTER = three("scp_079"), MASK = three("scp_035"), REPTILE = three("scp_682");
@@ -50,11 +51,18 @@ const gate = (...helped: readonly RoomLine[]): RoomLines => ({
   won: [it(DOORMAN, "You could have left at any time, sir."), he("And lose?")],
 });
 
+/** The first time a boss's name goes dark over the door (mechanics/cage/off-air.ts), whoever it is. The coordinator's words, 2026-12-28. */
+export const NAME_DARK: readonly RoomLine[] = [he("You're off the air! Sit this one out!")];
+
 /** By a room's key, its case id without the pack's prefix. */
 export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 1.
   catcher: { in: [it(one("moth"), "Run! There's a house after me!"), he("How big?"), it(one("moth"), "Two bedrooms!")] },
   drains: { comes: [it(one("guard"), "I wasn't asleep."), he("You were snoring!")] },
+  // Why somebody of the Foundation stands beside an SCP is seen in the room and never said (2026-12-27, the owner: "invisible lore"
+  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Flagpole's are jokes and no reasons.
+  guards: { in: [it(GUARD, "It thinks I'm its mother.")] },
+  wish: { in: [it(SHIELD, "I read most of it.")] },
   wheels: { in: [he("Hi, Doctor! Your legs just growled at me!")] },
   gorillas: { in: [it(GORILLA, "This is a revolution!"), he("I love it! Who's in charge?"), it(GORILLA, "I am.", true)] },
   cell_nine: SIGNS,
@@ -62,7 +70,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   years: SIGNS,
   boss: {
     in: [it(GREY, "Don't mind me."), he("Okay!"), ruth("No. Mind him.")],
-    won: [it(GREY, "You won't remember this."), ruth("I've been after him for six years."), he("After who?")],
+    won: [it(GREY, "I was never here."), ruth("I've been after him for six years."), he("He was right there!")],
   },
   boss_939: {
     in: [it(DOG, "It's my first day."), he("No it isn't!"), ruth("That wasn't me. Don't talk.")],
@@ -75,6 +83,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 2.
   a2_nets: OUT,
   a2_rats: OUT,
+  a2_meeting: { in: [he("Hi, kitty!"), it(RESEARCHER, "That is the auditor.")] },
   a2_mid: HELD,
   a2_white_room: HELD,
   a2_quiet_room: HELD,
@@ -91,9 +100,13 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 3.
   a3_dogs: { in: [ruth("Whatever you do, don't throw anything."), he("FETCH!")] },
   a3_dock: { in: [ruth("There's nothing behind that door."), he("Then who's that?")] },
+  a3_pole: { in: [it(three("hands"), "He's on our side."), he("Does he know?")] },
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),
   a3_gate_chains: gate(ruth("It's all right. It's on seven chains."), he("I can see one.")),
   a3_gate_fire: gate(he("Sir! You're on fire!"), ruth("He knows.")),
+  // 2026-12-27, the owner on whoever sees SCP-3125 whole: "Not for you, … you're built different!" It is seen whole once, as ENTER goes down
+  // (client/script-stage.tsx `SeenWhole`).
+  a3_last: { in: [ruth("Whoever sees all of it dies."), he("I'm built different.")] },
   // The famous ones.
   room_173: { in: [ruth("Keep looking at it. Don't blink."), he("What happens if I blink?"), ruth("You won't have time to ask.")] },
   room_096: { in: [ruth("Don't film its face. It kills anybody who sees it."), he("How many viewers have we got?"), ruth("Turn it off.")] },

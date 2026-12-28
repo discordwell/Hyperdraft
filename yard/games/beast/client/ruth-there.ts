@@ -14,7 +14,9 @@ const THERE: ReadonlySet<string> = new Set(
     .map((c) => c.id as string),
 );
 
-export const ruthIsThere = (o: BeastObs | null): boolean => o?.screen.view === "encounter" && THERE.has(o.screen.case.id as string) && !ruthHeld(o);
+/** Whether she comes along to a fight, by its case. */
+export const ruthComesTo = (fight: string, o: BeastObs): boolean => THERE.has(fight) && !ruthHeld(o);
+export const ruthIsThere = (o: BeastObs | null): boolean => o?.screen.view === "encounter" && ruthComesTo(o.screen.case.id as string, o);
 
 /** Where she stands and how tall she is, by him: a step further back, between him and the cage. */
 export const ruthStand = (him: { readonly feet: Point; readonly height: number }): { readonly feet: Point; readonly height: number } => ({ feet: { x: him.feet.x + 0.4 * him.height, y: him.feet.y - 0.11 * him.height }, height: 0.62 * him.height });

@@ -1,13 +1,15 @@
 // The strongest player measured for each game, on Hard: players/strongest.json, and what "strongest" takes up from it.
 //
 // A thing is taken up only where it was measured against the player without it on the same seeds and won more, with the
-// 95% interval of the difference above 0 and the sign test under 0.05. Four kinds of thing:
+// 95% interval of the difference above 0 and the sign test under 0.05. Five kinds of thing:
 //
 // - Flags of the sim, such as a deeper search in a boss's fight. The ladder's measuring player (harness/jobs/ladder.ts)
 //   and "strongest" of bin/play-build.ts take them up on every build of the game whose sim knows them.
 // - A draft by trial fights (trial-draft.ts), `--draft trials`. It tries the cards on the foes and the deck of the build it
 //   plays, so where a player won more by it bin/play-build.ts lays it on just that player, on every build of the game. The
 //   ladder, which plays by the sim's own flags, does not.
+// - A draft by plans (plan-draft.ts), `--draft plans`: a deck found by playing on one build, in players/plans/GAME.json. It is
+//   laid like the draft by trial fights, on every build of the game; where the game's cards change, it is to be found anew.
 // - A route (route-price.ts). It plays by what fights cost on one build, and what it won there says little of the next: on
 //   one game it won 32 of 40 where the player's own way won 22, and on another build of that game, whose fights cost far
 //   more than its numbers say, it took a hurt player into a hard fight. So bin/play-build.ts lays it only on the player
@@ -15,12 +17,16 @@
 // - The bold road over a map (road.ts). It has no numbers of a build, so like the draft it is laid on just that player, on
 //   every build of the game.
 //
+// Where several of them won most together, the game names them as one, `laid`: then the bare "strongest" of
+// bin/play-build.ts is that whole player on Hard, and nothing is looked up for it piece by piece.
+//
 // What was tried and not taken up is kept too, so nobody plays it again unknowing. A route's numbers are the player's own
 // (bin/route-numbers.ts), in players/route/. To measure a game again: play both arms with bin/play-build.ts, then write
 // the trial.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Laid } from "./kit-play.ts";
 import { boldOf } from "./road.ts";
 import { isRoute } from "./route-price.ts";
 
@@ -54,6 +60,8 @@ export type Strongest = {
   readonly wins: Wins;
   /** Flags taken up: they go after the measuring player's own. */
   readonly flags?: string;
+  /** What is laid on `player`, all of it together: its last trial set the whole beside the same without one or more of its things, and it won more. */
+  readonly laid?: Pick<Laid, "habits" | "route" | "camp" | "turned" | "draft">;
   readonly tried?: readonly Tried[];
 };
 
@@ -76,6 +84,12 @@ export function measuredAs(yard: string, game: string, name: string): string {
   // Flags taken up are laid on the bare name already (bin/play-build.ts).
   if ((name !== "strongest" && name !== "habits") || its === null || its.flags !== undefined || !/^strongest( |$)/.test(its.player)) return name;
   return its.player.replace(/^strongest/, name);
+}
+
+/** The whole player that won most of a game, where it is known as one: what "strongest" plays by there on Hard. Null: it is put together from the trials. */
+export function wholeOf(yard: string, game: string): { readonly player: string; readonly laid: Laid } | null {
+  const its = strongestOf(yard, game);
+  return its?.laid === undefined ? null : { player: its.player, laid: its.laid };
 }
 
 /** Whether a trial showed that the player wins more with what was laid on it. */

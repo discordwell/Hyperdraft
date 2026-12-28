@@ -1,4 +1,4 @@
-// What the tests of who calls (act2-callers, act3-callers) are played with: a morning with somebody in the chair, an answer
+// What the tests of who calls (callers, and the game's events) are played with: a morning with somebody in the chair, an answer
 // given, and a fight with what the answer left you.
 
 import type { ActNo, CardDef, CardUid, FlagId, Game, GameState, LeadId } from "@yard/core";
@@ -38,7 +38,6 @@ export const seen = (s: GameState) => {
   if (o.view !== "encounter") throw new Error(`on ${o.view}`);
   return o;
 };
-export const waves = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.waves.map((w) => w.due) : []);
 /** What a relic of theirs says on the run's bar. */
 export const says = (s: GameState, relic: string): string | undefined => observe(noir, s).run.relics.find((r) => r.relic === relic)?.text;
 

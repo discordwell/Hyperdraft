@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece } from '../kit.ts';
 import { coat } from '../kit.ts';
 import { Clock } from '../fodder/nap.ts';
+import { leftOf } from './victim.ts';
 import { Bits } from './bits.ts';
 import { type Bead, type Grows, Shag, blend, lit } from './strands.ts';
 import { CLOTH, woven } from './woven.ts';
@@ -17,7 +18,8 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 type Three = readonly [x: number, y: number, z: number];
 type Rgb = readonly [number, number, number];
 
-const NAVY = lit(0x2b3752), DARK = lit(0x0b0e16), WORN = lit(0x667695), ORANGE = lit(0xb5501d), PALE = lit(0xd07a40), SACK = lit(0x9d8a64), SOIL = lit(0x54432a), GOLD = lit(0xa07a35), RED = lit(0x9c1f22);
+// Worn denim (2026-12-25): in the navy of the painting it was lost before a dark floor, and one saw an orange spot.
+const NAVY = lit(0x5c6a82), DARK = lit(0x1d2430), WORN = lit(0xa3aebf), ORANGE = lit(0xc0561f), PALE = lit(0xdd8748), SACK = lit(0xcdbd98), SOIL = lit(0x8a7450), GOLD = lit(0xd9ab4e), RED = lit(0x9c1f22);
 const spots = (x: number, y: number): number => .5 + .25 * sin(x * 1.3 + 2.1 * sin(y * .7)) + .25 * sin(y * 1.1 + 2.4 * sin(x * .9 + 1));
 /** Uniform cloth: pale where it is rubbed, along its folds. */
 const uniform = (s: number, r: number, folds: number): Rgb => blend(blend(NAVY, WORN, .62 * smooth(.6, .98, folds) + .3 * smooth(.6, .9, spots(s * 23, r * 19))), DARK, .85 * smooth(.42, .06, folds) + .25 * spots(s * 9, r * 7));
@@ -71,6 +73,14 @@ const WAITS: Stand = {
 const blended = <T,>(a: T, b: T, k: number): T => (typeof a === 'number' ? mix(a, b as number, k) : Array.isArray(a) ? a.map((x, i) => blended(x, (b as unknown as readonly unknown[])[i], k)) : Object.fromEntries(Object.entries(a as object).map(([n, x]) => [n, blended(x, (b as Record<string, unknown>)[n], k)]))) as T;
 const between = (a: Stand, b: Stand, k: number): Stand => (k <= 0 ? a : k >= 1 ? b : blended(a, b, k));
 
+/** The same with its other arm forward and its head on its other side (2026-12-25): two that stood in a row were one picture twice. */
+const turnedOver = ({ body, arms, feet, shut }: Stand): Stand => {
+  const over = ([x, y, z]: Three): Three => [x, y, -z];
+  return { body: body.map(([x, y, z], i): Three => [x + [0, 0, .6, 1.8, 4, 7.4, 10][i]!, y - [0, 0, 0, .4, 1.2, 2.6, 4.2][i]!, z + [0, 0, 0, .5, 1, 1.6, 2][i]!]), arms: [arms[1].map(over), arms[0].map((q, i): Three => { const [x, y, z] = over(q); return [x + [0, 1, 3, 6, 8][i]!, y + [0, 5, 12, 18, 23][i]!, z]; })], feet: [over(feet[1]), over(feet[0])], shut: [shut[1], shut[0]] };
+};
+/** How many have been made: every other one has its patches in other places. */
+let made = 0;
+
 /** How thick it is along its body and an arm. */
 const BODY = [[14.6, 11], [13, 10.6], [11.6, 10], [11, 9.6], [12.8, 11.4], [13.6, 12], [8, 7.6]] as const, ARM = [5.4, 4.9, 4.4, 4.2, 4.2] as const;
 
@@ -92,10 +102,10 @@ const AT = new THREE.Vector3(), OUT = new THREE.Vector3(), RUN = new THREE.Vecto
 const patchwork: Build = (kit) => {
   const { body, joint, mood } = kit;
   kit.turn(.1);
-  const all = joint(body), flesh = new Shag();
+  const all = joint(body), flesh = new Shag(), other = made++ % 2 === 1;
   const bodyOf = (so: Stand): Bead[] => so.body.map(([x, y, z], i): Bead => [x, y, z, BODY[i]![0], BODY[i]![1]]), armOf = (line: readonly Three[]): Bead[] => line.map(([x, y, z], i): Bead => [x, y, z, ARM[i]!, ARM[i]!]);
   // Its body is one sleeve, its cuff the hem: a gold stripe round that, and over the crown of it a piece of prison orange.
-  const isOrange = (s: number, r: number): boolean => { const u = (r + .5) % 1 - .5; return s > .72 - .25 * max(0, u - .02) && u > -.2 && u < .24; };
+  const isOrange = (s: number, r: number): boolean => { const u = (r + .5) % 1 - .5; return other ? (s > .66 && s < .99 && u > .10 - .3 * (s - .7) && u < .46) || (s > .34 && s < .52 && u > -.06 + .1 * s && u < .16) : s > .72 - .25 * max(0, u - .02) && u > -.2 && u < .24; };
   const nap = (long: number): Grows => ({ long: (s, r) => long * (.5 + spots(s * 17, r * 13)), tint: (s, r) => (isOrange(s, r) ? PALE : WORN), dense: .5, tuft: 1.4, gathers: .2, comb: .3, wide: .1 });
   const seam = (r: number): number => abs((r - .42 + 1.5) % 1 - .5);
   const trunk = flesh.limb(54, 40, bodyOf(LEANS), (s, r) => {
@@ -108,9 +118,9 @@ const patchwork: Build = (kit) => {
   const sack = (s: number, r: number): Rgb => blend(blend(SACK, SOIL, .55 * spots(s * 9, r * 8)), SOIL, .4 * smooth(.8, 1, s)), still: readonly Bead[] = [[0, 0, 0, 4, 4], [0, 8, 0, 4, 4]], hem = { ...nap(.55), tint: () => SACK, dense: 1 };
   const palms = [0, 1].map(() => flesh.limb(9, 14, still, sack, hem, { cloth: CLOTH.plush })), fingers = [0, 1].map(() => [0, 1, 2].map(() => flesh.limb(8, 11, still, sack, hem, { cloth: CLOTH.plush })));
   const legs = [0, 1].map(() => flesh.limb(12, 16, [[0, 20, 0, 6, 6], [0, 10, 0, 6, 6], [0, 2, 0, 6.6, 6.6]], (s, r) => (s < .42 ? uniform(s, r, folded(s, r, 4, 6)) : sack(s, r)), hem, { cloth: (s) => (s < .42 ? CLOTH.twill : CLOTH.plush), lumps: (s, r) => .5 * (spots(s * 9, r * 7) - .5) + (s < .42 ? .7 : 0) + (abs(s - .62) < .03 ? .5 : 0), caps: 4, ends: [1, .16] }));
-  const ears = [0, 1].map((k) => flesh.limb(9, 14, still, (s, r) => (s < .22 ? RED : k === 0 ? uniform(s, r, folded(s, r, 3, 2)) : blend(ORANGE, PALE, folded(s, r, 3, 5))), { ...nap(1.2), tint: () => (k === 0 ? WORN : PALE) }, { cloth: k === 0 ? CLOTH.twill : CLOTH.canvas, lumps: (s, r) => (s < .22 ? -.5 : 1.5 * (folded(s, r, 2.4, 2 + k) - .5)) }));
+  const ears = [0, 1].map((k) => flesh.limb(9, 14, still, (s, r) => (s < .22 ? RED : (k === 0) !== other ? uniform(s, r, folded(s, r, 3, 2)) : blend(ORANGE, PALE, folded(s, r, 3, 5))), { ...nap(1.2), tint: () => ((k === 0) !== other ? WORN : PALE) }, { cloth: (k === 0) !== other ? CLOTH.twill : CLOTH.canvas, lumps: (s, r) => (s < .22 ? -.5 : 1.5 * (folded(s, r, 2.4, 2 + k) - .5)) }));
   const string = flesh.limb(22, 6, [[0, 0, 0, .42, .42], [0, 20, 0, .42, .42]], (s, r) => blend(RED, DARK, .4 * (.5 + .5 * sin(s * 150 + r * 2 * PI))), undefined, { caps: 1 });
-  flesh.finish(all, { hangs: .3, rim: .6 }, 'little bear', -.8, woven);
+  flesh.finish(all, { hangs: .3, rim: 1.5 }, other ? 'little bear, the other' : 'little bear', -.8, woven);
 
   // What is on it: its two eyes, its last button, the stitches down its seams, and the paper that comes out between them.
   const eyes = joint(all), open = joint(eyes), shut = joint(eyes), pairs = ([[brass, dim, 4.1, true], [silver, slate, 2.9, false]] as const).map(([metal, dark, size, eagle]) => {
@@ -142,7 +152,7 @@ const patchwork: Build = (kit) => {
   });
 
   const clock = new Clock();
-  let struck = -9, was = 0;
+  let struck = -9, was = 0, landed = false, seen = 0, over = false;
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage), blow = clamp(attack), flees = abs(mood.flees), sleeps = kit.stands('sleeps', stage), hugs = kit.stands('hugs', stage), ready = kit.stands('braced', stage), shoves = kit.stands('shoves', stage);
     if (hit > .5 && was <= .5) struck = time;
@@ -150,27 +160,34 @@ const patchwork: Build = (kit) => {
     // Left to itself it rocks from one stump to the other, feels ahead with the one hand, and drags the other after it.
     const beat = time * 2.1, rocks = sin(beat), feels = sin(time * 1.3), quiet = (1 - blow) * (1 - flees) * (1 - hit) * (1 - sleeps);
     let so: Stand = LEANS;
-    so = between(so, WINDS, ready);
+    // Every other one in the row has its other arm forward: told while they come in and find their places.
+    const before = seen < 90 ? leftOf(kit, 'beast_bear') : null;
+    if (before !== null) { seen++; over = before % 2 === 1; }
+    // Its arms go back over its head only just before it leaps: held so all the while, nobody could tell arm from head.
+    if (blow > .55) landed = true; else if (blow < .02) landed = false;
+    const winds = landed ? 0 : smooth(.015, .09, blow) * (1 - smooth(.22, .5, blow));
+    so = between(so, WINDS, winds);
     // Its hug begins as its blow does, however it stood; in the cage it holds on, and squeezes.
     const grips = max(hugs, mood.own);
-    if (blow > 0 && hugs < .5) so = between(so, CLASPS, blow);
+    if (blow > 0 && hugs < .5) so = between(so, CLASPS, landed ? blow : smooth(.2, .6, blow));
     so = between(so, HUGS, grips);
     so = between(so, WAITS, max(mood.down, shoves));
     so = between(so, LIES, sleeps);
     so = between(so, FLOPS, max(hit, .55 * flees));
+    if (over) so = turnedOver(so);
     const squeeze = grips * (.5 + .5 * sin(time * 3.2)), push = shoves * max(0, sin(time * 7.3)), steps = time * 26;
     const sway = (i: number): Three => [(1.7 * rocks * quiet + 2.6 * sin(steps) * flees) * i / 3 - 2.2 * squeeze * i / 6 - 3 * push * i / 6, -.7 * abs(rocks) * quiet * min(1, i / 2), 0];
     const line = so.body.map(([x, y, z], i): Bead => { const [a, b] = sway(i), r = BODY[i]!; return [x + a, y + b, z, r[0] * (1 - .05 * squeeze), r[1]]; });
     flesh.lay(trunk, line);
     for (const k of [0, 1] as const) {
-      const swing = k === 0 ? feels : sin(time * 1.1 + 2), wind = (i: number): Three => { const u = i / 4, [a, b] = sway(3); return [a + (k === 0 ? -2.4 * swing : 2 * swing) * u * u * quiet + 7 * sin(steps + k * PI - i * .7) * u * flees + (k === 0 ? 1 : -1) * 2 * squeeze * u, b * (1 - u) + (k === 0 ? 3.6 * sin(time * 1.3 - i * .7) : .6 * max(0, swing)) * u * quiet + 7 * abs(sin(steps + k * 2 - i * .5)) * u * flees, 2 * sin(time * 1.7 - i * .8 + k) * u * quiet]; };
+      const ahead = (k === 0) !== over, swing = ahead ? feels : sin(time * 1.1 + 2), wind = (i: number): Three => { const u = i / 4, [a, b] = sway(3); return [a + (ahead ? -2.4 * swing : 2 * swing) * u * u * quiet + 7 * sin(steps + k * PI - i * .7) * u * flees + (k === 0 ? 1 : -1) * 2 * squeeze * u, b * (1 - u) + (ahead ? 3.6 * sin(time * 1.3 - i * .7) : .6 * max(0, swing)) * u * quiet + 7 * abs(sin(steps + k * 2 - i * .5)) * u * flees, 2 * sin(time * 1.7 - i * .8 + k) * u * quiet]; };
       const arm = armOf(so.arms[k].map((p, i): Three => { const [a, b, c] = wind(i); return [p[0] + a, max(4.6, p[1] + b), p[2] + c]; }));
       flesh.lay(arms[k]!, arm);
       // A hand like a mitten: three thick fingers that shut.
       const a = arm[3]!, b = arm[4]!;
       RUN.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
       OUT.set(0, 0, 1).addScaledVector(RUN, -RUN.z).normalize(); SIDE.crossVectors(RUN, OUT);
-      const shutBy = clamp(so.shut[k] + (k === 0 ? .18 * sin(time * 2.7) * quiet : 0) + .3 * squeeze), on = (f: number, u: number, o: number, r: number, d = r): Bead => [b[0] + RUN.x * f + SIDE.x * u + OUT.x * o, max(r, b[1] + RUN.y * f + SIDE.y * u + OUT.y * o), b[2] + RUN.z * f + SIDE.z * u + OUT.z * o, r, d];
+      const shutBy = clamp(so.shut[k] - .1 * ready * Number(ahead) * quiet + (ahead ? .18 * sin(time * 2.7) * quiet : 0) + .3 * squeeze), on = (f: number, u: number, o: number, r: number, d = r): Bead => [b[0] + RUN.x * f + SIDE.x * u + OUT.x * o, max(r, b[1] + RUN.y * f + SIDE.y * u + OUT.y * o), b[2] + RUN.z * f + SIDE.z * u + OUT.z * o, r, d];
       flesh.lay(palms[k]!, [on(-1.4, 0, 0, 3.9), on(2.4, 0, 0, 5.6, 4.4), on(6, 0, 0, 6, 4.2)]);
       for (const [n, parts] of [-.8, .16, 1.35].entries()) {
         const bent = shutBy * 1.5, thumb = n === 2, f = thumb ? 2 : 6.6, u = [-2.6, 2.2, 4][n]!, long = thumb ? 7 : 8.6, c = cos(bent), s = sin(bent), way = parts * (thumb ? 1 : .55);

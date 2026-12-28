@@ -2,12 +2,9 @@
 // written): the starting cards, the hand, the first things, the rooms one hand long, and the page. What a player reads off
 // the page is read off the page as the shell draws it (`page`), beside what the step then does.
 
-import { join } from "node:path";
 import { expect } from "vitest";
-import { readManifest } from "../../../../packages/core/node/manifest.ts";
-import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
+import type { DeckEntry, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
-import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../helpers/as-it-was.ts";
@@ -18,12 +15,14 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { saying } from "../../wiki/pack.ts";
 import { SPENDS } from "../../wiki/questions.ts";
+import type { Tab } from "../helpers/page.ts";
+import { draw, page } from "../helpers/page.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf, cells, choose, end, gold, hand, hp, hype, many, now, onto, pile, play, push, seen, take, thing } from "../helpers/proof.ts";
 
 // ---- a fight ------------------------------------------------------------------------------------------------------------
 
-type Rest = Partial<Pick<ExampleSetup, "act" | "hp" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
+type Rest = Partial<Pick<ExampleSetup, "act" | "hp" | "gold" | "shuffles" | "mech">> & { readonly relics?: readonly TrophyKey[] };
 /** A room of the pack, its things labelled in the order they stand, those still to come after them. */
 const fight = (room: string, enemies: readonly string[], deck: readonly DeckEntry[], { relics = [], ...rest }: Rest = {}): ExampleSetup => ({
   case: pieceCaseId({ key: room }), difficulty: "regular", hp: HP, gold: 0, deck, relics: relics.map(trophyId), flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: Object.fromEntries(enemies.map((e, i) => [e, i + 1])), ...rest,
@@ -67,68 +66,6 @@ const kinds = (...ks: KindKey[]): readonly string[] => ks.map((k) => kindId(k) a
 
 // ---- the page -----------------------------------------------------------------------------------------------------------
 
-type Legal = { readonly key: string; readonly action: Action };
-type Tab = {
-  newRun(difficulty: Difficulty, on: { readonly seed: number }): void;
-  closeIntro(): void;
-  endCoached(): void;
-  settleNow(): void;
-  press(key: string): string | null;
-  continueRun(): boolean;
-  getSnapshot(): { readonly obs: unknown; readonly legal: readonly Legal[] };
-};
-type Page = {
-  /** A fight's page, `held` a card picked up. */
-  readonly draw: (state: GameState, held?: number) => string;
-  /** What a click on a hand card does (client/fight.tsx). */
-  readonly cardClick: (at: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }) => string;
-  /** One browser, which opens the game as often as it is called; and the page it then shows. */
-  readonly browser: () => () => Tab;
-  readonly shown: (tab: Tab) => string;
-};
-type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly at?: string; readonly via?: readonly string[] } };
-
-const YARD = join(import.meta.dirname, "../../../..");
-const from = (file: string): string => JSON.stringify(join(YARD, file));
-const PAGE = "virtual:beast-first-page";
-/** The shell's own page over the client, in one module graph with it, so the two share one React. */
-const SOURCE = `
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { Page } from ${from("packages/shell/src/app/App.tsx")};
-import { StoreContext } from ${from("packages/shell/src/app/context.tsx")};
-import { Store } from ${from("packages/shell/src/app/store.ts")};
-import { boxFor } from ${from("packages/shell/src/layout/screens.ts")};
-import { memoryStore } from ${from("packages/shell/src/session/save.ts")};
-import { ManualClock, fakeReplayer } from ${from("packages/shell/test/fixture/replayer.ts")};
-import client from ${from("games/beast/client/index.tsx")};
-export { cardClick } from ${from("games/beast/client/fight.tsx")};
-const tab = (storage) => {
-  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  return store;
-};
-export const shown = (store) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: boxFor({ w: 1440, h: 900 }).box })));
-export const browser = () => ((storage) => () => tab(storage))(memoryStore());
-export const draw = (state, held) => {
-  const store = tab(null);
-  store.loadFixture(state);
-  store.settleNow();
-  if (held !== undefined) store.send({ kind: "local", msg: { t: "aim", card: held } });
-  return shown(store);
-};
-`;
-const plugin = {
-  name: "beast-first-page",
-  enforce: "pre" as const,
-  resolveId: (id: string) => (id === PAGE ? `\0${PAGE}` : null),
-  load: (id: string) => (id === `\0${PAGE}` ? SOURCE : null),
-};
-let loaded: Promise<{ readonly client: Client; readonly other: Page }> | undefined;
-/** The client takes seconds to load, so every page is drawn through one load of it. */
-const page = (): NonNullable<typeof loaded> => (loaded ??= loadClientWith<Page, Client & never>(readManifest("beast"), PAGE, undefined, [plugin]));
-const draw = async (state: GameState, held?: number): Promise<string> => (await page()).other.draw(state, held);
-
 /** The number an end of the turn says it takes of his health, as it stands under its button: with "+?" where part of it is hidden, null for none. */
 function costUnder(markup: string, end: "press" | "hold"): string | null {
   const at = new RegExp(`data-costs="${end}"[^>]*>(.*?)HEALTH<`).exec(markup)?.[1];
@@ -157,7 +94,7 @@ export const PROOFS: Proofs = {
   // ---- the starting cards -------------------------------------------------------------------------------------------------
   "card-picked-up": {
     says: "fact",
-    shows: "Put Up Bars and Duck, clicked: the click picks the card up and plays nothing, the room lights up as the place it goes to, and a second click on the card puts it back. Played there, the one puts up 6 bars and the other gives 5 Block. A click in the lit room is pressed in client/test/aim.test.tsx.",
+    shows: "Put Up Bars and Duck, clicked: the click picks the card up and plays nothing, the room lights up as the place it goes to, and a second click on the card puts it back. Played there, the one puts up 6 bars and the other gives 5 Block. A click in the lit room is pressed in client/test/hand.test.tsx.",
     plays: [{ setup: TENANT([c("Bars", "put_up_bars"), DUCK, ...S(2), c("Hello1", "hello")]), script: [play("Bars"), now(bars(6)), play("Duck"), now(block(5))] }],
     run: async () => {
       const { cardClick } = (await page()).other;
@@ -224,12 +161,12 @@ export const PROOFS: Proofs = {
     ],
   },
   "buffering-stays": {
-    says: "no",
-    shows: "The Shop on Hard takes out any kind of card he has two of, and never Buffering. Buffering can't be played. Bargain Bin uses it up, and with the fight won it is in the deck.",
+    says: "fact",
+    shows: "The Shop on Hard takes out any kind of card he has two of, and never Buffering. Played, it does nothing and is used up (BRIEF 5.202), and with the fight won it is in the deck.",
     plays: [
       {
-        setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, c("Bin", "bargain_bin"), DUCK, c("Bars", "put_up_bars"), c("Hello1", "hello")]),
-        script: [now(canPlay("Stuck", null, false)), play("Bin", "Moth"), choose("Stuck"), now(pile("exhausted", "Stuck"), ...thing(0, { inCage: true })), play("Bars"), end(), now(WON, { check: "inDeck", card: "Stuck", is: true })],
+        setup: TENANT([{ label: "Stuck", card: game.content.hardJunk, upgraded: false }, ...S(2), DUCK, c("Bars", "put_up_bars")]),
+        script: [play("Stuck"), now(pile("exhausted", "Stuck"), ...thing(0, { fright: 0 })), play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Duck"), play("Bars"), end(), now(WON, { check: "inDeck", card: "Stuck", is: true })],
       },
     ],
     run: () => {
@@ -448,7 +385,7 @@ export const PROOFS: Proofs = {
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
-        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
+        const setup = fight("a2_rot", ["Big"], [c("Man", "hype_man"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)], { gold: 50 });
         const at4 = after({ setup, script: [play("Man")] });
         const l = legalActions(game, at4).find(({ action: a }) => a.t === "play" && a.card === 2);
         if (l === undefined) return [];

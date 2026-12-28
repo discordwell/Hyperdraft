@@ -19,7 +19,7 @@ export type Grade = { readonly low: readonly [number, number, number]; readonly 
  * run-whole R12, 7.2: a reused plate under its act's grade. Act 2 is teal and violet, Act 3 chartreuse and plum (the
  * acts' cores, art-acts' looks); the lights out is the plate at a third of its value under a plum-blue night.
  */
-export const GRADES = {
+const GRADES = {
   act2: { low: [0.26, 0.14, 0.4], high: [0.6, 0.95, 0.9], k: 0.4 },
   act3: { low: [0.3, 0.1, 0.26], high: [0.9, 0.98, 0.5], k: 0.4 },
   dark: { low: [0.03, 0.02, 0.07], high: [0.3, 0.26, 0.42], k: 0.72 },
@@ -137,14 +137,14 @@ const METER_LOOK: Readonly<Record<string, "water" | "concrete" | "lamps" | "nigh
 };
 
 /** The water's top at meter 0 to 3, as a share of the detective's height above the floor: ankles, knees, waist, chest (act2-staged 10.6). */
-export const WATER = [0.07, 0.27, 0.5, 0.7];
+const WATER = [0.07, 0.27, 0.5, 0.7];
 
 /**
  * How deep a person stands who is in the water upstage, at the least, as a share of their height: the waist
  * (act2.pictures.md, Sluice Gate Nine: "the striking miners waist-deep by the far wall"). Regression (the Her Mark 4b
  * look, finding 5): the strikers stood raised onto the gate's wheel, small and dry above the drawn water.
  */
-export const WADE = 0.5;
+const WADE = 0.5;
 
 /** The plates whose reverse shot looks through the opened glass at the house of windows (`scene/landlord`): the chamber's. */
 const HOUSE_GLASS: ReadonlySet<string> = new Set(["bg/case/under_crown_hill"]);
@@ -152,7 +152,7 @@ const HOUSE_GLASS: ReadonlySet<string> = new Set(["bg/case/under_crown_hill"]);
 /** The Landlord's pattern leans closer on enemy turns 1, 4, 7 (content act3/spine.ts `landlord`): how many by turn `t`, at most 4. */
 const leansBy = (turn: number): number => Math.min(4, turn <= 1 ? 0 : Math.floor((turn - 2) / 3) + 1);
 
-export type LookInput = {
+type LookInput = {
   readonly layout: EncounterLayout;
   readonly enc: EncounterView;
   readonly act: number;

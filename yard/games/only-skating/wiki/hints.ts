@@ -1,7 +1,8 @@
 // What the wiki tells a player beside the rules (packages/wiki/src/hints.ts): how to play, ways to win, what beginners get
-// wrong, one line against each foe, and what goes well together. Each line was held against the rules and the counts on
-// 2026-12-24 (docs/yard/only-skating/acts.md, engines.md, spots.md, bosses.md, pairs.md). A rule that changes takes its line
-// here with it. test/hints.test.ts holds every foe to a line and every id to a thing of the game.
+// wrong, and one line against each foe. Each line was held against the rules and the counts on 2026-12-24
+// (docs/yard/only-skating/acts.md, engines.md, spots.md, bosses.md). A rule that changes takes its line here with it. What
+// goes with what is hers to find out (the owner, 2026-12-28, BRIEF 5.237): a way says what kind of deck it is and its first
+// cards, and not the two that make it run. test/hints.test.ts holds every foe to a line and every id to a thing of the game.
 // The gods' blessings are neither cards nor parts, so a way names them in its lines alone.
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
@@ -20,26 +21,23 @@ export const hints: Hints = {
   ways: [
     {
       name: "Big spins",
-      lines: ["Get four spins on the bar and land. Four spins alone make the landing five times as big, and every spin after that adds more, so a few cards are enough to clear a room. Vertigo gives you two spins every turn, and with Kinetic your spins stay on the bar when you land."],
-      cards: ["three_sixty", "five_forty", "big_spin", "vertigo", "kinetic"],
+      lines: ["Get four spins on the bar and land. Four spins alone make the landing five times as big, and every spin after that adds more, so a few cards are enough to clear a room."],
+      cards: ["three_sixty", "five_forty", "big_spin"],
     },
     {
       name: "Many free tricks",
-      lines: ["Fill the turn with tricks that cost 0. Every trick makes the multiplier bigger, Flip Out counts all the tricks of the turn, and Quick Feet gives you cards and energy for every third one. Déjà Vu does the first trick of each turn twice, and Twin Tail does every trick that costs 0 twice."],
-      cards: ["pop_shove_it", "flip_out", "quick_feet", "deja_vu"],
-      relics: ["twin_tail"],
+      lines: ["Fill the turn with tricks that cost 0. Every trick makes the multiplier bigger, Flip Out counts all the tricks of the turn, and Quick Feet gives you cards and energy for every third one."],
+      cards: ["pop_shove_it", "flip_out", "quick_feet"],
     },
     {
       name: "Throw your Block",
-      lines: ["Pile up Block with grinds, then play Dead Weight, which adds all the Block you hold to the line. You lose little health while you build, and the same Block is your hit. With Unbending Plate it stays from turn to turn, so the next Dead Weight is bigger."],
+      lines: ["Pile up Block with grinds, then play Dead Weight, which adds all the Block you hold to the line. You lose little health while you build, and the same Block is your hit."],
       cards: ["dead_weight", "body_armour", "wallride"],
-      relics: ["organ_trucks", "unbending_plate"],
     },
     {
       name: "One of each kind",
-      lines: ["Put a spin, a grind, a hand trick and a flip on the bar, and the landing is more than four times as big. Smith and Nosebone are all four kinds in two cards, and Kitchen Sink puts up whatever you are missing. With Patchwork Deck you get 40 Block for landing it."],
-      cards: ["smith", "nosebone", "kitchen_sink"],
-      relics: ["patchwork_deck"],
+      lines: ["Put a spin, a grind, a hand trick and a flip on the bar, and the landing is more than four times as big. Some cards put up two kinds at once, so it takes fewer than four."],
+      cards: ["smith", "nosebone", "body_varial"],
     },
     {
       name: "See more cards",
@@ -113,23 +111,6 @@ export const hints: Hints = {
     bailiff_flip: "Block his hit whole before you ride, or land.",
     rails_bailiff: "These two have little health. Land on the first of them and not on Velvet: what is left over goes on through both and into her, but nothing goes on past her.",
     velvet: "A small landing is enough, because she stops at 1 health however hard you land. Then land on her again soon.",
-    receiver: "Each time you put it down, every card you landed and every card still in your hand costs you 1 health. Play the Block cards you hold before you land. But play only the Block you need, because it takes what you have left and hits harder for it.",
-  },
-  // The strongest pairs that were counted (docs/yard/only-skating/pairs.md, "The strongest two").
-  pairs: {
-    flat_bar: { cards: ["triple_flip", "impossible", "nine_hundred", "long_rail", "double_flip"], line: "You pay 1 for every card, so the dear ones are the ones to have." },
-    blood_tape: { cards: ["triple_flip"], line: "You can play it with too little energy, for health." },
-    sponsors_sticker: { cards: ["triple_flip"], line: "It costs 3, and Pay to Play gives you more energy every turn." },
-    sawdust: { cards: ["powerslide", "push", "bank_it"], line: "These empty the bar, and Sawdust adds points to the line for each symbol you lose." },
-    pro_model: { cards: ["too_easy", "red_mist", "kinetic", "vertigo", "ambidextrous", "hangtime"], line: "These are Styles, and Pro Model has them in play from the start of each fight." },
-    double_set: { cards: ["broken_record"], relics: ["bolts"], line: "You can land twice in a turn, and each of these keeps a trick in the line for the second landing." },
-    organ_trucks: { cards: ["dead_weight"], line: "Each grind gives you more Block, and Dead Weight adds your Block to the line." },
-    bald_grip_tape: { cards: ["white_knuckles"], line: "White Knuckles spends Grip, and Bald Grip Tape draws 2 cards for each one spent." },
-    patchwork_deck: { cards: ["kitchen_sink"], line: "Kitchen Sink puts up the kinds you are missing, and Patchwork Deck gives Block for landing them." },
-    heavy_wheels: { cards: ["run_it_back"], line: "Its printed cost is 2, so it gets the 15 points." },
-    wood_chipper: { cards: ["nine_hundred"], line: "Feed it one, and you play the 900 three times in one turn for nothing." },
-    // By the two rules, and not counted.
-    long_ride_home: { relics: ["folded_deck"], line: "A ride takes nothing off the bar with Folded Deck, so the bar you start on is still whole when your line can win." },
-    juggling_act: { cards: ["showboat"], line: "Juggling Act puts up flips for the cards in your hand, and Showboat gets points for each other flip." },
+    receiver: "Play only the Block you need, because it takes what you have left and hits harder for it. On Hard bring it out with a single trick and pay by the trick for that. Its own hit grows each turn, so give it that early, and the quarter of your health last. On Regular play the Block cards you hold before you land, because every card you landed or still hold costs you 1 health.",
   },
 };

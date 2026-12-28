@@ -74,6 +74,8 @@ export function done(game: Game, before: GameState, payload: string) {
   let waits: number | null = null;
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
+  /** Whether the herd has been spared: who goes after that rides with her, and nobody felled it. */
+  let rides = false;
   const came = new Map<number, number>();
   /** The damage her side has dealt the foes so far, whoever came in among them: not what the Town pays of its own health, and no less for what a foe gives back. */
   let damage = 0;
@@ -131,7 +133,9 @@ export function done(game: Game, before: GameState, payload: string) {
     if (e.e === "mech" && e.by === TRAIN && e.ev === "leaps") [freed, waits] = [e.about!.foe as number, e.n];
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
-    if (e.e === "defeated" && hp.has(e.enemy as number)) {
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "spared") rides = true;
+    if (e.e === "defeated" && rides && e.how === "fled") felled.set(e.enemy as number, "spared");
+    else if (e.e === "defeated" && hp.has(e.enemy as number)) {
       hp.set(e.enemy as number, 0);
       felled.set(e.enemy as number, !acted.has(e.enemy as number) ? "before" : e.how === "fled" ? "leaves" : "after");
     }
@@ -140,7 +144,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, met, hits, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, waits, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, met, hits, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, waits, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -154,7 +158,11 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
       continue;
     }
     if (f.sure) expect(`${where}: foe ${uid} ${hp} ${d.felled.get(Number(uid)) ?? "stands"}`).toBe(`${where}: foe ${uid} ${f.n} ${f.falls ?? "stands"}`);
-    else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+    else {
+      expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+      // A player by hand, 28 December: "≤0" on a foe's plate, and no skull.
+      expect(f.n, `${where}: foe ${uid} has none left and is not said to fall`).toBeGreaterThan(0);
+    }
     sure &&= f.sure;
   }
   // One draw's number, or the least of what the draws played come to.
@@ -209,7 +217,6 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     // Read on several draws, it may hang on the Cinders that come up, which it does not say: no card of the pack lays Drag for one.
     if (sure && a.gains.on.length === 1) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
     if (a.cinders.sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders.n}`);
-    if (d.pan !== null && a.pan.sure) expect(`${where}: pan ${d.pan}, tips ${d.tips}`).toBe(`${where}: pan ${a.pan.n}, tips ${a.pan.tips}`);
   }
   return sure;
 }
@@ -287,7 +294,7 @@ export function endsAsSaid(game: Game, s: GameState, payload = ""): { readonly s
   return { said, state: keeps(game, said, s, payload) };
 }
 
-/** Plays a card (`play:12`, `play:12:e3`), or a Cinder of the ash pan (`mech:train:cinder:3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
+/** Plays a card (`play:12`, `play:12:e3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
 export function playsAsSaid(game: Game, s: GameState, key: string): GameState {
   const said = playAhead(game, s, key, "");
   const l = legalAction(game, s, key);

@@ -5,11 +5,13 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Beat, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { SCRIPT_SOUND } from "../audio/cues.ts";
+import { paintingOf } from "./art.tsx";
 import { run } from "./door.tsx";
 import type { Timed } from "./script-lines.ts";
 import { CLOSE, CLOSES_ON, NOTHING, TERMINAL, closePart, heldAt, lettersAt, linesAt, sayingAt, sceneAt, sceneHold, timed, turnHold, verbOf } from "./script-lines.ts";
@@ -246,7 +248,7 @@ function Dialog(props: { readonly x: Timed; readonly ms: number; readonly px: nu
 }
 
 /** A line in its cut: alone, large, beside the face that says it. */
-export function LineIn(props: { readonly line: Rect; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
+function LineIn(props: { readonly line: Rect; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
   const { line } = props;
   return (
     <div className="col" style={{ position: "absolute", left: line.x, top: line.y, width: line.w, height: line.h, justifyContent: "center", alignItems: "flex-start" }}>
@@ -311,10 +313,10 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
 const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneAt(turn)).slice(0, line + 1).map((x) => ({ ...x, upto: Infinity }));
 
 /** What the last room's lines are laid by: the fight as either form lays it out, `room`, what of it they may stand on, and `counts`, where numbers and signs stand on it, but for the loose things' own on a desk. */
-export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean; /** Ruth is on her feet. */ readonly stands?: boolean };
+export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things" | "stage" | "undo">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean; /** Ruth is on her feet. */ readonly stands?: boolean };
 
 /** Where the lines stand in a fight now; `was`: where the window stood on this turn. */
-export function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {
+function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {
   const { stands, things } = props.l;
   const at = props.things.find((t) => t.enemy === AT_LAPTOP);
   const her = at === undefined ? null : (stands.get(thingFigure(at.uid as number)) ?? null), him = stands.get(HERO)!;
@@ -416,11 +418,41 @@ function Close(props: { readonly rate: number; readonly still: boolean; readonly
       pressEnter(0);
     };
   }, [store]);
-  return <CloseAt asks={asks!} ms={ms} still={props.still} cut={props.cut} px={props.px} />;
+  return (
+    <>
+      <CloseAt asks={asks!} ms={ms} still={props.still} cut={props.cut} px={props.px} />
+      <SeenWhole now={closePart(ms) === "down"} />
+    </>
+  );
+}
+
+/** SCP-3125 whole, once in the game: what is seen in the full second of nothing after the key. */
+export const WHOLE = "scene/a3-whole";
+/**
+ * It lies there unseen from the close's first moment, so that it stands there on the key (2026-12-27, the coordinator: "it is seen WHOLE once, at the
+ * moment that decides the fight"). Over the whole page, its cards too. Where it has not come by then, the page is as it was.
+ */
+function SeenWhole(props: { readonly now: boolean }) {
+  const url = paintingOf(WHOLE), [come, setCome] = useState(false), [page, setPage] = useState<Element | null>(null);
+  if (url === null) return null;
+  // Hung on the page itself: END TURN, his health and the row at the top stand over whatever is in the fight.
+  if (page === null) return <span ref={(el) => void (el !== null && setPage(el.closest('[data-region="app"]')))} />;
+  return createPortal(
+    <img
+      ref={(el) => void (el?.complete && el.naturalWidth > 0 && setCome(true))}
+      onLoad={() => setCome(true)}
+      src={url}
+      alt=""
+      draggable={false}
+      data-art={WHOLE}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", objectFit: "cover", objectPosition: "50% 32%", zIndex: 1000, pointerEvents: "none", visibility: props.now && come ? "visible" : "hidden" }}
+    />,
+    page,
+  );
 }
 
 /** The close as it stands at `ms`: the dialog, and nothing over her finger. On a stage that cannot be cut (drawn in 2D) the dialog stands till the key is down. */
-export function CloseAt(props: { readonly asks: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
+function CloseAt(props: { readonly asks: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
   const { ms, cut, px } = props, part = closePart(ms), shown = ms + (props.still ? 2 * POPS : 0);
   if (part === "still" || part === "down" || (part === "finger" && cut !== null)) return null;
   return (

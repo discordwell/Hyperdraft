@@ -6,11 +6,12 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { deckCards, legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, RATTLED } from "../content/foes.ts";
+import { RATTLED } from "../content/foes.ts";
 import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import { actOf } from "../mechanics/train/cards.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
@@ -42,10 +43,10 @@ const foe = (...moves: readonly (readonly ReturnType<typeof hit>[])[]): FoeRow =
 };
 
 type Side = Stood & { readonly game: Game };
-type Bench = Omit<Stands, "fittings" | "foes" | "hand"> & { readonly hand?: Stands["hand"]; readonly foe?: FoeRow; readonly heat?: number; readonly block?: number; readonly hp?: number; readonly alight?: number };
+type Bench = Omit<Stands, "fittings" | "foes" | "hand"> & { readonly hand?: Stands["hand"]; readonly foe?: FoeRow; readonly heat?: number; readonly block?: number; readonly hp?: number; readonly alight?: number; readonly two?: true };
 /** A fight on its first turn: these cards, this foe (idle where it is not said), and the fitting or none. */
 function fight(k: FittingKey | null, o: Bench): Side {
-  const game = gameOfFoes({ own: o.foe ?? foe(IDLE) }, ["own"], gameWith(OWN));
+  const game = gameOfFoes({ own: o.foe ?? foe(IDLE) }, o.two === true ? ["own", "own"] : ["own"], gameWith(OWN));
   const stood = fightWith(game, { hand: [], energy: 5, ...o, foes: "second", ...(k === null ? {} : { fittings: [k] }) });
   const s = edit(stood.s, (es, t) => {
     if (o.heat !== undefined) t.heat = o.heat;
@@ -111,9 +112,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   },
   asbestos_gloves: () => {
     expect(opens("asbestos_gloves", (s) => first(s).piles.hand.map((h) => s.run.deck[h.uid]!.card as string).filter((c) => c === "cinder").length)).toEqual([1, 0]);
-    expect(beside("asbestos_gloves", { hand: ["cinder"], energy: 0 }, (f) => may(f, `play:${f.hand[0]}`) || may(f, `play:${f.hand[0]}:e${enc(f, f.s).enemies[0]!.uid}`))).toEqual([true, false]);
-    const f = fight("asbestos_gloves", { hand: ["cinder"], energy: 0 });
-    expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
+    expect(beside("asbestos_gloves", { hand: ["cinder"], energy: 1 }, (f) => [foeHp(f, plays(f, 0)), energy(f, plays(f, 0))])).toEqual([[196, 0], [200, 0]]);
+    expect(beside("asbestos_gloves", { hand: ["cinder"], hp: 50 }, (f) => ends(f).run.hp)).toEqual([49, 48]);
   },
   coal_scuttle: () => {
     expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "2, and 2 for each energy left").toEqual([194, 200]);
@@ -199,8 +199,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("bigger_whistle", o, (f) => [ends(f, ":hb").run.hp, ends(f).run.hp]), "Rattled by the turn's second pass, a foe deals a quarter less").toEqual([[44, 42], [42, 42]]);
   },
   ash_pan: () => {
-    expect(beside("ash_pan", { hand: ["cinder"] }, (f) => train(f, ends(f, `${f.hand[0]}@1`)).heat)).toEqual([2, 0]);
-    expect(opens("ash_pan", (s) => idly(s, 5).map((x) => first(x).enemies.every((e) => e.statuses[FLAGGED] === 1))), "every third turn").toEqual([[false, false, true, false, false, true], Array(6).fill(false)]);
+    expect(beside("ash_pan", { hand: ["cinder"], energy: 0 }, (f) => may(f, `play:${f.hand[0]}`))).toEqual([true, false]);
+    expect(beside("ash_pan", { hand: ["cinder"], hp: 50 }, (f) => ends(f).run.hp)).toEqual([50, 48]);
   },
   calf_bell: () => {
     expect(beside("calf_bell", { cars: ["coal_shovel", "headbutt"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]);
@@ -229,6 +229,21 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   clinkers_cap: () => {
     expect(beside("clinkers_cap", { hand: ["salvage_crew"], draw: ["cinder", "headbutt"] }, (f) => handOf(f, plays(f, 0)).length)).toEqual([2, 1]);
     expect(beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (f) => train(f, ends(f, `${f.hand[0]}@1,${f.hand[1]}@2,${f.hand[2]}@3`)).fight.tuned.length), "the first two cards coupled alone").toEqual([2, 0]);
+    // 27 December 2026, a player: the Cap upgraded the two nearest the front, and not the first two they had coupled.
+    const [f] = beside("clinkers_cap", { hand: ["ram", "ram", "ram"], energy: 9 }, (x) => x) as [Side, Side];
+    const laid = [3, 2, 1].reduce((s, on, i) => act(s, `mech:train:lay:${f.hand[i]}@${on}`, f.game).state, f.s);
+    expect(trainSeen(f, laid).flatcars.slice(0, 3).map((x) => x.laid?.better)).toEqual([undefined, true, true]);
+    expect(train(f, ends(f, "", laid)).fight.tuned).toEqual([f.hand[0], f.hand[1]]);
+    // 27 December 2026, a player: a card laid under the Cap was named and read as printed until the next turn, and as it coupled it did what is printed.
+    const [printed, better] = ([0, 1] as const).map((tier) => actOf("cowhand", "coupled", "hit", tier).n) as [number, number];
+    const o: Bench = { hand: ["cowhand"] };
+    const seen = (f: Side): (boolean | undefined)[] => {
+      const { laid, chip } = trainSeen(f, act(f.s, `mech:train:lay:${f.hand[0]}@1`, f.game).state).flatcars[0]!;
+      return [laid?.better, chip.includes(`Deal ${better} damage`)];
+    };
+    expect(beside("clinkers_cap", o, seen), "said of it while it is laid").toEqual([[true, true], [undefined, false]]);
+    const [with_, without] = beside("clinkers_cap", o, (f) => foeHp(f, ends(f, `${f.hand[0]}@1`)));
+    expect(without - with_, "as it couples, and as the next turn starts").toBe(2 * (better - printed));
   },
   shock_absorber: () => {
     expect(beside("shock_absorber", { block: 12 }, (f) => block(f, ends(f)))).toEqual([8, 0]);
@@ -272,6 +287,29 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(lit).toEqual([[[0, 200], [1, 196], [1, 192], [0, 190]], [[0, 200], [0, 198], [0, 196], [0, 194]]]);
     // 23 December, a player: the front carriage wore the same "this turn" as those that burn up.
     expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => trainSeen(f, f.s).flatcars.slice(0, 2).map((c) => c.goesOut))).toEqual([[true, false], [false, false]]);
+  },
+  old_tarp: () => {
+    const o: Bench = { hp: 50, foe: foe([hit(9)]) };
+    expect(beside("old_tarp", { ...o, cars: ["headbutt"] }, (f) => ends(f).run.hp), "two of three are empty").toEqual([50 - 9 + 4, 50 - 9]);
+    expect(beside("old_tarp", { ...o, cars: ["headbutt", "headbutt", "headbutt"] }, (f) => ends(f).run.hp), "none is").toEqual([50 - 9, 50 - 9]);
+  },
+  leftovers: () => {
+    const two = (k: FittingKey | null, o: Bench) => {
+      const f = fight(k, { ...o, two: true });
+      const s = edit(f.s, (es) => void (es.enc.enemies[0]!.hp = 1), f.game);
+      const after = o.hand === undefined ? ends(f, "", s) : plays(f, 0, s);
+      return enc(f, after).enemies.map((e) => e.hp);
+    };
+    expect([two("leftovers", { hand: ["headbutt"] }), two(null, { hand: ["headbutt"] })], "a card's").toEqual([[200 - 5], [200]]);
+    expect([two("leftovers", { cars: ["headbutt"] }), two(null, { cars: ["headbutt"] })], "a carriage's").toEqual([[200 - 1], [200]]);
+  },
+  loop_line: () => {
+    const through = (f: Side, s: GameState): GameState => edit(s, (es) => void es.enc.piles.discard.push(...es.enc.piles.window.splice(0), ...es.enc.piles.unseen.splice(0)), f.game);
+    const twice = (f: Side): number[] => {
+      const once = plays(f, 0, through(f, f.s));
+      return [once, plays(f, 1, through(f, once))].map((s) => foeHp(f, s));
+    };
+    expect(beside("loop_line", { cars: ["headbutt"], hand: ["salvage_crew", "salvage_crew"] }, twice), "once a turn").toEqual([[198, 198], [200, 200]]);
   },
   open_gate: () => expect(beside("open_gate", { cars: ["brace", "headbutt"] }, (f) => train(f, ends(f, "", ends(f))).cows[String(f.cars[1])] ?? 0)).toEqual([2, 0]),
   fourth_stomach: () => {

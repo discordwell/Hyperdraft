@@ -1,4 +1,4 @@
-// The pack's three acts, The Long Meadow, The King's Stair and The Old Country: each act's own (A4, the acts rough,
+// The pack's three acts, Down After the Miners, Where the Houses Go and The King's Country: each act's own (A4, the acts rough,
 // 2026-12-18), its ActDef and leads written beside its fights (act1/index.ts, act2/index.ts, act3/act.ts). An act's
 // title is its place's name (fights.ts `PLACE_NAMES`). The run travels each act on its map (map.ts, A1): one of the act's
 // cold opens first, its middle fight on the middle row, its boss at the bottom.

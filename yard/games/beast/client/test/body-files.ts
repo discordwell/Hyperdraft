@@ -1,5 +1,5 @@
 // The bodies of skin/figures/foes/*.glb as a test can have them: their shapes and their joints, without their pictures,
-// which nothing here can read. For whatever measures how somebody is seen (outlines.test.ts): measured of the man drawn in
+// which nothing here can read. For whatever measures how somebody is seen (tables.ts, figures.test.tsx): measured of the man drawn in
 // code he is built on, his outline would be that one's, whom nobody sees.
 
 import { existsSync, readFileSync } from "node:fs";

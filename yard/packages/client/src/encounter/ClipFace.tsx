@@ -34,7 +34,8 @@ const SLIP = 40;
 
 /**
  * A slip of what is spent, where the clip holds many (layout/encounter.ts `slipRects`): its symbols, and its picture before
- * them where it is long enough. A card with no symbol of its own is spent as a wild, and says so.
+ * them where it is long enough. A card with no symbol of its own shows none: spent, it puts nothing on the case but what
+ * its own words say.
  */
 function SlipFace(props: Props) {
   const { w, h, symbols, struck = NONE, earns = NONE, dead = [] } = props;
@@ -53,7 +54,6 @@ function SlipFace(props: Props) {
         {dead.map((s, k) => (
           <StruckSymbol key={`dead-${k}`} name={s} size={size} />
         ))}
-        {symbols.length + dead.length === 0 && <Sym name="wild" size={size} />}
       </span>
     </>
   );

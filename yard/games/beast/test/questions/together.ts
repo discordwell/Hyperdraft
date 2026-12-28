@@ -8,7 +8,7 @@
 
 import { expect } from "vitest";
 import type { Action, CardUid, Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, createLog, defOf, encSim, listed, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, createLog, defOf, encSim, listed, observe, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../helpers/as-it-was.ts";
@@ -21,7 +21,7 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import { cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
 import { EXTRA, HYPE } from "../../wiki/questions.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { HP, WON, bars, block, board, card, choose, end, events, gold, hp, now, play, seen, thing, turn } from "../helpers/proof.ts";
+import { HP, WON, bars, block, board, card, choose, end, events, gold, hand, hp, intent, now, pile, play, push, seen, thing, turn } from "../helpers/proof.ts";
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
@@ -54,6 +54,10 @@ const dares = (...are: string[]): MechCheck => ({ check: "events", id: DARE, are
 const dareNow = (is: string): MechCheck => ({ check: "observed", id: DARE, at: "open.0.now", is });
 const status = (unit: string, s: typeof CORNERED, is: number): Check => ({ check: "status", unit, status: ownStatus(s), is });
 const can = (c: string, is: boolean, target: string | null = null): MechCheck => ({ check: "can", do: { do: "play", card: c, target }, is });
+
+/** A look at the next three cards that keeps them all, in a deck of one Sneak Peek and of two. */
+const keeps = (...keep: string[]): Step => ({ act: { do: "scry", keep } });
+const looked = keeps("Rest5", "Rest6", "Rest7"), lookedAgain = keeps("Rest4", "Rest5", "Rest6");
 
 /** A setup played on by core's own steps, for what is read off the state itself. */
 function played(setup: ExampleSetup, script: readonly Step[]): GameState {
@@ -358,7 +362,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "forfeit-block": {
-    says: "fact",
+    says: "yes",
     shows: "A dare lost with nobody left to hit him. Duck's 5 Block stands as the turn ends and all 7 health goes. Take Cover's 7 is there as the next turn starts, and takes it.",
     plays: [
       { setup: EYES([...LOST_DARE, card("Duck", "duck"), ...rest(4)]), script: [...plays("Dare", "Surprise>Moth", "Hello", "Prize>Eyes", "Duck"), now(block(5)), end(), now(hp(HP - dare.forfeit), block(0))] },
@@ -436,6 +440,45 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: EYES([card("Bars", "put_up_bars"), card("Double", "double_up"), ...rest(3)]), script: [...plays("Bars"), now(bars(6)), ...plays("Double"), now(bars(2 * (6 + says("double_up", "bars"))))] },
       { setup: EYES([card("Deluxe", "deluxe_cage"), card("Double", "double_up"), ...rest(3)]), script: [...plays("Deluxe"), now(bars(6)), ...plays("Double"), now(bars(2 * (6 + more(says("double_up", "bars"), says("deluxe_cage", "barsUp")))))] },
+    ],
+  },
+
+  // ---- what a card that draws takes ----------------------------------------------------------------------------------
+  "hide-later": {
+    says: "yes",
+    shows: "Two more come for FREE PIZZA! after two Nowhere to Hide, and all three hit twice as hard next turn as without them. A D-Class in the cage pushes with its 4 before them and after, and once the cage bursts its Wild Swing for 6 says 15: once over for the burst, and twice for them.",
+    plays: [
+      {
+        setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Hide1", "musical_chairs"), card("Hide2", "musical_chairs"), ...rest(8)]),
+        script: [...plays("Hello1", "Hello2"), now(...thing(1, { inCage: true }), push(4)), ...plays("Hide1", "Hide2"), now(push(4)), end(), now(...thing(1, { inCage: false }), intent("Moth", "Wild Swing 15"))],
+      },
+    ],
+    run: () => {
+      const setup = MOTH([card("Hide1", "musical_chairs"), card("Hide2", "musical_chairs"), card("Pizza", "leave_the_light_on"), ...rest(10)]);
+      const hits = (cs: readonly string[]): readonly number[] => {
+        const { screen } = observe(game, played(setup, [...plays(...cs), end()]));
+        return screen.view === "encounter" ? screen.enemies.map((e) => Number(/\d+/.exec(e.intent?.text ?? "")?.[0])) : [];
+      };
+      const bare = hits(["Pizza"]);
+      expect(bare).toHaveLength(3);
+      expect(hits(["Hide1", "Hide2", "Pizza"])).toEqual(bare.map((n) => 2 * n));
+    },
+  },
+  "peek-fewer": {
+    says: "fact",
+    shows: "After one Sneak Peek the next turn deals three cards, after a better one four, after two it deals one, and the turn after that five.",
+    plays: [
+      { setup: EYES([card("Peek1", "sneak_peek"), ...rest(19)]), script: [...plays("Peek1"), looked, end(), now(hand("Rest5", "Rest6", "Rest7")), end(), now(hand("Rest10", "Rest11", "Rest12", "Rest13", "Rest14"))] },
+      { setup: EYES([{ ...card("Peek1", "sneak_peek"), upgraded: true }, ...rest(19)]), script: [...plays("Peek1"), looked, end(), now(hand("Rest5", "Rest6", "Rest7", "Rest10"))] },
+      { setup: EYES([card("Peek1", "sneak_peek"), card("Peek2", "sneak_peek"), ...rest(18)]), script: [...plays("Peek1"), lookedAgain, ...plays("Peek2"), lookedAgain, end(), now(hand("Rest4")), end(), now(hand("Rest5", "Rest6", "Rest14", "Rest15", "Rest16"))] },
+    ],
+  },
+  "rehearsal-one": {
+    says: "no",
+    shows: "With Just a Rehearsal alone used up, Lost Episodes has nothing to bring back. With Last to Leave used up it is played.",
+    plays: [
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Again", "just_a_rehearsal"), card("Lost", "bury_tape"), ...rest(6)]), script: [...plays("Hello1", "Hello2", "Again"), now(pile("exhausted", "Again"), can("Lost", false))] },
+      { setup: EYES([card("Dare", "last_to_leave"), card("Lost", "bury_tape"), ...rest(8)]), script: [now(can("Lost", false)), ...plays("Dare"), now(pile("exhausted", "Dare"), can("Lost", true))] },
     ],
   },
 
@@ -536,8 +579,8 @@ export const PROOFS: Proofs = {
       const { creeped: was, ...marks } = guard(before).family;
       const { creeped: is, ...still } = guard(after).family;
       expect([was, is]).toEqual([2, 1]);
-      expect(Object.keys(marks).sort()).toEqual(["guest", "jittery", "onCamera"]);
-      expect(still).toEqual(marks);
+      // What Nowhere to Hide gives is for whatever is loose, so it shows on him again as he is out.
+      expect([Object.keys(marks).sort(), still]).toEqual([["guest", "onCamera"], { ...marks, jittery: 3 }]);
     },
   },
 
@@ -558,7 +601,7 @@ export const PROOFS: Proofs = {
   // ---- prizes and Starstruck ------------------------------------------------------------------------------------------
   "prize-windup": {
     says: "yes",
-    shows: "The second Office Chair winds up on turn one and hits for 10 on turn two. A prize on turn one changes neither. A prize on turn two takes the 10, and on turn three it makes the move after.",
+    shows: "The second Office Chair winds up on turn one and hits for 10 on turn two. With a prize on turn one it winds up on turn two and hits for 10 on turn three. A prize on turn two takes the 10, and on turn three it makes the move after.",
     plays: (() => {
       const { chair, guard } = THINGS;
       const [roll, swivel] = chair.moves.map(hitOf) as [number, number];
@@ -568,7 +611,7 @@ export const PROOFS: Proofs = {
       const one = HP - roll;
       return [
         { setup: ROOM(rest(15)), script: [end(), now(hp(one)), end(), now(hp(one - swivel - big))] },
-        { setup: ROOM([card("Prize", "prize"), ...rest(14)]), script: [...plays("Prize>C2"), end(), now(hp(one)), end(), now(hp(one - swivel - big))] },
+        { setup: ROOM([card("Prize", "prize"), ...rest(14)]), script: [...plays("Prize>C2"), end(), now(hp(one)), end(), now(hp(one - swivel)), end(), now(hp(one - swivel - roll - wound - big))] },
         { setup: ROOM([...rest(5, "First"), card("Prize", "prize"), ...rest(9)]), script: [end(), ...plays("Prize>C2"), end(), now(hp(one - swivel)), end(), now(hp(one - swivel - roll - roll - wound))] },
       ];
     })(),
@@ -645,13 +688,13 @@ export const PROOFS: Proofs = {
   },
   "draw-whole-deck": {
     says: "no",
-    shows: "With the draw pile empty, New Plan brings back the two cards it discarded and not the Encore already played, and a second Encore finds nothing to draw. The first is back in hand next turn.",
+    shows: "With the draw pile empty, New Plan brings back the three cards it discarded and not the Encore already played, and a second Encore finds nothing to draw. The first is back in hand next turn.",
     plays: [
       {
-        setup: EYES([card("Encore1", "encore"), card("Plan", "read_rules"), card("Surprise", "surprise"), card("Hello", "hello"), card("Encore2", "encore")], { shuffles: [["Encore1", "Plan", "Surprise", "Hello", "Encore2"], ["Surprise", "Hello"]] }),
+        setup: EYES([card("Encore1", "encore"), card("Plan", "read_rules"), card("Surprise", "surprise"), card("Hello", "hello"), card("Encore2", "encore")], { shuffles: [["Encore1", "Plan", "Surprise", "Hello", "Encore2"], ["Surprise", "Hello", "Encore2"]] }),
         script: [
-          ...plays("Encore1", "Plan"), choose("Surprise"), choose("Hello"),
-          now({ check: "hand", is: ["Encore2", "Surprise", "Hello"] }, { check: "pile", pile: "discard", is: ["Encore1", "Plan"] }),
+          ...plays("Encore1", "Plan"), choose("Surprise"), choose("Hello"), choose("Encore2"),
+          now({ check: "hand", is: ["Surprise", "Hello", "Encore2"] }, { check: "pile", pile: "discard", is: ["Encore1", "Plan"] }),
           ...plays("Encore2"), now({ check: "hand", is: ["Surprise", "Hello"] }, { check: "pile", pile: "draw", is: [] }, can("Encore1", false)),
           end(), now(can("Encore1", true), can("Encore2", true)),
         ],

@@ -1,0 +1,238 @@
+[
+ {
+  "out": "../in/look/arm-breastbone.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand stands upright, seen a little from the side. Out of the middle of its palm, from the heel of the hand to above the finger tips, rises one tall smooth ridge of ivory bone, straight and blunt like the keel of a great hull. The hand presses a small camouflaged ship crosswise and flat against the edge of this ridge, so that ridge and ship make a broad cross; the ship is bent a little round it, and its engines burn blue and bright past the hand and move nothing.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-breastbone.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the ship is gone. The tall ridge of ivory bone stands free in the open palm, higher than the fingers, and the fingers are spread to both sides of it.",
+  "refs": [
+   "../in/look/arm-breastbone.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-cargo-vise.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. What one sees: a small camouflaged corvette stands wedged between two containers, one on each side, pressed against its flanks by the two square flat steel plates of a heavy press; its plates buckle outward in the middle on both sides. One great hand holds the press by its back and pushes ship, containers and plates together. From where one looks: from straight above. The light: even and hard, from the right. The forearm leaves over the lower edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/containers.png",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-cargo-vise.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. The piece: a heavy press of bare grey and olive steel, a broad U with square corners that lies open to the right; at the ends of the U two flat square plates face each other, with a wide empty gap between them.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-cargo-vise.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-in-tow.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. What one sees: a caught camouflaged ship, four times as large as the hand, hangs quite still behind it, stern first and half turned over, its engines dark. A long slender frame of ivory in the shape of a tall A is clipped over its stern, and the point of the A lies in her one hand, which leads the whole ship lightly, with three fingers, as one leads somebody by the hand. From where one looks: from behind and below, so that the ship comes away from us large and the hand is beyond it. The light: gold, low, from the left. The forearm leaves over the right edge, level.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/corvette-1.png",
+   "../in/look/rookery.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-in-tow.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. The piece: a long slender frame of ivory in the shape of a tall A that lies on its side: its point is in the hand, its two legs open to the right, one straight bar goes across between them, and both ends are bent in a little. Nothing hangs in it.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-in-tow.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-dead-ahead.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand holds a small camouflaged ship level out in front of it, by the middle, fingers above and thumb below. The bow of the ship is stove in, one wide round smooth hollow as if something very large and blunt had just run into it, and a few plates and splinters fly off from there to both sides. Behind the hand, round the wrist, sit three broad thick rings of ivory bone close behind one another, pressed together by the blow like the buffer of a railway carriage.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-dead-ahead.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the ship and the splinters are gone. The hand stays open, fingers above and thumb below, with a wide square gap between them, and round the wrist sit the three broad ivory rings, now with a hand's breadth of air between them, like a buffer at rest.",
+  "refs": [
+   "../in/look/arm-dead-ahead.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-convoy-line.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. What one sees: her hand holds back one tiny ivory ship by its stern, easily, between thumb and two fingers. From this tiny ship three stiff ivory links, each half as large again as the one before, run on to a camouflaged ship, and from there to a second and a third, each larger than the last; their engines burn as hard as they can, and nobody gets on. From where one looks: along the line from its near end, the hand large and close, the great ships behind it one half covered by the other. The light: cold, from the lower right, out of the engines. The forearm leaves over the left edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/rookery.png",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-convoy-line.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. The piece: three stiff open links of ivory in one straight line, each half as large again as the one before, the smallest in the hand and the largest far out to the right; one sees through every one of them.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-convoy-line.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-pile-up.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. What one sees: two camouflaged corvettes of different camouflage, jammed into each other crosswise like an X, plates buckled where they meet; their engines still burn and push them round and round, and neither gets free. Below them, wide open, the hand that has just let go of one of them; on its palm sits the piece, a thick cross of steel with four blunt arms. From where one looks: from below, the hand near and the ships above it. The light: from the right, hard. The forearm leaves over the lower edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/corvette-1.png",
+   "../in/look/corvette-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-pile-up.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Melk: plates that do not match, olive, slate, bone white and bare grey, plain bolts. The piece: one thick cross of steel in the shape of an X, its four arms blunt and equally long, each arm in another camouflage, held by the crossing.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-pile-up.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-burning-glass.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything; everything well inside the picture but the forearm, which leaves it over the edge that is named. The references are there for the manner of painting, for her skin and for the make of the ships only: take neither the view nor the pose of the hand nor the light from them. Her hands are whole human hands with four fingers and one thumb, rosy, strong and soft, larger than life, the hide smooth to the wrist and beyond. Where a hand and the piece it has taken meet, clean new skin has begun to grow round the piece in a smooth tidy front. No raw flesh, no blood, no wires hanging, no thread. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. What one sees: her hand holds up high a wheel of eight round clear mirrors that stand like petals round an open middle, on thin ivory spokes. From the upper left many thin pale rays fall on the mirrors, and out of the open middle goes one narrow white line down to the lower right, to a small camouflaged ship; where it touches, the steel is white and begins to drip. From where one looks: from a little above and behind her hand, over her knuckles. The light: only from the mirrors. The forearm leaves over the lower edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/rookery.png",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-burning-glass.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece is of the Bitaxi: warm ivory ceramic, thin, curved, air between. The piece: a wheel of eight round clear mirrors that stand like petals round an open middle, on thin ivory spokes, on a short ivory stem in the fist; it faces us half, and every mirror is seen for itself.",
+  "refs": [
+   "../in/look/hand-hold.png",
+   "../in/look/part-burning-glass.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-false-rib.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. From the wrist a great smooth curved rib of ivory grows up and over the hand like a gate, as wide as the hand is long. The hand behind it leans out of the way, flat and slender. In the opening of the gate two blows from two different ships have just met: a round steel saw from the left and a square iron hammer from the right strike each other in the middle in a burst of white sparks, and neither touches her.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-false-rib.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the saw, the hammer and the sparks are gone. The great ivory rib stands over the hand like an empty gate, and one sees through it.",
+  "refs": [
+   "../in/look/arm-false-rib.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-thin-skin.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand is open, the fingers spread as far as they go, and between all five fingers the skin is grown out thin, pale and taut, like the skin of a drum, up to the finger tips. A square iron hammer, larger than the palm, has struck into this skin from the left: the skin has given way in one deep soft hollow round the hammer and holds, and in the middle of the hollow a short dark red crack in zigzags has just begun to open.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-thin-skin.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the hammer and the red crack are gone. The thin pale skin stands taut and whole between the spread fingers, one broad fan.",
+  "refs": [
+   "../in/look/arm-thin-skin.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-gullet.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand is closed to a wide round funnel, finger tips up, and in this funnel stands a small camouflaged ship, stern up, two thirds of it sunk down into the hand; its lamps still burn. Below the wrist the forearm shows what becomes of it: under the smooth whole skin three square blocks, each the shape of a freight container, stand one above another, and their corners press out. Below them the forearm is slender again.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png",
+   "../in/look/corvette-1.png",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-gullet.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the ship is gone. The hand stays closed to a wide round funnel, empty, finger tips up; the three square blocks still stand one above another under the smooth skin of the forearm.",
+  "refs": [
+   "../in/look/arm-gullet.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-dropped-guard.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. One of the arms of the great living ship: a strong and beautiful human hand, clean nails, warm rose skin as in the references; a slender straight forearm comes from the middle of the lower edge, two thirds as wide as the hand is over its knuckles, and is cut level there. No muscle, no veins on the forearm. The hand is about 300 wide over its knuckles. It is grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand is let down: the arm rises straight, and at the wrist the hand hangs over to the right, loose, back up, fingers down, so that the bare pale inner side of the wrist stands quite open towards the left. From the left three small camouflaged ships throw themselves at this open wrist, all in the same moment, hammers and saws out in front. The hand is calm: it has done this on purpose.",
+  "refs": [
+   "../in/look/arm-pouch.png",
+   "../in/look/arm-sling.png",
+   "../in/look/part-slow-fuse.png",
+   "../in/look/corvette-1.png",
+   "../in/look/corvette-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-dropped-guard.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Light from the upper left. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the three ships are gone. The hand hangs over to the right, loose, and the bare pale wrist stands open towards the left.",
+  "refs": [
+   "../in/look/arm-dropped-guard.png"
+  ]
+ }
+]

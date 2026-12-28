@@ -37,8 +37,8 @@ export const maMulcahy: Fight = {
     grows: GETS_READY,
     goesOn: "Big Pat's fall ends nothing here: he has two brothers, and Ma is still at the head of the table.",
     mech: saysOnHard(
-      says(`Every other turn is supper: hit one then, and all three get up with ${SPOILED} Grit.`, `Only a card's blow gets them up. Left alone at supper they mend ${SUPPER}.`),
-      { ...says(`They're at supper: hit one, and all three get up with ${SPOILED} Grit.`, `Only a card's blow gets them up; left alone they mend ${SUPPER}. Every other turn they sit down again.`), rule: { id: "hungry", short: SUPPER } },
+      says(`Every other turn is supper: hit one then, and all three get up with ${SPOILED} Grit.`, `Only an attack gets them up. Left alone at supper they mend ${SUPPER}.`),
+      { ...says(`They're at supper: hit one, and all three get up with ${SPOILED} Grit.`, `Only an attack gets them up; left alone they mend ${SUPPER}. Every other turn they sit down again.`), rule: { id: "hungry", short: SUPPER } },
     ),
     place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: null,

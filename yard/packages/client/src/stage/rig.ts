@@ -55,7 +55,7 @@ function footfall(t: number, w: Rig["walk"]): number {
 export const STILL: ReadonlySet<string> = new Set(["coffee_wagon", "black_candle", "hale_crepe"]);
 
 /** SPEC §8.2: Drunk 3 or more sways Augie's idle by 2 degrees. */
-export const SWAY = { from: 3, radians: (2 * Math.PI) / 180, period: 2600 } as const;
+const SWAY = { from: 3, radians: (2 * Math.PI) / 180, period: 2600 } as const;
 
 /** ui-v2 section 9: a waiting figure sways 0.75 px either way over 5 s and breathes at half depth, as before the classes. */
 export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as const;
@@ -63,7 +63,7 @@ export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as cons
 const DEG = Math.PI / 180;
 
 /** How long a figure takes to come back into its rest painting from the one it left (ms at Normal). */
-export const RETURN_MS = 180;
+const RETURN_MS = 180;
 
 /**
  * Each class's idle at light (notes/motion-design.md 4.5): the breath's period, the chest's rise and the head's nod as
@@ -118,8 +118,6 @@ export function idleSeed(who: string | number, n: number, w: Weight): IdleSeed {
  * heavy figure's middle; `hem` is how far a coat's skirt lags a lean (radians of lean it has not caught up with).
  */
 export type Body = { readonly rise: number; readonly nod: number; readonly waist: number; readonly hem: number };
-
-export const REST_BODY: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
 
 /** Where a point of the painting goes under the body's deformation: `x` from the feet's middle, `y` up from the feet (both px), `h` the figure's height. */
 export function deformAt(x: number, y: number, h: number, b: Body): { readonly x: number; readonly y: number } {
@@ -225,7 +223,8 @@ export function strideAt(t: number, w: Rig["walk"]): Stride | null {
 
 /** He turns by the side you see: half the way round as he stands, and the other half as he will run. */
 function turned(r: Rig, t: number): { readonly mirrored: boolean; readonly yaw: number } {
-  const from = r.flees ?? r.about?.t0 ?? null;
+  // Not one who runs back through a door that lies before him.
+  const from = r.flees === null || (r.kind === "fighter" && (r.slot.final() - r.slot.at(t)) * r.side > 0) ? (r.about?.t0 ?? null) : r.flees;
   if (from === null || mannerOf(r.id) !== null) return { mirrored: false, yaw: 0 };
   const by = Math.max(0, Math.min(1, (t - from) / TURNS));
   const u = r.flees === null && r.about?.away === false ? 1 - by : by;

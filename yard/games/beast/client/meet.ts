@@ -17,7 +17,7 @@ import { GATE_HEALTH } from "./gate.ts";
 
 /** A kind's page: whose room it stands in, by that piece's key, and the row it is made for, front first, by the keys behind `beast_`. */
 type Meet = { readonly room: string; readonly row: readonly string[] };
-export const MEETS: Readonly<Record<string, Meet>> = {
+const MEETS: Readonly<Record<string, Meet>> = {
   squonk: { room: "showers", row: ["squonk", "guard", "squonk"] },
   robot: { room: "a2_rats", row: ["a2_robot", "a2_brass"] },
   brass: { room: "a2_lab", row: ["a2_brass", "a2_brass", "a2_brass", "a2_brass"] },
@@ -32,6 +32,8 @@ export const MEETS: Readonly<Record<string, Meet>> = {
   gator: { room: "a3_storm_drains", row: ["a3_gator", "a3_gator", "a3_gator"] },
   truck: { room: "a3_floodlights", row: ["a3_truck", "a3_scrap", "a3_scrap"] },
   crab: { room: "a3_watchtower", row: ["a3_crab", "a3_squid"] },
+  celebrant: { room: "a3_floodlights", row: ["a3_celebrant", "a3_celebrant"] },
+  scp_457: { room: "a3_floodlights", row: ["a3_scp_457", "a3_scp_457"] },
 };
 
 /** The first five cards, the same each time: two aimed scares, one for everybody, Block and bars. Then what a rule may want to be tried with: a loud one and more bars. */
@@ -40,11 +42,11 @@ const REST: readonly KindKey[] = ["air_horn", "put_up_bars", "surprise", "found_
 
 /** One run of a test player's on Hard, one of the middling ones: its deck, a card made better with a plus after it, its trophies and its money on the fifth or sixth row of each act. */
 const FIRST = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello", "buffering", "under_bed", "look_behind", "over_shoulder"];
-const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "just_a_rehearsal", "peekaboo", "double_feature"];
+const SECOND = [...FIRST, "dont_flinch+", "crowd_barrier", "cardboard_box", "bring_friend", "night_terrors", "lights_low", "reaction_shot", "just_a_rehearsal", "peekaboo", "double_feature"];
 const OF_A_RUN: Readonly<Partial<Record<ActNo, { readonly cards: readonly string[]; readonly trophies: readonly string[]; readonly money: number }>>> = {
   1: { cards: [...FIRST, "dont_flinch"], trophies: ["toolbox", "donation_box"], money: 32 },
   2: { cards: SECOND, trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper"], money: 115 },
-  3: { cards: [...SECOND, "just_a_rehearsal", "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
+  3: { cards: [...SECOND, "double_feature", "gift_card"], trophies: ["toolbox", "donation_box", "clicker", "padded", "clearance", "popper", "commentary"], money: 243 },
 };
 
 /** The game with one room's things in the place of another's, for the moment a fight is laid: what is laid holds them, and nothing of this game. */

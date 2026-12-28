@@ -25,17 +25,18 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, hasStatic, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
+import { IDLE_BESIDE } from "../../content/relics.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { filmed } from "./ops/show.ts";
 import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
-import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
-import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
+import { opensPage, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
+import { CHOICE_WORDS, blockKept, dealtShort, pickChosen, takeChosen } from "./ops/turn.ts";
 import { CLEARS, pickName, useUpName } from "./ops/giveaway.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
@@ -50,21 +51,25 @@ import { bitesSay } from "./foes/scp_939.ts";
 import { keepsReach, progressOf } from "./progress.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
-import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, woundNow } from "./port.ts";
+import { cagePort, cardInfo, dryPort, harderOn, moveIdOf, moveNamed, nerveGone, nerveOn, quietBlock, riledMore, woundNow } from "./port.ts";
 import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, loose, pickLock, pickRunners, shareFloor, swapOf, swapsHimself, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
 import { leavesAlone } from "./this-turn.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
-import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateView, gateWrites, goesOn as onward, hangKey } from "./gate.ts";
+import { afterDoors, gateCleared, gateStart, gateTurnEnd, gateTurnStart, gateView, gateWonBy, gateWonWhen, gateWrites, goesOn as onward, hangKey } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
+import { lights, thingsMove } from "./off-air.ts";
 import { goesOn } from "./to-come.ts";
+import { cageTells, mapTells, runTells, shotText } from "./tells.ts";
+import { hatWaits } from "./trophies.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
+import { SHOOT, callsMore, closeVideo, picksVideo, startVideos, videoInto, viewersMark, viewersPlay, worksOnceMore } from "./videos.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, NOBODY_COMES, REFUSED, cageCardText, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, payloadName, walksNow } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -230,8 +235,7 @@ function nothingWhy(face: CardFace): string {
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
-  // Under One More Crisp the one card he holds is played for nobody too, or no next one would come up.
-  const more = holdsOne(es.game) || goesOn(es, s);
+  const more = goesOn(es, s);
   for (const { ev, n } of cageOps(face.effect)) {
     const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0, more });
     if (why !== null) return why;
@@ -262,7 +266,7 @@ const WALK = "walk";
 function pressRefusal(es: EncSim, payload: "shut" | "burst"): string | null {
   const does = endForecast(es)?.press ?? "none";
   // In a room one hand long the control says "Shut the door" once somebody is awake, with nobody in the cage too.
-  return does === payload || (payload === "shut" && does === "none" && walksNow(es) === false) ? null : REFUSED.press(payload, does);
+  return does === payload || (payload === "shut" && does === "none" && walksNow(es) === false) ? null : REFUSED.press(payload, does, stateIn(es)!);
 }
 
 /** Whether the door can be held as the turn ends, the cage as the door will judge it (foes/forecast.ts). */
@@ -289,6 +293,17 @@ function holdRefusal(es: EncSim): string {
 }
 
 /**
+ * Whom a call for the `n`th on the case's list brings in as things stand, or null: each place on the list comes once a
+ * fight, or every time where the case says `again`. At the front gate the list stands in the line, so it is the first in
+ * line, while there is room for one more.
+ */
+function whoComes(es: EncSim, s: CageState, n: number): string | null {
+  const data = caseDataOf(es.game, es.enc.caseId);
+  if (data.queue === true) return es.enc.enemies.length < OPEN_MOST ? (s.waiting?.[0] ?? null) : null;
+  return s.called.includes(n) && data.again !== true ? null : ((data.calls ?? [])[n] ?? null);
+}
+
+/**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
  * fight (they are `written` from the start), so a place called again, or past the list, brings no one, but where the case
@@ -299,8 +314,8 @@ function holdRefusal(es: EncSim): string {
 function call(es: EncSim, s: CageState, n: number): void {
   const data = caseDataOf(es.game, es.enc.caseId);
   if (data.queue === true) return open(es, s, OPEN_MOST, null);
-  const enemy = (data.calls ?? [])[n];
-  if (enemy === undefined || (s.called.includes(n) && data.again !== true)) return;
+  const enemy = whoComes(es, s, n);
+  if (enemy === null) return;
   if (data.again === true) (keepsReach(s), s.written++);
   if (!s.called.includes(n)) s.called.push(n);
   const id = enemyId(enemy);
@@ -346,6 +361,12 @@ const swaps = (es: EncSim, card: CardUid): boolean => says(es, card, "swap", "sw
 /** Whether a card changes him for nobody: Switcheroo with an empty cage, which aims at nobody (rules.ts `swapsHimself`). */
 const himself = (es: EncSim, s: CageState, card: CardUid): boolean => swapsHimself(s) && swaps(es, card);
 
+/**
+ * Whether the one card he holds under One More Crisp goes to nobody, as only what stands aside is there: SCP-3125's second
+ * fight starts with the portal alone. Regression (2026-12-25): a card that aims could not be played then, and no next one came up.
+ */
+const forNobody = (es: EncSim): boolean => holdsOne(es.game) && es.enc.enemies.every((e) => thingDataOf(es.game, e.enemy)?.aside === true);
+
 /** The loose things a card aimed at this one would land on now (`landsOn`), read with nothing changed. */
 function wouldLand(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): readonly ThingView[] {
   const p = { ...pointOf(es, s, card), port: dryPort(es).port };
@@ -368,11 +389,20 @@ export function keptFromSwap(es: EncSim, s: CageState, card: CardUid, enemy: Ene
   return wouldLand(es, s, card, enemy)[0]?.uid ?? null;
 }
 
-/** Why Switcheroo is refused while something keeps every loose thing out of the cage, or null. With nothing loose there is nobody to aim it at, and core says so. */
+/**
+ * Why a card that is nothing without whom it lands on is refused while an aim goes over each loose thing (SCP-4723), or null.
+ * Regression (a player, 2026-12-28): with him alone loose, I'll Pay You to Get In said that nothing was loose.
+ */
+function goesOverAll(es: EncSim, s: CageState, card: CardUid): string | null {
+  const loose = pointOf(es, s, card).kit.loose(), first = es.enc.enemies.find((e) => e.uid === loose[0]?.uid);
+  return first !== undefined && loose.every((th) => wouldLand(es, s, card, th.uid as EnemyUid).length === 0) ? REFUSED.goesOver(es.game.content.enemies[first.enemy]!.name) : null;
+}
+
+/** Why Switcheroo is refused while something keeps every loose thing out of the cage, or it goes over each, or null. With nothing loose there is nobody to aim it at, and core says so. */
 function nobodyToSwap(es: EncSim, s: CageState, card: CardUid): string | null {
-  if (!swaps(es, card)) return null;
+  if (!swaps(es, card) || himself(es, s, card)) return null;
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
-  return loose.length > 0 && loose.every((e) => keptFromSwap(es, s, card, e.uid) !== null) ? REFUSED.allKept() : null;
+  return loose.length > 0 && loose.every((e) => keptFromSwap(es, s, card, e.uid) !== null) ? REFUSED.allKept() : goesOverAll(es, s, card);
 }
 
 /** For how much Fright a card pays 1 prize money (I'll Pay You to Get In), or null for every other card. */
@@ -396,11 +426,12 @@ export function asksAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid)
   return { of: th.uid, price, not: price > port.purse() ? "dear" : null };
 }
 
-/** Why a card that pays is refused while nobody loose would walk in for what he has, or null. With nothing loose there is nobody to aim it at, and core says so. */
+/** Why a card that pays is refused while nobody loose would walk in for what he has, or it goes over each, or null. With nothing loose there is nobody to aim it at, and core says so. */
 function nobodyToPay(es: EncSim, s: CageState, card: CardUid): string | null {
   if (payRate(es, card) === null) return null;
   const asks = es.enc.enemies.flatMap((e) => (s.inCage.includes(e.uid) ? [] : (asksAt(es, s, card, e.uid) ?? [])));
-  if (asks.length === 0 || asks.some((a) => a.not === null)) return null;
+  if (asks.length === 0) return goesOverAll(es, s, card);
+  if (asks.some((a) => a.not === null)) return null;
   const dear = asks.filter((a) => a.not === "dear").map((a) => a.price);
   return dear.length === 0 ? REFUSED.allKept() : REFUSED.tooDear(Math.min(...dear), es.run.gold);
 }
@@ -465,21 +496,31 @@ const FOE_RULES: FoeRules = {
     const who = es.enc.enemies.find((e) => e.uid === foe);
     const sized = { ...as, ...own };
     // Hits that are still counted say what each would be, so they are as hard with none yet as with one.
-    const more = who === undefined ? 0 : harderOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
+    const more = who === undefined ? 0 : harderOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized) + riledMore(es, foe, sized.amount);
     return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
     if (staysPut(es, cageOf(s), foe) || waitsInside(cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
-    return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    const instead = a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
+    return instead;
   },
   acted: (es, s, foe) => {
     if (waitsInside(cageOf(s), foe)) return;
     const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
+    if (acts("acted")) at.acted(pointOf(es, cageOf(s)));
     endOneHand(es, cageOf(s), foe);
   },
 };
+
+/**
+ * Buffering, the card Hard puts into his deck, as he plays it: it does nothing, is quiet and used up. BRIEF 5.202: what the
+ * game puts on the player "can be paid off by everybody". Before, it could never be played. It ends on its Loud as every
+ * card does, so what happens as a card is done happens for it too.
+ */
+const STUCK: CardFace = { cost: 0, keywords: ["exhaust"], effect: [{ op: "mech", id: CAGE, ev: "loud", n: 0 }] };
 
 export const cage: Mechanic = {
   id: CAGE,
@@ -488,7 +529,7 @@ export const cage: Mechanic = {
   atZero: "stays",
   // Every loose thing, one kept waiting at its nerve too, and nothing in the cage (cage/foes; 2026-12-22). A4 r3 (the
   // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`). Under One
-  // More Crisp, with nobody loose, what is in the cage: the card he holds can always be played.
+  // More Crisp, with nobody loose, what is in the cage, and with nobody there at all nobody (`atNobody`): the card he holds can always be played.
   // 2026-12-24: Trick or Treat goes on a thing in the cage too, once a turn. A card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`; You Won a House!, `staysHome`).
   aimable: (es: EncSim, s: Json, enemy: EnemyUid, card: CardUid): boolean => {
     const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
@@ -505,7 +546,7 @@ export const cage: Mechanic = {
     if (eitherSide(es, card)) return !stillNow(cageOf(s), enemy);
     return holdsOne(es.game) && !es.enc.enemies.some(can(false));
   },
-  atNobody: (es: EncSim, s: Json, card: CardUid): boolean => himself(es, cageOf(s), card),
+  atNobody: (es: EncSim, s: Json, card: CardUid): boolean => himself(es, cageOf(s), card) || forNobody(es),
   // 13.1 `writes`: its own state; enemies' health (Fright, a burst's half nerve); statuses (Cornered, Starstruck, the
   // count); intents (a prize); the defeated (a door); arrivals (a boss's call); the hand (draws); his health (a held door);
   // the run's money (what a thing asks for walking in).
@@ -527,6 +568,7 @@ export const cage: Mechanic = {
     if (waiting.length > 0) s.waiting = waiting;
     if (along.all.length > 0) s.cameAlong = along.all;
     if (along.free.length > 0) s.letIn = along.free;
+    videoInto(es, s, kept);
     s.inCage.push(...along.caged);
     // A4 r3: the last fights (gate.ts).
     const gate = gateStart(es);
@@ -540,7 +582,7 @@ export const cage: Mechanic = {
     return s as unknown as Json;
   },
   run: {
-    init: (): Json => ({ cells: [] }) satisfies CageRun,
+    init: (_game, run): Json => ({ cells: [], ...startVideos(run) }) satisfies CageRun,
     // 2.8, 12.2, promise 22: the fight's cells go to the block, won or lost (LN229); a won fight pays each cell the
     // square of its head count. Nothing reads the turns the fight took or the days on a door.
     close: (es: EncSim, s: Json, r: Json): Json => {
@@ -575,6 +617,9 @@ export const cage: Mechanic = {
         const back = s === null ? 0 : (cageOf(s).gaveBack ?? 0);
         if (back > 0) extra.push({ from: "back", n: back });
       }
+      // The act's video: what it counted, and its gifts as the act's boss falls (videos.ts).
+      const { video, paid: filmPays } = closeVideo(es, s === null ? null : cageOf(s), blockOf(r));
+      if (filmPays > 0) extra.push({ from: "video", n: filmPays });
       // A step owed by an earlier fight is gone with its reward page.
       const better = s === null ? blockOf(r).better : cageOf(s).better;
       return {
@@ -584,21 +629,25 @@ export const cage: Mechanic = {
         ...shutInLast(es, cells),
         ...waitsOn(es, s === null ? null : cageOf(s), blockOf(r)),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
+        ...(video === undefined ? {} : { video }),
       } satisfies CageRun;
     },
+    carried: (game, _r, _fight, run) => (run === undefined ? null : runTells(game, run)),
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
     // or page, so the line said a number with no job (LN172). Of the block, the things shut in are read, at a fight's
     // start (`init` above; ops/build.ts `caughtInRun`: Tally Marks, The Tally Wall).
   },
   offer: cageOffer,
+  offersRelic: (_game, run, relic) => !TROPHY_KEYS.some((k) => trophyId(k) === relic && IDLE_BESIDE[k] !== undefined && run.relics.includes(trophyId(IDLE_BESIDE[k]!))),
   // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
   hub: {
     // The two ways once the Doorman is shut in for good, on the page between the fights (gate.ts `goesOn`; 2026-12-25).
-    menu: (game, run, r, at) => (at?.screen === "board" ? onward.menu(run) : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
-    apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
+    menu: (game, run, r, at) => (at?.screen === "board" ? [...onward.menu(game, run), ...picksVideo.menu(run, r === null ? null : blockOf(r))] : stepHub.menu(game, run, r === null ? null : blockOf(r), at)),
+    apply: (sim, r, payload) => (onward.apply(sim, payload) ? r! : payload.startsWith(SHOOT) ? (picksVideo.apply(sim, blockOf(r!), payload) as unknown as Json) : (stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json)),
     starts: (_game, run) => run.onward ?? null,
     leave: stepHub.leave,
+    owes: (game, run) => mapTells(game, run),
     stands: (game, run, _r, stop) => standsAt(game, run, stop),
   },
   hooks: {
@@ -615,6 +664,7 @@ export const cage: Mechanic = {
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
       neverFirst(es);
+      lights(es, cageOf(s));
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
     },
@@ -622,6 +672,7 @@ export const cage: Mechanic = {
     cardDone: (es: EncSim, s: Json, card): void => {
       playedIn(es, cageOf(s), card);
       nextUp(es);
+      if (es.enc.outcome === null) at.done(pointOf(es, cageOf(s)));
     },
     // One More Crisp (deals.ts): Buffering bursts the cage as it comes up. And a card that does something while he holds it starts anew.
     cardDrawn: (es: EncSim, s: Json, card: CardUid): void => {
@@ -630,11 +681,14 @@ export const cage: Mechanic = {
     },
     afterDraw: (es: EncSim, s: Json): void => {
       if (acts("afterDraw")) at.afterDraw({ ...pointOf(es, cageOf(s)), turn: es.enc.turn });
+      at.done(pointOf(es, cageOf(s)));
+      viewersMark(es, cageOf(s));
     },
     turnEnd: (es: EncSim, s: Json, end): void => {
       endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es));
       gateTurnEnd(es, cageOf(s));
       endOneHand(es, cageOf(s), null);
+      thingsMove(cageOf(s));
     },
   },
   // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
@@ -642,9 +696,9 @@ export const cage: Mechanic = {
   canPlay: (es: EncSim, s: Json, card: CardUid, face: CardFace): string | null => {
     const st = cageOf(s);
     // One More Crisp (deals.ts): the one card he holds may always be played, for nothing too, or no next one would come up.
-    if (holdsOne(es.game) && st.inCage.length === 0) return null;
+    // Regression (2026-12-25): with somebody in the cage Group Photo and Force It Shut were refused, and all he could do was end the turn.
+    if (holdsOne(es.game)) return null;
     const evs = cageOps(face.effect).map((o) => o.ev);
-    if (holdsOne(es.game)) return swaps(es, card) ? null : refusedByPool(es, st, face);
     if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty(st.inCage.length === 0);
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
@@ -657,8 +711,9 @@ export const cage: Mechanic = {
     if (kept !== null) return kept;
     const why = refusedByPool(es, st, face) ?? nobodyToSwap(es, st, card) ?? nobodyToPay(es, st, card) ?? nobodyMoves(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
-    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
-    return spentForNothing(es, st, face) ? nothingWhy(face) : null;
+    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge); but Buffering is played to be rid of it.
+    // Nor is the last card of his hand spent for nothing where an empty hand draws (Top Hat).
+    return defOf(es.game, es.run, card).type !== "junk" && !(hatWaits(es, st) && es.enc.piles.hand.length === 1) && spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },
   cardOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {
@@ -669,7 +724,7 @@ export const cage: Mechanic = {
       afterDoors(es, cageOf(s));
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
-      if (ev === "loud") {
+      if (ev === "loud" && !worksOnceMore(cageOf(s))) {
         const { gate } = cageOf(s), taken: readonly number[] = fieldAfterCard(es);
         if (taken.length > 0 && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => !taken.includes(c)), ...taken];
         if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));
@@ -677,6 +732,8 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // SUBSCRIBERS PICK (videos.ts): the card the viewers marked works twice.
+  playing: (es: EncSim, s: Json, card: CardUid, _cost: number, effect: Effect): Effect => viewersPlay(es, cageOf(s), card, effect),
   // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
   // And one whose thing ran in calm (Got Your Nose!, 2026-12-24).
   playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) || comesBack(cageOf(s), card) ? "hand" : null),
@@ -688,7 +745,7 @@ export const cage: Mechanic = {
   },
   // The cards a card lets him choose from a page (ops/picks.ts; as asked, 2026-12-24).
   picks: {
-    first: (es: EncSim, _s: Json, card: CardUid) => firstPick(faceNow(es, card)),
+    first: (es: EncSim, s: Json, card: CardUid) => opensPage(es, cageOf(s), faceNow(es, card)),
     lays: (es: EncSim, s: Json, ev: string, n: number) => pickLays(es, cageOf(s), ev, n),
     list: (es: EncSim, s: Json, ask: PickAsk) => pickList(es, cageOf(s), ask),
     take: (es: EncSim, s: Json, ask: PickAsk, card: CardUid): void => pickTake(pointOf(es, cageOf(s), es.enc.piles.resolving), es, ask, card),
@@ -699,7 +756,8 @@ export const cage: Mechanic = {
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
   // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
   keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
-  draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
+  // Sneak Peek (2026-12-27): the turn after it is dealt a card fewer.
+  draw: (es: EncSim, s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : Math.max(0, trousersDraw(es, chassis) - dealtShort(cageOf(s)))),
   standing: heldBack,
   foes: FOE_RULES,
   hitWords: (_game, flag, at) => bitesSay(flag) ?? (flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
@@ -748,8 +806,9 @@ export const cage: Mechanic = {
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
+    // Regression (2026-12-25): SCP-035, met later in a room that holds nobody for it, said it called one more in, and nobody came.
     now: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid): number =>
-      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : n,
+      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : ev === "call" && whoComes(es, cageOf(s), n) === null ? NOBODY_COMES : n,
   },
   // A4 (story 6.2; ask G2-gate-crowd): a front gate cleared with things still waiting brings the next of them, as many as
   // the gate's door lets stand at once, so every thing marked for the gate is fought and none is lost. Core lets a
@@ -771,6 +830,17 @@ export const cage: Mechanic = {
       (st.brought ??= []).push({ came, cells: st.cells.length, bars });
     },
   },
+  // Until 2026-12-25 the goal said in the last fights was to cage everybody who stood there.
+  fellToWin: (es: EncSim, s: Json) => (s === null ? [] : gateWonBy(es, cageOf(s))),
+  wonWhen: (_es: EncSim, s: Json) => (s === null ? null : gateWonWhen(cageOf(s))),
+  // ONE MORE! (videos.ts): weighed with the cards and undone like one.
+  acts: {
+    menu: (es: EncSim, s: Json) => callsMore.menu(es, cageOf(s)),
+    problem: (es: EncSim, s: Json, payload: string) => callsMore.problem(es, cageOf(s), payload),
+    name: (es: EncSim, s: Json) => callsMore.name(es, cageOf(s)),
+    apply: (es: EncSim, s: Json) => callsMore.apply(es, cageOf(s)),
+    play: true,
+  },
   endTurn: {
     none: () => "press",
     menu: menuOf,
@@ -787,6 +857,8 @@ export const cage: Mechanic = {
     },
     name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
+    // Butler's Hand Bell keeps the first card of the hand as it is laid (BRIEF 5.182, 2026-12-26); beside Sticky Fingers every one stays.
+    readsHand: (es: EncSim) => hasStatic(es, "endOfTurnKeep") && !trophiesOf(es).sticky_fingers && !holdsWholeDeck(es.game),
     // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
     // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
     // each refused where press would do otherwise (`problem`; T5 r5 triage F1).
@@ -845,6 +917,8 @@ export const cage: Mechanic = {
     return own === undefined ? poolRelicText(game, k, run) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
+  // Under One More Crisp it ends his turn as it comes up, and is not played.
+  junkFace: (es) => (holdsOne(es.game) ? null : STUCK),
   // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.
   face: (run, _card, face, uid) => madeFace(face, madeOf(run, uid)),
   // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).
@@ -859,7 +933,8 @@ export const cage: Mechanic = {
     ...(oneHandView(es, cageOf(s), cageOf(atTheDoor(es).enc.mech![CAGE]!).inCage) as unknown as Record<string, Json>),
     ...(gateView(es, cageOf(s)) as unknown as Record<string, Json>),
   }),
-  narrate: cageNarrate,
+  narrate: cageTells,
+  intentText: shotText,
   tell: cageTell,
 };
 

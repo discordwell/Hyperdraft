@@ -1,8 +1,7 @@
 // Every choice a game's cards and relics can make a fight wait on has a way to answer it: on the page, in the text game and
 // by the sim's players (node/choices.tsx). Bug (the owner, 2026-12-20): one card's look at the draw pile paused the fight,
-// the page drew nothing to answer it, and the run waited for good. The game it was found in has this test of its own.
+// the page drew nothing to answer it, and the run waited for good. The Beast, where it was found, asks it in a test of its own.
 
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -11,9 +10,9 @@ import { loadClientWith, shellGameIds } from "../node/load.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { checkoutAt, leftOutBySparse } from "./left-out.ts";
 
-/** The games whose fights are core's, without the shell's stubs and benches and without one that holds this test itself. */
+/** The games whose fights are core's, without the shell's stubs and benches and without the Beast, which asks this in its own client/test/stops.test.tsx. */
 const games = shellGameIds()
-  .filter((id) => !/^(stub|bench)(-|$)/.test(id) && !existsSync(join(import.meta.dirname, "../../../games", id, "client/test/choices.test.tsx")))
+  .filter((id) => !/^(stub|bench)(-|$)/.test(id) && id !== "beast")
   .map(readManifest)
   .filter((m) => m.rules !== "own");
 

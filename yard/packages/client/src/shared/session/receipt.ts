@@ -14,6 +14,8 @@ export type CaseReceipt = {
   readonly hpAfter: number;
   readonly maxHp: number;
   readonly gold: number;
+  /** What the gold would have been without the things he held that change what a fight pays, and which they are; absent where none did. */
+  readonly usual?: { readonly gold: number; readonly by: readonly RelicId[] };
   readonly relics: readonly RelicId[];
   /**
    * The optional step, when it filled, and what it paid (story v3 10.3), as its band showed it. Absent in a receipt saved
@@ -35,6 +37,8 @@ export type CaseReceipt = {
   readonly flags?: readonly FlagId[];
   /** Who owes him one for it (Two Undertakers' Mr. Plumb), come now or as the choices are made. Absent where nobody does. */
   readonly favors?: readonly FavorId[];
+  /** The case itself paid with a hot tip, which is on the map tomorrow (an optional step's stands with that step). Regression (a newcomer, 2026-12-28): he kept the cups that pay it, and the slip had the money alone. */
+  readonly tip?: true;
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
   /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
@@ -86,6 +90,7 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   let victory = false;
   let heal = 0;
   let gold = 0;
+  let more: { readonly gold: number; readonly by: readonly RelicId[] } | null = null;
   const relics: RelicId[] = [];
   let found: CaseReceipt["find"];
   // A refused find's gold follows it as its own gold event (rule 190): it is the find's, not the case's.
@@ -100,7 +105,10 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
       if (refusedGold && found !== undefined && "refused" in found) {
         found = { refused: found.refused, gold: x.delta };
         refusedGold = false;
-      } else gold += x.delta;
+      } else {
+        gold += x.delta;
+        if (x.usual !== undefined) more = { gold: x.delta - x.usual.gold, by: x.usual.by };
+      }
     } else if (x.e === "relic") relics.push(x.relic);
     else if (x.e === "piece") found = { took: x.piece, replaced: x.replaced };
     else if (x.e === "pieceRefused") {
@@ -131,5 +139,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
+  const tip = after.run.tip === true && before.run.tip !== true && optional.optional?.parts.some((p) => p.part === "tip") !== true;
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, ...(more === null ? {} : { usual: { gold: gold - more.gold, by: more.by } }), relics, ...optional, ...(tip ? { tip: true as const } : {}), ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

@@ -9,6 +9,8 @@
 // - `makes` and `reads` are read from what the cards, relics and enemies do (`OP_TERMS`, a row for every operation).
 
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
+import { andList, exhibitSaid } from "../../../packages/core/src/index.ts";
+import { exhibitFlags } from "../../../packages/content-noir/src/exhibits.ts";
 import { glossary } from "../../../packages/content-noir/src/wiki/glossary.ts";
 import { WITNESSES } from "../../../packages/content-noir/src/witnesses/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
@@ -22,6 +24,8 @@ import { QUESTIONS } from "./questions.ts";
 export { rules } from "./rules.ts";
 
 const GAME = "four-dollars";
+/** What a lead, a caller or a case can give besides money, cards and relics, by name: whoever is offered one looks for it here. */
+const FINDS = andList(exhibitFlags.map((f) => f.name!));
 
 // ---- what makes and reads each term, from the pack's data ---------------------------------------------------------------
 
@@ -186,6 +190,8 @@ export const terms: GameTerms = {
     {
       id: "deals",
       title: "Witnesses",
+      under: "After a win on Hard",
+      pic: Object.values(WITNESSES)[0]!.face,
       text: [
         "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
         "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
@@ -205,8 +211,8 @@ export const terms: GameTerms = {
     row({
       id: "wild",
       // A card that counts different symbols opens it too: whether a wild is one of them was not said on The Whole Story.
-      forms: ["wilds?", "different symbols"],
-      short: "Counts as any one symbol on a step, or for a pair. It is never one of the different symbols that a Hunch or a card counts.",
+      forms: ["wilds?", "different symbols?"],
+      short: "Counts as any one symbol on a step, or for a pair. Where different symbols are counted, it is not one.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
@@ -234,7 +240,7 @@ export const terms: GameTerms = {
       page: [
         `Every hit of an attack on them is ${MORE} bigger, rounded down, and more points of Exposed don't make it bigger still. They make it last longer.`,
         "Yours drops by 1 at the end of your turn. An enemy's drops by 1 after the enemies and the Scene have acted.",
-        "When you put Exposed on an enemy that had none, it skips its first drop. So 1 Exposed lasts through your next turn.",
+        "In the turn you put Exposed on an enemy it doesn't drop, whether a card, a relic or a step of the case did it. So 1 Exposed lasts through your next turn.",
         "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so Exposed doesn't change it.",
         "The number an enemy shows over its head already counts your Exposed.",
       ],
@@ -388,7 +394,7 @@ export const terms: GameTerms = {
     row({
       id: "fill",
       short: "Puts that many wilds on the case at once.",
-      page: ["The wilds go onto the open steps where they do the most good.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
+      page: ["The wilds go onto the open steps where they do the most good, or onto the step you have pressed to go first.", "They land while your turn is still going, so a step can fill before you end it.", "Filling the last step ends the case there and then."],
     }),
     row({
       id: "temporary",
@@ -460,7 +466,7 @@ export const terms: GameTerms = {
         "Each hit starts from the number on the card, adds the attacker's Grit, then counts Exposed on the target and Shaken on the attacker, and is rounded down.",
         "Block takes what it can from what is left.",
         "If the enemy you aimed at falls partway through, the hits still to come go to the leftmost enemy.",
-        "Damage from a Skill, a Habit, a relic or the Scene is not an attack.",
+        "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so nobody takes it for a hit.",
         "Only Attack cards can miss when you are Drunk.",
       ],
     }),
@@ -500,7 +506,7 @@ export const terms: GameTerms = {
       forms: ["undo"],
       short: "Takes back the last thing you did, one press at a time.",
       page: [
-        "On Regular it goes back as far as the last boss. Hold the button to see the whole way, and press a line of it to go there.",
+        "On Regular it goes back to the start of the case. Hold the button to see the whole way, and press a line of it to go there.",
         "On Hard it stops where you have seen something new, such as a card you drew.",
       ],
       rules: [],
@@ -547,6 +553,7 @@ export const terms: GameTerms = {
       page: [
         "Drag a card you won't play into one of the slots. It costs no energy.",
         `You have ${tune.spendLimit} slots a turn unless a card or relic changes that.`,
+        "A card in a slot still counts as one in your hand until you end your turn.",
         "Spending a card does none of its text, except what it says after Spent:.",
         "Let a card go on a step and its symbols go there. Press a step and everything goes there first, until it is full or you press it again. The rest goes where it finishes the most steps.",
         "Symbols that no open step can use go to the optional step if it takes them, and are lost if not. They are saved only when all that is left in the open steps is somebody to beat.",
@@ -591,7 +598,7 @@ export const terms: GameTerms = {
       page: [
         "Each circle on a step is one symbol. An empty one still needs its symbol.",
         "A slash between two symbols means the step takes either one.",
-        "What you have put on a step stays there until the case ends.",
+        "What you have put on a step stays there until the case ends, unless something empties it.",
         "Only the steps that are open now take symbols. The ones after them open when those are done.",
         "Some steps can be filled either of two ways: with symbols, or by beating somebody.",
         "When a step fills, whatever it says it does happens at once.",
@@ -774,10 +781,10 @@ export const terms: GameTerms = {
       id: "fence",
       name: "Shop",
       forms: ["shop", "the Fence", "Fence"],
-      short: `A day off at the pawnshop: ${eco.fence.cards} cards, ${eco.fence.relics} relics and one card removal for sale.`,
+      short: `A day off at the pawnshop: ${eco.fence.cards} cards, ${eco.fence.relics} relics, a boss's relic and one card removal for sale.`,
       page: [
         `Cards cost $${eco.cardPrice.common}, $${eco.cardPrice.uncommon} or $${eco.cardPrice.rare} by how rare they are. One of them is half price.`,
-        `Relics cost ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}.`,
+        `Relics cost $${eco.relicPrice.common}, $${eco.relicPrice.uncommon} or $${eco.relicPrice.rare}. One more, a boss relic, costs $${eco.fence.counter}.`,
         "The goods are new after each visit where you buy something. If you only look, they stay.",
         "Buy as much as you can pay for in one visit.",
       ],
@@ -829,9 +836,9 @@ export const terms: GameTerms = {
     row({ id: "vanishes", short: "A lead that goes cold and is simply gone.", page: ["Nothing else happens.", "A lead that would go sour too close to the boss vanishes instead."] }),
     row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days, or ${SOUR_DAYS_HARD} on Hard. It still pays its money and its relic, but offers fewer cards.`, page: ["Its biggest step asks for 1 more symbol, and its waves come a turn sooner.", `You have ${SOUR_FEWER} fewer cards to choose from when it closes.`, "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
-    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
+    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", `An exhibit is in it too, such as ${FINDS}. ${exhibitSaid({})}`, "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
-    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
+    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or you start that case with 1 symbol filled.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
     row({
       id: "favor",
       name: "Owes you one",
@@ -861,7 +868,7 @@ export const terms: GameTerms = {
         `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}.`,
         `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
-        "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",
+        "Undo stops where you have seen something new. On Regular it goes back to the start of the case.",
         "It pays the same.",
       ],
     }),

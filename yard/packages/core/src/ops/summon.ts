@@ -41,7 +41,7 @@ export const summon: OpModule<"summon"> = {
     const n = now === null ? op.count : arriving(now, op);
     const cast = now !== null && n === 1 ? fixedCast(op.cast) : null;
     const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : (cast ?? enemyCount(tc, op.enemy, n));
-    if (op.inPlace === true) return `${who} takes his place`;
+    if (op.inPlace === true) return `he is ${who}`;
     const verb = n === 1 ? "arrives" : "arrive";
     // One of a kind (an elite, a boss, a "The" name) reads by name, so a cap of one is said as what it means: "Ashworth's
     // Reflection arrives, up to Ashworth's Reflection" said its name twice (the Her Mark 4c look, finding 7).

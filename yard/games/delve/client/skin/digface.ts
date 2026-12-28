@@ -31,6 +31,8 @@ export type CutBlock = {
   readonly is?: Find["is"];
   /** The mark she found in it: who drew the arrow. */
   readonly mark?: "true" | "den";
+  /** It may hide that mark, which she has not found yet. */
+  readonly mayMark?: boolean;
   readonly sleep?: Sleep;
   /** Nothing stands here now. */
   readonly open: boolean;
@@ -154,6 +156,25 @@ function loose(r: Raster, x: number, y: number, ink: string, near: boolean, seed
   r.box(x + 2 + (seed % 3), y + 10, -2, 12, 9, DEEP - 3, ink, "rock", light, seed + 1);
   r.box(x + 15, y + 11 - (seed % 2), -1, 7, 8, DEEP - 3, ink, "rock", light - 2, seed + 2);
   r.box(x + 7, y + 20, 0, 9, 3, DEEP - 4, ink, "rock", light - 1, seed + 3);
+}
+
+/** Three ways a block is cracked, each from its edge inward: strokes from one point to the next, the first two wide and the rest a hair. */
+const CRACKS: readonly (readonly (readonly [x0: number, y0: number, x1: number, y1: number])[])[] = [
+  [[9, 23, 7, 18], [7, 17, 11, 13], [11, 12, 9, 8], [9, 7, 11, 4], [12, 13, 17, 11], [17, 10, 18, 7]],
+  [[14, 23, 15, 19], [15, 18, 10, 15], [10, 14, 12, 10], [12, 9, 9, 6], [9, 15, 5, 13], [5, 12, 4, 10]],
+  [[0, 14, 5, 13], [5, 13, 10, 16], [10, 15, 14, 11], [14, 10, 13, 5], [10, 17, 13, 20], [6, 12, 7, 8]],
+];
+/**
+ * A block that may hide a mark, and shows none (BRIEF 5.179, 2026-12-25: it looked like any stone, and nobody who points at
+ * nothing dug there): cracked, and a corner of it broken off. `way`: which of them it is, so that no two by each other are alike.
+ */
+function cracked(r: Raster, x: number, y: number, ink: string, near: boolean, way: number) {
+  const [dark, light] = [tone(ink, near ? -8 : -9), tone(ink, near ? 4 : 1)];
+  const which = way % CRACKS.length, right = which !== 1;
+  const strokes = CRACKS[which]!.map(([x0, y0, x1, y1], i) => ({ points: line(x0, y0, x1, y1), wide: i < 2 ? 2 : 1 }));
+  for (const { points, wide } of strokes) for (const [a, b] of points) r.fill(x + a + wide, y + b, 1, 1, light);
+  for (const { points, wide } of strokes) for (const [a, b] of points) r.fill(x + a, y + b, wide, 1, dark);
+  for (let i = 0; i < 6; i++) r.fill(x + (right ? SIDE - 6 + i : 0), y + (right ? SIDE - 1 - i : i), 6 - i, 1, dark);
 }
 
 /** Marks on the rock in chalk: strokes of points, `[x, y]` from the block's own corner. */
@@ -314,6 +335,7 @@ export function cut(c: Cut): Raster {
     r.box(x, y, 0, SIDE, SIDE, DEEP, g.course, "rock", b.near ? 0 : -3, seed);
     joint(r, x, y, g.course, b.near);
     if (b.kind === "arrow") arrow(r, x, y);
+    if (b.mayMark === true) cracked(r, x, y, g.course, b.near, at);
     if (b.kind === "gold") gold(r, x, y, b.near, b.rich ?? 0.5, seed);
     if (b.is !== undefined) find(r, x, y, b.is);
   }

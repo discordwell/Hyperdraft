@@ -75,3 +75,11 @@ it("a card in the hand says what laying it costs now, where that is not what pla
     }
   expect([...costs].sort()).toEqual([0, 1]);
 });
+
+// 26 December, the page held against the rules: how often a carriage has repeated and how many extra cards were drawn stood nowhere.
+it("a card that goes by a count of the turn says how far it has come, in the hand and on the train", () => {
+  const counts = (s: Scene): readonly string[] =>
+    [...read(s.s, s.game).enc.piles.hand.map(({ uid }) => inHand(s.game, s.s, uid).text), ...s.shown.flatcars.map((f) => f.chip)].flatMap((text) => text.match(/(?:front carriage|a carriage|it|extra card) (?:has repeated )?this turn \(\d+ so far\)/g) ?? []);
+  const s = scene({ hand: ["trip_hammer", "crankshaft", "milk_run", "milk_run", "double_shift+"], cars: ["headbutt", "crankshaft"] });
+  expect(counts(s.play("double_shift+").play("milk_run"))).toEqual(["a carriage has repeated this turn (1 so far)", "front carriage has repeated this turn (0 so far)", "extra card this turn (1 so far)", "it has repeated this turn (1 so far)"]);
+});

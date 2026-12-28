@@ -11,14 +11,16 @@ import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
-import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
+import { discardHandAtEndOfTurn, drawCards, layHand, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
+import { feelLate } from "./damage.ts";
+import { lateIsDue } from "./late.ts";
 import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
+import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runBlockFell, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
@@ -134,6 +136,7 @@ export function openPlayerTurn(es: EncSim): void {
     enc.turnState.twice = enc.sleptOn;
     delete enc.sleptOn;
   }
+  lateIsDue(es);
   log.emit({ e: "turnStarted", turn: enc.turn });
   if (enc.turnState.twice !== undefined) log.emit({ e: "countsTwice", all: enc.turnState.twice === "all" });
   if (enc.roomLeft !== undefined) {
@@ -150,6 +153,7 @@ export function openPlayerTurn(es: EncSim): void {
     if (removed > 0) {
       player.block = kept;
       log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+      runBlockFell(es, removed);
     }
   }
   bleed(es, { unit: "player" });
@@ -172,10 +176,13 @@ export function openPlayerTurn(es: EncSim): void {
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
  * then rule 17, with energyCarry's cap (V34e). Under roomCarry, what the payload left of the spend limit waits for the next turn.
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
- * next turn starts.
+ * next turn starts. `hand`: how it lies until it is put away (actions.ts).
  */
-export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
-  if (!endTurnThroughEnemyTurn(es, payload, undefined, between) || es.enc.outcome !== null) return;
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void, hand?: readonly CardUid[]): void {
+  const back = hand === undefined ? undefined : layHand(es, hand);
+  const ended = endTurnThroughEnemyTurn(es, payload, undefined, back === undefined ? between : (at) => (back(), between?.(at)));
+  back?.();
+  if (!ended || es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
 
@@ -209,6 +216,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
   if (closesAfterBlows(es)) enc.closing = true;
+  if (enc.outcome === null && enc.closing !== true) feelLate(es);
   if (enc.outcome === null && enc.closing !== true) runHeld(es, goesOff);
   if (enc.outcome === null) {
     if (enc.closing !== true) discardHandAtEndOfTurn(es);

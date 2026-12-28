@@ -48,7 +48,7 @@ type ByItself = {
   readonly idles?: IdlesBy;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
-  /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
+  /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file. */
   readonly top: number;
   /** He holds something up before his head as he stands, or puts his hand out: where there is no room over that, what he will do stands behind his head. */
   readonly raises?: true;

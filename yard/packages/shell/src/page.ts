@@ -187,6 +187,9 @@ export const DRESS_PARTS = ["face", "item", "progress"] as const;
 /** The most words a line said over the stage holds (game.ts `Caption`): the first game's line bubble's (its rule 175, lint 20). */
 export const CAPTION_WORDS = 12;
 
+/** A line as a caption draws it: who says it (null: the telling's own), and the line. */
+export type Said = { readonly by: string | null; readonly text: string };
+
 /** A CSS selector for an attribute with a value, the value quoted. */
 export function attrIs(name: string, value: string): string {
   return `[${name}="${value.replace(/["\\]/g, (c) => `\\${c}`)}"]`;

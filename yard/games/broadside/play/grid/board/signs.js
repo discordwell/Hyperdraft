@@ -26,7 +26,7 @@ export function lostBy({ seen, turns: [turn] }, id, words) {
 }
 /** What the box of a number says: whose number it is, one line for each that brings it, and who stops how much of it. (Act 2 by hand, 2026-12-24.) */
 export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
-  const { to, place } = m, g = { me: seen.me, him: seen.him }[to], side = g?.bays[place]?.side ?? place, body = new Map([...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q]))
+  const { to, place } = m, g = { me: seen.me, him: seen.him }[to], side = g?.bays[place]?.side ?? place, body = new Map([...turn.events.filter((e) => e.t === 'new' && e.piece).map((e) => e.piece) /* what is launched and gone within this turn: it was called "s30" (a player by hand, 28 December 2026) */, ...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q]))
   const who = (id) => { const q = body.get(id); return id === 'him' || id === 'me' ? 'Gun' : q ? words.cards[q.card]?.name ?? called(q.kind, words) : called(id, words) }
   const own = to === 'him' ? state.him : state, it = to === 'him' ? 'He' : 'She', ram = g && turn.events.find((e) => e.t === 'ram' && [e.to, e.by, 'both'].includes(e.by === 'both' ? 'both' : to)), rams = (n) => (ram.by === 'both' || ram.bow ? `Bow to bow: ${n}` : ram.by === to ? `Ramming costs ${n}` : side !== 'bow' ? `Ram: ${n}` : `Ram, ${it.toLowerCase()} ${gripped(own) ? 'is held' : own.still === 1 ? 'lies still' : 'stands'}: ${n}`)
   const by = new Map(); for (const [id, blows] of m.brought) { const w = id === 'ram' && ram ? 'ram' : who(id); by.set(w, [...(by.get(w) ?? []), ...blows]) }
@@ -35,27 +35,29 @@ export function boxOf({ seen, state, turns: [turn] }, m, words, gripped) {
 }
 /** Whose work a blow at him is: his own torpedo, the rubble he swings into, his own ram and his own cable are his. */
 const his = (b) => b.his || ['rubble', 'cable', 'falls', 'ram'].includes(b.how)
-/** What stands on a plate: what goes, −2. And beside a bar: how many are missing and something would come of it, "2 short": of a side whose armor takes all of it, and of a foe that is not broken. ("3 of 5" and "4 of 4" were read as so much done, four times, and then "+2" as healing or as a turn more, twelve times; 24 December 2026.) */
+/** What stands on a plate: what goes, −2. And beside a bar: how many are missing and something would come of it, "needs 2": of a side whose armor takes all of it, and of a foe that is not broken. ("3 of 5" and "4 of 4" were read as so much done, four times, and then "+2" as healing or as a turn more, twelve times; 24 December 2026.) */
 export const amount = (m) => (m.n && !m.of ? `−${m.n}` : m.of ? short(m.of - (m.took ?? m.n)) : m.all && m.all <= m.armor ? short(m.armor - m.all + 1) : '0')
-export const short = (n) => `${n} short`
+export const short = (n) => `needs ${n}`
 /** ONE WAY TO SAY WHEN, on plates, outlines and in every box: this turn is what this End turn does, next turn what the one after it does. n: so many End turns from this one. ("▸−4" was taken for this turn and for the next, and "in 2" meant the next: 24 December 2026.) */
 export const when = (n) => (n < 1 ? 'this turn' : n === 1 ? 'next turn' : `in ${n} turns`)
 /** What a later turn takes: `−5` when it is on its way already, `up to −5` when nothing is yet, `−1 to −5` between the two. (A bare "0–1" was read as 0 minus 1 and as a score.) */
 export const span = ({ from, to }, small = (w) => w) => (from >= to ? `−${to}` : from ? `−${from}${small(' to ')}−${to}` : `${small('up to ')}−${to}`)
-const little = (w) => `<em>${w.trim()}</em>`
+export const little = (w) => `<em>${w.trim()}</em>`
 /** A number that is not of this turn, as html: when, and what it takes. */
 export const dated = (n, text, off = false) => `<small>${when(n)}</small><span${off ? ' class="off"' : ''}>${text}</span>`
 /** A hollow plate, as html. late: so many End turns more in between; lost: it is all that she would have left; off: an order that is pointed at takes it away. That the most needs a card he may hold is said in its box. */
 export const hollow = (q, { late = 0, lost = false, off = false } = {}) => `${dated(1 + late, span(q, little), off)}${lost ? '<small class="ends">breaks her</small>' : ''}`
 
+/** The side of her a part lies on: a bay by its number, or the side itself. */
+export const sideOf = (part) => (typeof part === 'number' ? (part < 3 ? 'port' : 'starboard') : part)
 /** Which signs belong to the thing of his that is pointed at, to one of hers that is struck, or to a number: the rest go to a third. Gives (keys of the sign) => 1 or 0.35. */
 export function dims(q, focus) {
-  if (!focus) return () => 1; const lit = new Set([focus]), him = focus === 'him', me = focus === 'me', plate = focus.startsWith('less:') ? focus.split(':') : null, at = focus.startsWith('next:') ? focus.slice(5) : null
+  if (!focus) return () => 1; const lit = new Set([focus]), him = focus === 'him', me = focus === 'me', plate = focus.startsWith('less:') ? focus.split(':') : null, at = focus.startsWith('next:') ? focus.slice(5).split('+') : null, late = focus.startsWith('late:') ? focus.slice(5).split('+') : []
   if (him) for (const k of q.heat.keys()) if (String(k).startsWith('him:')) lit.add(k)
   for (const b of q.blows) if (b.by === focus || b.to === focus || (him && b.id === 'him') || (me && b.to === 'me') || plate && b.to === plate[1] && (plate[1] !== 'me' && plate[1] !== 'him' || String(b.to === 'him' ? b.side : b.part) === plate[2]) || focus === `bay:${b.bay}` && b.id === 'me') { lit.add(b.by); lit.add(b.to); lit.add(`${b.to}:${b.part}`) }
-  if (at !== null || me) for (const m of q.next) if (me || String(m.part) === at) { lit.add(`next:${m.part}`); for (const id of [...m.by, ...m.does]) lit.add(id); for (const k of q.heat.keys()) if (m.by.includes('guns') && String(k).startsWith('him:')) lit.add(k) }
+  if (at !== null || me) for (const m of q.next) if (me || at.includes(String(m.part))) { lit.add(`next:${m.part}`); for (const id of [...m.by, ...m.does]) lit.add(id); for (const k of q.heat.keys()) if (m.by.includes('guns') && String(k).startsWith('him:')) lit.add(k) }
   if (me) for (const m of q.after) lit.add(`late:${m.part}`)
-  for (const [m, key] of [...q.next.map((m) => [m, 'next']), ...q.doomed.filter((e) => e.bay !== null).map((e) => [{ part: e.bay, does: e.does }, 'next']), ...q.after.map((m) => [m, 'late'])]) if (m.does.some((k) => k === focus || him && String(k).startsWith('him:'))) lit.add(`${key}:${m.part}`); if (focus.startsWith('late:')) for (const m of q.after) if (`late:${m.part}` === focus) for (const k of m.does) lit.add(k) // whoever is pointed at keeps its own number, and the line to it (both boxes went dark together: 24 December 2026)
+  for (const [m, key] of [...q.next.map((m) => [m, 'next']), ...q.doomed.filter((e) => e.bay !== null).map((e) => [{ part: e.bay, does: e.does }, 'next']), ...q.after.map((m) => [m, 'late'])]) if (m.does.some((k) => k === focus || him && String(k).startsWith('him:'))) lit.add(`${key}:${m.part}`); if (focus.startsWith('late:')) for (const m of q.after) if (late.includes(String(m.part))) { lit.add(`late:${m.part}`); for (const k of m.does) lit.add(k) } // whoever is pointed at keeps its own number, and the line to it (both boxes went dark together: 24 December 2026)
   const known = him || plate || focus.startsWith('late:') || at !== null || q.pale.some((p) => p.id === focus && !p.mine) || q.blows.some((b) => b.by === focus || b.to === focus && !me) || q.heat.has(focus); return known ? (...keys) => (keys.some((k) => k != null && lit.has(k)) ? 1 : 0.35) : () => 1
 }
 
@@ -66,19 +68,23 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
   /** Where somebody small will be who is gone when the turn is over: there where it ends, unless that lies under one of the great ships, for nobody would see whose cross it is. */
   const under = new Set([both.me, both.him].filter(Boolean).flatMap((g) => g.cells.map(String))), ended = (id) => { const p = pale.get(id); return p?.dead && !under.has(String(p.at)) ? p.at : null }
   let penned = null; const played = stage === 'rested', ship = (to, blow) => (played || blow && turned(blow.pose[to], both[to]) ? then[to] : both[to]) /* on the hull as it lies now, except when it has come round before the blow */, area = (g, what, inboard) => part(what, g, inboard).map(([u, o]) => P(on(g, u, o), deck))
-  const plate = (key, g, what, html, cls, how = {}) => { const [u, o0] = middle(what, g, how.inboard), o = typeof what === 'number' && !how.inboard && cls.startsWith('next') ? Math.sign(o0) * 0.42 /* it has two lines, and the one of the bay across from it as well */ : o0; plates.push({ key, at: on(g, u, o), h: deck, html, cls, ...how }) }
+  const plate = (key, g, what, html, cls, how = {}) => { const [u, o0] = middle(what, g, how.inboard), later = cls.startsWith('next') && !how.inboard, bow = later && what === 'bow' ? 1.1 : later && what === 'stern' ? -1.1 : 0, o = later && !bow && o0 ? Math.sign(o0) * 2.05 /* it stands beside her, and on none of her bays: she comes first */ : o0; plates.push({ key, at: on(g, u + bow, o), h: deck, html, cls, ...how }) }
   return { glass: (pen) => { all.length = 0; draw(pen); return all.slice() }, plates: (() => { mark(); return plates })() }
 
   /** What he loses by his own torpedo, his own bow or his own mine is told in his color, for white is what she does. */
   function own(to, side) { const all = q.blows.filter((b) => b.to === to && (side === undefined || b.side === side || b.part === side) && !b.stops); return all.length > 0 && all.every(his) }
+  /** The turn after can take more there than the next one: then that stands under it. ("Next turn up to −3" stood alone, and −7 in 2 turns came to light when something else had stopped the 3: a player by hand, 28 December 2026.) */
+  function worse({ to }, all) { const n = played || q.top.lost ? 0 : q.after.filter((o) => sideOf(o.part) === sideOf(all[0].part)).reduce((n, o) => n + o.n, 0); return n > to ? `<small class="ends">${when(2)} −${n}</small>` : '' }
+  /** One number for each side of her, and the rims say which of its bays. (Tags lay through one another on her, and no bay was to be seen: a player by hand on a phone, 28 December 2026.) */
+  function sided(list) { const by = new Map(); for (const m of list) by.set(sideOf(m.part), [...(by.get(sideOf(m.part)) ?? []), m]); return by }
   /** The plates, which are tags and can be pointed at. */
   function mark() {
     if (stage === 'plays') return
     if (!played) for (const m of q.now) if (m.n) plate(`now ${m.part}`, m.then ? then.me : both.me, m.part, `−${m.n}`, 'less harm', { of: 'me', place: m.part, n: m.n, dim: dim('me', `me:${m.part}`) })
     const hit = (what) => !played && q.now.some((m) => m.part === what && !m.then), over = was ? was.next.filter((m) => !q.next.some((o) => o.part === m.part)) : []
-    for (const m of q.next) plate(`next ${m.part}`, played ? then.me : both.me, m.part, hollow(m, { lost: q.next.length === 1 && q.top.lost }), `next${old ? ' old' : ''}`, { of: 'next', place: m.part, inboard: hit(m.part), dim: dim(`next:${m.part}`, ...m.does), pulse: q.top.lost && q.left > 4 })
+    for (const [side, all] of sided(q.next)) { const m = all.length > 1 ? { part: side, from: all.reduce((n, o) => n + o.from, 0), to: all.reduce((n, o) => n + o.to, 0), does: all.flatMap((o) => o.does) } : all[0]; plate(`next ${m.part}`, played ? then.me : both.me, m.part, `${hollow(m, { lost: q.next.length === all.length && q.top.lost })}${worse(m, all)}`, `next${old ? ' old' : ''}`, { of: 'next', place: all.map((o) => o.part).join('+'), inboard: hit(m.part), dim: dim(...all.map((o) => `next:${o.part}`), ...m.does), pulse: q.top.lost && q.left > 4 }) }
     for (const m of over) plate(`next ${m.part}`, both.me, m.part, hollow(m, { off: true }), 'next off', { inboard: hit(m.part) })
-    if (!played) for (const m of q.after) { if (q.next.some((o) => o.part === m.part) || q.next.length && q.top.lost) continue; plate(`after ${m.part}`, both.me, m.part, hollow({ from: m.n, to: m.n }, { late: 1 }), 'next late', { of: 'late', place: m.part, inboard: hit(m.part), dim: dim(`late:${m.part}`, ...m.does) }) }
+    if (!played) for (const [side, all] of sided(q.after)) { if (q.next.some((o) => sideOf(o.part) === side) || q.next.length && q.top.lost) continue; const n = all.reduce((n, o) => n + o.n, 0), part = all.length > 1 ? side : all[0].part; plate(`after ${part}`, both.me, part, hollow({ from: n, to: n }, { late: 1 }), 'next late', { of: 'late', place: all.map((o) => o.part).join('+'), inboard: hit(part), dim: dim(...all.map((o) => `late:${o.part}`), ...all.flatMap((o) => o.does)) }) }
     if (played) return
     for (const { to, side } of q.spent) if (both[to]) { const g = both[to], blow = q.blows.find((b) => b.to === to && b.side === side && b.from), o = blow ? Math.max(-1.1, Math.min(1.1, seenFrom(g, blow.from)[1])) : 0; plates.push({ key: `spent ${to}`, at: on(g, (g.long?.[1] ?? 3) - 0.3, o > 0 ? 1.95 : -1.95) /* beside the bow, for before it lies whoever strikes it */, h: deck, html: `${SHIELD}−1`, cls: `less spent${to === 'me' ? ' mine' : ''}`, of: to, place: `spent`, off: false, dim: dim(to) }) } // its armor held, and wears by it: nothing goes from the hull, and it has its own sign (a thin bar was all there was, and twice "nothing hits her" was wrong: 24 December 2026)
     for (const m of q.his) if (m.n) { const g = both.him, crossed = q.blows.some((b) => b.to === 'him' && b.lost && b.side === m.part); plate(`his ${m.part}`, g, m.part, `−${m.n}`, `less${own('him', m.part) ? ' self' : ''}`, { of: 'him', place: m.part, n: m.n, all: m.all, inboard: crossed, dim: dim('him') }) }

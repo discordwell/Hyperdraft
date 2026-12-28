@@ -73,12 +73,13 @@ export function linen() {
         if (torn < 0.) discard;
         float fine = 1. - smoothstep(.12, .4, max(fwidth(cut.x), fwidth(cut.y)));
         float weave = (sin(cut.x * 34.) * sin(cut.y * 34.)) * .5 + (cCloud(vec2(cut.x * 2.2, cut.y * 14.)) + cCloud(vec2(cut.x * 14., cut.y * 2.2)) - 1.) * .9;
-        float stripe = abs(fract(cut.x / 1.5 + .012 * sin(cut.y * .8)) - .5) * 1.5, faded = .35 + .65 * cCloud(vec2(cut.x * 1.1, cut.y * .35));
-        vec3 cloth = vec3(.40, .40, .25) * (1. + .13 * (cCloud(cut * .42) - .5) + .10 * fine * weave);
-        cloth = mix(cloth, vec3(.13, .235, .30), (1. - smoothstep(.05, .13, stripe)) * .72 * faded);
+        // Its stripes are woven in: they are thin, and stay as sharp as they are wherever the cloth is bent.
+        float near_ = max(.02, .75 * fwidth(cut.x)), stripe = abs(fract(cut.x / 2.05) - .5) * 2.05, faded = .74 + .26 * cCloud(vec2(cut.x * 1.1, cut.y * .35));
+        vec3 cloth = vec3(.66, .60, .455) * (1. + .13 * (cCloud(cut * .42) - .5) + .10 * fine * weave);
+        cloth = mix(cloth, vec3(.115, .175, .255), (1. - smoothstep(.13 - near_, .13 + near_, stripe)) * min(1., .16 / near_) * .82 * faded);
         // What it has been dragged through, most of it at its hem.
-        float dirt = cCloud(cut * .33 + 7.) * .6 + cCloud(cut * 1.1) * .4, dirty = smoothstep(.56, .86, dirt + .36 * smoothstep(13., 1., low) - .16 * smoothstep(8., 20., low) - .08);
-        cloth = mix(cloth, vec3(.155, .088, .034), .66 * dirty) * (1. - .22 * smoothstep(12., 0., low));
+        float dirt = cCloud(cut * .33 + 7.) * .6 + cCloud(cut * 1.1) * .4, dirty = smoothstep(.56, .86, dirt + .46 * smoothstep(10., 0., low) - .42 * smoothstep(3., 13., low));
+        cloth = mix(cloth, vec3(.155, .092, .040), .74 * dirty) * (1. - .24 * smoothstep(9., 0., low));
         cloth *= mix(.45, 1., smoothstep(0., .5, torn));
         // Two rows of stitches along its hem, and where it is turned over.
         float at1 = abs(edge2 - 2.1), at2 = abs(edge2 - 2.5);
@@ -86,10 +87,10 @@ export function linen() {
         cloth = mix(cloth, vec3(.72, .62, .42), .7 * (1. - smoothstep(.05, .11, at1)) * step(.3, fract((edge2 == low ? cut.x : cut.y) * 1.4)));
         float pleats = pleat(cut);
         float valley = smoothstep(-.08, .62, deep);
-        diffuseColor.rgb *= cloth * mix(vec3(1.05), vec3(.40, .29, .17), valley) * (1. + .25 * smoothstep(0., .5, -deep)) * mix(.66, 1.1, pleats);
+        diffuseColor.rgb *= cloth * mix(vec3(1.05), vec3(.46, .415, .35), valley) * (1. + .18 * smoothstep(0., .5, -deep)) * mix(.88, 1.05, pleats);
         if (!gl_FrontFacing) diffuseColor.rgb *= .4;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float h = pleat(cut) * 1.15 * unit, det = dot(px, r1);
+        { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float h = pleat(cut) * .62 * unit, det = dot(px, r1);
           vec3 bent = normalize(abs(det) * normal + sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
           // Its folds are drawn a little deeper than they are.
           normal = mix(normal, bent, .8);
@@ -97,7 +98,7 @@ export function linen() {
       // The lamp behind it does not shine through it as it does round what is smooth.
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); if (directLight.direction.z < 0.) directLight.color *= .1;'))
       // The cool light of the room has less of it than the lamp: old linen stays yellow in its folds.
-      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(.333)) * vec3(1.17, 1.08, .75), .45);\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(.333)) * vec3(1.07, 1.02, .87), .5);\n#include <opaque_fragment>')
       .replace('0.49 - polish.x * 0.45', '.94').replace('0.49 - polish.x * 0.5', '.94')
       // Cloth takes less of the cool light at its edges than what shines does.
       .replace('* edge *', '* edge * .06 *').replace('diffuse * vColor.rgb * polish.y', 'diffuseColor.rgb * polish.y');

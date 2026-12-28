@@ -25,7 +25,7 @@ import { speaksOfGrip } from "./line.tsx";
 import type { MarkOn } from "./marks.tsx";
 import { MARK_H, MARK_LEAST, MarkRow, lineMarks, marksWide } from "./marks.tsx";
 import { type N, UNSURE } from "./num.tsx";
-import { PhoneBlessings, PhoneDebts } from "./phone/bar.tsx";
+import { PARTS_DRAWN, PhoneBlessings, PhoneDebts } from "./phone/bar.tsx";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
 import { FIG, mechOf } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
@@ -88,12 +88,21 @@ function Gods(props: { readonly gods: SkateObs["gods"]; readonly phone: boolean 
   return <>{owes && <span {...on} style={{ display: "inline-flex" }}><DebtCount gods={gods} h={MARK_H.desk} /></span>}<Blessings gods={gods} h={MARK_H.desk} /></>;
 }
 
+/** What the signs at the iron's right end take of its room, before her parts. */
+const saysWide = (o: SkateObs): number => ((line) => blessingsByGod(o.gods).length * SAID_W.god + (o.gods.owed.length > 0 ? SAID_W.debt : 0) + (line?.crowd?.called == null ? 0 : SAID_W.crowd) + (line?.board == null ? 0 : SAID_W.board))(mechOf(o)?.line ?? null);
+
+/** Where the signs at the right end of a phone's iron begin, her parts with them, and their top; `wide`: the page. */
+export function signsAt(o: SkateObs, l: FightLayout, wide: number): { readonly x: number; readonly y: number } {
+  const { end } = HERS.phone, parts = o.run.relics.length;
+  return { x: wide - (end.right + saysWide(o)) * l.u - (parts > PARTS_DRAWN ? 1 : parts) * PHONE.tap, y: l.kerb.y + end.y * l.u };
+}
+
 /** The kerb of a fight: all that stands on it but her line and the foes. */
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; /** With the card she looks at played. */ readonly then: Numbers | null; /** The cards of her hand. */ readonly hand: Parameters<typeof speaksOfGrip>[0]; readonly name: string; /** What the crowd and her board say (crowd.tsx, board-sign.tsx). */ readonly signs: ReactNode }) {
   useBarStands();
   const as = useTextPx(), { o, l, plate, then } = props, k = l.u, m = props.model, phone = useForm() === "phone", at = HERS[phone ? "phone" : "desk"], line = mechOf(o)?.line ?? null;
   const marks: readonly MarkOn[] = [...plate.statuses, ...(line === null ? [] : lineMarks(line, then?.line ?? null, speaksOfGrip(props.hand)))];
-  const says = blessingsByGod(o.gods).length * SAID_W.god + (o.gods.owed.length > 0 ? SAID_W.debt : 0) + (line?.crowd?.called == null ? 0 : SAID_W.crowd) + (line?.board == null ? 0 : SAID_W.board);
+  const says = saysWide(o);
   return (
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: l.kerb.y, width: props.box.size.w, height: l.kerb.iron + l.kerb.stone }}>
       <KerbStone iron={l.kerb.iron} stone={l.kerb.stone} fight={{ joints: l.kerb.joints, u: k }} />
@@ -113,7 +122,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
 }
 
 /** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. `as`: a size as the player has it (TEXT in Settings). */
-export const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
+const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
 /** Whether a foe's column is one of a crowd's (table.tsx `COLUMN`). */
 export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
@@ -121,7 +130,7 @@ export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w +
 const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
 
 /** What is stuck on one of them: of how much of its size, and whether it stands before his body, where nobody else does, and not on it. */
-export function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
+function marksStand(marks: readonly MarkOn[], phone: boolean, k: number, wide: number, before: { readonly room: number } | undefined): { readonly of: number; readonly aside: boolean } {
   const h = MARK_H[phone ? "phone" : "desk"], of = Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(marks, h))));
   return { of, aside: before !== undefined && marksWide(marks, h * of) * k <= before.room };
 }

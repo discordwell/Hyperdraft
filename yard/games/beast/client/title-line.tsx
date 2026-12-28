@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ART } from "./shape.tsx";
 import type { Lies } from "./title-lies.ts";
-import { CANVAS, ENDS, IRISES, PIECES, REST, UPRIGHT_CANVAS, canvasOn } from "./title-lies.ts";
+import { CANVAS, ENDS, IRISES, MIDDLE, PIECES, REST, UPRIGHT_CANVAS, canvasOn } from "./title-lies.ts";
 import { GAZE, gazeAt } from "./title-line-css.ts";
 
 type Who = "host" | "beast";
@@ -33,8 +33,8 @@ const HANGS = { host: "bag", beast: "cage" } as const;
 /** A file's picture in the place the sheet gives it (title-line-css.ts `PLACES`), as wide as a desk of 934 px draws it: its small copy is measured by that. */
 const Painted = ({ who, art }: { readonly who: keyof typeof PIECES; readonly art: string }) => <Art artKey={art} w={Math.round(PIECES[who].w * 0.69)} h={Math.round(PIECES[who].h * 0.69)} fit="fill" />;
 
-/** One of the two, whole, on his side of the line. The rounds of his eyes and his lids are cut off the same file: `beast-off` holds the whole of it, moved. */
-function Side({ who, files }: { readonly who: Who; readonly files: Files }) {
+/** One of the two, whole, on his side of the line. The rounds of his eyes and his lids are cut off the same file: `beast-off` holds the whole of it, moved. `free`: nothing hangs from his hand. */
+function Side({ who, files, free = false }: { readonly who: Who; readonly files: Files; readonly free?: boolean }) {
   const hangs = HANGS[who];
   const off = (
     <div className="beast-off">
@@ -46,13 +46,15 @@ function Side({ who, files }: { readonly who: Who; readonly files: Files }) {
       <div data-breathes="">
         <div className="beast-hop">
           <div className="beast-body" data-breathes="">
-            <div className="beast-hangs" data-breathes="">
-              <div className="beast-kick">
-                <div className="beast-held">
-                  <Painted who={hangs} art={files[hangs]} />
+            {!free && (
+              <div className="beast-hangs" data-breathes="">
+                <div className="beast-kick">
+                  <div className="beast-held">
+                    <Painted who={hangs} art={files[hangs]} />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
             <div className="beast-self">
               <Painted who={who} art={files[who]} />
             </div>
@@ -74,7 +76,7 @@ function Side({ who, files }: { readonly who: Who; readonly files: Files }) {
 }
 
 /** The warning lamp over the door at the hall's end, from the picture's middle, in heights of it. */
-const LAMP = { across: 0.0466, down: 0.449, wide: 0.24 } as const;
+const LAMP = { across: 0.0355, down: 0.4435, wide: 0.066 } as const;
 
 /** Once the line has gone over him it rests there, however often the title is come back to. */
 let opened = false;
@@ -120,12 +122,30 @@ function Him({ box, files, style, data }: { /** Absent: nobody drags the line, a
   );
 }
 
-/** The same on a phone held upright, over the ask to turn it: one still frame, the same in any window. */
-export function UprightPicture({ w, h }: { readonly w: number; readonly h: number }) {
+/** Him by himself, `h` high, his middle at the left edge of what he stands in and his feet at its foot: on a video's thumbnail (video-thumbs.tsx). */
+export function HimAlone({ h, phone }: { readonly h: number; readonly phone: boolean }) {
+  const u = h / CANVAS.h;
+  return (
+    <div className="beast-line" style={{ left: -MIDDLE * u, width: CANVAS.w * u, "--cut": "0%" } as CSSProperties}>
+      <Side who="beast" files={phone ? FILES.phone : FILES.desk} free />
+    </div>
+  );
+}
+
+/**
+ * The picture of a phone held upright (the shell's app/Upright.tsx, which writes the name over it and the ask to turn under
+ * it): the title's hall and both of him in it, one still frame, laid by rules alone.
+ */
+export function UprightCover() {
   return (
     <>
-      <Art artKey={ART.title} w={w} h={h} fit="cover" />
-      <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      <div data-soft="" style={{ position: "absolute", inset: 0 }}>
+        <Art artKey={ART.title} w={400} h={400} fit="cover" />
+      </div>
+      {/* The line through him ends with the picture, and goes through no word. */}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      </div>
     </>
   );
 }
@@ -146,7 +166,7 @@ const within = (x: number): number => Math.max(share(ENDS.least), Math.min(share
 export type Pressed = "cage" | "him";
 
 /** Moves the line of `box` by what is done on `hold`, the part of the page he may be reached in. */
-export function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
+function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
   let x = share(REST), v = 0, to = x, home = x, pull: number = PULL.home;
   let swing = 0, swings = 0, looks = 0, looksTo = 0;
   let mode: "free" | "near" | "held" = "free";

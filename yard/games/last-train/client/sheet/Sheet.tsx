@@ -2,10 +2,11 @@
 // over it as real track, a picture standing on it for each stop, her engine at the stop she is at, and whoever waits at
 // the end of the line. Drawn from the game's own observation of the map (core run/map.ts `MapView`).
 //
-// - A stop she can go to now stands lit on its lit way and is the page's action (a `travel`); a stop a way still leads to
-//   can be marked on the way she plans, which is pencilled from her to it; a stop taken stands dark on the dark track
+// - A stop she can go to now stands lit on its lit way and is the page's action (a `travel`), and a right click marks it (the
+//   owner, 2026-12-25); a stop a way still leads to can be marked on the way she plans, which is pencilled from her to it; a stop taken stands dark on the dark track
 //   behind her; one no way leads to is part of the land, its rails lifted.
-// - Resting on a stop says its words. On one ahead it lights every way that still leads there; on one she can go to now it
+// - Resting on a stop says its words. On one ahead it lights every way that still leads there, leaves all that can still be
+//   reached from it as it is, and the rest steps back (map-ways.ts); on one she can go to now it
 //   lights every way on from there, and all that going there would close stands closed. The arrow keys follow the chart:
 //   left goes on.
 // - She runs to the stop pressed in 900 ms (beats.tsx holds the page that long), drawn off the replay's own clock; the
@@ -15,7 +16,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -23,6 +24,8 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { PressAt } from "../../../../packages/shell/src/ui/again.ts";
 import { isAgain } from "../../../../packages/shell/src/ui/again.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { waysBy } from "../../../../packages/shell/src/ui/map-ways.ts";
+import { marking } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
@@ -81,8 +84,8 @@ export type SheetProps = {
   readonly board: { readonly node: ReactNode; readonly w: number; readonly h: number } | null;
   /** It lies over another page to be looked at (chart.tsx `MapOver`): no press goes to a stop or marks one, and each still says what it is. */
   readonly look?: true;
-  /** What she owes, at the sheet's foot under whoever waits, where no stop can be. */
-  readonly foot: ReactNode;
+  /** What she owes, at the sheet's foot under whoever waits, where no stop can be; told how much room there is under his name. */
+  readonly foot: (room: Size) => ReactNode;
 };
 
 /** How wide whoever waits is drawn in his room, and how tall for his width, by act: each is painted to his own measure. */
@@ -119,6 +122,9 @@ function Changing<T extends string>(props: { readonly to: T; readonly children: 
     </g>
   );
 }
+
+/** How much is left of what steps back. */
+const BACK = 0.4;
 
 /** How long the chart goes on showing where a stop leads after the pointer has left it, ms: between two stops lies open land. */
 const RESTS_ON = 140;
@@ -167,13 +173,16 @@ export function Sheet(props: SheetProps) {
   // 2026-12-23): nothing showed what a lit stop led to; she pressed one, and ten more stops closed with it.
   const seen = useMemo(() => (rested === "open" ? wentTo(stood, over!) : stood), [stood, rested, over]);
   const traced = rested === "ahead" ? waysTo(stood, over!) : rested === "open" ? waysAhead(seen) : [];
+  // Of what lies ahead, all that no way through the stop rested on comes by steps back (BRIEF 5.178, the owner, 2026-12-25).
+  const by = useMemo(() => (rested === "ahead" ? waysBy(map, over!) : null), [map, rested, over]);
+  const back = (state: Way["state"] | StopState, on: boolean): number => (by !== null && !on && (state === "ahead" || state === "open") ? BACK : 1);
   // The stops she did not go to go out as she starts.
   const out = (id: string): number => (runTo !== null && id !== runTo && stood.of[id] === "open" ? 1 - 0.75 * clamp(ms / 160, 0, 1) : 1);
   const laidWays = useMemo(() => [...seen.ways].sort((a, b) => ORDER[a.state] - ORDER[b.state]), [seen]);
   const layer = (part: "bed" | "ties" | "rails") => (
     <g>
       {laidWays.map((x) => (
-        <g key={`${x.a}>${x.b}`} className={runTo === null ? "lt-way" : undefined} opacity={x.state === "open" ? out(x.b) : rested === "ahead" && x.state === "ahead" && part !== "bed" ? 0.4 : 1}>
+        <g key={`${x.a}>${x.b}`} {...(part === "ties" && by?.road(x.a, x.b) != null ? { "data-way": `${x.a}>${x.b}`, "data-lit": by.road(x.a, x.b)! } : {})} className={runTo === null ? "lt-way" : undefined} opacity={(x.state === "open" ? out(x.b) : 1) * (part === "bed" ? 1 : back(x.state, x.b === "" || (x.a === YARD ? by?.there.has(x.b) === true : by?.road(x.a, x.b) != null)))}>
           <Track pts={x.pts} state={x.state} u={u} land={land} layer={part} {...(part === "ties" && x.b !== "" && x.a !== YARD ? { path: `${x.a}>${x.b}` } : {})} />
         </g>
       ))}
@@ -186,6 +195,7 @@ export function Sheet(props: SheetProps) {
   const her = runTo === null ? restsAt(laid, stood.here) : null;
   const tx = useTextPx();
   const plate = plateOf(laid, props.boss.name, tx);
+  const foot: Size = { w: laid.bossW + (phone ? 20 : 34), h: h - rim - 12 - plate.y - plate.h };
   const title = titleOf(laid, tx);
   const markOrNot = (id: string, finger: boolean): void => {
     if (!marked.includes(id)) lessons.tell("mark");
@@ -239,7 +249,7 @@ export function Sheet(props: SheetProps) {
           if (state === "here") return null;
           const p = at[s.id]!;
           return (
-            <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((runsAt(ms, late) - 560) / 200, 0, 1) : out(s.id)}>
+            <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((runsAt(ms, late) - 560) / 200, 0, 1) : out(s.id) * back(state, by?.there.has(s.id) === true || by?.on.has(s.id) === true)}>
               <Changing to={seen.of[s.id] === "shut" ? "shut" : state}>
                 {(shown) => <StopPicture kind={s.kind} foes={props.foesOf(s.id)} state={shown} u={u} land={land} ground={ground(p.y)} />}
               </Changing>
@@ -270,7 +280,7 @@ export function Sheet(props: SheetProps) {
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
       {named.map((n) => names[n.id] !== undefined && <NameOf key={n.id} id={n.id} named={n} laid={names[n.id]!} over={rest} />)}
       {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} kept={sign === null ? [] : [sign.plate]} />}
-      <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
+      <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: foot.w, maxHeight: foot.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot(foot)}</div>
       {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} ahead={drawn.filter((id) => stood.of[id] === "ahead")} size={props.board}>{props.board.node}</Board>}
     </div>
   );
@@ -534,7 +544,8 @@ function Stop(props: {
   const { id, state, said, over } = props;
   const pressed = props.action !== undefined || (state === "ahead" && props.mark !== null);
   const finger = useRef(false);
-  const rests = restsOn(useTip(said.tip, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null }), id, over, finger);
+  const marks = marking(props.marked, props.action === undefined || props.mark === null ? null : () => props.mark!(id, false));
+  const rests = restsOn(useTip({ ...said.tip, ...marks.words }, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null }), id, over, finger);
   const last = useRef<PressAt | null>(null);
   const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12, ...(state === "open" ? { zIndex: 1 } : {}) } as const;
   // A tooltip keeps off her and off every stop she can go to, and hides the least it can of those ahead: they are what
@@ -544,7 +555,7 @@ function Stop(props: {
   const whole = props.picture === null ? null : <span data-picture="" style={{ position: "absolute", left: n1(props.picture.x), top: n1(props.picture.y), width: n1(props.picture.w), height: n1(props.picture.h), zIndex: -1 }} />;
   if (props.action !== undefined)
     return (
-      <ActionButton actionKey={props.action} tip={rests} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
+      <ActionButton actionKey={props.action} tip={marks.on(rests)} label={said.label} control={`stop-${id}`} attrs={attrs} style={style}>
         {whole}
       </ActionButton>
     );

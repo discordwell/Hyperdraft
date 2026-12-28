@@ -1,0 +1,72 @@
+[
+ {
+  "out": "../in/concept/ship-1-freighter.png",
+  "size": "1536x1024",
+  "prompt": "Photoreal, like a frame from a big-budget science fiction film shot with practical models: physically plausible light, fine wet and worn surface detail, deep but readable shadows. No text, no lettering, no logos, no people unless named. Not orange and teal; muted, cold, living colours. A living spaceship seen exactly from the side, whole, bow to the right, long axis horizontal, on plain near-black space with a cool key light from upper left and a faint blue-green rim light. She is one enormous animal-like vessel grown by human bioengineers: smooth, wet, ribbed, seamless organic form, bone and tendon and translucent membrane; every form melts into the next, no hard polygon edges, no panels bolted on. Original design, not based on any known film creature or artist. Stage one, almost homely: a gentle pale freighter, a whale crossed with a container ship. Ivory, rose and grey-lilac skin, a blunt kindly bow, a long spine with rows of tall slender rib frames that grip about sixteen real, scuffed shipping containers in faded signal colours (moss, brick, mustard, pale blue, white). A few thin tendrils ending in something nearly like a hand hang below, four of them. Soft light glows through thin skin at the fins."
+ },
+ {
+  "out": "../in/concept/ship-2-changed.png",
+  "size": "1536x1024",
+  "prompt": "Photoreal, like a frame from a big-budget science fiction film shot with practical models: physically plausible light, fine wet and worn surface detail, deep but readable shadows. No text, no lettering, no logos, no people unless named. Not orange and teal; muted, cold, living colours. A living spaceship seen exactly from the side, whole, bow to the right, long axis horizontal, on plain near-black space with a cool key light from upper left and a faint blue-green rim light. She is one enormous animal-like vessel grown by human bioengineers: smooth, wet, ribbed, seamless organic form, bone and tendon and translucent membrane; every form melts into the next, no hard polygon edges, no panels bolted on. Original design, not based on any known film creature or artist. Stage two: the same pale container-carrying whale-ship after a hard month. Half the containers are gone; in their places organs, bone plates, ribbed horns and two captured black gun turrets have grown in, with skin climbing over the metal. Darker wine and blue-green in the hollows, six arms, scars."
+ },
+ {
+  "out": "../in/concept/ship-3-horror.png",
+  "size": "1536x1024",
+  "prompt": "Photoreal, like a frame from a big-budget science fiction film shot with practical models: physically plausible light, fine wet and worn surface detail, deep but readable shadows. No text, no lettering, no logos, no people unless named. Not orange and teal; muted, cold, living colours. A living spaceship seen exactly from the side, whole, bow to the right, long axis horizontal, on plain near-black space with a cool key light from upper left and a faint blue-green rim light. She is one enormous animal-like vessel grown by human bioengineers: smooth, wet, ribbed, seamless organic form, bone and tendon and translucent membrane; every form melts into the next, no hard polygon edges, no panels bolted on. Original design, not based on any known film creature or artist. Stage three, a biomechanical horror that fleets are afraid of, still recognisably the same whale-like freighter underneath, two pale ribs still gripping one battered pale blue shipping container. Long, dark, wet, crowned with spines and swallowed black naval guns, a split bow of bone like a cathedral door, layered ribs, membranes like sails, eight long arms ending in near-hands. Wine black, bone, oil sheen, a pale pulse of light under the skin. Majestic, not gory."
+ },
+ {
+  "out": "../in/tex/skin.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: living whale-like skin, pale ivory and grey-rose, very fine pores and wrinkles running one way, faint veins below, slightly wet."
+ },
+ {
+  "out": "../in/tex/membrane.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: thin wet translucent membrane, deep wine and blue-green, branching fine veins, slight folds."
+ },
+ {
+  "out": "../in/tex/bone.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: old pale bone, fine longitudinal grain, tiny pits and hairline cracks, ivory to grey."
+ },
+ {
+  "out": "../in/tex/tendon.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: tight parallel tendon and muscle fibres, pearl grey and dusky rose, wet sheen, fibres run left to right."
+ },
+ {
+  "out": "../in/tex/metal.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: black naval armour plate, worn, scratched, faint heat-blue and oil-sheen stains, tiny pitting, no rivets."
+ },
+ {
+  "out": "../in/tex/container.png",
+  "size": "2048x2048",
+  "prompt": "Seamless tileable texture, 2048 by 2048, perfectly even flat lighting with no shadows and no vignette, filling the frame edge to edge, macro photograph quality, top-down, no objects, no text: corrugated steel of a shipping container, pale neutral grey paint, vertical corrugations evenly spaced, chipped edges, light rust and scuffs."
+ },
+ {
+  "out": "../in/sky/act1-lanes.png",
+  "size": "3072x1536",
+  "prompt": "Wide space background plate, 3072 by 1536, no ships, no planets unless named, no text, soft and low in contrast in the middle band so that things can stand in front of it, not orange and teal, painterly photoreal: quiet trade lanes: thin grey-green and pearl nebula haze, scattered soft stars, one small distant white sun low on the left."
+ },
+ {
+  "out": "../in/sky/act2-ring.png",
+  "size": "3072x1536",
+  "prompt": "Wide space background plate, 3072 by 1536, no ships, no planets unless named, no text, soft and low in contrast in the middle band so that things can stand in front of it, not orange and teal, painterly photoreal: a blockade seen from inside: violet-black space, drifting dust lit by far searchlights in pale cones, a great faint broken ring of debris curving across the distance."
+ },
+ {
+  "out": "../in/sky/act3-roads.png",
+  "size": "3072x1536",
+  "prompt": "Wide space background plate, 3072 by 1536, no ships, no planets unless named, no text, soft and low in contrast in the middle band so that things can stand in front of it, not orange and teal, painterly photoreal: low orbit over the great human city-world Viviston at night: the curved limb of a dark sea-green world along the bottom, a vast coral-like city of small warm white lights on its coast with large quarters gone dark, thin smoke, aurora, cold stars above."
+ },
+ {
+  "out": "../in/sky/title.png",
+  "size": "3072x1536",
+  "prompt": "Wide space background plate, 3072 by 1536, no ships, no planets unless named, no text, soft and low in contrast in the middle band so that things can stand in front of it, not orange and teal, painterly photoreal: deep dark blue-green void with a single soft light source far behind, faint plankton-like motes drifting, much empty space."
+ },
+ {
+  "out": "../in/place/viviston.png",
+  "size": "2048x1152",
+  "prompt": "Photoreal, like a frame from a big-budget science fiction film shot with practical models: physically plausible light, fine wet and worn surface detail, deep but readable shadows. No text, no lettering, no logos, no people unless named. Not orange and teal; muted, cold, living colours. Freeport Viviston seen from a harbour approach: a huge friendly, crooked human port city in space grown rather than built, pale coral-like towers, thousands of small lit windows, docks with cranes and living ships at berth, some quarters dark. Wide view."
+ }
+]

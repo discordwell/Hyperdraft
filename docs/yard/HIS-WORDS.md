@@ -1,8 +1,8 @@
 # His words
 
 *For designers and leads: what code cannot hold. His newest word wins. An example is an
-example ("I was simply spitballing", 12-04). A line goes when code comes to hold it. Dates are UTC. The page is public, as
-`BRIEF.md` is, where every line stands with its context. How he plays is not here.*
+example ("I was simply spitballing", 12-04). A line about one game says which, and is about that game. A line goes when code comes to hold it. Dates are UTC.
+The page is public, as `BRIEF.md` is, where every line stands with its context. How he plays is not here.*
 
 **Each game its own**
 - "I like not providing a single structure": tell every game to offer three artifacts, or how many things a shop has, and it "is inevitably going to end up with just a bunch of kind of shitty Slay the Spire clones". (12-22)
@@ -10,6 +10,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A game leans into one thing. Pelagic is "built around 'you're going to take damage' and minimizing how much inevitable damage you take. And really leaning into that." (12-22)
 
 **Power and risk**
+- Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
+- Of a cost with a pile and a rule of its own: "too complicated and unnecessary"; it goes into your discard pile, one energy removes it, and parts turn it "into a boon but it requires more of an investment." (12-26)
 - "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that." (12-10)
 - "Use the extra overtuned as a base and then dial it slightly down because that's easier than dialing up." (12-08)
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
@@ -17,10 +19,16 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "No one card should be run-winning by itself." (12-14)
 - "A few combos that are just good are fine, it's a roguelike, it feels good to break the game." (12-23) They are found late, not whole in
   the first fights.
+- A way of building that is too strong is weakened itself: "it's less about making [the foes] harder and more about curbing the power". (12-25)
+- Of a strange way of building: "it's weird; I don't necessarily want it to be a dominant strategy and I definitely don't want it to be something that if you don't use then the
+  final boss is just a huge PITA". (12-27) It can go off, and nobody needs it.
 
 **Cards**
 - "The key principle here is action economy [...] it applies to pretty much all roguelike deckbuilders." (12-23) What gives an act, saves
   one, returns one or denies them one: `HOW.md`, 2.
+- "Anything that skips enemy turns is really good by default!" (12-25) So it is rare or used up, once a fight, and it costs.
+- Of a card that only gathers damage: "are there synergies here? something that wants big combo damage?" (12-25) A combo piece comes with
+  what feeds it and what wants it.
 - "Using a mechanic doesn't mean just having a keyword." (12-02)
 - "Cards should have sort of a distinctive role even if we're doing the basics." (12-22)
 - "Everything, in some sense, is like a potential combo piece." (12-22) Not everything has to be exponential.
@@ -36,6 +44,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A trade that is only health for health is a sum: "do I pull the trigger now or do I pull the trigger later?" (12-22)
 
 **Fights**
+- Of races whose ships share their weapons: "I haven't seen a race/weapon identity yet so it's just words." (12-26) Of a last boss that only falls on you every few turns: "a decent puzzle encounter but disappointing for a final boss." (12-26)
+- "Enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?" (12-25)
 - No dull plan may win: not "move it so you're not being shot at and you can shoot at them, rinse and repeat". (12-22)
 - The best play has to be fun too: a card that came along from the end of one fight to the next "leads to optimal play being unfun where people
   cycle through their decks to pick the right card". (12-24) Nothing kept past a fight gets better by staying in a fight that is won.
@@ -44,41 +54,54 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
 - A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
   "are often just kinda there": an act gets several, "to give players some variety". (12-23)
+- A last boss that takes his cards is "the right kind of frustrating"; one that is a "huge sack of HP" is not. (12-25)
+- "If [the last boss] is tough then we need more damage scaling options!" (12-25)
+- Of a last battle that was "a slog": two ways to win move one bar, what hits a boss's parts hits the boss, and a great turn may do all it can. (12-27, BRIEF 5.220)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
 **How hard**
+- "Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better." (12-26)
+- Of a Christmas game: "people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk." (12-26) Of its last
+  boss after a weak act: "a huge difficulty spike vs. the rest of the lategame and I don't think that's fun".
 - "You should be tuning on hard." (12-06) Against "the most skilled version of yourself". (12-04)
 - A blind first run: "I kind of got my shit kicked in, which is as it should be." (12-10)
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
+- Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
+- A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
+
+**Played many times**
+- "If I'm going to play this a lot, the events and [...] crew that joins will need variety. They're good scenes but we need more." (12-27) What a player has not seen comes first.
+- "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together." (12-27)
+- The feeling to aim at: "everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." (12-27)
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
-- "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
-  gameplay hints I think that's actually good." (12-24)
-- "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
-  run the corner holds deck, map, wiki, menu, in this order; M opens the map over the page, whole, and shuts it, D the deck. (12-24)
-- Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
-  upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
+- A complex card is slop when it is "trying to describe everything but also be concise [...] it should make sense to a human. This is where keywords are useful because they let you compress complexity."
+  A few, "around key mechanics", each explained carefully in the wiki, and "you should be able to explain a keyword without referencing other keywords". (12-25)
+- A map has to be "visually much more clear [about] which houses go to which ones while not losing the 'this actually looks like a town'". A harder stop has one sign "players can see quickly", and no word
+  explains it. (12-25)
+- What cannot be destroyed shows no health bar, "only [...] the HP that it needs to knock something out". (12-25)
+- Of a game where everything is dragged: "there are too many things you can do that all have their own circles nearby." And: "if there are multiple
+  interactibles super close together there should be [...] a pop-out [...] like I hover over another hand and then 3 little areas appear". (12-27) So: large fields
+  with one meaning each, the thing itself is the target, letting go beside everything only lets go (BRIEF 5.218).
+- Of a map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
+- Of what a fight gives, on HOLD FAST's map: "Instead of showing "this is exactly what you get," I think there can be some mystery to fights. It just becomes something you have to learn, like Spire." (12-28)
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
-- "General rule [...] every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on." (12-24) One
-  press starts, with no page and no second START behind it. Over a saved run CONTINUE comes first and largest, and the two ask once more, in their
-  own place. The tutorial has that name, never opens by itself, and is the lit one for whoever has never played.
 - "I really don't understand how "sand the rails" reduces drag." (12-24) One name, which said the opposite of what the card does to anybody
   who is no railwayman. Only such a name is changed, or one whose word hardly anybody knows and whose picture does not show it either. A name is no
   rules text: it shows something, an object, a deed, a joke ("Whale Fall", "Butter Dish"), and what the thing does stands below it. The real words
   of a game's own world stay.
-- "Cards should show if they have an upgrade or not. Little + next to the card title!" (12-24) Wherever the card or its name stands, at the size of the
-  hand, outside what shrinks; ++ for the second. Any other mark may stand beside it. So with whatever a game upgrades that is no card.
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
 - A preview is "as accurate as actual combat". (12-18) A summary always, the working on a toggle or a hover. (12-21)
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
 
 **The look**
+- Enemies may be there "because I wanted you to have some enemies that actually looked pleasant to fight." (12-26) Scenes built with modelling tools and then finished by the picture tool with style references, "to have it draw multiple images but to be consistent." (12-26)
 - "These deckbuilders should have the production quality of a professionally made game." (12-23)
 - "Fully illustrated and animated games." (12-02) Not "primarily orange/black". (12-03)
 - Every blow is seen: "it had every attack animated". (12-13, to Codex)
@@ -87,17 +110,24 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   fine as a default but it can't just be that." (12-23)
 - "There are way too many teakettles in these games. [...] it doesn't need to be a thing." (12-24) No kettle or teapot anywhere, and no other homely
   thing that stands there only because something had to: it belongs to this very place, or tells the rule.
+- "I do think that agents do too much with light": nobody and nothing glows, shines or throws a beam because it matters. (12-25)
 - "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
   jokes are the people's, never the monsters'.
 - The world's one idea is how its main thing is drawn: "really just think bioengineering that is how you draw the main ship". (12-23) "Half
   the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
 
 **The story**
+- A run's own record as "a way to make a dynamically generated story": pages "from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made." (12-26)
 - A world we choose: "just don't use the same tired AI tropes of dreams and light". (12-22)
 - "Roguelikes are usually better with a story that is invisible if you have to have one." (12-23) "A lot of the story is told in the gameplay."
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
   relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
+- Of an opening whose picture shows her alive beside the burger she was made into: "You're not alive, you're hamburger!" (12-27) And of its leap from Hell to
+  the stolen train: "we need a little bit more color around the whole [...] thing."
+- "It's worth noting down common issues if they crop up across multiple games because that indicates a harness failure!" (12-27)
+- "Invisible lore": "we produce fights that have a reason behind them and then don't force the lore onto the player!" (12-27) Who stands together in a
+  fight has a reason, seen in the picture and told nowhere but in the wiki.
 - "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
   "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
 - Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)
@@ -114,5 +144,6 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - So in all we write: first what happens in a turn. Then the plain fact: "a surprise storm came and a bunch of hikers were unprepared", where we
   had put them "in town shoes". A number only if the player needs it or can picture it. Of each detail: "What does that add to anything?" (12-23)
 
-*Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
-putting a card back, sound, phones, streaks.
+*Held by code, now or soon, and so not above; his words on them stand in `BRIEF.md`:* the map ahead, right-click upgrades, explanations, UNDO,
+putting a card back, sound, phones, streaks; the corner of every page with deck, map, wiki, speaker and menu (5.138, 5.219); Regular, Hard and Tutorial on the
+title (5.147); the + behind an upgraded name (5.143); the hand in one's own order and the place for a kept card (5.182); hands and lists of cards (5.120).

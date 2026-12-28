@@ -22,7 +22,7 @@ import { dice, loose, looseKeys } from "./loose.ts";
 import { BOTH, DESK, drawn, go, keysOf, overLimit, playOf, sessionOf, stateOf, storeOf, took } from "./page.ts";
 import { EACH_PAGE, come } from "./stood.ts";
 
-// On Hard a step that showed something stays; on Regular UNDO goes back over everything (the shell's session/way.ts).
+// On Hard a step that showed something stays; on Regular UNDO goes back over every step of the fight (the shell's session/way.ts).
 const runs = [3, 4, 6].map((seed) => playOf(seed, 300, "hard"));
 const turns = runs.flat().flatMap(({ s }) => (engine.observe(s).turn === null || s.spending ? [] : [s]));
 const why = (r: ReturnType<typeof took>): Kept | null => keptBy(r.action, (r.log as unknown as readonly LogEntry[]).filter((b) => "block" in b && (b.block as string) !== "draft"));
@@ -33,7 +33,7 @@ describe("in a fight UNDO takes back", () => {
   // (2026-12-21), and for one that named several things (2026-12-22).
   it("every kind of step that shows nothing hidden, by one press, and calls it by its card or its fish; what showed a card stays on Hard", () => {
     const met = new Set<string>(), over = go(overLimit(turns[0]!), KEY.spendOpen);
-    const listed = [over, ...turns.filter((_, i) => i % 48 === 0), ...runs.flat().filter((x) => x.key.startsWith("scryPlace:")).map((x) => x.s)].flatMap((s) => keysOf(s).map((key) => ({ s, key })));
+    const listed = [over, stateOf(new Water({ hunt: "a1-shark", floor: ["yeti-crab"], hard: true })), ...turns.filter((_, i) => i % 48 === 0), ...runs.flat().filter((x) => x.key.startsWith("scryPlace:")).map((x) => x.s)].flatMap((s) => keysOf(s).map((key) => ({ s, key })));
     // What the page's lists leave out: an ink, a card cast young, several things named.
     const loosely = Array.from({ length: 8 }, (_, i) => i + 1).flatMap((n) => [...loose(n, 2)].flatMap((s, i) => (engine.observe(s).turn === null ? [] : looseKeys(dice(n * 100 + i), engine.observe(s)).map((key) => ({ s, key: key as string }))))).filter((x) => engine.step(x.s, x.key as ActionKey).ok);
     for (const { s, key } of [...listed, ...loosely]) {
@@ -182,8 +182,8 @@ describe("what she chose at a stop", () => {
     }
   });
 
-  it("is given back one press a step after the page is left; once she has set out all of it on Regular, nothing on Hard", () => {
-    for (const [inner, left] of [[come(STOP.shop), 3], [HARD(come(STOP.shop)), 0]] as const) {
+  it("is given back one press a step after the page is left, on Regular and on Hard, and no more once she has set out", () => {
+    for (const inner of [come(STOP.shop), HARD(come(STOP.shop))]) {
       const store = storeOf(at(inner)), keys = () => store.getSnapshot().legal.map((l) => l.key as string), was = [store.obs()], buy = keys().find((k) => k.startsWith("buyCard:"))!;
       for (const next of [() => buy, () => keys().find((k) => k.startsWith("mech:fall:practice:"))!, () => "leaveFence"]) {
         press(store, next());
@@ -199,7 +199,7 @@ describe("what she chose at a stop", () => {
       press(store, buy);
       press(store, "leaveFence");
       press(store, keys().find((k) => k.startsWith("travel:"))!);
-      expect(store.getSnapshot().shell.undoDepth).toBe(left);
+      expect(store.getSnapshot().shell.undoDepth).toBe(0);
     }
   });
 

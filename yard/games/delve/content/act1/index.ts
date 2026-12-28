@@ -8,7 +8,7 @@
 // one still plays it (client/facts.tsx and the first-minute tests read fights 1, 2, 3, 5
 // and 7). Each takes the story's name where the story names it: fight 2, one of the act's three middles, is An Old
 // Tunnel, where the rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
-// open Under the Floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
+// open under Wren's floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
 // after the wild sheep.
 //
 // Staging. A fight has no steps here: the cleared room wins it (rule 181), so its stages are its waves, in order. Wren
@@ -45,8 +45,10 @@ import { ACT_ONE_ENEMIES, actOneFoeId } from "./foes.ts";
 /** The act's place, as the course and the noise name it. */
 const PLACE = "fell" as const;
 
-/** The act's title, and every fight's scene: the place's name (content/fights.ts `PLACE_NAMES.fell`). */
+/** The scene of every fight of the act: its place. */
 export const MEADOW = "The Long Meadow";
+/** The act's title, on its map (content/fights.ts `PLACE_NAMES.fell`): she goes down from the meadow, and after whom. No king in it: the crown on that map stands at the act's own last fight. */
+export const ACT_ONE_NAME = "Down After the Miners";
 
 /** What the meadow's noise sends: a Starving Wolf (6.2; content/fights.ts `SENDS.fell`). */
 const SENDS: EnemyId = foeId("wolf");
@@ -281,7 +283,7 @@ const poolLeads = pool.map((c) => leadOf(c, "pool"));
 
 const ACT: ActDef = {
   act: 1,
-  name: MEADOW,
+  name: ACT_ONE_NAME,
   coldOpens: opens.map((c) => c.id) as [CaseId, ...CaseId[]],
   // 2026-12-23: thirty runs on Hard by a player with a person's habits lost 32 of 70 health to the wolves as their first
   // fight, before anything was chosen, and 8 and 10 to the two others. A run on Hard meets wolves from the second row on

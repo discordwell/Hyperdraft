@@ -1,7 +1,7 @@
-// The Funhouse (docs/yard/four-dollars/fights.md, 74): after every third turn you and the man in the glass change places,
-// your health for his. Every point you take off him before that is one you will be missing after it.
+// The Funhouse (docs/yard/four-dollars/fights.md, 74): as your first turn ends you and the man in the glass change
+// places, your health for his. Every point you take off him before that is one you will be missing after it.
 
-import type { ActionDef, EnemyDef, NonEmpty } from "@yard/core";
+import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
@@ -11,9 +11,6 @@ import { GETS_UP, GUEST_FROM_BELOW } from "../enemies.ts";
 const CASE = caseId("the_funhouse");
 const GLASS = enemyId("man_in_the_glass");
 
-/** You change places as every third turn ends. */
-const EVERY = 3;
-const waits: readonly ActionDef[] = Array.from({ length: EVERY - 1 }, (_, i) => action(`you_change_places_in_${EVERY - 1 - i}`, `You change places in ${EVERY - 1 - i}`, []));
 const trade = action("you_change_places", "You Change Places", [{ op: "trade", with: GLASS }]);
 
 /** The way out. When the glass turns it is the other way round, so it takes what it did not. */
@@ -31,20 +28,21 @@ const people: readonly EnemyDef[] = [
 export const funhouse: Fight = {
   kase: {
     id: CASE, name: "The Funhouse", act: 3, tier: "normal", street: false,
-    mech: says("As every third turn ends, you change places with him: his health is yours, and yours is his.", "Every third turn, health swaps", { pic: "swap" }, { rule: { id: "trade", who: GLASS, every: EVERY } }),
+    mech: says("As your first turn ends, you change places with him: his health is yours, and yours is his.", "You change places once", { pic: "swap" }, { rule: { id: "trade", who: GLASS } }),
     place: { plate: "bg/case/the_funhouse", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(GLASS)],
     waves: [wave([slot(GUEST_FROM_BELOW)], 4)],
-    scene: { name: "The House of Mirrors", pattern: cycle([], [...waits, trade] as unknown as NonEmpty<ActionDef>) },
+    scene: { name: "The House of Mirrors", pattern: cycle([trade], [action("the_glass_is_still", "The Glass Is Still", [])]) },
     beats: [
       together(
         step(DOOR, "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens", subject: { thing: "the first mirror", at: { x: 0.27, lift: 0.2 } } }),
         step("break_the_rest", "Break the rest", [symbols(6, "boot", "key")], { at: 0.3, pose: "boot" }),
       ),
     ],
-    optional: null, rival: null, onClose: [], followUps: [],
+    // Closed on turn 1, it gives as it closes what the end of that turn would have, so nobody stays for it.
+    optional: null, rival: null, onClose: [{ op: "heal", amount: { base: 0, per: 1, of: { count: "mech", id: "case", of: "the health he has over yours, if you haven't changed places yet" } } }], followUps: [],
   },
   enemies: people,
   leads: [

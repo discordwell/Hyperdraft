@@ -32,9 +32,9 @@ import {
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { doorOpens } from "./door.ts";
-import { healRun, panelsOf, winRun } from "./rewards.ts";
+import { healRun, openGifts, panelsOf, winRun } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
-import { economyValue } from "./economy.ts";
+import { economyValue, offDutyBar } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, hubStarts, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
 import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playHubScenes, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
@@ -174,6 +174,7 @@ function goStraightOn(sim: Sim): void {
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
+  if (actEnds(sim)) return;
   if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null || mapRulesOf(game)?.waits?.includes("acted") === true) return;
   const ways = travelActions(game, state);
@@ -181,6 +182,14 @@ function goOnFromBoard(sim: Sim): void {
   if (way === null || way.t !== "travel") return;
   const stop = openStops(game, state.run).find((s) => s.id === way.stop);
   if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
+}
+
+/** The act's last fight is won and paid, and nothing is asked on its board any more: the next act begins (content `MapRules.finishes`). Whether it did. */
+export function actEnds(sim: Sim): boolean {
+  const { game, state } = sim, { map } = state.run;
+  if (map === undefined || state.screen.screen !== "board" || stopAt(map)?.kind !== LAST_STOP || holdsMore(game, state.run)) return false;
+  endDay(sim);
+  return true;
 }
 
 /**
@@ -223,6 +232,10 @@ export function endDay(sim: Sim): void {
     for (const card of deckCards(run)) if (card.lifetime === "act") dropFromRun(sim, card.uid);
   }
   startDay(sim);
+  const { opens } = run;
+  if (opens === undefined) return;
+  delete run.opens;
+  openGifts(sim, [opens]);
 }
 
 /** Follow actions for one open lead: one per playable route (rules 119, 122, 147). */
@@ -244,20 +257,6 @@ export function mustFollow(game: Game, state: GameState): { readonly lead: LeadI
   for (const l of run.leads) {
     const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game, run) ? 132 : isMidpoint(game, run, l.lead) && run.day >= lastFreeDay(game, run) ? 120 : null;
     if (rule !== null && followActions(game, run, l.lead).length > 0) return { lead: l.lead, rule };
-  }
-  return null;
-}
-
-/**
- * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front"): why no off-duty action
- * may be taken today, or null when one may: none left this act; or, under economy.offDutyWhen's `afterLead`, no lead
- * followed yet this act, or one taken yesterday.
- */
-export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | null {
-  if (run.offDutyLeft <= 0) return "noneLeft";
-  if (game.content.economy.offDutyWhen === "afterLead") {
-    if (run.actLog.followed === 0) return "noLeadYet";
-    if (run.actLog.lastOffDuty !== 0 && run.actLog.lastOffDuty === run.day - 1) return "yesterday";
   }
   return null;
 }

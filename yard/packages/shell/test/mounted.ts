@@ -3,9 +3,9 @@
 // with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
 
 import type { ReactNode } from "react";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
+import { act } from "./acted.ts";
 
 /** What the page's elements ask of it: what was given the focus last. */
 type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
@@ -15,7 +15,7 @@ class Knot {
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
   readonly dataset: Record<string, string> = {};
-  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string, over = "") => void this.attrs.set(`style ${name}`, over === "" ? value : `${value} !${over}`), removeProperty: (name: string) => this.attrs.delete(`style ${name}`), getPropertyValue: (name: string) => this.attrs.get(`style ${name}`) ?? "" };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
@@ -61,7 +61,18 @@ class Knot {
     k.parentNode = null;
     return k;
   }
+  get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
+  /** It and all under it, off the page. */
+  cloneNode(): Knot {
+    const k = Object.assign(new Knot(this.ownerDocument, this.nodeType, this.nodeName), { nodeValue: this.nodeValue });
+    for (const [name, value] of this.attrs) k.attrs.set(name, value);
+    Object.assign(k.style, Object.fromEntries(Object.entries(this.style).filter(([, v]) => typeof v !== "function")));
+    k.append(...this.childNodes.map((c) => c.cloneNode()));
+    return k;
+  }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  /** Whether it stands on the page: no words open for one that a page took away. */
+  get isConnected(): boolean { return (this.ownerDocument as Page).body.contains(this); }
   get children(): Knot[] { return this.childNodes.filter((k) => k.nodeType === 1); }
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
@@ -138,7 +149,7 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
   };
-  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
+  Object.assign(doc, { body, images: [], querySelector: (what: string) => body.querySelector(what), documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
   // What is taken off the page leaves the focus to the body, and nobody is told.
   const focused = (): Knot => ((by) => (by !== null && body.contains(by) ? by : body))((doc as unknown as Page).held.by);
   Object.defineProperty(doc, "activeElement", { get: focused });
@@ -150,11 +161,12 @@ export async function mounted(node: ReactNode, has: object = {}) {
   }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("Element", Knot);
+  vi.stubGlobal("HTMLElement", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(body as unknown as HTMLElement);
-  stand.push(root);
+  if (stand.push({ root, body }) === 1) onTestFinished(takenDown);
   await act(async () => root.render(node));
   let under: Knot | null = null;
   const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
@@ -174,10 +186,18 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
+    /** The mouse's right button is pressed on the first element with this attribute. */
+    rightClick: (attr: string, value: string) => fire("contextmenu", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, { button: 2, detail: 0, pointerType: "mouse" } as object),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
     focus: (attr: string, value: string) => act(async () => body.all().find((k) => k.attrs.get(attr) === value)?.focus()),
+    /** What has the focus loses it, and is told. */
+    unfocus: async () => {
+      const at = focused();
+      at.blur();
+      await fire("focusout", at, null);
+    },
     /** The elements round what has the focus, the innermost first, by this attribute; none where nothing has it. */
     focused: (attr: string): readonly string[] => {
       const all: string[] = [];
@@ -245,8 +265,17 @@ export async function mounted(node: ReactNode, has: object = {}) {
 }
 
 /** Every page a test has stood up: one left mounted would go on hearing its store once the test's window is gone. */
-const stand: ReturnType<typeof createRoot>[] = [];
-afterEach(async () => {
-  if (stand.length > 0) await act(async () => stand.splice(0).forEach((root) => root.unmount()));
+const stand: { readonly root: ReturnType<typeof createRoot>; readonly body: Knot }[] = [];
+/**
+ * Takes them all down, with what stands on them beside React's own (the probe of the window's insets) and the browser made up
+ * for them. A page asks for it as it is stood up: files that share a worker read this one once, and a hook set here was the first
+ * file's alone. Regression (2026-12-26): the second file's page stayed up, and a test of the third met it without its window.
+ */
+async function takenDown(): Promise<void> {
+  const all = stand.splice(0);
+  // React asks the window what is happening as it takes a page down, and the test may have put its own away.
+  if (!("window" in globalThis)) vi.stubGlobal("window", {});
+  await act(async () => all.forEach(({ root }) => root.unmount()));
+  for (const { body } of all) for (const k of [...body.childNodes]) body.removeChild(k);
   vi.unstubAllGlobals();
-});
+}

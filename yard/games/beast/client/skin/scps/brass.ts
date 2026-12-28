@@ -123,6 +123,7 @@ export const brass: Build = kit => {
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes } = kit.mood, still = time === 0, sleeps = kit.wears('sleeps', time) > .5, stares = kit.stands('braced', time) > .5, ready = kit.wears('braced_2', time) > .5, shoves = kit.stands('shoves', time) > .5, penned = max(kit.wears('penned', time), kit.wears('shoves', time)) > .5, alone = kit.wears('counts_two', time) > .5;
+    if (time < last) cutAt = struck = slid = low_ = -9;
     planted.still(p.root, stand.setFromEuler(e.set(ABOVE, 0, 0)), time - last); last = time;
     // Where it is to be seen: where it was, till the stage is there with it, or halfway of a long way.
     const runs = abs(flees) > .1, blow = attack > .05;

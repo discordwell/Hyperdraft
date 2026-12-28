@@ -1,4 +1,4 @@
-// The Beast in his room (seen, 2026-12-24: "he does not stand in the room"): a warm pool of light on
+// The Beast in his room (seen, 2026-12-24: "he does not stand in the room"): a weak pool of light on
 // the floor round him, a narrow dark shadow under each shoe, and the dusk at the edges of the stage's picture laid behind him.
 
 import * as THREE from "three";
@@ -15,11 +15,11 @@ const patch = (color: string, core: number, blending: THREE.Blending): THREE.Sha
 });
 
 /** How far off the floor a shadow is gone, how wide it is of the shoe over it and how high, and how the pool lies: in his heights. */
-const SHADOW = { gone: 0.22, wide: 1.22, high: 0.062, much: 0.86 } as const, POOL = { wide: 1.75, high: 0.3, much: 0.48, gone: 0.6, behind: 0.62 } as const;
+const SHADOW = { gone: 0.22, wide: 1.22, high: 0.062, much: 0.86 } as const, POOL = { wide: 1.75, high: 0.3, much: 0.12, gone: 0.6, behind: 0.62 } as const;
 
 /** `ground`: how high the floor lies in what this stands in. It is not there until he is first drawn, so whoever measures him before that measures him alone. */
 export function floorUnder(ground: number): { readonly root: THREE.Group; readonly lies: (shoes: readonly Shoe[], middle: number, depth: number, size: number) => void } {
-  const root = new THREE.Group(), plane = new THREE.PlaneGeometry(), pool = new THREE.Mesh(plane, patch("#ffb060", 0, THREE.AdditiveBlending)), shades = [0, 1].map(() => new THREE.Mesh(plane, patch("#04050a", 0.35, THREE.NormalBlending)));
+  const root = new THREE.Group(), plane = new THREE.PlaneGeometry(), pool = new THREE.Mesh(plane, patch("#d9decb", 0, THREE.AdditiveBlending)), shades = [0, 1].map(() => new THREE.Mesh(plane, patch("#04050a", 0.35, THREE.NormalBlending)));
   root.add(pool, ...shades);
   root.visible = false;
   // The pool first, the shadows on it.

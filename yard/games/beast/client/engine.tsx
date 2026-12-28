@@ -10,9 +10,10 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, actionKey, withHand, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
+import { offeredAs } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -23,6 +24,8 @@ import { firstPick } from "../mechanics/cage/ops/picks.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay, paidHeads } from "../mechanics/cage/value.ts";
+import { picksVideo, videosShot, videoView } from "../mechanics/cage/videos.ts";
+import { unwished, wishing } from "./video-wish.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -37,7 +40,7 @@ import { MEET_STARTS } from "./meet.ts";
 import { TROPHY_STARTS } from "./try-trophies.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./card-now.ts";
-import { byName, turnFrom, withNone } from "./turn.tsx";
+import { asTaken, byName, toTake, turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
@@ -124,7 +127,7 @@ function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
-  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred, ...(c.came === undefined ? {} : { came: [...c.came] }) }));
+  return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred, ...(c.came === undefined ? {} : { came: [...c.came] }), ...(c.with === undefined ? {} : { with: c.with.enemy }) }));
 }
 
 /**
@@ -195,7 +198,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "back" ? { name: "Coughed up by SCP-1779", n: x.n, glyph: "prize" as const } : x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "video" ? { name: "Video", n: x.n, glyph: "videos" as const } : x.from === "back" ? { name: "Coughed up by SCP-1779", n: x.n, glyph: "prize" as const } : x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
   ];
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
@@ -203,6 +206,14 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
     return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], ...(extra.length === 0 ? {} : { extra }) };
   }
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
+}
+
+/** The video the act is shot as (mechanics/cage/videos.ts), and before he has picked it those he can't pick again: nothing in a run without them. */
+function videoOf(state: GameState): Pick<BeastObs, "video" | "shot"> {
+  const kept = (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null;
+  if (kept?.video !== undefined && picksVideo.menu(state.run, kept).length > 0) return { shot: videosShot(kept.video, state.run.act) };
+  const video = videoView(state.run, (state.run.mech?.[CAGE] as unknown as CageRun | undefined) ?? null, cageIn(state), state.screen.screen === "encounter" ? encSim({ game: gameOf(state), state, log: createLog(false) }) : null);
+  return video === null ? {} : { video };
 }
 
 /** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */
@@ -247,15 +258,39 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   pointed.set(o, known);
   let then = known.get(on);
   if (then === undefined) {
-    const there = numbersIn(state, on), numbers = { ...o.numbers };
+    const there = numbersIn(state, on), numbers = { ...o.numbers }, onThis: string[] = [];
     for (const { action: a } of o.legal) {
       if (a.t !== "play" || (a.target as unknown) !== on) continue;
       const uid = String(a.card);
       delete numbers[uid];
       if (there[uid] !== undefined) numbers[uid] = there[uid]!;
+      if (JSON.stringify(there[uid]) !== JSON.stringify(o.numbers?.[uid])) onThis.push(uid);
     }
-    then = { ...o, numbers, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(o, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
+    const page = { ...o, numbers, onThis };
+    then = { ...page, screen: { ...o.screen, hand: o.screen.hand.map((c) => ({ ...c, text: wordsNow(page, c, numbers[String(c.uid)] ?? []) ?? c.text })) } };
     known.set(on, then);
+  }
+  return then;
+}
+
+/** Each page with another card the first of his hand. */
+const laid = new WeakMap<BeastObs, Map<number, BeastObs>>();
+
+/**
+ * The page with this card laid the first of his hand, where the turn's end goes along it (Butler's Hand Bell; BRIEF 5.182,
+ * 2026-12-25): all it says is worked out on the fight as the hand lies then, and its ends name the card (`EndOffer.sends`).
+ */
+export function laidWith(o: BeastObs, first: number | null): BeastObs {
+  const state = seen.get(o);
+  if (first === null || state === undefined) return o;
+  const known = laid.get(o) ?? new Map<number, BeastObs>();
+  laid.set(o, known);
+  let then = known.get(first);
+  if (then === undefined) {
+    const hand = [first as unknown as CardUid], page = observed(withHand(state, hand)), { turn } = page;
+    then = turn === null ? page : { ...page, turn: { ...turn, ends: turn.ends.map((e) => ({ ...e, sends: actionKey({ t: "endTurn", payload: e.payload, hand }) as string as ActionKey })) } };
+    seen.set(then, seen.get(page)!);
+    known.set(first, then);
   }
   return then;
 }
@@ -279,12 +314,24 @@ export function pagesNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 
 /** Whoever stands in the room he is in, those who run in later among them, then whoever stands in the rooms he can go to next, by their ids: whose bodies are fetched before he meets them (skin/body/foe-files.ts). Before a run, whoever a first day may open on. */
 export function foesNext(o: BeastObs | null): readonly string[] {
-  const state = o === null ? undefined : seen.get(o);
-  if (state === undefined) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  if (o === null || !seen.has(o)) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  const { now, ahead } = fightsNext(o);
+  return [...new Set([now, ...ahead].flatMap((f) => f?.stand ?? []))];
+}
+
+/** A fight by its case, and whoever stands in its room, by their ids, as often as each is there. */
+export type Meets = { readonly fight: string; readonly stand: readonly string[] };
+/** The fight he is in, and those behind the stops he can go to next: what each is drawn with is fetched before he comes (next.ts). None before a run. */
+export function fightsNext(o: BeastObs): { readonly now: Meets | null; readonly ahead: readonly Meets[] } {
+  const state = seen.get(o);
+  if (state === undefined) return { now: null, ahead: [] };
   const g = played(state), { screen, run: { map } } = state, stops = map?.stops ?? [], at = stops.find((s) => s.id === map?.at);
-  const ahead = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
-  const rooms = [screen.screen === "encounter" ? screen.enc.caseId : null, ...ahead.map((s) => map?.dealt?.[s.id] ?? s.case)];
-  return [...new Set(rooms.flatMap((id) => (id === null || g.content.cases[id] === undefined ? [] : roomOf(g, g.content.cases[id]!))))];
+  const next = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
+  const meets = (id: (typeof stops)[number]["case"] | null): readonly Meets[] => {
+    const c = id === null ? undefined : g.content.cases[id];
+    return c === undefined ? [] : [{ fight: String(c.id), stand: roomOf(g, c) }];
+  };
+  return { now: meets(screen.screen === "encounter" ? screen.enc.caseId : null)[0] ?? null, ahead: next.flatMap((s) => meets(map?.dealt?.[s.id] ?? s.case)) };
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
@@ -315,7 +362,7 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), ...(state.screen.screen === "encounter" ? { out: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number) } : {}), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellSizes: cellSizesOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype, numbers: numbersIn(state) }), ...((w) => (w === null ? {} : { withNone: w }))(withNone(g, state)), ...((b) => (b === null ? {} : { byName: b }))(ahead ? byName(g, state, o.legal) : null), ...((t) => (t === null ? {} : { asTaken: t }))(ahead ? asTaken(g, state) : null), ...((n) => (n === null ? {} : { toTake: n }))(toTake(g, state)), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)), ...videoOf(state) };
   seen.set(page, state);
   return page;
 }
@@ -370,8 +417,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
-  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
+  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads, whichever card he has laid first.
+  name: (obs, key) => spokenName(obs, offeredAs(key), (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
@@ -393,19 +440,19 @@ export const engine: Engine<Shape> = {
   opening: (first) => coreOpening(first),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),
   profiles: {
-    fresh: NEW_PROFILE,
+    fresh: wishing(NEW_PROFILE),
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return {
+      return wishing({
         runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0,
         coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
         ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }),
         met: metOf(r),
-      };
+      }, raw);
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
-    afterRun: (profile, state) => profileAfterRun(profile, state, game),
+    started: (profile, state) => withOpenStarted(unwished(profile), state.run.coldOpen),
+    afterRun: (profile, state) => profileAfterRun(unwished(profile), state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
   // (`pnpm full`), and the generated sweep enters the pack's states as they are (packages/shell/node/sweep.tsx).

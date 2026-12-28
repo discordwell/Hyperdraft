@@ -122,6 +122,22 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
   expect(saw.after, "and it does not begin again").toBe(0);
 });
 
+// Regression (the opening of a fight, filmed on a loaded machine, 2026-12-27): the browser took more than a second over its picture, the next
+// page came without it, and both names of the page that goes still stood there. A game that draws nothing more on that one had drawn nothing
+// on this one either: its fight stood in the dark until the first card.
+test("a page that comes before the browser has its picture comes under no name of the one that goes", async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    if (typeof document.startViewTransition !== "function") return;
+    const never = new Promise<undefined>(() => {});
+    document.startViewTransition = (() => ({ updateCallbackDone: never, ready: never, finished: never, skipTransition: () => {} })) as unknown as typeof document.startViewTransition;
+  });
+  await title(page);
+  const { x, y, width, height } = (await page.locator(FIRST_PRESS).first().boundingBox())!;
+  await tap(await finger(page, browserName), { x: x + width / 2, y: y + height / 2 });
+  await expect.poll(() => page.evaluate(() => document.body.getAttribute("data-page-kind")), { timeout: 20_000 }).not.toBe("title");
+  expect(await page.evaluate(() => [...document.documentElement.attributes].map((a) => a.name).filter((n) => n.startsWith("data-goes")))).toEqual([]);
+});
+
 // A press made while the page that goes is still on the glass (src/ui/kept-press.ts). Asked by a game's lead, 2026-12-23:
 // a quick player's press on START, made before the page with START on it was there, was lost. The browser is held from
 // taking its picture, which is when that page stands there, until the presses are made; the page that comes is the game's own: its introduction, or the

@@ -46,6 +46,7 @@ import { behindSays, holeIn, partWord } from "../mechanics/course/behind.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
+import { CALLED, type Called, IT, calledOf } from "../mechanics/course/foes/called.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { sizes } from "../mechanics/course/who.ts";
@@ -99,7 +100,7 @@ const CELL_HARDER = NOISE.cellHarder / NOISE.unit;
 
 /**
  * Each place's plate, as the client draws a fight's place (client/art.tsx `PLATE`, the stage's backdrop by its key): the
- * meadow's night, the caves' stair, the Old Country's hall.
+ * meadow's night, the caves' stair, the King's Country's hall.
  */
 const PLATE: Readonly<Record<Place, string>> = { fell: "bg/meadow/night", salt: "bg/caves/stair", hall: "bg/oldcountry/hall" };
 
@@ -130,6 +131,8 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   arrive: { title: "Calls", line: "It calls as many more foes into the fight as the number beside it." },
   // A foe's mend too, drawn as the fight screen draws it (client/table.tsx `partsOf`).
   health: { title: "Health", line: "As a foe's move: it gets back that much health, never above its most. Beside a foe that sleeps, waits or is on its way: the health it comes with." },
+  // Over a foe its line says he, she or it, so no one line is every foe's (packages/wiki build-entries.ts `signsOf`).
+  waits: { title: "Just in", line: "It just came in, so it does nothing this turn." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
@@ -168,19 +171,19 @@ const WAKES_AT = NOISE.wakesAt.map((k) => `The ${["", "first", "second", "third"
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 
 /** What being a night thing means in each place: a foe's own page says its own place's, and the manual says both once above its foes, where most are one. */
-const NIGHT: Readonly<Record<Place, string>> = {
-  fell: "On the meadow, in the dark, it shies when a light first falls on it, and loses its next move.",
-  salt: `In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
-  hall: "",
+const NIGHT: Readonly<Record<Place, (w: Called) => string>> = {
+  fell: ({ he, him, his }) => `On the meadow, in the dark, ${he} shies when a light first falls on ${him}, and loses ${his} next move.`,
+  salt: ({ he, his }) => `In the caves, while unlit, ${he} is Ravenous ${COURSE.ravenous}: each of ${his} hits deals ${COURSE.ravenous} more.`,
+  hall: () => "",
 };
 /** A night thing's line on its page: what the dark makes it where it is met. */
-const nightLine = (acts: readonly number[]): string => ["It is a night thing.", ...acts.map((a) => NIGHT[PLACES[a - 1]!])].filter((x) => x !== "").join(" ");
+const nightLine = (acts: readonly number[], w: Called): string => [`${w.He} is a night thing.`, ...acts.map((a) => NIGHT[PLACES[a - 1]!](w))].filter((x) => x !== "").join(" ");
 
 /** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. Digging on stands in its rules, so what the run's page says of it is left out. */
 function manual(model: Model): Manual {
-  const whole = packManual(model);
+  const whole = packManual(model), nights = CALLED.flatMap((w) => [NIGHT.fell(w), NIGHT.salt(w)]);
   const once = (b: ManualBlock): ManualBlock[] =>
-    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT.fell} ${NIGHT.salt}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT.fell}`, "").replace(` ${NIGHT.salt}`, ""))) }] : [b];
+    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT.fell(IT)} ${NIGHT.salt(IT)}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => nights.reduce((said, line) => said.replace(` ${line}`, ""), cell))) }] : [b];
   const apart = (b: ManualBlock): boolean => b.kind !== "p" || b.text !== DIG_ON;
   return { ...whole, sections: whole.sections.map((s) => ({ ...s, blocks: s.id === "enemies-act-1" ? s.blocks.flatMap(once) : s.blocks.filter(apart) })) };
 }
@@ -194,9 +197,9 @@ function foeParts(enemyId: string): OwnPart[] {
   const id = enemyId as keyof typeof game.content.enemies;
   if (game.content.enemies[id] === undefined) return [];
   const lines: string[] = [...ruleOf(id)];
-  const snaps = snapsOf(game, id);
-  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the blocks, it hits Wren back at once for ${snaps}.`);
-  if (isNight(game, id)) lines.push(nightLine(game.content.enemies[id]!.acts));
+  const snaps = snapsOf(game, id), w = calledOf(id);
+  if (snaps > 0 && !snapsPast(id)) lines.push(`${w.He} snaps: struck by a card laid this Work while no wall stands on the blocks, ${w.he} hits Wren back at once for ${snaps}.`);
+  if (isNight(game, id)) lines.push(nightLine(game.content.enemies[id]!.acts, w));
   const turns = turnsOf(enemyId);
   const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
   return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the blocks", lines: rest }]), ...roomsOf(id)];
@@ -327,7 +330,7 @@ export const DARK: Readonly<Record<Place, string>> = {
   hall: "No foe's intent shows until a light stands.",
 };
 
-/** What the cards and keepsakes named again on 2026-12-24 were called before, those still in the game: the search finds each by its old name too. */
+/** What the cards and keepsakes named again on 2026-12-24 and 2026-12-27 were called before, those still in the game: the search finds each by its old name too. */
 const WAS: Was = {
   cards: {
     delve_adze: "Adze",
@@ -336,7 +339,7 @@ const WAS: Was = {
     delve_behindstones: "Stand Behind the Stones",
     delve_buttress: "Buttress",
     delve_claimcairn: "Claim Cairn",
-    delve_commission: "Keld's Commission",
+    delve_commission: "Keld's Favour",
     delve_counterweight: "Counterweight",
     delve_digin: "Dig In",
     delve_dowsing: "Dowsing",
@@ -360,6 +363,8 @@ const WAS: Was = {
     delve_swing: "Swing Through",
     delve_tailings: "Tailings Heap",
     delve_throughstone: "Through-Stone",
+    delve_heirloom: "Keld's Heirloom",
+    delve_mark: "Keld's Mark",
     delve_waymark: "Waymark",
   },
   relics: {
@@ -367,10 +372,13 @@ const WAS: Was = {
     delve_coldchisel: "Cold Chisel",
     delve_crook: "Shepherd's Crook",
     delve_dovetail: "Dovetail Gauge",
+    delve_file: "Keld's File",
     delve_hobnails: "Hobnail Boots",
     delve_masonplumb: "Mason's Plumb",
     delve_plumb: "Plumb Line",
+    delve_oldapron: "Keld's Old Apron",
     delve_saltpouch: "Salt Pouch",
+    delve_stamp: "Keld's Stamp",
   },
 };
 
@@ -381,7 +389,7 @@ export const wikiData: PackWikiData = {
     lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, which activates from left to right when you end your turn.",
     standard: [
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
-      `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
+      `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which does nothing and leaves the fight once you have laid it.`} Each turn you draw a hand, lay cards, then end your turn.`,
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes have more health, and some hit harder; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
@@ -394,7 +402,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Width, not energy",
         // looker-first-timer F6: the found cards' draw, rule course.found-draw.
-        text: `A card takes as many touching free blocks as its width. Width is its only cost: there is no energy. There are ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the Old Country. Each turn you draw ${said(COURSE.drawOver)} more cards than there are blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
+        text: `A card takes as many touching free blocks as its width. Width is its only cost: there is no energy. There are ${MEADOW} blocks on the meadow, ${CAVES} in the caves and ${OLD_COUNTRY} in the King's Country. Each turn you draw ${said(COURSE.drawOver)} more cards than there are blocks, and one more for every ${said(DRAW_PER_FOUND)} different cards you have found.`,
         rules: rules("course.width", "course.draw", "course.found-draw"),
       },
       {
@@ -442,7 +450,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The dark",
-        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
+        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the King's Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {

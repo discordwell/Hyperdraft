@@ -20,7 +20,7 @@ export const CHEST = 0.46;
 
 /** Where his body is: how far across from his place and how far down his chest is, in his own heights, and how deep he is in the rot, 0 to 1. */
 export type BodyAt = { readonly across: number; readonly down: number; readonly deep: number };
-export const AT_HOME: BodyAt = { across: 0, down: 0, deep: 0 };
+const AT_HOME: BodyAt = { across: 0, down: 0, deep: 0 };
 
 /** How much of the way down his chest is under the tar. */
 const UNDER = 0.55;
@@ -28,16 +28,16 @@ const UNDER = 0.55;
 const AWAY = 0.2;
 
 /** Where his body is: what the stage says of his place, `home` across it and `tall` how tall he stands, and what his own body says of where he is in his pool. */
-export function bodyAt(it: StageProbe["figures"][number] | undefined, now: InPool | null, home: number, tall: number): BodyAt {
+function bodyAt(it: StageProbe["figures"][number] | undefined, now: InPool | null, home: number, tall: number): BodyAt {
   if (it === undefined) return AT_HOME;
   const across = (it.x - home) / tall + (now?.across ?? 0), sunk = Math.max(0, now?.sunk ?? 0);
   return Math.abs(across) < 0.02 && sunk < 0.02 ? AT_HOME : { across, down: now?.down ?? 0, deep: Math.min(1, sunk / UNDER) };
 }
 /** Whether he is gone from his place, and not only down in his pool there. On his way to a new place he is not: the stage walks him there. */
-export const isGone = (now: InPool | null): boolean => Math.abs(now?.across ?? 0) > AWAY;
+const isGone = (now: InPool | null): boolean => Math.abs(now?.across ?? 0) > AWAY;
 
 /** How his chest's hole is drawn there: along with it, and out as he goes under. */
-export const chestStyle = (b: BodyAt, tall: number): Readonly<Record<"translate" | "scale" | "opacity", string>> =>
+const chestStyle = (b: BodyAt, tall: number): Readonly<Record<"translate" | "scale" | "opacity", string>> =>
   b === AT_HOME ? { translate: "", scale: "", opacity: "" } : { translate: `${(b.across * tall).toFixed(1)}px ${(b.down * tall).toFixed(1)}px`, scale: (1 - 0.6 * b.deep).toFixed(3), opacity: Math.min(1, 2.4 * (1 - b.deep)).toFixed(3) };
 
 /** Follows him on the stage: his chest's hole (`chest`) is drawn where his chest is, and `gone` says whether he is away from his place. */
@@ -80,7 +80,7 @@ const RUNS = [[-26, 17, 5, 60], [-14, 46, 7, 0], [-2, 25, 5, 120], [11, 36, 6, 4
 const WENT_IN = 0.78;
 
 /** What the rot says in words. */
-export const goneSaid = (who: string): string => `${who} comes out of the wall beside you, does this, and is back here before your turn.`;
+const goneSaid = (who: string): string => `${who} comes out of the wall beside you, does this, and is back here before your turn.`;
 
 /**
  * The rot on the wall where he went in, about as large as a card's number: it runs down, and an arrow comes back out of it.

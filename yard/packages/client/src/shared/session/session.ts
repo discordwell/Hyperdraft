@@ -21,7 +21,7 @@ import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
-import { toldAtOnce } from "./journal.ts";
+import { goneIn, toldAtOnce } from "./journal.ts";
 import { firstIn, firstKey } from "./first.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
@@ -31,10 +31,11 @@ import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import type { Eve } from "./eve.ts";
 import { eveOf } from "./eve.ts";
+import type { Laid } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { takenBack } from "./takes.ts";
 import type { Ahead, Gone, Step } from "./undo.ts";
-import { bossFell, isUndoable } from "./undo.ts";
+import { isUndoable, movedOn } from "./undo.ts";
 import { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { LastPress } from "../../run/hindsight.ts";
@@ -81,7 +82,7 @@ function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null
 }
 
 /** Why his last step stands (lines.ts `STANDS` says it): what ends the way on REGULAR, and on HARD outside a case and in one. */
-export type Stands = "boss" | "save" | "stop" | "seen";
+export type Stands = "case" | "won" | "save" | "stop" | "seen";
 
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
 export type Pressed = { readonly press: number; readonly place: Place | null };
@@ -125,7 +126,7 @@ export type SessionInit = {
   readonly unlost?: ClientProfile | null;
   /** What the day told that began the case he stands in, as saved with the run (save.ts Envelope.eve). */
   readonly eve?: Eve | null;
-  /** How many of the run's last steps go back on HARD, as saved with it (save.ts Envelope.back). */
+  /** How many of the run's last steps go back, as saved with it (save.ts Envelope.back). */
   readonly back?: number;
   /** The casebook's lines he has looked at, as saved with the run (save.ts Envelope.read). */
   readonly read?: readonly string[];
@@ -161,14 +162,16 @@ export class Session {
   private newestDay = 0;
   /** The way back of a run opened again, while it is being done over from the run's start (`recall`). */
   private behind: Generator<void, { readonly steps: readonly Step[]; readonly folds: readonly TallyState[] } | null> | null = null;
-  /** How many steps of a run on HARD `behind` will bring: a save written before it has, says so again. */
-  private readonly owed: number;
-  /** Why the way back begins where it does, when that is not the run's start: the act's last boss, or a save that could not be done over. */
-  private cut: "boss" | "save" = "boss";
+  /** How many steps `behind` will bring: a save written before it has, says so again. Undefined for a run on REGULAR saved before they were counted. */
+  private readonly owed: number | undefined;
+  /** Why the way back begins where it does, when that is not the run's start: it is where he is, or the save could not be done over. */
+  private cut: "stop" | "save" = "stop";
   /** Of a run just lost that he can go back into: his profile as it was before it ended. */
   private unlost: ClientProfile | null;
   /** The day that began the case he stands in, until he does anything in it (eve.ts). */
   eve: Eve | null;
+  /** What lies in his spend slots (save.ts). */
+  laid: Laid | null = null;
   private readonly store: KeyValueStore | null;
   /** While he goes forward over many steps only where he comes to is worth a save. */
   private onTheWay = false;
@@ -214,7 +217,7 @@ export class Session {
     this.counted = init.end ?? null;
     this.unlost = init.unlost ?? null;
     this.eve = init.eve ?? null;
-    this.owed = init.back ?? 0;
+    this.owed = init.back;
     this.read = new Set(init.read ?? []);
     this.guide = init.guide ?? [];
     this.observation = observe(this.game, state);
@@ -384,23 +387,24 @@ export class Session {
   }
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
-    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, home: env.home === true, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null, back: env.back ?? 0 });
+    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, home: env.home === true, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null, ...(env.back === undefined ? {} : { back: env.back }) });
+    s.laid = env.laid ?? null;
     if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
-    if (s.free ? env.journal.length > 0 && (env.state.screen.screen !== "over" || s.unlost !== null) : s.owed > 0) s.behind = Session.doneOver(game, env);
+    if ((s.owed ?? (s.free ? env.journal.length : 0)) > 0 && (env.state.screen.screen !== "over" || s.unlost !== null)) s.behind = Session.doneOver(game, env);
     return s;
   }
 
   /**
    * What lies behind a run opened again, as UNDO has it (undo.ts). The save keeps the run as it stands and every key he
-   * pressed, and from the same seed the rules deal the same again: the run is done over from its start, and from where
-   * the act's last boss fell each step is kept. On HARD it is the last `back` steps, and no more: a case he has gone out
-   * to and seen stays behind him though he open the page again. It gives way after each, so that a page just opened does
-   * it while he looks. Null where it does not come out at the run as saved: a build that plays it otherwise.
+   * pressed, and from the same seed the rules deal the same again: the run is done over from its start, and the
+   * last `back` steps are kept, and no more: a case he has gone out to and seen stays behind him though he open the page
+   * again. A run on REGULAR saved before they were counted has those since the last case was won. It gives way after each,
+   * so that a page just opened does it while he looks. Null where it does not come out at the run as saved: a build that
+   * plays it otherwise.
    */
   private static *doneOver(game: Game, env: Envelope): NonNullable<Session["behind"]> {
     const plays = gameForRun(game, env.state.run);
-    const free = env.state.run.difficulty === "regular";
-    const last = env.journal.length - (free ? 0 : (env.back ?? 0));
+    const last = env.journal.length - (env.back ?? 0);
     const setup = setupOfSave(env.state);
     let state = newRun(game, setupOf(setup));
     const rec = RunRecorder.start(plays, { runId: "", playerId: "", who: { kind: "human" }, commit: null, startedAt: null, setup }, state);
@@ -409,8 +413,8 @@ export class Session {
       const legal = legalAction(plays, state, key);
       const r = legal === null ? null : step(plays, state, legal.action);
       if (legal === null || r === null || !r.ok) return null;
-      // On HARD from the end of the last case before them, whose slip lies on the pages they were taken on.
-      if (free ? bossFell(state, r.state, hasRunEnded(r.events)) : at < last && state.screen.screen === "encounter" && r.state.screen.screen !== "encounter") from = { at, state, rec: rec.snapshot() };
+      // From the end of the last case before them, whose slip lies on the pages they were taken on.
+      if (at < last && state.screen.screen === "encounter" && r.state.screen.screen !== "encounter" && r.state.screen.screen !== "over") from = { at, state, rec: rec.snapshot() };
       rec.commit(key, legal.action, r.events, r.state, false);
       state = r.state;
       yield;
@@ -427,7 +431,7 @@ export class Session {
       if (!s.act(key, [], { press, place: null }).ok) return null;
       yield;
     }
-    const kept = free ? 0 : Math.max(0, s.steps.length - (env.back ?? 0));
+    const kept = Math.max(0, s.steps.length - (env.back ?? s.steps.length));
     return { steps: s.steps.slice(kept), folds: s.recorder!.before.slice(kept) };
   }
 
@@ -516,8 +520,8 @@ export class Session {
     // Any answer to a scry is legal though the observation lists a few (core legalAction).
     const legal = legalAction(this.game, this.state, key);
     if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
-    // On HARD what he does now may be the end of what lies behind him: it is known first.
-    if (!this.free) this.recall();
+    // What he does now may be the end of what lies behind him: it is known first.
+    this.recall();
     if (firstIn(key) === null && this.first !== this.firstWritten()) this.act(firstKey(this.first), [], pressed);
     const before = this.observation;
     const fromView = playerView(this.state);
@@ -533,6 +537,7 @@ export class Session {
     const found = receiptOf(r.events, before, after);
     const steps = filledIn(r.events);
     const flags = flagsIn(r.events);
+    const gone = goneIn(r.events);
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
     const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
@@ -558,9 +563,10 @@ export class Session {
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
+      ...(gone.length > 0 ? { gone } : {}),
     };
     const ended = hasRunEnded(r.events);
-    const undoable = this.free ? !bossFell(this.state, r.state, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);
+    const undoable = this.free ? !movedOn(this.state, r.state, r.events, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);
     const { act, day } = before.run;
     const turn = before.screen.view === "encounter" ? before.screen.turn : null;
     if (this.ahead[0]?.key === key) this.ahead.shift();
@@ -568,7 +574,7 @@ export class Session {
     if (!undoable) {
       this.steps = [];
       this.behind = null;
-      this.cut = "boss";
+      this.cut = "stop";
     } else {
       this.movesOn(act, day, turn);
       this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed.press, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed.place, ...(ended === null ? {} : { lost: this.profile }) });
@@ -598,7 +604,7 @@ export class Session {
     return readBack(this.game, this.lastPress, this.obs(), this.journal);
   }
 
-  /** He goes back as far as the act's last boss (undo.ts, the owner): a run on REGULAR does, a lesson never. */
+  /** He goes back over whatever he did where he is, seen or not (undo.ts, the owner): in a run on REGULAR, in a lesson never. */
   private get free(): boolean {
     return this.mode !== "guided" && this.state.run.difficulty === "regular";
   }
@@ -609,11 +615,12 @@ export class Session {
     if (last !== undefined && ((last.turn === null) !== (turn === null) || last.act !== act || last.day !== day)) this.setOut();
   }
 
-  /** He has gone out to the next stop: nothing of the last goes back any more, and the record of it can go. On REGULAR it goes back still. */
+  /** He has gone out to the next stop: nothing of the last goes back any more, and the record of it can go. */
   setOut(): void {
-    if (this.free || (this.steps.length === 0 && this.behind === null)) return;
+    if (this.steps.length === 0 && this.behind === null) return;
     this.steps = [];
     this.behind = null;
+    this.cut = "stop";
     this.recorder?.settle();
     this.sendChunk();
     this.save();
@@ -634,7 +641,9 @@ export class Session {
   /** Why what he did last stands, where nothing goes back. Null: something goes back, he has done nothing yet, or it is a lesson. */
   stands(): Stands | null {
     if (this.mode === "guided" || this.journal.length === 0 || this.undoDepth() > 0) return null;
-    return this.free ? this.cut : this.observation.screen.view === "encounter" ? "seen" : "stop";
+    const fights = this.observation.screen.view === "encounter";
+    if (!this.free) return fights ? "seen" : "stop";
+    return this.cut === "save" ? "save" : fights ? "case" : "won";
   }
 
   /** What the next UNDO takes back, by name, or null: nothing, or it is not known yet (`behind`). */
@@ -661,8 +670,8 @@ export class Session {
     return this.free && this.steps.length + this.ahead.length + (this.behind === null ? 0 : 1) > 0;
   }
 
-  /** The way he came since the act's last boss and went back over, a journal's line for each step of it, and the `day` it has come to; he stands before the step numbered `at`. */
-  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "boss" | "save" } | null {
+  /** The way he came where he is and went back over, a journal's line for each step of it, and the `day` it has come to; he stands before the step numbered `at`. */
+  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "stop" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;
@@ -926,6 +935,11 @@ export class Session {
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 
+  /** The same for a legal end of turn by its key. */
+  planOf(key: string): EndTurnPlan | null {
+    return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, key.slice("endTurn:".length)));
+  }
+
   /**
    * The same once `key` is done, a card played or a man answered, on a public sample as every preview is: `over` where the
    * fight ends with it. Null where it cannot be said: he has a choice to make first, or what he draws or finds would decide it.
@@ -1021,7 +1035,14 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null || this.onTheWay) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.free ? 0 : this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home));
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve, this.behind === null ? this.steps.length : this.owed, this.recorder !== null && this.home, this.laid));
+  }
+
+  /** What lies in his spend slots, kept with the run: it is there again when the page is opened again. */
+  keepLaid(laid: Laid | null): void {
+    if (JSON.stringify(laid) === JSON.stringify(this.laid)) return;
+    this.laid = laid;
+    this.save();
   }
 }
 

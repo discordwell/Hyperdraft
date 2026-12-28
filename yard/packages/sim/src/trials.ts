@@ -18,6 +18,7 @@
 import type { Action, ActNo, CardId, CardUid, CaseId, FlagId, Game, GameState, MapRules, RelicId, RunState } from "@yard/core";
 import { LAST_STOP, UNKNOWN_STOP, bossCase, caseAt, caseDef, cloneState, createLog, finishEndedEncounters, kindPools, leadDef, legalAction, mapView, observe, routeCase, seed, startEncounter, step, topTier } from "@yard/core";
 import { flat } from "./bot.ts";
+import type { Growth } from "./becoming.ts";
 import type { Bot, BotOptions } from "./bots.ts";
 import { hpAfterFight } from "./harness.ts";
 import { LOOKAHEAD_DEFAULTS, foesLeft, rolloutBot } from "./lookahead.ts";
@@ -34,7 +35,8 @@ export type TrialRole = "plain" | "hard" | "boss" | "ready";
 /** So many times the health and the blows of a fight as it stands in the game: for one that a player reckons from those it has met (shown.ts). */
 export type Bigger = { readonly health: number; readonly blows: number };
 
-export type Trial = { readonly role: TrialRole; readonly caseId: CaseId; readonly bigger?: Bigger };
+/** `grows`: what the deck goes through before that fight, for one that is still far off (becoming.ts); what plays the trial sees to it. */
+export type Trial = { readonly role: TrialRole; readonly caseId: CaseId; readonly bigger?: Bigger; readonly grows?: Growth };
 
 /** The trials of one act: the cases its route can still meet, its boss, and readiness for the acts after it. */
 export type TrialSet = {

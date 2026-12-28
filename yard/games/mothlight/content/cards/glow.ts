@@ -44,7 +44,7 @@ export const glowCards: CardDef[] = [
     ["Spend all but 1 energy. For each, gain $1.0 and $1.1.",
     "Spend all but 1 energy. For each, gain $1.0 and $1.1, and draw $1.2."], { burns: true, ...spending }),
   card("ends", "Burn Both Ends", "uncommon", 0, (up) => [draw(2 + up), when(lit, does("putOut"), oil(1))],
-    "Draw $0. While your lantern is lit, put out a light and gain $1.1.", { burns: true }),
+    "Draw $0. While your lantern is lit, put out one of its lights and gain $1.1.", { burns: true }),
   // A sip dearer each time: at one price some decks drank for ever.
   card("drink", "Drink the Lamp Dry", "uncommon", 0, (up) => [does("lose", sip), oil(1), ...(up ? [next(grit(sip))] : []), does("back"), does("sip")],
     ["Lose $0. Gain $1. Take this card back.",

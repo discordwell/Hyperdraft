@@ -9,6 +9,7 @@ import type {
   CaseDef,
   Content,
   EncounterState,
+  EncounterView,
   EnemyDef,
   EventBlock,
   Game,
@@ -21,15 +22,15 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, observe, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
 import { noir as shipped, noirStatuses, noirWords } from "../../src/index.ts";
 
 const { firstInWait: _waits, ...tuning } = shipped.content.tuning;
-/** Everybody with all of his health on any day (content `CaseDef.grows` is act1-fights.test.ts's). */
+/** Everybody with all of his health on any day (content `CaseDef.grows`). */
 const cases = Object.fromEntries(Object.entries(shipped.content.cases).map(([id, { grows: _grows, ...c }]) => [id, c]));
 /**
  * The game with its people acting from turn 1 and each kind of case paying one sum, for the tests that read a card, a
- * rule or a case's staging turn by turn. That nobody swings on turn 1 of the real game is act1-fights.test.ts's.
+ * rule or a case's staging turn by turn. That nobody swings on turn 1 of the real game is opens.test.ts's.
  */
 export const noir: Game = {
   ...shipped,
@@ -91,7 +92,7 @@ export function symbolsGoal(count: number, ...accepts: Sym[]): Goal {
   return { goal: "symbols", accepts: accepts as never, count };
 }
 
-export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[]; startProgress?: { flag: string; amount: number }[] };
+type StepSpec = { key: string; goals: StepGoals; onFill?: Op[]; startProgress?: { flag: string; amount: number }[] };
 
 /** The steps in order, each its own beat, unless `beats` groups them (rule 183): `[[0], [1, 2]]`. */
 export function caseOf(id: string, opts: {
@@ -148,9 +149,6 @@ export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards
 
 export type DeckEntry = string | { card: string; upgraded: boolean };
 
-/** A step or what comes of one as its file prints it, without the number the act's level gives it on Hard (src/level.ts). */
-export const printed = <T>(x: T): T => JSON.parse(JSON.stringify(x, (k, v: unknown) => (k === "hardCount" ? undefined : v))) as T;
-
 /**
  * Starts the case with the deck drawn in the listed order (card 1 on top), so
  * the first hand is the first five cards. Card uids are 1..n in deck order and
@@ -201,6 +199,13 @@ export function enc(state: GameState): EncounterState {
   return state.screen.enc;
 }
 
+/** The fight as a player sees it. */
+export function see(state: GameState, game: Game = noir): EncounterView {
+  const { screen } = observe(game, state);
+  if (screen.view !== "encounter") throw new Error(`not in an encounter: ${screen.view}`);
+  return screen;
+}
+
 /** A deep copy edited by `fn`: states are plain JSON, so this is how a test builds an exact position. */
 export function edit(state: GameState, fn: (s: GameState) => void): GameState {
   const copy = JSON.parse(JSON.stringify(state)) as GameState;
@@ -208,7 +213,7 @@ export function edit(state: GameState, fn: (s: GameState) => void): GameState {
   return copy;
 }
 
-export type Stepped = { state: GameState; events: readonly EventBlock[] };
+type Stepped = { state: GameState; events: readonly EventBlock[] };
 
 export function act(game: Game, state: GameState, action: Action): Stepped {
   const r = step(game, state, action);
@@ -285,13 +290,3 @@ export function setHand(s: GameState, uids: number[], paired: number[] = []): Ga
   });
 }
 
-/** Part 1 section 6.2's 25 sample reward cards and section 6.3's 10 sample relics, which now sit in part 4's files beside the rest. */
-export const SAMPLE_CARDS: ReadonlySet<string> = new Set([
-  "flurry", "haymaker", "knuckle_up", "dutch_courage", "canvass", "paper_trail", "bluff", "mark", "every_angle", "con_artist",
-  "pick_the_lock", "inside_man", "grease_palm", "ace_in_the_hole", "master_plan", "cross_reference", "deduce", "eureka",
-  "bar_brawl", "double_cross", "theory", "rumor_mill", "bourbon", "bathtub_gin", "smoking_gun",
-]);
-export const SAMPLE_RELICS: ReadonlySet<string> = new Set([
-  "brass_knuckles", "pocket_loupe", "rap_sheet", "matchbook", "little_black_book", "press_card", "hip_flask", "iron_liver", "gin_mill", "desk_sergeants_ledger",
-]);
-export const notSample = (x: { readonly id: string }): boolean => !SAMPLE_CARDS.has(x.id) && !SAMPLE_RELICS.has(x.id);

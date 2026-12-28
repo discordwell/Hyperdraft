@@ -167,7 +167,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | (**not here** 0) |  |
 | Old No | `signs` | (3: signs that stand) | a landing that takes one down | (**gets up**) |  |
 | The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** −40; **harder** +3, on every shot from her next turn |  |
-| The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
+| The Gatehouse Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 | The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a large hammer: the one that hit her; **lighter** −8, a small one: the other |  |
 
 ### Act 2
@@ -229,7 +229,8 @@ would cost her has the splash alone, with −3 or −6.
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| The Last Park | `receiver` | 7: cards she has out | never | **gets up**; **health** −7 |  |
+| The Last Park, on Regular | `receiver` | 7: cards she has out | never | **gets up**; **health** −7 |  |
+| The Last Park, on Hard | `receiver` | ×4: how many things it still wants | never | **health** −?, a price that is hers to choose; **gets up**. Pointed at, a row for each thing it hasn't had, with what it would take now ([hard-round-3.md](hard-round-3.md#2-what-the-receiver-wants)) |  |
 
 ## Where it lies
 

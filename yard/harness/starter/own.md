@@ -4,10 +4,13 @@ Its counts and its frame are stand-ins: they are here so that it plays on its fi
 has played. Answer most rows from this world, and change the pack to match (`content/index.ts`: `economy`, `MAP`; `content/events.ts`). A row
 you keep says why it is right here too.
 
-**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
-words, with `key.png` beside them, and nothing else of this page:
+**His message, whole,** and under it what he said later, each with its day, on the day he says it. Whoever designs, writes or orders a picture for this
+game gets these words and the line under them, with `key.png` beside them, and nothing else of this page:
 
 > (paste them here)
+
+**Not in this game:** (what he said does not belong here, a few words each, and whatever comes out of the same drawer. After five days HOLD FAST would have had:
+nothing household or Victorian, no enemy with hands, no bare ribs, no fins)
 
 **Its one tension, in a sentence a player would say:**
 

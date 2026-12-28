@@ -121,6 +121,7 @@ const PLAIN: OwnEntries["plain"] = {
   "hard-fight": "A stronger hunter. It pays more than a plain fight, and you get a thing that helps you for the whole run. You can always go down another way.",
   fight: `One hunter to beat. It pays ${t.catch.normal} catch, and you can take one of ${numberWord(eco.offerSize)} cards.`,
   rest: `Here you get back ${percent(eco.restHeal)} of your full health, or you make one of your cards better. You can't do both.`,
+  "from-the-whale": "Three things lie here that the dead whale had in her, and you take one. It changes one rule of the game until the run is over.",
   treasure: "Things lie here that help you for the whole run, and you take one of them. Nobody fights you.",
   unknown: "Somebody or something you meet on the way. You choose what to do, and each choice says before what it costs and what it gives.",
   kit: "Those you met on the way down. They come and fight beside you in the last fight.",
@@ -134,7 +135,7 @@ const CALLED: OwnEntries["called"] = {
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "power-and-toughness": "biggest", follower: "crowd", hunter: "life", mana: "generic",
   "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise", round: "round",
-  fight: "stop-fight", "hard-fight": "stop-hard", rest: "stop-rest", treasure: "stop-treasure", unknown: "stop-unknown", "the-cleaners": "stop-shop",
+  fight: "stop-fight", "hard-fight": "stop-hard", rest: "stop-rest", "from-the-whale": "stop-whale", treasure: "stop-treasure", unknown: "stop-unknown", "the-cleaners": "stop-shop",
 };
 
 // ---- the cards ------------------------------------------------------------------------------------------------------
@@ -164,7 +165,8 @@ const GROUPS: OwnEntries["groups"] = [
 const groupOf = (id: string): string => {
   const data = cardOf(game, id);
   if (data === null) return "bad";
-  return KIT_CARDS.has(id) ? "friends" : (data.builds[0] ?? "first");
+  // That several cards pay for a strike let through is for the player to find (the owner of his unstated combos, 2026-12-28).
+  return KIT_CARDS.has(id) ? "friends" : (data.builds.find((b) => b !== "wounds") ?? "first");
 };
 const textOf = (id: string): string => [0, 1].map((tier) => fallCardText(game, content.cards[id as never]!, tier) ?? "").join(" ");
 /** What a card does, as one looks for it. */
@@ -293,7 +295,7 @@ const SIGN_LOOKS: Partial<Record<Mark, string>> = {
   grow: "a thick arrow pointing up", dies: "an arrow pointing down, waves", air: "arrow pointing up, waves, bubbles", fall: "three dots, bubbles, a line", ink: "a cloud", life: "a battery, a short bar", crowd: "three small fish", biggest: "big fish beside small fish", catch: "one fish with an eye",
   glow: "green pearl, circle with rings", drift: "purple pearl, circle with bubbles", heat: "yellow pearl, circle with volcano", generic: "a plain pearl, a circle", source: "a pot, bucket, ball above", stones: "a cut gem, a crystal",
   round: "a spiral, a swirl", practise: "a card with a plus", keepsake: "a bottle with a label", gang: "three cards side by side", hidden: "a thick question mark",
-  "stop-fight": "two eyes", "stop-hard": "two eyes between curved lines", "stop-shop": "a shrimp with feelers", "stop-rest": "a tent, house or cave", "stop-treasure": "a pearl in a shell", "stop-unknown": "a question mark",
+  "stop-fight": "two eyes", "stop-hard": "two eyes between curved lines", "stop-shop": "a shrimp with feelers", "stop-rest": "a tent, house or cave", "stop-whale": "a whale's tail", "stop-treasure": "a pearl in a shell", "stop-unknown": "a question mark",
 };
 
 const ACT_PLACES = ["blue", "sparks", "bottom"] as const;
@@ -330,10 +332,10 @@ export const entries: OwnEntries = {
   wordGroups: [
     { id: "side", name: "Your animals", words: ["follower", "power-and-toughness", "strike", "guard", "eat", "wait", "act", "floor", "new", "tapped", "join", "sink", "leave", "grows", "size", "creature"] },
     { id: "mana", name: "Mana and cards", words: ["source", "mana", "glow", "drift", "heat", "ink", "trick", "held", "mana-stones", "the-draw", "look", "hand-limit", "spent-pile", "practised"] },
-    { id: "card", name: "On a card", words: ["the-fall", "drop", "gulp", "vent", "shoal", "rise", "young", "guest", "quick", "through", "fry", "pup", "ghost", "copy"] },
+    { id: "card", name: "On a card", words: ["the-fall", "drop", "gulp", "gulps", "vent", "shoal", "rise", "young", "guest", "quick", "through", "fry", "pup", "ghost", "copy"] },
     { id: "hunt", name: "The hunter's side", words: ["hunter", "kin", "foe", "stages", "strike-intent", "eat-intent", "wait-intent", "grow", "block", "beckon", "gape", "tail", "swallow", "threads", "shell"] },
     { id: "wears", name: "On an animal or a foe", words: ["grown", "stung", "dazzled", "round"] },
-    { id: "map", name: "On the way down", words: ["fight", "hard-fight", "rest", "treasure", "unknown", "the-cleaners", "catch", "keepsake", "deeds", "kit"] },
+    { id: "map", name: "On the way down", words: ["fight", "hard-fight", "rest", "from-the-whale", "treasure", "unknown", "the-cleaners", "catch", "keepsake", "deeds", "kit"] },
   ],
   wordSigns: WORD_SIGNS,
   groups: GROUPS,
@@ -351,7 +353,7 @@ export const entries: OwnEntries = {
   asks: {
     "t:power-and-toughness": ["attack and health", "two numbers", "2/3"], "t:source": ["land", "energy"], "t:mana": ["energy"], "t:follower": ["creature", "minion", "fish"], "t:tapped": ["tapped", "exhausted"], "t:new": ["summoning sickness"], "t:quick": ["haste"], "t:through": ["trample", "arrow"], "t:fry": ["token"],
     "t:stung": ["poison"], "t:dazzled": ["stun"], "t:guard": ["block", "defend"], "t:stages": ["beads", "enrage", "frenzy"], "t:sink": ["die", "dies", "death"], "t:join": ["enters", "summon"], "t:rise": ["bounce", "return to hand"], "t:spent-pile": ["discard pile", "graveyard"], "t:trick": ["spell"], "t:catch": ["money", "gold", "coins"],
-    "t:hard-fight": ["elite"], "t:rest": ["campfire", "heal"], "t:the-cleaners": ["shop", "store", "buy"], "t:keepsake": ["relic"], "t:practised": ["upgrade", "upgraded"], "t:unknown": ["event", "question mark"], "t:treasure": ["chest"], "t:the-fall": ["food", "heap"],
+    "t:hard-fight": ["elite"], "t:rest": ["campfire", "heal"], "t:the-cleaners": ["shop", "store", "buy"], "t:keepsake": ["relic"], "t:practised": ["upgrade", "upgraded"], "t:strike-intent": ["heavy", "light", "heavy strike", "light strike"], "t:unknown": ["event", "question mark"], "t:treasure": ["chest"], "t:the-fall": ["food", "heap"],
   },
   beside: Object.fromEntries(Object.keys(content.enemies).flatMap((id): [string, string][] => {
     const way = wayOf(id);

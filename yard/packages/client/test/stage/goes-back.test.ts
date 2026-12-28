@@ -1,6 +1,6 @@
-// UNDO on Regular goes back over turns, cases and the end of a fight, in the middle of what is being told too (the owner,
-// 2026-12-24: "basically all the way up to the last act boss"). The stage then shows what one opened at that moment
-// shows: nobody of another case, nobody on his way, no dark closing over a loss.
+// UNDO on Regular goes back over the turns of a fight and the end of a lost one, in the middle of what is being told too (the
+// owner, 2026-12-26: "for easy mode it should be "when you started the fight.""). The stage then shows what one opened at that
+// moment shows: nobody of a turn not come yet, nobody on his way, no dark closing over a loss.
 
 import { expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -19,10 +19,10 @@ const picture = (d: Director, t: number) => ({
   lamp: d.lampHolder(),
 });
 
-it("stands as a stage opened there does, wherever he goes back to", { timeout: 120_000 }, () => {
-  const from = { fight: 0, lost: 0, other: 0 };
-  // One who goes through a case and more, and two who lose.
-  for (const [hp, maxHp, s] of [[2000, 2000, 1], [6, 70, 2], [6, 70, 3]] as const) {
+it("stands as a stage opened there does, wherever he goes back to", () => {
+  const from = { fight: 0, lost: 0 };
+  // One who goes through a case and more, and one who loses.
+  for (const [hp, maxHp, s] of [[2000, 2000, 1], [6, 70, 2]] as const) {
     const m = mount({ prune: true });
     const run = { ...initialRun(noir, { seed: seed(s), difficulty: "regular", forced: {}, hp, gold: 100, relics: [], flags: [] }), maxHp, act: 1 as const, day: 3 };
     m.store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } }));
@@ -39,10 +39,10 @@ it("stands as a stage opened there does, wherever he goes back to", { timeout: 1
       const opened = new StageDriver(m.clock, m.store.timeline, { ...stageEnv(m.store), hasArt: () => false });
       opened.place(scene);
       expect(picture(m.driver()!.director, m.now())).toEqual(picture(opened.director, opened.time.now()));
-      if (was.screen === "encounter") from[a?.case.id === b?.case.id ? "fight" : "other"]++;
+      if (was.screen === "encounter") from.fight++;
       if (was.obs?.screen.view === "over") from.lost++;
     };
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 90; i++) {
       const { legal } = m.store.getSnapshot().obs!;
       const out = legal.filter((l) => l.action.t === "follow");
       const some = out.length > 0 ? out : legal;
@@ -52,11 +52,11 @@ it("stands as a stage opened there does, wherever he goes back to", { timeout: 1
       if (some.length === 0 || r.chance(0.1)) goes(() => m.store.undo());
     }
     const way = m.store.getSnapshot().undoDepth;
-    for (let i = 0; i < 40; i++) {
-      goes(() => m.store.goTo(Math.floor(r.next() * way)));
+    for (let i = 0; i < 25; i++) {
+      if (way > 0) goes(() => m.store.goTo(Math.floor(r.next() * way)));
       m.run(500 * r.next(), 50);
     }
   }
-  // It has gone back within a fight, from one case's into another's, and out of a lost one.
+  // It has gone back within a fight, and out of a lost one.
   for (const [what, n] of Object.entries(from)) expect(n, what).toBeGreaterThan(0);
 });

@@ -21,7 +21,8 @@
 //    settled. Then the bottles a foe handed out leave the hand and the piles: those not drunk are his.
 // 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
 //    she has left is part of it (foe-words/moon.ts).
-// 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
+// 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, with the cards that stand on the
+//    Old Milkers' carriage as the first turn ends (couple.ts `noteFirst`), and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
 // What a turn's end will do is this function on a copy (`payload.ts` `forecastOn`), so what is shown is what happens.
@@ -30,7 +31,7 @@ import { cindersThrown } from "../ash/tuning.ts";
 import type { Laid, Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
-import { settleIn, stand } from "./couple.ts";
+import { hasStood, noteFirst, settleIn, takesPlace } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { bottlesGo } from "./foe-words/bottles.ts";
@@ -39,7 +40,7 @@ import { moveFirst } from "./foe-words/round.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays, useUp } from "./holds.ts";
-import { doesBothLines, payLay } from "./lays.ts";
+import { doesBothLines, linesDone, payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { isBoxcar } from "./side.ts";
@@ -80,6 +81,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);
   s.turn.lineup = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!);
   s.turn.newest = s.order.at(-1) ?? null;
+  noteFirst(ctx);
   s.lasting = s.lasting.filter((l) => l.till !== "turnEnd" || (l.rule.do === "while" && l.rule.what === "keepHand"));
 }
 
@@ -106,8 +108,10 @@ function coupleLaid(ctx: TrainCtx): void {
   for (const l of lays) doesBothLines(ctx, l);
   if (port.over()) return;
   const order = coupledInOrder(ctx);
-  for (const lay of lays) stand(ctx, lay);
+  for (const lay of lays) takesPlace(ctx, lay, linesDone(ctx, lay) > 0);
   s.order = order.filter((c) => s.order.includes(c));
+  // 27 December 2026, a player: Clinker's Cap upgraded the two at the front, and not the first two they had coupled.
+  for (const card of s.order) if (lays.some((l) => l.card === card)) hasStood(ctx, card);
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
   if (t.firesAtCoupling) s.run = freshRun();
@@ -170,7 +174,7 @@ function isBackNextTurn(ctx: TrainCtx, uid: number): void {
   if (ctx.port.card(uid).cinder) {
     next.hand = next.hand.filter((c) => c !== uid);
     next.back = next.back.filter((b) => b.card !== uid);
-    return ctx.port.burn(uid);
+    return ctx.port.away(uid);
   }
   if (isBoxcar(ctx, uid) || next.hand.includes(uid) || next.back.some((b) => b.card === uid)) return;
   next.hand.push(uid);

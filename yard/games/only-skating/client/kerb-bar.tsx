@@ -4,6 +4,7 @@
 // fight, by which what flies finds it (takings.tsx). The deck, the map, the wiki and the radio stand at the page's top
 // (corner.tsx); the act and its place are said by the map there.
 
+import { part } from "../content/keys.ts";
 import type { CSSProperties, ReactNode } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
@@ -21,7 +22,7 @@ import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.ts
 import { marginOf } from "./margins.ts";
 import { MARK_H } from "./marks.tsx";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
-import { PartHeld } from "./pops.tsx";
+import { PartHeld, towedOn, withTowed } from "./pops.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE, pageObs } from "./shape.tsx";
 import { pictureStands } from "./over.tsx";
@@ -114,15 +115,15 @@ const LEAST_STEP = 20;
 
 /** Her parts from the tail inwards, laid over each other where there are more of them than their room holds, and their number where they could not be told. */
 export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullable<Model["pops"]>; readonly px: number; readonly wide: number }) {
-  const parts = props.o.run.relics, n = parts.length, phone = useForm() === "phone";
+  const most = props.o.diary?.most ?? 0, parts = props.o.run.relics.map((p) => (most > 0 && p.relic === part("no_brakes") ? { ...p, text: `${p.text} Most rounds in a turn: ${most}.` } : p)), n = parts.length, phone = useForm() === "phone";
   if (n === 0) return null;
   const step = partsStep(n, props.px, props.wide);
-  if (phone || step < LEAST_STEP) return <span style={ROW}><PhoneParts parts={parts} /></span>;
+  if (phone || step < LEAST_STEP) return <span style={ROW}><PhoneParts parts={parts.map((p) => ({ ...p, text: withTowed(p.text, towedOn(props.o, p.relic)) }))} /></span>;
   return (
     <span data-region="parts" style={ROW}>
       {parts.map((p, i) => (
         <span key={p.relic} style={{ display: "inline-flex", marginLeft: i === 0 ? 0 : step - props.px }}>
-          <PartHeld part={p} pops={props.pops} size={props.px} />
+          <PartHeld part={p} pops={props.pops} size={props.px} towed={towedOn(props.o, p.relic)} />
         </span>
       ))}
     </span>
@@ -179,7 +180,7 @@ function Health(props: { readonly hp: number; readonly max: number; readonly hea
 /** The room her parts keep where they are only their number. */
 const COUNT_W = 64;
 /** Where her `n` parts begin, where they `end` and what room they have, and how her marks of the gods stand before them: `high`, and one count for all (`few`) where a mark a god leaves the parts none. */
-export function kerbLay(box: ViewProps<Shape>["box"], gods: SkateObs["gods"], n: number) {
+function kerbLay(box: ViewProps<Shape>["box"], gods: SkateObs["gods"], n: number) {
   const phone = box.form === "phone", k = phone ? 1 : unitOf(box), at = STANDS[phone ? "phone" : "desk"], { clear, px, step, x } = at.parts;
   const high = phone ? MARK_H.phone : 42 * k, end = box.size.w - tailW(box) - undoRoom(box) - clear * k;
   const past = (few: boolean): number => at.gods * k + owedW(gods, high, few, clear * k) + 2 * clear * k;

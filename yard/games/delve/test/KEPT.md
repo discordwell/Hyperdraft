@@ -22,7 +22,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 8 | Guard meets every hit, a snap and a blow from the dark among them. | 2026-12-09, 12-24; BRIEF 5.131 | `rules`, the examples `snap`, `unlit-strike`; `wiki-questions`, the proofs `guard-in-the-dark`, `guard-reach` |
 | 9 | No keepsake is laid out that can do nothing from there on, or nothing for the deck at hand. Of the two a hard fight lays out, one has a use. | 2026-12-22, 12-23 | `offers` "can still do something in what is left of the run", "has a use for the deck at hand" |
 | 10 | A keepsake passed over at one boss is not laid out by the next. | 2026-12-22 | `offers` "by a boss is none that the boss before laid out" |
-| 11 | A card does what its words say, and so does a keepsake. | 2026-12-18 to 12-24; LN443, LN448, LN482 | `cards` "hits whom its words say for what they say"; the rest of `cards`, one test a card or keepsake |
+| 11 | A card does what its words say, and so does a keepsake. | 2026-12-18 to 12-26; LN443, LN448, LN482 | `cards` "hits whom its words say for what they say"; the rest of `cards`, one test a card or keepsake; `deals` "a foe whose wall the others break" |
 | 12 | A digging card is offered on the last block, and said to dig, exactly where Work would have it dig. | 2026-12-12 | `cards` "is offered on the last block exactly where it would dig there" |
 | 13 | No two things in the game have one name, and no two cards read alike. | 2026-12-23, 12-24 | `cards` "shares its name with no keepsake and no foe" |
 | 14 | Every card can be read in a fight, at every metal. | 2026-12-22 | `cards` "is read in the hand of a fight at every level" |
@@ -51,6 +51,9 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 37 | The takes of one sound are equally loud, and no music sinks away where it starts again. | 2026-12-23 | `audio/audio` "the takes of a sound are as loud", "no bed falls 10 dB" |
 | 38 | The map says who waits in each hard room, and he is who is met there. | 2026-12-23 | `stops` "says who waits in each hard room" |
 | 39 | The trader's stall stays open after the last thing the gold reaches, until she leaves. | 2026-12-20 | `offers` "the Trader's stall stays open" |
+| 40 | Who counts the cards that dig counts none that only shakes ore loose, or brings more of it. | 2026-12-25 | `foes` "the Foreman counts a card that only shakes ore loose" |
+| 41 | What is a Cairn, a wall or a dig is one for every card and keepsake, however it came to be one. A second Ring Wall is one more wall. | 2026-12-26; BRIEF 5.180 | `cards` "a wall that is a Cairn", "a Prospector's Lamp adds as much", "Put It Back gives Guard"; `rules`, the example `fold-two`; `wiki-questions`, the proofs `capstone-where`, `two-folds` |
+| 42 | The biggest Work of a run counts what its hits take and what the foes' Cracks then take before they move. | 2026-12-28 | `cards` "counts what a Work's hits take" |
 
 ## Rulings
 
@@ -91,7 +94,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 33 | The Badger digs in after his blow. The noise of her Works wakes him once there is enough of it, that of what stands included, and he comes up past her walls, weaker the longer he slept. | 2026-12-24 | `foes`, the three tests that begin with 33 |
 | 34 | The Shield-bearer's shield lies over half the course in the turn before his blow, and not all fight long. | 2026-12-22, 12-23 | `foes` "34:" |
 | 35 | The Great Digger goes under the block with the most health, breaks out right after it has fired, and the block wears his sign before. | 2026-12-23, 12-24 | `foes` "35:" |
-| 36 | A King's Miner in the Old Country digs under her thickest wall on turns two and four, and says so a turn before. | 2026-12-22 | `foes` "36:" |
+| 36 | A King's Miner in the King's Country digs under her thickest wall on turns two and four, and says so a turn before. | 2026-12-22 | `foes` "36:" |
 | 37 | The elder Mender on Hard gets the Shield-bearer up once, the moment he falls. | 2026-12-24 | `foes` "37:" |
 | 38 | With none of her lights lit the Lamp-thief on Hard takes her thickest wall, and she has every wall back as he falls. | 2026-12-24 | `foes` "38:" |
 | 39 | The Climber on the Shell-Beast's back jumps at her as it falls, but not if something of hers hit him first in that Work. | 2026-12-24 | `foes` "39:" |
@@ -106,8 +109,9 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 48 | An Event has two or three choices, and one of them is to walk on. | LN469 | `stops` "an Event gives nothing for nothing" |
 | 49 | Which keepers' things she has at the King is a road she picks: the map marks each fight that gives one, it is hers as the fight is won, and some road leads to him with one at most. | LN54, LN325 | `stops` "names each fight that gives a keeper's thing" |
 | 50 | In three rooms the second foes come by turn three, though the first still stand. | 2026-12-22 | `hard` "in %s the second foes come by turn three" |
-| 51 | In Act 1 a card that only reads Cairns or Cracks is offered after one that brings them; from Act 2 on to every deck. | 2026-12-23 | `offers` "comes in Act 1, where it only reads" |
+| 51 | A great find may come early: no card and no keepsake waits for a later act. | 2026-12-27 | `offers` "may be anything in every act" |
 | 52 | What lies on a block goes with it when the King takes it, and stays where it is when the Mason pushes the row. | 2026-12-24 | `foes` "52:" |
+| 53 | What the game puts on the player can be paid off by everybody: a Rubble is laid on a block like any card, does nothing there and is gone for that fight. | BRIEF 5.202 | `wiki-questions`, the proof `rubble-stays` |
 
 ## Promises
 

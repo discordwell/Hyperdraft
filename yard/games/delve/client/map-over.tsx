@@ -80,7 +80,7 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
         <div style={{ position: "absolute", left, top: 0, width: room.w, height: room.h, pointerEvents: "auto", ...edge, animation: pace === 0 ? undefined : `delve-map-over ${Math.round(170 * pace)}ms steps(6, end) both` }}>
           <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${BESIDE_CSS}`}</style>
           <HillPicture {...drawn.rock} />
-          <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} fought={foughtAt(drawn.rock.map, drawn.rock.dug)} high={room.h} form={drawn.rock.form} />
+          <PhoneMap rock={drawn.rock} open={{}} tags={drawn.tags} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} fought={foughtAt(drawn.rock.map, drawn.rock.dug)} />
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} rock={drawn.rock} />
         </div>
       )}

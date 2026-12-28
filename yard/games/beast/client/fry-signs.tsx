@@ -8,8 +8,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BROOD } from "../mechanics/cage/foes/gull.ts";
 import { SCREAM } from "../mechanics/cage/foes/balloons.ts";
-import type { FoeSign } from "./shape.tsx";
-import { Said, Tag, WalksIn, endingOf, tagAt, type Signed } from "./signs.tsx";
+import type { FoeSign, RunsAfter } from "./shape.tsx";
+import { AFTER_DOOR, Said, Tag, WalksIn, endingOf, tagAt, tooLate, type Signed } from "./signs.tsx";
 
 export type SmallFryProps = {
   readonly things: readonly Signed[];
@@ -19,8 +19,8 @@ export type SmallFryProps = {
   readonly ends: readonly FoeSign[];
   readonly endsNow: readonly FoeSign[];
   /** Who runs in, in the things' own turn (`CageTurn.runs`), the same two ways. */
-  readonly runs: readonly number[];
-  readonly runsNow: readonly number[];
+  readonly runs: readonly RunsAfter[];
+  readonly runsNow: readonly RunsAfter[];
   /** Whom his aim would go over, of the card picked up (signs.tsx `Fates.over`). */
   readonly over: readonly number[];
   readonly cage: Rect;
@@ -70,16 +70,19 @@ export function SmallFry(props: SmallFryProps) {
       ))}
       {endingOf("sorry", props.ends, props.endsNow).flatMap(({ s, faint }) =>
         things.filter((t) => t.x.uid === s.foe && !t.x.inCage && t.in !== true).map((t) => (
-          <WalksIn key={`sorry-${s.foe}`} t={t} faint={faint} cage={cage} stage={stage} u={u} tip={{ title: "It's sorry", line: `Its hit gets through to you, so it walks into the cage by itself after it, and pushes with ${t.x.push} at your next door. Block all of the hit, and it stays out.` }} />
+          <WalksIn key={`sorry-${s.foe}`} t={t} faint={faint} cage={cage} stage={stage} u={u} late={{ title: "It's sorry", line: `Its hit gets through to you, and then it walks into the cage by itself. ${tooLate(t.x.push)} Block all of the hit, and it stays out.` }} />
         )),
       )}
-      {things.filter((t) => props.runs.includes(t.x.uid) && !t.x.inCage && t.in !== true).map((t) => {
-        const faint = !props.runsNow.includes(t.x.uid);
-        return (
-          <Said key={`runs-${t.x.uid}`} tip={{ title: "It runs in after your turn", line: `What another of them does to it as your turn ends breaks it, and it runs into the cage. It pushes with ${t.x.push} at your next door.` }} attrs={{ "data-runs-after": String(t.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
-            <Tag faint={faint} u={u}>RUNS IN <Glyph name="push" size={g} />{t.x.push}</Tag>
-          </Said>
-        );
+      {things.flatMap((t) => {
+        const run = t.x.inCage || t.in === true ? undefined : props.runs.find((r) => r.uid === t.x.uid);
+        if (run === undefined) return [];
+        const faint = !props.runsNow.some((r) => r.uid === t.x.uid);
+        const why = run.burst === true ? "If the cage bursts, what another of them does to it breaks it" : "What another of them does to it as your turn ends breaks it";
+        return [
+          <Said key={`runs-${t.x.uid}`} tip={{ title: "It runs in after the door", line: `${why}, and it runs into the cage. ${tooLate(t.x.push)}` }} attrs={{ "data-runs-after": String(t.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint={faint} u={u}>{AFTER_DOOR} <Glyph name="push" size={g} />{t.x.push}</Tag>
+          </Said>,
+        ];
       })}
     </>
   );

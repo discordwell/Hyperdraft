@@ -3,13 +3,16 @@
 // of the title, of every different page that run comes to, and then of the pages the game's client scripts for its checks
 // (`__yard.frames()`), which hold what one run seldom has: a hand of fifteen, the longest event, both endings.
 //
+// Of each it asks too whether the switch for all sound is there to be pressed (the owner, 2026-12-27: "if you're adding
+// sound, it needs to have a mute button"): the one check of that over all games and every kind of page.
+//
 // It advises: a line for each thing, once, however many pages have it, and a picture of the first of them. A page is read
 // at rest, with motion off and nothing taken up: what a held card covers is not asked.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Laid } from "../packages/shell/gfx/laid.ts";
-import { laidWrong } from "../packages/shell/gfx/laid.ts";
+import { laidWrong, speakerHere } from "../packages/shell/gfx/laid.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { MOMENT_TAG } from "../packages/shell/src/page.ts";
 import { coreIn } from "./heads.ts";
@@ -20,6 +23,8 @@ import { hooked, openUp } from "./page-up.ts";
 import type { Browser, Page } from "./whole.ts";
 
 const SIZES = [{ width: 1728, height: 934 }, { width: 1280, height: 720 }, { width: 844, height: 390 }];
+/** The phones a title is looked at on. */
+const PHONES = [{ width: 667, height: 331 }, { width: 750, height: 342 }, { width: 844, height: 390 }, { width: 932, height: 430 }];
 /** Less high than this is a phone, and is played by a finger. */
 const PHONE = 500;
 /** How long is looked at the least, however soon the run beside it ends; past that and the run's end nothing more is opened. */
@@ -31,6 +36,8 @@ const AGAIN_MS = 500;
 /** The most things named, and the most pages named for one. */
 const MOST = 12, PAGES = 3;
 
+/** What a player who comes back has here: a run to go on with, finished ones, or both. */
+export type Behind = "saved" | "finished" | "both";
 /** A page to open: a state of the run (null: the title), and what is opened on it (page.ts tags). */
 export type Opened = { readonly name: string; readonly state: unknown; readonly tags: readonly string[] };
 export type Looks = {
@@ -75,6 +82,11 @@ const scripted = (page: Page): Promise<readonly Opened[]> =>
     .evaluate(() => (window as unknown as Win).__yard.frames?.().map(({ id, tags, save }) => ({ name: id, tags, state: save })) ?? [])
     .then((all) => all.filter(({ tags }) => !tags.some((t) => t.startsWith(`${MOMENT_TAG}:`) || TAKEN_UP.test(t))));
 
+/** A page with no way to turn the sound off. */
+const UNHEARD: Laid = { what: "no speaker to press, which turns all sound off", at: [0, 0, 0, 0] };
+/** What is read over a page and put away with one press may lie on it: the credits, and a card held up on a phone. */
+const silent = (page: Page): Promise<boolean> => page.evaluate(() => document.body.dataset["pageOver"] === "drawer:credits" || document.querySelector('[data-region="sheet"][role="dialog"]') !== null);
+
 type Said = { readonly what: string; readonly on: Map<string, Set<string>>; readonly picture: string };
 
 /**
@@ -82,16 +94,20 @@ type Said = { readonly what: string; readonly on: Map<string, Set<string>>; read
  * keeps for a player who comes back, his run and the runs behind him. `pictures`: the folder the pictures go to, with a list
  * of all that was said; `called`: how a line names it.
  */
-export function beginLooks(browser: Browser, url: string, o: { readonly flat: boolean; readonly back: (page: Page) => Promise<void>; readonly pictures: string; readonly called: string }): Looks {
+export function beginLooks(browser: Browser, url: string, o: { readonly flat: boolean; readonly back: (page: Page, has: Behind) => Promise<void>; readonly pictures: string; readonly called: string }): Looks {
   const from = performance.now();
   rmSync(o.pictures, { recursive: true, force: true });
   mkdirSync(o.pictures, { recursive: true });
   const run: Opened[] = [], more: Opened[] = [], names = new Set<string>(), said = new Map<string, Said>(), missed = new Map<string, string>();
   let over = false, looked = 0, left = 0;
 
-  const read = async (page: Page, name: string, size: string): Promise<void> => {
+  /** `speaks` only: the wiki's pages are laid out by themselves, and are asked for the speaker alone. */
+  const read = async (page: Page, name: string, size: string, asks: "all" | "speaks" = "all"): Promise<void> => {
     // Ponderous has a page of its own in the shell's.
-    const look = async (): Promise<readonly Laid[]> => (await Promise.all(page.frames().map((f) => f.evaluate(laidWrong).catch(() => [])))).flat();
+    const look = async (): Promise<readonly Laid[]> => {
+      const all = page.frames(), speaks = await Promise.all(all.map((f) => f.evaluate(speakerHere).catch(() => false)));
+      return [...(asks === "speaks" ? [] : (await Promise.all(all.map((f) => f.evaluate(laidWrong).catch(() => [])))).flat()), ...(speaks.includes(true) || (await silent(page)) ? [] : [UNHEARD])];
+    };
     // A page opened without a pointer gives a card the keys' focus, and it stands up as for whoever plays by them.
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     let wrong = await look();
@@ -123,15 +139,39 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
     ctx.setDefaultTimeout(PAGE_MS);
     try {
       const page = await ctx.newPage(), settled = () => page.evaluate(() => (window as unknown as Win).__yard.settled());
+      /**
+       * The title as this player has it, on a phone at every size of PHONES: what stands in its rows goes by what he has behind him.
+       * Regression (2026-12-27): with one button more and a run behind him, Pelagic's wiki stood off the page at 844 px.
+       */
+      const title = async (has: Behind | null, name: string): Promise<void> => {
+        if (has !== null) {
+          await page.evaluate(() => localStorage.clear());
+          await o.back(page, has);
+          await page.reload();
+          await hooked(page, PAGE_MS * 2);
+        }
+        for (const v of phone ? PHONES : []) {
+          await page.setViewportSize(v);
+          await settled();
+          await read(page, name, `${v.width}x${v.height}`);
+        }
+        if (phone) return page.setViewportSize(viewport);
+        await settled();
+        await read(page, name, size);
+      };
       if (o.flat) await page.addInitScript(no3d);
       await openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
-      await settled();
-      await read(page, "the title", size);
-      await o.back(page);
-      await page.reload();
-      await hooked(page, PAGE_MS * 2);
-      await settled();
-      await read(page, "the title with a run to go on with", size);
+      await title(null, "the title");
+      // The wiki lies over all of a page, and the music goes on under it.
+      const wiki = page.locator('[data-control="rules"]:visible').first();
+      if ((await wiki.count()) > 0) {
+        await wiki.click();
+        await page.waitForSelector('[data-region="wiki"] input');
+        await read(page, "the wiki over the title", size, "speaks");
+      }
+      await title("saved", "the title with a run to go on with");
+      await title("finished", "the title with runs behind the player");
+      await title("both", "the title with a run to go on with and runs behind the player");
       await page.evaluate(() => localStorage.clear());
       // The client's own are asked for once, of the page that is first here: some play each anew.
       if (!names.has("")) names.add(""), void scripted(page).then((all) => more.push(...all), () => undefined);

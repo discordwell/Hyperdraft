@@ -6,13 +6,14 @@
 
 import type { CardId, EncSim, Game, GameState, HubActs, HubOffer, Json, MapState, MapStop, Mechanic, MechFault, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  addBlock, applyStatus, byItemRoll, cardId, createCard, deckCards, drawFrom, favorId, favorsOf, gainFavor, gainGold, gainPlace, giveRelic, healRun, loseBlock, lowerMostHealth, modulesOf, raiseMostHealth, raiseTier, relicId, relicPool, removableAt,
+  addBlock, applyStatus, byItemRoll, cardId, createCard, deckCards, drawFrom, drawWeighted, favorId, favorsOf, gainFavor, gainGold, gainPlace, giveRelic, healRun, loseBlock, lowerMostHealth, mechLikelier, modulesOf, raiseMostHealth, raiseTier, relicId, relicPool, removableAt,
   rngKeys, seed, setFlag, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "../content/people.ts";
 import { brokeFlag } from "../content/story.ts";
 import { MOULT, pearls } from "./kinds.ts";
-import { TUNING } from "./moult.ts";
+import type { Kind } from "./shells.ts";
+import { TUNING, kindOf, partOf } from "./shells.ts";
 
 /** How long it lasts: so many fights, wherever they are, or for good. Never "until the act ends": before the boss that is next to nothing. */
 export type Lasts = number | "run";
@@ -36,8 +37,8 @@ export type Cost =
 /** What a choice gives. */
 export type Gain =
   | { readonly health: number } | { readonly gold: number } | { readonly most: number }
-  /** A card by its id, or one of a rarity; a relic by its id, or one of those she lacks; a jar by its id. */
-  | { readonly card: string } | { readonly draft: "common" | "uncommon" | "rare" } | { readonly relic: string } | { readonly find: "relic" } | { readonly jar: string }
+  /** A card by its id, or one of a rarity; a relic by its id, or one of those she lacks, an ordinary one or one that bosses leave; a jar by its id. */
+  | { readonly card: string } | { readonly draft: "common" | "uncommon" | "rare" } | { readonly relic: string } | { readonly find: "relic" | "boss" } | { readonly jar: string }
   /** A card of her deck goes; so many are upgraded, named on the page. */
   | { readonly without: string } | { readonly better: number } | { readonly betterCard: string }
   | { readonly wears: number; readonly lasts: Lasts } | { readonly holds: number; readonly lasts: Lasts }
@@ -91,7 +92,15 @@ function standing(events: readonly EventDef[], game: Game, run: RunState, r: Jso
   const mine = events.filter((e) => e.act === run.act);
   const fresh = mine.filter((e) => !met.some((m) => m.event === e.id));
   const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, stop.id, "pick"), 0, fresh.length > 0 ? fresh : mine, (e) => e.id);
-  return def === undefined ? null : { def, stop };
+  return def === undefined ? null : { def: partly(kindOf(game), def), stop };
+}
+
+/** An event as this shell has it: where she has a quarter of the health, what heals or hurts is a quarter too; one she walks out in full can be worn with more in it only if it holds more; and where she walks in with none on, a price of Shell is paid out of what it holds. */
+function partly(kind: Kind, def: EventDef): EventDef {
+  const full = kind.swells !== null, bare = kind.wears === 0;
+  if (kind.part === 1 && !full && !bare) return def;
+  const part = (pays: boolean) => <T extends Cost | Gain>(x: T): T => ("health" in x ? { ...x, health: partOf(kind, x.health) } : "most" in x ? { ...x, most: partOf(kind, x.most) } : "wears" in x && (full || (bare && pays)) ? ({ holds: x.wears, lasts: x.lasts } as T) : x);
+  return { ...def, choices: def.choices.map((c) => ({ ...c, pays: c.pays.map(part(true)), gets: c.gets.map(part(false)) })) };
 }
 
 // ---- what a thing names ---------------------------------------------------------------------------------------------
@@ -116,7 +125,8 @@ function drafted(game: Game, run: RunState, stop: MapStop, rarity: "common" | "u
   const pool = Object.values(game.content.cards).filter((c) => c.rarity === rarity);
   return drawFrom(mapSeed(run.map!), keyAt(run, stop, "card"), 0, pool, (c) => c.id)?.id ?? null;
 }
-const found = (game: Game, run: RunState, stop: MapStop): RelicId | null => [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(mapSeed(run.map!), keyAt(run, stop, "relic"), 0, (id) => id))[0] ?? null;
+const found = (game: Game, run: RunState, stop: MapStop, kind: "relic" | "boss"): RelicId | null =>
+  drawWeighted(mapSeed(run.map!), keyAt(run, stop, "relic"), 0, relicPool(game, run, kind === "boss" ? ["boss"] : ["common", "uncommon", "rare"]), (id) => id, (id) => mechLikelier(game, run, id)) ?? null;
 
 // ---- saying it ------------------------------------------------------------------------------------------------------
 
@@ -194,7 +204,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
     return { glyph: "upgrade", n: cards.length, text: `Upgrade ${list(names)}`, done: `${Upper(list(names))} ${cards.length === 1 ? "is" : "are"} upgraded`, cards: cards.map((k) => ({ id: k.card, from: k.tier, to: k.tier + 1 })), ...(cards.length === 1 ? { card: { id: c.card, tier: c.tier + 1 } } : {}) };
   }
   if ("relic" in x || "find" in x) {
-    const id = "relic" in x ? relicId(x.relic) : found(game, run, stop);
+    const id = "relic" in x ? relicId(x.relic) : found(game, run, stop, x.find);
     if (id === null) return nothing("relic");
     const name = game.content.relics[id]?.name ?? id;
     return { glyph: "relic", n: null, text: `Get ${name}`, done: `You have ${name}`, relic: id };
@@ -219,7 +229,7 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if (cost) {
     if ("health" in x) return run.hp <= x.health ? "You would not live through it." : null;
     if ("gold" in x) return run.gold < x.gold ? `You have ${pearls(run.gold)}.` : null;
-    if ("most" in x) return run.maxHp - x.most < 20 ? `You have only ${run.maxHp} max health.` : null;
+    if ("most" in x) return run.maxHp - x.most < kindOf(game).leastMost ? `You have only ${run.maxHp} max health.` : null;
     if ("card" in x) return mayGo(game, run, x.card) ? null : `You have no ${nameOf(game, x.card)}.`;
     return null;
   }
@@ -228,7 +238,7 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if ("better" in x) return bettered(game, run, stop, x.better).length === 0 ? "Those are all upgraded." : null;
   if ("betterCard" in x) { const c = copyOf(run, x.betterCard); return c === undefined ? `You have no ${nameOf(game, x.betterCard)}.` : c.tier >= topTier(game) ? "It is upgraded." : null; }
   if ("relic" in x) return run.relics.includes(relicId(x.relic)) ? "You have one." : null;
-  if ("find" in x) return found(game, run, stop) === null ? "There is nothing you lack." : null;
+  if ("find" in x) return found(game, run, stop, x.find) === null ? "There is nothing you lack." : null;
   if ("jar" in x) return favorsOf(run).length >= 3 ? "You have no room for a jar." : null;
   return null;
 }
@@ -269,7 +279,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   else if ("better" in x) for (const c of bettered(game, run, stop, x.better)) raiseTier(sim, c.uid);
   else if ("betterCard" in x) raiseTier(sim, copyOf(run, x.betterCard)!.uid);
   else if ("relic" in x) giveRelic(sim, relicId(x.relic));
-  else if ("find" in x) { const id = found(game, run, stop); if (id !== null) giveRelic(sim, id); }
+  else if ("find" in x) { const id = found(game, run, stop, x.find); if (id !== null) giveRelic(sim, id); }
   else if ("jar" in x) gainFavor(sim, favorId(x.jar));
   else { const owes = owedOf(x, cost); return owes === null ? null : { ...owes, from }; }
   return null;
@@ -403,7 +413,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   });
 }
 
-type Opening = { holds: number; lost: number; stand: { hp: number; of: number } | null; road?: readonly Owed[] };
+type Opening = { holds: number; lost: number; few?: number; stand: { hp: number; of: number; readonly dead?: boolean } | null; road?: readonly Owed[]; /** Of the Shell she wears, what counts double (moult.ts `Fight`). */ old?: number };
 const CASE = { source: { src: "case" as const }, target: null, subject: null, paired: false };
 
 /** The rule with the road laid over it: what was left waiting stands as a fight opens, and is spent as it closes. */
@@ -417,9 +427,9 @@ export function withRoad(inner: Mechanic): Mechanic {
       const s = of(inner.init!(es, run));
       s.road = owedIn(run);
       s.holds = Math.max(5, s.holds + total(s, "holds"));
-      s.lost = Math.min(TUNING.limbs - 1, s.lost + total(s, "limb"));
+      s.lost = Math.min((s.few ?? TUNING.limbs) - 1, s.lost + total(s, "limb"));
       const up = total(s, "stands");
-      if (up > 0) s.stand = { hp: up, of: up };
+      if (up > 0) s.stand = { hp: up, of: up, dead: true };
       return s as unknown as Json;
     },
     run: {
@@ -445,6 +455,8 @@ export function withRoad(inner: Mechanic): Mechanic {
         const wears = total(at, "wears");
         if (wears > 0) addBlock(es, { unit: "player" }, wears, CASE.source);
         if (wears < 0) loseBlock(es, { unit: "player" }, Math.min(-wears, es.enc.player.block));
+        // The Oilcloth Cover says "all you walk in with", and this is of it: of 27 Shell only 15 counted double (a player, 2026-12-25).
+        if (wears > 0 && es.run.relics.includes(relicId("cover"))) at.old = es.enc.player.block;
         const lay = (what: Effect, on: "her" | "them", put: (uid: EncSim["enc"]["enemies"][number]["uid"] | null, n: number) => void): void => {
           const n = total(at, what);
           if (n > 0) for (const uid of on === "her" ? [null] : es.enc.enemies.map((e) => e.uid)) put(uid, n);

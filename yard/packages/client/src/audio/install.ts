@@ -3,19 +3,21 @@
 // presented page for its beds and the presented Drunk for the music's pitch, obeys the settings, hears a skip, and starts
 // on the first press. Under ?hooks=1 it installs `window.__yardAudio` for the e2e run.
 
-import type { CardId, Content, EnemyId, HowDone } from "@yard/core";
+import type { CardId, Content, EnemyId } from "@yard/core";
 import { noirCity } from "@yard/content-noir";
 import { pairsMatter } from "../encounter/pairs.ts";
 import { faceOf } from "../shared/app/face.ts";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
+import { plateKeyOf, plateOf, rainsOn } from "../shared/assets/resolve.ts";
 import { STAGGER_AT } from "../shared/theme/weight.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import { onFoot } from "../run/on-foot.ts";
+import { roomHeard } from "../stage/room-blow.ts";
 import { stageReach, stageStands, wayIn } from "../stage/reach.ts";
+import type { Doer } from "./sounds/blows.ts";
 import type { Where } from "./beds.ts";
 import { airOf, bedsFor } from "./beds.ts";
 import type { Heard, SoundCtx } from "./cues.ts";
@@ -72,9 +74,13 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
   const { content } = store.game;
   let playing: CardId | null = null;
   const kind = (uid: number): string | null => store.getSnapshot().knownEnemies.get(uid)?.enemy ?? null;
-  const how = (uid: number | "scene"): HowDone | null => {
+  const how = (uid: number | "scene"): Doer | null => {
     const now = store.getSnapshot().intents.get(uid === "scene" ? uid : `e${uid}`)?.parts.find((p) => p.part === "hit")?.how;
-    if (now !== undefined || uid === "scene") return now ?? null;
+    if (now !== undefined) return now;
+    if (uid === "scene") {
+      const s = store.getSnapshot(), id = s.encounter?.case.id, there = id === undefined ? undefined : content.cases[id];
+      return there === undefined ? null : roomHeard(plateOf(there.place.plate, there.id, s.obs?.run.act ?? 1));
+    }
     // One who hits though his bubble said nothing of it hits as his kind does.
     const def = content.enemies[(kind(uid) ?? "") as EnemyId];
     return (def?.pattern.actions ?? []).find((a) => a.how !== undefined)?.how ?? null;

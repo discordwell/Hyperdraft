@@ -62,7 +62,7 @@ const ends = (name: HTMLElement): number => name.getBoundingClientRect().right +
 /** As much of a Style's name as tells it from the others: about three letters of the phone's text. */
 const TELLS = 21;
 /** Whether the row leaves out its signs: some name shows less than tells it, of the `whole` it is, in px. */
-export const signsGo = (names: readonly { readonly shown: number; readonly whole: number }[]): boolean => names.some((n) => n.shown < Math.min(TELLS, n.whole));
+const signsGo = (names: readonly { readonly shown: number; readonly whole: number }[]): boolean => names.some((n) => n.shown < Math.min(TELLS, n.whole));
 /**
  * What a phone's Styles in play keep when their `rows` are full: with two of them each row then has half of them, side by side. The shell's plaque (ui/InPlay.tsx) cuts a name at its
  * end and gives the room to the sign before it, which every Style shares, and to the count behind it. So where a name

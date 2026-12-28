@@ -28,6 +28,7 @@ The file itself: `entries.test.ts`
 - A line said of one card is not read as said of its neighbour (2026-12-24, "It counts the Hype you have")
 - A file that leads nowhere says so, a line for each fault; so do a game's hints
 - A fight told as an event, and a foe whose blows hang on what is played, have no table of turns
+- One that comes into a fight has its turns there (2026-12-26, the Doorman's page had no hit on the turns he throws a lock)
 
 The search (ruling 5.138: "I like search features"): `find.test.ts`
 - A name is found whole, by its beginning, with a slip, without its article, and by the player's own word for it; whatever else stands beside it (2026-12-24, "goon turn 3" found nothing)
@@ -157,3 +158,4 @@ A game that has a page of its own by copying the frame: `frame-alone.test.ts`
 - It is told fight by fight, as far as this build can step it (2026-12-24, a fight of many turns had one empty box), else at least with what its last page showed (2026-12-25): `kept.test.tsx`, `kept-page.test.tsx`
 - It is told once the line is back (2026-12-25, never until the page was loaded anew): `kept-telling.test.ts`
 - What a fight cost is called what the game calls it (2026-12-25, a ship lost "health"): `kept-page.test.tsx`
+- What a piece on offer goes with is read from the words of the two, and from no list of ours (the owner, 2026-12-28, BRIEF 5.237): `speaks.test.ts`

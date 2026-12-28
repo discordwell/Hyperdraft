@@ -101,13 +101,16 @@ it("nothing is painted without his message, nor of a scene that a painter has an
 });
 
 it("in a set of pictures one that is told as another was is not painted, and only a row that changed is painted again", async () => {
-  const row = (name: string, eye: string): string => `| ${name} | a rower, arms made long by the work | ${name} rows at an eel | ${eye} | an arm's length for ${name} | ${name} is hit | ${name}'s own lamp | upright, 4 by 5 | wet strokes |`;
+  const row = (name: string, eye: string): string => `| ${name} | a rower, arms made long by the work | ${name} rows at an eel | ${eye} | an arm's length for ${name} | ${name} is hit | daylight | upright, 4 by 5 | wet strokes |`;
   const people = (last: string): readonly string[] => ["--set", file("people.md", "| name | is | does | eye | distance | moment | light | format | brush |", "|---|---|---|---|---|---|---|---|---|", ...["from the front", "from below", "over the shoulder", "from above", last].map((eye, i) => row(["Ada", "Bo", "Cy", "Di", "Ed"][i]!, eye)), "same is: they sit in a row in the fight", "same format: they stand in a row", "same brush: one hand")];
   mkdirSync(home, { recursive: true });
   writeFileSync(join(home, "key.png"), "his key picture");
+  writeFileSync(join(home, "own.md"), "**Not in this game:** no sails, nothing that\nstands on three legs\n\n**Its one tension:** (not said)\n");
   await expect(yardPicture(...people("from the front").map((x, i) => (i === 1 ? file("same.md", readFileSync(x, "utf8").replaceAll(/from below|over the shoulder|from above/g, "from the front")) : x)))).rejects.toThrow(/eye: "from the front" 5 times/);
   expect(await yardPicture(...people("from the front"))).toBe(0);
   expect(readdirSync(painted)).toHaveLength(5);
   expect(await yardPicture(...people("from the stern"))).toBe(0);
   expect(readdirSync(painted)).toHaveLength(6);
+  // What he said does not belong in the game goes to the painter with every order (2026-12-27: a mirror on a tripod, in space, a day after he had said so).
+  for (const { prompt } of JSON.parse(read("sets/people.json")) as readonly Job[]) expect(prompt).toContain("does not have: no sails, nothing that stands on three legs.");
 });

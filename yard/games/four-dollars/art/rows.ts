@@ -73,7 +73,7 @@ export const EXTRA_AUGIE_POSES: Readonly<Record<string, Facing>> = {
 export const DUTY_TILES = ["study"] as const;
 
 /** Act 3's ending panels (act3-staged §3.10, §8 Panels), painted at `panel.ball`'s size with no text. */
-export const ACT_PANELS = ["ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+const ACT_PANELS = ["ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
 
 /**
  * Story v2's panels (docs/yard/noir/story-v2/art-list.md A2 to A4, 2026-12-07), painted ahead of its build from their

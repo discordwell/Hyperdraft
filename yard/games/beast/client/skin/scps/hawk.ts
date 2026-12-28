@@ -153,7 +153,7 @@ const hawkOn = (low: number): Build => kit => {
     const cry = max(thunder ? (since < .75 ? trip(since, 0, .06, .42, .72) : 0) : again ? trip(since - nth * AGAIN, 0, .05, .17, AGAIN) : 0, ease(blow, .3, .45) * (thunder || still ? 1 : .6 + .4 * cos(since * 2 * PI / AGAIN)));
     if (own > before + .002 && before < .02) gives = time; before = own;
     if (hit > .05 && was <= .05 && !still) { struck = time; lands++; } was = hit;
-    const rang = still ? 9 : time - struck, speaks = max(cry, own), big = max(held * .8, swells, .7 * own), breath = still ? 0 : sin(time * 1.1);
+    const rang = still || time < struck ? 9 : time - struck, speaks = max(cry, own), big = max(held * .8, swells, .7 * own), breath = still ? 0 : sin(time * 1.1);
 
     // Nothing of it sways, and no act of its rule's takes it anywhere: it sits as if it were stuffed, and hums.
     planted.still(p.root, stand.setFromEuler(e.set(.1, .16, 0)));

@@ -3,14 +3,14 @@ import { Piece, coat, gloss, sides } from './kit.ts';
 import { BEHIND, CRUMB, HIGH, SPRUNG, WAY, type Chains2317, chainsNow } from './chains-now.ts';
 import { ALONE, CORNER, IRON, LIMB, NAIL, STONE, anchorAt, postAt, rockOf, shard } from './big/scp_2317.ts';
 import { Forge, coatOf, dice, forged } from './big/forge.ts';
+import { CHAINED_COMES } from '../unlocks.ts';
 
 // SCP-2317 in the cage (2026-12-24, after the painter's pictures of it): how it stands there, comes up, pushes, strikes and
 // goes back down, and the chains that hold it. Its shapes are big/scp_2317.ts's.
 //
 // It is drawn by the measures of the page that has its locks (../chained.tsx): a unit is a desk's pixel there, across from
 // the middle of the cage's rail and up from it. What is fixed to it (the posts, the chains down to the rail) is drawn here,
-// and what is fixed to the cage (the locks, the slack under them, the fingers round its posts) stands on the page, over
-// the bars. The blow is a figure of its own (`makeFist`), which the stage draws over the cage (front.ts).
+// and what is fixed to the cage (the locks, the slack under them) stands on the page, over the bars. The blow is a figure of its own (`makeFist`), which the stage draws over the cage (front.ts).
 
 const { sin, cos, PI, min, max, abs, hypot } = Math;
 
@@ -109,10 +109,12 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
     // Its neck comes up out of the floor, and its head turns on that; both are stone, and nothing of them gives.
     neck.matrix.makeRotationZ(-.1 * m.leans + .003 * sin(time * 1.1)).setPosition(m.leans * 46, rise - 3 * abs(m.squash), 0);
     head.matrix.copy(neck.matrix).multiply(one.makeRotationZ(-.17 * m.leans + .010 * sin(time * .8) + m.tips).setPosition(14 * m.leans, -PIVOT, 0)).multiply(one.makeRotationX(.3 * m.bows).setPosition(0, PIVOT + 1.2 * sin(time * 1.1), 46 * m.bows));
+    // On its way up and down it is between the bars, and no wider than they are apart, till it is over the rail.
+    if (!alone && rise < 40) head.matrix.multiply(one.makeScale(.8 + .2 * step(-5, 40, rise), 1, 1));
     neck.matrixWorldNeedsUpdate = head.matrixWorldNeedsUpdate = true;
     // Its jaw goes down from the corner of its mouth, and grinds as it pushes.
-    jaw.rotation.z = .33 * m.opens + .012 * m.leans * sin(time * 37);
-    jaw.position.set(CORNER[0] + 1.6 * m.leans * sin(time * 13), -CORNER[1], 20);
+    jaw.rotation.z = .33 * m.opens + .012 * (m.leans + .7 * m.pushes) * sin(time * 37);
+    jaw.position.set(CORNER[0] + 1.6 * (m.leans + .6 * m.pushes) * sin(time * 13), -CORNER[1], 20);
     for (const [k, { ball, lid, under: low }] of eyes.entries()) {
       const shut = max(m.lids, max(0, sin(time * .53 + 2)) ** 300), looks = (k === 0 ? -.72 : -.55) + .10 * sin(time * .21) - .25 * m.glares;
       if (k === 0) for (const part of [ball, lid, low]) part.scale.setScalar(.84);
@@ -159,7 +161,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
         const loose = m.slack * 9;
         for (let s = LINK.apart * .5, j = 0; s < long; s += LINK.apart, j++) {
           const k = s / long, bow = loose * sin(k * PI) * (i < 3 ? -1 : 1);
-          put(ring.x + (tx - ring.x) * k + bow + (.44 * sin(time * 2 + i) + 1.3 * m.leans * sin(time * 90 + i)) * sin(k * PI), ring.y + (ty - ring.y) * k, before, hangs, j % 2 === 1);
+          put(ring.x + (tx - ring.x) * k + bow + (.44 * (1 - m.pushes) * sin(time * 2 + i) + (1.3 * m.leans + .5 * m.pushes) * sin(time * 90 + i)) * sin(k * PI), ring.y + (ty - ring.y) * k, before, hangs, j % 2 === 1);
         }
         continue;
       }
@@ -178,13 +180,22 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
     if (alone) return;
     // The dust that lay on its crown comes down as it is torn up by a hand's breadth.
     const { sprung } = m, t = sprung === null ? 9 : sprung.at * OFF.flies;
-    clots.visible = sprung !== null;
+    clots.visible = sprung !== null || m.pushed !== null;
     if (sprung !== null) {
       const [px] = postAt(SPRUNG[min(6, max(0, sprung.nth))]!);
       for (let k = 0; k < CLOTS; k++) {
         const [a, b, c] = [lumps(k * 3.7, 1.5), lumps(k * 5.3, 7.5), lumps(k * 2.9, 11.5)], late = .06 + .22 * b, u = max(0, t - late), x = px + (a - .5) * (120 + 60 * c), big = (.35 + 1.1 * c * c) * Number(u > 0) * (1 - step(.42, .66, t));
         ring.set(x + (a - .5) * 60 * u, 4 - 12 * c + 50 * b * u - 520 * u * u, 74 + 14 * c).applyMatrix4(head.matrix);
         link4.compose(ring, turnZ.setFromAxisAngle(OUT, a * 6 + u * 9 * (b - .5)), size.setScalar(max(.001, big)));
+        clots.setMatrixAt(k, link4);
+      }
+      clots.instanceMatrix.needsUpdate = true;
+    } else if (m.pushed !== null) {
+      // And as it pushes, dust and small stones run off the edge of its crown and fall past its face.
+      for (let k = 0; k < CLOTS; k++) {
+        const [a, b, c] = [lumps(k * 4.1, 2.5), lumps(k * 6.7, 3.5), lumps(k * 2.3, 9.5)], u = max(0, m.pushed - .12 - .95 * b), side = -1 + 2 * ((k + .5) / CLOTS), big = (.22 + .8 * c ** 3) * Number(u > 0) * (1 - step(.55, .8, u));
+        ring.set(side * 118 + 10 * (a - .5) + 26 * (a - .5) * u, 1 - 9 * a - 330 * u * u, 70 * Math.sqrt(1 - .8 * side * side) + 6 + 30 * u).applyMatrix4(head.matrix);
+        link4.compose(ring, turnZ.setFromAxisAngle(OUT, a * 6 + u * 11 * (b - .5)), size.setScalar(max(.001, big)));
         clots.setMatrixAt(k, link4);
       }
       clots.instanceMatrix.needsUpdate = true;
@@ -300,27 +311,28 @@ export const GONE = [-9, 0] as const;
 const FOOT = .53;
 
 /** As it comes in: on all its chains. */
-const RESTS: Chains2317 = { off: 0, of: 7, rise: 93, deep: 207, low: 207, strains: false, bows: false, heaves: null, goes: false };
+const RESTS: Chains2317 = { off: 0, of: 7, rise: 93, deep: 207, low: 207, strains: false, bows: false, heaves: null, goes: false, comes: false };
 
 /** The dark in the cage: deepest at its foot and at its sides, and none at the rail. */
 function shadeOf(): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(250, 1, 12, 8).translate(0, -.5, 0), at = g.getAttribute('position'), tint: number[] = [];
-  for (let i = 0; i < at.count; i++) { const down = -at.getY(i), side = abs(at.getX(i)) / 125; tint.push(1, 1, 1, min(.9, .3 * step(0, .12, down) + .34 * down + .28 * side ** 3)); }
+  for (let i = 0; i < at.count; i++) { const down = -at.getY(i), side = abs(at.getX(i)) / 125; tint.push(1, 1, 1, min(.9, .26 * step(0, .12, down) + .22 * down + .26 * side ** 3)); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 4));
   return g;
 }
 
 /** What it does from moment to moment, out of what the fight says it does. */
-type Moves = { readonly rise: number; readonly leans: number; readonly tips: number; readonly squash: number; readonly lids: number; readonly glares: number; readonly bows: number; readonly opens: number; readonly slack: number; readonly sprung: { readonly nth: number; readonly at: number } | null };
+type Moves = { readonly rise: number; readonly leans: number; readonly tips: number; readonly squash: number; readonly lids: number; readonly glares: number; readonly bows: number; readonly opens: number; readonly slack: number; /** How far it is up against its chains, 0 to 1, and for how long it has pushed, in seconds. */ readonly pushes: number; readonly pushed: number | null; readonly sprung: { readonly nth: number; readonly at: number } | null };
 /** How long a chain takes to fly off, how long it strains before that, and how long it is on its way up after, in seconds. */
 const OFF = { flies: .76, waits: .1, up: .26, rings: .5 } as const;
-const PUSHES = 1.1, HITS = 1.05, GOES = 1.0;
+/** It pushes as slowly as the ground does: up by so many of its units over most of a second, held there, and back (the painter's words: "it only pushes, upwards, slowly"). */
+const PUSHES = 1.35, UP_BY = 19, HITS = 1.05, GOES = 1.0;
 /** Its mouth, once the last chain has flown: how long after that it begins to tear, how long it takes, and how long to shut again, in seconds. */
 const TEARS = { after: .3, takes: .85, shuts: .24 } as const;
 /** How far it has torn at `k` of that: the stone holds, gives, and goes a little too far. */
 const tears = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k < .3 ? .1 * step(0, .3, k) : .1 + .9 * (1 + 2.4 * ((k - .3) / .7 - 1) ** 3 + 1.4 * ((k - .3) / .7 - 1) ** 2));
 function motionOf(): (time: number, it: Chains2317) => Moves {
-  let last: number | null = null, off = 0, from = 0, to = 0, since = -10, sprung = -10, heaves: Chains2317['heaves'] = null, heaved = -10, went: number | null = null, came: number | null = null, roars = false, open = 0, parted = 0, turned = -10, strain = 0, bow = 0;
+  let last: number | null = null, off = 0, from = 0, to = 0, since = -10, sprung = -10, heaves: Chains2317['heaves'] = null, heaved = -10, went: number | null = null, came: number | null = null, under = 60, roars = false, open = 0, parted = 0, turned = -10, strain = 0, bow = 0;
   return (time, it) => {
     const still = time === 0, dt = last === null || still ? 0 : min(.1, max(0, time - last));
     if (last === null || still) {
@@ -332,7 +344,7 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
       turned = -10;
       strain = Number(it.strains);
       bow = Number(it.bows);
-      if (last === null && !still) came = time;
+      if (last === null && !still) [came, under] = it.comes ? [time + CHAINED_COMES.after / 1000, it.deep + 80] : [time, 60];
       if (still) came = null;
       went = it.goes ? (still ? -10 : time) : null;
     }
@@ -365,15 +377,15 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
     strain += (Number(it.strains) - strain) * min(1, dt * 7);
     if (still) open = Number(roars);
     const t = time - since, h = still ? (heaves === null ? 9 : heaves === 'pushes' ? .42 * PUSHES : .45 * HITS) : time - heaved;
-    const pushes = heaves !== 'pushes' || h > PUSHES ? 0 : step(.04, .3, h) * (1 - step(.68, PUSHES, h)), hits = heaves !== 'hits' || h > HITS ? 0 : step(0, .16, h) * (1 - step(.6, HITS, h));
-    const comes = came === null ? 1 : min(1, (time - came) / .62), rises = 1 - (1 - comes) ** 3;
+    const pushes = heaves !== 'pushes' || h > PUSHES ? 0 : step(0, .82, h) * (1 - step(1.02, PUSHES, h)), hits = heaves !== 'hits' || h > HITS ? 0 : step(0, .16, h) * (1 - step(.6, HITS, h));
+    const comes = came === null ? 1 : min(1, max(0, time - came) / .62), rises = 1 - (1 - comes) ** 3;
     const gone = went === null ? 0 : still ? 1 : min(1, (time - went) / GOES), shuts = went === null ? 0 : still ? 1 : step(0, .3, time - went), sinks = step(.22, 1, gone);
     const stops = t > OFF.up && t < 1 ? Math.exp(-(t - OFF.up) * 8) : 0;
     const rise = still ? to : rose(t);
     return {
-      rise: (rise - 14 * pushes + 6 * hits + 2 * sin(time * 47) * pushes) * rises - (1 - rises) * 60 - sinks * (it.deep + 80 + rise),
-      leans: .3 * strain * (1 + .1 * sin(time * 31) * strain) + pushes * (1 + .03 * sin(time * 60)) - .32 * hits,
-      tips: .16 * sinks, squash: stops * sin(t * 30), lids: max(shuts, .0), glares: max(pushes, hits, .55 * strain), bows: bow, opens: open, slack: sinks,
+      rise: (rise + (UP_BY + .9 * sin(time * 47) + .6 * sin(time * 31)) * pushes + 6 * hits) * rises - (1 - rises) * under - sinks * (it.deep + 80 + rise),
+      leans: .3 * strain * (1 + .1 * sin(time * 31) * strain) - .32 * hits,
+      tips: .16 * sinks, squash: stops * sin(t * 30), lids: max(shuts, .0), glares: max(pushes, hits, .55 * strain), bows: bow, opens: open, slack: sinks, pushes, pushed: heaves === 'pushes' && h < PUSHES + .5 ? h : null,
       sprung: time - sprung < OFF.flies ? { nth: off - 1, at: (time - sprung) / OFF.flies } : null,
     };
   };

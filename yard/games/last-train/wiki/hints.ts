@@ -52,7 +52,7 @@ type Told = Omit<Hints, "ways" | "helps" | "pairs"> & {
 /** Said of both of two that are one kind to a player. */
 const BRAND_HANDS = "One climbs onto your front carriage and one onto the back. Put your best card between two you can spare, and fell them one at a time.";
 const OUTRIDERS = `Each Outrider goes for the first carriage of its own colour, and for you if there is none. Most carriages that hit are blue, so fell the ${FOES.outrider.name} first.`;
-/** What a Cinder thrown with a Slingshot deals. */
+/** What a Slingshot played adds to a Cinder. */
 const THROWN = (actOn("slingshot", "played", "while") as { readonly n?: number }).n;
 /** How often a coupled Buckshot hits. */
 const SHOTS = actOn("buckshot", "coupled", "hit").times;
@@ -125,12 +125,13 @@ export const hints = {
     {
       name: "Cinders",
       lines: [
-        `Highball often, and burn what it leaves in the ash pan. ${c("ash_hopper")} hits one foe for each Cinder, ${c("spark_shower")} hits them all, and ${c("ash_blanket")} gives you Block for each.`,
+        `Highball often, and burn what it leaves in your discard pile. ${c("ash_hopper")} hits one foe for each Cinder, ${c("spark_shower")} hits them all, and ${c("ash_blanket")} gives you Block for each.`,
+        `Or make them hit. ${fit("asbestos_gloves")} and a coupled ${c("slingshot")} each add damage to every Cinder you play, and with ${fit("ash_pan")} playing one costs nothing.`,
         "It takes off the turn after your first Highball with three or more carriages.",
         "It is weak in the first turns, with no train to make Cinders, and in a deck where the cards that burn them don't come.",
       ],
       cards: ["ash_hopper", "spark_shower", "ash_blanket", "clinkers_rake"],
-      relics: ["bigger_whistle", "asbestos_gloves"],
+      relics: ["bigger_whistle", "asbestos_gloves", "ash_pan"],
     },
     {
       name: "A big hand",
@@ -149,7 +150,7 @@ export const hints = {
     "You pull Highball on the turn a foe puts Drag on you. The Highball clears your Drag first, and then the foe adds new Drag. Pull it the turn after, and your next pass runs whole.",
     `You stand your best card at the back. The back carriage is what the ${FOES.heeler.name}s bite and what ${foe("hook_car")} takes, and later foes go for it too. Put a ${c("brace")}, a spare ${c("headbutt")} or a Cinder there.`,
     `You couple the card that spends ahead of the one that makes. ${c("coal_shovel")} goes ahead of ${c("steam_hammer")}. The other way round the Hammer has nothing to spend the first time.`,
-    `You end the turn with Cinders in your hand and energy left. Each one burns you for ${ash.burn}, and Block doesn't stop it. Couple one for ${t.layFloor} energy on an empty carriage at the back: it no longer burns, and it takes the next bite, hook or Drag for you.`,
+    `You end the turn with Cinders in your hand and energy left. Each one burns you for ${ash.burn}, and Block doesn't stop it. Play one for ${ash.costs} energy and it's gone. Or couple it on an empty carriage at the back, where it takes the next bite, hook or Drag for you.`,
     `You take cards that need a partner you don't have. ${c("runaway_boiler")} and ${c("condenser")} do little alone. A dashed sign on an offered card means nothing in your deck goes with it yet. Early on take cards that hit or guard by themselves, such as ${c("cowhand")} or ${c("cowcatcher")}.`,
     `You take a ${c("mail_car")} early. It draws you more ${c("headbutt")}s and ${c("brace")}s, and leaves no energy to play them. Take cards that hit first, such as ${c("trip_hammer")} or ${c("cowhand")}, and a ${c("mail_car")} once there is something worth drawing.`,
     "You go Wide open to get a fight started. You have the train for one more turn, and then you pay to couple it all again while the foes go on. Build first, and pull it when the two big passes finish the job.",
@@ -191,7 +192,7 @@ export const hints = {
     model_two: `On turns 3 and 6 it rolls through your train from the front, three carriages deep or more. Put ${c("brace")}s in front and the good cards at the back, and play Block on those turns. A ${c("straw_cow")} in front stops the whole hit.`,
     auditor: "On turn 1 he climbs onto your third carriage and stays there, so stand a spare in that place. On turns 2, 4, 5 and 7 he charges you damage for every loaded carriage. Couple what hits hard, and play the weak cards or leave them.",
     turntable: `On turn 2 it turns your train round, and on turn 5 it turns it back. Build one that works both ways, such as a ${c("double_shift")} with a good card on each side. On turn 3 it adds ${TURN_DRAG} Drag: Highball on turn 4.`,
-    bessemer: `Fill your ash pan until it bursts. With ${BURSTS.at} Cinders or more in the pan as its turn comes, it loses ${BURSTS.per} health for each and doesn't attack, so Highball from the first turn. Every Cinder short of that gives it 1 Strength. If your train doesn't Highball much, burn them with ${c("clinkers_rake")} or ${c("ash_hopper")} instead.`,
+    bessemer: `Fill your discard pile with Cinders until it bursts. With ${BURSTS.at} or more there as its turn comes, it loses ${BURSTS.per} health for each and doesn't attack, so Highball from the first turn. Every Cinder short of that gives it 1 Strength. If your train doesn't Highball much, burn them with ${c("clinkers_rake")} or ${c("ash_hopper")} instead.`,
     copy_works: `On turns 1, 3 and 5 it casts its copies, and nothing you deal comes back to you: Highball then. On turns 2, 4 and 6 the copies hit you for half the damage your carriages deal, so play Block, and hit it with cards from your hand: only what your carriages deal counts.`,
     company_town: `It builds models out of its own health and mends them out of it too, so what your carriages do to them is not wasted. Your cards can hit it past them: finish it that way. It shells your back carriage every turn, so a ${c("brace")} goes there. The turn after it is down to half its health its house lands: have Block or hard hits for it.`,
     company_house: "It hits you once, for the health it has left. Damage takes that down and Block stops it, one for one, so use what your hand has. It lands after the pass, so your carriages hit it only if you Highball.",
@@ -254,8 +255,8 @@ export const hints = {
     slow_roast: { cards: ["stokers_pride"], line: `With ${c("stokers_pride")} coupled your train generates twice as much Heat, and a ${c("slow_roast")} at the back hits for all of it without spending any.` },
     branding_iron: { cards: ["buckshot"], line: `Couple ${c("branding_iron")} right behind a ${c("buckshot")}: each of its ${SHOTS} shots generates a Heat.` },
     iron_hide: { cards: ["cow_tipping"], line: `With ${c("iron_hide")} coupled your Block stays from turn to turn, and a coupled ${c("cow_tipping")} hits for half of it every pass without using it up.` },
-    ash_blanket: { cards: ["ash_hopper"], line: `Couple both: ${c("ash_hopper")} burns every Cinder in your ash pan in the pass, and with ${c("ash_blanket")} each one gives you ${eachTime("ash_blanket", "block")} Block for that turn.` },
-    slingshot: { cards: ["shake_the_grate"], line: `${c("shake_the_grate")} puts Cinders in your hand and ${c("slingshot")} puts in more. This turn you can throw them all, and those in your ash pan, for ${THROWN} damage each.` },
+    ash_blanket: { cards: ["ash_hopper"], line: `Couple both: ${c("ash_hopper")} burns every Cinder in your discard pile in the pass, and with ${c("ash_blanket")} each one gives you ${eachTime("ash_blanket", "block")} Block for that turn.` },
+    slingshot: { cards: ["shake_the_grate"], line: `${c("shake_the_grate")} puts Cinders in your hand and ${c("slingshot")} puts in more. This turn each one you play deals ${THROWN} more damage.` },
     rivet_gun: { cards: ["milk_it"], line: `Play ${c("milk_it")}, couple a ${c("rivet_gun")} and then two more cards. As your turn ends the ${c("rivet_gun")} does its Play line too, and that hits once more for each card you coupled: four times.` },
     mad_cow: { cards: ["cowcatcher"], line: `A hit your Block stops completely puts a cow on both a coupled ${c("cowcatcher")} and a coupled ${c("mad_cow")}, and the ${c("mad_cow")} hits back as well.` },
   },

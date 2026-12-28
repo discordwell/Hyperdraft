@@ -19,8 +19,10 @@ import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { WikiIndex } from "../game.ts";
 import { asText } from "../theme/text.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { closes } from "../ui/click.ts";
 import type { DesignBox } from "../layout/screens.ts";
+import { SoundButton } from "../ui/Sound.tsx";
 import { FramedLayer } from "./Framed.tsx";
 import { usePlanText } from "./plan-text.ts";
 import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
@@ -86,13 +88,13 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
   const tap = phone ? 44 : Own === undefined ? 32 : 40;
   // Under the plan's page the rules stand unseen, so the way back finds what he asked and read there.
   const read = stack.some((p) => p !== PLAN_PAGE) && (
-    <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={(phone || Own !== undefined) && !planning ? head : null} more={Own !== undefined} /> : game.wiki?.index !== undefined && !panel.lost && stack.at(-1) === null ? <Early Index={game.wiki.index} tap={tap} phone={phone} /> : <Coming lost={panel.lost} tap={tap} />}</div>
+    <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={(phone || Own !== undefined) && !planning ? head : null} /> : game.wiki?.index !== undefined && !panel.lost && stack.at(-1) === null ? <Early Index={game.wiki.index} tap={tap} phone={phone} /> : <Coming lost={panel.lost} tap={tap} />}</div>
   );
   if (Own !== undefined)
     return (
       <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
         <div data-wiki-scrim="" aria-hidden="true" onClick={closes(() => wiki.close())} style={{ position: "absolute", inset: 0 }} />
-        <Own box={props.box} title={name} planning={planning} dialog={{ ref: root, tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": name }} back={stack.length > 1 ? () => wiki.back() : null} plan={planned && !planning ? () => wiki.open(PLAN_PAGE) : null} close={closes(() => wiki.close())} ask={setHead}>
+        <Own box={props.box} title={name} planning={planning} dialog={{ ref: root, tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": name }} back={stack.length > 1 ? () => wiki.back() : null} plan={planned && !planning ? () => wiki.open(PLAN_PAGE) : null} close={closes(() => wiki.close())} sound={<SoundButton row />} ask={setHead}>
           {planning && <PlanFrame />}
           {read}
         </Own>
@@ -131,6 +133,7 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
               {LAYER_WORDS.plan.toUpperCase()}
             </button>
           )}
+          <SoundButton style={{ minWidth: tap, minHeight: tap, padding: 0 }} />
           <button type="button" data-wiki-close="" aria-label="Close" onClick={closes(() => wiki.close())} style={{ minWidth: tap, minHeight: tap, padding: 0 }}>
             ✕
           </button>
@@ -164,7 +167,7 @@ function PlanFrame() {
 }
 
 /** Where the panel's words stand, under its head. */
-export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? asText(13) : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
+export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, fontSize: phone ? asText(13) : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
 
 /** The panel's front as the game draws it (game.ts `WikiParts.index`), which waits for nothing of the panel's own. */
 function Early(props: { readonly Index: ComponentType<WikiIndex>; readonly tap: number; readonly phone: boolean }) {

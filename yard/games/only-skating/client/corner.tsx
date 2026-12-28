@@ -1,6 +1,6 @@
-// The signs at the top right corner of every page of a run: her deck, the act's map, the wiki, and the radio, which is the
-// menu (game.ts `Views.corner`; the shell's ui/Corner.tsx lays them over the page, a scene and an open drawer, and has their
-// keys D and M). Always these four in this order, nothing between them, in one place from page to page. So the map can be
+// The signs at the top right corner of every page of a run: her deck, the act's map, the wiki, the loudspeaker, and the radio,
+// which is the menu (game.ts `Views.corner`; the shell's ui/Corner.tsx lays them over the page, a scene and an open drawer, and has their
+// keys D and M). Always these five in this order, nothing between them, in one place from page to page. So the map can be
 // asked while a card is taken (the owner, 2026-12-24: "You should always have a map button that you can pull up because
 // sometimes when you're taking a card, you have to decide on the map").
 
@@ -13,6 +13,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SORT } from "../../../packages/shell/src/ui/sort.ts";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { placeNow } from "./bar.tsx";
 import { CardPicture, smallCard } from "./card-plus.tsx";
 import { PaperOf } from "./cost.tsx";
@@ -20,6 +21,7 @@ import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
 import type { CornerSizes } from "./margins.ts";
 import { SIGNS, cornerSizes } from "./margins.ts";
+import { Horn } from "./horn.tsx";
 import { storyFrom } from "./newcomer.ts";
 import type { Kind, Shape, SkateObs } from "./shape.tsx";
 import { DRAWER, VALUE, pageObs } from "./shape.tsx";
@@ -74,9 +76,9 @@ function Zine(props: { readonly w: number; readonly h: number }) {
 
 /** A look at the draw pile (the shell's Sort.tsx) stands at a phone's top, up to `LOOK_SIDE` from its right edge, and its PEEK and DONE at the right of its first row: they end before the signs, which stand over it. */
 const LOOK_SIDE = 12;
-export const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
+const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
 
-/** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
+/** The five signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, isMap } = props, store = useStore(), o = pageObs(m);
   // Whoever skips the story before the script is here sees neither the title nor a page of the story by it.
@@ -86,10 +88,10 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   // The keys are told to a mouse too (sheet.ts keeps the shell's keycap off these two).
   const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
   return (
-    <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
+    <div className="display" data-tip-clear="others" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
       <PaperOf />
       {phone && <style>{lookHead(props.box.size.w)}</style>}
-      <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={bare(phone, s.off)}>
+      <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={{ ...bare(phone, s.off), ...(phone ? { flexDirection: "column" } : {}) }}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
       </DeckButton>
@@ -99,6 +101,9 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
       <RulesButton style={bare(phone)}>
         <Zine w={s.sign * SIGNS.wiki} h={s.sign * SIGNS.paper} />
       </RulesButton>
+      <SoundButton style={bare(phone)}>
+        <Horn w={s.sign * SIGNS.sound} h={s.sign * SIGNS.paper} />
+      </SoundButton>
       <SettingsButton style={bare(phone)}>
         <KerbSign of="radio" w={phone ? 38 : s.sign * SIGNS.radio} h={s.sign * SIGNS.high} />
       </SettingsButton>

@@ -1,10 +1,11 @@
 // The rules of Act 1's beasts, Hanger Wood.
 
-import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
+import type { EncSim, HabitFace } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, cloneState, createLog, dealHit, encSim, enemyByUid, enemyDef, faceOf, forecastTurn, loseBlock, mechState, modulesOf, opsIn, planOf, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
-import { LUNGE, TUNING, holdsRule } from "../moult.ts";
+import { LUNGE, TUNING } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, onSoft, plates, say, shows, soft, spare, strikesNow, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -52,6 +53,26 @@ export function ballIn(a: At): { readonly foe: At["e"]["uid"]; readonly n: numbe
   const r = ballOf(a);
   return r === null ? null : { foe: a.e.uid, n: a.mine.n, far: r.far, weight: weighs(a, r), back: r.back };
 }
+/** A copy of the fight on which she stands the other way: Soft where she has Shell on, and where she has none with as much on as a fight begins with. */
+export function standsOtherwise(es: EncSim): EncSim {
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), { piles, player } = at.enc;
+  // Nothing of hers answers it: only who stands how is asked, and what then holds.
+  piles.habits = piles.habits.filter((uid) => (faceOf(at.game, at.run, uid) as HabitFace).passives.triggers.length === 0);
+  player.block = player.block > 0 ? 0 : TUNING.wears;
+  for (const m of modulesOf(at.game)) m.hooks.blockGained?.(at, mechState(at, m), 0);
+  return at;
+}
+/**
+ * What a beast of two blows does if she ends the turn the other way, `soft` or in Shell, all of it in words, and what of it lands where that is another number;
+ * null where it does the same. Regression (Annis Thrupp, 2026-12-26): it was read off the fight as she stood, and said a Wedge of 9 where 11 came.
+ */
+export function otherwiseIn(a: At): { readonly foe: At["e"]["uid"]; readonly soft: boolean; readonly says: string } | null {
+  if (ruleIn(a, "either") === null || shows(a.e) === null) return null;
+  const at = standsOtherwise(a.es), e = enemyByUid(at, a.e.uid), turn = forecastTurn(at), { actors, unknown } = planOf(at, turn), move = actors.find((x) => x.uid === a.e.uid)?.intent ?? null;
+  if (e === null || move === null || shows(e) === shows(a.e)) return null;
+  const deals = move.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), lands = unknown.length > 0 ? deals : (turn.bySource.find((x) => x.actor === a.e.uid)?.hits ?? 0);
+  return { foe: a.e.uid, soft: soft(at), says: `${move.text}${lands === deals ? "" : ` (lands as ${lands})`}` };
+}
 /** The ball is there, and the beast gets it: once in each of her turns, however hard she goes on. */
 function rollsOnIt(a: At, r: Ball): void {
   if (a.mine.n > 0 || a.mine.done || a.e.hp <= 0) return;
@@ -81,19 +102,18 @@ export const WOOD: Table<WoodRule> = {
     worth: (a) => (a.mine.flat ? 9 : 0),
   },
   springs: {
-    words: { name: "Trigger hairs", says: () => "Your first hit on it springs the jaws: it bites then, and not at the end of the turn." },
+    words: { name: "Trigger hairs", says: () => "While it shows Jaws, your first hit on it springs them: it bites then, and not at the end of the turn." },
     rests: (a, r) => shows(a.e) !== r.on,
     struck(a, r) {
       const { es, e, mine } = a;
       if (shows(e) !== r.on || !yourTurn(es) || e.justIn || e.hp <= 0) return;
       const op = opsIn(enemyDef(es.game.content, e.enemy).pattern.actions.find((x) => (x.id as string) === r.on)!.effect).find((o) => o.op === "attack");
       if (op === undefined || op.op !== "attack" || typeof op.amount !== "number") return;
-      const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly grows: Readonly<Record<string, number>> };
-      const bite = op.amount + (data.grows[r.on] ?? 0) * (mine.made[r.on] ?? 0);
+      const bite = op.amount + a.grows(r.on) * (mine.made[r.on] ?? 0);
       mine.made[r.on] = (mine.made[r.on] ?? 0) + 1;
       showMove(es, e.uid, actionId("spent"));
       say(a, "springs", bite, "The jaws go off.");
-      dealHit(es, { src: "enemy", enemy: e.uid }, unit(e), PLAYER, bite, true);
+      strikesNow(a, bite, true);
     },
   },
   nips: {
@@ -187,7 +207,7 @@ export const WOOD: Table<WoodRule> = {
     rests: (a) => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.enemy !== a.e.enemy),
     fell(a, r) { for (const e of a.es.enc.enemies) if (e.enemy === a.e.enemy) might(a.es, e, r.n, r.is); },
   },
-  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." }, rests: (a) => shows(a.e) !== "squeaks" },
+  reaches: { words: { name: "Narrow head", says: () => "When it reaches in, that goes past Shell. If you moult while it squeaks, it snaps at you, and still reaches in next turn." }, rests: (a) => shows(a.e) !== "squeaks" },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
     words: { name: "Wants a shell", says: () => "If your old shell is lying there when your turn ends, it gets in and wears its Shell." },
@@ -207,7 +227,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.`, more: () => "You slide two steps if the sand takes health." },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand hurts you: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.` },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
@@ -245,14 +265,13 @@ export const WOOD: Table<WoodRule> = {
       if (twin !== undefined) a.mine.made[twin] = (a.mine.made[twin] ?? 0) + 1;
     },
     marks(a, r) {
-      // What it does to her, as the sign over its head has it: the hurdle takes half of the first blow she ends a turn Soft for. A stranger read 4 up there and 9 here (2026-12-24).
-      const hurdle = a.s.wedge === 0 && holdsRule(a.es, "wedge");
-      const said = (move: string, half = false): string => {
-        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, blow = a.hits(move), { times } = blow, n = half ? Math.floor(blow.n / 2) : blow.n;
+      // What it does to her, as the sign over its head has it: a stranger read 4 up there and 9 here (2026-12-24).
+      const said = (move: string, lands = (n: number): number => n): string => {
+        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, blow = a.hits(move), { times } = blow, n = lands(blow.n);
         return n === 0 ? def.name : `${def.name} ${n}${times > 1 ? `, ${times} times` : ""}`;
       };
       const picked = a.order();
-      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked, hurdle)}.` }];
+      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked, (n) => onSoft(a, n))}.` }];
     },
   },
   // n: the Shell in the old shell it has on its horns.

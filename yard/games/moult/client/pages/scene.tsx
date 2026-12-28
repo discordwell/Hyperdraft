@@ -10,22 +10,24 @@ import type { FieldOf } from "../book/Field.tsx";
 import type { Props } from "./page.tsx";
 import { frameOf, leafOf } from "./frame.ts";
 import { Picture, hugged, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
-import { Acted } from "./acted.tsx";
+import { Acted, paintedAs } from "./acted.tsx";
 import { usePace } from "./goes.tsx";
 import { SHAPES } from "./pictures.ts";
 import { PASSES } from "./times.ts";
+import { Trumpet } from "./trumpet.tsx";
 
 /** How long the opening has been up before a press goes on from it, in ms: a stranger's second press on Start took its first picture away before it was read; a key held down went through all four. From one picture to the next, and in a run, a press is only kept from counting twice. */
 const STANDS_MS = 450, AGAIN_MS = 180;
 /** The words come in over the picture, and are there within half a second of it (the lead, 2026-12-23); the way on is there from the start. */
 const WORDS_CSS = "@keyframes m-words { from { opacity: 0; } to { opacity: 1; } } .m-told [data-region=scene] > div { animation: m-words .25s .2s both; }";
 
-/** The field a picture of the story stands on, where it is not the gold of Hanger Wood; and where it has somebody in it beside her who could be the one that says a line, where the lines of each begin, of its width: under whoever says them. */
+/** The field a picture of the story stands on, where it is not the gold of Hanger Wood; and where it has somebody in it beside her who could be the one that says a line, where the lines of each begin, of its width: under whoever says them, or so far before that a line has its room. */
 const STORY: Readonly<Record<string, { readonly field?: FieldOf; readonly her?: number; readonly them?: number }>> = {
-  "scene/sold-stag": { them: 0.255 }, "scene/sold-wallfish": { them: 0.28 }, "scene/sold-hornet": { them: 0.232 },
-  "scene/hasp": { field: "blue", her: 0.49 },
-  "scene/loy-nine": { field: "blue" }, "scene/loy-robber": { field: "blue" }, "scene/loy-victualler": { field: "blue" },
-  "scene/acres": { field: "dark" }, "scene/door": { field: "dark" }, "scene/king-out": { field: "dark", them: 0.45, her: 0.62 }, "scene/minds-alone": { field: "dark" },
+  "scene/sold-stag": { them: 0.255 }, "scene/sold-wallfish": { them: 0.28 }, "scene/sold-hornet": { them: 0.232 }, "scene/sold-dor": { them: 0.28 }, "scene/sold-forty-legs": { them: 0.28 },
+  "scene/loy-stag": { them: 0.38 }, "scene/loy-wallfish": { them: 0.36 }, "scene/loy-hornet": { them: 0.34 }, "scene/loy-dor": { them: 0.32 }, "scene/loy-forty-legs": { them: 0.32 },
+  "scene/hasp": { field: "blue", her: 0.2, them: 0.2 },
+  "scene/loy-nine": { field: "blue", them: 0.32 }, "scene/loy-upholsterer": { field: "blue", them: 0.32 }, "scene/loy-porter": { field: "blue", them: 0.32 }, "scene/loy-robber": { field: "blue", them: 0.4 }, "scene/loy-victualler": { field: "blue", them: 0.4 },
+  "scene/acres": { field: "dark" }, "scene/door": { field: "dark" }, "scene/king-out": { field: "dark", them: 0.36, her: 0.42 }, "scene/king-alone": { field: "dark" }, "scene/minds-alone": { field: "dark" },
   "scene/gone-off": { field: "blue" },
 };
 
@@ -45,7 +47,7 @@ function Passing(props: Sheet): ReactNode {
 
 function Told(props: { /** The window. */ readonly box: Props["box"]; /** It lies on the leaf of her book, whose margin and edge are seen round it, and not over all of it. */ readonly bound?: boolean; readonly stands: number; readonly picture: string | null; readonly lines: readonly IntroLine[]; /** No picture of this story has a word. */ readonly wordless?: boolean; /** The picture after this one. */ readonly next?: string | null | undefined; readonly children: ReactNode }) {
   const { picture, lines, bound = false } = props, { w, h } = props.box.size, leaf = bound ? frameOf(props.box).leaf : { x: 0, y: 0, w, h }, box = bound ? leafOf(props.box) : props.box;
-  const story = STORY[picture ?? ""] ?? {}, { field = "gold" } = story, shape = SHAPES[picture ?? ""] ?? 1, phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
+  const story = STORY[picture ?? ""] ?? {}, { field = "gold" } = story, painted = paintedAs(picture ?? ""), shape = SHAPES[painted] ?? 1, phone = onPhone(box), u = phone ? 1 : unitOf(box), edge = (phone ? 8 : 26) * u;
   const said = lines.map(introLine);
   // Her own lines have no name over them, unless somebody stands there with her who could be the one that says it.
   const placed = said.length > 0 && (story.her ?? story.them) !== undefined, both = placed || said.some((l) => l.by !== null);
@@ -63,12 +65,12 @@ function Told(props: { /** The window. */ readonly box: Props["box"]; /** It lie
       <style>{WORDS_CSS}</style>
       <div style={{ position: "absolute", left: leaf.x, top: leaf.y, width: leaf.w, height: leaf.h }}>
       {/* One painted picture after another on the same field keeps the frame, and changes what is in it. */}
-      <Passing of={`${shape} ${field}`} drawn={<Picture acted={picture === null ? undefined : (url, w) => <Acted of={picture} url={url} w={w} next={pictureOf(props.next ?? "")} />} picture={picture ?? undefined} field={field} at={at} k={k} clear={(phone ? 16 : 90) * u} whole />} />
+      <Passing of={`${shape} ${field}`} drawn={<Picture acted={picture === null ? undefined : (url, w) => <Acted of={picture} url={url} w={w} next={props.next} />} picture={picture === null ? undefined : painted} field={field} at={at} k={k} clear={(phone ? 16 : 90) * u} whole />} />
       <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined} data-placed={placed ? "" : undefined}>
         {said.length > 0 && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
           <p key={i} data-words="story" data-by={l.by === null ? "her" : "them"} style={under(l.by === null ? "her" : "them")}>{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
         ))}</div>}
-        <nav>{props.children}</nav>
+        <nav><Trumpet />{props.children}</nav>
       </div>
       </div>
     </div>
@@ -89,7 +91,7 @@ export const drawOpening = (one: boolean, pictures: readonly (string | null)[]) 
 export type Shown = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
 /** Whether there is anything to see or to read. */
-export const tells = ({ picture, lines }: Shown): boolean => lines.length > 0 || pictureOf(picture ?? "") !== undefined;
+export const tells = ({ picture, lines }: Shown): boolean => lines.length > 0 || pictureOf(paintedAs(picture ?? "")) !== undefined;
 
 /** One picture after another of a story the run tells, over the page it left, each on a leaf of its own; a press anywhere turns it, and one on Skip leaves the rest. */
 export function Scene(props: { readonly box: Props["box"]; readonly bound: boolean; readonly pictures: readonly Shown[]; readonly at: number; readonly onGo: () => void; readonly onSkip: () => void }) {

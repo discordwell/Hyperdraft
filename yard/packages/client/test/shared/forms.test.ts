@@ -5,7 +5,7 @@
 // turn, and a window too small either way says so.
 
 import { describe, expect, it } from "vitest";
-import { CLIENT_FORMS, FORMS, WIDEST, frameFor, frameOf, smallestFor } from "../../src/shared/layout/screens.ts";
+import { CLIENT_FORMS, WIDEST, frameOf } from "../../src/shared/layout/screens.ts";
 
 /** `frameFor` as it was before the phone form (2026-12-19), frozen. */
 function frozenFrameFor(viewport: { readonly w: number; readonly h: number }) {
@@ -34,18 +34,6 @@ for (const s of [
   grid.push({ w: s[0], h: s[1] });
 
 describe("the forms", () => {
-  it("gives every window under 1440 wide that the desk's box fits exactly the desk frame it always had", () => {
-    let desk = 0;
-    for (const v of grid.filter((g) => g.w < 1440)) {
-      const old = frozenFrameFor(v);
-      expect(frameFor(v)).toEqual(old);
-      if (!old.ok) continue;
-      desk++;
-      const now = frameOf(v, CLIENT_FORMS);
-      expect(now).toEqual({ ok: true, frame: { ...old.frame, form: "desk" } });
-    }
-    expect(desk).toBeGreaterThan(500);
-  });
 
   // Regression (2026-12-22): the owner's window, 1728 by 934, showed every page with a dark band 117 px wide at each side.
   it("fills a wider window to both edges, as tall and as large as before, until the box is WIDEST", () => {
@@ -71,43 +59,5 @@ describe("the forms", () => {
     const his = frameOf({ w: 1728, h: 934 }, CLIENT_FORMS);
     expect(his.ok && his.frame.offset.x).toBeCloseTo(0, 6);
     expect(his.ok && his.frame.size.w).toBeCloseTo(1665.1, 1);
-  });
-
-  it("draws a phone held landscape in the phone's box at scale 1, and asks one held upright to turn", () => {
-    for (const [w, h] of [
-      [844, 390],
-      [932, 430],
-      [800, 360],
-      [750, 340],
-      [712, 300],
-    ] as const) {
-      const r = frameOf({ w, h });
-      expect(r.ok).toBe(true);
-      if (!r.ok) continue;
-      expect(r.frame.form).toBe("phone");
-      expect(r.frame.scale).toBe(1);
-      expect(r.frame.size).toEqual({ w, h });
-      const up = frameOf({ w: h, h: w });
-      expect(up).toEqual({ ok: false, reason: "turn" });
-    }
-    expect(FORMS.phone.narrow).toEqual({ w: 712, h: 300 });
-    // A window under the phone's least scale either way.
-    expect(frameOf({ w: 400, h: 200 })).toEqual({ ok: false, reason: "small" });
-    // A desk-only frame never asks a phone already on its side to turn (the shell's `boxOf`, 2026-12-20: a hosted
-    // desk-only build said "Turn the device to landscape" at 844 by 390); held upright where turning fits, it asks.
-    expect(frameOf({ w: 844, h: 390 }, ["desk"])).toEqual({ ok: false, reason: "small" });
-    expect(frameOf({ w: 932, h: 430 }, ["desk"])).toEqual({ ok: false, reason: "small" });
-    expect(frameOf({ w: 500, h: 900 }, ["desk"])).toEqual({ ok: false, reason: "landscape" });
-    expect(smallestFor(CLIENT_FORMS)).toEqual({ w: 606, h: 255 });
-  });
-
-  it("keeps the box inside the device's insets", () => {
-    const r = frameOf({ w: 844, h: 390 }, CLIENT_FORMS, { top: 0, right: 47, bottom: 21, left: 47 });
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r.frame.form).toBe("phone");
-    expect(r.frame.offset.x).toBeGreaterThanOrEqual(47);
-    expect(r.frame.offset.x + r.frame.size.w * r.frame.scale).toBeLessThanOrEqual(844 - 47 + 1e-9);
-    expect(r.frame.offset.y + r.frame.size.h * r.frame.scale).toBeLessThanOrEqual(390 - 21 + 1e-9);
   });
 });

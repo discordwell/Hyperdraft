@@ -23,7 +23,10 @@ export type Control = { readonly name: string; readonly nth: number; readonly at
  * A run of words as drawn, or a thing with words of its own. `place`: somewhere a card may be let go, foes from left to
  * right as "foe 1", "foe 2" and the rest as "place 1", with the words drawn on it: a page names few of them in words.
  */
-export type Said = { readonly what: "words" | "card" | "button" | "place"; readonly text: string; readonly at: Point; readonly grey: boolean; readonly on: boolean };
+export type Said = { readonly what: "words" | "card" | "button" | "place"; readonly text: string; /** The same with what stands apart in it apart: a card's cost, its name, its rule. */ readonly runs: readonly string[]; /** What the page calls these words for a screen reader, where they alone are called so: "Stop 19" for a 19. */ readonly called: string | null; readonly at: Point; readonly grey: boolean; readonly on: boolean; readonly stands: Stands };
+
+/** Where it stands: in which named part of the page (`data-region`), with which figure, in what that explains itself. */
+export type Stands = { readonly region: string | null; readonly figure: string | null; readonly tip: string | null };
 
 export type TouchPage = {
   now(): Now;
@@ -48,6 +51,8 @@ export type TouchPage = {
   /** The same for a page that is never still: its words, its controls and what is over it. */
   words(): string;
   said(): readonly Said[];
+  /** The words in a thing, what stands apart in it apart: a sentence that runs on over other lines and marked words is one. `faint`: with what is still fading in. */
+  runs(el: Element, faint?: boolean): readonly string[];
   /**
    * Where a player means by `words`: each thing `said` lists that fits them equally well, a card by its name, and a
    * thing out of sight brought into it. What another thing covers is not found.
@@ -106,6 +111,11 @@ export function touchPage(): void {
   };
   const steps = (g: Gesture | null): readonly Gesture[] => (g === null ? [] : g.kind === "steps" ? g.steps.flatMap(steps) : [g]);
   const nameOf = (el: Element): string => trimmed(el.getAttribute("data-card") ?? el.querySelector("[data-card]")?.getAttribute("data-card") ?? el.getAttribute("aria-label") ?? (el as HTMLElement).innerText).slice(0, 60) || el.getAttribute("data-control") || el.tagName.toLowerCase();
+  const FIGURE = ["data-plate-of", "data-intent-of", "data-status-of", "data-numbers-of", "data-goes-with", "data-figure-of"];
+  const standsIn = (el: Element | null): Stands => {
+    const up = FIGURE.map((a) => el?.closest(`[${a}]`)?.getAttribute(a)).find((v) => v != null) ?? null;
+    return { region: el?.closest("[data-region]")?.getAttribute("data-region") ?? null, figure: up, tip: el?.closest("[data-tip]")?.getAttribute("data-tip") ?? null };
+  };
   const middle = (r: DOMRect): Point => ({ x: Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), y: Math.min(innerHeight - 2, Math.max(2, r.top + r.height / 2)) });
   const foe = (name: string | null): boolean => /^e\d+$/.test(name ?? "");
   const chosen = (el: Element): boolean => el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), [data-selected="true"], :checked');
@@ -245,8 +255,17 @@ export function touchPage(): void {
 
     words: () => [page.stands(), ...page.said().map((s) => `${s.what}${s.grey} ${s.text}`), ...page.controls().map((c) => `${c.on}`)].join("\n"),
 
+    runs: (el, faint = false) => {
+      const nodes: Node[] = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      const seen = (e: Element): boolean => (faint ? e.checkVisibility({ visibilityProperty: true }) : shown(e)) && e.closest("script, style, noscript") === null;
+      for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) if (n.nodeName === "BR" || (n.nodeType === Node.TEXT_NODE && n.parentElement !== null && seen(n.parentElement))) nodes.push(n);
+      return wordRuns(nodes);
+    },
+
     said: () => {
-      const out: { what: Said["what"]; text: string; at: Point; grey: boolean; on: boolean }[] = [];
+      const parts = new Map<object, Node[]>();
+      const out: { what: Said["what"]; text: string; at: Point; grey: boolean; on: boolean; stands: Stands }[] = [];
       const own = new Map<Element, (typeof out)[number]>();
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
@@ -261,23 +280,30 @@ export function touchPage(): void {
         const had = whole === null ? undefined : own.get(whole);
         if (had !== undefined) {
           had.text = `${had.text} ${text}`;
+          parts.get(had)!.push(n);
           continue;
         }
         const last = out.at(-1);
-        // Words of one line of one block are one run.
-        if (whole === null && last?.what === "words" && Math.abs(last.at.y - (r.top + r.height / 2)) < 4 && r.left - last.at.x < 700 && el.closest("div, p, li, section, header") === lastBlock) {
+        // Words of one line of one block are one run, but for two signs side by side, each with a note of its own.
+        if (whole === null && last?.what === "words" && last.stands.tip === (el.closest("[data-tip]")?.getAttribute("data-tip") ?? null) && Math.abs(last.at.y - (r.top + r.height / 2)) < 4 && r.left - last.at.x < 700 && el.closest("div, p, li, section, header") === lastBlock) {
           last.text = `${last.text} ${text}`;
+          parts.get(last)!.push(n);
           continue;
         }
         lastBlock = el.closest("div, p, li, section, header");
-        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: whole === null ? middle(r) : (meets(whole) ?? middle(whole.getBoundingClientRect())), grey: whole !== null && faded(whole), on: whole !== null && chosen(whole) };
+        const it = { what: whole === null ? ("words" as const) : whole.matches(CARD) ? ("card" as const) : ("button" as const), text, at: whole === null ? middle(r) : (meets(whole) ?? middle(whole.getBoundingClientRect())), grey: whole !== null && faded(whole), on: whole !== null && chosen(whole), stands: standsIn(el) };
         out.push(it);
+        parts.set(it, [n]);
         if (whole !== null) own.set(whole, it);
       }
       // A button that is a picture alone: it is seen, and where it is, and not what it is called.
-      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el), on: chosen(el) });
-      for (const p of places()) out.push({ what: "place", text: [p.name, ...out.filter((s) => s.what === "words" && p.at.x - p.w / 2 <= s.at.x && s.at.x <= p.at.x + p.w / 2 && p.at.y - p.h / 2 <= s.at.y && s.at.y <= p.at.y + p.h / 2).map((s) => s.text)].join(" ").slice(0, 80), at: p.at, grey: false, on: false });
-      return out.sort((a, b) => a.at.y - b.at.y || a.at.x - b.at.x).map((s) => ({ ...s, at: { x: Math.round(s.at.x), y: Math.round(s.at.y) } }));
+      for (const el of all(PRESS)) if (shown(el) && !own.has(el) && meets(el) !== null && trimmed((el as HTMLElement).innerText) === "" && ![...own.keys()].some((o) => o.contains(el) || el.contains(o))) out.push({ what: "button", text: "(a picture, no words)", at: meets(el)!, grey: faded(el), on: chosen(el), stands: standsIn(el) });
+      for (const p of places()) out.push({ what: "place", text: [p.name, ...out.filter((s) => s.what === "words" && p.at.x - p.w / 2 <= s.at.x && s.at.x <= p.at.x + p.w / 2 && p.at.y - p.h / 2 <= s.at.y && s.at.y <= p.at.y + p.h / 2).map((s) => s.text)].join(" ").slice(0, 80), at: p.at, grey: false, on: false, stands: standsIn(null) });
+      const calledOf = (s: (typeof out)[number]): string | null => {
+        const el = s.what === "words" ? (parts.get(s)?.[0]?.parentElement?.closest("[aria-label]") ?? null) : null;
+        return el !== null && trimmed(el.textContent) === s.text ? el.getAttribute("aria-label") : null;
+      };
+      return out.sort((a, b) => a.at.y - b.at.y || a.at.x - b.at.x).map((s) => ({ ...s, runs: parts.has(s) ? wordRuns(parts.get(s)!) : [s.text], called: calledOf(s), at: { x: Math.round(s.at.x), y: Math.round(s.at.y) } }));
     },
 
     find: (what, among = "any") => {
@@ -331,5 +357,42 @@ export function touchPage(): void {
     },
   };
   let lastBlock: Element | null = null;
+  /** The nearest element round some words that is a block of its own. */
+  const blockOf = (el: Element): Element => {
+    let b = el;
+    while (b.parentElement !== null && /^(?:inline|contents|ruby)/.test(getComputedStyle(b).display)) b = b.parentElement;
+    return b;
+  };
+  /** Where the words before ended. */
+  type End = { readonly block: Element; readonly right: number; readonly left: number; readonly mid: number; readonly small: boolean };
+  const wordRuns = (nodes: Iterable<Node>): string[] => {
+    const out: string[] = [];
+    let last: End | null = null;
+    let blank = false;
+    for (const n of nodes) {
+      const raw = n.textContent ?? "", el = n.parentElement;
+      if (n.nodeName === "BR") last = null;
+      if (n.nodeType !== Node.TEXT_NODE || el === null) continue;
+      if (raw.trim() === "") {
+        blank = true;
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0), first = rects[0], end = rects.at(-1);
+      if (first === undefined || end === undefined) continue;
+      const block = blockOf(el), size = parseFloat(getComputedStyle(el).fontSize) || 14;
+      const space = blank || /^\s/.test(raw);
+      const level = last !== null && Math.abs(first.top + first.height / 2 - last.mid) < first.height * 0.6;
+      const near = last !== null && last.block === block && (level ? first.left - last.right < (space ? 1.2 * size : 1.5) && first.left > last.left - 1 : space) && (space || !last.small || !/^\p{Lu}/u.test(raw));
+      // A text that keeps its own lines has each for itself.
+      const lines = /^pre/.test(getComputedStyle(el).whiteSpace) ? raw.split("\n").map(trimmed).filter((l) => l !== "") : [trimmed(raw)];
+      if (near && lines.length > 0) out[out.length - 1] = `${out.at(-1)!}${space ? " " : ""}${lines.shift()!}`;
+      out.push(...lines);
+      last = { block, right: end.right, left: end.left, mid: end.top + end.height / 2, small: /[\p{Ll}\d]$/u.test(raw) };
+      blank = /\s$/.test(raw);
+    }
+    return out;
+  };
   (window as unknown as Win).__touch = page;
 }

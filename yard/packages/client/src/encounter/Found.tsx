@@ -54,7 +54,7 @@ const SHADE = 6;
 const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
 /** The left edge of what lies at the top right in a fight, what he keeps and the buttons (His.tsx, Corner.tsx), where it stands as high as the band's strip. Regression (a reader, 2026-12-24): beside the long file of the Night Exchange the slip lay on the casebook's button. */
-export const keptFrom = (strip: Rect, kept: readonly Pick<DOMRect, "left" | "top" | "bottom" | "width">[]): number =>
+const keptFrom = (strip: Rect, kept: readonly Pick<DOMRect, "left" | "top" | "bottom" | "width">[]): number =>
   Math.min(strip.x + strip.w, ...kept.filter((r) => r.width > 0 && r.top < strip.y + strip.h && r.bottom > strip.y).map((r) => r.left - 8));
 
 /** How wide a slip has to be beside a band so tall for all its words to be on it. */
@@ -65,7 +65,7 @@ export const wordsNeed = (words: string, tall: number, size: number, u: number):
  * Whether the slips have the room they need beside the band, up to `right`, or hang under it, and how wide each is there.
  * Regression (a phone, 2026-12-25): two at once shared the room alike, and the longer lost its first row and its last.
  */
-export function besideBand(from: number, right: number, needs: readonly number[], u: number): { readonly down: boolean; readonly w: readonly number[] } {
+function besideBand(from: number, right: number, needs: readonly number[], u: number): { readonly down: boolean; readonly w: readonly number[] } {
   const least = needs.map((n) => Math.max(n, SLIP.least * u));
   const spare = (right - from - least.reduce((a, b) => a + b, 0)) / needs.length;
   return { down: spare < 0, w: least.map((w) => w + Math.max(0, Math.min(spare, SLIP.wide * u - w))) };
@@ -75,7 +75,7 @@ export function besideBand(from: number, right: number, needs: readonly number[]
  * Where a slip that hangs under the band begins: right of the sign of the fight's rule where that hangs there, and of his health, which hangs there on a phone.
  * Regression (somebody new to the Other Mr. Sloane, 2026-12-24): "He signed it" lay under his health for the rest of the fight.
  */
-export const hangsFrom = (corner: number, sign: number, health: Rect | undefined, u: number): number =>
+const hangsFrom = (corner: number, sign: number, health: Rect | undefined, u: number): number =>
   Math.max(corner, sign, health === undefined ? 0 : health.x + health.w) + SLIP.pad * u;
 
 /**

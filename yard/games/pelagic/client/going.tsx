@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
+import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -160,7 +161,6 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const here = (is: (c: Entry) => boolean): CardView[] => [...cards.values()].filter(is).map((c) => c.face);
   const home = here((c) => c.home);
   const kinds = { home: kindsIn(home), down: kindsIn(here((c) => !c.home && c.stands === "counts")) };
-  const spare = deck.down - deck.least;
   const lay = gatheredLay(box);
   const plain = deck.cards.flatMap((c) => (c.stands === "follows" ? [{ uid: c.uid, card: o.run.deck.find((x) => x.uid === c.uid)?.card as string | undefined }] : []));
   const legal = useMemo(() => new Set(m.legal.map((x) => x.key as string)), [m.legal]);
@@ -247,7 +247,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const first = key !== null && cards.has(key) ? key : ((kinds.home[0] ?? kinds.down[0])?.cards[0]?.uid ?? null);
   const side = (row: Row, more: Pick<Side, "head" | "count" | "beside" | "under" | "swims" | "apart">): Side => ({ name: row, zone: `deck-${row}`, kinds: kinds[row], drop: DECK_DROP[row], lit: held !== null && held.over === DECK_DROP[row] && held.from !== row, ...more });
   const hunt = ended ? [] : huntsAhead(o.run.map);
-  const least = useTip(DECK_WORDS.needs(act, deck.least, spare));
+  const least = useTip(DECK_WORDS.needs(act, deck.least, deck.down));
   const sources = <Sources plain={plain} line={deck.sources} phone={phone} />;
   const counts = (
     <>
@@ -276,7 +276,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
           const c = cards.get(x.uid)!;
           return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (ended ? openWiki(THING.card(c.face.card)) : (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c)))}>{figure}</Mine>;
         }}
-        instead={(x) => (no?.uid === x.uid ? why(cards.get(x.uid)!) : null)}
+        instead={(x) => (no?.uid !== x.uid ? null : cards.get(x.uid)!.stands === "always" ? DECK_WORDS.stuck.always : o.gang === null ? DECK_WORDS.later : DECK_WORDS.stuck.cannot(act, deck.least))}
         under={(x, pointed) => {
           const c = cards.get(x.uid)!;
           return (
@@ -320,7 +320,7 @@ function Mine(props: {
   const tip = useCardTip(c.face, { title: says, ...face });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
   return (
-    <span {...asItIs(c.face)} data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-y" : undefined }}>
+    <span {...asItIs(c.face)} data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? PAN_Y : undefined }}>
       {k === null ? (
         <UiButton tip={tip} attrs={attrs} label={name} onClick={props.onNo}>{props.children}</UiButton>
       ) : (

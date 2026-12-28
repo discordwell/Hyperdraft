@@ -77,7 +77,7 @@ const press = (what: Press): void => {
 };
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} press={press} />);
+  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} storage={browserStorage()} press={press} />);
 });
 
 /** Fetches the files the page's head names so into the browser's own copies before anything asks for them, all at once; done when they are there, or lost, or at once in a browser that would never say. */

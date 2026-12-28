@@ -25,7 +25,7 @@ import type { Past } from "../shared/session/past.ts";
 import { DIFFICULTY_NAME, streakWords } from "../shared/session/past.ts";
 import { shade } from "./front.ts";
 import type { Teller } from "../shared/session/called.ts";
-import { TUTORIAL_TIP, difficultyLine, pressOn } from "../../../shell/src/app/starts.ts";
+import { TUTORIAL_TIP, beside as whatItDoes, pressOn } from "../../../shell/src/app/starts.ts";
 import type { TitleRun } from "./starts.ts";
 import { litOf } from "./starts.ts";
 import { InARow } from "./Streak.tsx";
@@ -34,6 +34,8 @@ import { ToldFirst, byFinger, useAsking } from "./ToldFirst.tsx";
 import { TITLE_TINY } from "./title-still.gen.ts";
 import TITLE_STILL from "./title-still.webp";
 import "./title-style.ts";
+import { useInputKind } from "../shared/app/input.ts";
+import { SpeakerSign, soundTip } from "../shared/ui/Speaker.tsx";
 
 /**
  * The title's picture standing still (gfx/title-still.ts), where the picture itself will lie: what is behind the cover
@@ -209,6 +211,9 @@ export type TitleFacts = {
   /** What Hard does; nothing before the game has come. */
   readonly hard?: string;
   readonly press: (what: Press) => void;
+  /** Whether anything is heard, and the speaker's press, which leads nowhere (ui/Speaker.tsx). */
+  readonly sound: boolean;
+  readonly onSound: () => void;
   /** The press the page is still bringing the game for. */
   readonly pressed?: string | null;
   /** What a save that cannot be continued says, and how many rows of the menu it takes. */
@@ -301,7 +306,7 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
   };
   const both = (
     <>
-      <MenuButton {...start("regular")} tip={tip("regular", difficultyLine({}, "regular"))}>
+      <MenuButton {...start("regular")} tip={tip("regular", whatItDoes({}, "regular"))}>
         REGULAR
       </MenuButton>
       <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>
@@ -371,6 +376,7 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
             {what.toUpperCase()}
           </SmallButton>
         ))}
+        <SoundButton on={props.sound} onClick={props.onSound} />
       </div>
       {/* Until this browser has begun a run, where the page records (docs/yard/site/DESIGN.md 4.4). */}
       {props.records && (
@@ -379,6 +385,16 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
         </p>
       )}
     </nav>
+  );
+}
+
+/** The speaker, at that row's end. */
+function SoundButton(props: { readonly on: boolean; readonly onClick: () => void }) {
+  const phone = useFrameNow()?.form === "phone", tip = useTip(soundTip(props.on, useInputKind() === "touch")), choice = frontChoice(false, true);
+  return (
+    <button type="button" {...tip} data-control="sound" aria-label={tip["data-tip"]} {...(phone ? { style: { flex: "0 0 auto", width: "var(--tap-min)", padding: 0, display: "grid", placeItems: "center" } } : choice)} onClick={props.onClick}>
+      <span className="front-sound"><SpeakerSign sound={props.on} /></span>
+    </button>
   );
 }
 

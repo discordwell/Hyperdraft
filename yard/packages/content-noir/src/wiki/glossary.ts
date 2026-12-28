@@ -16,7 +16,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lips", name: "Lips", kind: "symbol", glyph: "lips", short: "One of the five symbols: talking.", forms: ["lips"], rules: [1] },
   { id: "key", name: "Key", kind: "symbol", glyph: "key", short: "One of the five symbols: getting in.", forms: ["keys?"], rules: [1] },
   { id: "book", name: "Book", kind: "symbol", glyph: "book", short: "One of the five symbols: knowing.", forms: ["books?"], rules: [1] },
-  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It is never one of the different symbols that a Hunch or a card counts.", forms: ["wilds?"], rules: [2, 151, 92] },
+  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. Where different symbols are counted, it is not one.", forms: ["wilds?"], rules: [2, 151, 92] },
 
   // Statuses
   { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the case.", rules: [73, 65] },
@@ -38,7 +38,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card you draw while Drunk may have no symbols this turn: you can play it, but not spend it.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
   { id: "scry", name: "Scry", kind: "keyword", glyph: "eye", canonical: "scry", short: "Reveal the next N unseen cards of your draw pile at once, then order them and your window, discarding any. A short draw pile shuffles your discard pile in.", forms: ["Scry", "scry", "scries", "scried"], rules: [86, 87, 90] },
   { id: "window", name: "Window", kind: "keyword", glyph: "window", short: "The cards on top of your draw pile you have seen, in order. You draw from its front.", forms: ["window"], rules: [85, 88, 89] },
-  { id: "fill", name: "Fill", kind: "keyword", short: "Fill N puts N wilds on the case at once.", forms: ["Fill(?= (?:\\d|N\\b))"], rules: [38] },
+  { id: "fill", name: "Fill", kind: "keyword", short: "Fill N puts N wilds on the case at once. Press a step first and they go there.", forms: ["Fill(?= (?:\\d|N\\b))"], rules: [38] },
   { id: "temporary", name: "Temporary", kind: "keyword", canonical: "temporary", short: "A card added to your hand for this case only. It is never drawn, so never Paired.", forms: ["temporary"], rules: [144] },
   { id: "draw", name: "Draw", kind: "keyword", canonical: "draw", short: "Take the next card of your draw pile into the right end of your hand. You draw 5 as your turn starts.", forms: ["Draw", "draws?", "drew", "drawn"], rules: [13, 14, 18, 19, 20] },
   { id: "discard", name: "Discard", kind: "keyword", canonical: "discard", short: "Move a card from your hand to your discard pile. The rest of your hand is discarded as your turn ends.", forms: ["Discard", "discards?", "discarded"], rules: [21, 16] },

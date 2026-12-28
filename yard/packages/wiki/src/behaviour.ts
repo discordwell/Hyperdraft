@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, EnemyId, EnemySlot, FoePut, Game, Op, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, getsUpSays, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { actionText, andList, caseEffects, caseSlots, slotHealth, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, getsUpSays, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 import { shareWords } from "./plan/core-words.ts";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
@@ -606,8 +606,15 @@ export function sameOnHard(game: Game, foe: EnemyDef, parts: Added = []): string
   return foeHealth(game, foe).hard === null ? "It is the same on Hard." : `On Hard only its ${w.healthLost ?? healthWord(w)} changes.`;
 }
 
-/** The health a foe has as it comes into one fight, on the first and the last day its people may be met on (content `CaseDef.grows`). */
-export const healthIn = (game: Game, enemy: EnemyDef, difficulty: Difficulty, c: CaseDef): readonly number[] => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c));
+/**
+ * The health a foe has as it comes into one fight, the least first: what its place in that fight gives it (content `EnemySlot.hp`), else its kind's, on the
+ * first and the last day its people may be met on (`CaseDef.grows`).
+ * Regression (a newcomer to Santa Claude, 2026-12-27): "51 health" on Hard under each of four fights, and the foe had 60 in the one he came from.
+ */
+export function healthIn(game: Game, enemy: EnemyDef, difficulty: Difficulty, c: CaseDef): readonly number[] {
+  const kind = (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)), places = caseSlots(c).filter((s) => s.enemy === enemy.id);
+  return (places.length === 0 ? kind : places.flatMap((s) => slotHealth({ difficulty }, s).hp ?? kind)).sort((a, b) => a - b);
+}
 
 /** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
 export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {

@@ -2,14 +2,12 @@
 // part of the script (pages.tsx), and the picture an act begins on, over its first page. Where the run is, is route.ts's.
 // The title waits for this file, so what is drawn after it is never imported here (packages/shell/test/first-script.test.ts).
 
-import { useEffect, useRef } from "react";
 import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { SKIN_INKS, Waiting } from "../../../packages/shell/src/app/waiting.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -17,28 +15,27 @@ import { layerOf } from "./grid.tsx";
 import { Again, Fight, PAGES, type Pages, SettingsPage, fightKeys, sceneOf } from "./later.tsx";
 import type { Dressed } from "./pages.tsx";
 import { SERVICE, route } from "./route.ts";
-import { ScenePage } from "./scenes.tsx";
+import { GoesOn, ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Title } from "./title.tsx";
 import { TRIAL, triedNow } from "./trying.ts";
+import { TritonAlone } from "./triton.tsx";
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------
 
 /** The act whose picture stands over the page now: the one just begun, once its slope is the page. */
 export function begunNow(m: Pick<Model, "obs" | "shown" | "local">): ActBegun | null {
   const o = pageObs(m);
-  return m.local.scene !== null && o?.run.act === m.local.scene && o.screen.view === "board" ? m.local.scene : null;
+  const { scene } = m.local;
+  return scene !== null && scene !== "left" && o?.run.act === scene && o.screen.view === "board" ? scene : null;
 }
 
 /** The picture an act begins on, over the whole window; a press anywhere, CONTINUE or a key goes on to its slope. */
 function Begun(props: ViewProps<Shape>) {
   const act = begunNow(props.model);
-  const go = useRef<HTMLButtonElement>(null);
-  // CONTINUE takes the focus, so Enter and Space go on; Escape does by the slice's `cancel`.
-  useEffect(() => go.current?.focus({ preventScroll: true }), [act]);
   if (act === null) return null;
-  const on = () => props.send({ kind: "local", msg: { t: "scene", act: null } });
+  const on = () => props.send({ kind: "local", msg: { t: "scene", of: null } });
   return (
     <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
       <ScenePage
@@ -46,11 +43,7 @@ function Begun(props: ViewProps<Shape>) {
         region="scene-picture"
         box={props.box}
         level={levelOf(props.model.shell.settings.motion)}
-        right={
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: "On to the slope." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), on())}>
-            CONTINUE
-          </TipButton>
-        }
+        right={<GoesOn key={act} line="On to the slope." on={on} />}
       />
     </div>
   );
@@ -96,6 +89,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const Signs = useLater(PAGES).it?.RunCorner;
       return Signs === undefined ? null : <Signs {...p} />;
     },
+    sound: TritonAlone,
     settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).

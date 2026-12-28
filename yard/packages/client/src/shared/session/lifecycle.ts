@@ -11,7 +11,7 @@ import type { KeyValueStore } from "./save.ts";
 import { SAVE_KEY, STORAGE_PREFIX } from "./save.ts";
 
 /** What the page's life needs of the store (app/store.ts `Store`). */
-export type LifeStore = {
+type LifeStore = {
   getSnapshot(): { readonly screen: string; readonly mode: "run" | "guided" | "fixture" | null };
   subscribe(fn: () => void): () => void;
   toTitle(): void;
@@ -19,10 +19,10 @@ export type LifeStore = {
 };
 
 /** The browser's storage manager, as far as it is asked (`navigator.storage`). */
-export type Persist = { persist(): Promise<boolean> };
+type Persist = { persist(): Promise<boolean> };
 
 /** Where the page lives: its window and document (or a test's), its storage, and the device. */
-export type LifeEnv = {
+type LifeEnv = {
   readonly win: EventTarget;
   readonly doc: EventTarget & { readonly visibilityState: string; readonly wasDiscarded?: boolean };
   readonly storage: KeyValueStore | null;
@@ -33,13 +33,13 @@ export type LifeEnv = {
 };
 
 /** The device flag that says the browser was asked to keep storage. */
-export const PERSIST_ASKED = `${STORAGE_PREFIX}persist`;
+const PERSIST_ASKED = `${STORAGE_PREFIX}persist`;
 
 /**
  * The slot as the page compares it: the run it holds, without its record (`rec`), which the page itself rewrites as it
  * is hidden (session.ts `pageHidden`) though nothing of the run moved.
  */
-export function slotPrint(raw: string | null): string {
+function slotPrint(raw: string | null): string {
   if (raw === null) return "";
   try {
     return JSON.stringify({ ...(JSON.parse(raw) as Record<string, unknown>), rec: null });

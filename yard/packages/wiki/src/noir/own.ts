@@ -38,8 +38,10 @@ const otherwise = (s: Line, hard: Line): string => (hard.line === s.line && hard
 function caseParts(id: string, game: Game): readonly OwnPart[] {
   const c = game.content.cases[id as CaseId];
   const room = c?.mech?.["case"] as { readonly says?: Line; readonly hard?: { readonly says?: Line } } | undefined;
+  const says = room?.says, hard = room?.hard?.says;
+  const onHard = hard === undefined ? [] : [`On Hard: ${says === undefined ? whole(hard) : otherwise(says, hard)}`];
   return [
-    ...(room?.says === undefined ? [] : [{ title: "The odd rule", lines: [whole(room.says), ...(room.hard?.says === undefined ? [] : [`On Hard: ${otherwise(room.says, room.hard.says)}`])] }]),
+    ...(says === undefined && hard === undefined ? [] : [{ title: "The odd rule", lines: [...(says === undefined ? [] : [whole(says)]), ...onHard] }]),
     ...(c?.grows === undefined ? [] : [{ title: "Early and late", lines: [whenLine(c.grows)] }]),
   ];
 }
@@ -71,7 +73,7 @@ export const noirOwn: WikiOwn = {
   manual: noirManual,
   lines: {
     quickStart: "Play a card for its effect or spend it for symbols at no energy cost. Fill the last step to close the case, even if enemies are still standing.",
-    relics: " Beat bosses for boss relics. Only the shop sells shop relics. Regular and Hard use the same relics.",
+    relics: " Beat bosses for boss relics; a few can come sooner (rule 100). Only the shop sells shop relics. Regular and Hard use the same relics.",
     cards: " Regular and Hard use the same cards.",
     // The legend of the rarity corners (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a visual indication").
     rarity: (c) => ` A card reward offers commons, uncommons and rares (rule ${c.refs([123])}); a boss offers only rares (rule ${c.refs([101])}).`,

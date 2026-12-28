@@ -29,6 +29,9 @@ export const T = {
   carriage: "carriage",
   play: "play",
   couple: "couple",
+  firstCoupled: "first-coupled",
+  freeCoupled: "free-coupled",
+  firstCard: "first-card",
   pass: "pass",
   activate: "activate",
   repeat: "repeat",
@@ -43,7 +46,6 @@ export const T = {
   alight: "alight",
   cows: "cows-aboard",
   cinder: "cinder",
-  ashPan: "ash-pan",
   dead: "dead-carriage",
   turnStart: "start-of-turn",
   turnEnd: "end-of-turn",
@@ -131,6 +133,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   cars: T.loaded,
   full: T.loaded,
   atBack: T.rear,
+  empty: T.carriage,
   wallCars: T.block,
   colours: T.colour,
   cows: T.cows,
@@ -148,10 +151,12 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   health: T.health,
   scrip: T.money,
   worked: T.activate,
+  firstStands: T.couple,
   ownRepeats: T.repeat,
   frontRepeats: T.repeat,
   itsFires: T.repeat,
   took: null,
+  tookCost: T.energy,
   heard: null,
 };
 
@@ -170,6 +175,7 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
   drawnPast: T.extraCard,
   cinderDrawn: T.cinder,
   played: T.play,
+  stands: T.couple,
   coupled: T.couple,
   shuffled: T.drawPile,
   lost: T.loose,
@@ -186,7 +192,6 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
 const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   moreHeat: () => makes(T.heat),
   firstHeat: () => makes(T.heat),
-  cinderHeat: () => ({ makes: [T.heat], reads: [T.dead, T.cinder] }),
   boilerEvery: () => reads(T.heat),
   moreBlock: () => makes(T.block),
   keepBlock: () => reads(T.block),
@@ -208,6 +213,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   moreEnergy: () => makes(T.energy),
   oweHealth: () => reads(T.energy, T.health),
   playCinders: () => reads(T.cinder),
+  freeCinders: () => reads(T.cinder),
   cheaper: () => reads(T.energy),
   comesBack: () => reads(T.play),
   freeLays: () => reads(T.couple),
@@ -215,7 +221,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   laidTimes: () => ({ ...ACTIVATES, reads: [T.couple] }),
   bothLines: () => reads(T.play, T.couple),
   moves: (h) => ({ makes: "activate" in h ? [T.move, T.activate, T.repeat] : [T.move] }),
-  twice: () => ACTIVATES,
+  twice: (h) => ("in" in h ? { ...ACTIVATES, reads: [T.highball] } : ACTIVATES),
   alightTimes: () => ({ ...ACTIVATES, reads: [T.alight] }),
   burnLate: () => reads(T.alight),
   fireproof: () => reads(T.alight),
@@ -227,6 +233,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   deadMirror: () => reads(T.dead),
   cowsGive: () => ({ makes: [T.heat, T.extraCard], reads: [T.cows] }),
   hitsMore: () => NONE,
+  spills: () => NONE,
   sharedHerd: () => reads(T.cows),
   cowsCount: () => reads(T.cows),
   dragSlips: () => reads(T.drag),
@@ -235,7 +242,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   swingLay: () => ({ makes: [T.uncouple], reads: [T.couple] }),
   highballCost: () => reads(T.highball, T.wide),
   noWideOpen: () => reads(T.wide),
-  fewerCinders: () => reads(T.highball, T.ashPan, T.cinder),
+  fewerCinders: () => reads(T.highball, T.cinder),
   softCinders: () => reads(T.cinder),
   seeTwo: () => reads(T.intent),
   noSmoke: () => reads(T.smoke, T.intent),
@@ -267,9 +274,11 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   spend: (a) => reads(a.what === undefined ? T.heat : { block: T.block, energy: T.energy, scrip: T.money }[a.what]),
   burn: () => reads(T.cinder),
   discard: (a) => reads(a.what === "cinder" ? T.cinder : T.discard),
-  throw: (a) => (a.to === "hand" ? makes(T.cinder) : makes(T.ashPan, T.cinder)),
+  throw: () => makes(T.cinder),
   shuffle: () => reads(T.discard, T.drawPile),
   couple: (a) => (a.from === "cinder" ? makes(T.couple, T.dead) : a.from === "self" ? { makes: [T.couple], reads: [T.fight, T.drawPile] } : makes(T.couple)),
+  stand: () => makes(T.dead),
+  away: () => NONE,
   change: () => makes(T.couple, T.uncouple),
   return: () => NONE,
   next: (a) => (a.what === "noPass" ? reads(T.pass) : a.what === "passes" ? makes(T.pass) : a.what === "noHand" ? reads(T.turnStart) : makes(T.later)),
@@ -282,7 +291,7 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   sitOut: () => makes(T.sitOut),
   tune: () => makes(T.upgraded),
   copy: () => NONE,
-  highball: (a) => ({ makes: a.clean === true ? [T.highball] : [T.highball, T.ashPan, T.cinder], reads: [T.drag] }),
+  highball: (a) => ({ makes: a.clean === true ? [T.highball] : [T.highball, T.cinder], reads: [T.drag] }),
   cows: () => makes(T.cows),
   gather: () => reads(T.cows),
   light: () => makes(T.alight),
@@ -328,7 +337,7 @@ function saysOf(a: Act): Says {
 const joined = (xs: readonly Says[]): Says => ({ makes: xs.flatMap((x) => x.makes ?? []), reads: xs.flatMap((x) => x.reads ?? []) });
 const rolesIn = (s: Says): RoleOf[] => [...new Set(s.makes ?? [])].map((term): RoleOf => ({ term, role: "makes" })).concat([...new Set(s.reads ?? [])].map((term) => ({ term, role: "reads" })));
 
-/** A card's: what it does by being in the deck, and both its lines' acts, at the tier. A card that can't be played (the Cinder, Hard's Ear Tag) is a dead carriage once laid. */
+/** A card's: what it does by being in the deck, and both its lines' acts, at the tier. A card with no lines of its own (the Cinder, Hard's Ear Tag) is a dead carriage once laid. */
 function cardRoles(def: CardDef, tier: number): RoleOf[] {
   if (def.type === "junk") return rolesIn(makes(T.dead));
   const d = cardData(def);
@@ -347,7 +356,7 @@ function fittingRoles(def: RelicDef): RoleOf[] {
 function foeRoles(def: EnemyDef): RoleOf[] {
   const words = def.pattern.actions.flatMap((a) => a.effect).flatMap((o) => (o.op === "mech" && o.id === TRAIN ? [foeWordOf(o.ev)?.word ?? []].flat() : []));
   const data = def.mech?.[TRAIN] as unknown as FoeData | undefined;
-  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE, data?.bursts !== undefined ? reads(T.ashPan) : NONE]));
+  return rolesIn(joined([...words.map((w) => FOE_TERMS[w]), data?.inWay === true ? makes(T.inWay) : NONE, data?.smoke === true ? makes(T.smoke) : NONE, data?.bursts !== undefined ? reads(T.cinder) : NONE]));
 }
 
 /** The pack read for its terms: its cards' acts, its fittings' rules, its foes' words; core's own Block op (a foe's) makes Block. */

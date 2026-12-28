@@ -4,14 +4,14 @@
 // The gods say one thing, the owner's line, built as given (LN264). As a blessing is offered, taken or walked past they
 // say nothing.
 
-import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, ThingsNow, Words } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
-import { barCounted, withFirst } from "../line/bar.ts";
+import { barLands, withFirst } from "../line/bar.ts";
 import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
-import { sendOff, waitsFor } from "./bailiff.ts";
+import { sendOff, turnSaid, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { PUMP_ACT, moreEach } from "./price.ts";
@@ -47,7 +47,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   }
   const standing = new Map(bailiffsStanding(es).map((b) => [b.debt, b.uid] as const));
   const line = lineOf(es);
-  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barCounted(es, line.bar)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
+  const ways = new Map(asked({ ...featsInput(es, line === null ? emptyBar() : barLands(es, line)), first: line === null ? 0 : withFirst(es) }).map((a) => [a.debt, a] as const));
   const view: DebtView = {
     places,
     owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, stands: standing.get(d.id) ?? null, asks: askWords(d.god, now, s.seen), ways: ways.get(d.id)?.ways ?? [], shut: ways.get(d.id)?.shut ?? null })),
@@ -62,6 +62,9 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   };
   return view as unknown as Json;
 }
+
+/** A Bailiff who waits for more than the one turn everybody just in does: the turn he hits on. */
+export const debtThings = (view: Json): ThingsNow => ({ foes: Object.fromEntries((view as unknown as DebtView).waits.filter((w) => w.n > 1).map((w) => [String(w.uid), { turn: { n: w.turn, says: turnSaid(w.turn) } }])) });
 
 export function debtNarrate(view: Json, _words: Words): readonly string[] {
   const v = view as unknown as DebtView;
@@ -185,7 +188,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}, the Carver's half again. Knock him out and he's gone for that fight, and his turn goes by.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}. Knock him out and he's gone for that fight, and his turn goes by.`,
     },
     {
       id: "debt.pay",
@@ -200,7 +203,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     // counter says how many more a debt needs; how many debts one line lets go is left for play to show (LN615).
     {
       id: "debt.feats",
-      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. At the Last Park, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once the last boss is at 1 you can skate with her.`,
+      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. In the last fight, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once the last boss is at 1 you can skate with her.`,
     },
     ...(t.seen === "act1" ? [{ id: "debt.seen", text: "In Act 1 a feat that has let a debt go lets no other go." }] : []),
     { id: "debt.blessings", text: `The blessings, by god. ${byGod}` },

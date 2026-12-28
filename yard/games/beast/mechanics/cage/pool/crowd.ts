@@ -1,6 +1,5 @@
 // The Crowd: the whole room in one door, Special Guest counting more heads (synthesis 5.7; LN256): P-crowd's cards (A3
-// r1, 2026-12-17; the run's results/A3/r1/p1/contract.md). Each card is written at the shape content/pool/skeleton.ts
-// gives it (group, route, role, rarity, kind, each face's operations in order) with the synthesis's numbers
+// r1, 2026-12-17; the run's results/A3/r1/p1/contract.md). Each card is written with the synthesis's numbers
 // (results/A3/r1/p0/synthesis.md 5.7, as its fixer amended them: F1 Special Guest's number, F2 the readers' floors).
 // Every number is a draft number, set high so tuning comes down from strong. cards.ts joins these kinds into the pack's,
 // the probe's in its order, then the pool's.
@@ -26,7 +25,8 @@ export const CROWD_KINDS = {
   tug_of_war: { name: "Tug of War", ...crowd, role: "reader", aimed: false, rarity: "common", base: face(0, c("tug", 100)), upgraded: face(0, c("tug", 200)) },
   // Block by the head: read first for paying twice (LN141), since the heads it reads still pay at the door.
   lean_in_hard: { name: "Lean In Hard", ...crowd, role: "reader", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("blockByHeads", 2)), upgraded: face(0, c("bars", 6), c("blockByHeads", 4)) },
-  head_count: { name: "Head Count", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("draw", 1), c("drawByHeads", 1)), upgraded: face(0, c("draw", 1), c("drawByHeads", 2)) },
+  // As asked, 2026-12-27: nobody in the cage, no card, and whoever is in there hears it counted.
+  head_count: { name: "Head Count", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(2, c("drawByHeads", 1)), upgraded: face(2, c("drawByHeads", 2)) },
   // Used up, once a fight (the fixer's F1, a cap kept): returning, it would pay the cage's whole bill every cycle; better,
   // it does so twice. Its reader leads and its floor follows, so it does not open "Put up # bars." as Put Up Bars does,
   // which stays (page.look-alike; the contract's skeleton, A3 r1 p1).

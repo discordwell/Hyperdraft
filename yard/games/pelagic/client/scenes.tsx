@@ -1,18 +1,20 @@
 // A picture of the story over the whole window (skin/story/), and across its foot a strip with its words and what goes on
 // from it: a screen of the run's introduction (intro.ts) and the ending. The picture an act begins on (views.tsx `Begun`)
-// says nothing, so its button stands alone in the corner. The strip is a bank of sand at the picture's foot, from side to
+// and the first of a won run's two say nothing, so their button stands alone in the corner. The strip is a bank of sand at the picture's foot, from side to
 // side, with the words written in it and a stone for each thing to press. A picture keeps what matters in it clear of it
 // (skin/story/frame.ts).
 
 import type { CSSProperties, ReactNode } from "react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { DesignBox, IntroDrawn, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DARK_WATER } from "./ends.ts";
+import { HOVER } from "./hover.ts";
 import { FIRST, STORY } from "./later.tsx";
 import { picturesIn, read } from "./ready.ts";
 import { frame } from "../skin/story/frame.ts";
@@ -37,11 +39,11 @@ const DRESS = `
 [data-form="phone"] [data-strip="sand"]::before { height: ${SWELL.phone}px; }
 [data-strip] button { ${STONE} min-height: 50px; padding: 5px 24px 8px; transition: translate 90ms ease-out; }
 [data-form="phone"] [data-strip] button { min-height: 44px; padding: 3px 14px 6px; }
-[data-strip] button:hover { ${STONE_LIT} }
+[data-strip] button${HOVER} { ${STONE_LIT} }
 [data-strip] button:active { translate: 0 3px; }
 [data-strip] button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):is(*, :hover) { background: var(--hot); color: var(--on-hot); }
-[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):hover { filter: brightness(1.08); }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):is(*, ${HOVER}) { background: var(--hot); color: var(--on-hot); }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"])${HOVER} { filter: brightness(1.08); }
 [data-strip="sand"] [data-intro-dots] { filter: brightness(0) opacity(.72); }
 [data-strip] [data-control="rules"] { font-size: 0 !important; padding: 5px 24px 8px !important; }
 [data-strip] [data-control="rules"]::after { content: "WIKI"; font-family: var(--font-display); font-size: 18px; }
@@ -149,6 +151,17 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
         </Strip>
       )}
     </>
+  );
+}
+
+/** On from a picture that says nothing: CONTINUE, which takes the focus, so Enter and Space go on; Escape does by the slice's `cancel`. */
+export function GoesOn(props: { readonly line: string; readonly on: () => void }) {
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), []);
+  return (
+    <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.line }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.on())}>
+      CONTINUE
+    </TipButton>
   );
 }
 

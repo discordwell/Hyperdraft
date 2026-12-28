@@ -3,6 +3,9 @@
 
 import type { JunkCardDef, Words } from "../../../packages/core/src/index.ts";
 import { cardId } from "../../../packages/core/src/index.ts";
+import type { CardRow } from "../mechanics/train/cards.ts";
+import { COLOUR } from "../mechanics/types.ts";
+import { BUILDS } from "./cards/index.ts";
 import { STRENGTH } from "./foes.ts";
 
 /**
@@ -56,6 +59,9 @@ export const words: Partial<Words> = {
   // A1 fixer (verifier finding 10, L102): "Hard's price:" said how the card came to be in the deck; the face says what it
   // is now.
   hardJunk: "It never leaves your deck.",
+  // A card's colour, which its face shows by its paint. Regression (four of seven readers, 2026-12-26): they bought a fitting that
+  // counts colours, and the text told a card's only once it was on the train, by another name than the word list has.
+  kinds: Object.fromEntries(Object.values<Readonly<Record<string, CardRow>>>(BUILDS).flatMap((b) => Object.entries(b).map(([id, c]) => [id, COLOUR[c.paint]]))),
   toldBy: "hero",
   // Regression (a player's run, 2026-12-22): a screen reader read out the makers' names of the pictures, "[scene/a1-close]".
   pictureKeys: "unsaid",

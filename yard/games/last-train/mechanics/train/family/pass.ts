@@ -16,7 +16,7 @@ import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import { FITTING, claim, fireCar, missNext } from "../run.ts";
 import { SIDE, aCarriage, alone, carriagesOf, clause, isCarName, moreTimes, numberWord, often, reach, times, ordinal } from "../say.ts";
-import { dataOfCard, sideOf } from "../side.ts";
+import { dataOfCard, isBoxcar, sideOf } from "../side.ts";
 import { bringsUp } from "../foe-words/beside.ts";
 import { highball } from "../whistle.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf, loadedCars, swapPair } from "../who.ts";
@@ -105,13 +105,16 @@ const cardsOn = (ctx: TrainCtx, who: Who, d: Doing): number[] => carriages(ctx, 
 
 /**
  * The act `sitOut`: a carriage misses its own turn in the pass under way, or nothing once that turn has come. Between
- * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does.
+ * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does, but in
+ * a pass whose own turn it misses: it has sat out for that already. Regression (a careful reader's run, 25 December
+ * 2026): a Buffalo Gun with Double Shift behind it was set off in the very pass it sat out, and never had a turn again.
  */
 function sitOut(ctx: TrainCtx, act: ActOf<"sitOut">, d: Doing): void {
-  const { had, rest } = d.chain.pass;
+  const { had, missed, rest } = d.chain.pass;
   for (const uid of cardsOn(ctx, act.who, d)) {
-    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) rest.add(uid);
-    else if (!had.has(uid)) missNext(ctx, uid);
+    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) {
+      if (!missed.has(uid) && !ctx.s.resting.includes(uid)) rest.add(uid);
+    } else if (!had.has(uid)) missNext(ctx, uid);
   }
 }
 
@@ -243,7 +246,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "firstStands" | "cars" | "full" | "atBack" | "empty",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -357,6 +360,13 @@ export const PASS: Family<
       asks: (least) => `if it has activated${least === 1 ? "" : ` ${times(least)}`} this fight`,
       mean: 2.5,
     },
+    firstStands: {
+      reads: (ctx) => ctx.s.fight.firstOn?.length ?? 0,
+      each: "card you coupled here in your first turn that still stands",
+      many: "cards you coupled here in your first turn that still stand",
+      asks: (least) => (least === 1 ? "if a card you coupled here in your first turn still stands" : `if ${numberWord(least)} cards you coupled here in your first turn still stand`),
+      mean: 0.7,
+    },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,
       each: "loaded carriage",
@@ -371,6 +381,12 @@ export const PASS: Family<
       asks: () => "if every carriage is loaded",
       mean: 0.4,
       grows: SCALE_COUNTS.cars,
+    },
+    empty: {
+      reads: (ctx) => Math.max(0, ctx.s.flatcars - (ctx.s.shut?.length ?? 0) - Object.values(loadedCars(ctx)).filter((uid) => !isBoxcar(ctx, uid)).length),
+      each: "empty carriage",
+      asks: (least) => `if ${numberWord(least)} or more of your carriages are empty`,
+      mean: 2,
     },
     atBack: {
       reads: (ctx, d) => (atBack(ctx, d) ? 1 : 0),
@@ -389,8 +405,9 @@ export const PASS: Family<
   holds: {
     twice: {
       stack: "any",
-      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
-      worth: (a) => howMany(a.who) * ONE_MORE,
+      says: (a, w) => clause(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")} twice${a.in === undefined ? "" : " in a Highball"}${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
+      // A Highball in one turn of two or three, and with it one is made that would not have been.
+      worth: (a) => (howMany(a.who) * ONE_MORE) / (a.in === undefined ? 1 : 2),
     },
     moreCars: {
       stack: "add",

@@ -1,0 +1,98 @@
+[
+ {
+  "out": "../in/look/machine-melk-1-above.png",
+  "size": "1344x672",
+  "from": "Melk",
+  "what": "a press: camouflaged jaws from above and below, driven by two thick muscles grown over their pistons; a heavy toothed wheel at one side"
+ },
+ {
+  "out": "../in/look/machine-melk-1-below.png",
+  "size": "1344x672",
+  "from": "Melk",
+  "what": "a press: camouflaged jaws from above and below, driven by two thick muscles grown over their pistons; a heavy toothed wheel at one side"
+ },
+ {
+  "out": "../in/look/machine-melk-2-above.png",
+  "size": "1344x672",
+  "from": "Melk",
+  "what": "a winch: a great drum of chain in a camouflaged frame, tendons for its brake, the round mouth of an engine under it with blue light"
+ },
+ {
+  "out": "../in/look/machine-melk-2-below.png",
+  "size": "1344x672",
+  "from": "Melk",
+  "what": "a winch: a great drum of chain in a camouflaged frame, tendons for its brake, the round mouth of an engine under it with blue light"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-1-above.png",
+  "size": "1344x672",
+  "from": "Bitaxi",
+  "what": "a loom of ivory spars bent like bows from top to bottom, tendons for strings, in its middle a clear round glass with a green garden"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-1-below.png",
+  "size": "1344x672",
+  "from": "Bitaxi",
+  "what": "a loom of ivory spars bent like bows from top to bottom, tendons for strings, in its middle a clear round glass with a green garden"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-2-above.png",
+  "size": "1344x672",
+  "from": "Bitaxi",
+  "what": "a sheaf of slender ivory lances in a turning ring, green light in clear tubes that go over into veins"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-2-below.png",
+  "size": "1344x672",
+  "from": "Bitaxi",
+  "what": "a sheaf of slender ivory lances in a turning ring, green light in clear tubes that go over into veins"
+ },
+ {
+  "out": "../in/look/machine-court-1-above.png",
+  "size": "1344x672",
+  "from": "Court",
+  "what": "one black smooth column out of three stones that float over one another, hair lines of light between them, her nerves laid round them without touching"
+ },
+ {
+  "out": "../in/look/machine-court-1-below.png",
+  "size": "1344x672",
+  "from": "Court",
+  "what": "one black smooth column out of three stones that float over one another, hair lines of light between them, her nerves laid round them without touching"
+ },
+ {
+  "out": "../in/look/machine-court-2-above.png",
+  "size": "1344x672",
+  "from": "Court",
+  "what": "a black slab like an open door, in it a paler sky that is not ours; muscle holds its frame from above and below"
+ },
+ {
+  "out": "../in/look/machine-court-2-below.png",
+  "size": "1344x672",
+  "from": "Court",
+  "what": "a black slab like an open door, in it a paler sky that is not ours; muscle holds its frame from above and below"
+ },
+ {
+  "out": "../in/look/machine-own-1-above.png",
+  "size": "1344x672",
+  "from": "her own",
+  "what": "a heart as large as the bay: rose and mauve chambers, thick vessels going up and down into her ribs, bone bars round it, a warm light within"
+ },
+ {
+  "out": "../in/look/machine-own-1-below.png",
+  "size": "1344x672",
+  "from": "her own",
+  "what": "a heart as large as the bay: rose and mauve chambers, thick vessels going up and down into her ribs, bone bars round it, a warm light within"
+ },
+ {
+  "out": "../in/look/machine-own-2-above.png",
+  "size": "1344x672",
+  "from": "her own",
+  "what": "a loom of tendon and bone: shoulder blades above and below, between them fans of muscle like the ribs of a sail"
+ },
+ {
+  "out": "../in/look/machine-own-2-below.png",
+  "size": "1344x672",
+  "from": "her own",
+  "what": "a loom of tendon and bone: shoulder blades above and below, between them fans of muscle like the ribs of a sail"
+ }
+]

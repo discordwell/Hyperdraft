@@ -22,10 +22,15 @@ export type Chance = {
 };
 
 const KNOWN = new WeakMap<RunPlan, ReadonlyMap<string, Chance>>();
+/** Where a build keeps what was worked out before (kept-odds.ts); nowhere in a page. */
+type Keep = { readonly get: (plan: RunPlan) => ReadonlyMap<string, Chance> | undefined; readonly set: (plan: RunPlan, all: ReadonlyMap<string, Chance>) => void };
+let keep: Keep | undefined;
+export const keepChances = (k: Keep): void => void (keep = k);
+
 /** The chance of everything a stop offers, by its id, worked out once for a plan. */
 export function chances(plan: RunPlan): ReadonlyMap<string, Chance> {
-  const known = KNOWN.get(plan);
-  if (known !== undefined) return known;
+  const known = KNOWN.get(plan) ?? keep?.get(plan);
+  if (known !== undefined) return KNOWN.set(plan, known), known;
   const route = usualRoute(plan);
   const sold = onlySold(plan);
   const out = new Map<string, Chance>();
@@ -40,6 +45,7 @@ export function chances(plan: RunPlan): ReadonlyMap<string, Chance> {
     }
   }
   KNOWN.set(plan, out);
+  keep?.set(plan, out);
   return out;
 }
 

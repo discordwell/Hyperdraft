@@ -1,6 +1,6 @@
-// The way back as a list (UNDO held): from now down to where the act's last boss fell or the run began. A line for each
-// turn of the case he stands in, and for each case, reward and morning before it, with what he took or bought there; what
-// he went back over stays on it, to go forward by again. Pure; ui/WayBack.tsx draws it.
+// The way back as a list (UNDO held): from now down to where the case he stands in began, or between two cases to where the
+// last was won or the day began (undo.ts). A line for each turn of the case, and for the reward and the morning, with what
+// he took or bought there; what he went back over stays on it, to go forward by again. Pure; ui/WayBack.tsx draws it.
 
 import type { JournalEntry } from "./journal.ts";
 import type { Stands } from "./session.ts";
@@ -15,13 +15,16 @@ export type WayList = { readonly lines: readonly Line[]; readonly ends: string }
 
 const ENDS = {
   run: "The run began here.",
-  boss: "The last boss stays beaten: this is as far back as you can go.",
+  case: "The case began here. You can't go back further.",
+  won: "A case you have won stays won. You can't go back further.",
+  day: "The day began here. You can't go back further.",
   save: "This is as far back as you can go.",
 } as const;
 
 /** Why his last step stands, as the pale UNDO says it. */
 export const STANDS: Readonly<Record<Stands, string>> = {
-  boss: ENDS.boss,
+  case: ENDS.case,
+  won: ENDS.won,
   save: ENDS.save,
   stop: "On Hard you can go back only until you move on, and not where chance decided what you got.",
   seen: "On Hard you can't go back over what showed you something new, such as a card you drew.",
@@ -63,7 +66,7 @@ function partsOf(steps: readonly Entry[]): readonly Part[] {
 }
 
 /** The lines, the newest first. He stands before the step numbered `at`; the way has come to `day`, which may be one its last step began. */
-export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly day: number; readonly begins: keyof typeof ENDS }): WayList {
+export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly day: number; readonly begins: "run" | "stop" | "save" }): WayList {
   const { steps, at } = way;
   const marks: { readonly at: number; readonly says: string; readonly took?: readonly Took[]; readonly day: number }[] = [];
   const parts = partsOf(steps);
@@ -78,5 +81,6 @@ export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: numb
   // He stands in the part that began last before here.
   const here = marks.findLastIndex((m) => m.at <= at);
   const lines = marks.map((m, i): Line => ({ at: m.at, says: m.says, took: m.took ?? [], day: i === marks.length - 1 || marks[i + 1]!.day !== m.day ? m.day : null, where: i > here ? "ahead" : i === here ? "here" : "behind" }));
-  return { lines: lines.reverse(), ends: ENDS[way.begins] };
+  const first = parts[0];
+  return { lines: lines.reverse(), ends: ENDS[way.begins !== "stop" ? way.begins : first === undefined || first.name === REWARD ? "won" : first.fight ? "case" : "day"] };
 }

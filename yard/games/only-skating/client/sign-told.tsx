@@ -39,7 +39,7 @@ function reads(all: readonly Told[]): void {
   }
 }
 /** The next of them to be told, or null. `noGrip`: it is for want of any Grip that she would fall. */
-export function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
+function toTell(parts: readonly BillPart[], noGrip: boolean, known: (w: Told) => boolean = knows): Told | null {
   const falls = parts.some((p) => p.why === "falls");
   return TOLD.find((w) => parts.some((p) => p.why === w) && !known(w) && (w === "falls" ? noGrip : w === "closes" || !falls)) ?? null;
 }

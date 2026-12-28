@@ -6,18 +6,12 @@
 // (wiki/terms.ts, T7 r5), handed to the shell whole, so every rule word opens its popout and its wiki page (LN496), and
 // it lays its pages out on the desk and on a phone (`forms`).
 
-import type { Game } from "../../../packages/core/src/index.ts";
-import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
-import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
-import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { terms, termsFor } from "../wiki/terms.ts";
+import { terms } from "../wiki/terms.ts";
+import { laidFace, laidMarks } from "./again.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
@@ -43,69 +37,16 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID, partyGlyph } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { faceOf, meantBy } from "./table.tsx";
+import { meantBy } from "./table.tsx";
 import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 import { WAY, WayStrip, stood } from "./way-back.tsx";
+import cover from "../cover.webp";
 import { foePicture } from "./wiki.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "only-skating";
-
-/**
- * Every rules text a player reads on a card or a thing offered: each card at each tier a run reaches, each board part,
- * each blessing's words. A text the line cannot word yet is left out.
- */
-export function rulesTexts(g: Game): readonly string[] {
-  const tc = { game: g, combat: null };
-  const tiers = Array.from({ length: Math.max(1, topTier(g)) + 1 }, (_, t) => t);
-  const safe = (f: () => string | null): string[] => {
-    try {
-      const t = f();
-      return t === null ? [] : [t];
-    } catch {
-      return [];
-    }
-  };
-  const blessings = (): string[] => {
-    try {
-      return blessingsOf(debtTuning(g)).map((b) => b.says);
-    } catch {
-      return [];
-    }
-  };
-  return [...Object.values(g.content.cards).flatMap((c) => tiers.flatMap((t) => safe(() => cardTextAt(tc, c, t)))), ...Object.values(g.content.relics).flatMap((r) => safe(() => relicText(tc, r))), ...blessings()];
-}
-
-/**
- * The game's whole registry as the shell is handed it (T7 r5, unit words; LN496, LN606): its terms (wiki/terms.ts) over
- * its status table's rows (packages/wiki/src/game-terms.ts), so a status chip anchors its term as a kind on the bar or a
- * god's mark does. Every sentence the shell draws marks these terms (ui/Words.tsx): a hover opens the popout, a click
- * the term's page in the game's wiki panel. The wiki builds the same registry from the same file. The page itself takes
- * the file's `terms`, which are these at the pack's own tuning, and which a build gives it without the pages and the
- * questions (the shell's node/terms.ts): asked for through this function they all came before the title, 12 KB packed.
- */
-export const registryOf = (g: Game): GameTerms => withStatusRows(g, termsFor(g));
-
-/**
- * Every term the client can explain, by each word it is written as (its name and its forms), with its popout: what a
- * part of the client or a test reads one meaning by ("ride", "Grip", "debt").
- */
-export function termsOf(g: Game): Readonly<Record<string, string>> {
-  return Object.fromEntries(registryOf(g).terms.flatMap((t) => [t.name, ...(t.forms ?? [])].map((f) => [f, t.short] as const)));
-}
-
-/**
- * The terms the pack's rules text says, by the word as it says it, each with its popout: the shell's keywords, which mark
- * a card's words only for a game that gives no terms (ui/card/Card.tsx). This game gives its terms, so they mark its cards
- * as written (registry.ts: a capitalised form only as written), and the page has no keywords (`words` below); these stay
- * for the tests that hold a card's words to what explains them. A card says what it does in the rule's words and does not explain the mechanic (LN495): the popout and the wiki do.
- */
-export function keywordsOf(g: Game): Readonly<Record<string, string>> {
-  const c = compileTerms(registryOf(g));
-  return Object.fromEntries(rulesTexts(g).flatMap((text) => findTerms(c, text).map((h) => [text.slice(h.start, h.end), h.term.short] as const)));
-}
 
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
@@ -126,6 +67,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before any other opens. A lost run's next page is the same picture gone on, and says YOU LOST in it.
+  over: { won: "You set Velvet free.", lost: null },
   // The map is "Map", never the zine (VOICE.md: a control's words stay plain).
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", map: "Map" },
   keywords: {},
@@ -177,6 +120,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
   forms: FORMS_LAID,
+  // The picture of the site's front page, she whole on it.
+  cover: { picture: cover, wide: 1200 / 750, keeps: [0.2, 0.8] },
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
   // The title is one picture: it has no edge inside a window of 21 by 9 either (lead, 2026-12-24).
@@ -191,7 +136,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
   // A card of a look at the draw pile (Scout's) is the card it is in her hand, with its picture and its number.
-  sort: { face: (c) => faceOf(c as unknown as Parameters<typeof faceOf>[0]) },
+  sort: { face: laidFace, marks: laidMarks },
   // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
@@ -200,6 +145,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   // What the page of a run she kept is told by, the gods' gifts with it (kept.ts).
   kept: { look },
+  // Which cards of her line a part goes with is said by the strip on it (fit.tsx).
+  worksWith: "own",
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.

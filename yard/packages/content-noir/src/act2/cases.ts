@@ -296,10 +296,17 @@ export const pourNight: CaseDef = {
 /** The envelope with the Grit he has from it: the slow turn is on his chips. */
 const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: 1 less energy and 1 card spent next turn, and he hits ${grit} harder.`, short: `Take it: he hits ${grit} harder`, sign: { pic: "envelope", n: `+${grit}` } }, rule: { id: "bought" } });
 
+/** What it does to you on Hard to show him the same thing twice in a turn (mechanics rooms/again.ts). */
+const SEEN_IT = 3;
+const KNOWS_YOU: CaseRules = {
+  says: { line: `Benny has told them all your tricks: each card with a symbol you've already played this turn hits you for ${SEEN_IT}.`, more: `Wilds don't count. ${goSlow(TAKEN_ON_HARD).says!.line}`, short: `A symbol twice hits you for ${SEEN_IT}`, ahead: `A symbol you play twice in a turn hits you for ${SEEN_IT}`, sign: { pic: "envelope", n: `−${SEEN_IT}` } },
+  rule: { id: "bought", again: SEEN_IT },
+};
+
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon), in a private room at the back of the Bell. */
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
-  mech: saysOnHard(goSlow(TAKEN), goSlow(TAKEN_ON_HARD)),
+  mech: saysOnHard(goSlow(TAKEN), KNOWS_YOU),
   place: { plate: "bg/case/bennys_envelope", mirror: false, ways: [] },
   opening: null,
   people: [],

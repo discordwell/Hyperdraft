@@ -6,14 +6,16 @@
 // wiring check holds every encounter of the acts built to a frame so tagged.
 
 import { CREDITS } from "./credits.ts";
-import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
+import type { Action, CaseDef, EncounterState, Game, GameState, IntentView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { neverSaid, partsShown } from "../content/signs.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
@@ -35,7 +37,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: p.status, n: p.stacks, times: 1 };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1 };
     case "flees":
       return { glyph: "flee", n: null, times: 1 };
     case "heal":
@@ -50,6 +52,10 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: "act", n: null, times: 1 };
   }
 }
+
+/** A foe's moves of this turn as the state holds them: one that does not get to its move has the one sign for that, and what comes to nothing no number. */
+const heldMoves = (i: IntentView, also: IntentView | undefined): readonly ReturnType<typeof heldChip>[] =>
+  neverSaid(i) !== null ? [{ glyph: "gone", n: null, times: 1 }] : [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map(heldChip).map((c) => (x.nothing === "noEffect" && c.n === 0 ? { ...c, n: null, times: 1 } : c)));
 
 export const facts: FactsTable<Shape> = {
   budgets: { title: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
@@ -91,7 +97,7 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
         statuses: { ...held(x.statuses), ...Object.fromEntries(countChips((o as Tried).counts ?? [], x.uid).map((c) => [c.glyph, c.n])) },
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: heldMoves(x.intent, (o as Tried).ahead?.[0]?.also[x.uid]) },
       })),
     ];
   },
@@ -208,6 +214,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
   const seen = new Set<string>();
+  let onRoad: GameState | null = null;
   // A relic offered (a harder fight's, a boss's, a prize's), once, and the page the run goes on to once it is taken.
   const relicFrames = (at: GameState) => {
     const o = observe(g, at);
@@ -271,7 +278,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
         if (id === null || seen.has(`event-${id}`)) continue;
         seen.add(`event-${id}`);
-        push(`event-${id}`, pastScenes(there!));
+        push(`event-${id}`, (onRoad = pastScenes(there!)));
       }
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
@@ -304,6 +311,13 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // The events the policy never came by, each at a stop it did: every other one is met already.
+  for (const e of onRoad === null ? [] : EVENTS.filter((x) => !seen.has(`event-${x.id}`))) {
+    const at = structuredClone(onRoad!);
+    Object.assign(at.run, { act: e.acts?.[0] ?? at.run.act, gold: Math.max(at.run.gold, 60) });
+    at.run.mech = { ...at.run.mech, limit: { ...(at.run.mech?.["limit"] as object), met: EVENTS.filter((x) => x.id !== e.id).map((x) => ({ act: 0, stop: "", event: x.id })) } };
+    push(`event-${e.id}`, at);
+  }
   // Every encounter of the pack, by act: its first turn, entered from a new run, whether or not the fixed policy met it.
   // Its staging (page.ts STAGING_TAG): the turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a
   // frame at rest shows nobody acting, so it is not asked who acts.

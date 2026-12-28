@@ -14,7 +14,7 @@ wide again in the loud one and a fifth in the plain (as asked, 2026-12-24); in t
 figures, wider than its letters by the room in their middles alone, their strokes as they were, all ten of one width, so a
 number is read at a glance, does not jump as it counts, and a nought is no O; its plus, minus, equals and cross, as large as a figure;
 and in all of them ≡ ✕ ● ✻ ⌘, which neither family has, and █, the black box of a name that is struck out (`struck_out`).
-Again only when a sign is wanted that signs.txt has not (client/test/letters.test.ts names it):
+Again only when a sign is wanted that signs.txt has not (client/test/pictures.test.tsx names it):
 
     python3 -m venv <folder> && <folder>/bin/pip install fonttools==4.55.3 brotli==1.1.0
     <folder>/bin/python -I cut.py <a copy of github.com/google/fonts at ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9>

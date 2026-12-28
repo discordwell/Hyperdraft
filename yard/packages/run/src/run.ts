@@ -15,7 +15,8 @@ import type { Act, Difficulty, Game, Place, Refused, RunEvent, RunState, Stepped
 import { Work } from "./work.ts";
 
 export type Run<G extends Game = {}> = {
-  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState<G>;
+  /** `meets`: cards of the Book's `offers.first` that are among the first ones offered, whatever the dice say. */
+  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly meets?: readonly string[] }): RunState<G>;
   legal(s: RunState<G>): readonly Act<G>[];
   /** One act by its key. The state given is never changed. */
   step(s: RunState<G>, key: string): Stepped<G> | Refused;
@@ -81,14 +82,14 @@ function rulesFor(book: Book): Run {
   }
 
   return {
-    newRun({ seed, difficulty }) {
+    newRun({ seed, difficulty, meets }) {
       if (numbers.foeHits[difficulty] === undefined) throw new Error(`there is no difficulty "${difficulty}": \`numbers.foeHits\` has ${Object.keys(numbers.foeHits).join(" and ")}`);
       const w = new Work(book, {
         difficulty, dice: newDice(seed), act: 1, chart: { stops: [] }, boss: "", path: [], place: { at: "chart" }, asks: [],
         health: numbers.health, healthMax: numbers.health, ...(book.gold ? { gold: book.gold.start } : {}),
         deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 })), artifacts: [],
         rare: book.offers?.rare.start ?? 0, removals: 0, begins: [], promises: [], left: [], chosen: [], own: book.own?.() ?? null,
-        shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(book),
+        shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(book), ...(meets ? { meets } : {}),
       });
       w.beginAct(1);
       w.offer({ from: "opening", gold: 0, mended: 0, gained: null, cards: null, artifacts: artifactsOf(book, w.s, "opening", book.prizes?.opening ?? 0) });

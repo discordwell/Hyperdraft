@@ -47,7 +47,7 @@ function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; re
  * The card one tier up as `faceOf` draws it, or null for a card with no next tier: junk, and a card at the game's top
  * tier (core `CardFaceView.upgrade`, its words at this tier and the next, null for both). Its tooltip's title says the
  * metal it would be raised to; its line is the raised card's words. `to`: the tier and words of the raise on offer; with
- * none, the forge's own (Keld's Heirloom rises two tiers).
+ * none, the forge's own (Heirloom rises two tiers).
  */
 export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { readonly tier: number; readonly text: string }): Raised | null {
   if (c.upgrade === null || !raisesTo(c)) return null;

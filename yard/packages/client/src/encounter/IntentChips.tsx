@@ -49,7 +49,7 @@ import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerS
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
-import { AHEAD, payRect } from "./ways.ts";
+import { AHEAD, payRect, THEN_W } from "./ways.ts";
 
 /** The chips' gap in a row, at u = 1. */
 const GAP = 6;
@@ -100,7 +100,7 @@ export type RowPlace = { readonly slot: ChipSlot; readonly lines: 1 | 2; readonl
  * (`others`) lies there. Asked anew each time. Regression (seen on a phone, 2026-12-24): at Lindauer's the Doorway's stood
  * beside her head for the file's sake, at under half its size and on the next man's 26, with her own place free.
  */
-export function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
+function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
   const at = (s: ChipSlot, under: readonly Rect[]): RowPlace => {
     const { lines, natural, k, from } = rowFit(row, gap, s, apart, under, first ? SPILLS : 0);
     const w = natural * k;
@@ -161,13 +161,13 @@ export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presente
 function Next(props: { readonly u: number; readonly children: ReactNode }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 3 * props.u, marginLeft: 2 * props.u }}>
-      <Then size={18 * props.u} />
+      <Then size={THEN_W * props.u} />
       {props.children}
     </span>
   );
 }
 
-/** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
+/** The arrow that says what comes then: before the grey chips of a man's next turn, whether he acts now or sits this one out, and between a chip and what comes of it (`Chip.follows`). */
 function Then(props: { readonly size: number }) {
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--paper)", filter: "drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))" }}>
@@ -324,7 +324,10 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
-  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} acts={props.acts} presses={presses} />;
+  const drawn = (c: Chip, i: number) => {
+    const chip = <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} acts={props.acts} presses={presses} />;
+    return c.follows !== true ? chip : <Next key={i} u={u}>{chip}</Next>;
+  };
   // The last of several is what goes over the others where they are too many for one line.
   const first = props.tail === undefined && !justIn && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
   const tail = after.length === 0 ? props.tail : (
@@ -355,9 +358,12 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
-        visibility: placed ? "visible" : "hidden",
+        // Unset once it is placed, and never "visible": that would show it in a layer that has left (styles.ts, `[data-ends]`).
+        visibility: placed ? undefined : "hidden",
         // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
-        zIndex: props.door === true ? 1 : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
+        // Whom the card held out calls in lies over the men's signs, where there is no room beside them: it is what one weighs then. Regression
+        // (a player by thumb, 2026-12-28): at Mayor Hale's the two gunmen's faces were under a man's +1, and he never knew who would come.
+        zIndex: props.row["data-called"] !== undefined ? "calc(var(--z-live) + 2)" : props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
       }}
     >
@@ -383,7 +389,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
   // Who comes in is shown by the face he will come in with.
-  const comes = c.sym === "arrive" || c.sym === "again";
+  const comes = c.sym === "arrive" || c.sym === "again" || c.sym === "rises";
   const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
   const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
   if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });

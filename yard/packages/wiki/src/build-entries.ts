@@ -6,7 +6,7 @@
 import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
 import type { Address, AnyEntry, Ask, Entries, EventEntry, Marked, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
-import { ENTRIES_V, coursesIn, linksOf, signsIn } from "./entries.ts";
+import { ENTRIES_V, UNDOES, coursesIn, linksOf, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import { standsIn } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
@@ -114,7 +114,7 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
   // An event has its entry already: a page a game has of it for its rules pages is not a second one here.
   const events = new Set((own.events ?? []).map((v) => v.id));
   const pages = [
-    ...(terms.pages ?? []).filter((p) => standsIn(own, `u:${p.id}`) && !events.has(p.id) && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => standsIn(own, `u:${p.id}`) && !events.has(p.id) && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.pic === undefined ? {} : { pic: p.pic }), ...(p.under === undefined ? {} : { under: p.under }), ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
@@ -144,9 +144,9 @@ const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...
 const drawnIn = (text: Marked): Address[] => linksOf(text).filter((to) => /^[cer]:/.test(to));
 /** How to play as the game says it, or its hints' lines until it has steps. */
 function howOf({ own }: EntriesFrom, told: Told, m: Marker): Entries["how"] {
-  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))) };
-  const { line, turn, hard, run } = own.how;
-  return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), ...(run === undefined ? {} : { run: stepsBy(m, run) }) };
+  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))), run: [UNDOES] };
+  const { line, turn, hard, run, harder } = own.how;
+  return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), run: [...stepsBy(m, run ?? []), UNDOES], ...(harder === undefined ? {} : { harder: stepsBy(m, harder) }) };
 }
 
 /** `here`: who stands in the fight it tells of, so that a name of theirs is theirs. */

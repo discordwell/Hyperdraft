@@ -7,7 +7,7 @@ import type { Size } from "./screens.ts";
 import { hisPlaces } from "./his.ts";
 
 /** A card face's design size (skin.card.wide) and the smallest size its fitted rules text takes (Card.tsx TEXT_SIZES). */
-export const FACE = { w: 152, h: 212, least: 11, first: 13 } as const;
+const FACE = { w: 152, h: 212, least: 11, first: 13 } as const;
 
 /** What his leaf takes of a phone's width, and his tabs of its height. */
 const HIS = hisPlaces({ w: 844, h: 390 }, "phone");
@@ -22,7 +22,7 @@ const HIS = hisPlaces({ w: 844, h: 390 }, "phone");
 export const RUN_PHONE = { beside: HIS.column, bar: HIS.head, pad: 8, gap: 12, receipt: 176, foot: 48, ware: 16, offerGap: 12, rosa: 148, shelfGap: 8, side: 88 } as const;
 
 /** The least scale a face is drawn at on a phone: its first text size is then still PHONE.rules. */
-export const PHONE_FACE_LEAST = Math.ceil((PHONE.rules / FACE.first) * 1000) / 1000;
+const PHONE_FACE_LEAST = Math.ceil((PHONE.rules / FACE.first) * 1000) / 1000;
 
 const down = (k: number): number => Math.floor(k * 1000) / 1000;
 

@@ -40,6 +40,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
+import { papersSaid } from "./things.ts";
 import { mulBps } from "../math.ts";
 import { healsNoneFrom, restOn } from "../run/economy.ts";
 import { dealtBoss } from "../run/flags.ts";
@@ -64,7 +65,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
     const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w, dealRule(tc.game, "thrownIsGone") === true ? w.thrownTakenBy : undefined)].filter((x) => x !== undefined).join(" ");
-    const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
+    const asks = def.lastBossAsks === undefined ? "" : ` While it's in your deck, ${papersSaid(def.lastBossAsks)}.`;
     return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }
   const face = upgraded ? def.upgraded : def.base;
@@ -217,7 +218,8 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   if (held !== null) return held;
   const at = movePartCtx(tc, effect);
   const items = groups(effect), said = items.filter((item) => !comesToNobody(tc, item));
-  const parts = (said.length > 0 ? said : items).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)])));
+  // A foe's word to a module that comes to nothing as things stand is worded empty (Mechanic.enemyOp), and left out.
+  const parts = (said.length > 0 ? said : items).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)]))).filter((x) => x !== "");
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
@@ -276,8 +278,9 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
   if (stopped.length === 0) return null;
   const taken = [...effect.slice(0, at), ...(unless ? op.else : op.then), ...effect.slice(at + 1)];
   const why = capitalize(said.slice(unless ? "unless ".length : said.startsWith("if ") ? "if ".length : 0));
-  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken);
-  return `${lands}. ${why}, which stops “${clauses(tc, stopped)}”`;
+  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken), stops = clauses(tc, stopped);
+  // What it stops may be a hit that lands no times now, which has no words.
+  return stops === "" ? lands : `${lands}. ${why}, which stops “${stops}”`;
 }
 
 /** Whether a run condition holds now in the fight's state (a flag set or not, a kit piece held or not); null for any other. */
@@ -482,6 +485,9 @@ function opText(tc: TextCtx, op: Op): string {
 /** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
 export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
 
+/** The reasons of all its parts, each once, or null with none. */
+export const allLess = (each: readonly (string | null)[]): string | null => [...new Set(each.filter((s) => s !== null))].join(" ") || null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives, run?: RunState): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
@@ -671,11 +677,19 @@ export function staticText(tc: TextCtx, mod: StaticMod, run?: RunState): string 
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `Whoever comes in first comes ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody else comes in but whoever the case is about." : `You get ${mod.first.later === 1 ? "one more turn" : `${mod.first.later} more turns`} before anybody else comes in.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":
       return `Each ${mod.symbol} on your cards counts twice.`;
+    case "newestInHand":
+      return `You start every ${encounterWord(wordsOf(tc.game))} with your newest card in hand.`;
+    case "hurtHitHalf":
+      return "Enemies with half their health or less hit half as hard.";
+    case "misfitsMatch":
+      return "Two symbols that fit nothing make one that does.";
+    case "blowsLate":
+      return "You feel every blow a turn late.";
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";
@@ -717,6 +731,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
     }
     case "wholeOffer":
       return "You take every card of a reward, or none.";
+    case "anyOffered":
+      return "Of the cards of a reward you take as many as you like.";
     case "fixCopies":
       return "A card made better takes every copy of it along.";
     case "passRemoves":
@@ -744,26 +760,36 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
     case "offDutyPerAct": {
       // Regression (Harrow, six fights on Hard, 2026-12-25): Late Hours is offered before the page that says a closed case heals
       // nothing from Act 2 on, so nobody knew what a day off is worth there.
+      // Offered once a closed case heals nothing already, that read as one more price of it (a newcomer, 2026-12-28).
       const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
-      const worth = none === undefined ? "" : ` From Act ${none} on you heal no HP when you ${w.winFight}, only when you ${w.dayOffName.rest}.`;
+      const worth = run === undefined || none === undefined || run.act >= none ? "" : ` From Act ${none} on you heal no HP when you ${w.winFight}, only when you ${w.dayOffName.rest}.`;
       if (mod.set !== undefined) return `You may take ${plural(mod.set, w.dayOff, w.daysOff)} in each act.${worth}`;
       return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.${worth}`;
     }
     case "healAfterCase":
-      if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
+      if (mod.set === 0) {
+        // Regression (Harrow, a new player, 2026-12-28): Head Start was left lying for this price as Act 1 ended, and the page
+        // after it said that nobody heals there any more.
+        const none = run === undefined ? undefined : healsNoneFrom(tc.game.content, run.difficulty);
+        return `You heal no HP when you ${w.winFight}${none === undefined ? "" : `, as always from Act ${none} on`}.`;
+      }
       if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
       return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
     case "restHeal": {
-      // Nothing where it leaves the setting's own Rest as it is.
-      const on = (difficulty: RunState["difficulty"], begins: string): string[] => {
+      // Nothing where it leaves the setting's own Rest as it is, and once where both settings have the same.
+      const on = (difficulty: RunState["difficulty"]): string => {
         const own = restOn(eco, difficulty);
         const now = mod.set ?? own + delta;
-        return now === own ? [] : [`${begins} ${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`];
+        return now === own ? "" : `${w.dayOffName.rest} heals ${mulBps(100, now)}% of your HP, not ${mulBps(100, own)}%.`;
       };
-      return (run !== undefined ? on(run.difficulty, "A") : [...on("regular", "On Regular a"), ...on("hard", "On Hard a")]).join(" ");
+      const [regular, hard] = run !== undefined ? [on(run.difficulty), on(run.difficulty)] : [on("regular"), on("hard")];
+      return (regular === hard ? [["A", regular]] : [["On Regular a", regular], ["On Hard a", hard]]).flatMap(([begins, says]) => (says === "" ? [] : [`${begins} ${says}`])).join(" ");
     }
   }
 }
+
+/** `{next}` of a relic's words: the fights it is still good for, by the game's word for one. */
+export const nextFights = (left: number, fight: string): string => (left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`);
 
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
@@ -776,7 +802,7 @@ export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, ru
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))).replace(/\{drunk (\d+)\}/, (_, n: string) => `${Math.max(Number(n), dealRule(tc.game, "drunkAtLeast") ?? 0)} Drunk`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", nextFights(left, fight)).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))).replace(/\{drunk (\d+)\}/, (_, n: string) => `${Math.max(Number(n), dealRule(tc.game, "drunkAtLeast") ?? 0)} Drunk`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */
@@ -796,5 +822,6 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));
-  return `${action.name}: ${clauses(vtc, effect)}`;
+  const does = clauses(vtc, effect);
+  return does === "" ? action.name : `${action.name}: ${does}`;
 }

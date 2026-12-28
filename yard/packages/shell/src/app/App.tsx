@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
-import { introScreens, lessonOf } from "../game.ts";
+import { introScreens, lessonOf, offeredAs } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Fills, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf, withBleed } from "../layout/screens.ts";
@@ -21,12 +21,12 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
-import { swallowReleaseClick, useOpenedByPress, useStepsOnce } from "../ui/click.ts";
-import { isKept } from "../ui/kept-press.ts";
+import { isKept, swallowReleaseClick, useOpenedByPress, usePageCame, useStepsOnce } from "../ui/click.ts";
 import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
+import { SoundLayer } from "../ui/Sound.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
@@ -57,10 +57,12 @@ import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { needsStage } from "./turn.ts";
+import { DecidedWords, decidedRoot } from "./Decided.tsx";
 import { BoxContext, boxNow, keepBox } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
-import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
+import { onTheWay, routeKey, spendsOnSpace, typing } from "./keys.ts";
+import { soundKey } from "./sound.ts";
 import { Ending } from "./Ending.tsx";
 import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
@@ -134,6 +136,8 @@ export const askWords = (ask: Ask, finger: boolean): string => (ask === "small" 
 function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
   const { game } = useStore();
   const finger = fingerCanTouch(), words = askWords(props.ask, finger);
+  // An explanation that was open on the page under it lay on these words (found by two players, 2026-12-26).
+  useLayoutEffect(() => tips.clear(), []);
   if (finger || game.cover !== undefined)
     return (
       <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} style={{ position: "absolute", inset: 0, zIndex: 1 }}>
@@ -141,7 +145,7 @@ function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
       </div>
     );
   return (
-    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
+    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--on-ground, var(--paper))" } : {}) }}>
       {words}
     </div>
   );
@@ -621,6 +625,7 @@ export function App() {
   useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
   useStepsOnce(store.lastTaken(), () => store.interceptsInput());
+  usePageCame(kind === "fight" ? kind : (store.lastTaken() ?? kind));
 
   // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
@@ -660,6 +665,8 @@ export function App() {
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
+      // S is the sound's everywhere, whatever lies over the page or plays on it.
+      if (!asking.current && !typing(e.target) && soundKey(store, e)) return;
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
       // Nor under the picture of the page that goes, which stands until the one that comes is whole (turn.ts).
       if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning === "goes" ? onTheWay(e) : !store.waits)) void (wikiTakes(store, e) || routeKey(store, e));
@@ -732,6 +739,8 @@ export function App() {
         </>
       )}
       {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone box={f} fight={kind === "fight"} inert={inert.page} />}
+      {/* How the run ended, on its last fight's own page. */}
+      <DecidedWords decided={s.decided} form={f.form} />
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
@@ -767,17 +776,20 @@ export function App() {
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
       {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
-      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {/* Deck, map, wiki, sound, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
       {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver || s.way === true} />}
+      {/* The speaker, on a page whose own there is none of (ui/Sound.tsx). What lies over the page has a way back to it, UNDO's list too. */}
+      {s.drawer === null && !wikiOpen && s.way !== true && <SoundLayer box={f} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}
       <TipLayer />
       {/* And one refusal, said where the press was. */}
       <RefusedLayer w={f.size.w} />
-      <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
+      <LiveRegion lines={over?.says ?? (s.decided?.says === undefined ? s.announce : [s.decided.says])} status={s.status} />
     </BoxContext.Provider>
   );
+  const { style: ends, ...decided } = decidedRoot(s.decided, s.settings, motionOn && !store.clock.frozen());
   // The ask is drawn over the page, never in its place (AskLayer; box.ts `boxNow`).
   return (
     <>
@@ -788,10 +800,11 @@ export function App() {
       // as it leaves has that look. Regression (filmed 2026-12-24): the ways he had not pressed lit up again as they went.
       {...(store.passing ? { [EARLY]: "" } : {})}
       data-form={f.form ?? "desk"}
+      {...decided}
       data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
-      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible" }}
+      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible", ...ends }}
       onPointerDownCapture={(e) => {
         // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
         // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right
@@ -824,7 +837,7 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        const last = store.lastStep()?.key ?? null, step = last === null ? null : offeredAs(last), came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
         const press: PressAt = { x: e.clientX, y: e.clientY, at: e.timeStamp };
         /** Nothing hears it, nor the click it ends in. */
         const ends = (): void => {

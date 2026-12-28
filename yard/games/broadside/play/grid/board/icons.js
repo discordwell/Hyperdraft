@@ -43,7 +43,7 @@ export const ICONS = {
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
   leaves: { name: 'Leaves', says: 'He gets away when these turns are over, and nobody has won.' },
-  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he leaves after these turns.' },
+  beaten: { name: 'Beaten', says: 'With half of his hull gone he gives up. As things stand she has won when he leaves after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   // why one of hers does not go where it is held (the lead's letter 53, 2026-12-24: "too far: how many spaces are missing; full")
   far: { name: 'Too far', says: 'So many spaces are missing: it does not go so far in one turn.' },
@@ -56,11 +56,11 @@ export const ICONS = {
   winds: { name: 'Draws the cable in', says: 'Whenever a turn ends, the cable draws both ships one space nearer to each other, until they lie side by side.' },
   alone: { name: 'Alone', says: 'None of his ships is out: at so much hull he breaks.' },
   halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
-  half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
+  half: { name: 'His back', says: 'So much hull has the half that broke off. The fight is won when both halves are gone.' },
   charge: { name: 'Runs', says: 'When these turns are over his back runs down the marked spaces and rams the first great ship there, his own front too. Her bow takes it best.' },
   falls: { name: 'Falls', says: 'When the turn ends, everything but him comes so many spaces nearer to him: she, her ships and every torpedo, his too. For a flight each space away from him counts double.' },
   // between two fights
-  captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },
+  captain: { name: 'Captain', says: 'A fight against one ship as large as hers.' },
   mend: { name: 'Mends', says: 'Her hull gets so much back.' },
   refit: { name: 'Refit', says: 'One card is made better, for the rest of the run.' },
   strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
@@ -84,7 +84,9 @@ export const ICONS = {
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
   map: { name: 'Map', says: 'Where she has been, and where she can still go.' },
   wiki: { name: 'Wiki', says: 'Every card, every ship and every rule.' },
-  menu: { name: 'Menu', says: 'Sound, how quick a turn plays, and the way out.' },
+  sound: { name: 'Sound is on', says: 'Press it to turn it off.' },
+  mute: { name: 'Sound is off', says: 'Press it to turn it on.' },
+  menu: { name: 'Menu', says: 'How loud she is, how quick a turn plays, and the way out.' },
   pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
 }

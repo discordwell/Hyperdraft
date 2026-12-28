@@ -134,7 +134,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     fields: { at: is.word("right") },
     fire: () => undefined,
     holds: true,
-    words: (op) => (op.at === "next" ? "no hit passes the next card" : "no hit passes the walls to its right"),
+    words: (op) => (op.at === "next" ? "if the next card is a wall, it takes reaching hits" : "walls to its right take reaching hits"),
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
     scales: () => [],
@@ -157,7 +157,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     fields: {},
     fire: () => undefined,
     holds: true,
-    words: () => "hits with cards beside it, losing half its health",
+    words: () => "hits when cards beside it hit, losing half its health",
     // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
     worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],

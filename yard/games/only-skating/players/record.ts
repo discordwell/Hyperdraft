@@ -21,7 +21,7 @@ import { SCHEMA, caseDef, cardId, cloneState, contentHash, createLog, finishEnde
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
-import type { Bar, BarRead, Blessing, Debt, DebtFrom, DebtRun, DebtState, GodTrick, Kind, LineState, LineView } from "../mechanics/types.ts";
+import type { BarRead, Blessing, Debt, DebtFrom, DebtRun, DebtState, GodTrick, Kind, LineState, LineView } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, barOf, emptyBar, parsePayload } from "../mechanics/types.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { deckBar, deckLead } from "./decks.ts";
@@ -551,8 +551,6 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
  */
 export type RunPlan = { readonly neutral: Seat | null; readonly difficulty: Difficulty; readonly unbound?: boolean; readonly deck?: readonly string[]; readonly plan?: string | null };
 
-export const PLAIN_PLAN: RunPlan = { neutral: null, difficulty: "hard" };
-
 const OFFER_FROM: ReadonlySet<DebtFrom> = new Set(["stash", "rest", "pump"]);
 
 /** The run's starting deck with `adds` after the starter (and Hard's junk card), as the sim's runs add cards. */
@@ -712,6 +710,3 @@ export function playWait(seat: Seat, start: GameState, turns: number, meta: Omit
   }
   return out(false, true, 0, TURN_CAP);
 }
-
-/** The bar of a turn record as a plain record (records travel between threads as JSON). */
-export const barOfTurn = (t: TurnRecord): Bar => barOf(t.bar);

@@ -142,13 +142,27 @@ export function barCounted(es: EncSim, bar: BarRead): BarRead {
   return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
 }
 
-/**
- * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
- * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).
- */
-export function mixAdds(t: LineTuning, bar: BarRead): number {
-  return t.adds.perTrick * barSize(bar) + (t.adds.kinds[kindsOn(bar).length] ?? 0);
+/** The symbols on the cards of her hand, each as it is printed on this ground, which a landing counts under Hand-Me-Downs; null without them. They never lie on the bar: no Grip, no Block and no ride comes of them. */
+export function inHand(es: EncSim, s: LineState): Bar | null {
+  if (!holds(es, "hand_me_downs")) return null;
+  const all = emptyBar();
+  for (const { uid } of es.enc.piles.hand) {
+    const d = cardLineOf(es.game, defOf(es.game, es.run, uid));
+    if (d === null) continue;
+    const put = symbolsHere(es, s, d, es.run.deck[uid]?.tier ?? 0);
+    for (const k of KINDS) all[k] += put[k];
+  }
+  return all;
 }
+
+/** What a landing finds on the bar: what lies there, and with Hand-Me-Downs what is in her hand. */
+export function barFound(es: EncSim, s: LineState, bar: BarRead = s.bar): BarRead {
+  const held = inHand(es, s);
+  return held === null ? bar : (Object.fromEntries(KINDS.map((k) => [k, bar[k] + held[k]])) as Bar);
+}
+
+/** The bar as a landing counts it: the multiplier, what the gods ask, her parts and the place go by this one, and a ride and a card by the bar itself (`barCounted`). */
+export const barLands = (es: EncSim, s: LineState, bar: BarRead = s.bar): BarRead => barCounted(es, barFound(es, s, bar));
 
 /**
  * What a line's multiplier is made of beside the 1 it starts at: each trick on the bar, the spins (`spins`, with one more

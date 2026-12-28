@@ -64,6 +64,12 @@ export const seahorseArt = pic(28, 46,
   fill('M10.6 6L12 1.6L14.4 4L17.6 1L18.6 5.4Z', '#f0b64c', 1.6) + run('M13.4 9.6Q19 7.4 18.8 14Q17.8 18.6 13.6 22', '#f7cf8f', 2.4, ' stroke-dasharray="2.6 2.6"') +
   `<circle cx="11.6" cy="9.8" r="1.9" fill="${p.ink}"/><circle cx="11" cy="9.2" r=".7" fill="#fff"/>` +
   `<circle cx="13.6" cy="42" r="3.2" fill="${p.foam}" stroke="${p.ink}" stroke-width="2"/>`)
+/** A triton's shell to blow into, 48 by 34, for all sound: heard, or struck through. */
+const triton = (heard: boolean): string => pic(48, 34,
+  fill('M1.6 17.6L8 14Q20 12 27 3Q32.6 17 27 31Q18 23 8 21.4Z', '#ecd3a4', 2.4) + run('M9.4 14.6Q11 18 9.4 21M15.4 12.6Q18 17.6 15.6 22.8M21.4 9.4Q24.6 17.4 21.6 25.6', '#a56f4c', 2) + run('M8.6 16Q17 14.4 23 9', '#fbeccb', 2) +
+  fill('M27 3Q32.8 17 27 31Q21.8 17 27 3Z', '#d9788a', 2.2) +
+  (heard ? cord('M35 10.4Q39.4 17 35 23.6', p.foam, 2.6, 3.4) + cord('M40.6 6Q47.4 17 40.6 28', p.foam, 2.6, 3.4) : cord('M5 2.4L42 31.6', '#e5533f', 3.4, 3.8)))
+export const tritonArt = { on: triton(true), off: triton(false) } as const
 /** Her cards, 48 by 52, a stack of them stood in the sand. */
 export const cardsArt = (() => {
   const card = (turn: number, x: number, color: string): string => `<g transform="translate(${x} 0) rotate(${turn} 24 50)">${fill('M10 10Q10 7 13 7H35Q38 7 38 10V46Q38 49 35 49H13Q10 49 10 46Z', color, 2.4)}</g>`

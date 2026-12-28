@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
-import { PLACES, ROOM_INKS, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
+import { PLACES, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { greatDoor } from "./great-door.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
+import { onFilm } from "./film.ts";
+import { filmRoom } from "./film-room.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
 import { steelBehind } from "./steel-behind.ts";
+import { STOCK, printed } from "./stock.ts";
 import { PASSER, lampAt, openingOf, passerAt, passerPath, type OnWall } from "./lives.ts";
 
 /**
@@ -43,34 +46,6 @@ function signOver({ rect, text }: ReturnType<typeof brush>, { deep, steel }: Ink
   text(says, 0, -281, 35, "#fff5d8");
 }
 
-/** A sign with another name on it, to hang over the wall's own; `at`: its middle, in the wall's px. */
-function hungSign(palette: Inks, says: string, [x, y]: readonly [number, number]): THREE.Mesh {
-  const map = paintedTexture(SIGN.w * 2, SIGN.h * 2, (paint) => {
-    paint.scale(2, 2);
-    paint.translate(SIGN.w / 2, SIGN.up);
-    signOver(brush(paint, palette), palette, says);
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w / 100, SIGN.h / 100), new THREE.MeshBasicMaterial({ map }));
-  // The wall is 100 px to a unit, its middle at the stage's.
-  mesh.position.set(x / 100, (540 - y) / 100, -5.79);
-  return mesh;
-}
-
-/** Hangs up the name a scene says (StageScene.scenery `sign`), and takes it down with it. */
-function nameHangs(root: THREE.Group, palette: Inks, at: readonly [number, number] = [0, DOOR - SIGN.up + SIGN.h / 2]): (scenery?: Readonly<Record<string, string | number>>) => void {
-  let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
-  return (scenery) => {
-    const says = scenery?.["sign"];
-    if (typeof says === "string" && hung?.says !== says) {
-      hung?.mesh.removeFromParent();
-      hung = { says, mesh: hungSign(palette, says, at) };
-      root.add(hung.mesh);
-    }
-    if (hung !== null) hung.mesh.visible = says !== undefined;
-  };
-}
-
 /** The wall of a place, `k` of its 3840 by 1080, to paint with at once: nothing paints it again. */
 export function paintedWall(backdrop: string, sign: Sign, k: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -81,6 +56,7 @@ export function paintedWall(backdrop: string, sign: Sign, k: number): HTMLCanvas
   const room = roomNamed(backdrop);
   if (room === null) paintWall(paint, backdrop, sign);
   else ROOMS[room].wall(paint);
+  printed(paint);
   return canvas;
 }
 
@@ -344,27 +320,12 @@ const deck = `
     #include <colorspace_fragment>
   }`;
 
-const shafts = `
-  varying vec2 tex;
-  uniform vec3 lightTint;
-  uniform float clock;
-  void main(){
-    float down = 1.-tex.y;
-    float across = tex.x*2.-1.;
-    float slope = (across-.46*tex.y)/(.09+.76*down);
-    float cone = 1.-smoothstep(.4,1.,abs(slope));
-    float haze = .86+.09*sin(slope*17.+clock)+.05*sin(slope*32.-clock*.6);
-    float delta = (across-.46)*1.5;
-    float lamp = .009/(.004+delta*delta+down*down*4.);
-    gl_FragColor = vec4(lightTint, lamp + cone*haze*.32*tex.y*tex.y);
-    #include <colorspace_fragment>
-  }`;
-
 type World = { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void };
 
 /** A fight's place, with the open cage's bars that stand behind whoever is in it. */
 export function makeWorld(backdrop: string, title: boolean): World {
   const place = placeAt(backdrop, title);
+  onFilm(place.root, STOCK.room);
   if (title) return place;
   const steel = steelBehind(litBy(backdrop)["--lamp" as keyof ReturnType<typeof litBy>] as string);
   place.root.add(steel.mesh);
@@ -375,12 +336,12 @@ function placeAt(backdrop: string, title: boolean): World {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
   if (room !== null) {
-    // Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. In a room the plate is dark, its rim the room's metal.
-    const { root, animate } = makeRoom(ROOMS[room], wallTexture), inks = ROOM_INKS[room], name = nameHangs(root, { ...inks, deep: inks.steel, steel: inks.deep }, ROOMS[room].name);
-    return { root, animate(time, _mood, scenery) { animate(time); name(scenery); } };
+    const { root, animate } = filmRoom(backdrop) ?? makeRoom(ROOMS[room], wallTexture);
+    return { root, animate(time) { animate(time); } };
   }
+  const palette = placeInks(backdrop), hall = title ? null : filmRoom(backdrop);
+  if (hall !== null) return { root: hall.root, animate(time, _mood, scenery) { hall.animate(time, scenery); } };
   const root = new THREE.Group();
-  const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
@@ -398,15 +359,11 @@ function placeAt(backdrop: string, title: boolean): World {
   const rim = new THREE.DirectionalLight(palette.light, 2.7);
   rim.position.set(2, 3, -4);
   root.add(fill, key, rim);
-  const beamMaterial = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: shafts, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const beams: THREE.Mesh[] = [];
   const black = new THREE.MeshBasicMaterial({ color: "#07121e" });
   const tube = new THREE.MeshBasicMaterial({ color: "#d7ffff" });
   const warnings: THREE.MeshBasicMaterial[] = [];
   // The lamp over him is a light of its own: it stutters while he is afraid (fear.ts; asked for so, 2026-12-23: "one strip light stutters").
-  const his = { tube: tube.clone(), light: new THREE.Color(palette.light) };
-  const hisBeam = beamMaterial.clone();
-  hisBeam.uniforms = { ...uniforms, lightTint: { value: his.light } };
+  const his = tube.clone();
   const box = new THREE.BoxGeometry();
   function girder(left: number, top: number, depth: number, width: number, height: number, length: number, material: THREE.Material) {
     const mesh = new THREE.Mesh(box, material);
@@ -418,13 +375,8 @@ function placeAt(backdrop: string, title: boolean): World {
   for (const side of [-1, 1]) {
     for (const offset of [3.3, 7.7, 12.1]) {
       const over = side < 0 && offset === 7.7;
-      const beam = new THREE.Mesh(plane, over ? hisBeam : beamMaterial);
-      beam.scale.set(side * 5.2, 5.54, 1);
-      beam.position.set(side * (offset - 1.196), 1.05, -4);
-      beams.push(beam);
-      root.add(beam);
       girder(side * offset, 4.03, -4, .76, .38, .49, black).rotation.z = -.35 * side;
-      girder(side * offset, 3.84, -3.74, .59, .088, .12, over ? his.tube : tube).rotation.z = -.35 * side;
+      girder(side * offset, 3.84, -3.74, .59, .088, .12, over ? his : tube).rotation.z = -.35 * side;
       const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
       warnings.push(warning);
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
@@ -438,37 +390,17 @@ function placeAt(backdrop: string, title: boolean): World {
       root.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 32, .027, 5, false), black));
     }
   }
-  const random = randomSource(531);
-  const dust = new THREE.BufferGeometry();
-  const motes = new Float32Array(240 * 3);
-  for (let index = 0; index < motes.length; index += 3) {
-    motes[index] = random() * 27 - 13.5;
-    motes[index + 1] = random() * 6 - 1.5;
-    motes[index + 2] = random() * 4 - 4.6;
-  }
-  dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
-  const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
-  root.add(air);
-  const name = nameHangs(root, palette), door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
+  const door = greatDoor(root, plane, wall.material.map!, palette.light, DOOR);
   return {
     root,
     animate(time, _mood, scenery) {
       clock.value = time;
-      name(scenery);
       door(time, scenery);
       // Each in its own time (2026-12-23): all six went in one beat.
       warnings.forEach((warning, index) => warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * (3.3 + index * .23) + (time === 0 ? 0 : index * 2.2))));
       lives.animate(time);
       const bright = afraid() ? failing(time) : 1;
-      his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
-      his.light.set(palette.light).multiplyScalar(bright);
-      air.position.y = .19 * Math.sin(time * .42);
-      air.rotation.z = .03 * Math.cos(time * .29);
-      beams.forEach((beam, index) => {
-        const swing = .065 * Math.sin(time * .57 + index * 1.7);
-        beam.rotation.z = swing;
-        beam.position.x = Math.sign(beam.scale.x) * (2.104 + index % 3 * 4.4) + 2.77 * Math.sin(swing);
-      });
+      his.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
     },
   };
 }

@@ -4,14 +4,16 @@
 
 import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
+import { offeredAs } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { whyNot } from "./refused.ts";
 import { byPointer, useTip } from "./Tip.tsx";
+import { hostedPage } from "../wiki/ask-site.ts";
 import { openWhy } from "../wiki/store.ts";
 
 export function ActionButton(props: {
-  /** The legal key this control sends, or null for a control with nothing legal to send now. */
+  /** The legal key this control sends, or null for a control with nothing legal to send now. It may say more than the one that is offered: the end of a turn that names the hand as the player has laid it (engine.ts `offeredAs`). */
   readonly actionKey: string | null;
   readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
@@ -51,18 +53,19 @@ export function ActionButton(props: {
   // Read through the snapshot, so the button draws again when what the page offers changes.
   const { offered } = useSnap();
   const key = props.actionKey;
-  const legal = key !== null && offered.some((l) => l.key === key);
+  const by = key === null ? null : offeredAs(key), legal = by !== null && offered.some((l) => l.key === by);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
   const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
   // A disabled control's reason, read by a finger (touch rule 4): a hover never reaches one. A tap
   // on it opens the control's words with the reason under them (a disabled control acts on no tap, Tip.tsx `actsOf`).
   const whyTitle = own?.["data-tip"] || (props.reason ?? "");
-  // For a game that gives its terms, the reason's popout offers Why?: the game's wiki, the reason at once and on the
-  // hosted page its model's answer (wiki/Panel.tsx; the YARD kit's design 2.5).
-  const terms = store.game.words.terms !== undefined;
+  // For a game that gives its terms, the reason's popout offers Why? on the hosted page, whose model answers it
+  // (wiki/Panel.tsx; the YARD kit's design 2.5). Anywhere else it led to a page that said the reason again (a player by
+  // hand, 2026-12-27).
+  const asks = store.game.words.terms !== undefined && hostedPage();
   const reason = props.reason;
-  const why = useTip({ title: whyTitle, line: whyLine(whyTitle, own?.["data-tip-line"] ?? "", reason), ...(terms && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
+  const why = useTip({ title: whyTitle, line: whyLine(whyTitle, own?.["data-tip-line"] ?? "", reason), ...(asks && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
   const tip = !legal && props.reason !== undefined && own !== undefined ? byPointer(own, why) : own;
   return (
     <button
@@ -72,7 +75,7 @@ export function ActionButton(props: {
       {...props.attrs}
       className={props.className}
       style={props.style}
-      data-action-key={legal && props.goods !== true ? (key ?? undefined) : undefined}
+      data-action-key={legal && props.goods !== true ? by : undefined}
       data-goods={legal && props.goods === true ? (key ?? undefined) : undefined}
       data-pays={props.pays === true ? "" : undefined}
       data-action-name={name}

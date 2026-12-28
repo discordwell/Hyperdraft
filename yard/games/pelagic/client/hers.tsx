@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { asItIs } from "./cards.tsx";
 import { DRAWERS } from "./drawers.ts";
+import { HOVER } from "./hover.ts";
 import { called } from "./meant.ts";
 import type { PgObs } from "./shape.tsx";
 import { ART, THING } from "./shape.tsx";
@@ -64,7 +65,7 @@ const DRESS = `
 [data-gang-of-hers="alive"] [data-by="turn"] { animation: hers-turn var(--swim) var(--late) step-end backwards; }
 [data-gang-of-hers="alive"] [data-by="hang"] { animation: hers-hang 3400ms var(--beat) ease-in-out infinite alternate; }
 [data-gang-of-hers] [data-by="join"], [data-region="ending"] [data-control="gang"] > * { transition: scale 160ms; }
-:is([data-gang-of-hers]:hover, [data-control="gang"]:is(:hover, :focus-visible) ~ [data-gang-of-hers]) [data-by="join"], [data-region="ending"] [data-control="gang"]:is(:hover, :focus-visible) > * { scale: 1.12; }
+:is([data-gang-of-hers]${HOVER}, [data-control="gang"]:is(${HOVER}, :focus-visible) ~ [data-gang-of-hers]) [data-by="join"], [data-region="ending"] [data-control="gang"]:is(${HOVER}, :focus-visible) > * { scale: 1.12; }
 [data-region="ending"] [data-control="gang"]:hover:not(:focus-visible) { outline: none; }
 [data-fell="alive"] [data-by="sway"] { animation: hers-sway 5200ms ease-in-out infinite alternate; }
 [data-fell="alive"] [data-region="beat-by"] { animation: hers-loom 700ms var(--comes) cubic-bezier(.16,.8,.3,1) backwards; }
@@ -102,12 +103,12 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
       <span data-by="way" {...tip} role="img" aria-label={props.name} style={{ display: "block" }}>
         <span data-by="join" style={{ display: "block" }}>
           <span data-by="turn" style={{ display: "block", scale: `${props.face} 1` }}>
-            <span data-by="hang" style={{ display: "block", width: w, height: h }}>
+            <span data-by="hang" style={{ position: "relative", display: "block", width: w, height: h }}>
               <Art artKey={ART.crew(props.card)} w={w} h={h} fit="contain" />
+              {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). It is on its body and moves with it: over the box of a long fish it lay on the one behind (a stranger, 2026-12-28). */}
+              {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", left: "50%", top: "50%", translate: "-50% -72%", fontSize: Math.max(16, Math.round(h * 0.28)), lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
             </span>
           </span>
-          {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). */}
-          {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", right: 0, top: -6, fontSize: 22, lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
         </span>
       </span>
     </span>

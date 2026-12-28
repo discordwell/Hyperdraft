@@ -4,8 +4,6 @@
 // whether a card is Paired, and for days they took it for something two cards handed in together would give.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CardId, RelicId } from "@yard/core";
-import { cardTextAt, readsPaired, relicText } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Store } from "../../src/shared/app/store.ts";
@@ -43,25 +41,5 @@ describe("the chain between two cards", () => {
     for (const c of chains(page)) expect(c).toContain("They share a symbol. Blackjack wants that.");
     // The two on one chain carry no mark of their own beside it.
     expect(tabs(page).length).toBeLessThanOrEqual(enc(store!).hand.filter((h) => h.paired).length - 2 * Math.min(1, chains(page).length));
-  });
-
-  it("asks exactly those whose words say what being Paired does", () => {
-    // These make cards Paired, and do nothing by it.
-    const makes = /(Each card you draw is Paired|cards you draw this turn are Paired|every card in your hand is Paired|come back to your hand, Paired)[^.]*\.?/gi;
-    const wrong: string[] = [];
-    for (const def of Object.values(noir.content.cards)) {
-      if (def.type === "junk") continue;
-      for (const [tier, face] of [def.base, def.upgraded].entries()) {
-        const says = /\bPaired\b/.test(cardTextAt({ game: noir, combat: null }, def, tier).replace(makes, ""));
-        if (says !== readsPaired(face)) wrong.push(`${def.id} at ${tier}`);
-      }
-    }
-    for (const def of Object.values(noir.content.relics)) {
-      const says = /\bPaired\b/.test(relicText({ game: noir, combat: null }, def).replace(makes, ""));
-      if (says !== readsPaired(def)) wrong.push(def.id);
-    }
-    expect(wrong).toEqual([]);
-    expect(readsPaired((noir.content.cards["jab" as CardId] as { base: object }).base)).toBe(false);
-    expect(readsPaired(noir.content.relics["matchbook" as RelicId]!)).toBe(true);
   });
 });

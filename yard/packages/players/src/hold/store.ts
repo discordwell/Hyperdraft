@@ -5,7 +5,6 @@
 // and apart from it, for its player must not see them:
 //   session.json   the seed
 //   state.json     the run as it stands, her deck in its order
-//   costs.json     what the chart has reckoned of fights: a page shows it again and again, and it takes seconds
 // The log is written before the state, so a state that lags behind it is played again from the seed.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -15,9 +14,7 @@ import { stateHash } from "../hash.ts";
 import { keepAway, keptOf } from "../kept.ts";
 import { FILES, StoreError } from "../store.ts";
 import { GAME } from "./game.ts";
-import type { Hold, RunState, SeenStop } from "./game.ts";
-import { costLine } from "./screen.ts";
-import type { Cost } from "./screen.ts";
+import type { Hold, RunState } from "./game.ts";
 
 /** What `look` and `weigh` go by: what this run has met, or the wiki too; "none": the run is played without them. */
 export type Knows = "page" | "all" | "none";
@@ -28,7 +25,6 @@ export type Line = { readonly line: number; readonly key: string; readonly words
 export const UNDO = "undo";
 export type Refusal = { readonly afterLine: number; readonly command: string; readonly reason: string };
 
-const COSTS = "costs.json";
 export const hashOf = (s: unknown): string => stateHash(s as GameState);
 const write = (path: string, text: string): void => { writeFileSync(`${path}.tmp`, text); renameSync(`${path}.tmp`, path); };
 const read = (path: string): any => { try { return JSON.parse(readFileSync(path, "utf8")); } catch (e) { throw new StoreError(`cannot read ${path}: ${e instanceof Error ? e.message : String(e)}`); } };
@@ -86,13 +82,3 @@ export function record(dir: string, lines: readonly Line[], state: RunState): vo
   write(join(hidden(dir), FILES.state), JSON.stringify(state));
 }
 export const refuse = (dir: string, r: Refusal): void => appendFileSync(join(dir, FILES.rejects), `${JSON.stringify(r)}\n`);
-
-/** What fights cost, each reckoned once. */
-export function costsOf(h: Hold, dir: string): Cost {
-  const path = join(hidden(dir), COSTS), had: Record<string, string> = existsSync(path) ? read(path) : {};
-  return (stop: SeenStop) => {
-    const key = hashOf(stop.meets);
-    if (had[key] === undefined) { had[key] = costLine(h, stop); write(path, JSON.stringify(had)); }
-    return had[key];
-  };
-}

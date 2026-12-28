@@ -91,7 +91,7 @@ export function answersTo(status: StatusKey, kinds: readonly Kind[]): string[] {
 }
 
 /** The game's status table, each note ending with the answers `kinds` holds (the pack's, by default). */
-export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kind[]): StatusTable {
+function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kind[]): StatusTable {
   const note = (id: StatusKey, says: string): string => [says, ...answersTo(id, kinds)].join(" ");
   const own: readonly StatusDef[] = [
     {

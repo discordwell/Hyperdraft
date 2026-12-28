@@ -64,7 +64,7 @@ const SUBJECTS: { readonly [S in Subject]: string } = {
 };
 
 /** What a card's motif draws: the object its name is for, else its first operation's subject. */
-export function motifPath(def: CardDef): string {
+function motifPath(def: CardDef): string {
   const obj = def.type === "junk" ? null : objectOf(def.name);
   return obj !== null ? OBJECTS[obj] : SUBJECTS[subjectOf(def)];
 }

@@ -82,7 +82,7 @@ export const eachFly = (): THREE.Object3D => new THREE.Group().add(starOf(), bea
 
 export type Flies = {
   /** Draws `name` at `t` through the act: from his `hand` to the `goal`, he himself at `feet`, facing `face`. */
-  readonly show: (name: FlyName, t: number, hand: THREE.Vector3, goal: THREE.Vector3, feet: { readonly x: number }, face: 1 | -1) => void;
+  readonly show: (name: FlyName, t: number, hand: THREE.Vector3, goal: THREE.Vector3, feet: { readonly x: number }, face: 1 | -1, /** How large what bursts on it is, for one that is far away. */ far?: number) => void;
   readonly none: () => void;
 };
 
@@ -143,7 +143,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
     });
   }
 
-  const show: Flies['show'] = (name, t, hand, goal, feet, face) => {
+  const show: Flies['show'] = (name, t, hand, goal, feet, face, far = 1) => {
     none();
     const b = BURSTS[name];
     if (b !== undefined) burst(name, b, t, hand, goal, feet.x, face);
@@ -159,7 +159,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
         // Behind the thing and before him, so the burst frames what it struck.
         star.position.z = name === 'flash' ? 1.4 : -.5;
         star.rotation.z = .3 + u * .25;
-        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'clang' ? .34 : name === 'boom' ? .78 : .42) * (.75 + .45 * (1 - (1 - u) ** 3)));
+        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'clang' ? .34 : name === 'boom' ? .78 : .42) * far * (.75 + .45 * (1 - (1 - u) ** 3)));
         star.material.opacity = 1 - u ** 3;
       }
     }

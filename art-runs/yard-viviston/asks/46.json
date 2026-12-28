@@ -1,0 +1,22 @@
+[
+ {
+  "out": "../in/look/drift-back.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. Cut out, on a fully transparent background with clean real alpha, no stars, no sky, no ground, its whole outline well inside the picture. It lies behind or before a large living ship of the first reference, so nothing in it is as bright or as sharp as she is. The place where a hunted ship lies hidden, seen from close: exactly the veil of lilac-grey dust and the thin pale sickle of a moon that are drawn small at the lower right of the second reference, now large and painted as deep as she is. Six or seven long folds of dust lie one behind another like blankets, each with a lit upper edge and a dark hollow under it, the farthest almost lost in the dark; the sickle stands at the upper right, small, half sunk behind the last fold. Deep plum, slate and dull lilac, quiet, nothing white but the thin edge of the moon.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/stops-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/drift-front.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. Cut out, on a fully transparent background with clean real alpha, no stars, no sky, no ground, its whole outline well inside the picture. It lies behind or before a large living ship of the first reference, so nothing in it is as bright or as sharp as she is. One single long low fold of the same lilac-grey dust as in the second reference, that will be laid over the belly of a sleeping ship like a blanket: it runs level across the whole width of the lower half of the picture, its upper edge a calm wave with a thin light from the upper left, a second, darker wave under it, and downward it melts away into nothing. The upper half of the picture is empty.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/stops-1.png"
+  ]
+ }
+]

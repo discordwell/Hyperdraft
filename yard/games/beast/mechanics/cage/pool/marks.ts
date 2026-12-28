@@ -1,6 +1,5 @@
 // The marks made, read and answered, the cage's own doors, holds, prizes and the days, and the variety card (synthesis
-// 5.2, 5.3, 5.11): P-marks's cards (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md), each at the
-// shape content/pool/skeleton.ts names, with the synthesis's numbers (results/A3/r1/p0/synthesis.md, as its fixer
+// 5.2, 5.3, 5.11): P-marks's cards (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md), each with the synthesis's numbers (results/A3/r1/p0/synthesis.md, as its fixer
 // amended them), every one a draft number. The probe's kinds keep their comments; cards.ts joins this file's kinds into
 // the pack's in the probe's order, then the pool's.
 //
@@ -33,8 +32,9 @@ export const MARKS_KINDS = {
   peekaboo: { name: "Peekaboo", group: "marks", aimed: true, rarity: "uncommon", base: face(0, ...hits(3, c("scare", 1), c("jitter", 1))), upgraded: face(0, ...hits(4, c("scare", 1), c("jitter", 1))) },
   // Jittery's second maker, on the room (judge-buildable 5). A3 r2 (content.fire-census: no player took it; the fit's
   // lookahead found a skip better, -9.9 health an act, LN88: it held a hand's place for 2 Jittery and a Loud): quiet,
-  // more Jittery, and it draws the card it took the place of, so the aimed cards it pays for come in its own turn.
-  musical_chairs: { name: "Nowhere to Hide", group: "marks", aimed: false, rarity: "uncommon", base: face(0, c("jitterLoose", 3), c("draw", 1)), upgraded: face(0, c("jitterLoose", up(3)), c("draw", 1)) },
+  // more Jittery, and it draws the card it took the place of, so the aimed cards it pays for come in its own turn. As asked, 2026-12-27:
+  // what is loose hits harder for it, as a thing does that got out once.
+  musical_chairs: { name: "Nowhere to Hide", group: "marks", aimed: false, rarity: "uncommon", base: face(0, c("jitterLoose", 3), c("rile", 1), c("draw", 1)), upgraded: face(0, c("jitterLoose", up(3)), c("rile", 1), c("draw", 1)) },
   // Codex draft U37 (Fan Meet, draft-1 106): Starstruck's spender, a floor and 6 for each Starstruck, then it is off.
   // 2026-12-22: its better face reads the whole room's.
   short_circuit: { name: "Meet and Greet", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStars", 6), c("unstarLoose")) },

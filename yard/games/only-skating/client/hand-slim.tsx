@@ -57,7 +57,7 @@ const joined = (title: string): string => title.replace(/-(?=\p{L}(?!\p{L}))/gu,
  * Where a card's picture lies on one `w` wide with `seen` of that in sight from its left: its middle (middles.ts) is that
  * of what is in sight, and what the next card covers is the picture's still. A share of what is cut off is one of it all, less its own of what is covered.
  */
-export function middleIn(art: string, w: number, seen: number): string {
+function middleIn(art: string, w: number, seen: number): string {
   const [across, down] = cardMiddle(art);
   return `max(100%, calc(${Math.round(across * 100)}% - ${Math.round(across * (w - seen))}px)) ${Math.round(down * 100)}%`;
 }

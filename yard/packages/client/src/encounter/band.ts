@@ -12,9 +12,9 @@
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line).
 
-import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
-import { EVERYTHING, SYMBOLS, answerThing, openBeatIndex, orList } from "@yard/core";
-import { foundIn } from "@yard/content-noir";
+import type { CardSymbol, EncounterView, EnemyId, GoalView, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
+import { EVERYTHING, SYMBOLS, answerThing, capitalize, empties, openBeatIndex, orList } from "@yard/core";
+import { foundIn, noirWords } from "@yard/content-noir";
 import type { CaseView } from "@yard/mechanics";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
@@ -53,6 +53,8 @@ export type Tile = {
   readonly over: boolean;
   /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
+  /** How many of its circles the room empties as this turn ends, with what is on the clip (the tide). */
+  readonly ebbs: number;
   /** The staged spend fills it (its last pips are ghosts). */
   readonly ghostDone: boolean;
   /** The next press closes the case and this step is not filled, so what it pays is lost: struck in pencil. The optional step's alone. */
@@ -181,7 +183,7 @@ const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
  * `crowd`: who is there now to turn on him as it fills (mechanics rooms/act2/clapped.ts), one for each: their faces, and how many hits it is.
  * Absent: what each of them does, as while the symbol that fills it is still on its way.
  */
-export function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
+function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): TabPart[] {
   const all = parts.map((p): TabPart => {
     switch (p.part) {
       case "arrives":
@@ -190,7 +192,8 @@ export function tabOf(parts: readonly PartView[], crowd?: readonly EnemyId[]): T
       case "flees":
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
-        return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+        // The sign those who turn on you have below: two arrows and a face said that something changes, and it was his blow (a stranger on a phone, 2026-12-28).
+        return { sym: p.blow === true ? "fist" : "swap", faces: p.actor === null ? [] : [p.actor] };
       default: {
         if (p.part === "mech" && p.ev === "turns") return { sym: partSymbol(p), faces: [...new Set(crowd)], n: crowd === undefined ? `${p.n}` : crowd.length === 0 ? "0" : `${crowd.length}\u00d7${p.n}` };
         const n = tabNumber(p);
@@ -250,14 +253,16 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null, owes = 0, times = 0, then = 0): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
   return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, ghost: Math.max(0, Math.min(g.count, times) - g.done), missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
-    const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
-    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost, owed: Math.max(0, Math.min(owes, g.count - placed - ghost)) };
+    // Regression (a newcomer, 2026-12-28): one step filled had the next ask 4 more in the same spend, and its nine rings stood full.
+    const count = after !== undefined && after >= g.count ? Math.max(g.count, then) : g.count;
+    const ghost = after === undefined ? 0 : Math.max(0, Math.min(count, after) - placed);
+    return { way: "symbols", accepts: g.accepts, count, placed: Math.min(placed, count), ghost, owed: Math.max(0, Math.min(owes, count - placed - ghost)) };
   }), ...his];
 }
 
@@ -273,14 +278,25 @@ const LAST_SWINGS: Readonly<Record<NonNullable<EncounterView["lastSwings"]>, str
   stop: "Closing this case stops every swing.",
 };
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number): TipWords {
+/**
+ * What the room's own rule says of a step by its name. Regression (a new player on a phone, 2026-12-28): each card played filled a
+ * ring of Wake the ward, and only what the rule's sign has under it said so, not the step that was pressed.
+ */
+function ruleOf(enc: EncounterView, step: string): string | null {
+  const says = (enc.mech?.["case"] as CaseView | undefined)?.says;
+  if (says === undefined || !step.includes(" ")) return null;
+  const said = `${says.line} ${says.more ?? ""}`.split(/(?<=[.!?])\s+/).filter((x) => x.includes(step));
+  return said.length === 0 ? null : said.join(" ");
+}
+
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null, last: boolean, owed: number, placed: number): TipWords {
   if (found !== null) return { page: pageOfStep(enc.case.id, s.key), title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
   const opened = laid?.open === true ? laid : null;
   const twoWay = s.goals.length > 1 && onHim === undefined;
   const lines: string[] = [];
-  if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
+  if (s.life?.lost === true) lines.push(sentence(`${s.life.risen} got up as his`));
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
@@ -294,11 +310,15 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
+    // Regression (a newcomer, 2026-12-28): the tile said 2 and its words 4, for his piece of evidence had put 2 there.
+    if (symbols?.goal === "symbols" && placed > 0) lines.push(`${placed === 1 ? "1 is" : `${placed} are`} in already.`);
   }
   // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
+  const rule = state === "done" ? null : ruleOf(enc, s.name);
+  if (rule !== null) lines.push(rule);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   if (owed > 0) lines.push(`${owed} more go${owed === 1 ? "es" : ""} here when whoever you pinned it on falls.`);
@@ -312,13 +332,6 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
   const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
-
-/** Why the way through by fighting is shut now (core's `fightWaits`). */
-const FIST_WAITS: Readonly<Record<NonNullable<EncounterView["fightWaits"]>, string>> = {
-  comes: "Somebody is still to come. Once they're all in, you can close the case by beating everybody.",
-  untouchable: "Somebody here can't be hit, so beating the others doesn't close the case.",
-  rises: "Somebody here gets up again, so beating everybody doesn't close the case.",
-};
 
 /**
  * The way through by fighting, in an ordinary case there from first to last: lit where beating
@@ -337,13 +350,13 @@ function fistOf(enc: EncounterView): Band["fist"] {
     const extra = sets.length > 0 ? ` Closing it by fighting: ${sets.map(sentence).join(" ")}` : enc.ifCleared?.then === "cracked" ? "" : " Nothing extra for it.";
     return { waits: false, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes.${extra}` } };
   }
-  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: FIST_WAITS[enc.fightWaits] } };
+  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: noirWords.fightWaits![enc.fightWaits] } };
 }
 
 /** The case band of one snapshot. */
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // What the room's own rule says of its steps: how much more one that comes back asks, and who turns as one fills.
-  const room = (enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number; readonly crowd?: readonly EnemyId[] } | null | undefined;
+  const room = (enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number; readonly crowd?: readonly EnemyId[]; readonly empties?: StepKey } | null | undefined;
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
@@ -360,7 +373,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
       const played = inp.put?.get(s.key);
-      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid, inp.owes?.get(s.key), inp.preview?.deeds?.find((x) => x.step === s.key)?.times, inp.preview?.asks?.find((x) => x.step === s.key)?.size);
       const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
@@ -376,6 +389,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
         over,
         reward: [],
+        ebbs: room?.empties === s.key && !w.some((x) => x.way === "symbols" && x.ghost > 0) ? 1 : 0,
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         leaves: false,
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
@@ -383,7 +397,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0)),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1, w.reduce((n, x) => n + (x.way === "symbols" ? x.owed : 0), 0), placed),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
@@ -413,6 +427,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             tab: tabOf(o.onFillParts),
             // One that comes back once filled, asking more, says so by its pencil. Regression (2026-12-24, a first player):
             // the wheel asked 3, was filled, and stood there asking 4 without a word.
+            ebbs: 0,
             reward: [...rewardMarks(o.rewardParts), ...(room?.regrows === undefined ? [] : [{ sym: "rewrite" as const, n: `+${room.regrows}` }])],
             life: null,
             over: false,
@@ -426,7 +441,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             leaves: !o.filled && inp.leaves === true,
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
             // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
-            tip: { page: pageOfStep(enc.case.id, o.key), title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: !o.filled && inp.leaves === true ? "The case closes without it now." : ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: pageOfStep(enc.case.id, o.key), title: `${o.name} · optional`, line: found !== null ? `${found} ${capitalize(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: !o.filled && inp.leaves === true ? "The case closes without it now." : ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -445,7 +460,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
           const who = face === null || enc.enemies.some((x) => x.enemy === face && x.untouchable === true) ? null : defeatWho(enc, face, null);
-          const stops = who === null ? "" : ` Beat ${who} and it stops.`;
+          const stops = who === null ? "" : ` ${noirWords.meterStops!.replace("{who}", who)}`;
           const end = m.resultParts.find((p) => p.part === "getOut" && p.paid) ?? m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
           // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
           if (m.page === true) return { face, filled, size: m.size, next: 0, end: "fist" as const, tip: { title: `${m.name} · you owe ${filled}`, line: m.result } };
@@ -462,8 +477,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */
 export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
 
-/** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
-export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or takes off what stands on it. */ readonly against: boolean; readonly says: string | null };
+/** What a coming move does to a step: how many more it will ask (null: as many); how many of its circles it empties, which is no number of what it asks; next turn's; what stops it, where one symbol does; and a line of words. */
+export type ComingRewrite = { readonly n: number | null; readonly empties?: number | "all"; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or empties it. */ readonly against: boolean; readonly says: string | null };
 
 /**
  * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
@@ -481,16 +496,29 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     if (p.part !== "rewrite") continue;
     const was = out.get(p.step);
     if (was !== undefined && later && !was.later) continue;
-    // A turn ahead nothing may stand on it yet: what he can take is what he takes.
-    const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
-    const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
-    const n = d === 0 ? null : d;
-    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
-    const against = (typeof n === "number" && n > 0) || p.upTo !== undefined || p.back !== undefined || was?.against === true;
-    const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
-    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
+    // As many as it can empty, whatever stands there now: more may be laid before it comes.
+    const goes = p.upTo === undefined ? undefined : p.upTo >= EVERYTHING ? "all" : p.upTo;
+    const n = (p.upTo === undefined ? (p.grows ?? rewriteDelta(p, steps)) : p.grows) || null;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${goes !== undefined ? empties(p.upTo!, "it") : n === null ? "it changes" : signed(n)}. ${capitalize(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
+    const against = (n ?? 0) > 0 || goes !== undefined || was?.against === true;
+    const both = goes === undefined ? was?.empties : was?.empties === undefined ? goes : was.empties === "all" || goes === "all" ? "all" : was.empties + goes;
+    out.set(p.step, { n: (was?.n ?? 0) + (n ?? 0) || null, ...(both === undefined ? {} : { empties: both }), later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }
   return out;
+}
+
+/**
+ * The steps that turn into another by what a spend fills, before they take anything of it (the Ball's side door, once the
+ * papers are served): what each took, what it takes then, and the words for it.
+ */
+export function turnedBy(landing: SpendLanding | null, enc: EncounterView): readonly { readonly step: StepKey; readonly was: readonly CardSymbol[]; readonly now: readonly CardSymbol[]; readonly says: string }[] {
+  const steps = enc.beats.flatMap((b) => b.steps);
+  const takes = (gs: readonly GoalView[]): readonly CardSymbol[] => gs.flatMap((g) => (g.goal === "symbols" ? g.accepts : []));
+  return (landing?.filled ?? []).flatMap((f) => steps.find((s) => s.key === f.step)?.onFillParts ?? []).flatMap((p) => {
+    const step = p.part !== "rewrite" || p.grows !== undefined ? undefined : steps.find((s) => s.key === p.step);
+    if (p.part !== "rewrite" || step === undefined || step.name === p.name) return [];
+    return [{ step: p.step, was: takes(step.goals), now: takes(p.goals), says: rewriteLine(p, step.name, (_, cast) => cast ?? "him") }];
+  });
 }
 
 /**
@@ -500,6 +528,7 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
  */
 export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming: ReadonlyMap<string, ComingRewrite>): ReadonlyMap<string, ComingRewrite> {
   const out = new Map(coming), steps = enc.beats.flatMap((b) => b.steps);
+  for (const t of turnedBy(landing, enc)) if (!out.has(t.step)) out.set(t.step, { n: null, later: false, stop: null, against: false, says: t.says });
   for (const { step, size } of landing?.asks ?? []) {
     const n = size - (steps.find((s) => s.key === step)?.size ?? size), was = coming.get(step);
     if (n !== 0) out.set(step, was !== undefined && !was.later ? { ...was, n } : { n, later: false, stop: null, against: false, says: `It asks ${size} once this turn is over.` });
@@ -507,4 +536,3 @@ export function askedBy(landing: SpendLanding | null, enc: EncounterView, coming
   return out;
 }
 
-const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

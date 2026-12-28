@@ -8,8 +8,15 @@
 //
 // Browser-safe: it imports types only.
 
-import type { GameState } from "@yard/core";
+import type { Action, GameState } from "@yard/core";
 import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, PageEntry, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+
+/**
+ * Where a foe that no fight sends is met all the same: the game itself brings it into `fight`, and `from` makes of that
+ * fight as it begins the moment just before. The table on its page is played from there, since a fight can add to its hits
+ * and a move of its can need who is there with it. `ends`: which of the ways to end a turn is taken there, if not the first.
+ */
+export type ComesInto = { readonly fight: string; readonly from: (begun: GameState) => GameState; readonly ends?: (ways: readonly Action[]) => Action | undefined };
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -22,8 +29,9 @@ export type OwnFoe = {
   /** What it has its eye on, by the ids of `aims`, beside what its signs say (`aimOf`). */
   readonly aims?: readonly string[];
   readonly asks?: readonly string[];
-  /** No table of its turns in any fight: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
+  /** No table of its turns, in a fight or on its own page: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
   readonly turns?: false;
+  readonly comesInto?: ComesInto;
   /** Where it comes from, and the page of that outside the game: a work it is taken from. */
   readonly from?: { readonly says: string; readonly page: string };
 };
@@ -88,6 +96,8 @@ export type OwnEntries = {
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 
+  /** What a card's name is taken from, by the card's id: the last line of its page. */
+  readonly cardsFrom?: Readonly<Record<string, string>>;
   readonly foes?: Readonly<Record<string, OwnFoe>>;
   readonly relics?: Readonly<Record<string, OwnRelic>>;
   /** What foes have their eye on, by id: "your front carriage". */

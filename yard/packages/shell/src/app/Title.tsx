@@ -10,9 +10,12 @@ import { PHONE } from "../theme/css.ts";
 import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
+import { HardRules, HardSteps } from "../ui/Harder.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
+import { SoundButton } from "../ui/Sound.tsx";
+import { Stressed } from "../ui/Stressed.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -36,9 +39,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
   const hook =
     words.hook === null ? null : (
       <p data-words="story" style={{ margin: 0, maxWidth: 560, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
-        {words.hook.split(/(\*[^*]+\*)/g).map((part, index) =>
-          index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
-        )}
+        <Stressed line={words.hook} />
       </p>
     );
   // His wins in a row and his last runs (session/past.ts), for a browser that finished a run; nothing for a new one.
@@ -57,6 +58,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         <>
           <StartButton way={regular} />
           <StartButton way={hard} />
+          <HardSteps />
+          {!phone && <HardRules />}
         </>
       ) : props.newRunSays === false ? (
         <button type="button" {...newRun} />
@@ -66,9 +69,9 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       {tutorial !== null && <StartButton way={tutorial} />}
     </div>
   );
-  const rest = (
-    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
-      {ending !== null && <StartButton way={ending} style={SMALL} />}
+  const signs = (
+    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center" }}>
+      <SoundButton row style={SMALL} />
       <TipButton words={SETTINGS_TIP} data-control="settings" style={SMALL} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
@@ -85,6 +88,13 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       {props.more}
     </div>
   );
+  // Where the ending does not fit beside them, the signs come under it all together: on a phone RULES stood alone in a line of its own (a player by hand, 2026-12-27).
+  const rest = (
+    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
+      {ending !== null && <StartButton way={ending} style={SMALL} />}
+      {signs}
+    </div>
+  );
   // Read before the first run begins, for a browser that has recorded none (as one game had it first).
   const notice = startsHere(store) && <RecordNotice holds style={phone ? { textAlign: "left" } : undefined} />;
   const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
@@ -97,6 +107,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
           <h1 style={{ fontSize: PHONE_TITLE, lineHeight: 1 }}>{words.title}</h1>
           {hook}
           {past}
+          {startsHere(store) && <HardRules most={2} />}
           {stale}
           {notice}
         </div>

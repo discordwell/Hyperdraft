@@ -12,6 +12,7 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { GOES, paceOf, useGoesBy } from "./going.ts";
@@ -21,7 +22,7 @@ import { nearOf } from "./near.ts";
 import { textW } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { Model } from "./shape.tsx";
-import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.tsx";
+import { Front, Moving, OnPhone, PAINTED_LOW, PHONE_LOW, moves, painted, shownOf } from "./staged.tsx";
 import type { TextPx } from "./text.ts";
 import { DRAWN_PX } from "./text.ts";
 
@@ -29,31 +30,37 @@ import { DRAWN_PX } from "./text.ts";
  * Where a plate points in a painting, as shares of it: the mouth, or the head just over it, or who speaks where the mouth is
  * turned away. `side`: where the mouth is beside the plate. `grows`: which way the plate goes from a mouth over or under it,
  * clear of whoever else is seen. `most`: the most of the painting's width the plate takes, where it stands between two who
- * are seen. `unseen`: the speaker is not in the painting, and the plate points at what he is in.
+ * are seen. `unseen`: the speaker is not in the painting, and the plate points at what he is in. `named`: he is, and his name
+ * stands on the plate as well.
  */
-type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly grows?: "left" | "right"; readonly most?: number; readonly unseen?: true };
+type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below" | "left" | "right"; readonly grows?: "left" | "right"; readonly most?: number; readonly unseen?: true; readonly named?: true };
 /** Who speaks in each painting, by the bible's cast; for one who speaks again after an answer, each of his plates in turn. */
 const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly Mouth[]>>>> = {
   // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
   "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.22 }], player: { at: [0.708, 0.525], side: "below", grows: "left" } },
-  "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
-  // He rides far off beside the train: the plate stands in the empty sky over him, short of the great hook.
-  "panel/a1_close": { villain: { at: [0.13, 0.613], side: "below", grows: "right", most: 0.18 } },
-  "panel/a2_open": { ox: { at: [0.355, 0.545], side: "below", grows: "left" } },
+  "panel/a1_late": { stoker: { at: [0.875, 0.49], side: "below", grows: "left" }, ox: { at: [0.33, 0.3], side: "below", grows: "right" }, player: { at: [0.79, 0.59], side: "below", grows: "left" } },
+  // He asks past her, from beside his hat; and whoever hides behind her answers from behind his shovel, so that the question
+  // is over the answer (two who played it by hand, 2026-12-27: the answer stood left of the question, which lay on his hat).
+  "panel/a1_close": { villain: { at: [0.718, 0.13], side: "right", most: 0.5 }, stoker: { at: [0.432, 0.46], side: "left", most: 0.2 } },
+  "panel/a2_open": { ox: { at: [0.445, 0.515], side: "below", grows: "right", named: true }, stoker: { at: [0.275, 0.57], side: "below", grows: "left" } },
+  // The same two without the Town, for a run with another boss at the act's end.
+  "panel/a2_open_land": { ox: { at: [0.445, 0.515], side: "below", grows: "right", named: true }, stoker: { at: [0.275, 0.57], side: "below", grows: "left" } },
   // Seen from straight above: his plates at his hat's edge, over it and then beside it; hers under her head in the cab's
   // door, and so low that she is read after him, though she is to his left.
   "panel/a2_mid": { villain: [{ at: [0.63, 0.508], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.47], side: "above", grows: "left" } },
-  "panel/a2_late": { ox: { at: [0.4, 0.39], side: "below", grows: "left" }, yokemate: { at: [0.6, 0.42], side: "below", grows: "right" } },
-  "panel/a2_close": { "boss-2": { at: [0.64, 0.25], side: "below", grows: "right" } },
-  "panel/act3_open": { villain: { at: [0.7, 0.18], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
-  "panel/a3_mid": { ox: { at: [0.86, 0.29], side: "below", grows: "left" } },
-  "panel/a3_late": { stoker: { at: [0.66, 0.29], side: "below", grows: "left" } },
+  "panel/a2_late": { yokemate: { at: [0.73, 0.45], side: "below", grows: "right" }, ox: { at: [0.59, 0.42], side: "below", grows: "left" }, stoker: { at: [0.205, 0.37], side: "below", grows: "right" }, player: { at: [0.1, 0.47], side: "below", grows: "right" } },
+  "panel/a2_late_land": { yokemate: { at: [0.73, 0.45], side: "below", grows: "right" }, ox: { at: [0.59, 0.42], side: "below", grows: "left" }, stoker: { at: [0.205, 0.37], side: "below", grows: "right" }, player: { at: [0.1, 0.47], side: "below", grows: "right" } },
+  "panel/a2_close": { "boss-2": { at: [0.507, 0.685], side: "below", grows: "right", most: 0.2 } },
+  "panel/act3_open": { villain: { at: [0.735, 0.165], side: "left", most: 0.245 }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
+  "panel/a3_mid": { ox: { at: [0.08, 0.69], side: "below", grows: "right" }, stoker: { at: [0.188, 0.735], side: "below", grows: "left" } },
+  "panel/a3_late": { stoker: { at: [0.665, 0.365], side: "below", grows: "right" }, player: { at: [0.505, 0.41], side: "below", grows: "left" } },
   "panel/a1_desk": { filer: { at: [0.27, 0.76], side: "above", grows: "right" } },
-  "panel/a3_end_2": { retired: { at: [0.875, 0.5], side: "below", grows: "left", unseen: true }, stoker: { at: [0.67, 0.39], side: "below", grows: "left", unseen: true } },
+  "panel/a3_end_2": { retired: { at: [0.505, 0.7], side: "right", most: 0.3 }, stoker: { at: [0.71, 0.365], side: "below", grows: "left" } },
   "panel/a3_end_3": { ox: { at: [0.468, 0.54], side: "above", grows: "left" } },
-  "panel/a3_end_5": { villain: { at: [0.76, 0.17], side: "below", grows: "left" } },
+  "panel/a3_end_4": { villain: { at: [0.795, 0.215], side: "right", most: 0.3 } },
+  "panel/a3_end_5": { stoker: { at: [0.487, 0.735], side: "left", most: 0.3 } },
 };
 /** Where the plate of `by` points, `n` of his plates in the painting before it. */
 function mouthOf(picture: string | null, by: string | null, n: number): Mouth | null {
@@ -62,7 +69,7 @@ function mouthOf(picture: string | null, by: string | null, n: number): Mouth | 
 }
 
 /** A scene's picture, and where a window wider than it cuts it (staged.tsx `Staging.low`). */
-export type StoryPicture = ScenePicture & { readonly low?: number; /** The files of whoever stands in front of it. */ readonly files?: readonly string[] };
+export type StoryPicture = ScenePicture & { readonly low?: number; /** The files of whoever stands in front of it. */ readonly files?: readonly string[]; /** One of the run's closing pictures: on a phone it has the whole page, the bar's room as well. */ readonly alone?: true };
 
 /** The type's size in a plate as the page was drawn and the least it is, how wide a plate is at most, and its own edges: the room round its words and the corner drawn out to the mouth (kit.tsx `data-say`). */
 const PLATE = { desk: { px: 26, least: 16, w: 560, pad: { x: 36, y: 26 }, tail: { w: 26, h: 24 } }, phone: { px: 14, least: 14, w: 300, pad: { x: 20, y: 13 }, tail: { w: 14, h: 13 } } } as const;
@@ -124,8 +131,8 @@ function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly s
   // Larger words have a wider plate, so that they break where they did.
   const most = t.w * k * (px / drawn);
   const mouth = mouthOf(p.picture, by, n);
-  const named = by !== null && (mouth === null || mouth.unseen === true);
-  const on = shownOf(area, p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
+  const named = by !== null && (mouth === null || mouth.unseen === true || mouth.named === true);
+  const on = shownOf(area, (phone ? PHONE_LOW[p.picture ?? ""] : undefined) ?? p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
   const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(most, area.w - 2 * EDGE, ((mouth?.most ?? 1) * area.w) / on.w), t.pad);
   if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
   const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
@@ -214,7 +221,11 @@ export function WholeScene(props: { readonly model: Model; readonly box: DesignB
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
   useOpenedByPress();
   useGoesBy(page);
-  const { phone, s, u, top } = nearOf(box);
+  const { phone, s, u, top: under } = nearOf(box);
+  // A closing picture on a phone has the page to itself, and the bar stands under it (chart.tsx `TrainBar`; a player on one,
+  // 2026-12-28: the bar cut horns, a head and the funnel).
+  const alone = phone && pictures[n]!.alone === true;
+  const top = alone ? 0 : under;
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
   const area: Size = { w: box.size.w + left + right, h: box.size.h - top };
   const ms = moves(props.model) ? GOES.closes * paceOf(props.model.shell) : 0;
@@ -229,17 +240,24 @@ export function WholeScene(props: { readonly model: Model; readonly box: DesignB
     );
   };
   return (
-    <Moving.Provider value={moves(props.model)}>
-      <style>{KEYFRAMES}</style>
-      <div ref={page} data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", cursor: "pointer" }}>
-        <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
-          {n > 0 && ms > 0 && leaf(n - 1)}
-          {leaf(n)}
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())} style={{ position: "absolute", right: right + (phone ? 14 : 36 * u), bottom: phone ? 10 : 24 * s, height: phone ? 48 : Math.max(44, 70 * s), padding: "0 .7em", minWidth: 0, fontSize: phone ? 24 : Math.max(22, 42 * s) }}>
-            CONTINUE
-          </TipButton>
+    <OnPhone.Provider value={phone}>
+      <Moving.Provider value={moves(props.model)}>
+        <style>{KEYFRAMES}</style>
+        <div ref={page} data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", cursor: "pointer" }}>
+          <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
+            {n > 0 && ms > 0 && leaf(n - 1)}
+            {leaf(n)}
+            <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())} style={{ position: "absolute", right: right + (phone ? 14 : 36 * u), bottom: phone ? 10 : 24 * s, height: phone ? 48 : Math.max(44, 70 * s), padding: "0 .7em", minWidth: 0, fontSize: phone ? 24 : Math.max(22, 42 * s) }}>
+              CONTINUE
+            </TipButton>
+            {alone && (
+              <span onClick={(e) => e.stopPropagation()} style={{ position: "absolute", top: 4, right: right + 4 }}>
+                <SoundButton />
+              </span>
+            )}
+          </div>
         </div>
-      </div>
-    </Moving.Provider>
+      </Moving.Provider>
+    </OnPhone.Provider>
   );
 }

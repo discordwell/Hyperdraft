@@ -24,6 +24,7 @@ import { DRAWER, offerOf, pageObs } from "./shape.tsx";
 import { standsStill } from "./standing.ts";
 import { stageScene } from "./stood.ts";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
+import { HornAlone } from "./horn.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -139,6 +140,8 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     full: { [DRAWER.map]: mapPlace },
     keepsOffers: () => true,
     corner: PageCorner,
+    sound: HornAlone,
+    keepsS: true,
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
     drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,

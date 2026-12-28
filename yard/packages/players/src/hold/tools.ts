@@ -1,20 +1,18 @@
 // The two tools a player may be given: the look ahead in a fight, and the weighing of a page's answers between two fights. Both are
 // @yard/sim's (ahead.ts, weigh.ts); here is what they need of HOLD FAST.
 
-import { availableParallelism } from "node:os";
-import { Worker } from "node:worker_threads";
-import { lease } from "../../../lock/src/index.ts";
 import { findLines, lookAhead, tellLook } from "../../../sim/src/ahead.ts";
 import { openDoor } from "../../../sim/src/doors/hold.ts";
-import type { Tried } from "../../../sim/src/weigh.ts";
+import type { Tried, Weighed } from "../../../sim/src/weigh.ts";
 import { apartIn, tellWeighed, WEIGHING, weighBy } from "../../../sim/src/weigh.ts";
 import { inFight, pageOf } from "./game.ts";
 import type { Hold, Meeting, Rank, RunState } from "./game.ts";
 import type { Knows } from "./store.ts";
-import { groupName } from "./screen.ts";
+import { groupName } from "./things.ts";
 import { splitCommands } from "./play.ts";
 import { offersOn, read, whyNot } from "./words.ts";
-import type { Fought, Order } from "./worker.ts";
+import { withThreads } from "../threads.ts";
+import type { Order } from "./worker.ts";
 
 /** What a run that has the tools may go by. */
 type Tools = Exclude<Knows, "none">;
@@ -33,10 +31,11 @@ export async function look(h: Hold, state: RunState, typed: readonly string[]): 
   const { since: _, ...place } = state.place, run = (f: typeof at): RunState => ({ ...state, place: { ...place, fight: f as unknown as typeof fight } });
   const keysOf = (line: string): string[] => {
     let now = door.might(at, 0);
-    return splitCommands(line).map((c) => {
+    return splitCommands(line).map((c, i, all) => {
       const here = run(now), r = read(offersOn(h, here), c, false);
       if (!r.ok) throw new CannotError(`"${c}" in "${line}": ${whyNot(h, here, c, r.why)}`);
       const key = r.offer.key.slice(2);
+      if (door.ends(key) && i < all.length - 1) throw new CannotError(`"${line}": a line is one turn, and it ends with "${c}"`);
       now = door.play(now, key);
       return key;
     });
@@ -118,8 +117,10 @@ function byAll(h: Hold, s: RunState): Spot[] {
   // Which of the last ships waits in this run the page does not say before the last act, so each of them comes in turn.
   const last = (but?: string): Spot[] => spots("ready", 1, inAct(acts, "boss").filter((x) => x.group !== but));
   if (over) { const act = s.act + 1; return [...spots("plain", PLAIN, inAct(act, "fight")), ...spots("hard", TIMES.hard, inAct(act, "hard")), ...spots("boss", TIMES.boss, inAct(act, "boss")), ...(act === acts ? [] : last())]; }
-  const ahead = h.run.observe(s).chart.stops.filter((x) => !x.been && x.group !== null).map((x): One => ({ group: x.group!, rank: x.kind as Rank, act: s.act, lights: x.after.lights, ...plain }));
-  return [...ahead.flatMap((x) => spots(ROLE[x.rank], TIMES[x.rank], [x])), ...last(ahead.find((x) => x.rank === "boss" && s.act === acts)?.group)];
+  // Whom she meets where the chart does not tell it: each group of the act that has as many ships of those peoples, one after the other.
+  const could = (rank: Rank, whose: readonly (string | null)[]): string[] => { const all = inAct(s.act, rank).map((x) => x.group), fits = all.filter((id) => JSON.stringify(h.groupOn(h.book.groups[id]!, s.difficulty).foes.map(h.book.whose).sort()) === JSON.stringify(whose)); return rank === "hard" || fits.length === 0 ? all : fits; };
+  const ahead = h.run.observe(s).chart.stops.filter((x) => !x.been && x.kind in TIMES).map((x) => ({ rank: x.kind as Rank, of: (x.group !== null ? [x.group] : could(x.kind as Rank, x.whose)).map((group): One => ({ group, rank: x.kind as Rank, act: s.act, lights: x.after.lights, ...plain })) }));
+  return [...ahead.flatMap((x) => spots(ROLE[x.rank], TIMES[x.rank], x.of)), ...last(ahead.find((x) => x.rank === "boss" && s.act === acts)?.of[0]?.group)];
 }
 
 /** By what this run has met: those of this act as they were, and for what has not been met the same made bigger. */
@@ -134,45 +135,12 @@ function byMet(s: RunState): Spot[] {
 
 /** She as an answer leaves her, at full blood, before this fight: begun as the run begins one (rules/reckon.ts `meetingOf`). */
 function meeting(h: Hold, s: RunState, x: One): Meeting {
-  const { second: _, ...rest } = s, m = h.meetingOf(h.book, { ...rest, act: x.act, begins: [] }, x.rank, x.group, { blood: s.bloodMax, lights: x.lights, day: s.day });
+  const m = h.meetingOf(h.book, { ...s, act: x.act, begins: [] }, x.rank, x.group, { blood: s.bloodMax, lights: x.lights, day: s.day });
   return { ...m, begins: [], rules: { ...m.rules, foeHull: m.rules["foeHull"]! * x.hull, foeHits: m.rules["foeHits"]! * x.blows } };
 }
 
-// ---------------------------------------------------------------------------
-// Threads.
-
 /** Fights a thread is given at a time: few, for one may last as long as ten others. */
-const AT_A_TIME = 4;
-/**
- * Threads that fight for as long as `use` runs: one at once, for somebody waits for this page and a long job may hold every slot of the
- * machine (it did for two minutes and more, 2026-12-25), and the others as slots come free.
- */
-async function withThreads<T>(use: (fight: (orders: readonly Order[]) => Promise<readonly number[]>) => Promise<T>): Promise<T> {
-  const threads: Worker[] = [];
-  let put: (w: Worker) => void = () => {}, over = false;
-  const more = (n: number): void => { for (let i = 0; i < n && !over; i++) { const w = new Worker(new URL("./worker.ts", import.meta.url)); threads.push(w); put(w); } };
-  more(1);
-  const slots = lease(Math.min(8, availableParallelism()) - 1, { what: "hold weigh", onGrant: more, onWait: () => {} });
-  try {
-    return await use((orders) => new Promise((done, failed) => {
-      const scores: number[] = Array.from({ length: orders.length }, () => 0);
-      let next = 0, out = orders.length;
-      const feed = (w: Worker): void => { if (next < orders.length) { const from = next; next += AT_A_TIME; w.postMessage({ from, orders: orders.slice(from, next) }); } };
-      put = (w) => {
-        w.removeAllListeners();
-        w.on("error", failed);
-        w.on("message", ({ from, scores: got }: Fought) => { got.forEach((x, i) => (scores[from + i] = x)); out -= got.length; if (out === 0) done(scores); else feed(w); });
-        feed(w);
-      };
-      for (const w of threads) put(w);
-      if (out === 0) done(scores);
-    }));
-  } finally {
-    over = true;
-    slots.release();
-    await Promise.all(threads.map((w) => w.terminate()));
-  }
-}
+const THREADS = { worker: new URL("./worker.ts", import.meta.url), what: "hold weigh", atATime: 4 };
 
 /** Who the answers were tried against, in words. */
 function foughtBy(h: Hold, s: RunState, knows: Tools, round: readonly Spot[]): string {
@@ -198,7 +166,7 @@ export async function weigh(h: Hold, state: RunState, knows: Tools): Promise<Wei
   if (all.length < 2) return { lines: ["There is one answer here, so nothing to weigh it against."], fights: 0 };
   const scores: number[][] = all.map(() => []), at = (n: number): Spot => round[n % round.length]!;
   let fights = 0;
-  const its = await withThreads((fight) => weighBy(all.length, async (asked) => {
+  const its = await withThreads<Order, number, readonly Weighed[]>(THREADS, (fight) => weighBy(all.length, async (asked) => {
     const orders = asked.flatMap(({ which, from, to }) => Array.from({ length: to - from }, (_, i): Order => { const n = from + i, r = Math.floor(n / round.length), { of } = at(n); return { meeting: meeting(h, all[which]!.state, of[r % of.length]!), seed: 1000 + n }; }));
     const got = await fight(orders);
     fights += orders.length;

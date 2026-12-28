@@ -1,12 +1,13 @@
 // Undo: which steps he can take back, and what is kept of each until he can no longer.
 //
-// The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the
-// last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet"
+// The owner, 2026-12-26: "honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it
+// should be "when you started the fight."" And 2026-12-24: "It should also let you undo shopping decisions and choices when
+// you haven't moved on yet".
 //
 // Rolls are keyed by what they decide (rule 129), so a step taken back and taken again comes out as it did. On REGULAR he
-// goes back over anything, draws, the foes' turns, whole cases, days and the case he lost the run in, to where the act's
-// last boss fell (`bossFell`). On HARD, and in a lesson, a step must stand that showed him what nobody could know before
-// it: with that known he would only be choosing better.
+// goes back over anything where he is, draws, the foes' turns and the blow he lost the run by, to where the case began, or
+// between two cases to where the last one was won or the day began (`movedOn`, Session.movesOn). On HARD, and in a lesson, a
+// step must stand that showed him what nobody could know before it: with that known he would only be choosing better.
 //   In a case (SPEC §6.9) the events say so (core's `takesBack`): a card out of the unseen pile, a shuffle, an intent, an arrival, a new turn.
 //   Between two cases chance says so: the step is run again with all that is hidden drawn anew, and what comes out
 //   otherwise there was not to be known. No kind of stop is named here, so one added to the game falls under it by itself.
@@ -48,10 +49,11 @@ export type Ahead = { readonly key: string; readonly press: number; readonly pla
 /** Where he has come to by going back or forward: his place on the page, and the count of a run lost that goes on again. */
 export type Gone = { readonly place: Place | null; readonly uncounts: RunEnd | null };
 
-/** Whether a step ends the way back on REGULAR: an act's boss fell to it, or the run was won. */
-export function bossFell(before: GameState, after: GameState, ended: "won" | "lost" | null): boolean {
-  if (before.screen.screen !== "encounter" || ended === "lost") return false;
-  return ended === "won" || after.run.act !== before.run.act || (after.screen.screen === "reward" && after.screen.bossClosed);
+/** Whether a step ends the way back on REGULAR: he won a case by it, or went out to one. The case a day brings of its own waits for him at his door (Session.setOut). */
+export function movedOn(before: GameState, after: GameState, events: readonly LogEntry[], ended: "won" | "lost" | null): boolean {
+  const [was, now] = [before.screen, after.screen];
+  if (was.screen !== "encounter") return now.screen === "encounter" && !turnsDay(events);
+  return ended !== "lost" && (now.screen !== "encounter" || now.enc.caseId !== was.enc.caseId);
 }
 
 const isDay = (x: LogEntry): boolean => !("block" in x) && x.e === "day";

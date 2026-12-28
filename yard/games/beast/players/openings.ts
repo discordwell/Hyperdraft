@@ -146,7 +146,7 @@ export function openingOf(game: Game, p: Piece, nth: number, difficulty: Difficu
 
 /** What a room may cost on turn one under the best play (2026-12-22, the design's rule for a fight's first turn): an ordinary room nothing, a Hard fight or a boss 5, in nine openings of ten. */
 export const MAY_COST = (p: Piece): number => (p.kind === "hard" || p.kind === "boss" ? 5 : 0);
-export const NINE_OF_TEN = 0.9;
+const NINE_OF_TEN = 0.9;
 
 // ---- the script ------------------------------------------------------------------------------------------------------
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { EndingParts } from "../src/app/Ending.tsx";
 import { routeKey } from "../src/app/keys.ts";
 import type { Store } from "../src/app/store.ts";
-import type { Engine, Envelope, GameClient, GameShape } from "../src/game.ts";
+import type { ActionKey, Engine, Envelope, GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { WhyLost } from "../src/lookback/WhyLost.tsx";
 import { askingOf } from "../src/lookback/asking.ts";
@@ -27,7 +27,8 @@ class Hand implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: ErrorEvent) => void) | null = null;
   gone = false;
-  postMessage(_: ToWorker): void {}
+  readonly heard: ToWorker[] = [];
+  postMessage(m: ToWorker): void { this.heard.push(m); }
   terminate(): void { this.gone = true; }
   says(m: FromWorker): void { this.onmessage?.({ data: m } as MessageEvent); }
 }
@@ -60,15 +61,21 @@ function playOn({ store, clock }: Page, seed: number, until: (o: Seen) => boolea
   }
   return null;
 }
-/** A run that is lost, by the first seed that loses one so; `meets`: what happens to its save where `stops` says. */
-function lost(o: { readonly in?: number; readonly difficulty?: "hard" | "regular"; readonly stops?: (o: Seen) => boolean; readonly meets?: (saved: Envelope<TinyShape>) => object | null } = {}) {
+/** A run that is lost, by the first seed that loses one so; `meets`: what happens to its save where `stops` says; `paid`: the state of the last reward before it. */
+function lost(o: { readonly in?: number; readonly difficulty?: "hard" | "regular"; readonly stops?: (o: Seen) => boolean; readonly meets?: (saved: Envelope<TinyShape>, paid: Envelope<TinyShape>["state"] | null) => object | null } = {}) {
   for (let seed = 1; seed < 400; seed++) {
-    const storage = memoryStore(), first = testStore({ game, storage });
+    const storage = memoryStore(), put = storage.setItem, first = testStore({ game, storage });
+    let paid: Envelope<TinyShape>["state"] | null = null;
+    storage.setItem = (key, text) => {
+      const saved = key === SLOT ? (JSON.parse(text) as Envelope<TinyShape>).state : null;
+      if (saved?.page === "reward") paid = saved;
+      put(key, text);
+    };
     first.store.newRun(o.difficulty ?? "hard", { seed });
     let page = first;
     if (o.stops !== undefined) {
       playOn(first, seed, o.stops);
-      const met = o.meets === undefined ? undefined : o.meets(JSON.parse(storage.getItem(SLOT)!) as Envelope<TinyShape>);
+      const met = o.meets === undefined ? undefined : o.meets(JSON.parse(storage.getItem(SLOT)!) as Envelope<TinyShape>, paid);
       if (met === null) continue;
       if (met !== undefined) storage.setItem(SLOT, JSON.stringify(met));
       page = testStore({ game, storage });
@@ -96,13 +103,17 @@ describe("the fight a run is lost in", () => {
     expect(leadsToTheLoss(lost({ stops: (o) => o.pile < 9 }).store.lostFight())).toBe(true);
   });
 
-  // 2026-12-24: on Regular UNDO goes back over whole fights, and a run carried over in its second fight took the first one's
-  // beginning for this one's, so the lost run "can't be played again".
+  // 2026-12-24: on Regular UNDO went back over whole fights, and a run carried over in its second fight took the first one's
+  // beginning for this one's, so the lost run "can't be played again". The saves of before 2026-12-26 hold such a way still.
   it("can be from where he stood, in a run an older build began, though an undo goes back past it", () => {
     const { store } = lost({
       difficulty: "regular",
       stops: (o) => o.fights === 1 && o.hp < 20,
-      meets: ({ fights: _, ...older }) => (older.state.page === "fight" && older.undo?.base.fights === 0 ? older : null),
+      meets: ({ fights: _, ...older }, paid) => {
+        const { undo } = older, leads = (key: ActionKey): boolean => ((r) => r.ok && JSON.stringify(r.state) === JSON.stringify(undo?.base))(engine.step(paid!, key));
+        const took = paid === null || undo === null ? undefined : engine.legal(engine.observe(paid)).find((l) => leads(l.key));
+        return took === undefined ? null : { ...older, undo: { base: paid, keys: [took.key, ...undo!.keys] } };
+      },
     });
     expect(leadsToTheLoss(store.lostFight())).toBe(true);
     expect(store.lostFight()).toMatchObject({ whole: false, base: { page: "fight", fights: 1 } });
@@ -128,6 +139,46 @@ it("the button stands on a lost run's ending alone, says what is found as it is 
   expect(drawn(store)).not.toMatch(/looking/i);
   expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(1);
   expect(hands.every((h) => h.gone)).toBe(true);
+});
+
+// Regression (a player by hand, 2026-12-28): with a new build between the loss and his second look, the fight was played again, ended
+// elsewhere and was dropped, and his last page had neither the question nor the answer it had given him.
+it("what was found stands on the lost run's last page from then on, in a later build that plays the fight otherwise too", () => {
+  const { store, storage } = lost(), fight = store.lostFight()! as unknown as FightKept, drawn = (store: Store<TinyShape>): string => (store.send({ kind: "continue" }), render(store, createElement(EndingParts)));
+  hands = [];
+  askingOf(store as unknown as Store<GameShape>)!.ask(fight);
+  hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: "found", show: { state: fight.base, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: ["end"] }] } } });
+  const later: GameClient<TinyShape> = { ...game, engine: { ...engine, migrateSave: (s) => s as Envelope<TinyShape>["state"], step: () => ({ ok: false, reason: "otherwise" }) } };
+  const has = (html: string) => [html.includes("Had you ..."), ...["why-lost", "why-lost-show"].map((is) => tagsWith(html, { "data-control": is }).length)];
+  // As its own build stands there again, and as a later one does, which has no way to show that turn.
+  expect([drawn(testStore({ game, storage }).store), drawn(testStore({ game: later, storage, by: "a later build" }).store)].map(has)).toEqual([[true, 0, 1], [true, 0, 0]]);
+});
+
+// Regression (a player by hand in a slow browser, 2026-12-28): whoever opened an answer again that was not whole yet waited from the
+// beginning, and shutting the kept run emptied it on the last page too.
+it("an answer that is not whole stays when its page is left, and is gone on with from there for whoever opens it again, on the kept run's page too", async () => {
+  const { store } = lost(), asking = askingOf(store as unknown as Store<GameShape>)!, fight = store.lostFight()! as unknown as FightKept, jobs = [{ turn: 1 }, { turn: 2 }];
+  const given = () => hands.flatMap((h) => h.heard.flatMap((m) => (m.t === "play" ? [m.asked.job] : [])));
+  hands = [];
+  asking.ask(fight, "that run");
+  const leaves = asking.read(fight, () => {}), first = hands;
+  for (const h of first) h.says({ t: "ready" });
+  first[0]!.says({ t: "ask", doing: "", of: 1, asked: [{ id: 0, job: jobs[0] }] });
+  first.find((h) => h.heard.some((m) => m.t === "play"))!.says({ t: "came", id: 0, came: "won" });
+  first[0]!.says({ t: "told", told: { lines: ["Turn 1."], end: null } });
+  leaves();
+  await new Promise((r) => setTimeout(r, 1));
+  expect([given(), first.every((h) => h.gone)]).toEqual([[jobs[0]], true]);
+
+  // The kept run's fight is made anew as that run is gone through: another object, and the same fight.
+  const again = structuredClone(asking.askedOf("that run")!);
+  expect(asking.of(again)).toMatchObject({ told: { lines: ["Turn 1."] }, thinking: {} });
+  hands = [];
+  asking.read(again, () => {});
+  for (const h of hands) h.says({ t: "ready" });
+  hands[0]!.says({ t: "ask", doing: "", of: 2, asked: jobs.map((job, id) => ({ id, job })) });
+  expect([given(), hands[0]!.heard.at(-1)]).toEqual([[jobs[1]], { t: "played", id: 0, came: "won" }]);
+  expect(render(store, createElement(WhyLost))).toMatch(/Turn 1\.[\s\S]*looking/i);
 });
 
 it("a worker that breaks ends the asking, and it can be asked again", () => {

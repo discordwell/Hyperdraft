@@ -11,7 +11,7 @@ import { createElement as h } from "react";
 export type WaitingInks = { readonly ground: string; readonly paper: string; readonly hot: string; readonly letters?: string };
 
 /** The skin's own, once the page has it. */
-export const SKIN_INKS: WaitingInks = { ground: "var(--ground)", paper: "var(--paper)", hot: "var(--hot)", letters: "var(--font-display)" };
+export const SKIN_INKS: WaitingInks = { ground: "var(--ground)", paper: "var(--on-ground, var(--paper))", hot: "var(--hot)", letters: "var(--font-display)" };
 
 const MOVES = "@keyframes yard-waiting{to{transform:translateX(150%)}}@media (prefers-reduced-motion:reduce){[data-loading] i{animation-duration:6s!important}}";
 const LINE: CSSProperties = { display: "block", width: "min(240px,60vw)", height: 4, borderRadius: 2, overflow: "hidden", background: "color-mix(in srgb,currentColor 25%,transparent)" };

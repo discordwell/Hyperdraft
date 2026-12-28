@@ -19,6 +19,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
           : other(on.foe);
   const n = s.n ?? 1;
   const for_ = s.n === undefined ? "" : ` for ${s.n}`;
+  if (s.turned === true) return `${foe} hits the front foe${for_}, not you.`;
   switch (s.kind) {
     case "frost":
       return `${foe} freezes ${at}.`;
@@ -61,7 +62,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "digs":
       return `${foe} digs ${n} ore out of your seam.`;
     case "loosens":
-      return `${foe} shakes ${n} ore loose into the seam.`;
+      return `${foe} brings ${n} ore down into your seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
     case "cracks":

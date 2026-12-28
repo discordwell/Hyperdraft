@@ -32,7 +32,7 @@ a place of the game's own says `w.end(false)`. It is won with the last act's bos
 | Key | What comes with it |
 |---|---|
 | `map: rows({...})` | a chart of rows, its stops by weight, what every way across it meets, how forks differ. Any `{ kinds, draw, ahead }` stands in for it |
-| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it, and the first of a run out of `offers.first`, each of another `build`; after a boss only where `offers.boss` says of what rarity |
+| `offers` | one of so many cards after a fight, one at least of the `build` the deck has least of, or of the one it has most of once it holds `offers.leans` of it, and the first of a run out of `offers.first`, each of another `build`; no second one of a card that is `single`, here or in a shop; after a boss only where `offers.boss` says of what rarity |
 | `gold`, `shop` | what a won fight pays, and where it goes |
 | `artifacts`, `prizes` | what lasts, and where it comes from: `find`, `hard` fights, the `opening`, after a `boss`. What `prizes` leaves out gives none |
 | `rest` | what a rest offers, one of them each time |
@@ -46,4 +46,6 @@ first stop and `won` with every fight won. The types a game adds are said once, 
 
 A page plays the rules through the shell's `Engine`, and three of its lines are for a run saved by an earlier build: `schema: SCHEMA` refuses one saved in
 another form, `contentHash` is `printOf(book, run, FOES)`, and `migrateSave: (saved) => carried(book, run, saved)` goes on with it under the new numbers, or
-begins its fight again where the fight's own state has changed its form ([`src/carry.ts`](src/carry.ts)).
+begins its fight again where the fight's own state has changed its form ([`src/carry.ts`](src/carry.ts)). The form is told by the keys of the fight as it
+begins: a list by name in there (where each of them stands) keeps all those names until the fight is over, or a fight that has lost one begins again too.
+`node loops/carried.ts --game ID` plays runs and names what does not come back as it was.

@@ -41,6 +41,28 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
+/**
+ * How a turn's different symbols come to a wild, and cards that fit nothing (`floor`), as the page says it under the spend
+ * slots. `wild`: one lies among those spent.
+ */
+export function wildSaid(rule: Tuning["hunch"], floor: Pick<NonNullable<Tuning["floor"]>, "minSpent" | "wilds"> | null, wild = false): string {
+  const bad = floor === null ? "" : ` ${floor.minSpent === 2 ? "Two" : floor.minSpent} or more cards give you ${floor.wilds} too, if none of them fits a step.`;
+  return `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${wild ? " Wilds don't count." : bad}`;
+}
+
+/** What this turn has of the different symbols that make a wild, before a card is spent at its end; null where none make one (V29). */
+export function wildNow(es: EncSim): { readonly now: number; readonly of: number; readonly line: string } | null {
+  const rule = hunchRule(es), { floor } = es.game.content.tuning, { bothPlayed, bothDead, early = [] } = es.enc.turnState;
+  if (rule.threshold > 5) return null;
+  const spent = [...bothPlayed.filter((_, place) => !bothDead.includes(place)).map((uid) => effectiveSymbols(es, uid)), ...early].flat();
+  const twice = (n: number): number => twiceOver(es, n);
+  return {
+    now: new Set(spent.filter((s) => s !== "wild")).size,
+    of: rule.threshold,
+    line: wildSaid({ ...rule, wilds: twice(rule.wilds), allFive: twice(rule.allFive) }, floor === null ? null : { ...floor, wilds: twice(floor.wilds) }, spent.includes("wild")),
+  };
+}
+
 /** So many wilds on their way to the case, as they count this turn: twice where everything does (Sleep on It, core `TurnState.twice`). */
 export const twiceOver = (es: EncSim, wilds: number): number => (es.enc.turnState.twice === "all" ? 2 * wilds : wilds);
 
@@ -197,6 +219,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     placePool(es, { symbols: [], wilds: floor }, 0, to === undefined || others.length > 0 ? [] : [{ key: to, take: { symbols: [], wilds: 0 }, made: floor }]);
     if (none) fireAtOnce(es, { on: "floor" });
   }
+  matchMisfits(es);
 
   // Step 6.
   for (const c of [...fromHand, ...both, ...fromWindow]) {
@@ -324,6 +347,7 @@ export function pitchNow(es: EncSim, uid: CardUid, own?: { readonly on: StepKey 
     const went = goes.symbols.length + goes.wilds > 0 ? placePool(es, goes, shows.length, wishes) : NONE;
     if (goes.tried === true || went.symbols + went.wilds > 0) es.enc.turnState.earlyFit = true;
   }
+  matchMisfits(es);
   if (es.enc.outcome === null) {
     runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
     fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
@@ -420,7 +444,38 @@ export function placeHeld(es: EncSim): void {
   es.log.emit({ e: "held", added: -n, symbols: [], wilds: 0 });
   const counted = turnState.placed;
   placePool(es, { symbols: h.symbols, wilds: h.wilds });
+  matchMisfits(es);
   turnState.placed = counted;
+}
+
+/** Whether the case takes one more wild now: on an open step, on the optional one, or held for a later one. */
+function takesWild(es: EncSim): boolean {
+  const { progress } = es.enc;
+  if (openRoom(es) + optionalRoom(es) > 0) return true;
+  const done = defeatDoneKeys(es);
+  return holdsNow(progress, done) && takeSize(holdable(progress, { symbols: progress.held.symbols, wilds: progress.held.wilds + 1 }, done)) > takeSize(progress.held);
+}
+
+/** So many symbols fitted nothing, where two such make a wild (`misfitsMatch`): they are counted while the case still takes one. */
+function countMisfits(es: EncSim, n: number): void {
+  if (n === 0 || !hasStatic(es, "misfitsMatch") || !takesWild(es)) return;
+  es.enc.misfits = (es.enc.misfits ?? 0) + n;
+  es.log.emit({ e: "matched", wilds: 0, left: es.enc.misfits });
+}
+
+/**
+ * Every two symbols that fitted nothing make a wild, laid on the case at once, and an odd one waits for the next. They were
+ * lost all the same: whatever counts or pays a symbol lost has had them.
+ */
+function matchMisfits(es: EncSim): void {
+  const n = es.enc.misfits ?? 0;
+  if (n < 2 || es.enc.outcome !== null) return;
+  const left = takesWild(es) ? n % 2 : 0;
+  const wilds = takesWild(es) ? twiceOver(es, (n - left) / 2) : 0;
+  if (left === 0) delete es.enc.misfits;
+  else es.enc.misfits = left;
+  es.log.emit({ e: "matched", wilds, left });
+  if (wilds > 0) placePool(es, { symbols: [], wilds });
 }
 
 /**
@@ -547,6 +602,7 @@ function placePool(es: EncSim, pool: Pool, spent = 0, wishes: readonly Wish[] = 
   const lostN = lost.symbols.length + lost.wilds;
   if (lostN > 0) {
     es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
+    countMisfits(es, lost.symbols.length);
     ruleOf(es)?.wasted?.(es, ruleState(es), lostN);
     for (let i = 0; i < Math.min(lostN, spent); i++) fireAtOnce(es, { on: "symbolLost" });
   }

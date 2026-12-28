@@ -17,7 +17,7 @@ import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
 import { CardAhead, pixelsOf, usePixels } from "./card.tsx";
-import { engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
+import { asLaid, engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
 import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
@@ -190,18 +190,19 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     yield page && { cards: wantedOn(page, box), behind: behindOn(m, page, box), faces: facesOn(m, page, box) };
   }
   // At a fight's turn, each card of the hand as it would lie, and what the Work leads to.
-  for (const way of turnsNext(obs)) {
+  const laid = asLaid(obs);
+  for (const way of turnsNext(laid)) {
     way.step();
     yield null;
     const page = way.page();
     yield page && { cards: wantedOn(page, box), behind: [], faces: way.card === null ? facesOn(m, page, box) : laidOn(m, page, way.card, box) };
   }
   // And each place a card can be put, so that all of them are told apart the moment it is picked up (held-places.tsx).
-  for (const key of placesNext(obs)) {
-    whatIf(obs, key);
+  for (const key of placesNext(laid)) {
+    whatIf(laid, key);
     yield null;
   }
-  yield* raisesAhead(obs);
+  yield* raisesAhead(laid);
   for (const way of mapsNext(obs)) {
     way.step();
     yield null;

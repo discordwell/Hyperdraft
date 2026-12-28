@@ -9,8 +9,8 @@ import type { PointCtx } from "../ops/family.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 export const CHAINS = { of: 7, each: 3 } as const;
-/** 2026-12-24, as asked: on the turns the Doorman winds up he throws the lock that has just sprung open. What it hits for, always. */
-export const LOCK = { regular: 9, hard: 15 } as const;
+/** 2026-12-24, as asked: on the turns the Doorman winds up he throws the lock that has just sprung open. What it hits for, always. Why 13: content/hard.ts `RISEN_BLOW`. */
+export const LOCK = { regular: 9, hard: 13 } as const;
 
 type Chains = NonNullable<FoeState["chains"]>;
 /** The lock that sprang open as this turn started, by its place among the seven, while he has not thrown it; null for none. */

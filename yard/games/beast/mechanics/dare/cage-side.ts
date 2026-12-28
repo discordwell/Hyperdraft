@@ -17,7 +17,7 @@ import { dareTuning } from "./tuning.ts";
 export type DaresCageState = Record<string, never>;
 
 /** Poker Chip (A3 r1 synthesis 6.1, a draft number): the bars it puts up for each dare taken. */
-export const CHIP_BARS = 5;
+const CHIP_BARS = 5;
 
 /**
  * The dares a fight takes, for Poker Chip's worth (cage/value.ts `A_FIGHT`'s). value.ts loads this file through the

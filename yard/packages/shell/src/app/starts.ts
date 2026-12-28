@@ -7,7 +7,7 @@
 
 import type { Difficulty, GameShape, GameWords } from "../game.ts";
 import type { GivenUp } from "../session/past.ts";
-import { DIFFICULTY_NAME } from "../session/past.ts";
+import { DIFFICULTY_NAME, levelName } from "../session/past.ts";
 import type { HeldKey } from "../ui/click.ts";
 import type { Store } from "./store.ts";
 
@@ -25,22 +25,15 @@ export const HARD_LINE = "Harder fights and less healing.";
 /** What Regular is, where the game does not say (GameWords.regular). */
 export const REGULAR_LINE = "Easier fights. Good for a first run.";
 
-/** How far back UNDO goes on Regular: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). It stands in every game where Regular is chosen, and nowhere else. */
-export const REGULAR_UNDO = "Undo as far back as the last boss.";
-
-/** What a difficulty does, in the game's words where it has them; what it gives stands on a line of its own. */
-export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
-  return d === "hard" ? beside(words, d) : `${beside(words, d)}\n${REGULAR_UNDO}`;
-}
-
 /** What a difficulty does, said when its button is pointed at. */
 export const beside = (words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string => (d === "hard" ? (words.hard ?? HARD_LINE) : (words.regular ?? REGULAR_LINE));
 
-/** What stands under a difficulty's word on the title, at rest: the game's own line where it has one, and under Regular the owner's clause. */
-export function underIt(words: Pick<GameWords, "starts">, d: Difficulty): string | null {
-  const own = words.starts?.[d] ?? null;
-  return d === "hard" ? own : own === null ? REGULAR_UNDO : `${own} ${REGULAR_UNDO}`;
-}
+/**
+ * What stands under a difficulty's word on the title, at rest: the game's own line, or nothing. How far UNDO goes is not said
+ * here (the owner, 2026-12-26: "you don't need to say for regular difficulty that you can constantly undo that can be hidden
+ * in the wiki"): every game's wiki tells it, where it tells how a run goes (packages/wiki entries.ts `UNDOES`).
+ */
+export const underIt = (words: Pick<GameWords, "starts">, d: Difficulty): string | null => words.starts?.[d] ?? null;
 
 /** The Tutorial, wherever it is opened from: it lies over what stands, and gives that back. */
 export const TUTORIAL_TIP = { title: START_WORD.tutorial, line: "How the game is played, by playing it. A run you are in waits where it is." } as const;
@@ -66,9 +59,12 @@ export function pressOn<W extends string>(asking: Asking<W> | null, on: W, at: n
 
 /** The question (2026-12-24, the owner, word for word: "You have a run in act 2 on Hard. Press again to give it up"), and the row of wins that ends with the run. */
 export function givesUpQuestion(g: GivenUp): string {
-  const has = `You have a run ${g.where === null ? "" : `${g.where} `}on ${DIFFICULTY_NAME[g.difficulty]}. Press again to give it up`;
+  const has = `You have a run ${g.where === null ? "" : `${g.where} `}on ${levelName(g.difficulty, g.level)}. Press again to give it up`;
   return g.ends >= 2 ? `${has}, and your ${g.ends} in a row` : has;
 }
+
+/** What pointing at Regular or Hard says besides, while a run is saved: nobody pressed them for fear of it (a player by hand, 2026-12-27). */
+export const GIVES_UP = "It gives up the run you have saved, but asks you first.";
 
 /** Whether the game's title starts its runs itself. One that has a new-run page of its own still leads there (game.ts `Views.newRun`). */
 export const startsHere = (store: Pick<Store<GameShape>, "game">): boolean => store.game.views.newRun === undefined;
@@ -79,10 +75,11 @@ export function litOf(store: Store<GameShape>, goesOn: boolean): StartId {
 }
 
 /** Whether deals are laid out for whoever begins on this difficulty: their page is the first of the run. */
-export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0;
+export const dealsFirst = (store: Store<GameShape>, difficulty: Difficulty): boolean => (store.game.engine.deals?.on ?? HARD).includes(difficulty) && (store.dealsNow()?.offered.length ?? 0) > 0;
+const HARD: readonly Difficulty[] = ["hard"];
 
 /**
- * Begins a run on a difficulty, now: on Hard, for one who is laid out deals there, on the page they lie on, which is the
+ * Begins a run on a difficulty, now: for one who is laid out deals on it (Hard, or what the game says), on the page they lie on, which is the
  * first of the run (his saved one is safe until he takes one). `again`: from an ending, which shows no introduction.
  */
 export function beginOn(store: Store<GameShape>, difficulty: Difficulty, again = false): void {

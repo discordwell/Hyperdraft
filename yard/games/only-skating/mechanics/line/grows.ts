@@ -43,6 +43,14 @@ export function blowOf(es: EncSim, e: EnemyState): Blow | null {
   return { n: comesTo(es, e, first.amount), times: hits.reduce((n, o) => n + (o.times as number), 0) };
 }
 
+/** What is said of such a hit, `times` over now, of the move called `move`. */
+export function growsSaid(g: LineView["grows"][number], times: number, move: string): string {
+  const so = times > 1 ? `, ${times === 2 ? "twice" : `${times} times`}` : "";
+  return g.times !== undefined ? `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.` : g.soon ? `Harder every ${g.every ? "turn" : "time"}: ${so === "" ? `${g.to} next` : `next time ${g.to} damage${so}`}.` : `The next ${move} does ${g.to}${so}.`;
+}
+/** And of one who gets himself ready this turn (`LineView.readied`): what he does the turn after. */
+export const readySaid = (r: LineView["readied"][number]): string => `The turn after: ${r.move}, ${r.n} damage${r.times === 1 ? "" : r.times === 2 ? ", twice" : `, ${r.times} times`}.`;
+
 /** What each hit of the move a foe has lost for this turn would be, or of the one he shows: null for one that is no hit. */
 export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
   const e = enemyByUid(es, uid);

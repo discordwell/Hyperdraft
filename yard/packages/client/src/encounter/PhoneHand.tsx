@@ -47,6 +47,8 @@ import { PHONE } from "../shared/layout/phone.ts";
 
 /** The raised face's controls column: wide enough for PLAY ON and a long enemy's name on two lines. */
 const CONTROLS_W = RAISED.controls;
+/** The paper beside the raised face that says why it cannot be played, or does less now than is printed on it. */
+const WHY = { padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" } as const;
 /** The least side of a press on the phone (DESIGN 1.1 sizes). */
 const TAP = 44;
 
@@ -107,7 +109,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
  * needs one line, so that a picture is not a strip over an empty foot (five cards on the smallest phone). One height for
  * the whole hand. A letter of the display face is counted a little wide, so a name that is near its room keeps two lines.
  */
-export function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
+function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
   const LETTER = 0.42 * PHONE.text;
   const short = hand.every((c) => tabLines(c.w, c.symbols).symbols === "beside" && c.name.length * LETTER <= c.w - 4);
   return short ? PHONE_ENC.row - 15 : PHONE_ENC.row;
@@ -251,6 +253,12 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
       {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
       {/* Regression (a look at a phone, 2026-12-24): the Drunk badge said "Jab misses this turn", and of two Jabs neither was marked. */}
       <span className="enc-tab-marks">
+        {/* Regression (a new player on a phone, 2026-12-28): Marked Deck gives a card for each Paired one, and only a held finger said which were. */}
+        {slot.paired && (
+          <span className="enc-tab-paired" data-paired-tab="true">
+            <Sym name="link" size={12} />
+          </span>
+        )}
         {drink !== undefined && <MissStamp marks={drink} size={15} flat />}
         {props.tag !== undefined && <HandTagMark tag={props.tag} small />}
       </span>
@@ -344,8 +352,14 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
           </ActionButton>
         )}
         {!aiming && !now && control.kind === "none" && (
-          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
+          <span className="paper" data-cannot-play={uid} style={WHY}>
             <Words text={cannotPlay(face)} />
+          </span>
+        )}
+        {/* Regression (a player by thumb, 2026-12-28): three cards drew one, or filled nothing, and why stood only in the panel a hold opens. */}
+        {!aiming && !now && playable && face?.less !== undefined && (
+          <span className="paper" data-does-less={uid} style={{ ...WHY, order: 1, width: CONTROLS_W * 1.5 }}>
+            <Words text={face.less} />
           </span>
         )}
         {!aiming && props.spendable && (

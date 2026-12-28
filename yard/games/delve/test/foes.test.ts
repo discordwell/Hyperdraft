@@ -6,7 +6,9 @@ import type { EncSim } from "../../../packages/core/src/index.ts";
 import { GOLD, KING, act3FightId } from "../content/act3/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
-import type { CourseState, FoeSign } from "../mechanics/types.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS } from "../mechanics/course/kinds.ts";
+import type { CourseCardData, CourseState, FoeSign } from "../mechanics/types.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -48,7 +50,7 @@ describe("the King", () => {
   });
 
   // Regression (2026-12-23): in the dark the block said 14 and Work said that nothing would be lost.
-  it("30: his staff on a block is in what Work says she will lose, in the Old Country's dark too", () => {
+  it("30: his staff on a block is in what Work says she will lose, in the King's Country's dark too", () => {
     const f = fight([{ ...HIM, move: "Blow" }], [], (es, c) => {
       Object.assign(c, { place: "hall" });
       c.foes![firstOf(es).uid]!.at = 2;
@@ -129,7 +131,7 @@ describe("the King's men", () => {
     expect([late.lost > early.lost, early.lost > 0]).toEqual([true, true]);
   });
 
-  it("36: a King's Miner in the Old Country digs under her thickest wall on turns two and four, and says so a turn before", () => {
+  it("36: a King's Miner in the King's Country digs under her thickest wall on turns two and four, and says so a turn before", () => {
     let f = fight([{ key: "household" }], [null, wall(400), wall(90)], (_, c) => void Object.assign(c, { place: "hall" }));
     const seen = [1, 2, 3, 4, 5].map(() => {
       const { mines } = stateOfFoe(f.s, f.foes[0]!)!, t = asShown({ ...f, payload: "" });
@@ -172,6 +174,17 @@ describe("the foes of the lake and the ravine", () => {
     const spear = meets("Spear"), jab = meets("Stand and Jab");
     expect([spear.lost, jab.lost]).toEqual([spear.wall, 0]);
     expect([spear.wall > 0, jab.wall > 0]).toEqual([true, true]);
+  });
+
+  // A reader, 2026-12-25: laid over his number, a Struck Lode was no card too many. An Ore Cart was none either once a Pick dug.
+  it("the Foreman counts a card that only shakes ore loose, or brings more of it, as any that does not dig", () => {
+    const ops = Object.entries(KINDS).map(([k, kind]) => [k as KindKey, kind.course as CourseCardData] as const);
+    const wins = ops.filter(([, c]) => c.digs === undefined && !c.ops.some((o) => o.op === "digAll" || o.op === "digSeam") && c.ops.some((o) => o.op === "loose" || o.op === "oreExtra")).map(([k]) => k);
+    // He calls two, and a Pick digs on the last block.
+    const lost = (third: KindKey | null) => asShown(fight([{ key: "foreman", move: "Sweep" }], ["cairn", "cairn", third, null, null, { kind: "pick", tier: 3 }])).lost;
+    const over = lost("cairn");
+    expect([over > lost(null), wins.includes("lode"), wins.includes("cart")]).toEqual([true, true, true]);
+    expect(wins.map((k) => [k, lost(k)])).toEqual(wins.map((k) => [k, over]));
   });
 
   it("41: the Toad's gas goes off into the Guard that is up by then, and past every wall", () => {

@@ -149,7 +149,7 @@ for (let n = 2; n <= 5; n++) targets.push({ name: `screen:office leads:${n}`, ne
 // from it below.
 for (const a of content.acts) targets.push({ name: `screen:office act:${a.act}`, need: false, test: (t) => has(t, "screen:office", `act:${a.act}`) });
 // Act 1's office on day 2: the day's passages and the days off shut before any lead is followed (rule 109), which the
-// input specs read (hub.spec's notebook, notes.spec, run-screens.spec); the record of 2026-12-09 kept no such board.
+// record of 2026-12-09 kept no board of.
 targets.push({ name: "screen:office act:1 day:2", need: false, test: (t) => has(t, "screen:office", "act:1", "day:2") });
 for (const a of content.acts) targets.push({ name: `screen:shop act:${a.act}`, need: false, test: (t) => has(t, "screen:shop", `act:${a.act}`) });
 // R3 (story v3 10.1): Rest and Study are the office's cot and desk lamp in every act; each act's Study and Rest on screen.

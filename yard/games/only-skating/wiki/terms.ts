@@ -3,7 +3,7 @@
 // and checks read (T7 r5, unit words; LN496, LN606; ask T4-game-terms). The client hands it to the shell as
 // `words.terms` (client/index.tsx), so a rule word in any sentence the shell draws opens its popout on a hover and its
 // page on a click, and a thing on the page with no sentence (a kind on the bar, Grip, a feat, a god's mark, a debt's
-// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`; test/terms.test.tsx holds both ways).
+// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`).
 //
 // - A term's `page` is the game's own rules, word for word: the module rules it rests on (core `rulesOf`), or the
 //   sentence of one that is about it. The page keeps no rule of its own (B5.29-page-says).
@@ -35,6 +35,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { figure } from "../mechanics/line/say.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
@@ -339,7 +340,7 @@ export function termsFor(g: Game): GameTerms {
     kindTerm("spin", "Spin is for big damage. Each one multiplies your landing.", ["line.spin", "line.ultimate", "line.spot-spin"]),
     kindTerm("grind", "Grind is for Block. Most grind tricks gain some.", ["line.last-rail", "line.spot-grind"]),
     kindTerm("hands", "Gives 1 Grip. A Grip saves you from a wipe-out while you ride.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
-    kindTerm("flip", "Flip protects your line. Each saves a symbol when the bar decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
+    kindTerm("flip", "Flip protects your line. Each goes in place of another symbol when the bar decays.", ["line.decay", "line.four-under", "line.spot-flip"]),
     {
       id: "trick",
       name: "Trick",
@@ -348,8 +349,16 @@ export function termsFor(g: Game): GameTerms {
       short: "A card that puts a symbol on the bar. A plain Ollie puts none.",
       rules: only("line.trick"),
     },
+    {
+      id: "plain",
+      name: "Plain card",
+      kind: "term",
+      forms: ["plain card", "plain cards"],
+      short: `A card with damage and no symbol, like an ${POOL.ollie.name}. Its damage goes on after the multiplying.`,
+      rules: only("line.trick", "line.landing"),
+    },
     // What a beginner opens first: what makes the multiplier, and no rule that a trick, Decay or a landing says on a page of its own.
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses")] },
+    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks' symbols go. It empties when you land.", rules: only("line.mix", "line.spin", "line.decay"), page: [...only("line.mix").map((id) => rules.get(id)!), ...about("line.decay", "the bar loses"), ...about("line.decay", "Each flip")] },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "What your cards add up to. Nothing hits until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn. The whole line hits the foe you pick.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
@@ -368,7 +377,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Decay",
       kind: "term",
       forms: ["decay", "decays"],
-      short: "Riding costs the bar a symbol of each kind but flips. Each flip saves one.",
+      short: "Riding on takes a spin, a grind and a hand trick off the bar. Each flip goes in place of one.",
       rules: only("line.decay", "line.four-under", "line.spot-flip"),
       glyph: "decay",
     },
@@ -432,6 +441,7 @@ export function termsFor(g: Game): GameTerms {
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
     { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}.`, rules: only("line.stale"), glyph: "stale" },
+    { id: "round", name: "Round", kind: "term", forms: ["gone round", "rounds in a turn"], short: "Under No Brakes, all you play from one trick to that same card again, in one turn.", rules: only("line.stale") },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.
@@ -527,7 +537,7 @@ export function termsFor(g: Game): GameTerms {
       name: "The crowd",
       kind: "term",
       forms: ["The crowd", "the crowd"],
-      short: "At the Last Park they ask what you came to do. Each trick of the kind you call counts for more than the last.",
+      short: "In the last fight they ask what you came to do. Each trick of the kind you call counts for more than the last.",
       rules: only("line.crowd"),
     },
     { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: [] },

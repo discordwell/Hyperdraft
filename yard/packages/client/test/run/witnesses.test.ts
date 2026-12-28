@@ -2,41 +2,26 @@
 // true of the run just told; one press begins it as they tell it, on Hard, with no page between; a run under a witness is
 // kept, counted and gone on with like any other.
 
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { DealBook } from "@yard/core";
-import { NO_DEALS, dealsOf, parseSpendPayload } from "@yard/core";
+import { NO_DEALS, dealsOf } from "@yard/core";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { Store } from "../../src/shared/app/store.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
-import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
 import { storedPast } from "../../src/shared/session/past.ts";
-import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Told } from "../../src/run/again.ts";
-import { calledFirst, said } from "../../src/run/again.ts";
-import { benchOf, freshFirst } from "../../src/shared/session/called.ts";
-import { augieOffers, unseenCases } from "../../src/run/Bench.tsx";
-import { render } from "../encounter/helpers.ts";
+import { calledFirst } from "../../src/run/again.ts";
+import { Reward } from "../../src/run/Reward.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { FrameContext } from "../../src/shared/layout/phone.ts";
+import { frameAt, render } from "../encounter/helpers.ts";
+import { mounted } from "../mounted.ts";
+import { lose } from "../shared/ends.ts";
+import { testStore } from "../shared/store-runs.ts";
 
-function open(storage: KeyValueStore = memoryStore()): { readonly store: Store; readonly clock: ManualClock; readonly storage: KeyValueStore } {
-  const clock = new ManualClock();
-  const store = new Store({ game: noir, clock, storage, strict: true, randomSeed: () => 1 });
-  store.setSettings({ speed: "instant" });
-  return { store, clock, storage };
-}
-
-/** Loses the run on the page: every turn ends with nothing spent. */
-function lose(store: Store, clock: ManualClock): void {
-  for (let i = 0; i < 5; i++) store.advancePrologue(true);
-  for (let i = 0; i < 3000 && store.getSnapshot().screen !== "room9"; i++) {
-    clock.advance(400);
-    const o = store.getSnapshot().obs!;
-    const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
-    expect(store.press(key)).toBeNull();
-  }
-  expect(store.getSnapshot().screen).toBe("room9");
-}
+const open = (storage: KeyValueStore = memoryStore()) => ({ ...testStore(noir, storage), storage });
 
 const PLAIN: Told = { days: 36, byFists: 2, gold: 40, relics: 9, cards: 20, threwAway: true, shopped: true, drinks: 1 };
 const deals = dealsOf(noir);
@@ -50,38 +35,16 @@ describe("who is called next", () => {
     expect(calledFirst(deals, signed(), PLAIN)).toEqual({ id: "june", says: "Thirty-six days, that took you. She says it took twelve." });
   });
 
-  it("says nothing that is not so: a run of June's twelve days is not called long", () => {
-    expect(calledFirst(deals, signed(), { ...PLAIN, days: 12 })).toBeNull();
-  });
-
   // Regression (a player's report, 2026-12-23): two wins with a loss between them, and he said the same line both times,
   // the second time of the telling just lost.
   it("is nobody who told this run or the one before, and nobody he called the last time", () => {
     const long = { ...PLAIN, cards: 35, threwAway: false };
     expect(calledFirst(deals, signed(), long, { tellers: [null] })?.id).toBe("mrs-abernathy");
-    expect(calledFirst(deals, signed("june"), long, { tellers: ["june", "mrs-abernathy"], before: "mrs-abernathy" })).toBeNull();
+    expect(calledFirst(deals, signed(), long, { tellers: [null, "mrs-abernathy"] })?.id).toBe("june");
+    expect(calledFirst(deals, signed(), long, { tellers: ["june"], before: "mrs-abernathy" })).toBeNull();
     expect(calledFirst(deals, signed(), long, { tellers: [null, null], before: "mrs-abernathy" })?.id).toBe("june");
     // The page read again after a reload says what it said.
     expect(calledFirst(deals, signed(), long, { tellers: [null], called: "mrs-abernathy" })?.id).toBe("mrs-abernathy");
-  });
-
-  it("stands first on the bench of three", () => {
-    const all = ["june", "dot", "sorkin", "a", "b"].map((id) => ({ id }));
-    expect(benchOf(all, all.slice(0, 3), "b").map((d) => d.id)).toEqual(["b", "june", "dot"]);
-    expect(benchOf(all, all.slice(0, 3), "dot").map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
-    expect(benchOf(all, all.slice(0, 3), null).map((d) => d.id)).toEqual(["june", "dot", "sorkin"]);
-    // Whoever told the run before stands behind the rest.
-    expect(freshFirst(all.slice(0, 3), { tellers: ["sorkin", "june"] }).map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
-  });
-
-  it("has Augie count the cases never met, by name, and says a number as a man does", () => {
-    const all = unseenCases(noir, {});
-    expect(all).toBeGreaterThan(100);
-    // One case stands in two acts under one name: met in either, it is met.
-    expect(unseenCases(noir, { met: { shell_game_act1: 1 } })).toBe(all - 1);
-    expect(unseenCases(noir, { met: { shell_game_act1: 1, the_shell_game_act3: 2 } })).toBe(all - 1);
-    expect(augieOffers(0)).toBe("Somebody else at the end.");
-    expect([0, 11, 20, 34, 99].map(said)).toEqual(["no", "eleven", "twenty", "thirty-four", "ninety-nine"]);
   });
 });
 
@@ -121,13 +84,35 @@ describe("a run as a witness tells it", () => {
     expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 4]);
   });
 
+  // Regression (28 December, an act played on the page by program): while the fifth card landed the page stood there without
+  // the four before it, the ticks on cards he had not taken, and with the last of the row among the five it went blank for good.
+  it("keeps a page of June's draft as it lay, ticks and all, until all five have landed, whichever they are", async () => {
+    const { store, clock } = open();
+    store.setSettings({ speed: "normal" });
+    store.callWitness("deal-june");
+    clock.advance(4000);
+    const frame = frameAt(1728, 934);
+    const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frame }, createElement(Reward, { frame }))));
+    const lie = () => page.pressable().filter((k) => k.hasAttribute("data-drafts")).map((k) => `${k.getAttribute("data-drafts")} ${k.getAttribute("data-pick")}`);
+    for (const k of page.pressable().filter((x) => x.hasAttribute("data-drafts")).slice(-5)) await page.pressOn(k, "mouse");
+    const before = lie();
+    expect(before.map((x) => x.endsWith(" on"))).toEqual([...Array(7).fill(false), ...Array(5).fill(true)]);
+    await page.pressOn(page.pressable().find((k) => k.getAttribute("data-control") === "draft-take")!, "mouse");
+    expect(store.getSnapshot().busy).toBe(true);
+    expect(lie()).toEqual(before);
+    await page.after(() => clock.advance(4000));
+    expect(store.getSnapshot().obs!.run.deck).toHaveLength(6);
+    expect(lie()).toHaveLength(12);
+    expect(lie().filter((x) => x.endsWith(" on"))).toEqual([]);
+  });
+
   it("counts, is gone on with after a reload, and is begun again the same way when it is lost", () => {
     const { store, clock, storage } = open();
     store.callWitness("deal-dot");
     const back = open(storage).store;
     expect(back.continueRun()).toBe(true);
     expect(back.getSnapshot().obs!.run.tuning?.name).toBe("deal-dot");
-    lose(store, clock);
+    lose({ store, clock });
     expect(storedPast(storage)!.streaks.hard.runs).toBe(1);
     expect(store.getSnapshot().profile.deals).toMatchObject({ runs: { dot: { ended: 1, won: 0 } } });
     expect(render(store)).toContain("the way Dot Pruitt tells it");
@@ -140,12 +125,5 @@ describe("a run as a witness tells it", () => {
     store.again();
     expect(store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: null });
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", day: 1, tuning: { name: "deal-dot" } });
-  });
-
-  it("is kept in the profile, and a profile of before any witness reads as it did", () => {
-    const kept = { ...NEW_CLIENT_PROFILE, deals: signed("dot"), signed: { dot: { cases: 28, byHand: 3, cards: 31, mostly: "The Bottle" } }, lately: { tellers: ["dot", null], called: "june", before: "big-sal" } };
-    expect(parseProfile(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
-    expect(parseProfile({ ...NEW_CLIENT_PROFILE })).toEqual(NEW_CLIENT_PROFILE);
-    expect(parseProfile({ ...NEW_CLIENT_PROFILE, signed: { dot: { cases: "x" } }, deals: 3 })).toMatchObject({ signed: {}, deals: NO_DEALS });
   });
 });

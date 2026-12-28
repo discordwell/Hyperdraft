@@ -287,6 +287,8 @@ type Fidget = {
 };
 type Offers = { readonly kind: string; readonly panel: boolean; readonly pending: boolean; readonly signs: readonly Seen[]; readonly piles: readonly Seen[]; readonly undo: Seen | null; readonly things: readonly Seen[]; readonly hand: readonly Seen[]; readonly line: Seen | null; readonly behind: readonly { readonly via: string; readonly key: string }[] };
 
+/** The corner's signs that open something and don't have it open. UNDO and the speaker open nothing: the speaker is a switch (2026-12-27, a muted game was told as "a press on sound opened nothing"). */
+const OPENS = '[data-region="corner"] [data-control]:not([data-control="undo"], [data-control="sound"]):not([aria-pressed="true"])';
 const THINGS = "[data-tip], [data-points], [data-intent-of], [data-stop], [data-card-uid], [data-explain]";
 async function offersOf(at: Hands): Promise<Offers> {
   const { page } = at;
@@ -298,11 +300,12 @@ async function offersOf(at: Hands): Promise<Offers> {
     kind: now.kind,
     panel: now.over !== null,
     pending: now.pending,
-    signs: await all('[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"])'),
+    signs: await all(OPENS),
     piles: await all('[data-control="draw-pile"], [data-control="discard-pile"]'),
     undo: (await all('[data-control="undo"]:not(:disabled)'))[0] ?? null,
     things: await all(THINGS),
-    hand: await all(HAND),
+    // One that can go nowhere does nothing else than explain itself: a click on it opens its page (docs/yard/shell/pointing.md, rule 6).
+    hand: await all(`${HAND}:not([aria-disabled="true"] *)`),
     line: (await all('[data-control="line"]:not(:disabled)'))[0] ?? null,
     behind: behind.filter((b, i) => behind.findIndex((c) => c.via === b.via) === i),
   };
@@ -372,7 +375,7 @@ const FIDGETS: readonly Fidget[] = [
       if (!(await open(at, first))) return;
       if (at.chance.is(0.5)) await pokes(at);
       if (at.chance.is(0.4)) {
-        const other = (await seenAll(at.page, '[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"]):not([aria-expanded="true"])')).filter((s) => s.name !== first.name);
+        const other = (await seenAll(at.page, `${OPENS}:not([aria-expanded="true"])`)).filter((s) => s.name !== first.name);
         if (other.length > 0) (await open(at, at.chance.of(other))) && at.chance.is(0.3) && (await pokes(at));
       }
       await shut(at, was);

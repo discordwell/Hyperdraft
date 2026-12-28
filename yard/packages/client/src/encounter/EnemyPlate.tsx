@@ -18,6 +18,8 @@ import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { KnownEnemy } from "../shared/app/store.ts";
+import { isReal } from "../shared/assets/resolve.ts";
 import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, KindFace, PersonFace, hasKindFace, plateFigure } from "../shared/ui/Face.tsx";
@@ -201,6 +203,9 @@ function LaidSign(props: { readonly laid: Laid; readonly u: number; readonly red
   );
 }
 
+/** Whether a picture of his own stands by his health: his person's, that of the figure he is drawn as, or his trade's. */
+const hasFace = (k: KnownEnemy | undefined): boolean => k !== undefined && ((k.cast !== null && CAST[k.cast] !== undefined) || plateFigure(k) !== null || hasKindFace(k.enemy));
+
 function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
   const snap = useSnap();
@@ -221,7 +226,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
   // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
   // fill, your own bar showed the 18 it would cost you and nobody else's did, and what it does to one who is Exposed was a guess.
-  const ends = off ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
+  // Behind his glasses, where one of them may strike another, nobody's is known. Regression (Both Sides of the Street, 2026-12-25): the
+  // truck's 10 stood on each striker's bar for sure, and the Specials had 10 more off him, or the truck never came.
+  const unsure = props.plan?.plan.unknown.some((x) => x.why === "hiddenIntents" && x.less === true) === true;
+  const ends = off || unsure ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
   // Under a card held out to him both stand, what the card leaves him and then what the turn's end does. Regression (Crates
   // Off the Molly B., 2026-12-24): a Haymaker over the man under the hook put its 35 where the crate's 35 had stood, and he had 23 coming.
   // And while it is over nobody his bar says that alone.
@@ -265,6 +273,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
     ) : known !== null && hasKindFace(known.enemy) ? (
       <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : known !== null && m.enc.enemies.some((x) => hasFace(snap.knownEnemies.get(x.uid))) && isReal(`char/${known.enemy}/idle`) ? (
+      // Where one of them has his face by his health, they all have. Regression (a stranger on a phone, 2026-12-28): of six men
+      // two had none, and which numbers were theirs could not be told.
+      <EnemyFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
     ) : null;
   const badges = (
     <>
@@ -275,6 +287,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
+  // What the turn leaves him stands in the place of his most there, which his bar shows as well. Regression (2026-12-28, a
+  // new player): with both in it, his bar ended under the next man's numbers.
+  const most = phone && (off || to !== undefined) ? null : max;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
   // One who lies beaten has his plate in the row too. Regression (a phone at 667 by 375, 2026-12-24): a deputy's face and the
   // turns till he stands lay over two of Rooke's marks and their numbers.
@@ -295,7 +310,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         )}
         {!tight && badges}
         {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
-        {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
+        {!untouchable && <HpNumbers hp={e.hp} max={most} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} data-hp-then={then} style={{ outline: "none", fontSize: 16 * u, whiteSpace: "nowrap" }}>
               {" "}

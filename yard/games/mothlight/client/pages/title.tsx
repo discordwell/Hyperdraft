@@ -18,6 +18,7 @@ import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DealOffer } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -135,6 +136,7 @@ export function Title({ box, model, send }: Props) {
           </div>
           {ending !== null && <button {...ending.button}>{goingOn(save)?.words.title}<StartLine way={ending} /></button>}
           <div className="asides">
+            <SoundButton row />
             <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
               Settings
             </TipButton>

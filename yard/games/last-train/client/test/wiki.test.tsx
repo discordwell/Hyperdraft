@@ -72,7 +72,7 @@ it("every foe and every fitting has a page", () => {
 });
 
 /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|Pick another card|Regular|Take it again|Rules|Settings|Skip|The Slag Run|Title|Tutorial|Undo|Wiki|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
+const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|Pick another card|Regular|Take it again|Rules|Settings|Skip|Sound is on|The Slag Run|Title|Tutorial|Undo|Wiki|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
 // The owner, 5.143: every name can be looked up.
 it("every tooltip on every page has its page, but a control's that only moves the page on", () => {
@@ -105,7 +105,7 @@ it("a refused card says what it lacks", () => {
   const broke = { ...fight, obs: null, shown: { ...pageObs(fight)!, fight: { ...pageObs(fight)!.fight!, energy: 0 } } };
   const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 }, text: "" }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark" | "text">;
   expect(refusal(broke, card("skill", 1, "Brace"))).toBe("Brace costs 1 energy, and you have none left.");
-  expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Coupling it costs 1 energy, and you have none left.");
+  expect(refusal(broke, card("junk", null, "Ear Tag"))).toBe("Ear Tag can't be played. Coupling it costs 1 energy, and you have none left.");
 });
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
@@ -132,7 +132,7 @@ function namedAt(inner: GameState) {
   const obs = pageObs(modelOf(pageAt(inner, "desk", SIZES[0][1]).store))!;
   const map = mapOf(obs.inner)!;
   return map.stops.flatMap((x) => {
-    const { named } = stopSaid(map, inner.run.act, x.id, "ahead", { marked: false, leaves: 0, taught: false }, undefined, { known: obs.road!.known, hp: inner.run.hp });
+    const { named } = stopSaid(map, inner.run.act, x.id, "ahead", { marked: false, leaves: 0, taught: false }, undefined, { known: obs.road!.known, hp: inner.run.hp, difficulty: inner.run.difficulty });
     return named === undefined ? [] : [{ id: x.id, named }];
   });
 }

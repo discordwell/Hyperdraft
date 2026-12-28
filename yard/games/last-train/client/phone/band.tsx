@@ -31,7 +31,7 @@ import { deckGives, givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { Plus } from "../plus.tsx";
-import { cardSides } from "../sides.ts";
+import { cardSides, deckLine, lineGlyph } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
@@ -57,8 +57,8 @@ const GHOST = { w: 60, h: 88, over: 8 } as const;
  * hides none of it. Regression (a player's look by finger, 2026-12-24): it stood over the name's middle, beside the finger.
  */
 export const tabGhost = (press: Point): Rect => ({ x: press.x - GHOST.w / 2, y: press.y - GHOST.over - GHOST.h, w: GHOST.w, h: GHOST.h });
-/** The tabs' places as the hand's row takes them. */
-export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
+/** The tabs' places as the hand's row takes them: each as wide as its card's name, also where the player lays it elsewhere. */
+export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w, fits: true }));
 
 /** How large the sign of what a card does by being in the deck stands on its tab. */
 const DECK_PX = 11;
@@ -134,7 +134,7 @@ function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boo
               </span>
             )}
             {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
-            {besides && <DeckSign signs={deck} px={DECK_PX} />}
+            {besides && <DeckSign signs={deck} of={lineGlyph(deckLine(face.text))} px={DECK_PX} />}
           </span>
         </span>
         {tear !== null && (
@@ -290,7 +290,7 @@ export function PhoneChoice(props: { readonly r: Rect; readonly choice: { readon
 /** A count on the open ground (a pile's, the Cinders'), on a plate so it reads over the backdrop, a tap's size; a ticket picked up in the hand under it stands clear of its foot (`TAB_UP`). `over`: it lies over the places marked for a card held. */
 export function GroundCount(props: { readonly r: Rect; readonly over: boolean; readonly children: ReactNode }) {
   return (
-    <div className="plate" style={{ ...at(props.r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, ...(props.over ? { zIndex: "calc(var(--z-live) + 2)" } : {}) }}>
+    <div data-table="" className="plate" style={{ ...at(props.r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, ...(props.over ? { zIndex: "calc(var(--z-live) + 2)" } : {}) }}>
       {props.children}
     </div>
   );

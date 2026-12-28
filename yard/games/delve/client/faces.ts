@@ -7,12 +7,13 @@ import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.t
 import { laidFace, laidRow, rowFace } from "./course.tsx";
 import { handBlocks, handFace, handOf, handStands, raisedReads, raisedWidth, turnReads, upAnew } from "./hand.tsx";
 import type { OnFace } from "./reckon.ts";
+import { lieBy, pocketHolds } from "./pocket.tsx";
 import { phoneTraderLayout } from "./phone/pages.tsx";
 import { phoneRewardAt } from "./phone/views.tsx";
 import { phoneRoom } from "./frame/room.ts";
 import type { DelveObs, Model } from "./shape.tsx";
 import { shelvesOf, stallOf, stallLayout, waresOn } from "./stall.tsx";
-import { cellAt, encounterOf, faceOf, handFull, handSlots, layoutOfModel } from "./table.tsx";
+import { cellAt, encounterOf, faceOf, handFull, handPlaces, layoutOfModel } from "./table.tsx";
 import { deskPair, pairFaces, pairsRead } from "./pair.tsx";
 import { CARD, firstOffer, offeredAt, placesWon, rewardKind, rewardParts, wareFace } from "./views.tsx";
 import { gainedOf } from "./slice.tsx";
@@ -33,12 +34,14 @@ function handOn(there: Model, o: DelveObs, box: DesignBox): { readonly rests: re
   const whole = encounterOf(o.inner)?.hand ?? [];
   const hand = whole.flatMap((c) => {
     const uid = c.uid as unknown as number;
-    return laid.has(uid) ? [] : [{ face: faceOf(c, uid, o.inner, widths[uid], undefined, o.turn?.counted[uid]).face, takes: widths[uid] ?? 1 }];
+    return laid.has(uid) ? [] : [{ uid, face: faceOf(c, uid, o.inner, widths[uid], undefined, o.turn?.counted[uid]).face, takes: widths[uid] ?? 1 }];
   });
-  const spots = handSlots(l, hand.map((c) => c.takes)), stands = handStands(spots, null, l.hand.w);
+  const { order, kept, holds } = lieBy(hand.map((c) => c.uid), pocketHolds(o), (uid) => whole.some((c) => (c.uid as unknown as number) === uid && c.type === "junk"));
+  hand.sort((a, b) => order.indexOf(a.uid) - order.indexOf(b.uid));
+  const { spots } = handPlaces(l, hand.map((c) => c.takes), holds === 0 ? null : kept), stands = handStands(spots, null, l.hand.w, undefined, 0, kept);
   const reads = turnReads(l, handBlocks(whole, widths), largerOf(there), handOf(o));
   const ups = hand.flatMap(({ face }, i) => {
-    const { wide } = handStands(spots, i, l.hand.w, undefined, raisedWidth(face, spots[i]!, true, reads.row))[i]!;
+    const { wide } = handStands(spots, i, l.hand.w, undefined, raisedWidth(face, spots[i]!, true, reads.row), kept)[i]!;
     return upAnew(stands[i]!, wide, reads.larger) ? [handFace(face, stands[i]!, wide, reads.row, raisedReads(face, { w: wide, h: handFull(spots[i]!).h }, reads)).up] : [];
   });
   return { rests: hand.map((c, i) => handFace(c.face, stands[i]!, 0, reads.row).rest), ups };
@@ -50,11 +53,11 @@ export function raisedOn(m: Model, box: DesignBox): readonly FaceAhead[] {
   return o === null || box.form === "phone" || encounterOf(o.inner) === null ? none : handOn(m, o, box).ups;
 }
 
-/** How many marks of what the fight gave a phone's reward `o` has, come to from the page of `m`. */
+/** How many marks of what the fight gave a phone's reward `o` has, come to from the page of `m`, and one of who waits in the next (phone/views.tsx `gains`). */
 function gainsOn(m: Model, o: DelveObs): number {
   if (m.obs === null || encounterOf(m.obs.inner) === null) return 0;
   const got = gainedOf({ before: m.obs, after: o }, {}), healed = o.inner.run.hp > m.obs.inner.run.hp;
-  return (healed ? 1 : 0) + ((got?.gold ?? 0) > 0 ? 1 : 0) + oreWon(got, o.paid ?? null).length + (o.kit === undefined ? 0 : 1);
+  return (healed ? 1 : 0) + ((got?.gold ?? 0) > 0 ? 1 : 0) + oreWon(got, o.paid ?? null).length + (o.kit === undefined ? 0 : 1) + (o.atNext === undefined ? 0 : 1);
 }
 
 /** The faces of a reward's cards, in the order they stand there. */

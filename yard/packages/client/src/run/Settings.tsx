@@ -174,7 +174,7 @@ export function Settings() {
         <div className="pad-form" data-drawer-body="true">
           <div className="pad-part">
             {BUSES.map((b) => (
-              <Loudness key={b.bus} bus={b.bus} label={b.label} value={s.volumes[b.bus]} onChange={(v) => store.setSettings({ volumes: { ...s.volumes, [b.bus]: v } })} />
+              <Loudness key={b.bus} bus={b.bus} label={b.label} value={s.volumes[b.bus]} onChange={(v) => store.setSettings({ volumes: { ...s.volumes, [b.bus]: v }, ...(v > s.volumes[b.bus] ? { sound: true } : {}) })} />
             ))}
             {nav?.audioSession !== undefined && (
               <label className="pad-row pad-say">

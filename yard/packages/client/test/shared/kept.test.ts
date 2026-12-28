@@ -57,8 +57,7 @@ function played(store: Store, runSeed: number, difficulty: "regular" | "hard", q
 
 describe("a run he keeps", () => {
   it("leaves nothing without the press, and with it is there whole after a reload", async () => {
-    const storage = memoryStore(), store = open(storage);
-    played(store, 3, "hard");
+    const storage = memoryStore(), store = open(storage), { foes } = played(store, 3, "hard");
     const ended = store.endedRun()!;
     expect(ended.run.result).toMatch(/won|lost/);
     expect([...storage.data.keys()].filter((k) => /^yard\.noir\.(run|kept)/.test(k))).toEqual([]);
@@ -74,12 +73,14 @@ describe("a run he keeps", () => {
     expect(story).toEqual(storyOf(JSON.stringify(told!.story)));
 
     tells(story, store);
+    // Regression (somebody new who counted it, 2026-12-25): it showed only those who stood there as a fight began.
+    expect(story.stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.t === "fight" ? p.foes.reduce((n, f) => n + f.n, 0) : 0), 0)).toBe(foes);
   });
 
-  // Regression (somebody new who counted it, 2026-12-25): what changed hands inside a fight was on none of its days, and a fight that
+  // Regression (the same, 2026-12-25): what changed hands inside a fight was on none of its days, and a fight that
   // took $54 in tolls stood there with +43.
   it("tells all the money that came and went", async () => {
-    let n = 0, store: Store;
+    let n = 9, store: Store;
     do store = open(memoryStore());
     while (!played(store, ++n, "regular").inside && n < 60);
     const { keeps } = store, ended = store.endedRun()!;
@@ -103,15 +104,6 @@ describe("a run he keeps", () => {
       const day = stops.find((s) => s.act === m.act && s.day === m.day)!;
       expect(day.parts.some((p) => p.t === "deed" && p.name.startsWith(said)), said).toBe(true);
     }
-  });
-
-  // Regression (the same, 2026-12-25): it showed only those who stood there as a fight began.
-  it("shows everybody he fought", async () => {
-    const store = open(memoryStore()), { foes } = played(store, 3, "hard");
-    const { keeps } = store, ended = store.endedRun()!;
-    keeps.shelf.keep(ended.lines);
-    const { stops } = (await tellKept(keeps, ended.run.runId, ended.run.endedAt))!.story;
-    expect(stops.flatMap((s) => s.parts).reduce((sum, p) => sum + (p.t === "fight" ? p.foes.reduce((n, f) => n + f.n, 0) : 0), 0)).toBe(foes);
   });
 
   it("is recorded with RECORD RUNS off, for this browser alone", () => {

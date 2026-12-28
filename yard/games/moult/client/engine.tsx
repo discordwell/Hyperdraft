@@ -7,8 +7,8 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, CardUid, EncounterView, EnemyUid, EventBlock, GameEvent, GameState, HabitFace, LogEntry, Observation, PartView, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, actionId, contentHash, continueRetired, createLog, encSim, faceOf, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncounterView, EnemyUid, EventBlock, GameEvent, GameState, LogEntry, Observation, PartView, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, actionId, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
@@ -16,13 +16,16 @@ import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Instead } from "../mechanics/beasts.ts";
 import { beastsIn, insteadOf } from "../mechanics/beasts.ts";
-import { TUNING, viewOf } from "../mechanics/moult.ts";
+import { standsOtherwise } from "../mechanics/beasts/wood.ts";
+import { viewOf } from "../mechanics/moult.ts";
 import { wordsOver } from "../mechanics/words.ts";
 import { struckIn } from "../mechanics/tally.ts";
 import type { EndCost } from "../mechanics/ends.ts";
 import { costAfter, endCost, seamAfter, wokenIn } from "../mechanics/ends.ts";
 import type { CameAt, EventAt } from "../mechanics/road.ts";
 import { cameAt, eventAt } from "../mechanics/road.ts";
+import type { Kept } from "./shells.ts";
+import { shells, shellsKept, withShells } from "./shells.ts";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { STARTS } from "./starts.ts";
 import type { Bare } from "./without.ts";
@@ -79,7 +82,7 @@ export type Shape = {
   readonly action: Action;
   readonly event: GameEvent;
   readonly view: View;
-  readonly profile: Profile;
+  readonly profile: Kept;
   readonly model: Model;
   readonly local: Local;
   readonly msg: Msg;
@@ -154,12 +157,7 @@ export type Otherwise = { readonly enc: EncounterView; readonly foes: readonly n
 function otherwiseOf(state: GameState, was: Observation["screen"]): Otherwise | null {
   const g = played(state);
   if (was.view !== "encounter" || was.enemies.every((e) => e.intent === null)) return null;
-  const copy = structuredClone(state), es = encSim({ game: g, state: copy, log: createLog(false) });
-  // Nothing of hers answers it: only who stands how is asked, and what then holds.
-  es.enc.piles.habits = es.enc.piles.habits.filter((uid) => (faceOf(g, copy.run, uid) as HabitFace).passives.triggers.length === 0);
-  es.enc.player.block = es.enc.player.block > 0 ? 0 : TUNING.wears;
-  for (const m of modulesOf(g)) m.hooks.blockGained?.(es, mechState(es, m), 0);
-  const now = observe(g, copy).screen;
+  const now = observe(g, standsOtherwise(encSim({ game: g, state, log: createLog(false) })).state).screen;
   if (now.view !== "encounter") return null;
   const foes = was.enemies.filter((e) => { const other = now.enemies.find((x) => x.uid === e.uid)?.intent ?? null; return other !== null && e.intent !== null && other.name !== e.intent.name; }).map((e) => e.uid as number);
   return foes.length === 0 ? null : { enc: now, foes };
@@ -209,7 +207,8 @@ function tookIn(events: readonly LogEntry[]): Took {
   let health = 0, shell = 0;
   walk(events, (e) => {
     if (e.e === "hit" && e.target.unit === "player") shell += e.absorbed;
-    if (e.e === "hp" && e.unit.unit === "player" && e.cause === "damage") health -= e.delta;
+    // What the card itself costs her is a loss and no hit (Skin and All), and is hers to see before she plays it as well.
+    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) health -= e.delta;
     return false;
   });
   return { health, shell };
@@ -249,8 +248,8 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     const back = r.state.screen.screen !== "encounter" ? lastHits(r.events) : Object.fromEntries(Object.entries(struckIn(r.state.screen.enc)).flatMap(([uid, n]) => ((now) => (now > 0 ? [[uid, now]] : []))(n - (had[Number(uid)] ?? 0))));
     answers[l.key as string] = back;
     const took = tookIn(r.events);
-    // What a moult leaves is `climb`'s to say.
-    if (climbs) continue;
+    // What a moult leaves is `climb`'s to say, but for the foe an old shell is thrown at.
+    if (climbs && viewOf(before.screen)?.moult.hurls === undefined) continue;
     const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : dies ? state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
     walk(r.events, (e) => {
@@ -304,7 +303,7 @@ function afterOf(state: GameState): NonNullable<Tried["after"]> {
   const g = played(state), told = new Map<ActionKey, EncounterView | null>();
   return (key) => {
     if (!told.has(key)) {
-      const l = legalAction(g, state, key), r = l === null ? null : step(g, state, l.action), after = r?.ok === true ? observe(g, r.state).screen : null;
+      const l = legalAction(g, state, key), r = l === null ? null : step(g, state, l.action), after = r?.ok === true ? withSeam(r.state, observe(g, r.state)).screen : null;
       told.set(key, after?.view === "encounter" ? after : null);
     }
     return told.get(key)!;
@@ -390,11 +389,12 @@ const inOurWords = (line: string): string => OURS.reduce((said, [theirs, ours]) 
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
-  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) || shells.list.some((d) => d.tuning === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
   // game changes several times a day while somebody is in the middle of a run.
   migrateSave: (state) => continueRetired(game, inPearls(withoutTosses(inTodaysWords(state as GameState)))),
   variants: VARIANTS,
+  deals: shells,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   starts: STARTS,
@@ -427,7 +427,9 @@ export const engine: Engine<Shape> = {
     const said = spokenName(obs, key as string), a = obs.legal.find((l) => (l.key as string) === key)?.action;
     if (a === undefined) return said;
     if (obs.screen.view !== "encounter") return nameAtStop(obs as Tried, a, key) ?? said.replace(/^Remove (.+) for (\d+)$/, "Take out $1 for $2");
-    if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
+    const jar = a.t === "play" ? obs.screen.rack?.find((r) => r.card.uid === a.card) : undefined;
+    // Protocol's `spokenName` knows the deck's cards alone, and calls a jar "a card": Undo's list said so (a player, 2026-12-28).
+    if (jar !== undefined) return said.replace(/^Play (?:a card\b)?/, `Use ${said.startsWith("Play a card") ? jar.card.name : ""}`);
     return a.t === "doneChoosing" ? (viewOf(obs.screen)?.goIn === undefined ? "Keep the rest" : "Leave it as it is") : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   did: (_, key) => (key === MOULT_KEY ? { do: "moult", did: "moulted", done: "moulted" } : null),
@@ -460,12 +462,13 @@ export const engine: Engine<Shape> = {
   profiles: {
     fresh: NEW_PROFILE,
     parse: (raw) => {
-      const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Kept>;
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...shellsKept(r) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
-    afterRun: (profile, state) => profileAfterRun(profile, state),
+    afterRun: (profile, state) => withShells(profileAfterRun(profile, state), state),
+    left: withShells,
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
   // (`pnpm full`). An engine that keeps a state or keys of its own (cards placed before they are played) names how the

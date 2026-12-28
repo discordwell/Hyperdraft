@@ -15,8 +15,8 @@ import { controlsOnPage, pageControl } from "../../../packages/shell/src/ui/hand
 import { TAKES_CLICKS } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CourseTurn, Model } from "./shape.tsx";
 import { DROP, ZONE } from "./shape.tsx";
-import type { FightLayout } from "./table.tsx";
-import { cellAt, letGo, nearBlock } from "./table.tsx";
+import type { FightLayout, Held } from "./table.tsx";
+import { cellAt, letGo, nearBlock, sentOff } from "./table.tsx";
 
 type Point = { readonly x: number; readonly y: number };
 /** The blocks and the hand as the page draws them, in design px. */
@@ -57,10 +57,10 @@ function placeUnder({ blocks, hand }: Ground, controls: readonly Rect[], p: Poin
 
 /** What letting go of the card in the air does where it is now (table.tsx `letGo`), dragged or going with the mouse; null for nothing. */
 export function goesTo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, d: DragState, ground: Ground | null): ReturnType<typeof letGo> {
-  if (d.carried !== true) return letGo(turn, d);
-  // The shell knows where its own places stand, and not where one stands that a game says itself.
-  return d.over === HOME || d.over === ON_KEY ? null : letGo(turn, { ...d, on: ground?.blocks[Number(d.over?.split(":")[1])]?.rect ?? null });
+  return d.carried === true && (d.over === HOME || d.over === ON_KEY) ? null : letGo(turn, heldOver(d, ground));
 }
+/** The card in the air with the block it is over. The shell knows where its own places stand, and not where one stands that a game says itself. */
+const heldOver = (d: DragState, ground: Ground | null): Held => (d.carried === true ? { ...d, on: ground?.blocks[Number(d.over?.split(":")[1])]?.rect ?? null } : d);
 
 /** A click that takes a card up, and the card's box then. */
 export type Taken = { readonly at: { readonly clientX: number; readonly clientY: number }; readonly card: Rect };
@@ -73,6 +73,8 @@ type Page = {
   readonly say: (why: string, block: number, point?: Point) => void;
   /** What a card of the hand says that was let go away from every block. */
   readonly away: (uid: number) => string;
+  /** Lays the card in the place of the hand's row it is over, or does nothing and says false where it is over none (BRIEF 5.182). */
+  readonly inRow: (held: DragState) => boolean;
   /** The page has no card up any more. */
   readonly drop: () => void;
   readonly blocked: () => boolean;
@@ -96,16 +98,18 @@ export function useCarried(m: Model, ground: RefObject<Ground | null>, page: Pag
   const click = (e: globalThis.MouseEvent): void => {
     const s = drags.get(), was = up.current, turn = m.obs?.turn ?? null;
     if (s === null || was === null || turn === null) return;
-    const goesOn = goesTo(turn, s, ground.current), at = s.at ?? s;
+    const lies = page.inRow(s), goesOn = lies && was.from === ZONE.hand ? null : goesTo(turn, s, ground.current), at = s.at ?? s;
     if (goesOn !== null && "key" in goesOn) {
       // The second of two quick clicks takes nothing up again where the card now lies.
       swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+      const off = sentOff(turn, heldOver(s, ground.current));
       page.lay(goesOn.key);
-      return ends(false);
+      ends(false);
+      return off === null ? undefined : page.say(off.why, off.at);
     }
     home(goesOn !== null);
     if (goesOn !== null) page.say(goesOn.why, goesOn.at);
-    else if (was.from === ZONE.hand && Math.hypot(at.x - was.start.x, at.y - was.start.y) >= CLICK.near && ground.current !== null && !inside(ground.current.hand, at)) page.say(page.away(was.uid), 0, at);
+    else if (!lies && was.from === ZONE.hand && Math.hypot(at.x - was.start.x, at.y - was.start.y) >= CLICK.near && ground.current !== null && !inside(ground.current.hand, at)) page.say(page.away(was.uid), 0, at);
   };
   const latest = useRef({ click, home, ends, page });
   latest.current = { click, home, ends, page };
@@ -130,8 +134,8 @@ export function useCarried(m: Model, ground: RefObject<Ground | null>, page: Pag
   useEffect(() => void (m.shell.drawer != null && up.current !== null && cancelDrags()), [m.shell.drawer]);
 
   // The next click lets it go, wherever on the page: it is heard before what lies there, and after what lets a press go by
-  // (the shell's app/App.tsx). WORK, UNDO and the corner do their own work, once the card is home; and another card of the
-  // hand is taken up in its stead. A laid card is put back into the hand by a click anywhere there, as it is shown.
+  // (the shell's app/App.tsx). WORK, UNDO and the corner do their own work, once the card is home. Over the hand it is laid in
+  // the place it is over, as it is shown (BRIEF 5.182): one of the hand in its new place, a laid one back from the blocks.
   useLayoutEffect(() => {
     if (!goes) return;
     const root = document.getElementById("root") ?? document.body;
@@ -142,7 +146,6 @@ export function useCarried(m: Model, ground: RefObject<Ground | null>, page: Pag
       if (e.detail === 0) return void (on?.closest("[data-aimed]") != null && now.ends(false));
       if (e.defaultPrevented || e.cancelBubble || now.page.blocked()) return;
       if (on?.closest("[data-block], [data-laid]") == null && pageControl(on) !== null) return now.home();
-      if (up.current.from === ZONE.hand && on?.closest("[data-hand-card]") != null) return;
       e.preventDefault();
       e.stopPropagation();
       now.click(e);

@@ -37,7 +37,7 @@ const SAYS = { most: 430, least: 320, clear: 14, edge: 24 } as const;
  * the leaf has room, and then they are as much narrower. Regression (the page after Royce, 2026-12-24): they lay over
  * the hand he points with.
  */
-export function clearOfWords(size: EndSize, says: number, reach: { readonly left: number; readonly right: number }): { readonly x: number; readonly wide: number } {
+function clearOfWords(size: EndSize, says: number, reach: { readonly left: number; readonly right: number }): { readonly x: number; readonly wide: number } {
   const at = leafAt(size);
   const x = Math.max(at.x + 446, Math.min(says + SAYS.most + SAYS.clear + reach.left, at.x + at.w - SAYS.edge - reach.right));
   return { x, wide: Math.max(SAYS.least, Math.min(SAYS.most, x - reach.left - SAYS.clear - says)) };

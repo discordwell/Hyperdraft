@@ -105,7 +105,7 @@ export const nearest = (l: Pick<FightLayout, "foes" | "u">): number => {
 };
 const middles = (l: Pick<FightLayout, "foes">): readonly number[] => l.foes.map((f) => f.plate.x + f.plate.w / 2).sort((a, b) => a - b);
 /** What the strips of a fight have to hold: how many things a price has beside it at the most, whether falls have taken of the energy her next turn begins with, and what stands before the word on any of them. */
-export type LandHolds = { readonly parts?: number; readonly energy?: boolean } & Pick<LandLook, "wins" | "does" | "tells" | "ends">;
+type LandHolds = { readonly parts?: number; readonly energy?: boolean } & Pick<LandLook, "wins" | "does" | "tells" | "ends">;
 /** She does not outlive it. */
 const endsHer = (price: Priced | undefined): boolean => typeof price?.comes === "object" && "fatal" in price.comes && price.comes.fatal;
 /** The same of these landings, and of those a card looked at makes of them. */

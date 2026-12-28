@@ -40,6 +40,23 @@ export function slipTells(s: Snapshot): boolean {
   return s.mode === "run" && notesWanted() && enc !== null && says !== undefined && enc.turn <= 1 && !s.turnBegun && s.staging.spend.length === 0 && !knows(s, "step");
 }
 
+/** The id the profile keeps once he has read that he may choose where his relics' symbols go as a case opens. */
+export const RELICS_FIRST = "relics-first";
+
+/**
+ * Whether what his relics put on the case as it opens, with the first thing he does, can go on one of several steps, and
+ * nobody has told him that he may choose. Regression (somebody who had won before, 2026-12-25): he did not know that he
+ * could say which sleeper of five got them, and it was most of his health.
+ */
+export function relicsOwed(s: Snapshot): boolean {
+  const enc = s.encounter;
+  const steps = enc?.beats.find((b) => b.state === "open")?.steps.filter((x) => !x.filled) ?? [];
+  return s.mode === "run" && notesWanted() && !demoOwed(s) && !knows(s, RELICS_FIRST) && (enc?.given?.length ?? 0) > 0 && enc!.first === undefined && steps.length > 1;
+}
+
+/** What the slip with the case's odd rule tells him over the rule itself, by the id the profile keeps of it. */
+export const slipFirst = (s: Snapshot): "step" | typeof RELICS_FIRST | null => (slipTells(s) ? "step" : relicsOwed(s) ? RELICS_FIRST : null);
+
 /** What the profile keeps once it has seen what a Hunch is, and what the window is. */
 export const HUNCH_SHOWN = "hunch-shown";
 export const WINDOW_SHOWN = "window-shown";

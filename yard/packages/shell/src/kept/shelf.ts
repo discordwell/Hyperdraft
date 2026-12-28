@@ -33,6 +33,8 @@ export type KeptRun = {
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly difficulty: string;
   readonly actions: number;
+  /** The tuning it was played under, where it names one: how much harder than Hard it was (session/harder.ts). */
+  readonly tuning?: string;
 };
 
 /** How far apart, in ms, the two clocks may stand that a run's mark and its log were dated by, of a run from before a mark named its run. */
@@ -63,6 +65,7 @@ export function keptRunOf(lines: readonly KeptLine[]): KeptRun | null {
     result: end?.t === "end" ? end.summary.result : "unfinished",
     difficulty: head.setup.difficulty,
     actions: lines.filter((l) => l.t === "act").length,
+    ...(head.setup.tuning == null ? {} : { tuning: head.setup.tuning }),
   };
 }
 
@@ -82,7 +85,7 @@ function indexOf(raw: string | null): readonly KeptRun[] {
     : v.flatMap((x: Readonly<Record<string, unknown>> | null) =>
         typeof x?.["runId"] !== "string"
           ? []
-          : [{ runId: x["runId"], startedAt: textIn(x["startedAt"]), endedAt: textIn(x["endedAt"]), result: RESULTS.find((r) => r === x["result"]) ?? "unfinished", difficulty: textIn(x["difficulty"]) ?? "", actions: typeof x["actions"] === "number" ? x["actions"] : 0 }],
+          : [{ runId: x["runId"], startedAt: textIn(x["startedAt"]), endedAt: textIn(x["endedAt"]), result: RESULTS.find((r) => r === x["result"]) ?? "unfinished", difficulty: textIn(x["difficulty"]) ?? "", actions: typeof x["actions"] === "number" ? x["actions"] : 0, ...(typeof x["tuning"] === "string" ? { tuning: x["tuning"] } : {}) }],
       );
 }
 

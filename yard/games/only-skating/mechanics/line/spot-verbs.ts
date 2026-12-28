@@ -1,13 +1,13 @@
 // What a spot can do and what its trick pays, for the rows of the table (spots1.ts, spots2.ts, spots3.ts): a row is data
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
-import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollOffered, rollRelics } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RelicId, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollOffered, rollSuited } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, ActMarks, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNet, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV, barSize } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { lineSuits } from "./fit.ts";
@@ -59,6 +59,8 @@ export const OVER: SpotMark = { does: "over" };
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
 /** Half of what her landing comes to. */
 export const HALF = "1/2";
+/** What is said after the number a place's own will be next turn (`SpotDoes` "grows"). */
+export const LEFT_ALONE = "next turn, if you leave it";
 export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
 /** Nobody else comes in. */
 export const NOBODY: SpotMark = { does: "nobody" };
@@ -233,9 +235,8 @@ export type SpotBlow = { readonly n: number; readonly says: string; readonly noH
 type Paying = {
   /** What it is worth to a run in coin, as a shop would have it: the test player's. What stays in the fight is worth what it does there. */
   readonly worth: number;
-  /** The pay in words, as a list of them reads; `short`, beside its picture on the board, where that says part of it. */
+  /** The pay in words, as a list of them reads. */
   readonly words: string;
-  readonly short?: string;
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
 
@@ -246,7 +247,7 @@ export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts
   return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }], goes };
 }
 
-/** What the act's next hard fight has more of for a tip: parts to pick from. */
+/** What the next hard fight has more of for a tip: parts to pick from. */
 export const TIP_PARTS = 1;
 
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
@@ -261,10 +262,10 @@ const SUITED = 60;
  */
 function offersPart(es: EncSim, k: PartKey | undefined): void {
   const { run, enc, game } = es;
-  const key = rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), pool = () => relicPool(game, run, ["common", "uncommon", "rare"]), suits = lineSuits(game, run);
+  const key = rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), pool = (): RelicId[] => relicPool(game, run, ["common", "uncommon", "rare"]), suits = lineSuits(game, run);
   const relics = k !== undefined ? [part(k)] : rollOffered(game, run, key, pool(), game.content.economy.eliteRelicOffer, 0);
-  const own = k === undefined && !relics.some(suits) ? rollRelics(game, run, key, pool().filter(suits), 1, SUITED) : [];
-  if (own.length > 0) relics.splice(-1, 1, ...own);
+  const own = k === undefined && !relics.some(suits) ? rollSuited(game, run, key, pool().filter((r) => !relics.slice(0, -1).includes(r)), suits, SUITED) : undefined;
+  if (own !== undefined) relics.splice(-1, 1, own);
   if (relics.length > 0) enc.bonusRewards.push({ grant: "relicOf", relics });
 }
 
@@ -290,7 +291,7 @@ export function payOf(p: SpotPay): Paying {
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
-      return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
+      return { worth: 10, words: "one more part to pick from at the next hard fight", gives: (_, s) => mark(s, "tip") };
     case "better":
       return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":
@@ -317,15 +318,20 @@ export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_
 /** Whoever a room is known by: the one with the most health when whole, the first of two alike. */
 export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.maxHp > most.maxHp ? e : most), null)?.uid ?? null;
 
-/** Keeps a mark for the rest of the act. */
+/**
+ * What an act's fights have of the marks the run keeps: all of its own places', and of an earlier act's the tips, which wait for a hard
+ * fight in whatever act. Regression (somebody new, 2026-12-25): the pots of Act 2 with no hard fight left on the way, and the tip was gone.
+ */
+export const marksIn = (kept: ActMarks | undefined, act: number): ActMarks => (kept?.act === act ? kept : { act, of: kept?.of.tip === undefined ? {} : { tip: kept.of.tip } });
+/** Keeps a mark for the rest of the act, and a tip for the next hard fight. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
   s.marks = { ...s.marks, of: { ...s.marks.of, [m]: (s.marks.of[m] ?? 0) + n } };
 }
 /** How much of a mark she has now, and one used up. */
 export const holdsMark = (s: LineState, m: ActMark): number => s.marks.of[m] ?? 0;
 export function useMark(s: LineState, m: ActMark): void {
-  const { [m]: _, ...of } = s.marks.of;
-  s.marks = { ...s.marks, of };
+  const { [m]: n = 0, ...of } = s.marks.of;
+  s.marks = { ...s.marks, of: n > 1 ? { ...of, [m]: n - 1 } : of };
 }
 
 /** What the place does, as the source of its blows. */

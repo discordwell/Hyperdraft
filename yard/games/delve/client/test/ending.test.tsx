@@ -1,4 +1,4 @@
-// How a run ends (KEPT.md B22, B26, R21 to R23): the page after it names who felled her and leads on, the climb up to it is passed
+// How a run ends (KEPT.md B22, B26, B30, R21 to R23): the page after it names who felled her and leads on, the climb up to it is passed
 // by a press, the run can be kept, his wins in a row are told, and a lost fight can be asked about.
 
 import { createElement, useState } from "react";
@@ -8,8 +8,9 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import type { StateOf } from "../../../../packages/shell/src/engine.ts";
-import type { GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { CardFace, GameShape, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { keptIn } from "../../../../packages/shell/src/kept/shelf.ts";
+import { closed } from "../../../../packages/shell/src/kept/tell.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { endedRun } from "../../../../packages/shell/test/ended-run.ts";
@@ -30,9 +31,12 @@ import client from "../index.tsx";
 import { digFrame, digRoom, dugOf } from "../lastdig.tsx";
 import { rules } from "../lookback.worker.ts";
 import type { DelveState, Shape } from "../shape.tsx";
-import { CONTROL, FRAME, KEY } from "../shape.tsx";
+import { CONTROL, FRAME, KEY, foeFigure } from "../shape.tsx";
+import { Boss } from "../skin/boss.ts";
+import { climbUp } from "../skin/climb.ts";
 import { takeBeds } from "../skin/quiet.ts";
-import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt } from "./drawn.tsx";
+import { cardFaceAt } from "../wiki.tsx";
+import { FORMS, boxOf, draw, frame, frames, html, pageOf, storeAt, words } from "./drawn.tsx";
 import type { Form } from "./drawn.tsx";
 
 vi.mock("../skin/alive.ts", async (real) => ({ ...(await real<typeof import("../skin/alive.ts")>()), live: () => () => {} }));
@@ -100,19 +104,55 @@ describe("the page after a run", () => {
     expect(pageOf(won)).toContain('data-ending="credits"');
     expect(has(won)).toEqual([CONTROL.toTitle, "again"]);
   });
+
+  // Regression (a player by finger, 2026-12-28): a hammer and "1257" beside its words, and nobody could tell what was counted.
+  it("names the number beside the hammer, the biggest Work of the run", () => {
+    for (const form of FORMS) expect(words(draw(frame("ending-won-deals"), form).split('data-region="best-work"')[1]!.split("data-region=")[0]!), form).toMatch(/\d+\s*biggest Work/);
+  });
+
+  // Regression (a player by hand, 2026-12-28): she ended with an "Heirloom++", and the page of the kept run had "Heirloom+++", which hits for 24.
+  it("has each card of the deck in the page of a kept run at the level she had it", () => {
+    const at = frame("ending-lost"), o = engine.observe(at), kinds = Object.values(game.content.cards), told = (tier: number) => {
+      const deck = kinds.map((c, uid) => ({ ...o.inner.run.deck[0]!, uid, card: c.id, name: c.name, tier }));
+      return closed({ v: 1, acts: [], stops: [], faces: {}, relics: {}, end: null, whole: true }, client, { ...o, inner: { ...o.inner, run: { ...o.inner.run, deck } } } as unknown as typeof o, null);
+    };
+    for (const tier of [1, 2, 3, 4]) {
+      const { faces, end } = told(tier);
+      expect(end!.deck.length).toBe(kinds.length);
+      const read = (f: CardFace | null | undefined) => [f?.title, f?.plus, f?.first, f?.text];
+      for (const { card } of end!.deck) expect(read(faces[card]), card).toEqual(read(cardFaceAt(faces[card]!.id!, tier)));
+    }
+  });
+
+  // Regression (a reader, 2026-12-28): she stood by her house, and the lamp on the scale of how deep she is hung at the bottom still.
+  it("has her lamp on the scale over every depth once she is home, and where she fell on a lost run's", () => {
+    const won = storeAt(frame(FRAME.summary)), credits = storeAt(frame(FRAME.summary));
+    credits.send({ kind: "local", msg: { t: "credits" } });
+    for (const form of FORMS) {
+      const lamp = (page: string) => /data-depth-lamp="([^"]*)" style="[^"]*?top:(-?[\d.]+)px/.exec(page)!.slice(1), [, first] = lamp(draw(frame("fight"), form));
+      for (const store of [won, credits]) {
+        const [at, top] = lamp(pageOf(store, form));
+        expect(at, form).toBe("home");
+        expect(Number(top), form).toBeLessThan(Number(first));
+        expect(pageOf(store, form), form).not.toContain("rows down");
+      }
+      expect(Number(lamp(draw(frame("ending-lost"), form))[0]), form).toBeGreaterThan(0);
+    }
+  });
 });
 
 // 2026-12-23, as asked: "a press anywhere else ends the climb at the top. No second press for anybody."
 describe("the climb up to a lost run's page", () => {
   const idle: (() => void)[] = [];
-  async function climbing(settings: Parameters<Store<Shape>["setSettings"]>[0]) {
+  async function climbing(settings: Parameters<Store<Shape>["setSettings"]>[0], fellIn: "the caves" | "the first fight" = "the caves") {
     idle.length = 0;
     vi.stubGlobal("requestIdleCallback", (w: () => void) => idle.push(w));
     vi.stubGlobal("cancelIdleCallback", (id: number) => (idle[id - 1] = () => {}));
     vi.stubGlobal("requestAnimationFrame", () => 0);
     vi.stubGlobal("cancelAnimationFrame", () => {});
     takeBeds({ sink: () => {}, end: () => {}, again: () => {}, play: (_: SoundAsk) => {} } as never);
-    const store = storeAt(frame("ending-lost")), b = boxOf("desk"), dug = dugOf(store.obs()!)!, body = overBelt(b.size, "desk"), act = dug.hollows.at(-1)!.act;
+    const store = storeAt(frame("ending-lost")), b = boxOf("desk"), first = dugOf(store.obs()!)!, last = first.hollows.at(-1)!;
+    const dug = fellIn === "the caves" ? { ...first, hollows: [{ ...last, stood: [] }, { ...last, act: 1 }] } : first, body = overBelt(b.size, "desk"), act = dug.hollows.at(-1)!.act;
     store.setSettings(settings);
     const measure = digFrame(digRoom(body, besideHer(b).from, "desk", act, false, dug.won)!, "desk", b.scale, act);
     let turn = () => {};
@@ -141,6 +181,29 @@ describe("the climb up to a lost run's page", () => {
       for (const kept of Object.values(press)) expect(kept, kind).not.toHaveBeenCalled();
     }
     for (const settings of [{ speed: "instant", motion: "full" }, { speed: "normal", motion: "reduced" }] as const) expect((await climbing(settings)).climbs(), `${settings.speed}, ${settings.motion}`).toBe(false);
+    // Lost in the first fight, on the grass, she has nothing to climb out of.
+    expect((await climbing({ speed: "normal", motion: "full" }, "the first fight")).climbs()).toBe(false);
+  });
+
+  // Regression (a fresh reader, 2026-12-27): "He won't come up again." stood over an empty hall, and it was empty on the way up. With the last of the replay
+  // the fight's picture lost him, and whoever fell after him pushed him out of his room under the last page.
+  it("leaves the King where he fell while his words stand, and has him up again where that act is taken back", () => {
+    const he = new Boss(), stands = { who: foeFigure(1), is: "stowe", body: 1, rise: 0, guard: 0, share: 1, felled: false } as const;
+    he.seen(stands, 0, true, false, true);
+    he.goesDown({ who: stands.who, art: "enemy/delve_stowe", x: 0, y: 0, height: 100, her: 0 }, 1);
+    he.seen(null, 9000, false, false, true);
+    expect(he.down(stands.who)).toBe(true);
+    he.seen(stands, 9001, false, false, false);
+    expect(he.down(stands.who)).toBe(false);
+  });
+
+  it("goes by the King in his hall, however many of his fell after him", () => {
+    const f = { w: 750, h: 368, sky: 75, foot: 40, left: 60, reached: 2 }, his = Array.from({ length: 9 }, () => "enemy/delve_hallminer");
+    const hall = (felled: readonly string[]): string => {
+      const up = climbUp(f, { won: true, shut: [], hollows: [{ act: 2, row: 6, stop: "boss", from: 1, to: 1, felled, stood: [], got: [] }] }, 72);
+      for (;;) { const x = up.next(); if (x.done) return x.value.pixels.join(); }
+    };
+    expect(hall(["enemy/delve_stowe", ...his])).not.toBe(hall(his));
   });
 });
 

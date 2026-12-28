@@ -52,7 +52,7 @@ const LET_GO = { hand: null, act: null, pick: null, sure: null } as const;
 /** The seahorse stirs for a word, this once. */
 const stirred = (l: Local, word: string): Local => ({ ...l, stirs: null, asks: word, asked: [...l.asked, word] });
 
-/** Escape (`Slice.cancel`): what is picked up goes, then the picture an act begins on, then the cards in her arms, else the clean-out's list closes; null when nothing is held. */
+/** Escape (`Slice.cancel`): what is picked up goes, then the picture that stands over the page, then the cards in her arms, else the clean-out's list closes; null when nothing is held. */
 export const cancel = (l: Local): Local | null => (l.hand !== null || l.act !== null || l.pick !== null ? { ...l, ...LET_GO } : l.scene !== null ? { ...l, scene: null } : l.arms.length > 0 ? { ...l, arms: [], laid: 0 } : l.removal ? { ...l, removal: false } : null);
 
 /** What this device has kept of one of those lists. */
@@ -60,6 +60,9 @@ const keptIn = (raw: unknown, list: "asked" | "met"): readonly string[] => {
   const had = typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[list] : null;
   return Array.isArray(had) ? had.filter((x) => typeof x === "string") : [];
 };
+
+/** Whether this step won the run. */
+const wonBy = ({ before, after }: { readonly before: PgObs; readonly after: PgObs }): boolean => before.screen.view !== "over" && after.screen.view === "over" && after.screen.result === "won";
 
 /** The hunter whose first turn a step ended, or null. */
 const greetedIn = ({ before, after }: { readonly before: PgObs; readonly after: PgObs }): string | null => {
@@ -88,7 +91,7 @@ export const slice: Slice<Shape> = {
       case "sure":
         return { ...local, sure: msg.of };
       case "scene":
-        return { ...local, scene: msg.act };
+        return { ...local, scene: msg.of };
       case "removal":
         return { ...local, removal: msg.open };
       case "heard":
@@ -99,7 +102,7 @@ export const slice: Slice<Shape> = {
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
     // What she stirred for is to be asked until the turn is over.
-    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), took: tookAfter(local.took ?? null, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
+    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: wonBy(c) ? "left" : begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), took: tookAfter(local.took ?? null, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onCue: ({ cue }, local) => (local.stirs !== null && cue.t === "event" && cue.event === local.stirs.event ? stirred(local, local.stirs.word) : local),
   onSettle: (obs, was) => {

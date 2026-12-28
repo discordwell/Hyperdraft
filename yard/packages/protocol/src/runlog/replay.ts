@@ -22,6 +22,7 @@ export function setupOf(s: RunLogSetup) {
     coldOpen: s.coldOpen as CaseId,
     ...(s.deal === undefined ? {} : { deal: s.deal }),
     ...(s.tuning === undefined ? {} : { tuning: s.tuning }),
+    ...(s.byHand === undefined ? {} : { byHand: s.byHand }),
     ...(s.deck === undefined ? {} : { deck: s.deck.map((c) => ({ card: c.card as CardId, upgraded: c.upgraded })) }),
     ...(s.hp === undefined ? {} : { hp: s.hp }),
     ...(s.gold === undefined ? {} : { gold: s.gold }),

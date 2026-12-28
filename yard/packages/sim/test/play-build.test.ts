@@ -87,6 +87,20 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(new Set(two.map((r) => r.player))).toEqual(new Set(["--bot random --fights 2"]));
   });
 
+  // The promise a deck is measured by, 2026-12-25: a run gone on with from the turn of an act is that run.
+  it("goes on from the turn of an act as the whole run went on, and on another seed meets another act", () => {
+    const who = ["--game", "delve", "--player", "--bot greedy"], runs = ["--regular", "--runs", "4"];
+    expect(play("whole.jsonl", ...who, ...runs)).toMatchObject({ code: 0 });
+    expect(play("act.jsonl", ...who, ...runs, "--to-act", "1")).toMatchObject({ code: 0 });
+    expect(play("on.jsonl", ...who, "--states", join(dir, "act.jsonl"))).toMatchObject({ code: 0 });
+    expect(play("other.jsonl", ...who, "--states", join(dir, "act.jsonl"), "--runs", "1")).toMatchObject({ code: 0 });
+    const later = (rows: readonly KitRow[]) => same(rows).map((r) => [r.seed, r.result, r.act, r.day, r.deck, r.fights.filter((f) => f.act > 1)]);
+    const on = later(rowsOf("on.jsonl"));
+    expect(on.length).toBeGreaterThan(0);
+    expect(on).toEqual(later(rowsOf("whole.jsonl")).filter(([seed]) => on.some((r) => r[0] === seed)));
+    expect(later(rowsOf("other.jsonl")).map((r) => r.at(-1))).not.toEqual(on.map((r) => r.at(-1)));
+  }, 120_000);
+
   // 2026-12-22: in the games whose page has an engine of its own, every run was told to have begun elsewhere than its log.
   it("knows a run that began where its log did, for a game whose page has an engine of its own", async () => {
     const { engine } = await loadShellClient(readManifest(PAGED));
@@ -165,5 +179,10 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const gold = rowsOf("changed.jsonl").map((r) => [r.tuning, r.fights[0]!.held!.gold > 1]);
     expect(gold).toEqual([...Array(4).fill([undefined, true]), ...Array(4).fill(["poor", false])]);
     expect(playIn(yard, "n.jsonl", ["--tree", ...RANDOM, "--tuning", "rich"])).toMatchObject({ code: 1, said: expect.stringContaining("it has base, poor") });
+    // Regression (2026-12-28): a player of the game's own played without the tuning its rows named, forty runs twice.
+    mkdirSync(join(yard, "games/stub-map/players"), { recursive: true });
+    writeFileSync(join(yard, "games/stub-map/players/run.ts"), `const first = (_g: unknown, _s: unknown, o: { legal: readonly { key: string }[] }) => o.legal[0]!.key;\nexport const PILOTS = { first: () => ({ fight: first, road: first }) };\n`);
+    for (const more of [[], ["--tuning", "poor"]]) expect(playIn(yard, "own.jsonl", ["--tree", "--player", "own:first", "--runs", "1", ...more])).toMatchObject({ code: 0 });
+    expect(rowsOf("own.jsonl").map((r) => [r.tuning, r.fights[0]!.held!.gold > 1])).toEqual([[undefined, true], ["poor", false]]);
   }, 120_000);
 });

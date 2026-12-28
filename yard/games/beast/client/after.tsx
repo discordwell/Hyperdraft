@@ -3,7 +3,8 @@
 // red and cuts the music off, and after that there is only the room's hum (audio.ts).
 //
 // A press goes on to the next picture; on the last it brings the two ways on, and nothing gets past those. The first press
-// on a way marks it and the second goes it, half a second later at the soonest, so no run ends by a click.
+// on a way marks it and the second goes it, half a second later at the soonest, so no run ends by a click. The two come by
+// themselves too, and "Take the W" lies where CONTINUE stood: the first press there is still CONTINUE's.
 
 import type { MouseEvent, ReactNode, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -11,14 +12,16 @@ import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/gam
 import type { Asking } from "../../../packages/shell/src/app/starts.ts";
 import { pressOn } from "../../../packages/shell/src/app/starts.ts";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useHeldKey } from "../../../packages/shell/src/ui/click.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { AFTER_THE_DOORMAN, ENTER_WITH_RUTH, TAKE_THE_W } from "../content/act3/script.ts";
+import { COMES_TO } from "../mechanics/cage/room-words.ts";
 import { useMoves } from "./door.tsx";
 import { speakerName } from "./dress.tsx";
 import type { FilmPage, Moment } from "./film/pages.tsx";
 import { FilmPages } from "./film/pages.tsx";
-import { RED_AT, SHUTS, SPARKS_AT, STILL_MS } from "./film/shots.ts";
+import { RED_AT, SHUTS, STILL_MS } from "./film/shots.ts";
 import type { GlyphName, Msg, Shape } from "./shape.tsx";
 import { HOLDS } from "./skin.tsx";
 
@@ -31,7 +34,7 @@ const CHOICE_AT = 7600;
 const HEARD: readonly (readonly { readonly at: number; readonly msg: Msg }[])[] = [
   [{ at: SHUTS.from, msg: { t: "heard", what: "doorsGo" } }, { at: SHUTS.meets, msg: { t: "heard", what: "doorsMeet" } }],
   [{ at: RED_AT, msg: { t: "after", part: "cut" } }, { at: RED_AT, msg: { t: "heard", what: "redLamp" } }, { at: RED_AT + STILL_MS, msg: { t: "after", part: "hum" } }],
-  [{ at: 0, msg: { t: "after", part: "hum" } }, ...SPARKS_AT.map((at) => ({ at, msg: { t: "heard", what: "sparks" } as const }))],
+  [{ at: 0, msg: { t: "after", part: "hum" } }],
   [],
 ];
 
@@ -43,19 +46,19 @@ const SHEET = `
 `;
 
 /** What each way costs and gives, as the page says it beside its name. */
-export type AfterFacts = { readonly maxHp: number; readonly cards: number; /** The two moves, by the key each is sent with; null where it cannot be made now. */ readonly enter: ActionKey | null; readonly leave: ActionKey | null };
+export type AfterFacts = { readonly maxHp: number; readonly cards: number; /** What it takes in there (mechanics/cage/gate.ts `inThere`), said on pointing at the way in. */ readonly inThere: string; /** The two moves, by the key each is sent with; null where it cannot be made now. */ readonly enter: ActionKey | null; readonly leave: ActionKey | null };
 type Says = { readonly glyph: GlyphName; readonly n?: string; readonly text: string };
 export const WAYS = (f: Pick<AfterFacts, "maxHp" | "cards">): { readonly enter: readonly Says[]; readonly leave: readonly Says[] } => ({
   enter: [
-    { glyph: "hit", text: "Two more fights, harder ones" },
+    { glyph: "hit", text: "Two harder fights" },
     { glyph: "health", n: String(f.maxHp), text: "Full health" },
     { glyph: "deck", n: String(f.cards), text: "Your whole deck" },
-    { glyph: "trophy", text: "Win both: SCP-3125 is beaten too" },
-    { glyph: "runEnds", text: "Lose one: the run is lost" },
+    { glyph: "trophy", text: COMES_TO.enter.won },
+    { glyph: "runEnds", text: COMES_TO.enter.lost },
   ],
   leave: [
-    { glyph: "trophy", text: "The run is won, now" },
-    { glyph: "shut", text: "SCP-3125 stays in there" },
+    { glyph: "trophy", text: COMES_TO.leave.won },
+    { glyph: "shut", text: COMES_TO.leave.stays },
   ],
 });
 /** What a way that is marked says, in the place of nothing else. */
@@ -70,6 +73,8 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
   const [asks, setAsks] = useState(() => props.n === 0 && navigator.userActivation?.hasBeenActive === false);
   const choosing = n === LAST && offers;
   const go = useRef<HTMLButtonElement>(null), ways = useRef<HTMLDivElement>(null);
+  /** Where CONTINUE stood as the two came by themselves, until the next press. */
+  const stood = useRef<DOMRect | null>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n, asks]);
   // The way in has the keys as the two come: Enter marks it and does no more.
   useEffect(() => {
@@ -79,9 +84,12 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
     if (asks) setAsks(false);
     else if (n < LAST) send({ kind: "local", msg: { t: "scene" } });
     else if (!choosing) setOffers(true);
-    else setAsking(null);
+    else {
+      stood.current = null;
+      setAsking(null);
+    }
   };
-  const moments: readonly Moment[] = n === LAST ? [{ at: moves ? CHOICE_AT : 0, do: () => setOffers(true) }] : HEARD[n]!.map(({ at, msg }) => ({ at, do: () => send({ kind: "local", msg }) }));
+  const moments: readonly Moment[] = n === LAST ? [{ at: moves ? CHOICE_AT : 0, do: () => (stood.current = go.current?.getBoundingClientRect() ?? null, setOffers(true)) }] : HEARD[n]!.map(({ at, msg }) => ({ at, do: () => send({ kind: "local", msg }) }));
   return (
     <FilmPages
       box={box}
@@ -89,7 +97,7 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
       n={n}
       onPress={on}
       moments={moments}
-      under={choosing ? <Choice phone={phone} facts={facts} moves={moves} asking={asking} ask={setAsking} box={ways} /> : null}
+      under={choosing ? <Choice phone={phone} facts={facts} moves={moves} asking={asking} ask={setAsking} box={ways} stood={stood} /> : null}
       go={
         <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: "" }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), on())} style={{ opacity: 0.82, ...(phone ? { minHeight: 40, fontSize: 16, padding: "0 12px" } : {}) }}>
           CONTINUE
@@ -109,12 +117,17 @@ export function AfterTheDoorman(props: { readonly box: DesignBox; readonly n: nu
 const WAY = { enter: "#ffb45c", leave: "#54d6c0" } as const;
 
 /** The two ways on, equally large. A press on one marks it, and one on it again, half a second later or more, goes it. */
-function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; readonly moves: boolean; readonly asking: Asking<"enter" | "leave"> | null; readonly ask: (a: Asking<"enter" | "leave"> | null) => void; readonly box: RefObject<HTMLDivElement | null> }) {
+function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; readonly moves: boolean; readonly asking: Asking<"enter" | "leave"> | null; readonly ask: (a: Asking<"enter" | "leave"> | null) => void; readonly box: RefObject<HTMLDivElement | null>; readonly stood: RefObject<DOMRect | null> }) {
   const { phone, facts, asking, ask } = props, held = useHeldKey(), says = WAYS(facts);
+  /** The way in has the keys as the two come, so its words open for them once he has moved off it and back: they would lie over what Ruth says. */
+  const [left, setLeft] = useState(false), inThere = useTip({ title: "SCP-3125", line: facts.inThere }, { focusOpens: left });
   /** Presses meant for the picture before are over by then. */
   const came = useRef(performance.now());
   const press = (on: "enter" | "leave") => (e: MouseEvent): void => {
-    const next = performance.now() - came.current < 350 ? asking : pressOn(asking, on, e.timeStamp, true, held(e));
+    // Regression (a player, 2026-12-28): the two came as they went to press CONTINUE, that press marked "Take the W", and one more there would have ended the run.
+    const was = props.stood.current, forContinue = was !== null && e.clientX >= was.left && e.clientX <= was.right && e.clientY >= was.top && e.clientY <= was.bottom;
+    props.stood.current = null;
+    const next = forContinue || performance.now() - came.current < 350 ? asking : pressOn(asking, on, e.timeStamp, true, held(e));
     if (next === "begin") return;
     // Not yet: the button under it is not to hear of it.
     e.preventDefault();
@@ -138,7 +151,7 @@ function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; re
         <ActionButton
           actionKey={key}
           pays={marked}
-          tip={null}
+          tip={on === "enter" ? inThere : null}
           label={`${name}. ${says[on].map((x) => `${x.n ?? ""} ${x.text}`.trim()).join(". ")}.${marked ? ` ${ONCE_MORE}.` : ""}`}
           control={`after-${on}`}
           moveOn={on === "enter" ? "go-in" : "end-run"}
@@ -171,7 +184,7 @@ function Choice(props: { readonly phone: boolean; readonly facts: AfterFacts; re
     );
   };
   return (
-    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
+    <div ref={props.box} data-region="after-choice" role="group" aria-label="What now" onBlur={() => setLeft(true)} style={{ display: "flex", alignItems: "stretch", gap: phone ? 10 : 24, width: "100%", maxWidth: 1360, margin: "0 auto" }}>
       <style>{SHEET}</style>
       {way("enter", ENTER_WITH_RUTH, facts.enter)}
       {way("leave", TAKE_THE_W, facts.leave)}

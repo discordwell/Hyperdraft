@@ -9,6 +9,7 @@ import type { DesignBox, Settings, ViewProps } from "../../../packages/shell/src
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { SettingOption, SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
+import { SoundButton, Speaker } from "../../../packages/shell/src/ui/Sound.tsx";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Shape } from "./engine.tsx";
 import { WICK, tableLamp, wheel, wheelRim, wickFlame, wickOut } from "./relic-art/table-lamp.ts";
@@ -195,7 +196,10 @@ export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
       <div className="room-sill" />
       <Wick name="music" title="Music" value={heard.music} on={turn("music")} left={left} side={side} />
       <Wick name="effects" title="Sounds" value={heard.effects} on={turn("effects")} rests={rests} left={left + apart} side={side} />
-      <div className="room-ways">{ways.map((way) => <Plate key={way.id} way={way} />)}</div>
+      <div className="room-ways">
+        <SoundButton row className="room-plate"><Speaker size={phone ? 18 : 26} /></SoundButton>
+        {ways.map((way) => <Plate key={way.id} way={way} />)}
+      </div>
       <button type="button" {...closes} className="room-close" data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
   );

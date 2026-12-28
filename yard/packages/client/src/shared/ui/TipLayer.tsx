@@ -79,7 +79,7 @@ const FULL_ROW = 6;
 const ROW_COLUMN = 190;
 
 /** The hand as the page draws it: every card's box, the panels at its two ends, and what of each foe is on the page: his figure, his plate, his moves. */
-export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
+type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
 /**
  * Where the card of the hand that stands up will stand, though it is still on its way there (HandCard.tsx `data-stands`).
  * Regression (a picture of ten cards, 2026-12-23): its words were placed as it began to rise, and lay on its name and cost.
@@ -394,9 +394,10 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
     </div>
   );
   // At the foot of what is shown, however far the words over it run: on a phone a card's five words ran it out of sight.
-  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it.
+  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it. The paper under it goes
+  // down to the panel's edge. Regression (a new player, 2026-12-28): the tips of the next line's letters stood out under it.
   const wiki = page !== null && (
-    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper)" }}>
+    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper), 0 10px 0 5px var(--paper)" }}>
       WIKI
     </button>
   );

@@ -8,7 +8,7 @@ import type { Model, MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import { stopsOpen } from "../grid.tsx";
 import { Chart } from "./chart.tsx";
-import { Cove, bedShown } from "./cove.tsx";
+import { Cove, bedShown, sleptAt } from "./cove.tsx";
 import { Dark } from "./dark.tsx";
 import { Deeds } from "./deeds.tsx";
 import { Quiet } from "./place.tsx";
@@ -36,7 +36,7 @@ export function RoadPage(props: Props) {
   const deed = deedNow(model);
   if (o.road.choice !== null) return <><Dark key={o.road.choice.stop} box={box} act={o.run.act} choice={o.road.choice} deck={o.run.deck} given={deed?.answer ?? null} />{deed !== null && <Deeds deed={deed} act={o.run.act} pace={paceOf(model)} send={send} />}</>;
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run, o.screen.restHeals, sleptAt(o))} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} company={o.road.company} />;
   if (o.run.map === undefined) return null;
   return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) && o.run.map.at !== null ? null : model.got : `+${model.rest.heal} health`} />;
 }
@@ -53,7 +53,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern)} sold={o.road.sold} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.road.sale, o.lantern.lit)} sold={o.road.sold} /> : null;
 }
 
 export function LastPage(props: Props) {

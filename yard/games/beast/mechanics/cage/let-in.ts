@@ -31,5 +31,5 @@ export const isLetIn = (s: Pick<CageState, "letIn">, uid: number): boolean => s.
 /** Whether whoever has this place in a cell came for a pizza. */
 export const cameFree = (cell: Pick<Cell, "letIn">, at: number): boolean => cell.letIn?.at.includes(at) === true;
 
-/** The kinds of a cell that are the room's own, in their order. */
-export const ownKinds = (cell: Pick<Cell, "kinds" | "letIn">): readonly string[] => cell.kinds.filter((_, i) => !cameFree(cell, i));
+/** The kinds of a cell that are the room's own, in their order: the one who sat down in the cage as it shut is one (videos.ts). */
+export const ownKinds = (cell: Pick<Cell, "kinds" | "letIn" | "with">): readonly string[] => [...(cell.with?.own === true ? [cell.with.enemy] : []), ...cell.kinds.filter((_, i) => !cameFree(cell, i))];

@@ -10,7 +10,7 @@ export const clerk: Foe = {
     "In the cage he shoots at nothing, whether the door shuts or the cage bursts.",
     "He shoots last, just before the door is judged, so a noise a Sound Man plays back can still run him in first.",
     "Each of them shoots for every card. Block stops it.",
-    "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
+    "A card with nothing left to aim at counts too.",
     "It's always that much: getting out doesn't make a shot harder, and Starstruck doesn't make it softer.",
   ],
   ...priceOfKept,

@@ -139,6 +139,9 @@ export async function start(root: Root, script: string, pressed: () => { readonl
     filling?.ends();
     filling = null;
   }
+  // The speaker was pressed on the title while the game was read (run/Door.tsx).
+  const heard = readSettings(storage).sound;
+  if (heard !== store.getSnapshot().settings.sound) store.setSettings({ sound: heard });
   root.render(
     <StoreContext.Provider value={store}>
       <App />

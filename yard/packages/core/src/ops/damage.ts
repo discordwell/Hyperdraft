@@ -25,7 +25,7 @@ import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
-import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, factorsOf, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
 import { EACH_ENEMY, andList, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
@@ -87,7 +87,7 @@ export const damage: OpModule<"damage"> = {
     const all = landedText(tc, op, to) ?? (grows ? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: words(to, hits) })) : words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits));
     if (op.target.sel !== "allEnemies") return all;
     // "Deal 4 damage to all enemies, and again for each of them.", so what else was "them" is named.
-    return typeof op.amount !== "number" && op.amount.of.count === "torn" ? all.replace("for each of them", "for each symbol") : all.replace(EACH_ENEMY, "for each of them");
+    return typeof op.amount !== "number" && op.amount.of.count === "torn" ? all.replace("for each of them", "for each circle") : all.replace(EACH_ENEMY, "for each of them");
   },
 };
 
@@ -113,7 +113,7 @@ function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount:
   const attacker = actorOf(ctx);
   if (typeof op.amount !== "number" && amount <= 0) {
     const you = attack && attacker !== null ? statusesOf(es, attacker) : null;
-    if (computeHit(amount, you, statusesOf(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)) === 0) return;
+    if (computeHit(amount, you, statusesOf(es, target), attack, factorsOf(es, attacker), statusTableOf(es.game)) === 0) return;
   }
   dealHit(es, ctx.source, attacker, target, amount, attack);
 }
@@ -152,10 +152,16 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   // A hit re-aimed after the chosen enemy fell (rule 70, where the game re-aims) is the plain text's only at the number
   // it prints for that enemy.
   const reaims = combat.es.game.content.tuning.repeatHitsRetarget === true && op.target.sel === "chosen";
-  const plain = (h: LandedHit) => (reaims && h.target !== combat.ctx.target ? shownHit(tc, op.target, base) : computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning), table));
+  const aims = selectUnits(combat.es, op.target, combat.ctx), [only] = aims;
+  const plain = (h: LandedHit): number => {
+    if (reaims && h.target !== combat.ctx.target) return shownHit(tc, op.target, base);
+    const hit = computeHit(base, you, h.on, attack, factorsOf(combat.es, attacker), table);
+    // The plain text has the rule of a foe that is aimed at alone in its number (`shownHit`).
+    return only !== undefined && aims.length === 1 ? hitOn(combat.es, attacker, only, hit, combat.ctx.source) : hit;
+  };
   if (landed.every((h) => h.amount === plain(h))) return null;
   // Hits go round by round over the targets the part started with (rule 68), so a round ends where the order starts again.
-  const order = selectUnits(combat.es, op.target, combat.ctx).map((u) => (u.unit === "enemy" ? u.uid : null));
+  const order = aims.map((u) => (u.unit === "enemy" ? u.uid : null));
   const rounds: number[][] = [];
   let prev = -1;
   for (const h of landed) {
@@ -186,6 +192,6 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const only = targets[0];
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
-  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), factorsOf(es, attacker), table);
   return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit, ctx.source) : hit;
 }

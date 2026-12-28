@@ -15,6 +15,7 @@ import { refillMana } from "./mana.ts";
 import { ownHears } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { askLooks } from "./verbs/card.ts";
+import { FOOD_MANA } from "./verbs/ground.ts";
 
 /** Everything that was for one turn ends, she may be asked again, and her side is ready. */
 function rests(s: FallState): void {
@@ -58,6 +59,8 @@ function stings(es: EncSim, s: FallState): void {
 export const fallFoesDone = (es: EncSim, s: FallState): void => ownHears(es, s, "done");
 
 export function fallTurnStart(es: EncSim, s: FallState): void {
+  delete s.flags[FOOD_MANA];
+  happen(es, s, { what: "dawns", who: null, n: 0, cause: ruleCause("starts") });
   guardsStood(es, s);
   huntRests(es, s);
   rests(s);

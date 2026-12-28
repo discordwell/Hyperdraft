@@ -52,7 +52,7 @@ class Batch(unittest.TestCase):
                 raise codex_image.GenError(2, "no image made; the usage limit is reached")
             Path(out).parent.mkdir(parents=True, exist_ok=True)
             Path(out).write_bytes(b"png")
-            return {"mode": "RGB", "wall_seconds": 1.0, "tool_seconds": 1.0}
+            return {"out": str(out), "width": 1, "height": 1, "mode": "RGB", "wall_seconds": 1.0, "tool_seconds": 1.0}
         codex_image.generate = generate
 
     def test_a_batch_run_again_makes_only_what_is_missing(self):
@@ -64,8 +64,19 @@ class Batch(unittest.TestCase):
         (self.dir / "raw/p007.png").unlink()
         self.calls.clear()
         code, lines, _ = self.run_batch(f)
-        self.assertEqual((code, self.calls), (0, ["picture 7"]))
+        self.assertEqual((code, self.calls), (0, [codex_image.in_plain_light("picture 7")]))
         self.assertEqual(lines[-1], {"jobs": 300, "failed": 0, "skipped": 299})
+
+    # The owner, 2026-12-25 (BRIEF 5.177): "agents do too much with light". What the painter gets says so, whoever wrote the order.
+    def test_every_order_asks_for_plain_light_but_one_that_is_about_its_light(self):
+        f = self.dir / "jobs.json"
+        f.write_text(json.dumps([{"prompt": "a parcel on a desk", "out": "a.png"}, {"prompt": "a lighthouse sweeps the bay", "out": "b.png", "about_light": True}]))
+        self.fake()
+        self.assertEqual(self.run_batch(f)[0], 0)
+        for flag in ((), ("--about-light",)):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(codex_image.main(["gen", "--prompt", "a parcel on a desk", "--out", str(self.dir / "c.png"), *flag]), 0)
+        self.assertEqual([codex_image.PLAIN_LIGHT in order for order in self.calls], [True, False, True, False])
 
     # Regression (HB): a usage limit failed every one of a batch's jobs in turn, each a session started for nothing.
     def test_stops_after_jobs_in_a_row_fail_and_says_why(self):
@@ -231,6 +242,19 @@ class StandIn(unittest.TestCase):
             return [x for v in value for x in self.absolute(v)]
         return [value] if isinstance(value, str) and (os.path.isabs(value) or str(self.home) in value) else []
 
+    # Regression (2026-12-27): with the plan's allowance used up, a batch painted on from the credits the login holds and said nothing.
+    def test_with_the_plans_allowance_used_up_the_next_picture_waits_until_it_starts_anew(self):
+        anew = time.time() + 3
+        os.environ["FAKE_CODEX_USED"] = self.env["FAKE_CODEX_USED"] = f"96:{anew}"
+        self.addCleanup(os.environ.pop, "FAKE_CODEX_USED", None)
+        jobs = self.dir / "jobs.json"
+        jobs.write_text(json.dumps([{"prompt": "A lamp.", "out": "a.png"}, {"prompt": "A door.", "out": "b.png"}]))
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(codex_image.main(["batch", str(jobs), "-j", "1"]), 0)
+        self.assertLess((self.dir / "a.png").stat().st_mtime, anew)
+        self.assertGreaterEqual((self.dir / "b.png").stat().st_mtime, anew)
+        self.assertIn("allowance is used up", said.getvalue())
+
     # Regression (ask T6-sidecar-paths): every provenance file named the account in a public repository.
     def test_a_picture_made_in_the_repository_records_no_absolute_path(self):
         ref = self.repo / "art-runs/yard-lamp/ref.png"
@@ -258,6 +282,14 @@ class StandIn(unittest.TestCase):
         gone = str(day / "rollout-a.jsonl")
         with mock.patch.object(codex_image.glob, "glob", return_value=[gone, str(mine)]):
             self.assertEqual(codex_image.find_rollout(str(self.repo), 0), mine)
+
+    # Regression, 2026-12-27: half a letter in anybody's command, anywhere on the machine, and every batch died before its first picture.
+    def test_a_command_that_is_no_text_stops_no_picture(self):
+        ps = self.dir / "ps"
+        ps.write_text("#!/bin/sh\nprintf '123 ssh box echo \\342\\n'\n")
+        ps.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{self.dir}{os.pathsep}{os.environ['PATH']}"}):
+            self.assertEqual(codex_image.foreign_sessions(), [])
 
     def running(self):
         """The stand-in sessions of this test still running, by the pids they wrote as they started."""

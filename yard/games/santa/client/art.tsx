@@ -8,7 +8,6 @@ import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { type Picture, PICTURES } from "./painted.ts";
 import { DRAW } from "./skin.tsx";
 import { HIS, pictured, pictureOf } from "./stand.ts";
-import { REST_MS } from "./room.tsx";
 import { Theatre } from "./theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -81,10 +80,12 @@ const THEIRS: Readonly<Record<string, string>> = { idle: "rest", attack: "blow",
 /** Whose picture a key asks for, and in which state (`enemy/globe+broken`, stand.ts `looksOf`). */
 const whoOf = (key: string): string | null => (key === "hero" ? HERO_ART : key.startsWith("enemy/") ? pictureOf(key.slice("enemy/".length).split("+")[0]!) : null);
 const stateOf = (key: string): string | undefined => key.split("+")[1];
-/** The picture of a pose, where there is one; at rest whoever is in a state is drawn in it, and whoever has no painted picture is cut out of paper. */
+/** The states whose blow and hit are the painted ones: a mast strikes with its lamp lit, a shutter half down as one that is up. */
+const MOVES = /^(lit|half)$/;
+/** The picture of a pose, where there is one; at rest whoever is in a state is drawn in it. */
 const posed = (key: string, pose: string): Picture | undefined => {
   const p = (key === "hero" ? HIS : THEIRS)[pose] ?? pose;
-  return p === "rest" ? pictured(`${whoOf(key)}.${stateOf(key) ?? p}`) : stateOf(key) === undefined ? PICTURES[`${whoOf(key)}.${p}`] : undefined;
+  return p === "rest" ? pictured(`${whoOf(key)}.${stateOf(key) ?? p}`) : MOVES.test(stateOf(key) ?? "lit") ? PICTURES[`${whoOf(key)}.${p}`] : undefined;
 };
 
 /** The room is drawn behind the stage (room.tsx), so the stage has no ground of its own. */
@@ -94,12 +95,12 @@ const bare: Drawn = (size) => svg(size.w, size.h, "");
 const UNSEEN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120"/>')}`;
 
 export const art: ArtTable = {
-  // A card that is only there for now (content/given.ts) is the same card.
-  picture: (key) => PICTURES[key.replaceAll("/", ".").replace(/_fornow$/, "")]?.url ?? null,
+  // A card that is only there for now (content/given.ts) is the same card, and a guest pass is one whoever has it.
+  picture: (key) => PICTURES[key.replaceAll("/", ".").replace(/_fornow$/, "").replace(/^relic\.guest_.*$/, "relic.guest")]?.url ?? null,
   figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (posed(key, pose)?.url ?? null)),
   hero: HERO_ART,
   footAt: (key, pose) => (whoOf(key) === null ? null : (posed(key, pose)?.foot ?? null)),
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
+  standIn: (key) => (key.startsWith("cover") ? bare : key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
 /**
@@ -108,12 +109,14 @@ export const art: ArtTable = {
  * as kind `down` in its scene (packages/shell/src/game.ts DefeatLook, StageFigure): it stays in its defeat pose.
  */
 export const stage: StageTable = {
-  renderer: Theatre,
+  // Asked for when it is needed: theatre.tsx leads back here (by the sounds and the table), and may be the first of the ring to load.
+  get renderer() { return Theatre; },
   drawsFlat: true,
-  idleEvery: REST_MS,
+  idleEvery: 125,
   poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
-  looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
+  // Krampus sits at the edge of the last roof: he goes over it, and in the next picture hangs from the gutter (won.tsx).
+  looks: (key) => ({ hit: "flash", rigid: true, ...(key.startsWith("enemy/krampus") ? { defeat: "slides" as const, passes: "off" as const } : { defeat: "ink" as const }), ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),
   pool: null,
 };

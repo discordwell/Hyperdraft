@@ -50,6 +50,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
 import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
+import { dims } from "../off-air.ts";
 import { plainSaid } from "../plain.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
@@ -197,6 +198,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
   const spare = lands - took;
   const on = spare > 0 ? p.kit.passes(uid, spare, by) : undefined;
   if (own) p.kit.gave(uid, on === undefined ? lands : took);
+  dims(p.s, p.port, uid, on === undefined ? lands : took);
   if (on !== undefined) {
     heard(p, th, n, n - took - spare, creeped);
     if (on !== null) land(p, on, spare, src, creeped, [...by, uid]);
@@ -499,7 +501,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepGrowsNow":
       return `Chills ${grown(k)} now and, this fight, after they frighten`;
     case "doubleTick":
-      return "this fight, Chills frighten once more each turn";
+      return "this fight, Chills frighten one extra time each turn";
     case "creepLooseByNoise":
       return `give every loose thing Chills for ${shareWord(k)} this turn's Loud`;
     case "alone":
@@ -703,7 +705,7 @@ export function creepedNow(s: CageState, r: RuleCtx["r"], uid: number, first: bo
  * Chills, for a card's or a page's word, in one go (2026-12-23): what they do and what ends them. That a burst halves them
  * is their page's (wiki/terms.ts). A thing's own chip says what they do to that thing now (`creepedNow`).
  */
-export const CHILLS_TIP = "Each Chill frightens its thing 1 every turn, with your first card. They stay until a door shuts on it.";
+export const CHILLS_TIP = "Each Chill frightens its thing 1 every turn, with your first card, even the one that gave it. They stay until a door shuts on it.";
 
 function counts(): readonly CountDef[] {
   return [
@@ -739,7 +741,7 @@ function counts(): readonly CountDef[] {
 
 const T = DREAD_TROPHY;
 
-/** The six trophies that act on Creeped Out (content/pool/skeleton.ts builder P-dread): their words from the numbers above, and their worth a fight. */
+/** The six trophies that act on Creeped Out: their words from the numbers above, and their worth a fight. */
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   creepy_doll: {
     text: () => `Each fight starts with ${chillsSaid(T.doll)} on every thing.`,

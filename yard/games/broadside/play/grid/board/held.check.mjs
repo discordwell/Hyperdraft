@@ -6,6 +6,7 @@ import { lessons } from '../shadow/lessons.mjs'
 import * as duel from '../shadow/rules.mjs'
 import { bare, gun, put } from '../shadow/bare.mjs'
 import { opens } from './refresher.js'
+import { BAYS as HOLDS } from '../her/line.js'
 
 const answered = (s) => (duel.see(s).waits ? duel.step(s, 'his:').state /* he orders nothing */ : s), then = (s, key) => JSON.stringify(duel.step(s, key).state), legal = (s) => duel.legal(s).map((k) => k.key)
 /** A match some turns old, with many of hers out and four cards in her hand. */
@@ -72,6 +73,13 @@ const CASES = Object.fromEntries([
     await hand.carry(card, off); await hand.up(); await is('a card let go beside everything', null); await hand.stands()
     if (!hand.finger) { await hand.carry(card, await hand.page.evaluate(() => { const t = window.table, k = t.keys().find((k) => /^card:.*:\d$/.test(k)); return t.scene.px(t.scene.flat(t.seen.me.bays[k.split(':')[2]].at), t.scene.UP) })); await hand.page.mouse.down({ button: 'right' }); await hand.page.mouse.up({ button: 'right' }); await hand.up(); await is('the right button', null) } // the film of 23 December
     return true }),
+  // 27 December, by hand: a Gun let go on the hold at her bow lay in the middle bay. A third of that hold had the bay behind it.
+  ...both('a card let go anywhere on a hold one sees goes into that bay', async (hand) => { const s = answered(duel.start(5, 'match.first', 'hard', { deck: ['gun', 'corvette', 'gun', 'torpedo', 'corvette'] })), uid = s.hand.find((c) => c.id === 'gun' || c.id === 'corvette').uid; await hand.begin(s); let n = 0
+    for (const bay of [3, 4, 5]) for (const [along, out] of [[-18, 41], [0, 33], [18, 41]]) {
+      const [card, at] = await hand.page.evaluate(([uid, x, z]) => { const r = document.querySelector(`.tb-hand .card[data-uid="${uid}"]`).getBoundingClientRect(), { scene: sc, seen: { me: { at: [u, v], facing: [a, b] } } } = window.table; return [[r.x + r.width / 2, Math.min(innerHeight - 6, r.y + 20)], sc.px(sc.flat([u + (x * a - z * b) / 50, v + (x * b + z * a) / 50]), 6)] }, [uid, HOLDS[bay].x + along, out])
+      await hand.carry(card, at); const over = await hand.page.evaluate(() => window.table.over); await puts(hand); await hand.up(); await hand.stands(); if (over !== `card:${uid}:${bay}`) return `${along} and ${out} of the hold of bay ${bay}: ${over}`; n++
+      if (hand.finger) { await hand.down(card); await hand.move([card[0], card[1] - 30]); await hand.move(at); await hand.drawn(); const under = await hand.page.evaluate(() => window.table.over); await puts(hand); await hand.up(); await hand.stands(); if (under !== `card:${uid}:${bay}`) return `the finger lies on the hold of bay ${bay}: ${under}` } // the same day, a stranger on a phone: the finger lay on the hold on the near side, and the Corvette went into the far one
+    } return n === 9 }),
   // 23 December, a stranger: Bombers let go right on his engines went to his side. 24 December, a newcomer: "a ship dropped on something stays where it was or goes elsewhere, and no word says so", six times in 24 turns.
   ...both('let go, a ship and a card do what was shown while they were held, and what cannot be says why', async (hand) => { const ends = [[-3.3, 0], [3.3, 0], [-2.4, 1], [0, 1], [0, -1]]; let went = 0, stayed = 0, again = 0
     for (const [s, n] of [[ambush, 2], [first, 1]]) for (const q of mine(s).filter((q) => q.him?.length > 1).slice(0, n)) for (const [i, to] of ends.entries()) { await hand.begin(s); const from = (await points(hand, q.id))[2]; if (!from) break

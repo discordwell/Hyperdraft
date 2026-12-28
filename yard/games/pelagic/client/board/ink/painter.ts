@@ -4,9 +4,12 @@
 // the scene (draw.ts `ink`); then they sleep until her next turn. It is told what is held (ink.tsx) and decides nothing:
 // what an ink would do is the engine's answer, on the board already (live.ts `hold`). Drawn by the stage, a frame at a time.
 
+import type { Rect } from "../../../../../packages/shell/src/game.ts";
+import type { FallView } from "../../../mechanics/fall/observe.ts";
 import type { Colour } from "../../../mechanics/types.ts";
 import type { Coat } from "../../../skin/cuttle.ts";
 import type { Act } from "../../../skin/palette.ts";
+import { over } from "../clear.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
 import { TAU, clamp, lerp, smooth } from "../measure.ts";
@@ -45,12 +48,14 @@ export type Told = {
   readonly open: number | null;
   /** The number of what each colour does (`FallView.ink.gives`). */
   readonly gives: Readonly<Record<Colour, string>>;
+  /** And of what it does to the small ones and to the hunter, where they get it differently (`FallView.ink.parts`). */
+  readonly parts: FallView["ink"]["parts"];
   /** Of a card of no colour that is asked for one: those that would do nothing now. */
   readonly idle: readonly Colour[];
   /** The choice of the card in an arm that the pointer is on. */
   readonly look: { readonly arm: number; readonly colour: Colour } | null;
   /** The card held: its colours (none: she picks one), whether it is over her and as what: one of no colour that is on no choice, as all three; and whether it goes to every arm that is empty, all in one colour (1) or each in its own (2), or to one (0). */
-  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; readonly as: readonly Colour[]; readonly fills: 0 | 1 | 2 } | null;
+  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; /** The three stand open. */ readonly opens: boolean; readonly as: readonly Colour[]; readonly fills: 0 | 1 | 2 } | null;
 };
 
 /** `stands`: how much of a cuttlefish there is in its place; the coat it wears, the one before it, and since when. */
@@ -66,38 +71,59 @@ const WEARS = 0.9;
 /**
  * The three things a card of no colour may do, out in the open water past her arms, each a drop of her ink with what it does
  * and its number: large enough to be seen for what they are, and to be hit by a finger. The lead, 2026-12-24, of a stranger
- * who found three small signs over the card: "Ink's three are large and out in the water".
+ * who found three small signs over the card: "Ink's three are large and out in the water". `row`: how high (`orbRow`).
  */
-export function orbsAt(n: number, m: Measure): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+export function orbsAt(n: number, m: Measure, row: number | null): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
   const r = Math.max(56, m.phone ? 31 / m.k : 0);
   const first = slotsBox(n, m).r + r + 26;
-  return COLOURS.map((c, i) => ({ c, r, x: first + i * r * 2.3, y: Math.max(r * 1.16, m.zone.cy - 16) + (i === 1 ? 10 : 0) }));
+  return COLOURS.map((c, i) => ({ c, r, x: first + i * r * 2.3, y: Math.max(r * 1.16, row ?? orbRows(m)[0]!) + (i === 1 ? 10 : 0) }));
+}
+
+/** How high the three may stand: where hers strike from, and with somebody there further down. */
+const orbRows = (m: Measure): readonly number[] => [m.zone.cy - 16, ...Array.from({ length: 21 }, (_, i) => m.y(300 + i * 10))];
+
+/**
+ * How high they stand so that they hide as little as can be of each in the water and of its numbers (`taken`, in the
+ * stage's units). Regression (a player, 2026-12-28): they lay on the followers sent to strike, and what they would do is
+ * told by those numbers.
+ */
+export function orbRow(n: number, m: Measure, taken: readonly Rect[]): number {
+  const lies = (row: number): number => orbsAt(n, m, row).reduce((sum, o) => sum + taken.reduce((s, t) => s + over({ x: o.x - o.r, y: o.y - o.r, w: 2 * o.r, h: 2 * o.r }, t) / (t.w * t.h), 0), 0);
+  return orbRows(m).reduce((best, row) => (lies(row) < lies(best) ? row : best));
 }
 
 /**
  * What the card in arm `i` gives, on its own face: its colours' signs, each with its number. Where the cards lie over one
  * another they stand in two rows, by turns. Regression (a stranger's run, 2026-12-23): each card of two showed all three colours in a
- * row over it, five signs in a heap, and nobody could see that each gives its own.
+ * row over it, five signs in a heap, and nobody could see that each gives its own. `bare`: where the cards themselves lie over one
+ * another, the sign alone, without its number and on its own card's upper edge: with it, each lay across two cards (two players by finger, 2026-12-28).
  */
-export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[]): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[]): readonly (Pt & { readonly c: Colour; readonly r: number; readonly bare: boolean })[] {
   const slot = armSlot(n, m, i);
   const size = (part: number): number => Math.max(slot.w * part, m.phone ? 11.5 / m.k : 0);
   const close = n > 1 && Math.abs(armSlot(n, m, 0).x - armSlot(n, m, 1).x) < slot.w * 1.2;
   const r = size(close || as.length > 1 ? 0.23 : 0.26);
+  const bare = overlaid(n, m);
+  if (bare) return as.map((c, j) => ({ c, r, bare, x: slot.x, y: Math.max(slot.y - slot.h / 2 - 0.2 * r + j * 2.1 * r, 1.2 * r) }));
   const row = Math.max(close ? 3.4 * r : 1.8 * r, m.phone ? 36 / m.k : 0);
   // On the lowest phones the first of the rows would stand over the water's edge.
   const y = Math.max(close ? armSlot(n, m, n >> 1).y : slot.y, m.phone ? 1.5 * row + 1.1 * r : 0);
   const mid = close ? (i % 2 === 1 ? y : y - row) : y - 0.12 * slot.h;
-  return as.map((c, j) => ({ c, r, x: slot.x, y: mid + (j - (as.length - 1) / 2) * 1.8 * r }));
+  return as.map((c, j) => ({ c, r, bare, x: slot.x, y: mid + (j - (as.length - 1) / 2) * 1.8 * r }));
 }
 
 /** Her arms' places, the last of them the nearest her head and the first to be filled. */
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
 
+/** Whether the cards of an ink of `n` lie over one another in her arms: there only their pictures are drawn, for their names cut each other off. */
+export const overlaid = (n: number, m: Measure): boolean => n > 1 && Math.abs(armSlot(n, m, 0).x - armSlot(n, m, 1).x) < armSlot(n, m, 0).w * 0.96;
+
 export class InkPainter {
-  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, idle: [], look: null, held: null };
+  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, parts: {}, idle: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
+  /** How high the three stand (`orbRow`): the page says it, for the places they take there. */
+  row: number | null = null;
   private arms: ArmNow[] = [arm()];
   private pour: { readonly at: number; readonly cards: readonly InArm[]; readonly n: number } | null = null;
   /** When the arm the next ink wants more went up: null while the ink is made, long ago where it was made before this page. */
@@ -202,7 +228,7 @@ export class InkPainter {
     // A card of no colour that stands in an arm and is asked what it does, or is held over her: carried anywhere else it is
     // no ink, and what it would do as one stands small in the place her arm holds out (played, 2026-12-24: they stood open while it was on its way to the floor).
     const open = held === null && !going && !told.asleep ? (told.open ?? -1) : -1;
-    const offers = open >= 0 || (held !== null && held.over && held.clouds.length === 0 && !told.asleep);
+    const offers = open >= 0 || (held !== null && held.opens && !told.asleep);
     if (offers) this.from = open >= 0 ? open : freeArm(told);
     const on = (c: Colour): number => {
       if (open >= 0) return told.look?.arm === open && told.look.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
@@ -256,10 +282,10 @@ export class InkPainter {
     const n = this.arms.length;
     const box = placeOf(n - 1 - this.from, n, m, armSlot(n, m, this.from), this.doing(a));
     const k = smooth(0, 1, this.wild);
-    orbsAt(n, m).forEach((o, j) => {
+    orbsAt(n, m, this.row).forEach((o, j) => {
       const q = inPlace(box, j);
       const at = { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) + (this.calm ? 0 : 5 * k * Math.sin(clock * 2 + o.x)) };
-      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.gives[o.c], this.told.idle.includes(o.c));
+      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.parts[o.c] ?? this.told.gives[o.c], this.told.idle.includes(o.c));
     });
   }
 
@@ -283,7 +309,7 @@ export class InkPainter {
       limb(g, act, a.pts, { up: clamp(a.up), clock, side: armSlot(n, m, i).side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT, wan: this.wan });
       // Asked once the card that is held is let go; and over all the others.
       if (i === open || (c.wild && c.picked === null)) return;
-      for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, gives[q.c], { on: 0.2, done }, a.fill, clock);
+      for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, q.bare ? "" : gives[q.c], { on: 0.2, done }, a.fill, clock);
     });
     this.three(g, m);
   }

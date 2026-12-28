@@ -4,7 +4,7 @@
 // is a harder fight to the same ending.
 //
 // Each piece is a run flag. The King's moves read them (`if` in his pattern, foes.ts); the course reads the sack
-// through the last fight's `litWhen` (fights.ts). Four of the Old Country's fights set one each as they close
+// through the last fight's `litWhen` (fights.ts). Four of the King's Country's fights set one each as they close
 // (fights.ts), so the kit is the keepers a run's way through the act's map met (map.ts).
 //
 // The pieces' keys and flags keep the last story's words (LN12: no player reads a key; T3 round 3's names table):

@@ -74,8 +74,8 @@ export const SOUNDS = [
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "door.latch", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.takes",
-  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks
-  "front.goes", "front.meets", "lamp.red", "cable.sparks",
+  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, and the one lamp goes red
+  "front.goes", "front.meets", "lamp.red",
   "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
@@ -177,6 +177,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
+  late: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",
@@ -204,7 +206,7 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  * The cage's own events (mechanics/types.ts `CageEvent`). A null is heard through another event: a thing that comes in
  * mid-fight is the engine's `arrived` as well.
  */
-export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
+const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
   // A thing's own rule at work, each kind by what it does (`SIGN_SOUND`); this one for a sign that says no kind.
   sign: "status.other",
@@ -239,6 +241,12 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   // The ones asleep in the cage, up at once.
   woken: "thing.found",
+  // He stays behind as the others go, and is off as the cage bursts, which is heard.
+  sitsDown: "thing.calms",
+  sitsOut: null,
+  worksTwice: null,
+  passedOver: null,
+  awaits: null,
   // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
   paid: null,
   paidRungs: null,
@@ -270,6 +278,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   beastMode: "show.power",
   replaced: null,
   stunned: "thing.prized",
+  // Every lamp of his name at once, and then the crowd (client/beats.tsx).
+  offAir: "lamps.out",
   ruthComes: null,
   terminalWakes: null,
   // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.
@@ -292,13 +302,13 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
 
 /** What is heard in the scene after the Doorman as it is seen (client/after.tsx). */
-export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red", sparks: "cable.sparks" };
+export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
  * a thing that only wound up for its next turn too (2026-12-23).
  */
-export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
+const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
   slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "scps.claw", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "scps.hinges",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
@@ -494,8 +504,11 @@ export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
   paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", trained: "comes.person",
 };
 
+/** What one the Doorman lets in is heard as when it is there, by its enemy id, whatever its body is moved as (2026-12-26): a man's soles, and the fire catching as a piece of it climbs out. */
+export const OWN_ENTERS: Readonly<Record<string, BeastSound>> = { [`${PREFIX}a3_celebrant`]: "enters.person", [`${PREFIX}a3_scp_457`]: "fire.catches" };
+
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
-export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
+const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
   // The bars a won dare keeps for the next fight.

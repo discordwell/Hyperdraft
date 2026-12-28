@@ -74,7 +74,7 @@ function roof(r: Raster) {
     villager(who,true).place(r,-68+i*40,10,25,i===0);
 }
 
-// The stair descends from the lake into the Old Country. The two leaves
+// The stair descends from the lake into the King's Country. The two leaves
 // stand open on their hinges, with the farther landing visible beyond.
 function door() {
   const r = land(240,135);

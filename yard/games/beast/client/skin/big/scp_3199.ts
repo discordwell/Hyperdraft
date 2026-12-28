@@ -85,8 +85,8 @@ function skull(c: Clay): void {
 /** A place along a half of its beak: its ridge, its edge at the mouth, and half as wide as it is there. */
 type Bill = readonly [ridgeX: number, ridgeY: number, edgeX: number, edgeY: number, wide: number];
 /** The two halves of the beak, in clay with their points to the ceiling: the upper one deep and hooked over the lower. */
-const UPPER: readonly Bill[] = [[4.8, 8, -2.4, 7.4, 4.2], [5.6, 12.6, -2.9, 11.6, 4.15], [5.7, 17, -3.1, 15.6, 3.7], [4.9, 21.2, -3.2, 19.6, 3], [3, 25, -3.5, 23.2, 2.1], [.2, 27.8, -4.1, 26.2, 1.25], [-2.8, 29.5, -4.9, 28.6, .55], [-5.2, 30, -5.2, 30, .02]];
-const LOWER: readonly Bill[] = [[-6.4, 5, -1.4, 5.4, 3.7], [-6.9, 9.6, -1.5, 9.6, 3.5], [-6.6, 14, -1.7, 14, 3], [-5.9, 18.4, -2, 18.2, 2.3], [-5, 22.2, -2.6, 22, 1.4], [-3.9, 25, -3.9, 25, .02]];
+const UPPER: readonly Bill[] = [[4.4, 7, -2.2, 7.4, 3.5], [4.7, 12.6, -2.5, 12, 3.1], [4.5, 18, -2.6, 16.8, 2.5], [3.7, 23.2, -2.7, 21.6, 1.9], [2.1, 27.8, -3, 25.8, 1.3], [-.6, 31.2, -3.8, 29, .85], [-3.8, 33, -5, 31.8, .42], [-6.4, 33.2, -6.4, 33.2, .02]];
+const LOWER: readonly Bill[] = [[-5.4, 5, -1.6, 5.4, 3.1], [-5.5, 10, -2.1, 10, 2.7], [-5.2, 15, -2.3, 15, 2.1], [-4.7, 20, -2.4, 19.8, 1.5], [-4.1, 24.4, -2.7, 24.2, .9], [-3.5, 27.6, -3.5, 27.6, .02]];
 /** One of them as a shape: round over its ridge, flat along the mouth. */
 function bill(at: readonly Bill[]): THREE.BufferGeometry {
   const rows = 26, round = 20, points: number[] = [], index: number[] = [], last = at.length - 1, turned = at[0]![0] > at[0]![2];
@@ -120,22 +120,23 @@ function relief(x: number, y: number, z: number): number {
   return 0;
 }
 
-const FLESH = lit(0x493830), LIGHT = lit(0x7e6557), DEEP = lit(0x170f0d), SHANK = lit(0x65503f), HORN = lit(0xa89675), HORNDARK = lit(0x4a3c2f), WHITE = lit(0xd8d2c0), BLACK = lit(0x0d0b0c);
+const FLESH = lit(0x3d302c), LIGHT = lit(0x76605a), DEEP = lit(0x0b0909), SHANK = lit(0x54443a), HORN = lit(0xa39a86), HORNDARK = lit(0x201d1d), WHITE = lit(0xd8d2c0), BLACK = lit(0x0d0b0c);
 const put = (out: Look, [r, g, b]: Rgb, k = 1): void => { out.r = r * k; out.g = g * k; out.b = b * k; };
 const skinned: Paint = (p, out) => {
   let c = mixed(FLESH, LIGHT, .6 * step(p.open, .75, 1.05));
   c = mixed(c, SHANK, .85 * p.tint[T.leg]!);
   c = mixed(DEEP, c, step(p.open, .05, .8));
-  put(out, c, .72 + .28 * p.open);
-  out.metal = -.2; out.rim = 1.2 * p.open * p.open - 1; out.deep = .75; out.wet = (.62 - .2 * p.tint[T.leg]!) * p.open; out.thin = .05;
+  put(out, c, .42 + .62 * step(p.open, .1, 1));
+  out.metal = -.1; out.rim = 1.2 * p.open * p.open - 1; out.deep = .5; out.wet = (1.15 - .45 * p.tint[T.leg]!) * step(p.open, .35, .95); out.thin = .04;
 };
 const beaked: Paint = (p, out) => {
-  // Old horn: dark where it comes out of the skin and along its ridge, worn pale down its sides, in streaks; and its nostril.
-  const x = p.x - ROOT[0], y = p.y - TOP, w = abs(p.z), streak = .5 + .5 * sin(w * 3.1 + x * 1.7 + .9 * sin(y * .7 + x)), hole = 1 - step(hypot((x - 2.3) * .8, (y - 14.8) * .55), .5, .9);
-  put(out, mixed(mixed(HORN, HORNDARK, min(1, .4 * streak + .85 * (1 - step(y - .3 * x, 9, 20)) + .4 * step(x, 3, 5.6))), BLACK, hole * step(w, 1.5, 2.5)));
-  out.metal = -.05; out.deep = .2; out.wet = .66; out.rim = -.35;
+  // Grey-black horn, in streaks along it, worn pale at its edges and its point; and its nostril.
+  const x = p.x - ROOT[0], y = p.y - TOP, w = abs(p.z), streak = .5 + .5 * sin(w * 3.1 + x * 1.7 + .9 * sin(y * .7 + x)), hole = 1 - step(hypot((x - 1.6) * .8, (y - 13.4) * .5), .5, .9);
+  const worn_ = min(1, .85 * step(-x, 1.2, 2.5) * (1 - step(-x, 2.7, 4.2)) * step(y, 11, 17) + .8 * step(y + .2 * x, 26, 31) + .22 * step(x, 3.2, 4.6) * step(y, 14, 22)) * (.62 + .38 * streak);
+  put(out, mixed(mixed(HORNDARK, HORN, min(1, .07 + .16 * streak * step(y, 9, 16) + .8 * worn_)), BLACK, hole * step(w, 1.2, 2.1)));
+  out.metal = -.05; out.deep = .25; out.wet = .8; out.rim = -.35;
 };
-const clawed: Paint = (p, out) => { put(out, mixed(HORNDARK, HORN, step(p.n % 7 / 7 + p.y * .2, .2, 1.2))); out.wet = .5; };
+const clawed: Paint = (p, out) => { put(out, mixed(HORNDARK, HORN, .15 + .85 * step(p.n % 7 / 7 + p.y * .2, .2, 1.2))); out.wet = .5; };
 
 const make = (flesh: Flesh): void => {
   const clay = body(), far = 1000;
@@ -151,13 +152,13 @@ const make = (flesh: Flesh): void => {
 
 // ---- its shell --------------------------------------------------------------------------------------------------------------------
 
-/** The bones of the shells: the lower half it wears, the upper half that was over it, a whole egg, the one it lays, the hat of the smallest, and pieces that fly. */
-const S = { lower: 0, upper: 1, whole: 2, laid: 3, hat: 4, piece: 5 } as const, PIECES = 5;
+/** The bones of the shells: the lower half it wears, the upper half that was over it, a whole egg, the one it lays, the hat of the smallest, pieces that fly, and the slime at its beak. */
+const S = { lower: 0, upper: 1, whole: 2, laid: 3, hat: 4, piece: 5, slime: 10 } as const, PIECES = 5;
 /** The middle of the egg, half as wide and half as high as it is. */
 const MID = 48, WIDE = 16.4, HIGH = 20;
 const roundAt = (up: number): number => { const u = min(1, max(-1, up)); return WIDE * sqrt(1 - u * u) * (1 - .12 * u); };
-/** How high over its middle it is broken, at each turn round it from its front: higher behind, in teeth that are no two alike. */
-const TEETH = 14, CORNERS = Array.from({ length: 2 * TEETH }, (_, k) => [(k + .3 * rough(k + 3)) * PI / TEETH, -3.4 * cos(k * PI / TEETH) + (k % 2 === 0 ? 1 : -1) * (1.45 + .75 * rough(k + 31))] as const);
+/** How high over its middle it is broken, at each turn round it from its front: higher behind, in large pieces that are no two alike: some long and flat, some a splinter. */
+const TEETH = 9, CORNERS = Array.from({ length: 2 * TEETH }, (_, k) => [(k + .62 * rough(k + 3) * .5 + (k % 2 === 0 ? .18 : -.18) * rough(k + 17)) * PI / TEETH, -3.4 * cos(k * PI / TEETH) + (k % 2 === 0 ? 1.7 : -1.7) + 2.3 * rough(k + 31)] as const);
 function brokenAt(turn: number): number {
   const n = CORNERS.length, t = ((turn % (2 * PI)) + 2 * PI) % (2 * PI);
   for (let k = 0; k <= n; k++) { const [a, y] = CORNERS[(k + n - 1) % n]!, [b, z] = CORNERS[k % n]!, from = k === 0 ? a - 2 * PI : a, to = k === n ? b + 2 * PI : b; if (t >= from && t <= to) return y + (z - y) * (t - from) / (to - from); }
@@ -165,7 +166,7 @@ function brokenAt(turn: number): number {
 }
 /** One half of a shell, `up` or low, outside and in, with the thickness of its broken edge; how far each point is from that edge comes with it. */
 function half(up: boolean): { readonly shape: THREE.BufferGeometry; readonly edge: readonly number[] } {
-  const turns = CORNERS.flatMap(([a], k) => { const b = CORNERS[(k + 1) % CORNERS.length]![0] + (k + 1 === CORNERS.length ? 2 * PI : 0); return [0, 1, 2].map((i) => a + (b - a) * i / 3); }), n = turns.length, off = [0, .55, 1.15, 2.6], rows = 9, thick = 1.15;
+  const turns = CORNERS.flatMap(([a], k) => { const b = CORNERS[(k + 1) % CORNERS.length]![0] + (k + 1 === CORNERS.length ? 2 * PI : 0); return [0, 1, 2].map((i) => a + (b - a) * i / 3); }), n = turns.length, off = [0, .55, 1.15, 2.6], rows = 9, thick = 2;
   const points: number[] = [], normals: number[] = [], edge: number[] = [], index: number[] = [];
   const all = off.length + rows;
   for (const inside of [false, true]) for (const turn of turns) {
@@ -190,7 +191,7 @@ function half(up: boolean): { readonly shape: THREE.BufferGeometry; readonly edg
 const SHELL = lit(0x272f3a), SHELLDARK = lit(0x10131b), RIND = lit(0xd9cba4);
 const shelled = (edge: readonly number[] | null, inner = -1): Paint => (p, out) => {
   const e = edge === null ? 9 : edge[p.n]!, inside = inner >= 0 && p.n >= inner;
-  put(out, mixed(RIND, inside ? SHELLDARK : SHELL, step(e, .75, 1.05)), inside ? .8 : 1);
+  put(out, mixed(RIND, inside ? SHELLDARK : SHELL, step(e, .7, 1.1)), inside ? .8 : 1);
   out.metal = .1; out.deep = e < 1 ? .25 : inside ? .3 : 1; out.wet = e < 1 ? .4 : inside ? .5 : .95; out.rim = inside ? -.9 : -.25; out.glow = e < 1 ? .05 : 0;
 };
 /** A whole egg, and the crack that runs down it from its top. */
@@ -207,7 +208,7 @@ function egg(flesh: Flesh, bone: number, [x, y, z]: V3): void {
   crack.setIndex(index); crack.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); crack.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   flesh.shape(crack, bone, (_p, out) => { put(out, RIND); out.glow = .16; out.wet = .3; });
 }
-const SHELLS: readonly V3[] = [[0, 0, 0], [0, 0, 0], [60, 0, 0], [120, 0, 0], [180, 0, 0], ...Array.from({ length: PIECES }, (_, k): V3 => [220 + 12 * k, 0, 0])];
+const SHELLS: readonly V3[] = [[0, 0, 0], [0, 0, 0], [60, 0, 0], [120, 0, 0], [180, 0, 0], ...Array.from({ length: PIECES }, (_, k): V3 => [220 + 12 * k, 0, 0]), [300, 0, 0]];
 const makeShell = (flesh: Flesh): void => {
   const low = half(false), high = half(true), hat = half(true), inner = (h: { readonly edge: readonly number[] }): number => CORNERS.length * 3 * 13 * Number(h.edge.length > 0);
   flesh.shape(low.shape, S.lower, shelled(low.edge, inner(low)));
@@ -221,8 +222,26 @@ const makeShell = (flesh: Flesh): void => {
     const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     flesh.shape(g, S.piece + k, shelled(edge));
   }
+  // One piece of its edge has broken out and hangs by the skin of it, over the front of the shell.
+  {
+    const turn = 1.02, out = [[-4.6, .8], [-1.2, 2.2], [3.6, .6], [4.8, -3.2], [1.6, -9.4], [-1.4, -7.2], [-3.6, -3.4]] as const, points: number[] = [], normals: number[] = [], index: number[] = [], edge: number[] = [], n = out.length;
+    for (const [z, sgn] of [[1.1, 1], [-.8, -1]] as const) { points.push(0, -2.4, z + .5); normals.push(0, 0, sgn); edge.push(9); for (const [a, b] of out) { points.push(a * .9, -2.4 + (b + 2.4) * .9, z + .2); normals.push(0, 0, sgn); edge.push(9); } for (const [a, b] of out) { points.push(a, b, z - .2 * sgn); normals.push(0, 0, sgn); edge.push(0); } }
+    const m = 1 + 2 * n;
+    for (const from of [0, m]) for (let i = 0; i < n; i++) { const j = (i + 1) % n, t = (a: number, b: number, c: number): void => { if ((from === 0) === true) index.push(from + a, from + c, from + b); else index.push(from + a, from + b, from + c); }; t(0, 1 + i, 1 + j); t(1 + i, 1 + n + i, 1 + n + j); t(1 + i, 1 + n + j, 1 + j); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = 1 + n + i, b = 1 + n + j; index.push(a, b, m + a, b, m + b, m + a); }
+    const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    const y = brokenAt(turn) + .6, r = roundAt(y / HIGH) + 1.3;
+    g.rotateX(-.62).rotateZ(.42).applyMatrix4(new THREE.Matrix4().makeRotationY(turn - PI / 2)).translate(-r * cos(turn), y, r * sin(turn));
+    // It is flat, so its hide would lie on it like a print.
+    const like = shelled(edge);
+    flesh.shape(g, S.lower, (q, look) => { like(q, look); if (edge[q.n]! > 1) { look.r *= .5; look.g *= .5; look.b *= .5; look.deep = .22; look.wet = .5; } });
+  }
+  // A thread of slime at the point of its beak, a drop at its end; it hangs straight down whatever its head does.
+  const slimy: Paint = (_p, out) => { put(out, mixed(SHELLDARK, SHELL, .7)); out.wet = 1.2; out.rim = .2; out.metal = 0; };
+  const at = SHELLS[S.slime]!;
+  flesh.thorn(S.slime, [at[0], .4, 0], [at[0], -11, 0], .55, slimy, { round: 6, rows: 7 }); flesh.shape(new THREE.SphereGeometry(.62, 8, 7).scale(1, 1.5, 1).translate(at[0], -9.6, 0), S.slime, slimy);
   // Slime that hangs from it.
-  for (const [turn, u, long] of [[.5, -.86, 4.4], [1.7, -.7, 2.6], [2.7, -.9, 3.4], [-1.2, -.8, 3]] as const) { const r = roundAt(u), y = u * HIGH; flesh.thorn(S.lower, [-r * cos(turn), y + .8, r * sin(turn)], [-r * cos(turn), y - long, r * sin(turn)], .5, (_p, out) => { put(out, mixed(SHELLDARK, SHELL, .8)); out.wet = 1; out.rim = -.4; }, { round: 6, rows: 5 }); }
+  for (const [turn, u, long] of [[.5, -.86, 6.4], [1.1, -.62, 4.2], [1.7, -.7, 3.4], [2.7, -.9, 4.6], [-1.2, -.8, 4], [2.1, -.5, 5.2]] as const) { const r = roundAt(u), y = u * HIGH; flesh.thorn(S.lower, [-r * cos(turn), y + .8, r * sin(turn)], [-r * cos(turn), y - long, r * sin(turn)], .5, (_p, out) => { put(out, mixed(SHELLDARK, SHELL, .8)); out.wet = 1; out.rim = -.4; }, { round: 6, rows: 5 }); }
 };
 
 // ---- the ways it stands ------------------------------------------------------------------------------------------------------------
@@ -247,14 +266,14 @@ const I = { sunk: 4, long: 5, size: 6, neck: 7, head: 17, jaw: 18, looks: 19, ha
 
 /** As it is painted: its hands at its chest, its neck an arch and its beak hanging over what lies there. */
 const RESTS: Way = {
-  trunk: [0, -4.4, .03, .86], sunk: 0, long: 1.06, size: 1.3,
+  trunk: [0, -4.4, .03, .86], sunk: 0, long: 1.10, size: .92,
   neck: [-.08, .02, .2, .44, .58, .58, .46, .28, .14, .06], head: .02, jaw: .02, looks: 0,
   hands: [[-11, -8, -1, 1], [-13, -9, 3, .9]], feet: [[6, 3, 12, 0, 0], [-13, 3, -10.4, 0, 0]],
 };
 /** Before it pecks: its neck drawn back over it, its beak level on him, a foot off the floor. */
 const CRANES: Way = {
   ...RESTS, trunk: [6, -11, -.14, .8],
-  neck: [-.5, -.44, -.16, .34, .8, .9, .7, .32, .04, -.06], head: -.36, jaw: .16,
+  neck: [-.5, -.44, -.16, .34, .8, .9, .7, .32, .04, -.06], head: -.36, jaw: .03,
   hands: [[-9, -4, 0, 1.2], [-11, -5, 2, 1.1]], feet: [[7, 3, 11, 0, 0], [-12, 12, -10, .5, .6]],
 };
 /** The peck: its neck straight out, its arms thrown back, all of it over its front foot. */
@@ -282,7 +301,7 @@ const PEERS: Way = {
 /** The others in there with it: one that holds its head higher, and one with its neck drawn back over it. */
 const PEERING: readonly Way[] = [PEERS, { ...PEERS, long: .94, neck: [-.12, -.08, .02, .1, .24, .4, .44, .34, .2, .06], head: -.02 }, { ...PEERS, long: .9, neck: [-.2, -.24, -.12, .2, .5, .66, .5, .26, .06, -.06], head: -.1 }];
 /** The smallest: its neck short, its head large, its feet close. */
-const little = (so: Way): Way => ({ ...so, ...(so === RESTS ? { neck: [-.1, 0, .12, .24, .34, .34, .26, .18, .08, .02], head: -.06 } : {}), trunk: [so.trunk[0] * .7, so.trunk[1] - 5, so.trunk[2], so.trunk[3]], long: .58, size: 1.95, feet: so.feet.map(([x, y, z, a, b]) => [x * .8, y, z * .86, a, b] as const) as unknown as Way['feet'] });
+const little = (so: Way): Way => ({ ...so, ...(so === RESTS ? { neck: [-.1, 0, .12, .24, .34, .34, .26, .18, .08, .02], head: -.06 } : {}), trunk: [so.trunk[0] * .7, so.trunk[1] - 5, so.trunk[2], so.trunk[3]], long: .58, size: 1.62, feet: so.feet.map(([x, y, z, a, b]) => [x * .8, y, z * .86, a, b] as const) as unknown as Way['feet'] });
 const waysOf = (as: (so: Way) => Way) => ({ rests: flat(as(RESTS)), cranes: flat(as(CRANES)), pecks: flat(as(PECKS)), starts: flat(as(STARTS)), ducks: flat(as(DUCKS)), peers: PEERING.map((so) => flat(as(so))) });
 const LARGE = waysOf((so) => so), SMALL = waysOf(little), LAYING = { squats: flat(SQUATS), gives: flat(GIVES), sees: flat(SEES) } as const;
 /** Where the point of its beak is as its peck lands: a large one's, and the smallest's. */
@@ -389,6 +408,9 @@ export const layer: Build = kit => {
     beakAt.set(-2.6, 13 + 9 * comes, 0).multiplyScalar(size).applyQuaternion(go.turn[B.head]!).add(go.at[B.head]!);
     lays(S.laid, comes > 0 && falls < 1 ? .34 * comes + .5 * falls : 0, mix(beakAt.x, -30, falls), mix(beakAt.y, 15, falls * falls), beakAt.z + 4 * falls).quaternion.setFromAxisAngle(Z, .5 - .5 * falls);
     // The hat of the smallest: the other half of its egg.
+    // Slime at the point of its beak, stretched as it moves.
+    beakAt.set(-6.2, 32.6, 0).multiplyScalar(size).applyQuaternion(go.turn[B.head]!).add(go.at[B.head]!);
+    lays(S.slime, inside || ducks > .5 ? 0 : 1, beakAt.x, beakAt.y, beakAt.z).scale.y = max(.0004, (inside || ducks > .5 ? 0 : 1) * (.8 + .22 * sin(at * .9) - .5 * blow));
     const hat = lays(S.hat, tiny * .74 * (inside ? 0 : 1)); beakAt.set(5.4 + 5 * hit + 1.6 * blow, 3.4, 0).multiplyScalar(size).applyQuaternion(go.turn[B.head]!).add(go.at[B.head]!); hat.position.copy(beakAt);
     hat.quaternion.copy(go.turn[B.head]!).multiply(turned.setFromAxisAngle(Z, -PI / 2 + .34 + .2 * hit + .03 * sways * breath));
     kit.body.rotation.z *= .4;

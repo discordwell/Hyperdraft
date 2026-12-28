@@ -1,0 +1,49 @@
+[
+ {
+  "out": "../in/look/pod-wilf.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A small escape pod seen exactly from the side, its nose to the RIGHT, two short engines at its left end: the same make as the three small pods at the top of the reference (turned round), pale warm grey, a blunt smooth nose; but near to us, so with its seams, one small thruster and one long scratch. In the middle of its side one large round window, more than half as high as the pod, an exact circle seen straight from the front, its glass dark and quite empty. It is on its way, but no flame is painted.",
+  "transparent": true,
+  "refs": [
+   "../in/look/stops-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/mirror-taut.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One mirror of a city in space, seen a little from the side: a round sheet of grown skin, silvered like the inside of a shell, held in a ring of pale bone, and round the ring a band of rosy muscle that can draw the sheet tight. No stars in it, no beam, no face. The muscle is tight and full, the sheet is stretched quite flat and bright, with one clean light across it.",
+  "transparent": true,
+  "refs": [
+   "../in/look/stops-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/mirror-slack.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One mirror of a city in space, seen a little from the side: a round sheet of grown skin, silvered like the inside of a shell, held in a ring of pale bone, and round the ring a band of rosy muscle that can draw the sheet tight. No stars in it, no beam, no face. The same mirror as mirror-taut, same size, same place in the picture, same ring, point for point; but the muscle is thin and tired, and the sheet hangs in deep, dull and dark, in three or four large soft folds.",
+  "transparent": true,
+  "refs": [
+   "../in/look/mirror-taut.png",
+   "../in/look/stops-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/usher-shutter.png",
+  "size": "1024x1536",
+  "prompt": "A picture of a camera that sees heat, exactly as the first reference: the same colours, cold deep blue through green and yellow to red and white where it is warmest, the same soft coarse grain, the same young man: short hair, drawn face, the plaid blanket. No lettering, no scale, no frame, no numbers. The moment: he stands in an opening in the wall of a great stone ship and leans out over its sill on one elbow, in the high stiff collar of an officer, the plaid blanket laid over his shoulders; the other hand is half raised, its palm toward us, as somebody does who has to say stop and would much rather not. Seen from below, he looks down to us. He is red, yellow and white, his breath goes up in green; wall, sill and collar are cold dark blue. The picture is filled to its edges.",
+  "transparent": false,
+  "refs": [
+   "../in/look/who-usher.png"
+  ]
+ },
+ {
+  "out": "../in/look/usher-last.png",
+  "size": "1536x1024",
+  "prompt": "A picture of a camera that sees heat, exactly as the first reference: the same colours, cold deep blue through green and yellow to red and white where it is warmest, the same soft coarse grain, the same young man: short hair, drawn face, the plaid blanket. No lettering, no scale, no frame, no numbers. The moment, seen from far off and a little above: his small eight-sided boat (second reference: a closed capsule of eight flat sides, no windows but one), all cold dark blue, drifts alone from left to right, its roof hatch open; he sits in the hatch, wrapped in the blanket, small and burning red, his feet drawn up, looking ahead to the right, and the steam of him trails back to the left over half the picture in yellow and green. Much empty dark blue all round.",
+  "transparent": false,
+  "refs": [
+   "../in/look/who-usher.png",
+   "../in/look/usher-tows.png"
+  ]
+ }
+]

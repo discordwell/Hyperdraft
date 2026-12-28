@@ -125,17 +125,17 @@ export function light(g: G, at: Pt, near: number, clock: number, seed: number): 
   g.restore();
 }
 
-/** Where birds still to come hang: side by side at the top of the water before their flock, the soonest nearest it, each with its turn under it. */
+/** Where birds still to come hang: side by side at the top of the water before their flock, the soonest nearest it, each with its turn under it. On a phone the run's five signs reach over that place, and they hang under those. */
 function skyOf(comes: Board["comes"], m: Measure): Edge {
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const kin = comes.flatMap((c) => c.kin.map((k, j) => ({ k, turn: c.turn, j })));
-  const pitch = Math.min(78, Math.max(62, size * 1.3));
+  const pitch = Math.min(78, Math.max(62, size * 1.3)), down = m.phone ? m.roof.y + 14 : 0;
   const at = kin.map(({ k, turn, j }, i): Waits => {
     const s = sizeOf(k.art, "kin");
     const h = Math.min(92, s.h);
-    return { x: m.hunter.x - (m.phone ? 188 : 176) - i * pitch, y: h * 0.5 - 22, art: k.art, name: k.name, h, turn, i: j, near: 1 };
+    return { x: m.hunter.x - (m.phone ? 188 : 176) - i * pitch, y: down + h * 0.5 - 22, art: k.art, name: k.name, h, turn, i: j, near: 1 };
   });
-  return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
+  return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: down + 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
 }
 
 /** The small sharks that are only their lights yet, each turn's in a dark of its own. */

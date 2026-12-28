@@ -52,7 +52,8 @@ export function board(b: Board, fine = FINE): THREE.Texture {
   const top = (b.h - lead * b.words.length) / 2;
   b.words.forEach((line, i) => {
     pen.save();
-    pen.translate(b.w / 2, top + lead * (i + 0.5) + size * 0.35);
+    // A line's tails hang lower than its heads stand high: two lines or more are set so that both leave the same room.
+    pen.translate(b.w / 2, top + lead * (i + 0.5) + size * (b.words.length > 1 ? 0.28 : 0.35));
     pen.scale(k * (b.wide ?? 1), k);
     pen.fillText(line, 0, 0);
     pen.restore();

@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import type { FavorView, Observation, RunView } from "@yard/core";
+import { favorLine } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useAir } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
@@ -17,6 +18,7 @@ import { PHONE_ENC } from "../layout/encounter-phone.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
+import { actedIn } from "./acted.ts";
 import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
@@ -135,9 +137,6 @@ export function Clip(props: { readonly className?: string; readonly style?: CSSP
   );
 }
 
-/** What asking a favor does, and what it is worth on a case: at the door, in the office and in a fight. */
-export const favorLine = (text: string, symbols: readonly string[]): string => `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0] ?? ""}.`;
-
 /** The words of a tip on whoever owes you one, or will. */
 export const favorTip = (f: FavorView): TipWords => ({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
 
@@ -162,8 +161,9 @@ function KeptSign(props: { readonly run: RunView; readonly size: number; readonl
   const store = useStore();
   const { relics } = props.run;
   const [first] = relics;
-  const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.name);
-  const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${relics.map(nameOf).join(", ")}. Press to read them.` });
+  const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.waits !== undefined ? `${r.name} (${r.waits} waits)` : r.name);
+  const acted = [...actedIn(useSnap().lastEvents)].flatMap(([id, n]) => relics.filter((r) => r.relic === id).map((r) => (n > 1 ? `${r.name} ×${n}` : r.name)));
+  const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${acted.length === 0 ? "" : `Just used: ${acted.join(", ")}. All of them: `}${relics.map(nameOf).join(", ")}. Press to read them.` });
   return (
     <button type="button" {...tip} className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${relics.length}`} style={{ ...props.style, "--cut": "var(--ink)" } as CSSProperties}>
       <Sym name="relic" size={props.size} />
@@ -184,8 +184,13 @@ export function Kept(props: { readonly run: RunView; readonly size: number; read
     <button type="button" className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${n}`} style={props.style}>
       {relics.map((r) => (
         <span key={r.relic} data-off={r.off} style={{ position: "relative", width: props.size, height: props.size }}>
-          <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} text={r.text} act={act} size={props.size} focusable={false} />
+          <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.waits !== undefined ? `${r.name}: ${r.waits} waits` : r.name} text={r.text} act={act} size={props.size} focusable={false} />
           {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
+          {r.waits !== undefined && (
+            <span className="display" data-waits={r.waits} style={{ position: "absolute", right: -6, bottom: -6, minWidth: 18, padding: "0 3px", textAlign: "center", fontSize: 15, lineHeight: "18px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" }}>
+              {r.waits}
+            </span>
+          )}
         </span>
       ))}
     </button>
@@ -242,7 +247,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
           <div className="his-under" style={{ left: h.leaf.x, top: under, width: h.leaf.w, height: h.block.y - under - 8 }}>
             <Owed run={run} />
             <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} sign={phone} />
-            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
+            {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 21 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
           <HisLeaf obs={props.obs} day={props.day} style={at(h.leaf)} />

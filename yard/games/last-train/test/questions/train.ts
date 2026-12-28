@@ -415,14 +415,12 @@ export const PROOFS: Proofs = {
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
   "play-cant": {
     says: "fact",
-    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With Slingshot played the Cinder can be. With no energy left the Headbutt can't, and says so when pointed at.",
+    shows: "With 3 energy a Headbutt can be played and Hard's Ear Tag can't, though it can be laid. With no energy left the Headbutt can't, and says so when pointed at.",
     run: async () => {
       const tag: DeckEntry = { label: "Tag", card: game.content.hardJunk, upgraded: false };
-      const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), cinder("Ash"), tag, ...spares(10)]));
-      expect([1, 4, 5].map((uid) => playKey(start, uid) !== null)).toEqual([true, false, false]);
-      for (const uid of [4, 5]) expect(fightTrain(take(start, `endTurn:${uid}@1`).state).cars).toMatchObject({ "1": uid });
-      const slung = buildExampleState(game, drovers([c("Sling", "slingshot"), cinder("Ash"), tag, ...spares(10)]));
-      expect([slung, take(slung, playKey(slung, 1)!).state].map((s) => [2, 3].map((uid) => playKey(s, uid) !== null))).toEqual([[false, false], [true, false]]);
+      const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), tag, ...spares(10)]));
+      expect([1, 4].map((uid) => playKey(start, uid) !== null)).toEqual([true, false]);
+      expect(fightTrain(take(start, "endTurn:4@1").state).cars).toMatchObject({ "1": 4 });
       const one = buildExampleState(game, drovers([...many("Head", "headbutt", 4), ...spares(6)]));
       const out = [1, 2, 3].reduce((s, uid) => take(s, playKey(s, uid)!).state, one);
       expect(handOf(out).map((uid) => playKey(out, uid))).toEqual([null, null]);
@@ -480,13 +478,13 @@ export const PROOFS: Proofs = {
   },
   "lay-many": {
     says: "fact",
-    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Second Wind gives the energy for the fourth. On two flatcars only two can be laid.",
+    shows: "With 3 energy, three Headbutts can be laid at once and four can't, until Dine and Dash gives the energy for the fourth. On two flatcars only two can be laid.",
     plays: [
       {
-        setup: drovers([c("Blow", "blowdown"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),
+        setup: drovers([c("Dash", "dine_and_dash"), ...many("Head", "headbutt", 4), ...spares(5)], { mech: flatcars(4) }),
         script: [
           now(energyIs(ENERGY), can("{Head1}@1,{Head2}@2,{Head3}@3", true), can("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4", false)),
-          play("Blow"),
+          play("Dash"),
           now(can("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4", true)),
           end("{Head1}@1,{Head2}@2,{Head3}@3,{Head4}@4"),
           now(seen("free", 0)),
@@ -647,13 +645,13 @@ export const PROOFS: Proofs = {
     shows: "The Rustler stands on a Coal Shovel at the rear: a played Double Shift and an Open Her Up make no Heat from it. Once he is beaten, a second Double Shift does.",
     plays: [
       {
-        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift"), c("Blow", "blowdown"), ...STRIKE, c("Shift2", "double_shift"), ...many("Back", "brace", 5)]),
+        setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Shift1", "double_shift"), c("Dash", "dine_and_dash"), ...STRIKE, c("Shift2", "double_shift"), ...many("Back", "brace", 5)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           now(sits(2, "boarder"), heatIs(SHOVEL)),
           play("Shift1"),
           now(events(), heatIs(SHOVEL)),
-          play("Blow"),
+          play("Dash"),
           ...strikes("Rustler"),
           now({ check: "enemies", are: ["Second"] }, sits(2, null), heatIs(SHOVEL + SHOVEL_BETTER - STEAM_TAKES)),
           play("Shift2"),
@@ -769,11 +767,11 @@ export const PROOFS: Proofs = {
     shows: `The Rail Gang's Drag holds a Coal Shovel out of the pass. A Double Shift activates it for the first time this turn, and a played Flywheel deals its plain ${FLYWHEEL}. A second Double Shift makes it a repeat, and the next Flywheel deals ${FLYWHEEL_EACH} more. A carriage that activated in the pass is a repeat at the first.`,
     plays: [
       {
-        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift"), c("Fly1", "flywheel"), c("Shift2", "double_shift"), c("Fly2", "flywheel"), c("Blow", "blowdown"), ...many("Next", "brace", 6)]),
+        setup: gang([c("Shovel", "coal_shovel"), ...spares(4), c("Shift1", "double_shift"), c("Fly1", "flywheel"), c("Shift2", "double_shift"), c("Fly2", "flywheel"), c("Dash", "dine_and_dash"), ...many("Next", "brace", 6)]),
         script: [
           end("{Shovel}@1"),
           now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))),
-          play("Blow"),
+          play("Dash"),
           play("Shift1"),
           now(events(...shovels("Shovel", 1))),
           play("Fly1", "Gang"),
@@ -794,7 +792,7 @@ export const PROOFS: Proofs = {
     shows: `A Headbutt and a Flywheel laid together: neither has repeated, and the Flywheel hits nothing. Laid with a Highball both repeat in it, and the Flywheel deals ${2 * FLYWHEEL_RIDES}.`,
     plays: (["", ":hb"] as const).map((call): Play => ({
       setup: drovers([c("Head", "headbutt"), c("Fly", "flywheel"), c("Blow", "blowdown"), ...spares(12)]),
-      script: [play("Blow"), end(`{Head}@1,{Fly}@2${call}`), afterFoes(foeHp("Drovers", DROVERS - (call === "" ? HEAD : 2 * HEAD + 2 * FLYWHEEL_RIDES)))],
+      script: [play("Blow"), end(`{Head}@2,{Fly}@3${call}`), afterFoes(foeHp("Drovers", DROVERS - (call === "" ? HEAD : 2 * HEAD + 2 * FLYWHEEL_RIDES)))],
     })),
   },
   "repeat-spends": {
@@ -1283,7 +1281,7 @@ export const PROOFS: Proofs = {
       script: [
         play("Blow"),
         aim(2),
-        end(`{Shovel}@1,{Hammer}@2${call}`),
+        end(`{Shovel}@2,{Hammer}@3${call}`),
         afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerA"] }, hpIs(DAISY - (call === "" ? blow("heeler", 1, 1) : 0))),
       ],
     })),
@@ -1361,13 +1359,13 @@ export const PROOFS: Proofs = {
   },
   "highball-cost": {
     says: "fact",
-    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it drops two Cinders into the ash pan.`,
+    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it puts two Cinders in the discard pile.`,
     plays: [
       { setup: drovers(spares(10)), script: [play("Spare1"), play("Spare2"), now(energyIs(t.highball), can(":hb", true)), play("Spare3"), now(energyIs(0), can(":hb", false))] },
       { setup: drovers(spares(10), { relics: [fitting("bigger_whistle")] }), script: [play("Spare1"), play("Spare2"), play("Spare3"), now(energyIs(0), can(":hb", true))] },
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "pan", is: 0 }), end(":hb"), now(ashEvents("dropped:2"), { check: "observed", id: "ash", at: "pan", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
+        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "lying", is: 0 }), end(":hb"), now(ashEvents("dropped:2"), { check: "observed", id: "ash", at: "lying", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
       },
     ],
   },
@@ -1395,10 +1393,12 @@ export const PROOFS: Proofs = {
   },
   "dining-opening": {
     says: "yes",
-    shows: `A Dining Car carriage starts the turn with ${ENERGY + DINING} energy, on the first draw alone. Held by the Rail Gang's Drag, or with the Rustler on it, it gives none.`,
+    shows: `A Dining Car carriage starts the turn with ${ENERGY + DINING} energy, on the first draw alone. Held by the Rail Gang's Drag it gives it too, and with the Rustler on it none.`,
     plays: [
       { setup: drovers([c("Dining", "dining_car"), ...spares(9)]), script: [now(energyIs(ENERGY)), end("{Dining}@1"), now(seen("drawnPast", 0), energyIs(ENERGY + DINING))] },
-      { setup: gang([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "drag"), energyIs(ENERGY))] },
+      // Regression (a careful reader's run, 25 December 2026): the page said a Dining Car that Drag held still worked, and it
+      // missed the hand drawn as the turn began, so its energy never came.
+      { setup: gang([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "drag"), energyIs(ENERGY + DINING))] },
       { setup: rustlers([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "boarder"), energyIs(ENERGY))] },
     ],
   },

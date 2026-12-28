@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Difficulty, GameShape, Send } from "../game.ts";
 import { useStore } from "../app/context.tsx";
 import { START_CONTROL, beginOn } from "../app/starts.ts";
-import { DIFFICULTY_NAME } from "../session/past.ts";
+import { levelName } from "../session/past.ts";
 import { TipButton } from "./Button.tsx";
 import { oneDeal, useDress, withNone } from "./Deals.tsx";
 
@@ -29,7 +29,7 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
   const store = useStore();
   const dress = useDress();
   const { again } = dress.words;
-  const on = DIFFICULTY_NAME[props.difficulty];
+  const on = levelName(props.difficulty, store.hard()?.at);
   const deal = props.noDeal === true ? null : store.deal();
   const variant = deal?.tuning ?? (props.noDeal === true ? store.withoutDeal(props.difficulty) : (store.currentSession()?.variant() ?? null));
   const says = `${props.label}${deal !== null ? (again?.on(deal.name) ?? ` with ${deal.name}`) : props.noDeal === true ? (again?.none ?? ", no deal") : `, on ${on}`}`;
@@ -55,7 +55,7 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
 export function OtherButton(props: { readonly difficulty: Difficulty; readonly className?: string | undefined; readonly style?: CSSProperties | undefined; readonly children?: ReactNode }) {
   const store = useStore();
   const other = props.difficulty === "hard" ? "regular" : "hard";
-  const on = DIFFICULTY_NAME[other];
+  const on = levelName(other, store.hard()?.at);
   return (
     <TipButton words={{ title: on, line: `Start a new run on ${on} now.` }} data-control={START_CONTROL[other]} data-move-on="new-run" aria-label={props.children === undefined ? undefined : on} className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => beginOn(store, other, true)}>
       {props.children ?? on}

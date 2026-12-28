@@ -25,8 +25,7 @@ import { halfOf } from "../../mechanics/train/foe-words/beside.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
-import type { AshState } from "../../mechanics/types.ts";
-import { ASH } from "../../mechanics/types.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import { trainOf } from "../../players/record.ts";
 import { done, encOf as fightOf, flat } from "../../test/helpers/ahead.ts";
 import { inFight, standing as stopAt } from "../../test/helpers/road-stops.ts";
@@ -36,7 +35,7 @@ import { client } from "../index.tsx";
 import { handSpots } from "../layout.tsx";
 import type { FightObs, LtState, Model, Shape } from "../shape.tsx";
 import { enemyPlate, layoutOfModel, presentedHand } from "../table.tsx";
-import { boxAt } from "./page-at.tsx";
+import { boxAt, redrawOver } from "./page-at.tsx";
 import { begun, changed, dice, encOf, keysOf, press, rolled, storeOn } from "./play.ts";
 
 const DESK = boxAt({ w: 1728, h: 934 }, "desk");
@@ -110,10 +109,12 @@ function read(page: { readonly pressable: () => Knot[] }) {
     /** What the turn leaves each foe and Daisy, the Heat and the Drag, where it changes them. */
     after: new Map(having("data-after-of").map((k) => [k.attrs.get("data-after-of")!, k.attrs.get("data-after-glyph") === "falls" ? num("0") : num(k.textContent.split(", ").at(-1)!)])),
     /** One the held card hits wears it beside that hit's number. */
-    skulls: having("data-falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
+    skulls: having("data-falls").length + having("data-chip-glyph").filter((k) => k.attrs.get("data-chip-glyph") === "falls").length + having("data-now-hit").filter((k) => k.all().some((x) => x.attrs.get("data-glyph") === "falls")).length,
     over: chipsBy("data-intent-of"),
     at: chipsBy("data-struck"),
     torn: [...new Set(having("data-torn").map((k) => Number(k.attrs.get("data-torn"))))].sort((a, b) => a - b),
+    /** What the card held leaves of the energy, where it takes or gives any. */
+    energy: having("data-energy-left").map((k) => Number(k.attrs.get("data-energy-left")))[0] ?? null,
     claimed: having("data-claimed").map((k) => Number(k.attrs.get("data-claimed"))),
     notch: { end: face("end"), highball: face("highball"), wide: face("wide") },
   };
@@ -154,7 +155,8 @@ function holdsTo(where: string, says: Said, now: GameState, then: GameState, pay
   // By what comes off the draw pile, or what a foe in smoke does: nobody can know.
   if (plates.some((p) => p.left.how !== "=")) return;
   const stood = foes.filter((f) => fightOf(then)!.enemies.some((e) => Number(e.uid) === f.uid && e.hp > 0));
-  const felled = stood.filter((f) => d.felled.has(f.uid)).length;
+  // A herd that is spared goes with her: nobody fells it.
+  const felled = stood.filter((f) => d.felled.has(f.uid) && d.felled.get(f.uid) !== "spared").length;
   same(`${where}, how many fall`, says.skulls, felled + foes.length - stood.length);
   met.falls += felled;
   const [was, train] = [trainOf(now)!, trainOf(d.state)];
@@ -227,7 +229,7 @@ function facesHold(where: string, says: Said, s: GameState, f: FightObs): void {
     const face = says.notch[n], at = `${where}, on ${n}`, would = n === "end" ? f.end : f.pulls[n].would;
     if (n !== "end") same(`${at}: can't be made`, face.poor, f.pulls[n].why !== null);
     // Players, 25 December: 0 damage on a pull no energy would make, for a fitting that forbids it or a train alight already.
-    const { cars, alight } = trainOf(s)!, on = Object.values(cars), lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
+    const { cars, laid, alight } = trainOf(s)!, on = [...Object.values(cars), ...laid.map((x) => x.card)], lit = n === "wide" && on.length > 0 && on.every((c) => c in alight);
     if (n !== "end" && (lit || !allowedFor(s, n, 99))) {
       if (on.length > 0) same(`${at}: gives, though it can't be made at any price`, [...face.gives], []);
       // A stranger, 25 December: "Wide open costs 3 energy: you have 2", for a pull that no energy makes.
@@ -295,6 +297,8 @@ describe("what the page says of the turn's end", () => {
         const then = held === undefined ? null : press(s, held);
         if (held !== undefined && encOf(then!) !== null && encOf(then!)!.pending === null) {
           await page.holds(held);
+          // Played on a phone, 27 December: with a card that costs 1 and gave 2 held over the field, the gauge said 3 to 2.
+          same(`${where}, holding ${held}, the energy`, read(page).energy ?? encOf(s)!.player.energy, encOf(then!)!.player.energy);
           holdsTo(`${where}, holding ${held}`, read(page), s.inner, then!.inner, "", client.engine.observe(then!).fight!.end!, Number(/\d+/.exec(held)![0]));
           await page.putsBack();
           same(`${where}, nothing held again`, read(page), still);
@@ -332,7 +336,7 @@ describe("what the page says of the turn's end", () => {
   it("is the burst, the bet and the way back along her train that one boss each has", async () => {
     type Near = readonly [FightKey, Parameters<typeof changed>[1]];
     for (const [key, near] of [
-      ...[4, 7].map((pan): Near => ["a2_furnace", (es) => void ((es.enc.mech![ASH] as unknown as AshState).pan = pan)]),
+      ...[4, 7].map((n): Near => ["a2_furnace", (es) => dropCinders(es, n)]),
       ...[90, 1].map((more): Near => ["a1_queen", (es, t) => { const e = es.enc.enemies[0]!; t.fight.notes["betMark:1"] = e.hp = changesAt(e.maxHp) + more; }]),
       ["a1_queen", (es, t) => { t.fight.notes["betBlock:1"] = 1; es.enc.enemies[0]!.hp = 90; es.enc.player.block = 50; }],
       ["a3_devil_table", (es) => { const e = es.enc.enemies[0]!; e.hp = halfOf(e.maxHp) + 1; }],
@@ -364,6 +368,24 @@ describe("what the page says of the turn's end", () => {
     }
   });
 
+  // 28 December, a player by hand on Regular: the cows in nightcaps wore a skull as the last of the others was to fall, lay on
+  // their backs once it had, and nothing said that two of them ride along.
+  it("is that the cows in nightcaps are spared, and what the fight paid says that they came along", async () => {
+    let s: LtState = { inner: inFight(stopAt("find", { act: 3, difficulty: "regular" }), "a3_herd"), seam: [] };
+    s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    s = changed(s, (es) => es.enc.enemies.forEach((e, i) => void (i === 0 ? (e.hp = 1) : i === 1 && (e.hp = 0))));
+    const clock = new ManualClock(), store = storeOn(s, { clock }), page = await standing(store);
+    await page.point("data-notch", "end", MOUSE);
+    const herd = encOf(s)!.enemies[2]!, all = () => page.pressable()[0]!.up((k) => k.nodeName === "BODY")!.all();
+    holdsTo("the herd", read(page), s.inner, s.inner, "", client.engine.observe(s).fight!.end!);
+    expect(all().flatMap((k) => (k.attrs.has("data-spared") ? [`${k.attrs.get("data-spared")} ${k.textContent}`] : []))).toEqual([`${herd.uid} +2`]);
+    await page.click({ detail: 1 });
+    for (let ms = 0; store.getSnapshot().shell.busy && ms < 20000; ms += 100) await page.after(() => clock.advance(100));
+    expect(all().flatMap((k) => (k.attrs.get("data-paid") === "cows" ? [k.textContent] : []))).toEqual(["+2"]);
+    await page.away();
+    expect(wrong).toEqual([]);
+  });
+
   // 24 December, a stranger: a carriage her own card destroys as the turn ends stood whole and unmarked.
   it("is the carriage a card she lays destroys", async () => {
     // Milk It has the next card laid do its Play line too: Go Down Swinging's destroys the rear carriage.
@@ -377,6 +399,15 @@ describe("what the page says of the turn's end", () => {
     holdsTo("laid behind it", read(page), s.inner, s.inner, "", client.engine.observe(s).fight!.end!);
     expect(read(page).torn).toEqual([torn]);
     expect(wrong).toEqual([]);
+  });
+
+  // 26 December, ten first players: five coupled in the wrong order for the cows in the cab, and nothing on the train said so.
+  it.each([["the front card laid last", ["lay:1@2", "lay:2@1"]], ["the front card laid first", ["lay:1@1", "lay:2@2"]]] as const)("is the card the cows in the cab climb aboard, %s", (_, lays) => {
+    const s = lays.reduce(press, begun("a1_heelers", ["headbutt", "headbutt", "headbutt", "brace", "brace"], { fittings: ["salt_lick"] }));
+    const page = redrawOver(storeOn(s), { w: 1728, h: 934 }, "desk");
+    const marked = page.slice(0, page.indexOf(" data-boards=")).match(/ data-card-zone="lay:\d+"/g)?.at(-1);
+    const left = trainOf(press(s, "endTurn:").inner)!;
+    expect([marked, page.split(" data-boards=").length - 1]).toEqual([` data-card-zone="lay:${Object.keys(left.cars).find((f) => left.cows[String(left.cars[f])] !== undefined)}"`, 1]);
   });
 
   // 22 December, a player: after a Highball the page went on with the numbers of the notch the mouse still stood on.
@@ -431,7 +462,7 @@ describe("a foe's moves to come, on its card", () => {
             if (then?.intent == null || move.some(([glyph]) => glyph === "arrive")) continue;
             const came = over(then), at = `${key}, turn ${t + 1}: ${e.name}, ${i + 1} on`;
             expect(move.map(([glyph]) => glyph), at).toEqual(came.map(([glyph]) => glyph));
-            // How much for each of what it counts is no number of the whole; what is in the pan by then, or left in the bottles, nobody knows.
+            // How much for each of what it counts is no number of the whole; what lies in the discard pile by then, or is left in the bottles, nobody knows.
             if (own?.bursts === undefined && !move.some(([glyph]) => glyph === "bottle")) for (const [k, sign] of move.entries()) if (/^[\d×]*$/.test(sign[1])) expect(sign, at).toEqual(came[k]);
             held++;
           }

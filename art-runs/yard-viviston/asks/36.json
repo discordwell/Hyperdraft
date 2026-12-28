@@ -1,0 +1,192 @@
+[
+ {
+  "out": "../in/grip/mallet-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. Its knuckles and the backs of its short, thick fingers have grown together into one single, broad, blunt block of smooth ivory bone, as large as the hand itself, like the head of a mallet; below it an open, relaxed, very strong thumb and a thick wrist."
+ },
+ {
+  "out": "../in/grip/mallet-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/mallet-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand clenched: the block of bone turned forward and up, the thumb locked across it, every tendon of the wrist standing out."
+ },
+ {
+  "out": "../in/grip/vise-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. It has two thumbs, one on either side, both as thick as the four fingers together, and the fingers are short, square and immensely strong, with broad flat fingertips; all of it spread wide."
+ },
+ {
+  "out": "../in/grip/vise-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/vise-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand shut like a vice: the two great thumbs crossed over the four square fingers, everything pressed flat and hard, the skin pale where it is pressed."
+ },
+ {
+  "out": "../in/grip/trap-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. From the one wrist grow two whole hands, palm to palm like the two halves of an open book, all ten fingers long, slightly bent and standing wide apart, waiting for something to come between them."
+ },
+ {
+  "out": "../in/grip/trap-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/trap-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same two hands closed on each other, palm to palm, the ten long fingers interlocked."
+ },
+ {
+  "out": "../in/grip/cup-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. Its five slim fingers are spread evenly in a ring, and between them, up to the fingertips, stretches one thin, translucent, finely veined skin, so that the hand is a deep open cup with five ribs; the sun shines rosy through the skin."
+ },
+ {
+  "out": "../in/grip/cup-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/cup-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the five fingers drawn together, and the thin skin between them folded into deep, narrow pleats like a closed umbrella."
+ },
+ {
+  "out": "../in/grip/sling-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. Its first and last fingers are twice as long as the others, strong and wide apart, and between their tips a broad band of pale, fibrous tendon is stretched, hanging in one deep curve; the other fingers are small and folded."
+ },
+ {
+  "out": "../in/grip/sling-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/sling-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the two long outer fingers brought together, and the broad pale band of tendon between them gathered tight."
+ },
+ {
+  "out": "../in/grip/plate-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. On its back, over the wrist and out beyond the fingertips has grown one single, broad, slightly curved plate of polished ivory bone, plain and smooth, with old dents and scratches and a thin edge, held from behind by the spread fingers, whose tips are just seen round it."
+ },
+ {
+  "out": "../in/grip/plate-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/plate-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the smooth plate of bone drawn in close, the fingers bent hard round its edge from behind."
+ },
+ {
+  "out": "../in/grip/eye-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. It has no thumb and seven slim fingers of equal length, evenly spread like the rays of a star, and in the middle of the palm one large, calm, living human eye with a grey iris, heavy lids and lashes, looking straight at us."
+ },
+ {
+  "out": "../in/grip/eye-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/eye-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the seven slim fingers bent forward over the eye like a cage, the eye half shut and seen between them."
+ },
+ {
+  "out": "../in/grip/blade-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. Its four fingers are very long, straight and slim, a joint longer than ordinary fingers, and the outer edge of each, from the root to the tip, is one thin, straight, translucent ridge of ivory nail, as clean as a surgeon's instrument; the thumb is ordinary."
+ },
+ {
+  "out": "../in/grip/blade-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/blade-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the four long fingers laid flat together, side by side, into one narrow, straight, pointed edge, the thumb tucked in."
+ },
+ {
+  "out": "../in/grip/mouth-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. In the middle of its broad, fleshy palm is a human mouth, large, with full, well-cut lips, open as if to speak, two rows of even white teeth and darkness behind them; five thick, soft fingers spread round it."
+ },
+ {
+  "out": "../in/grip/mouth-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/mouth-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the lips in the palm pressed shut, a little drawn in at the corners, and the five thick fingers curled softly over them."
+ },
+ {
+  "out": "../in/grip/crook-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. This hand is a special one. Its four fingers have grown into one, long and strong as a forearm and bent over in one deep, smooth, open hook with four fingertips side by side at its end; the thumb stands free, far below."
+ },
+ {
+  "out": "../in/grip/crook-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/grip/crook-open.png",
+   "../../../yard/games/viviston/art/hand/plain-shut.webp"
+  ],
+  "prompt": "A photograph, not an illustration, on a fully transparent background: one single hand of the living ship, standing upright exactly like the hand in the first reference picture: the same frame, the same size, the wrist in the same place and of the same width, cut off straight at the bottom edge of the picture; the same pale rose, faintly wrinkled, living skin with fine veins and visible tendons, seen from the same side. Hard white sunlight from the upper left, the other side falling into deep shadow. Real skin, real pores, enormous depth of fine detail. It is a human hand with ONE change, and the change is large: it is seen at the size of a stamp, by the outline alone. Believable anatomy, as if a very good surgeon had designed it; strong, clean, beautiful; not comic, no gore, no slime, no blood, no wounds, no metal, no weapon, no claws and no talons, no machine parts, no screws, no scales, no insects, no crabs, no pincers, no shells, no text. It hangs free: no floor, no shadow cast on anything. It is the hand of the first reference picture a moment later. The same hand with the one great hooked finger pulled in close and tight, the thumb laid against its four fingertips."
+ }
+]

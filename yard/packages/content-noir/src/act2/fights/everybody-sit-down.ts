@@ -36,7 +36,7 @@ export const everybodySitDown: Fight = {
   kase: {
     id: SIT_DOWN, name: "Everybody Sit Down", act: 2, tier: "normal", street: false,
     mech: says(`Name him, and he fires before it's over: ${SHOT}, and ${TALK} more for each turn you've talked. On turn ${DINNER} dinner is served, and they all get up.`, `He fires for ${SHOT}, and ${TALK} a turn`, { pic: "clock" }, {
-      rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK, dinner: DINNER, up: { [DOCTOR]: blackBag.id, [COUSIN_1]: golfClub.id, [MOTHER]: decanter.id, [COUSIN_2]: ridingCrop.id, [JULIAN]: poker.id } },
+      rule: { id: "last_word", who: JULIAN, fires: fires.id, dinner: DINNER, up: { [DOCTOR]: blackBag.id, [COUSIN_1]: golfClub.id, [MOTHER]: decanter.id, [COUSIN_2]: ridingCrop.id, [JULIAN]: poker.id } },
     }),
     // Turned round: the glass stands on Augie's side.
     place: { plate: "bg/case/everybody_sit_down", mirror: true, ways: [] },

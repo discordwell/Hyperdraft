@@ -80,7 +80,7 @@ change the thing.
   stealing the vote. It is won when Hale is finished.
 - **Act 3 ends in Ashworth's house** because that is where he keeps the papers people signed; **in court** because Dot and Ida
   are suing over one of them; **or on the Incline at midnight** because the people he has marked are walking up it. It is won
-  when he is gone and the court throws out every debt in his books.
+  when he is gone and the court throws out every debt in the Trust's books.
 - **Winning is winning** because Dot goes home to her mother and nobody owes the Trust anything.
 - **Losing is Room 9** because he is found, and Lieutenant Strand asks him what happened; he tells it again from the
   start, and that is the next run.

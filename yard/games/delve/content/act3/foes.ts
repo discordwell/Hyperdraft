@@ -1,5 +1,5 @@
-// Act 3's foes, the Old Country (key `hall`), rough at draft numbers (stage A4, the acts; the author of act three). Each
-// is written at its size in the Old Country, the place's resize already in it (foes.ts `RESIZE.hall`: health 1.25 and
+// Act 3's foes, the King's Country (key `hall`), rough at draft numbers (stage A4, the acts; the author of act three). Each
+// is written at its size in the King's Country, the place's resize already in it (foes.ts `RESIZE.hall`: health 1.25 and
 // hits 1.2 of the simulation's), so the numbers here are the numbers a player meets. Every number is a draft's, sized
 // against a bold build of the third act (A6 tunes them).
 //
@@ -27,7 +27,7 @@
 //   they leave the moment he falls, so his fight ends with him (ask A3-arrivals-long: "the two boss fights ran on after
 //   the boss fell"; the pack's rule for every boss, content `bossFallEnds`, A4 r1 integrator).
 //
-// The Old Country's noise wakes Stone Hounds (fights.ts `HALL_SENDS`), a light kind: an arrival grows with the fight's
+// The King's Country's noise wakes Stone Hounds (fights.ts `HALL_SENDS`), a light kind: an arrival grows with the fight's
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
 // (ask A3-arrivals-long, Act 3's part). The King's fight wakes Hall Miners, who leave with him.
 
@@ -45,7 +45,7 @@ import { slotOn } from "../turn-one.ts";
 
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
-/** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
+/** The King's Country's foes, by key: `delve_<key>` is each one's content id. */
 export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe" | "kinghouse" | "kinggold";
 /** A foe an act-three fight holds: one of the act's, or the Mason's hod-carrier, whom act two states (content/act2/foes.ts). */
 export type InActThree = Act3Key | "hod";
@@ -94,11 +94,11 @@ type Foe = {
   readonly opener?: readonly Move[];
   /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4): the course does it (course/index.ts `enemyOp`), and its rule says so once. */
   readonly mends?: number;
-  /** The acts it is met in, where it is not the Old Country alone. */
+  /** The acts it is met in, where it is not the King's Country alone. */
   readonly acts?: readonly (2 | 3)[];
 };
 
-// ---- the Old Country's foes ----------------------------------------------------------------------------------------
+// ---- the King's Country's foes ----------------------------------------------------------------------------------------
 
 /** The King's numbers, named so his tests read them. */
 export const KING = {
@@ -200,7 +200,7 @@ const FOES = {
     moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
     asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" }), move("Creep In", null)],
   },
-  // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
+  // New. The King's kennels (story a3.hounds), and what the King's Country's noise wakes: a light kind, so a long fight's
   // arrivals grow from a small one. Its bay raises it and still bites.
   hound: {
     name: "Stone Hound", hp: [48, 54], role: "regular",
@@ -343,7 +343,7 @@ function defOf(key: Act3Key): EnemyDef {
     f.weights === undefined
       ? { kind: "cycle" as const, order }
       : { kind: "pick" as const, options: actions.map((a, i): PickOption => ({ action: a.id, weight: f.weights![i]!, notTwice: false })) as [PickOption, ...PickOption[]] };
-  // The King's people are not night things (2.11): nothing in the Old Country is.
+  // The King's people are not night things (2.11): nothing in the King's Country is.
   const course: CourseFoeData = { night: false };
   return {
     id: act3FoeId(key),
@@ -366,7 +366,7 @@ export const ACT3_ENEMIES: readonly EnemyDef[] = ACT3_FOE_KEYS.map(defOf);
  * its name and what it looks like, in a sentence. The four the pack had keep their pictures.
  */
 export const ACT3_CAST: readonly { readonly id: string; readonly name: string; readonly looks: string; readonly isNew: boolean }[] = [
-  { id: "delve_household", name: "King's Miner", looks: "One of the King's miners, pick on the shoulder, in the Old Country's dress.", isNew: false },
+  { id: "delve_household", name: "King's Miner", looks: "One of the King's miners, pick on the shoulder, in the King's Country's dress.", isNew: false },
   { id: "delve_tender", name: "Mender", looks: "A broad mason of the King's with a hammer and tongs, mortar on the apron.", isNew: false },
   { id: "delve_tender2", name: "Mender", looks: "An older Mender, the Shield-bearer's partner, heavier and grey.", isNew: false },
   { id: "delve_hungry", name: "Lamp-eater", looks: "A long, thin thing that reaches for a lamp's light with long arms.", isNew: false },

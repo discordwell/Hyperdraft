@@ -16,11 +16,11 @@ const dot = (says: string): Line => ({ who: { by: "person", person: DOT }, says 
 // Rule 186's cutscenes between the acts (story v3 7.2 and 7.3; story-v3 BUILD 5, R1 and C11): each line 12 words or
 // fewer, a cutscene's lines with its act card 48 or fewer, speaker labels not counted.
 
-/** Opening Act 3: by the books (38 words, 43 with the card). */
+/** Opening Act 3: by the books. */
 const act3Opening: readonly EndingSlot[] = [
   panel("a3.office"),
   panel("a3.carbon", dot("We can sue the Ashworth Trust over Ma's paper. You're the witness.")),
-  panel("a3.clerk"),
+  panel("a3.clerk", dot("The clerk keeps Ma's paper. You take the court papers up to Mr. Ashworth.")),
   panel("a3.road"),
 ];
 

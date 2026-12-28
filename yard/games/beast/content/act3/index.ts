@@ -3,7 +3,7 @@
 // (content/act1/index.ts `ACT_ONE`), so the pack's shared files join the three acts the same way: `ACT_THREE.cases`,
 // `.enemies` (act3/things.ts), `.people`, `.act` and `.leads`, `.flags` and `.passed` (its Hard rooms walked past), and
 // `.scenes`, `.caseRows`, `.follows` and `.kinds` for the plan (content/map.ts `PLAN`). `ACT_THREE_ROOMS` gives each case
-// the bible's scene it plays (the fight's captions, client/dress.tsx), `ACT_THREE_CAST` the art plan's list, and
+// the bible's scene it plays (the fight's captions, client/dress.tsx), and
 // act3/steps.ts the rooms' optional steps as data for the cage to judge.
 //
 // The front gate (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711; mechanics/cage/gate.ts). The
@@ -31,13 +31,13 @@
 // says of the room by the gatehouse is a reason in the bible, and nobody reads it out.
 
 import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import { pagesOf, rowScene } from "../pages.ts";
+import { pagesOf, paintingOf, rowScene, saysOf } from "../pages.ts";
 import type { CaseData, GateData, GateWay, RoomSize } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
-import { PREFIX, thingId } from "../keys.ts";
+import { PREFIX } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
@@ -83,18 +83,10 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 const RUTH = personOf("keeper");
 
 /**
- * The bible's speakers that are things of the fight: SCP-3125, SCP-2662 (Act 3 cages it), SCP-035 and
- * the thing up the flagpole that answer him, and the Grey Man through his cell door at home (Act 1's thing). The Doorman
- * stays a person where he speaks in a scene: on the board he is the thing `gate_one`, then `gate_two`.
+ * The bible's speaker that is a thing of the fight: SCP-3125. The Doorman stays a person where he speaks in a scene: on the
+ * board he is the thing `gate_one`, then `gate_two`.
  */
-const SPEAKING_THINGS: Readonly<Record<string, EnemyId>> = {
-  "boss-3": foeId("scp_3125"),
-  runner: foeId("runner"),
-  // 2026-12-21, LN703: Act 3's Hard room after the middle, SCP-035, speaks as the mask it is.
-  "dread-5": foeId("scp_035"),
-  "dread-6": foeId("pole"),
-  "boss-1": thingId("grey"),
-};
+const SPEAKING_THINGS: Readonly<Record<string, EnemyId>> = { "boss-3": foeId("scp_3125") };
 
 /** The bible's speaker as the content's: the Beast is the hero; a thing of the pack speaks as itself; the rest are people. */
 function speakerOf(by: StoryLine["by"]): Speaker {
@@ -287,8 +279,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["captain", "goat"], people: [RUTH_BEHIND] },
   // The other two ways he fights, one of the three a run (2026-12-24, asked for so): the same gate, the same first form and
   // the same door behind him. What he opens his own to in his second form is ways.ts's.
-  { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], people: [RUTH_BEHIND] },
-  { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], people: [RUTH_BEHIND] },
+  { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], calls: ["celebrant", "celebrant"], people: [RUTH_BEHIND] },
+  { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], calls: ["scp_457", "scp_457"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", out: "normal" };
@@ -329,14 +321,11 @@ const WAITED = 75;
 export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_chains"), fire: foeId("gate_fire") };
 /** What he opens his door to as he comes back. */
 const COMES_WITH: Partial<Readonly<Record<GateWay, EnemyId>>> = { chains: foeId("scp_2317") };
-/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
+/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there: in those he lets in his own (`calls`). */
 const letsIn = (way: GateWay): boolean => way === "queue";
 
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
-
-/** What comes in at the gate beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!])];
 
 /** SCP-3125's two fights, behind the Doorman's (2026-12-25, as asked: "two separate fights so your deck & properties are reset after each one"). */
 const LAST = { first: caseId(`${PREFIX}a3_last`), again: caseId(`${PREFIX}a3_last_again`) } as const;
@@ -367,7 +356,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...hardBlowOf(3, p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
-    ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? {} : { calls: p.calls.map(foeId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(p.again === undefined ? {} : { again: p.again }),
     ...(p.kind === "out" && p.things.includes("scp_1048") ? { slips: [foeId("scp_1048")] } : {}),
     ...sizesOf(3, p, [...p.things, ...(p.then ?? []).flatMap((w) => w.things), ...(p.calls ?? []), ...atDoor].map((k) => [k, foeId(k)])),
@@ -510,15 +499,25 @@ export const BEFORE_LAST: Readonly<Record<CaseId, readonly EndingSlot[]>> = {
  */
 const is = (flag: FlagId, set = true): Condition => ({ cond: "flag", flag, set });
 const page = (key: string, when: readonly Condition[] = [], painting?: string): EndingSlot[] => pagesOf(sceneOf(key), linesOf(key), when, painting);
+/** Who was walked past in a Hard room and never shut in, by its name: the first of them still loose as the Doorman is shut in for good (mechanics/cage/gate.ts). A run that came past him before it was kept who says no name. */
+const WALKED = { room_173: "scp_173", room_096: "scp_096", room_1048: "scp_1048", a2_clockworks: "scp_914", a2_surgery: "scp_049", a2_rot: "scp_106", a3_machine_room: "scp_079", a3_mask: "scp_035", a3_reptile: "scp_682" } as const satisfies Readonly<Record<string, Foe>>;
+/** The morning with all his days still on the wall. They are wiped off once she has said "Day one hundred. You did it." and he that it does not count (2026-12-27, a cold reader: she said it before a wall that was wiped already). */
+const ALL_HIS_DAYS = `${paintingOf("a3-end-morning")}-99`;
+const MORNING: readonly EndingSlot[] = pagesOf(sceneOf("a3-end-morning"), linesOf("a3-end-morning")).map((slot, i) => (i > 0 ? slot : nonEmpty(slot.map((p) => ({ ...p, panel: ALL_HIS_DAYS })), "the morning's first page")));
+const stillOut = (when: readonly Condition[], name: string): EndingSlot[number] => ({ when, panel: ALL_HIS_DAYS, says: saysOf(linesOf("a3-end-one-out").map((l) => ({ ...l, says: l.says.replace("Something", name) }))) });
+const STILL_OUT: EndingSlot = nonEmpty([...Object.entries(WALKED).map(([room, who]) => stillOut([is(OUT), is(flagId(`${PREFIX}${room}_loose`))], foeName(who))), stillOut([is(OUT)], "Something")], "the page of who is still out");
 const ENDING: readonly EndingSlot[] = [
   ...page("a3-end", [is(WON), is(KEPT)]),
   ...page("a3-end", [is(WON), is(KEPT, false)], "scene/a3-end-loose"),
   ...page("a3-end-kept", [is(KEPT)]),
   ...page("a3-end-w", [is(WON, false)]),
+  ...page("a3-end-last"),
   ...page("a3-end-inside"),
   ...page("a3-end-grass"),
-  ...page("a3-end-one-out", [is(OUT)], "scene/a3-end-morning"),
-  ...page("a3-end-morning"),
+  STILL_OUT,
+  ...MORNING,
+  // 2026-12-27, the owner's exact words, for the painting of this page: "someone has written "redesignate to Apollyon?" in pen under
+  // Keter and then scratched it out, kinda underneath and at an angle" (art/pen-note.py). It stays through any new look of the page.
   ...page("a3-end-page"),
   ...page("a3-day-one", [], "panel/end_card"),
 ];
@@ -616,21 +615,3 @@ export const ACT_THREE: {
   endingFlags: { won: WON, kept: KEPT, out: OUT },
 };
 
-/** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), at the gate his second form, and in SCP-3125's second fight Ruth's terminal and its limbs. */
-function roomCalls(c: CaseDef): readonly EnemyId[] {
-  if (c.id === LAST.again) return [foeId("terminal"), foeId("spider")];
-  const piece = ACT_THREE_PIECES.find((p) => pieceCaseId(p) === c.id);
-  return [...(piece?.calls ?? []).map(foeId), ...(piece?.comes === undefined ? [] : gateChainKinds(piece.comes))];
-}
-
-/** For the art plan: every thing and person the act shows, with the rooms it is in (`ACT_THREE.enemies` are all new kinds). */
-export const ACT_THREE_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...ACT_THREE_ENEMIES.map((e) => ({
-    id: e.id as string,
-    name: e.name,
-    kind: "thing" as const,
-    // A thing a room's boss or elite calls in, or the gate's chain brings, is in that room too.
-    rooms: ACT_THREE_CASES.filter((c) => caseSlots(c).some((s) => s.enemy === e.id) || roomCalls(c).includes(e.id)).map((c) => c.name),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_THREE_CASES.filter((c) => c.people.some((x) => x.who === p.id)).map((c) => c.name) })),
-];

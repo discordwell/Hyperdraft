@@ -101,6 +101,14 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.deck(C.pink, 1.5, .46, { at: [.24, .98, 0], turn: [0, 24, 74] }, C.ply, [-.4, 1]); k.wheel(C.black, .24, { at: [-.3, -.66, .42] }); k.wheel(C.black, .24, { at: [.32, -.66, .42] });
     k.rod(C.dark, [-.46, -.1, 0], [-.98, .2, 0], .17, .13); for (const [x, y, t] of [[-1.16, .36, 20], [-1.34, .16, 60], [-1.4, .48, -30], [-1.2, .62, 10]] as const) k.box(C.ply, .2, .07, .1, { at: [x, y, 0], turn: [0, 0, t] });
   } },
+  // One worn wheel on its bolt, cream and bare, flat where it was slid on, with what was printed on it rubbed to a line.
+  no_brakes: { from: [-32, 12], lean: -6, build(k) {
+    k.rod(C.steel, [0, 0, -1.05], [0, 0, .72], .11, .11, 20); k.rod(C.dark, [0, 0, -1.0], [0, 0, -.5], .26, .2, 28);
+    k.wheel(C.cream, 1.0, {}, C.dark); k.ring(C.stone, .74, .04, { at: [0, 0, .33] });
+    k.box(C.stone, .92, .07, .5, { at: [.5, -.84, 0], turn: [0, 0, 31] });
+    k.ring(C.bright, .4, .06, { at: [0, 0, .37] }); for (let i = 0; i < 7; i++) k.ball(C.bright, .075, { at: [Math.cos(i*Math.PI*2/7)*.27, Math.sin(i*Math.PI*2/7)*.27, .38] });
+    k.rod(C.honed, [0, 0, .42], [0, 0, .62], .19, .19, 6);
+  } },
   provosts_whistle: { from: [-18, 8], lean: 14, build(k) {
     k.rod(C.brass, [0, 0, -.3], [0, 0, .3], .56, .56, 44); k.box(C.brass, 1.12, .34, .6, { at: [.66, .39, 0] }); k.box(C.black, .2, .2, .62, { at: [.34, .5, 0], turn: [0, 0, 34] }); k.ball(C.red, .17, { at: [.02, .06, .34] }); k.rod(C.black, [0, 0, .29], [0, 0, .31], .34, .34, 40);
     k.ring(C.steel, .16, .045, { at: [-.6, .24, 0] }); k.wire(C.red, [[-.66, .36, 0], [-.86, .84, .06], [-.3, 1.1, .1], [.2, .92, .04], [.62, 1.12, 0]], .055);
@@ -329,6 +337,57 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
   stamp_of_approval: { from: [-16, 14], build(k) {
     k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }).rod(C.wood, [0, 0, 0], [0, .8, 0], .16, .22); const s = k.sub({ at: [-.06, .3, .1], turn: [0, 0, -14] }); s.ball(C.wood, .36, { at: [0, .92, 0] }); s.box(C.wood, 1.3, .3, .8, { at: [0, -.06, 0] }); s.box(C.red, 1.24, .16, .76, { at: [0, -.28, 0] });
     k.box(C.cream, 2.4, .08, 1.5, { at: [.1, -1, .1] }); k.words('FREE', C.red, 1.5, .8, { at: [.5, -.95, .36], turn: [-90, 0, 8] }); k.ring(C.red, .1, .001, { at: [.5, -.94, .3] });
+  } },
+  // Off a judges' table: number cards on rings, and a bolt through the rings, so that none of them turns back.
+  jammed_scoreboard: { from: [-20, 10], lean: -4, build(k) {
+    k.box(C.dark, 2.5, .16, 1.0, { at: [0, -1.12, 0] }); for (const s of [-1, 1]) k.rod(C.steel, [s*1.16, -1.1, -.3], [s*1.16, .74, -.16], .07); k.box(C.steel, 2.4, 1.66, .07, { at: [0, -.24, -.2] });
+    for (const [x, n, t] of [[-.57, '1', 0], [.57, '4', 3]] as const) {
+      k.box(C.cream, 1.0, 1.44, .05, { at: [x+.03, -.3, -.08] }); const c = k.sub({ at: [x, -.26, .02], turn: [-3, 0, t] }); c.box(C.black, 1.02, 1.46, .07); c.words(n, C.white, .92, 1.24, { at: [0, -.04, .045] }); c.box(C.dark, 1.02, .03, .02, { at: [0, 0, .05] });
+      for (const s of [-.3, .3]) k.ring(C.bright, .2, .04, { at: [x+s, .54, -.04], turn: [0, 90, 0] });
+    }
+    const bolt = k.sub({ at: [.04, .64, .02], turn: [0, 0, 5] }); bolt.rod(C.orange, [-1.36, 0, 0], [1.34, 0, 0], .095); for (let i = 0; i < 9; i++) bolt.ring(C.mud, .095, .022, { at: [.72+i*.075, 0, 0], turn: [0, 90, 0] }); bolt.rod(C.orange, [-1.56, 0, 0], [-1.34, 0, 0], .24, .24, 6); bolt.rod(C.orange, [1.0, 0, 0], [1.18, 0, 0], .22, .22, 6);
+  } },
+  // The back of a board, and what it drags along by the feet.
+  tow_rope: { from: [-24, 7], build(k) {
+    const rope = 0xf09a2e, hide = 0x4b3f45, gum = 0xd8b98a;
+    k.box(C.red, 1.3, .13, .9, { at: [-.7, .98, 0] }); k.box(C.red, .62, .13, .9, { at: [.16, 1.1, 0], turn: [0, 0, 26] }); k.box(C.steel, .4, .2, .46, { at: [-.6, .82, 0] }); k.rod(C.steel, [-.6, .6, -.58], [-.6, .6, .58], .07); for (const z of [-.46, .46]) k.wheel(C.cream, .36, { at: [-.6, .6, z] }, C.orange);
+    for (const [z, up, lean] of [[-.44, .05, -14], [.42, 0, 8]] as const) {
+      const b = k.sub({ at: [-.18, -.72+up, z], turn: [0, 0, lean] });
+      b.rod(hide, [0, 0, 0], [.7, .02, 0], .34, .37); b.ball(hide, .35, { at: [0, 0, 0] }); b.rod(hide, [-.02, 0, 0], [-.04, .84, 0], .34, .3); b.ball(hide, .33, { at: [-.04, .9, 0] });
+      b.box(gum, .12, 1.62, .62, { at: [-.36, .4, 0] }); b.box(gum, .2, .4, .62, { at: [-.46, -.16, 0] }); for (const y of [.34, .54, .74]) b.box(C.cream, .07, .07, .44, { at: [.28, y, 0] });
+      b.rod(C.cloth, [.66, .02, 0], [1.42, .06, 0], .43, .5); b.ring(C.cream, .42, .05, { at: [.68, .02, 0], turn: [0, 90, 0] });
+    }
+    for (const x of [.1, .28, .46]) k.wire(rope, [[x, -.24, 0], [x+.02, -.32, .66], [x, -.7, .9], [x-.02, -1.12, .6], [x, -1.16, 0], [x, -1.12, -.6], [x, -.7, -.9], [x, -.3, -.66]], .1, true);
+    k.wire(rope, [[.28, -.3, .8], [.34, .1, .92], [-.02, .42, .84], [-.4, .5, .6], [-.6, .6, .2]], .11); k.ball(rope, .2, { at: [.28, -.34, .84] }); k.ring(rope, .15, .1, { at: [-.6, .6, .2], turn: [0, 20, 0] });
+  } },
+  // Two old skate magazines round nobody's shins, and what has been at them.
+  magazine_shin_guards: { from: [-16, 10], build(k) {
+    for (const [x, turn, tilt, cover, band, title] of [[-.6, -16, 6, C.yellow, C.red, 'OLLIE'], [.62, 12, -4, 0x5fb7c9, C.pink, 'CURB']] as const) {
+      const g = k.sub({ at: [x, 0, 0], turn: [0, turn, tilt] }), half = (r: number, tall: number, of = 200) => new T.CylinderGeometry(r*1.08, r*.8, tall, 48, 1, true, -of*Math.PI/360, of*Math.PI/180);
+      for (const r of [.56, .52, .48]) g.put(half(r, 2.3+(.56-r)*1.4), C.cream); g.put(half(.6, 2.26), cover);
+      g.box(band, .86, .4, .07, { at: [0, .86, .63] }); g.words(title, C.white, .78, .36, { at: [0, .86, .69] });
+      // A board on the cover, from below.
+      g.under(band, { at: [0, -.2, .57], turn: [-4, 0, 52], size: .34 }, 2.9, .92, C.cream, C.black);
+      // Silver tape, twice round.
+      for (const [y, r, lean] of [[.44, .655, 6], [-.8, .56, -5]] as const) { g.put(new T.CylinderGeometry(r, r*.94, .26, 48, 1, true), C.bright, { at: [0, y, 0], turn: [0, 0, lean] }); g.box(C.steel, .2, .29, .05, { at: [-.34, y-.03, r-.12], turn: [0, -34, lean] }); }
+    }
+    // Bitten through at the edge, down to the pages.
+    for (const [x, y, r] of [[1.06, .06, .15], [1.02, -.14, .17], [1.02, -.36, .14]] as const) k.ball(C.cream, r, { at: [x, y, .4] });
+  } },
+  // Far too big, and nobody in it: three have had it before her, by the label in its collar.
+  hand_me_downs: { from: [-8, 6], build(k) {
+    const denim = 0x4a6aa8, inside = 0x2c3d63;
+    k.wire(C.steel, [[0, 1.12, -.04], [0, 1.34, -.04], [.14, 1.46, -.04], [.24, 1.34, -.04]], .04);
+    k.cut(inside, [[-.72, .86], [-.3, 1.04], [.3, 1.04], [.72, .86], [.86, -1.2], [-.86, -1.2]], .06, { at: [0, 0, -.24] });
+    for (const s of [-1, 1]) {
+      const at = (pts: readonly (readonly [number, number])[]) => pts.map(([x, y]) => [x*s, y] as const);
+      k.rod(denim, [s*.74, .7, -.06], [s*1.12, -.2, .02], .29, .25); k.rod(denim, [s*1.12, -.2, .02], [s*1.2, -1.02, .1], .25, .23); k.ball(denim, .25, { at: [s*1.12, -.2, .02] }); k.rod(C.cream, [s*1.2, -1.02, .1], [s*1.215, -1.2, .12], .25, .25);
+      k.cut(denim, at([[.3, 1.04], [.78, .86], [.94, -1.2], [.34, -1.2], [.2, .3]]), .12, { at: [0, 0, .06], turn: [0, s*-10, 0] }); k.box(denim, .66, .16, .16, { at: [s*.62, -1.16, .12] });
+      k.cut(C.cream, at([[.22, 1.1], [.36, 1.1], [.62, .72], [.32, .56], [.18, .82]]), .06, { at: [0, 0, .2] });
+      k.box(denim, .38, .4, .06, { at: [s*.58, .22, .22] }); k.box(C.orange, .4, .04, .03, { at: [s*.58, .3, .25] }); for (const y of [.06, -.3, -.66, -1.0]) k.ball(C.brass, .05, { at: [s*.32, y, .18] });
+    }
+    k.box(C.orange, .3, .3, .05, { at: [-1.13, -.28, .27], turn: [0, 0, 14] }); k.box(C.red, .34, .3, .04, { at: [.62, -.72, .2], turn: [0, 0, -9] });
+    k.box(C.white, .54, .42, .04, { at: [0, .74, -.16] }); for (const y of [.86, .75, .64]) { k.box(C.dark, .36, .05, .02, { at: [0, y, -.13] }); k.box(C.red, .46, .025, .02, { at: [0, y, -.115], turn: [0, 0, 5] }); }
   } },
 };
 

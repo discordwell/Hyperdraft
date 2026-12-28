@@ -1,5 +1,5 @@
 // The Build: bars kept past a door, then spent (A3 r1 synthesis 5.8; LN256; the run's results/A3/r1/p1/contract.md):
-// P-build's cards, at the shape content/pool/skeleton.ts names, with the synthesis's draft numbers as its fixer amended
+// P-build's cards, with the synthesis's draft numbers as its fixer amended
 // them (results/A3/r1/p0/fixer.md: F2's floors and Barricade, F5's count, F7's Not You). Every number is a draft
 // number, set high so tuning comes down from strong. The family's words are mechanics/cage/ops/build.ts.
 //

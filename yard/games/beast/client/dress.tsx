@@ -26,7 +26,7 @@ import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { story } from "../bible/story.ts";
-import { sceneOf } from "../content/fights.ts";
+import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
@@ -91,7 +91,7 @@ const frame: Frame = { window: wholePicture, radius: 0 };
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
 /** Who is watching: the staff in the shelters. A joke's own number; it never moves with danger (packet, section 2). */
-export const WATCHING = 214;
+const WATCHING = 214;
 /**
  * More of the staff tune in for each thing he has caged: the count climbs with the run, so the video reads as one being
  * watched (LN26). Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run.
@@ -100,7 +100,7 @@ export const WATCHING_PER_CAGED = 37;
 /** Who is watching, by what he has caged this run (null: the engine gives no count, so the first number). */
 export const watching = (caged: number | null): number => WATCHING + WATCHING_PER_CAGED * (caged ?? 0);
 /** The likes: Ruth, his one viewer, at first. */
-export const LIKES = 1;
+const LIKES = 1;
 /**
  * More likes for each thing he has caged, a few for each staff member who tunes in. Regression (the looker-screen, T7 r6,
  * 2026-12-12): the views and the subscribed climbed, and the likes stood at 1 the whole run (LN26).
@@ -113,7 +113,7 @@ export const likes = (caged: number | null): number => LIKES + LIKES_PER_CAGED *
  * The field of the engine's count of what is in his cells this run (the subscribed), as the bar's `data-value-of`
  * names it: every head of the cells shut in the fights he has won, and this fight's caught.
  */
-export const IN_CELLS_FIELD = VALUE.inCells;
+const IN_CELLS_FIELD = VALUE.inCells;
 
 /**
  * What each count on the bar says when pointed at (LN230; game.ts `DressItem.tip`): what it counts and what raises it, in
@@ -224,7 +224,7 @@ function Chapter(props: { readonly act: number; readonly place: string; readonly
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
   const tip = useTip(actTip(props.act, wide, props.acts), { focusable: false });
   return (
-    <span {...tip} {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
+    <span {...tip} {...{ [ATTR.dress]: "item" }} data-chapter="" style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
       <style>{`[${NARROW}] { display: none; } @media (max-width: ${CHAPTER_NARROW}px) { [${WIDE}] { display: none; } [${NARROW}] { display: inline; } }`}</style>
       <span {...{ [WIDE]: "" }}>{wide}</span>
       {place !== "" && <span {...{ [NARROW]: "" }}>{place}</span>}
@@ -266,7 +266,7 @@ const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.tes
  * clauses, as many to a caption as stand in CAPTION_WORDS ("There are moths as big as dogs on my block," then "and
  * they're going for every light."). A clause too long alone is said in as few even pieces as stand in it.
  */
-export function captionsOf(by: string, text: string): readonly Named[] {
+function captionsOf(by: string, text: string): readonly Named[] {
   const room = CAPTION_WORDS - wordsIn(by);
   if (wordsIn(text) <= room) return [{ by, text }];
   return sentencesOf(text).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
@@ -350,8 +350,6 @@ function piecesOf(sentence: string, room: number): readonly string[] {
   return out;
 }
 
-type StoryScene = (typeof story.scenes)[number];
-
 /** The captions over the fight now: the front gate's, by its chain. What is said in a room comes from who says it (room-says.tsx). */
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
@@ -367,15 +365,8 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
 
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
-/**
- * The gate's lines by its stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn.
- */
-const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
-  const scene = sceneOf("a3-boss");
-  const l = scene.lines ?? [];
-  const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { two: [...beats([l[3]]), []] };
-})();
+/** The gate's lines by its stage: the Doorman Unlocked's own (LN696) on his first turn. */
+const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = { two: [...beatsOf(speakerName("villain"), UNLOCKED_SAYS), []] };
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
 export const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
@@ -452,7 +443,7 @@ const FOOT_H = 40;
 // 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
 // that's pointing to the "new run" button.” Only on the cover, outside every button. NEW RUN has gone, and since
 // 2026-12-24 it points at the way to begin that is lit (title-ways.tsx).
-export const JOKE = "Like & subscribe";
+const JOKE = "Like & subscribe";
 
 /** `beside`: to the right of the lit one's head, over the one next to it, and points left; else it stands over it and points down. Where, title-ways-css.ts says. */
 export function SubscribeJoke({ beside }: { readonly beside: boolean }) {

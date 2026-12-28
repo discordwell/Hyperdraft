@@ -1,0 +1,411 @@
+[
+ {
+  "out": "../in/look/slick.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Low, long and flat like a blade lying on its side, half as high as the reference, its hull smooth and dark as if oiled, and along its whole lower edge from bow to engines one straight running row of plain steel teeth, a chain of teeth in a groove.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/snatcher.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Short and high: nearly all of it is one great winch drum of plain grey steel cable lying in an open hull of plates, and at the bow, drawn in tight, one heavy plain steel hook as large as a third of the ship.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/snatcher-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the hook is out: it hangs forward to the left on a length of heavy chain as long as the ship's half, open side up.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/snatcher.png"
+  ]
+ },
+ {
+  "out": "../in/look/lurker.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. A small plain hull with one heavy missile slung under it, and the missile is longer than the ship: a blunt dark slab-sided slow thing with a bone white nose, held by three plain clamps.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/missile.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. The missile of the second reference alone, without the ship: a blunt dark slab-sided slow heavy missile, bone white nose at the left, one small cold engine at the right.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/lurker.png"
+  ]
+ },
+ {
+  "out": "../in/look/catcher.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Two long slim outriggers, one above and one below, far apart, joined at the right by a small hull with two engines; between them, open to the left, hangs a wide net of plain steel cable.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/catcher-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the net has pulled shut into a tight bag of cable at its middle, and the outriggers bend towards each other.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/catcher.png"
+  ]
+ },
+ {
+  "out": "../in/look/scavenger.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. A heavy hull that carries its own spoils: at the bow one broad flat square magnet plate on a short thick neck, and pressed against the plate a great rough lump of crushed hulls of other ships, bent plates of many colours, as large as half the ship.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/scavenger-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the lump of crushed hulls has swung far forward to the left on three short lengths of chain, away from the magnet plate.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/scavenger.png"
+  ]
+ },
+ {
+  "out": "../in/look/boarder.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Very short, a blunt thick cylinder hardly longer than high, open at the left end, and in the opening a ring of eight plain wedge-shaped cutters that lie closed like the petals of a shutter.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/boarder-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the eight cutters stand wide open and forward, like a crown.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/boarder.png"
+  ]
+ },
+ {
+  "out": "../in/look/fuse.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. A stripped hull with nobody aboard: bare frames, a few plates left, and packed between the frames six fat grey tanks; the seams between the tanks are dull dark red.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/fuse-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the tanks are swollen, the seams between them glow from red to white, two plates have sprung loose; no flame, no smoke.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fuse.png"
+  ]
+ },
+ {
+  "out": "../in/look/ambush.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Large, twice as heavy as the reference, every plate shut and flush, no opening anywhere, slate and near black with a single bone white plate; along its flank five narrow upright slots, and in each slot the bare edge of a heavy blade.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/ambush-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: from the five slots along its flank five heavy straight plain blades have come out half their length, upwards and downwards.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/ambush.png"
+  ]
+ },
+ {
+  "out": "../in/look/precedent.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Large, a massive square block of a ship, higher than long towards the bow, and at the bow three tall doors of pale metal side by side; the middle one stands open, and it is black inside.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/precedent-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: all three doors stand wide open, and out of the middle one a thick square ram of pale metal has come forward.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/precedent.png"
+  ]
+ },
+ {
+  "out": "../in/look/flayer.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Large, a long hull edged all round with fixed straight blades of every length, like a comb above, below and in front, none of them round, none turning; there is no smooth place on it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/flayer-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the blades stand out twice as far, all raked forward to the left.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/flayer.png"
+  ]
+ },
+ {
+  "out": "../in/look/harrow.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. Gigantic, two kilometres long: a great dark hull of hundreds of plates taken from others, eight engines at the right end, and for a bow one enormous split wedge forged together out of the bows of forty broken ships, pale, slate and olive points side by side like the tines of a harrow, shut.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/harrow-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: the two halves of the enormous bow stand open about twenty-five degrees, and between them one sees rows of plain steel teeth as large as ships.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/harrow.png"
+  ]
+ },
+ {
+  "out": "../in/look/harrow-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. Exactly the ship of the second reference, same size, same place, same plates, with one change: it is beaten: the great bow is broken off behind the root and hangs down at an angle, the hull behind it is crushed inwards in two places, plates burst outwards in long bent shards. No fire, no smoke.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/harrow.png"
+  ]
+ },
+ {
+  "out": "../in/look/runner.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective. It fills the width of the picture. A warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No round saw disc, no hammer on a beam, no claws, no hands, no bridge, no tower, no windows, no lights, no guns. A tiny ship, hardly more than a point with an engine: one plain bone white wedge, one dark engine as large as the wedge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/breakage.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Six separate pieces of wreckage of the ship of the second reference, in two rows of three with wide clear space between them: a hull torn through with its open end to the left, the same with its open end to the right, both with dark ribs and bent plates at the tear and nothing burning; one long bent shard of bone white plate, one of olive plate, one of slate plate; a torn-off engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/dock.png",
+  "size": "1536x1024",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A station in open space, seen from outside at one glance, small enough that all of it is in the picture, on almost black space with a breath of plum: one long clean spine of pale metal with six open round collars along it, two of them holding stacks of freight containers in plain strong colours, a freighter-sized gap in the middle where a ship can lie, one jointed crane arm folded against the spine. Nothing of a harbour: no water, no boats, no quay, no lamps, no windows in rows. No ship is there. The left third of the picture is empty space.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/chart-dark.jpg"
+  ]
+ },
+ {
+  "out": "../in/look/part-rib-hammer.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a heavy square block of dark alloy on a short thick slide with its drive, a weight that falls.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-magnet.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a broad round flat magnet, dark, with a pale metal rim, on a short thick arm.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-ram-plate.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: the front plate of a ship of the Melk, olive and bone white, thick, with a row of notches cut into its edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-hook.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: one heavy plain steel hook, as wide as a door, with two links of its chain.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-jaw.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: two plain toothed steel halves of a bow, a small one, shut on each other.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-ring.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a ring of eight plain wedge-shaped steel cutters, half open like a shutter.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-engine.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a short fat engine bell of a corvette, dark, with its thick coupling.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-shears.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a pair of long straight plain steel shears, each blade as long as the hand, a little open.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/part-shutter.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of her hands holds up something it has taken, as one holds a thing to show it: the whole human hand of the third reference with its forearm, coming from the lower edge, thumb in front, fingers behind. What it holds is unmistakably a working piece of a warship torn out of it, plates and all, as large as the hand and seen whole; and it has already begun to belong to her: at its lower edge clean new skin has grown round it in a smooth tidy front, as in the second reference. No raw flesh, no blood, no wires hanging, no thread. The piece: a heavy black square shutter of two plates that meet in a stepped line, a little open, in a plain pale frame.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/part-hammer.jpg",
+   "../in/look/hand-open.png"
+  ]
+ },
+ {
+  "out": "../in/look/stops-1.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Four small things in two rows of two with wide clear space between them, each simple enough to be known at the size of a thumbnail, all of the same size: three corvettes of the second reference close together, bows to the left; one larger prison ship of the Melk, a square dark hull with one barred opening; the small station with its round collars; a small calm patch of drifting pale gas with a crescent moon behind it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/stops-2.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Four small things in two rows of two with wide clear space between them, each simple enough to be known at the size of a thumbnail, all of the same size: three slim grey escape pods side by side; a drifting field of torn hull plates and one torn-off engine; a plain dish of pale metal that sends, tilted to the upper right; one huge dark ship with a many-pointed split bow lying across the way.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/harrow.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-tam.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders, looking at us, painted in the same crisp gouache as the ship of the first reference, as the people in the second reference are, on a plain dark plum ground, light from the upper left. Beautiful, strange and at ease; no costume, no horror, no lettering. Tam, a friendly, freckled, wind-burned woman of twenty-six with a gap between her front teeth, her light hair standing on end. Both her arms from the shoulder down are electric organ as a torpedo ray's is: broader than ordinary arms, deep slate blue, smooth, with pale six-sided cells under the skin; one of them is raised beside her face so that one sees it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-pim.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders, looking at us, painted in the same crisp gouache as the ship of the first reference, as the people in the second reference are, on a plain dark plum ground, light from the upper left. Beautiful, strange and at ease; no costume, no horror, no lettering. Pim, a strong woman of twenty-eight without any hair, whose skin is sealed against vacuum from head to foot: black, close and faintly satin, with grey-green eyes; the collar of an orange work harness.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-ulla.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders, looking at us, painted in the same crisp gouache as the ship of the first reference, as the people in the second reference are, on a plain dark plum ground, light from the upper left. Beautiful, strange and at ease; no costume, no horror, no lettering. Ulla, a terrato: a living knot of dozens of olive and rose tentacles, thick and thin, in the rough shape of a person, and deep in the coils the sly, grinning face of a woman of fifty with one eyebrow raised; two fine tips hold a fan of blank playing cards close to the face.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-esperanza.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders, looking at us, painted in the same crisp gouache as the ship of the first reference, as the people in the second reference are, on a plain dark plum ground, light from the upper left. Beautiful, strange and at ease; no costume, no horror, no lettering. Esperanza, a midwife of fifty, broad, strong and unhurried, brown skin, black hair with one white streak in a heavy knot; below her strong ordinary arms a second pair, bare, slender and half as long, with small fine clean hands, folded in front of her.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png"
+  ]
+ }
+]

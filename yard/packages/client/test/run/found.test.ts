@@ -5,8 +5,11 @@ import { expect, it } from "vitest";
 import type { CaseId } from "@yard/core";
 import { found, noir } from "@yard/content-noir";
 import { CLEAN_HANDS } from "../../../content-noir/src/act1/cases.ts";
+import { bandOf } from "../../src/encounter/band.ts";
+import { foundSoFar } from "../../src/encounter/Found.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
+import { enc, s1, uidOf } from "../encounter/helpers.ts";
 
 const inFight = (s: Session): boolean => s.obs().screen.view === "encounter";
 const press = (s: Session, key: string): void => {
@@ -29,4 +32,14 @@ it("leaves the questions open on the receipt of a case won with fists", () => {
   for (let i = 0; inFight(s) && i < 6; i++) press(s, keys(s).find((k) => /^play:\d+:e/.test(k))!);
   expect(s.receipt?.way).toBe("passed");
   expect(s.receipt?.findings).toEqual([{ asked: "The coat lining" }, { asked: "Who he was" }]);
+});
+
+// Regression (a player's first half hour, 2026-12-23): with two steps filled at once only one slip was seen.
+it("tells both answers side by side where two steps fill at once", () => {
+  const { store } = s1();
+  for (const card of ["Shot of Rye", "Case File"]) store.stage(uidOf(store, card));
+  expect(store.press(store.endTurnKey()!)).toBeNull();
+  store.timeline.finish();
+  const now = enc(store), band = bandOf(now, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
+  expect(foundSoFar(band, store.currentSession()!.filled(now.case.id)).at(-1)!.map((t) => t.text)).toEqual(Object.values(found[now.case.id]!));
 });

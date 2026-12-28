@@ -1,6 +1,7 @@
 // How large he has the words (Settings' TEXT): the shell's three sizes and its way of saying them (packages/shell/src/theme/
 // text.ts), so a player's words are as large here as in every game of ours. A sheet or a style says `asText(px)` and is
 // done; what is laid out by a number asks here. A sign and its number keep their size.
+// The owner, 2026-12-24: three sizes of text in Settings, and at the largest nothing lies over a number.
 //
 // The store says it from his settings, and the page's first script before anything is drawn.
 

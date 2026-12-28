@@ -1,5 +1,5 @@
 // Trains no card of the game is on: cards and fittings made at random of every word of the language (mechanics/language.ts),
-// on a train with fires, cows, Drag and a foe aboard, in a fight of the game. Each move made on it is held to what the page
+// on a train with fires, cows, Drag and a foe aboard, half of them with riders' own carriages, in a fight of the game. Each move made on it is held to what the page
 // says of it, and the fight must stay whole after each: plain JSON, every card in one place, every word it says sayable.
 //
 // - `anyTrain(seed)`: a train, plain data. The tables below give each word one way to say it, and are exhaustive over the
@@ -15,7 +15,9 @@ import { game as pack } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { CINDER, FIGHT_KEYS, card, fight } from "../../content/keys.ts";
 import { relicOf } from "../../content/relics.ts";
-import { ashIn } from "../../mechanics/ash/pan.ts";
+import type { RiderKey } from "../../content/riders.ts";
+import { RIDER_KEYS } from "../../content/riders.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import type { CardRow } from "../../mechanics/train/cards.ts";
 import { cardOf } from "../../mechanics/train/cards.ts";
 import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
@@ -23,8 +25,8 @@ import { parsePayload } from "../../mechanics/train/payload.ts";
 import type { Said } from "../../mechanics/train/shape.ts";
 import { rulesProblem, sideProblem } from "../../mechanics/train/shape.ts";
 import { trainValue } from "../../mechanics/train/value.ts";
-import type { Act, ActKind, AshState, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
-import { ASH, HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
+import type { Act, ActKind, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
+import { HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { done, encOf, hold, holdFire, holdNow, keeps } from "./ahead.ts";
 
@@ -56,12 +58,12 @@ type Fields = Readonly<Record<string, unknown>>;
 
 const TALLIES = Object.keys({
   heatRun: 1, heatCars: 1, otherHeatCars: 1, aheadHeat: 1, hitCars: 1, blockCars: 1, repeatsTurn: 1, repeatsSince: 1, cardsPlayed: 1, laid: 1, drawn: 1, drawnPast: 1, heatTurn: 1, spentTurn: 1,
-  lostFight: 1, lostSelf: 1, lostLately: 1, burnedFight: 1, foeHits: 1, cinders: 1, hand: 1, cars: 1, full: 1, atBack: 1, wallCars: 1, colours: 1, cows: 1, cowCars: 1, ownCows: 1, cowsThere: 1,
-  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, heard: 1,
+  lostFight: 1, lostSelf: 1, lostLately: 1, burnedFight: 1, foeHits: 1, cinders: 1, hand: 1, cars: 1, full: 1, atBack: 1, empty: 1, wallCars: 1, colours: 1, cows: 1, cowCars: 1, ownCows: 1, cowsThere: 1,
+  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, firstStands: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, tookCost: 1, heard: 1,
 } satisfies Record<Tally, 1>) as Tally[];
 const NAMES = Object.keys({ ahead: 1, behind: 1, rear: 1, front: 1, self: 1, heard: 1, sides: 1, all: 1, others: 1, allAhead: 1, heaters: 1, cowed: 1 } satisfies Record<WhoName, 1>) as WhoName[];
 const HEARS = Object.keys({
-  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, coupled: 1, shuffled: 1,
+  fight: 1, won: 1, turnStart: 1, pass: 1, turnEnd: 1, repeat: 1, dealt: 1, hits: 1, spent: 1, drawn: 1, drawnPast: 1, cinderDrawn: 1, played: 1, stands: 1, coupled: 1, shuffled: 1,
   lost: 1, burned: 1, cowAboard: 1, foeHits: 1, struck: 1, stopped: 1, boarded: 1, felled: 1,
 } satisfies Record<Hears, 1>) as Hears[];
 
@@ -113,6 +115,8 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   light: (y) => ({ who: who(y) }),
   putOut: () => ({}),
   tune: (y) => ({ who: who(y) }),
+  stand: () => ({}),
+  away: () => ({}),
   change: (y) => may(y.roll, 2, () => ({ less: some(y.roll, 2) })),
   copy: (y) => ({ who: who(y), n: some(y.roll, 2) }),
   throw: (y) => ({ n: some(y.roll, 2), ...may(y.roll, 2, () => ({ to: "hand" })) }),
@@ -138,10 +142,10 @@ const n = (most: number) => (y: By): Fields => ({ n: some(y.roll, most) });
 const bare = (): Fields => ({});
 const whom = (y: By): Fields => ({ who: who(y) });
 const HOLDS: Readonly<Record<StandingName, (y: By) => Fields>> = {
-  moreHeat: n(3), firstHeat: n(3), cinderHeat: n(2), boilerEvery: n(8), moreBlock: n(3), blockToHeat: n(2), keepBlock: (y) => may(y.roll, 2, () => ({ n: some(y.roll, 9) })),
-  noHits: bare, decoy: bare, worksBoarded: bare, softer: n(4), holds: n(12), carHolds: n(12), takesAll: (y) => may(y.roll, 2, () => ({ to: "hand" })), saves: (y) => may(y.roll, 2, () => ({ rest: true })),
-  safe: whom, tuned: whom, twice: whom, fireproof: whom, keepHand: bare, sharedHerd: bare, deadMirror: (y) => may(y.roll, 2, () => ({ better: true })), cowsGive: (y) => (y.face === "coupled" ? may(y.roll, 2, () => ({ who: "ahead" })) : {}), swingLay: (y) => may(y.roll, 2, () => ({ less: one(y.roll, [1, 2, "all"]) })), keepEnergy: bare, noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare, noHand: bare, startPasses: ({ roll }) => ({ n: 2 + roll(3) }),
-  handBack: n(2), oweHealth: n(3), playCinders: n(4), cheaper: n(1), comesBack: ({ roll }) => ({ n: roll(2) }), laidTimes: n(3), bothLines: n(2), moves: (y) => may(y.roll, 2, () => ({ activate: true })), alightTimes: n(4), burnLate: n(2), spareFires: n(2), morePasses: n(1), mirror: n(2), hitsMore: n(3), cowsCount: n(3), dragSlips: n(2),
+  moreHeat: n(3), firstHeat: n(3), boilerEvery: n(8), moreBlock: n(3), blockToHeat: n(2), keepBlock: (y) => may(y.roll, 2, () => ({ n: some(y.roll, 9) })),
+  noHits: bare, decoy: bare, worksBoarded: bare, softer: n(4), holds: n(12), carHolds: n(12), takesAll: (y) => may(y.roll, 2, () => ({ to: "hand" })), saves: (y) => ({ ...may(y.roll, 2, () => ({ rest: true })), ...may(y.roll, 2, () => ({ n: some(y.roll, 8) })) }),
+  safe: whom, tuned: whom, twice: (y) => ({ who: who(y), ...may(y.roll, 3, () => ({ in: "highball" })) }), fireproof: whom, keepHand: bare, sharedHerd: bare, deadMirror: (y) => may(y.roll, 2, () => ({ better: true })), cowsGive: (y) => (y.face === "coupled" ? may(y.roll, 2, () => ({ who: "ahead" })) : {}), swingLay: (y) => may(y.roll, 2, () => ({ less: one(y.roll, [1, 2, "all"]) })), keepEnergy: bare, spills: bare, noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare, freeCinders: bare, noHand: bare, startPasses: ({ roll }) => ({ n: 2 + roll(3) }),
+  handBack: n(2), oweHealth: n(3), playCinders: n(4), cheaper: n(1), comesBack: ({ roll }) => ({ n: roll(2) }), laidTimes: n(3), bothLines: n(2), moves: (y) => ({ ...may(y.roll, 3, () => ({ who: "self" })), ...may(y.roll, 2, () => ({ activate: some(y.roll, 2) })) }), alightTimes: n(4), burnLate: n(2), spareFires: n(2), morePasses: n(1), mirror: n(2), hitsMore: n(3), cowsCount: n(3), dragSlips: n(2),
   moreCars: (y) => ({ n: signed(y) }), boxcars: n(2), highballCost: ({ roll }) => ({ n: roll(3) }), fewerCinders: n(2), softCinders: ({ roll }) => ({ n: roll(3) }),
   moreDraw: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }), moreEnergy: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }),
   lastStand: n(9), restUpgrades: n(1), pickMore: n(1), noRest: bare, restAndWork: bare, knowsUnknown: bare,
@@ -152,7 +156,7 @@ const HELD = Object.keys(HOLDS) as StandingName[];
 export const WORDS: readonly string[] = [...new Set<string>([...Object.keys(ACTS), ...TALLIES, ...NAMES, ...HEARS, ...HELD])];
 
 /** The kinds of act as often as they are said; past the second depth, only those that hold no other. */
-const KINDS: readonly ActKind[] = (Object.keys(ACTS) as ActKind[]).flatMap((k) => Array<ActKind>(({ on: 6, while: 8, hit: 4, heat: 3, block: 2 } as Partial<Record<ActKind, number>>)[k] ?? 1).fill(k));
+const KINDS: readonly ActKind[] = (Object.keys(ACTS) as ActKind[]).flatMap((k) => Array<ActKind>(({ on: 6, while: 8, hit: 4, heat: 3, block: 2, heal: 3, scrip: 3 } as Partial<Record<ActKind, number>>)[k] ?? 1).fill(k));
 const PLAIN = KINDS.filter((k) => !["on", "while", "if", "spend", "burn"].includes(k));
 
 function anyAct(y: By): Act {
@@ -189,10 +193,12 @@ export type AnyTrain = {
   readonly cards: readonly AnyCard[];
   readonly fittings: readonly (readonly Rule[])[];
   readonly cars: readonly AnyCar[];
+  /** Whose carriage each place is, by the place; none on a plain train. */
+  readonly riders: Readonly<Record<string, RiderKey>>;
   readonly boarder: number | null;
   readonly cinders: number;
-  /** The Cinders in the ash pan. */
-  readonly pan: number;
+  /** The Cinders in the discard pile. */
+  readonly lying: number;
   readonly heat: number;
   readonly drag: number;
   readonly energy: number;
@@ -215,7 +221,8 @@ export function anyTrain(seed: number): AnyTrain {
     fittings: Array.from({ length: roll(3) }, () => anySide(roll, "bolted", 2) as readonly Rule[]),
     cars, boarder: cars.length > 0 && roll(5) === 0 ? one(roll, cars).flatcar : null,
     cinders: roll(3) === 0 ? some(roll, 3) : 0, heat: roll(3) === 0 ? 0 : roll(14), drag: roll(4) === 0 ? some(roll, 2) : 0, energy: 2 + roll(4), block: roll(3) === 0 ? roll(15) : 0,
-    pan: roll(2) === 0 ? some(roll, 6) : 0,
+    lying: roll(2) === 0 ? some(roll, 6) : 0,
+    riders: roll(2) === 0 ? {} : Object.fromEntries(Array.from({ length: flatcars }, (_, i) => at(i + 1)).filter(() => roll(2) === 0).map((k) => [k, one(roll, RIDER_KEYS)])),
     moves: null,
   };
 }
@@ -238,6 +245,7 @@ function stand(game: Game, t: AnyTrain): GameState {
   const train = trainOf(s);
   // A fitting that hears the fight start can win it, or lose it, there and then.
   if (train === null) return s;
+  if (Object.keys(t.riders).length > 0) train.whose = Object.fromEntries(Object.entries(t.riders).map(([k, rider]) => [k, { rider }]));
   const es = encSim({ game, state: s, log: createLog(false) });
   const { piles } = es.enc;
   for (const c of t.cars) {
@@ -251,7 +259,7 @@ function stand(game: Game, t: AnyTrain): GameState {
     if (c.cows > 0) train.cows[String(uid)] = c.cows;
   }
   for (let k = 0; k < t.cinders && piles.hand.length < 10; k++) piles.hand.push({ uid: createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), paired: false });
-  ashIn(es)!.pan = t.pan;
+  dropCinders(es, t.lying);
   train.heat = t.heat;
   train.drag = t.drag;
   es.enc.player.energy = t.energy;
@@ -303,7 +311,7 @@ function wrongWith(s: GameState): string | null {
   if ([...t.order].sort((a, b) => a - b).join() !== [...cars].sort((a, b) => a - b).join()) return "the order coupled is not the train's";
   for (const [what, of] of Object.entries({ alight: t.alight, cows: t.cows })) if (Object.entries(of).some(([uid, v]) => !cars.includes(Number(uid)) || !(v > 0))) return `${what} on no carriage`;
   if (Object.keys(t.boarders).some((f) => t.cars[f] === undefined)) return "a foe stands on an empty place";
-  for (const [what, v] of Object.entries({ heat: t.heat, drag: t.drag, cab: t.cab, block: enc.player.block, energy: enc.player.energy, money: s.run.gold, health: s.run.hp, flatcars: t.flatcars, pan: (enc.mech![ASH] as unknown as AshState).pan })) if (!Number.isInteger(v) || v < 0) return `${what} is ${v}`;
+  for (const [what, v] of Object.entries({ heat: t.heat, drag: t.drag, cab: t.cab, block: enc.player.block, energy: enc.player.energy, money: s.run.gold, health: s.run.hp, flatcars: t.flatcars })) if (!Number.isInteger(v) || v < 0) return `${what} is ${v}`;
   return null;
 }
 
@@ -335,7 +343,7 @@ function move(game: Game, s: GameState, key: string): { readonly s: GameState; r
     holdFire(game, "", said, d);
     return { s: d.state, sure };
   }
-  const said = l.action.t === "play" || key.startsWith(`mech:${TRAIN}:cinder:`) ? playAhead(game, s, key, "") : null;
+  const said = l.action.t === "play" ? playAhead(game, s, key, "") : null;
   const r = step(game, s, l.action);
   if (!r.ok) return null;
   told(r.events);
@@ -442,7 +450,8 @@ function* smaller(t: AnyTrain): Generator<AnyTrain> {
   const without = <T>(xs: readonly T[], i: number): readonly T[] => xs.filter((_, k) => k !== i);
   for (let i = 0; i < moves.length; i++) yield { ...t, moves: without(moves, i) };
   for (let i = 0; i < t.fittings.length; i++) yield { ...t, fittings: without(t.fittings, i) };
-  for (const f of ["cinders", "pan", "heat", "drag", "block"] as const) if (t[f] !== 0) yield { ...t, [f]: 0 };
+  for (const k of Object.keys(t.riders)) yield { ...t, riders: Object.fromEntries(Object.entries(t.riders).filter(([f]) => f !== k)) };
+  for (const f of ["cinders", "lying", "heat", "drag", "block"] as const) if (t[f] !== 0) yield { ...t, [f]: 0 };
   if (t.boarder !== null) yield { ...t, boarder: null };
   const card = (i: number, c: Partial<AnyCard>): AnyTrain => ({ ...t, cards: t.cards.map((x, k) => (k === i ? { ...x, ...c } : x)) });
   for (const [i, c] of t.cards.entries())

@@ -2,6 +2,7 @@
 // anchor that holds one card (a hand card's button, an offered card's), reads the card's face from its element here, for
 // its words and its upgrades (ui/Tip.tsx `CardSection`; the kit's GRAMMAR.md rule 7).
 
+import type { ReactNode } from "react";
 import type { CardFace } from "../../game.ts";
 
 const faces = new WeakMap<Element, CardFace>();
@@ -14,6 +15,13 @@ export function setCardFace(el: Element, face: CardFace | null): void {
   if (face === null) faces.delete(el);
   else faces.set(el, face);
 }
+
+/** A card at this size, all of it. */
+export type Whole = (w: number, h: number) => ReactNode;
+const wholes = new WeakMap<Element, Whole>();
+/** Registers how the card is drawn whole that this element shows a strip of (NarrowFace.tsx), or a copy of it (stage/fx/fx.ts). */
+export const setWhole = (el: Element, whole: Whole): void => void wholes.set(el, whole);
+export const wholeOf = (el: Element): Whole | null => wholes.get(el) ?? null;
 
 /**
  * The card an explanation's anchor is: the anchor itself, or the one card it holds (a button round a card). Null for

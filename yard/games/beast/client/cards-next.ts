@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { foesNext, pagesNext } from "./engine.tsx";
 import { ruthIsThere } from "./ruth-there.ts";
+import { photosNow } from "./next.ts";
 import { RUTH_ART } from "./table.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
@@ -17,7 +18,7 @@ import { pileCards } from "./table.tsx";
 const isCard = (x: unknown): x is string => typeof x === "string" && Object.hasOwn(game.content.cards, x);
 
 /** Every card a page's own facts name, in the order they stand there. */
-export function cardsOn(o: BeastObs): readonly string[] {
+function cardsOn(o: BeastObs): readonly string[] {
   const found: string[] = [];
   const look = (x: unknown): void => {
     if (x === null || typeof x !== "object") return;
@@ -29,7 +30,7 @@ export function cardsOn(o: BeastObs): readonly string[] {
 }
 
 /** The cards to draw next, nearest first, each once. */
-export function cardsNext(m: Pick<Model, "obs" | "shown" | "view">): readonly string[] {
+function cardsNext(m: Pick<Model, "obs" | "shown" | "view">): readonly string[] {
   if (m.obs === null) return [...new Set(game.content.starterDeck.map(String))];
   return [...new Set([...cardsOn(m.obs), ...pileCards(m, "draw").map((c) => c.card as string), ...m.obs.run.deck.map((c) => c.card as string)])];
 }
@@ -38,6 +39,7 @@ export function cardsNext(m: Pick<Model, "obs" | "shown" | "view">): readonly st
 export function useCardsNext(m: Model): void {
   const { obs } = m;
   useEffect(() => {
+    photosNow(obs);
     const next = cardsNext(m), keys = (cards: readonly string[]) => [...new Set(cards.map(keyOf))];
     const all = keys(Object.keys(game.content.cards));
     drawSoon(keys(next), all);

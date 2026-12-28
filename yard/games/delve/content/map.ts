@@ -4,7 +4,7 @@
 // reached as a stop. Every kind is shown by its word from the act's start; nothing is hidden on purpose.
 //
 // Rows count from 0, as the core counts. Row 0 is the act's cold open alone, one of its three (A4), so the run's first
-// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is one of the act's middle fights alone, where the middle band's scene plays on
+// fight is a first minute's fight (T5's measures read The King's Wolves, one of the meadow's three). Row 3 is one of the act's middle fights alone, where the middle band's scene plays on
 // every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
 // two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
@@ -73,6 +73,7 @@ export const MAP: MapRules = {
   // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
   caseRows: CASE_ROWS,
   // 2026-12-23, as asked: every stop after the act's first waits for the press on the map, one way on or many, for on a
-  // phone the stall's LEAVE walked into a hard fight with no map between.
-  waits: ["rooms"],
+  // phone the stall's LEAVE walked into a hard fight with no map between. So does the act's first, once a raise is made before it
+  // ("acted"): Act 2 opens on its map with ore to spend, and the last raise walked into the fight (a player by hand, 2026-12-28).
+  waits: ["rooms", "acted"],
 };

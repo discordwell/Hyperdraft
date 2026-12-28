@@ -25,6 +25,7 @@ import { MAP_OFFERS_CSS } from "./map-offers.tsx";
 import { PHONE_CSS } from "./phone.ts";
 import { PRIZE_CSS } from "./prize.tsx";
 import { SAID_CSS } from "./said.tsx";
+import { SHELLS_CSS } from "./shells.tsx";
 import { TAKES_CSS } from "./takes.tsx";
 import { OUT_CSS } from "./out.tsx";
 import { WHOLE_CSS } from "./whole.tsx";
@@ -89,7 +90,6 @@ const FRONT = `
 .m-figure img { position: relative; height: 100%; width: auto; display: block; }
 .m-figure[data-of="foe"] { margin-left: -4%; }
 .m-figure[data-of="her"] { z-index: 1; }
-.m-figure[data-of="cast"] { margin-right: -6%; }
 .m-killed { display: block; } .m-killed > canvas { position: absolute; right: 0; bottom: 12%; } .m-killed > .m-figure { position: absolute; left: 1.5%; bottom: 0; }
 .m-frieze { position: absolute; left: 0; right: 0; top: 0; }
 .m-frieze > img { position: absolute; left: 27%; bottom: calc(24 * var(--u)); width: auto; }
@@ -122,8 +122,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told nav > button:last-child { font-size: max(21px, calc(40 * var(--u))); }
 .m-told nav button, .m-told nav button:hover { text-decoration: underline ${INK.horn} 3px; text-underline-offset: 7px; } .m-told nav button:hover { text-decoration-thickness: 5px; }
 /* In her book it lies on the leaf; the tabs are for the page it lies over. */
-body:has(.m-told[data-bound]) [data-region="run-bar"] button:is(.m-tab, [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
-.m-upright .m-standing { left: 18px; bottom: 190px; }
+body:has(.m-told[data-bound]) [data-region="run-bar"] button:is(.m-tab, [data-control="rules"], [data-control="sound"], [data-control="settings"]) { visibility: hidden; }
 .m-dots { display: flex; gap: 7px; }
 .m-dots i { width: 9px; height: 9px; border: 1.5px solid ${INK.iron}; }
 .m-dots i[data-on] { background: ${INK.iron}; }
@@ -180,6 +179,7 @@ const MAP = `
 .m-map .m-stop[data-stop-been="next"][data-stop-kind="hard"] i { --on: ${INK.umber}; box-shadow: inset 0 0 0 calc(3.4 * var(--u)) ${INK.horn}; }
 .m-map .m-stop[data-stop-been="next"] i svg { width: 62%; height: 62%; }
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
+.m-map .m-stop[data-mark][data-stop-been="next"] i { outline-color: ${INK.lobster}; }
 .m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
 /* What the climb to it costs, under the stop: on her Climbing Irons all four looked alike (a stranger, 2026-12-23). */
@@ -208,6 +208,8 @@ const MAP = `
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
+/* What lies under the list can be pressed; a line of it has its own words. */
+.m-map[data-form="desk"] .m-ahead li { pointer-events: auto; }
 
 .m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
@@ -269,6 +271,9 @@ const REST = `
 /* Dusk falls over the whole page, and in the picture the gold goes blue (pages/sleeper.tsx). */
 .m-dusk { position: absolute; inset: 0; pointer-events: none; background: ${MANNER.book.dusk}; mix-blend-mode: multiply; animation: m-dusk ${SLEEPS.dusk}ms ease-out both; }
 .m-night { animation: m-dusk ${SLEEPS.dusk}ms ease-out both; } .m-night > * { position: absolute; inset: 0; }
+/* At an event a night goes by: it stayed, and the page looked switched off (a player on a phone, 2026-12-27). */
+.m-event ~ .m-dusk { opacity: 0; animation: m-goes-by 2600ms ease-in-out both; }
+@keyframes m-goes-by { from, to { opacity: 0; } 20%, 55% { opacity: 1; } }
 @keyframes m-dusk { from { opacity: 0; } }
 .m-acted.m-sleeper { overflow: visible; } .m-sleeper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .12s; } .m-sleeper svg[data-asleep] { opacity: 0; }
 .m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }
@@ -283,6 +288,7 @@ const EVENT = `
 
 const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-relics"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
+[data-region^="drawer-"] > .row:first-child button { background: transparent; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
 .m-means { margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); line-height: 1.25; }
@@ -304,9 +310,16 @@ const DECK = `
 .m-ask { margin: auto 0 0; } .m-ask + nav, .m-why + nav { margin-top: 0; }
 .m-why, .m-ask .m-way { font-size: ${grown("max(16px, calc(26 * var(--u)))")}; }
 .m-end-side > .m-why { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid ${INK.horn}; line-height: 1.3; }
-.m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
+.m-end-side.m-end-side.m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
 .m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
 .m-why > .m-way { flex: none; } .m-why-now { width: 100%; } .m-why-now progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: ${MANNER.book.initial.skill}; }
+.m-end-side:not([data-more]) [data-scroll-more="why"] { display: none; } .m-why > [data-scroll-more] { align-self: stretch; margin-bottom: calc(-10 * var(--u)); }
+/* Where the column is too short for all of it (fits.ts): less between its parts and smaller letters, then a smaller name, cards and relics, then the relics in one row, and no more of how she died beside why. */
+[data-form="desk"] .m-end-side[data-tight] { gap: calc(9 * var(--u)); } [data-form="desk"] .m-end-side[data-tight] .m-end-by { margin-bottom: calc(6 * var(--u)) !important; } [data-form="desk"] .m-end-side[data-tight] .m-where { margin-top: calc(9 * var(--u)); font-size: ${grown("max(15px, calc(26 * var(--u)))")}; }
+[data-form="desk"] .m-end-side[data-tight] :is(.m-why, .m-ask .m-way) { font-size: ${grown("max(16px, calc(23 * var(--u)))")}; } [data-form="desk"] .m-end-side[data-tight] > .m-why { padding-top: calc(8 * var(--u)); gap: calc(4 * var(--u)); line-height: 1.24; }
+[data-form="desk"] .m-end-side:is([data-tight="2"], [data-tight="3"]) { --name: .8; } [data-form="desk"] .m-end-side:is([data-tight="2"], [data-tight="3"]) .m-initials i { width: max(16px, calc(23 * var(--u))); height: max(16px, calc(23 * var(--u))); font-size: max(13px, calc(19 * var(--u))); } [data-form="desk"] .m-end-side:is([data-tight="2"], [data-tight="3"]) .m-kept .m-thing { width: 34px; height: 34px; }
+[data-form="desk"] .m-end-side[data-tight="3"] .m-kept { flex-wrap: nowrap; } [data-form="desk"] .m-end-side[data-tight="3"] .m-kept .m-thing { flex: 0 1 34px; min-width: 12px; } [data-form="desk"] .m-end-side[data-tight="3"][data-asked] .m-where { display: none; }
+[data-form="phone"] .m-end-side[data-tight] > .m-why { padding-top: 3px; gap: 2px; font-size: 15px; line-height: 1.22; }
 .m-end nav { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start; gap: calc(6 * var(--u)) calc(12 * var(--u)); margin-top: auto; }
 .m-end [data-control="undo"] { flex-direction: row !important; gap: 7px !important; padding: 2px 16px 2px 12px !important; font-size: max(16px, calc(24 * var(--u))) !important; }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
@@ -322,6 +335,7 @@ const DECK = `
 .m-run-window { position: absolute; inset: calc(-.4 * var(--row)) 0 0; padding-top: calc(.4 * var(--row)); overflow: clip; pointer-events: none; }
 .m-run[data-goes] .m-run-window { left: calc(-1 * var(--side)); right: calc(-1 * var(--side)); overflow: auto hidden; scrollbar-width: none; overscroll-behavior: contain; }
 .m-run[data-goes] .m-run-in { box-sizing: border-box; padding: 0 var(--side); pointer-events: auto; cursor: grab; } .m-run[data-goes] .m-run-in:active { cursor: grabbing; }
+.m-run-window[data-on] { mask-image: linear-gradient(90deg, #000 calc(100% - .7 * var(--row)), transparent); }
 .m-run-in { position: relative; display: flex; align-items: flex-end; height: var(--row); }
 .m-run-ground { position: absolute; left: 0; bottom: -1px; }
 .m-run-fight { position: relative; flex: none; height: 100%; pointer-events: auto; outline-offset: 2px; }
@@ -336,4 +350,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${LIVELY_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${MAP_OFFERS_CSS}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${SHELLS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${LIVELY_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${MAP_OFFERS_CSS}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

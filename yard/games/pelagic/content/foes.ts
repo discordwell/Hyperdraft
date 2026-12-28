@@ -2,7 +2,8 @@
 // `FallFoe`) and as core's actions. The rules: docs/yard/pelagic/anew/rules.md 2, 5 and 9.
 //
 // The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`), or
-// what its own `easier` says; a kin is a creature, and its body is the same on both. The plain hunts of Act 2 are set to
+// what its own `easier` says; a kin is a creature, and its body is the same on both. A boss and the plain hunts of Act 3 have
+// more on Hard than their rows say (`onHard`), and Regular is reckoned from the row. The plain hunts of Act 2 are set to
 // cost there a third of what they do on Hard (2026-12-25: they cost a newcomer 2 health of 80, and he won 13 of 20 runs).
 //
 // A hunter's turn is its place in `turns`: turn 1 it circles, from turn 2 it hunts, and the turn after the last of them it
@@ -23,6 +24,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
+import { HARD } from "../mechanics/fall/foes.ts";
 import { DOWN_THERE, GOES_UP, IN_DARK, STILL, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
@@ -207,7 +209,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), heavy(9)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
   "a1-mackerel": { name: "Snake Mackerel", health: 30,
-    own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
+    own: { word: "told", says: "Every other turn it dives: it can't strike you, you can strike it." },
     turns: again([[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(14), light(6), light(5), light(5)], [rest("Dive")], [heavy(16), light(7), light(6), light(5)], [rest("Dive")]]),
     frenzy: [[heavy(16), light(7), light(6), light(6)], [rest("Dive")]] },
   // A way past guards that sting.
@@ -216,7 +218,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7, "sting"), heavy(11), light(4)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 32,
-    own: { word: "told", says: "It eats 2 food on turn 4, and strikes harder for each." },
+    own: { word: "told", says: "If food lies on the sand as turn 4 starts, it eats up to 2 and strikes harder for each." },
     turns: again([[grow(1)], [light(3), light(1)], [heavy(10), light(4), light(2)], [eat(2), light(5), light(4), light(3)], [heavy(12), light(5), light(3), light(2)], [light(8), light(5), light(4)], [heavy(13), light(5), light(4)], [light(9), light(6), light(4)]]),
     frenzy: [[light(8), heavy(12), light(4)]] },
   // An answer to a full pack.
@@ -274,7 +276,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), light(3), heavy(10, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 58,
-    own: { word: "cuts", says: "However many strike it, each takes that much damage." },
+    own: { word: "cuts", says: "If 2 strike it, each takes 2. If 3 do, each takes 3." },
     turns: [[grow(1)], [heavy(14, "gape"), light(6), light(4)], [light(9), light(7), light(4)], [heavy(15, "gape"), light(8), light(4)], [light(10), light(7), light(5)]],
     frenzy: [[light(10), light(7), heavy(14, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
@@ -348,7 +350,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other
   // next turn. Once both her lamps are open the first way is shut, and whoever spends on two colours has neither next turn.
   "boss-2c": { name: "The Flasher", health: 100, how: "reach",
-    own: { word: "blinds", at: 52, says: "The colour you spend most on gives you no mana next turn." },
+    own: { word: "blinds", at: 52, says: "The colour whose cards cost you most gives you no mana next turn." },
     turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
     frenzy: [[light(14), heavy(18), light(10)]],
     turned: { turns: [[light(13), light(11), light(9)], [heavy(18), light(11), light(9)]], frenzy: true } },
@@ -385,7 +387,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(9), heavy(12), stir(3)]], grows: 2, easier: { health: 85, strike: 2 } },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
-    own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
+    own: { word: "buried", says: "Your strikers cannot find it, but each guard that its strike reaches hits it back." },
     turns: [[grow(1)], [light(17), light(12), light(7)], [heavy(23), light(16), light(10)], [light(20), light(15), light(11)], [heavy(24), light(18), light(12)]],
     frenzy: [[light(20), light(17), heavy(23)]], grows: 2, easier: { health: 85, strike: 6 } },
   // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
@@ -416,7 +418,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "You win once it is out of breath, and a guard that lives through its first strike costs it one." },
+    own: { word: "breath", at: 7, says: "You win once it is out of breath. A guard that lives through the first strike of a turn costs it one." },
     turns: [[grow(1)], [light(18), light(16)], [heavy(24), light(19)], [light(19), light(16), light(14)], [heavy(25), light(18), light(15)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
     frenzy: [[heavy(22), light(16), light(15), light(13)], [heavy(25), light(17), light(16), light(14)]], easier: { health: 85, strike: 5 } },
@@ -457,6 +459,34 @@ export type Easier = { readonly health: number; readonly strike: number };
 export const EASIER = { health: 85, strike: 1 } as const satisfies Easier;
 export const easierOf = (key: FightKey): Easier => HUNTER_SPECS[key]?.easier ?? EASIER;
 
+/**
+ * What a boss, and a plain hunt of Act 3, has on Hard on top of its row, a little of three things at once (the owner's agent, 28 December 2026: since the
+ * whale's stop a first run on Hard was won 11 times of 19, and about one in five is meant; docs/yard/BRIEF.md 5.199: never
+ * health alone). Its health and each strike of its own in hundredths of the row's; and the row's turn `without` is not there,
+ * so that from then on it strikes each turn as the row has it a turn later, and its frenzy is a turn sooner too. Turn 2 is as
+ * soft as ever: it is the turn that says what this hunt is. Mother Holdfast keeps her first squeeze,
+ * and the Hagfish Knot its only meal.
+ */
+export const MORE_ON_HARD = { health: 110, strike: 110, without: 3 } as const;
+const WITHOUT: Partial<Readonly<Record<FightKey, number>>> = { "boss-2b": 4, "a3-first-slime": 4 };
+const raised = (n: number, by: number): number => Math.round((n * by) / 100);
+export const hasMore = (key: FightKey): boolean => FIGHTS.some((f) => f.key === key && (f.tier === "boss" || (f.act === 3 && f.tier === "normal")));
+/** A fight's hunter as it is on Hard. Its rule's marks on its health stay as they are written (mechanics/fall/foes.ts `onHealth`). */
+export function onHard(key: FightKey): HunterSpec {
+  const h = HUNTER_SPECS[key]!;
+  if (!hasMore(key)) return h;
+  const { health, strike, without } = MORE_ON_HARD;
+  const harder = (t: Turn): Turn => t.map((m) => (m.does === "strike" ? { ...m, n: raised(m.n, strike) } : m)) as unknown as Turn;
+  const each = (ts: readonly [Turn, ...Turn[]]): readonly [Turn, ...Turn[]] => ts.map(harder) as unknown as readonly [Turn, ...Turn[]];
+  const { turned } = h;
+  return {
+    ...h, health: raised(h.health, health),
+    turns: each(h.turns.filter((_, i) => i + 1 !== (WITHOUT[key] ?? without)) as unknown as readonly [Turn, ...Turn[]]),
+    frenzy: each(h.frenzy),
+    ...(turned === undefined ? {} : { turned: { ...turned, turns: each(turned.turns), ...(turned.answers === undefined ? {} : { answers: harder(turned.answers) }) } }),
+  };
+}
+
 const opOf = (m: Move, less: number): Op =>
   m.does === "strike" ? { op: "attack", amount: Math.max(1, m.n - less), times: 1, flags: [...m.flags] } : { op: "mech", id: FALL, ev: m.does, n: m.n };
 
@@ -493,12 +523,9 @@ const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisf
 /** A turn with each of its strikes made so many times over. */
 const made = (t: Turn, times: number): Turn => t.flatMap((m): readonly Move[] => (m.does === "strike" ? Array.from({ length: times }, () => m) : [m])) as unknown as Turn;
 
-/** A fight's hunter as core holds it, made from its row above. */
-export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
-  const h = HUNTER_SPECS[fight.key];
-  if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
+/** Every turn a hunter may take, in every form its own rule may ask for: those before its frenzy, its frenzy, the forms, and those once its hunt has turned. */
+function actionsOf(h: HunterSpec, easier: Easier) {
   const { own } = h;
-  const easier = easierOf(fight.key);
   const raging = h.frenzy.map(frenzied);
   // One that strikes once for so much health it has: each turn as it is at full health, and a form of it for every number of strikes it may be left with.
   const most = own?.word === "fewer" ? strikesLeft(h.health, own.each) : 1;
@@ -528,17 +555,35 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     return left.length === t.length || left.length === 0 ? [] : [actionOf(`${id}_dry`, left, easier, h.how)];
   });
   const turned = (h.turned?.turns ?? []).map((t, i) => actionOf(`turned_${i + 1}`, h.turned!.frenzy ? frenzied(t) : t, easier, h.how));
-  const [first, ...others] = [...opener, ...frenzy, ...dry, ...forms, ...turned];
+  return { opener, frenzy, forms: [...dry, ...forms], turned };
+}
+const NO_LESS: Easier = { health: 100, strike: 0 };
+/** The turns one has of its own on Hard, by the same names after `HARD`. */
+const hardActions = (key: FightKey): readonly ActionDef[] => {
+  if (!hasMore(key)) return [];
+  const { opener, frenzy, forms, turned } = actionsOf(onHard(key), NO_LESS);
+  return [...opener, ...frenzy, ...forms, ...turned].map(({ hardEffect: _same, ...a }) => ({ ...a, id: actionId(`${HARD}${a.id}`) }));
+};
+
+/** A fight's hunter as core holds it, made from its row above. */
+export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
+  const h = HUNTER_SPECS[fight.key];
+  if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
+  const { own } = h;
+  const easier = easierOf(fight.key);
+  const { opener, frenzy, forms, turned } = actionsOf(h, easier);
+  const [first, ...others] = [...opener, ...frenzy, ...forms, ...turned, ...hardActions(fight.key)];
   const [round, ...rounds] = frenzy.map((a) => a.id);
   const data: FallFoe = {
     role: "hunter",
     family: fight.family,
-    power: strikePowerOf((h.awake ?? h.turns).map((t) => made(t, most))),
+    power: strikePowerOf((h.awake ?? h.turns).map((t) => made(t, own?.word === "fewer" ? strikesLeft(h.health, own.each) : 1))),
     ...(h.dark === true ? { dark: true } : {}),
     ...(h.second === undefined ? {} : { second: h.second }),
     ...(own === undefined ? {} : { own }),
     ...(h.turned === undefined ? {} : { turned: { turns: turned.length, frenzy: h.turned.frenzy, grow: h.grows ?? 1 } }),
     stages: { hunts: own?.word === "sleeps" ? own.until : 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
+    ...(hasMore(fight.key) ? { written: h.health } : {}),
   };
   return {
     id: foeId(hunterOf(fight.key)),
@@ -547,7 +592,7 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     acts: [fight.act],
     role: ROLE[fight.tier],
     hp: Math.round((h.health * easier.health) / 100),
-    hardBaseHp: h.health,
+    hardBaseHp: onHard(fight.key).health,
     pattern: { actions: [first!, ...others], opener: opener.map((a) => a.id), then: { kind: "cycle", order: [round!, ...rounds] }, swaps: [] },
     triggers: [],
     mech: { [FALL]: data as unknown as Json },

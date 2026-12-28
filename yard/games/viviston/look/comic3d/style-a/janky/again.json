@@ -1,0 +1,47 @@
+[
+ {
+  "prompt": "The first reference picture is a finished photograph. Make it once more, exactly as it is: the same ten people at the same places with the same faces, poses, clothes and map, the same bent lens and the same light. Only ONE thing changes: the FOUR people with small tusks (the one who eats at the upper left, the laughing one at the lower left who waves, the girl in the middle in front, and the woman at her right) are no human beings but MELK, an alien people, and must look like it: their skin everywhere, on faces, ears, hands, and the bare arm at the lower right, is grey-olive (about 128, 124, 98; in shade 92, 90, 70), dull and a little leathery, with olive-brown lips, not pink and not brown; their noses are broad and very flat; and instead of curls they have short, dense, stiff grey-brown bristles like a boar's. The second reference picture shows how a Melk looks; its drawn manner is NOT to be used. The happy, gap-toothed laugh of the girl in front stays as it is. No lettering, no frame. The picture is 3 to 2.",
+  "out": "out/event-directions-2.png",
+  "refs": [
+   "out/event-directions.png",
+   "in/melk.png"
+  ],
+  "key": false
+ },
+ {
+  "prompt": "The first reference picture is a finished courtroom sketch in pastel on toned paper. Make it once more, in the same manner, with the same hall, the same three judges, the same two small guards, the same wooden rail and the same spectators at the same places. Only the ACCUSED, the gigantic blue-grey hand in the middle, is drawn anew, for it was wrong: it had two arms.\nNow it is ONE single raised HAND on ONE single wrist: the wrist comes up out of the floor inside the little wooden rail, and over it stands the hand UPRIGHT, its palm towards us, its four fingers straight up and close together, its thumb a little aside, like a hand that is raised to swear an oath. The fingertips are the highest point, a little under the upper edge of the picture; over them there is nothing but paper. Five fingers, right proportions, clear creases in the palm, short grey-brown nails that are not seen from this side. It is as high as four people, stands very straight and tries hard to make a good impression. The second reference picture shows its color and hide; its manner is NOT to be used. Plain light, no glow. No lettering, no numerals, no signature, no frame. The picture is 3 to 2.",
+  "out": "out/event-trial-2.png",
+  "refs": [
+   "out/event-trial.png",
+   "in/hand2.png"
+  ],
+  "key": false
+ },
+ {
+  "prompt": "The reference pictures only show what somebody or something looks like; their manner is NOT to be used. A CHROMOLITHOGRAPH, like the large old wall charts that hung in classrooms: fine stipple dots and soft flat tints on slightly yellowed paper, clear dark contours, muted brick, sage, cream and slate, everything carefully observed and easy to read.\nWe hang outside in the sky, close before the long window of a school ship of the Lishanist Court, that is white and severe and goes through the whole width of the picture. Behind the one long pane stand and press together some FIFTEEN CHILDREN of about eight of this tall alien people (second and third reference pictures): silver-grey, smooth bare heads, long thin necks, large eyes, all in the same grey pleated school smocks; but no two of them behave alike. Two have pressed their noses and palms flat against the pane; one stands on another's shoulders; one hides and looks out between his fingers; three argue and point; one draws what she sees on the misted pane with a finger; one very small one holds up his own hand with the fingers spread and compares it; one looks bored at the clock; one laughs so hard that he has to hold on to his neighbour. Behind them their tall, thin TEACHER in a pleated robe stands with a pointer before a chart of a perfectly regular body and has turned round, her mouth open.\nIn front, outside, from the lower right corner, as large as four of the children, comes the top of a gigantic blue-grey HAND (first reference picture), the index finger bent, that taps very gently with its fingertip on the outside of the pane, exactly where the smallest one holds up his hand. The light is plain and even: no beam, no glow, no halo. Every hand and arm belongs to somebody one can see and has the right number of fingers. No lettering, no numerals, no signature, no frame. Nobody real and nobody known. The picture is 16 to 9, much wider than high, and filled to its edges.",
+  "out": "out/event-school.png",
+  "refs": [
+   "in/hand2.png",
+   "in/court-paint.png",
+   "in/school.png"
+  ],
+  "key": false
+ },
+ {
+  "prompt": "The first reference picture is a finished picture of a stained glass window. Make it once more exactly as it is: the same glass, the same lead lines, the same soldier in the same pose, the same lance, hand, helmet and bird. Only ONE thing changes: he is FAST ASLEEP, so BOTH his eyes are completely SHUT: two heavy closed lids of the same olive as his face, each with one dark curved line for the lashes at its lower edge, no yellow, no pupil, nothing of an eye to be seen; and his mouth hangs open a little more slackly, with a small drop at the corner. Flat daylight, no glow. No lettering, no frame. The picture is 3 to 2.",
+  "out": "out/event-asleep-2.png",
+  "refs": [
+   "out/event-asleep.png"
+  ],
+  "key": false
+ },
+ {
+  "prompt": "The first reference picture is a finished instant photograph. Make it once more exactly as it is, with everything at the same place: the man and his face and smile, the suitcase, the lamp, the mattress, the picture, the lemon tree and the round window. Only TWO things change. First: the man's skin is DARK BROWN everywhere, on face, ears, neck, hands and knees, as dark as in the second reference picture, which shows this very man (about 116, 74, 52 on the cheek, 84, 52, 38 in shade), also under the flash; and his hair is black and short with small tight curls. Second: behind the round window there is no sea and no boat, but only an even, pale turquoise sky, and in it, far away, a slim ship without a hull in water: a long rounded body, slate blue above and pink below, that floats freely in the air, with five thin blue-grey arms that wave from its back. Flat light from the camera's flash, no glow. No lettering, no frame. The picture is square.",
+  "out": "out/event-wilfBack-2.png",
+  "refs": [
+   "out/event-wilfBack.png",
+   "in/wilf-is.png"
+  ],
+  "key": false
+ }
+]

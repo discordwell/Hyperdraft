@@ -9,7 +9,7 @@
 // The story is seen, and hardly said (the owner, 2026-12-23: "There are a lot of words and they just mean nothing";
 // "Roguelikes are usually better with a story that is invisible if you have to have one"). A line stands here only where a
 // page says it, and a page says it only where it tells something true which cannot be seen: on the run's introduction
-// (client/intro.ts), why Maren goes down and who else wants the whale; on the page of a hunt's reward (`close`,
+// (client/intro.ts), why Maren goes down, who else wants the whale and why she is hunted; on the page of a hunt's reward (`close`,
 // client/said.tsx), that what was beaten comes to the whale with her. Every other scene is the outline alone: the reasons
 // of what stands on the page, which nobody gives. An Unknown says its title and its ways.
 //
@@ -100,7 +100,7 @@ const act1: Scene[] = [
     meets: meet(["scout", "player"], ["elder", "mate"], ["mate", "elder"], ["player", "mate"]),
     objects: ["goal", "clutch"], states: ["hook.fall", "hook.want"],
     lines: [
-      { ...say("player", "That whale is dead. It's going all the way to the bottom."), when: "the first picture: the shelf's edge, and a whale sinking past it" },
+      { ...say("player", "Whisk, Bosun, that whale is dead. It's going all the way to the bottom."), when: "the first picture: the shelf's edge, and a whale sinking past it" },
       { ...say("elder", "One of those feeds the bottom for years."), when: "the second picture: shapes rising toward the whale from all over the blue, and close by a huge grey shark, very slow" },
       say("player", "Then that's where I'm laying my eggs."),
     ],
@@ -108,7 +108,7 @@ const act1: Scene[] = [
   {
     key: "a1-call", act: 1, day: 0.5, slot: "call", title: "Hundreds of Them", fight: false,
     meets: meet(["villain", "mate"], ["rank", "mate"]), states: ["villain.whole"],
-    lines: [{ ...say("villain", "That whale is for my pack, every bit of it."), when: "the third picture: squid all round the gang, hundreds of them, flashing red and white, the biggest close" }],
+    lines: [{ ...say("villain", "That whale is for my pack. Follow us down, and I'll set every hunter in the sea on you."), when: "the third picture: squid all round the gang, hundreds of them, flashing red and white, the biggest close" }],
   },
   first("a1-first-stragglers", 1, "Stragglers"),
   first("a1-first-threads", 1, "A Curtain of Threads"),
@@ -237,7 +237,7 @@ const act3: Scene[] = [
   // no reward: its close is the picture of the won run.
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Carmine", fight: true, states: ["end.left"],
-    opening: shown("Carmine on the whale"), close: shown("the pack gone, and Old Hollis on his way to him"),
+    opening: shown("Carmine on the whale"), close: shown("Carmine lying by the whale, his pack leaving without him, and Old Hollis on his way to him"),
   },
   // Maren in the shelter of the whale's jaw, her eggs hung from the bone in pale strings; Bosun on guard.
   {
@@ -405,7 +405,7 @@ const SECONDS: Readonly<Record<string, Second>> = {
         opening: shown("above, the last thin blue; below, dark. A big brown sea lion swims to and fro at the edge of the light, right across the way down. Bosun's tail is torn"),
         close: shown("the Bull Sea Lion turning for another pass"),
       },
-      "a1-boss": { title: "The Bull Sea Lion", opening: shown("the Bull Sea Lion between the gang and the dark"), close: shown("the Bull Sea Lion going up for air with nothing in his jaws") },
+      "a1-boss": { title: "The Bull Sea Lion", opening: shown("the Bull Sea Lion between the gang and the dark"), close: shown("the Bull Sea Lion on his back over the canyon, the last of his air going up from him") },
     },
   },
   "boss-1d": {
@@ -422,7 +422,7 @@ const SECONDS: Readonly<Record<string, Second>> = {
         opening: shown("above, the last thin blue with a pink sail on it; below, dark. Long blue strings hang from the sail right across the way down. Bosun's tail is stung"),
         close: shown("the strings of the Man o' War drawing up for another pass"),
       },
-      "a1-boss": { title: "The Man o' War", opening: shown("the Man o' War over the gang, its strings between them and the dark"), close: shown("the sail of the Man o' War lying flat on the water, nothing hanging from it") },
+      "a1-boss": { title: "The Man o' War", opening: shown("the Man o' War over the gang, its strings between them and the dark"), close: shown("the Man o' War limp over the canyon, its sail fallen flat") },
     },
   },
   "boss-2b": {

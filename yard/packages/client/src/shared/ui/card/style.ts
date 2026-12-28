@@ -23,6 +23,7 @@ export const CARD_CSS = `
 /* On a card too narrow for its name to lie level (Card.tsx TURNED), they stand one under another. */
 .enc-band[data-turned] { padding: 0; justify-content: center; }
 .enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
+.enc-foot { flex: 1 1 0; min-width: 0; margin-left: 8px; display: flex; justify-content: flex-end; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 .enc-band[data-tight] .sym-lit { padding-inline: 1px; }
@@ -47,7 +48,12 @@ export const CARD_CSS = `
   background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px));
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
+/* New words over several lines: a line's ground is painted after the words of the line above, so it begins under their tails (2026-12-27: it cut the y's and p's). */
+.up-new[data-up="new"] { background: linear-gradient(var(--spot) 0 0) 0 100% / 100% calc(100% - 0.2em) no-repeat; }
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }
+/* A press on a word in something that acts is that thing's, and a finger has no pointing: there it is bold and wears no
+   line, which says "press me" (a hold tells it). Regression (a player by thumb, 2026-12-28): "window", pressed on a relic offered, took the relic. */
+[data-form="phone"] :is(button, [role="button"], [data-tip-acts="true"]) .kw { border-bottom-color: transparent; }
 .kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
 .kw-link:hover { border-bottom-style: solid; }
 /* A word inside a held explanation (Words.tsx TipTerm): a way on in, underlined by its own decoration, since under a finger

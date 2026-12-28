@@ -21,6 +21,8 @@ import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { SITS, SITS_THERE, WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
+import { afraid } from './fear.ts';
+import { speaker } from './saying.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
@@ -35,6 +37,8 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
+import { fights, filmFigure } from './body/film-figure.ts';
+import { photograph, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -179,10 +183,12 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null, own: 0, aim: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, ran: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null, own: 0, aim: null };
   let last = 0;
   // Where the stage had it last, in its own heights: it is moved before it is animated (cinema/scene.tsx `place`).
   let place: number | null = null;
+  // Where on the stage it set out from in fright.
+  let ranFrom: number | null = null;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
   let measured = false;
@@ -201,6 +207,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null, man: Man | null = null, ape: Aping | null = null;
+  /** What the photographs of one who has some stand in. */
+  const carried = new THREE.Group();
   /** The trained man one of the others is built on, and what stands in his place out of a painting. */
   let trained: Trained | null = null, wearing: Worn | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
@@ -451,7 +459,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     const on = root.parent?.parent ?? null, here = on === null ? 0 : on.position.x / (on.scale.x || 1), took = time - last;
     mood.goes = act !== null || walked !== null || (struck !== null && struck.ms < FLINCH) || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
     place = here;
-    idle += (time - last) * (its === 'trained' || its === 'upright' || its === 'polite' || its === 'tar' || its === 'limbed' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
+    ranFrom = way === null || on === null || act?.name !== FLEES ? null : ranFrom ?? on.position.x;
+    mood.ran = ranFrom === null ? 0 : (on!.position.x - ranFrom) / (on!.scale.x || 1);
+    idle += (time - last) * (its === 'trained' || its === 'upright' || its === 'polite' || its === 'tar' || its === 'limbed' || its === 'iron' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
@@ -481,7 +491,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
-    wearing?.stands(time, leant);
+    // In a move of its own that hits him it is in its blow, whether or not it leans into it (the scream of SCP-7598).
+    wearing?.stands(time, own !== null && act !== null && (act.blows?.of ?? 0) > 0 && act.at < 0.85 ? 1 : leant);
     wearing?.pales(mood.pale);
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
@@ -508,6 +519,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     if (goes === null) return;
     const [across, up] = goes(time);
     rig.position.set(middle.x + across, middle.y + up, middle.z);
+    carried.position.set(across, up, 0);
     if (under !== null) {
       under.position.x = across;
       under.material.opacity = min(1, up * 6);
@@ -524,7 +536,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
   // And one more to the small fry, whose bones are all over them, so that whoever measures one as it was built finds them where they are (2026-12-24).
-  if (its === 'small' || its === 'limbed' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
+  if (its === 'small' || its === 'iron' || its === 'limbed' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
   measured = true;
   // Out of a file (body/one.ts): he goes where the drawn one's joints go, and that one is unseen. Until his body is here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
@@ -548,12 +560,27 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
   }
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
-  const foe = foeOf(kind);
-  if (trained !== null && foe !== null && hasFoe(foe)) {
+  const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
+  if (shots !== null) {
+    // A thing that is no man is taken off the stage whole, measured as it is by now, and its photographs go where it goes (`carried`).
+    const him = foe === null ? null : (trained as Trained | null);
+    if (him === null) rig.removeFromParent();
+    else {
+      unseen(him.stage);
+      him.rests?.();
+    }
+    root.add(carried);
+    // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
+    const ruth = foe === 'ruth';
+    const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
+    waits = { comes: pictures[0].came };
+  } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
     unseen(him.stage);
+    him.rests?.();
     if (now !== null) wearing = now.wears(him, now.figure, fits, who);
-    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men), fits.shown === undefined) : null;
+    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men, kind), fits.shown === undefined) : null;
     wearing ??= still;
     waits = !small ? waitsForFoe(foe) : still === null ? {} : { comes: still.came };
   }

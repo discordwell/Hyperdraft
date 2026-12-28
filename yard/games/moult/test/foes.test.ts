@@ -3,8 +3,10 @@
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { DRAGS } from "../mechanics/beasts.ts";
-import { able, cardOf, costs, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, shell, sum, until, wears } from "./helpers/fight.ts";
+import { legalActions } from "../../../packages/core/src/index.ts";
+import { nameActions } from "../../../packages/protocol/src/index.ts";
+import { DRAGS, beastsIn } from "../mechanics/beasts.ts";
+import { able, cardOf, costs, does, enc, end, fight, foe, foes, game, go, her, holding, inFight, inHand, loyIn, mark, moult, page, play, says, seen, shell, shows, sum, until, wears } from "./helpers/fight.ts";
 
 const ROOMS = Object.keys(game.content.cases).filter((id) => /^a[123]_/.test(id)), LOYS_NINE = "loy_number_nine";
 const foeAt = (s: GameState, uid: number) => page(s).enemies.find((e) => e.uid === uid);
@@ -123,10 +125,31 @@ it("the Doorhead and the Master Gunner say a turn before what they strike for", 
   expect(struck).toBeGreaterThan(0);
 });
 
+// 25: "Kill it now and it fires 28 as it falls", and it fired 41: so late on Hard its blow is three hits, and the shot as it falls is one.
+it("a Master Gunner fires as it falls what its sign says, and shows its blow as it comes, on every stop", () => {
+  // 28: with the Bit of Fence up the sign over its head said 40, and killed it fired 80.
+  for (const stop of [1, 12]) for (const cast of [0, 17]) for (const relics of [[], ["wedge"]]) {
+    const s = structuredClone(holding(until(fight("a3_battery", "", { hard: true, stop, relics }), "master_gunner", "fires", relics.length === 0 ? 0 : 5), "cut")), gunner = foe(s, "master_gunner");
+    her(s).cast = cast;
+    enc(s).player.block = 0;
+    Object.assign(gunner, { hp: 1, block: 0 });
+    const lands = (n: number): number => (relics.length === 0 ? n : Math.floor(n / 2)), [hit] = seen(s, "master_gunner")!.intent!.parts, blow = hit?.part === "hit" ? `It fires ${lands(hit.perHit)} now${hit.hits > 2 ? `, ${hit.hits} times` : hit.hits === 2 ? ", twice" : ""}.` : "";
+    expect([mark(s, "master_gunner", "primed"), says(s, "master_gunner", "loaded")], `stop ${stop}, ${cast} in her old shell, ${relics.join()}`).toEqual([s.run.hp - go(s, "cut@master_gunner").run.hp, blow]);
+  }
+});
+
 // 23: both looked at once, the bite of the first took her under the Shell it takes, and the second then said 54 for a run of 27.
 it("two Coursers that look at once both say what they then run for", () => {
   const s = fight("a3_coursers", "", { shell: 15, shows: "looks looks" }), told = page(s).enemies.map((e) => sum(e.intent!.parts.map((p) => (p.part === "mech" ? p.n! : 0))));
   expect([told[0]! > 0, page(end(s)).enemies.map(hits)]).toEqual([true, told]);
+});
+
+// 25: "On its knees: It makes no move this turn" stood at the Lord at the Claw, and the claw it had lifted the turn before took 18 health.
+it("a lord on its knees that is marked to make no move makes none", () => {
+  const s = moult(wears(fight("a3_nineteen", "", { hard: true, shell: 15 }), 15)), down = wears(end(s), 0);
+  const lords = ["lord_claw", "lord_legs", "lord_head"].filter((id) => foes(down, id).length > 0);
+  expect(lords.map((id) => [id, says(down, id, "knees")!.includes("no move")])).toEqual(lords.map((id) => [id, shows(down, id) === "kneels"]));
+  expect(lords.map((id) => shows(down, id))).toContain("falls");
 });
 
 // 23: Loy in the Victualler said "it eats you for 50" and took 63.
@@ -203,4 +226,42 @@ it("a foe shows a move it has, whatever makes it move, before and after it is br
     }
   }
   expect([...wrong].slice(0, 20)).toEqual([]);
+});
+
+// 26: each of six relics The Porter owed her was called "moult: 0 Shell for 0 Might", since the moult's name was given to every act of its rule.
+it("a relic The Porter owes her is offered by its name, and that is the one she has back", () => {
+  const relics = ["wedge", "stone", "steel", "bud"], s = play(fight("a2_porter", "cut", { relics, might: 60 }), "cut");
+  const has = (x: GameState): readonly string[] => beastsIn(page(x))!.carried!.relics;
+  const offered = nameActions(game, s, legalActions(game, s)).filter(({ name }) => !/^(play|end turn|moult)/.test(name));
+  const back = offered.map(({ name, legal }) => ({ name, gave: has(s).filter((r) => !has(does(s, (l) => l.key === legal.key)).includes(r)) }));
+  expect(back.map(({ gave }) => gave)).toEqual(relics.map((r) => [r]));
+  for (const { name, gave } of back) expect(name).toContain(game.content.relics[gave[0] as never]!.name);
+});
+
+// 28: Soft and with the Shoehorn on again, she took the Chained Collars back, and 10 Shell came onto her: what stands round the moult stood round that too.
+it("a relic taken back from The Porter is no moult: neither Shell, energy, Might nor health changes by it, whichever she has on by then", () => {
+  const relics = ["shoehorn", "jack", "stone", "steel"], count = (x: GameState): readonly number[] => [enc(x).player.block, enc(x).player.energy, enc(x).player.statuses.grit, x.run.hp];
+  const backs = (x: GameState): readonly string[] => legalActions(game, x).map((l) => l.key as string).filter((k) => k.startsWith("mech:moult:back:"));
+  let s = play(fight("a2_porter", "cut", { relics, might: 60, shell: 0 }), "cut");
+  for (const relic of ["shoehorn", "jack"]) {
+    const key = `mech:moult:back:${relic}`;
+    expect(backs(s)).toContain(key);
+    const then = does(s, (l) => l.key === key);
+    expect(count(then), relic).toEqual(count(s));
+    s = then;
+  }
+  const collars = play(fight("a2_porter", "cut", { relics: ["couple", "jack", "stone", "steel"], might: 60, shell: 0 }), "cut"), key = "mech:moult:back:couple";
+  expect(backs(collars)).toContain(key);
+  const cracked = (x: GameState): number => enc(x).enemies[0]!.statuses.exposed ?? 0;
+  expect(cracked(does(collars, (l) => l.key === key)) - cracked(collars), "the Chained Collars crack a foe who stands alone as soon as she has them again").toBe(2);
+});
+
+// 28: the first of the three lords fell with 31 to spare, the Chained Collars gave that to the suit they stand in, and it was gone while two of them were in it.
+it("what is left of a kill goes on to a foe within reach, and not into the suit round the lords", () => {
+  const s = fight("a3_nineteen", "crusher", { relics: ["couple"], might: 60 }), [suit, claw, , head] = enc(s).enemies;
+  suit!.block = 0;
+  head!.hp = 5;
+  const then = play(s, "crusher", "4"), left = (uid: number) => enc(then).enemies.find((e) => e.uid === uid)?.hp;
+  expect([left(suit!.uid), left(head!.uid)]).toEqual([suit!.hp, undefined]);
+  expect(left(claw!.uid)).toBeLessThan(claw!.hp);
 });

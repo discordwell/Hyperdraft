@@ -8,7 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { ROOM_LINES } from "../content/room-lines.ts";
+import { NAME_DARK, ROOM_LINES } from "../content/room-lines.ts";
 import type { Moment, RoomLine, Voice } from "../content/room-lines.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { isRisen, ruthHeld } from "./acts.ts";
@@ -19,9 +19,10 @@ import type { ScriptRoom } from "./script-stage.tsx";
 import { Bubble, scriptSpots } from "./script-stage.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
+import { filmedIn, nameBox } from "./name-sign.tsx";
 import { ruthIsThere, ruthStand } from "./ruth-there.ts";
 import { says } from "./skin/saying.ts";
-import { INTENT_REACH, INTENT_ROOM, cagedOf, encounterOf, pageObs, standing } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, cageOf, cagedOf, encounterOf, pageObs, signNow, standing } from "./table.tsx";
 
 /** An exchange of a room by its name on the device, with its lines. */
 export type Talk = { readonly id: string; readonly moment: Moment; readonly lines: readonly RoomLine[] };
@@ -40,6 +41,8 @@ export function talkOf(o: BeastObs | null, moment: Moment): Talk | null {
   if (lines === undefined || (ruthHeld(o) && lines.some((l) => l.by === "keeper"))) return null;
   return { id: `room/${key}/${moment}`, moment, lines };
 }
+
+const DARK: Talk = { id: "room/any/dark", moment: "dark", lines: NAME_DARK };
 
 /** What a page that says them has heard on this device; null while none is on (a run played with no page waits for nothing). */
 let heard: ReadonlySet<string> | null = null;
@@ -82,6 +85,7 @@ export function talksNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): rea
   return [
     ...(encounterOf(o)?.turn === 1 && gate?.stage !== "two" ? of("in") : []),
     ...comes,
+    ...(cageOf(o)?.air?.off === true ? [DARK] : []),
     ...(gate?.stage === "two" ? of("changed") : []),
     ...(gate?.stage === "two" && there.some((e) => !isBy(DOORMAN, e)) ? of("helped") : []),
   ];
@@ -102,7 +106,7 @@ const clamp = (x: number, from: number, to: number): number => Math.max(from, Ma
 
 export type SpotOf = { readonly x: number; readonly y: number; readonly w: number; readonly from: "left" | "right" | "below"; readonly tail: number };
 /** Where a thing's line stands: over what is over its head, else beside its head, wherever it covers the least that counts, inside `room`. */
-export function thingSpot(i: { readonly head: { readonly x: number; readonly y: number }; readonly half: number; readonly over: number; readonly size: { readonly w: number; readonly h: number }; readonly room: Rect; readonly clear: readonly Rect[]; /** The others who stand there: covered where nothing else is free. */ readonly bodies: readonly Rect[] }): SpotOf {
+export function thingSpot(i: { readonly head: { readonly x: number; readonly y: number }; readonly half: number; readonly over: number; readonly size: { readonly w: number; readonly h: number }; readonly room: Rect; /** A boss's name over the door, which it never lies on. */ readonly name: Rect | null; readonly clear: readonly Rect[]; /** The others who stand there: covered where nothing else is free. */ readonly bodies: readonly Rect[] }): SpotOf {
   const { head, size: { w, h }, room } = i, gap = 12;
   const inside = (x: number, y: number): { readonly x: number; readonly y: number } => ({ x: clamp(x, room.x + 4, room.x + room.w - w - 4), y: clamp(y, room.y + 4, room.y + room.h - h) });
   const places = [
@@ -113,7 +117,7 @@ export function thingSpot(i: { readonly head: { readonly x: number; readonly y: 
     ]),
   ];
   const own: Rect = { x: head.x - i.half, y: i.over, w: 2 * i.half, h: room.h };
-  const covers = (p: { readonly x: number; readonly y: number }): number => [...i.clear, own].reduce((a, c) => a + under({ ...p, w, h }, c), 0) + 0.2 * i.bodies.reduce((a, c) => a + under({ ...p, w, h }, c), 0);
+  const covers = (p: { readonly x: number; readonly y: number }): number => (i.name === null ? 0 : 1000 * under({ ...p, w, h }, i.name)) + [...i.clear, own].reduce((a, c) => a + under({ ...p, w, h }, c), 0) + 0.2 * i.bodies.reduce((a, c) => a + under({ ...p, w, h }, c), 0);
   const best = places.reduce((a, b) => (covers(b) < covers(a) ? b : a));
   return { x: best.x, y: best.y, w, from: best.from, tail: clamp(best.x + w - head.x - 6, 14, w - 26) };
 }
@@ -191,15 +195,25 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
   if (him === undefined) return null;
   const spots = scriptSpots({ him, her: null, room, clear: [], phone }), { px } = spots;
   const pair = props.lines.filter((x) => x.line.by === "player" || x.line.by === "keeper");
-  const tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, spots.him.w).h + 10, 0);
-  const column: Rect = { ...spots.him, h: tall };
-  const there = [...standing(m), ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
+  const loose = standing(m), there = [...loose, ...cagedOf(m)], her = ruthIsThere(pageObs(m)) ? ruthStand(him) : null;
+  // They end short of whoever is loose, and of what is over its head, and where Ruth stands beside him over hers.
+  // Regression (looked at 2026-12-25): on a phone her own line lay over her face, and over the Doorman's.
+  const short = loose.flatMap((e) => ((s) => (s === undefined ? [] : [Math.min(s.intent.x - INTENT_REACH / 2, s.feet.x - 0.24 * s.height) - spots.him.x - 16]))(l.stands.get(thingFigure(e.uid as unknown as number))));
+  const least = 12 * px, columnOf = (w: number): Rect => {
+    const tall = pair.reduce((a, x) => a + sizeOf(x.line.text, px, w).h + 10, 0);
+    return { ...spots.him, w, y: her === null ? spots.him.y : Math.max(room.y + 4, Math.min(spots.him.y, her.feet.y - her.height - tall)), h: tall };
+  };
+  // Nor on a boss's name over the door (2026-12-28): short of it, and where there is no room for them there, under it.
+  const kase = encounterOf(pageObs(m))?.case.id as string | undefined, hung = kase === undefined ? null : signNow(m, kase), at = hung === null ? null : nameBox(hung, { l, kase: kase!, filmed: filmedIn(m) }), name: Rect | null = at === null ? null : { x: at.x - 6, y: at.y - 6, w: at.w + 12, h: at.h + 12 };
+  const first = columnOf(Math.max(least, Math.min(spots.him.w, ...short))), lies = (c: Rect): boolean => name !== null && under(c, name) > 0;
+  const beside = lies(first) ? columnOf(Math.max(least, Math.min(first.w, name!.x - first.x))) : first;
+  const column = lies(beside) ? { ...beside, y: name!.y + name!.h } : beside;
   const bubble = (x: Said, from: SpotOf["from"] | "over" | "none", more: { readonly tail?: number; readonly name?: string } = {}): ReactNode => (
     <Bubble key={x.line.text} line={{ by: typeof x.line.by === "string" ? x.line.by : "thing", text: x.line.text }} since={x.since} px={px} from={from} {...more} onPress={props.onPress} />
   );
   return (
     <>
-      <div className="col" style={{ position: "absolute", left: spots.him.x, top: spots.him.y, width: spots.him.w, alignItems: "flex-start", gap: phone ? 4 : 8 }}>
+      <div className="col" style={{ position: "absolute", left: column.x, top: column.y, width: column.w, alignItems: "flex-start", gap: phone ? 4 : 8 }}>
         {pair.map((x, i) => (x.line.by === "player" ? bubble(x, "left") : bubble(x, her !== null && i === pair.length - 1 ? "over" : "none", { name: speakerName("keeper"), tail: her === null ? 0 : Math.max(10, her.feet.x - spots.him.x - 5) })))}
       </div>
       {props.lines.flatMap((x) => {
@@ -217,7 +231,7 @@ export function TalkAt(props: { readonly lines: readonly Said[]; readonly room: 
           const over = m.told?.won === true ? (cell?.y ?? head) - (phone ? 6 : 14) : Math.min(head, s.intent.y - INTENT_ROOM);
           const bodies = [...l.stands.values()].filter((at) => at !== s).map((at) => ({ x: at.feet.x - 0.24 * at.height, y: at.feet.y - at.height, w: 0.48 * at.height, h: at.height }));
           const signs = there.flatMap((e) => ((at) => (at === undefined || at === s ? [] : [{ x: at.intent.x - INTENT_REACH / 2, y: at.intent.y - INTENT_ROOM, w: INTENT_REACH, h: INTENT_ROOM }]))(l.stands.get(thingFigure(e.uid as unknown as number))));
-          const spot = thingSpot({ head: { x: s.feet.x, y: head }, half: s.height * 0.24, over, size, room, clear: [column, ...signs, ...counts], bodies });
+          const spot = thingSpot({ head: { x: s.feet.x, y: head }, half: s.height * 0.24, over, size, room, name, clear: [column, ...signs, ...counts], bodies });
           const style: CSSProperties = { position: "absolute", left: spot.x, top: spot.y, width: spot.w, display: "flex", justifyContent: "center" };
           return <div key={`${x.line.text}${i}`} style={style}>{bubble(x, spot.from, { tail: spot.tail })}</div>;
         });

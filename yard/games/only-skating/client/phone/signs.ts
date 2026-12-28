@@ -1,6 +1,6 @@
 // What stands over the heads of a phone's foes: each in its own man's column, over no head and over nothing of another's.
 // One who has more to say than his column is wide has it over his neighbours' heads, a row higher, or drawn smaller; it moves
-// off his middle only as far as leaves no doubt whose it is. Pure (test/columns.test.tsx has every fight).
+// off his middle only as far as leaves no doubt whose it is.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { LEAST_OVER, OVER_HEAD } from "./table.ts";

@@ -25,8 +25,8 @@ export const nth = (k: number): string => {
   return `${k}${teen ? "th" : (["th", "st", "nd", "rd"][k % 10] ?? "th")}`;
 };
 
-/** What the Work does with one card left in the hand: it fires from it, it stays there, both, it leaves the fight, or none of these. */
-export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
+/** What the Work does with one card left in the hand: it fires from it, it stays there, both, it leaves the fight, or none of these. `pocketed`: it lies in the pocket (pocket.tsx), which says that it stays, so its chip tells of a level it gains and nothing else (BRIEF 5.130, 5.182). */
+export function handChips(left: LeftInHand, uid: number, pocketed = false): readonly LeftChip[] {
   const k = left.fires.findIndex((f) => f.uid === uid);
   const fire = left.fires[k];
   const stay = left.stay.find((s) => s.uid === uid);
@@ -35,7 +35,7 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
     const times = fire.times === 1 ? "" : fire.times === 2 ? " twice" : ` ${fire.times} times`;
     out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Activates from your hand", line: `After this Work it activates${times} from your hand, ${nth(k + 1)}, at ${levelName(fire.tier)}.` } });
   }
-  if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${levels(stay.up)} higher for the rest of the fight`}.` } });
+  if (stay !== undefined && !(pocketed && stay.up === 0)) out.push({ glyph: pocketed ? "tier" : "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${levels(stay.up)} higher for the rest of the fight`}.` } });
   // It lies in the hand and has what is laid do more (Elbow Grease, 2026-12-24).
   for (const w of left.works) if (w.uid === uid) out.push({ glyph: "hit", mark: hitsSay(w.hits), words: { title: "Works from your hand", line: `${w.name} digs, and still hits for ${hitsSay(w.hits)}.` } });
   if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
@@ -83,6 +83,12 @@ export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly
 /** An empty block a laid card counts. */
 export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap activates once more for it.` });
 
+/**
+ * Regression (a player by hand, 2026-12-27): "+1" stood over each of four empty blocks and the card past them said ×4, not ×5:
+ * the fight was over at the fourth. The block whose activation never comes has the flag of all that comes after the end.
+ */
+export const lateGapWords = (name: string): TipWords => ({ title: "Too late", line: `${name} counts this empty block, but the fight is over before the activation it gives.` });
+
 /** An empty block whose card would go more often (2026-12-24, Counting Stones). */
 export const namedWords = (at: number, times: number, up: number, names: readonly string[]): TipWords => ({ title: `Block ${at + 1}`, line: `The card you lay here activates ${times === 2 ? "twice" : `${times} times`} this turn${up === 0 ? "" : `, ${levels(up)} higher`}, by your ${[...new Set(names)].join(" and ")}.` });
 
@@ -92,6 +98,6 @@ export function emptyChips(turn: CourseTurn | null, at: number, nameOf: (uid: nu
   const named = turn?.named[at];
   return [
     ...(named === undefined ? [] : [{ glyph: "twice" as const, mark: `×${named.times}${named.up === 0 ? "" : ` +${named.up}`}`, words: namedWords(at, named.times, named.up, named.by.map(nameOf)) }]),
-    ...(gap === undefined ? [] : [{ glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap)) }]),
+    ...(gap === undefined ? [] : [gap.late ? { glyph: "late" as const, mark: "", words: lateGapWords(nameOf(gap.by)) } : { glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap.by)) }]),
   ];
 }

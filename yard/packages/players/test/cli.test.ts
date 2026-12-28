@@ -40,11 +40,18 @@ describe("pnpm play:session", () => {
   // The seed and the state, the pile in its order, lay in the player's own folder, which its brief lets it read, and `new` and
   // `summary` said the seed (SEARCH.md 5, 2026-12-25): with it anybody can begin the same run beside it and see what comes.
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
-    const said = [["new", "--seed", "424242", "--game", "stub"], ["act", "end turn"], ["show", "--all"], ["summary"], ["turns"], ["replay"]].map(([verb, ...rest]) => session(verb!, "e", ...rest));
+    const said = [["new", "--seed", "424242", "--game", "stub"], ["act", "end turn"], ["show", "--all"], ["show", "--json"], ["act", "--json", "endTurn:"], ["summary"], ["turns"], ["replay"]].map(([verb, ...rest]) => session(verb!, "e", ...rest));
     expect(said.map((x) => x.ok)).toEqual(said.map(() => true));
     const dir = join(root, "e"), files = readdirSync(dir);
     expect(files.sort()).toEqual(["log.jsonl", "session.json", "shown.json"]);
     for (const text of [...said.map((x) => x.said), ...files.map((f) => readFileSync(join(dir, f), "utf8"))]) expect(text).not.toMatch(/424242|unseen"/);
+  }, 60_000);
+
+  // As with Put It Down (put-it-down-session.test.ts, 2026-12-25): what was typed after the turn's end stood in the line that was told, and was never played.
+  it("does not look at a line that goes on after the turn's end", () => {
+    session("new", "f", "--seed", "3", "--game", "stub");
+    expect(session("look", "f", "end turn").ok).toBe(true);
+    expect(session("look", "f", "end turn; end turn")).toMatchObject({ ok: false, said: expect.stringContaining("a line is one turn") });
   }, 60_000);
 
   // Promise: a run of a named choice is played as that choice in every call (2026-12-11), and one it cannot play is refused in words (2026-12-13).

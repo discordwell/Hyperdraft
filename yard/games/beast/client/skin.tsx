@@ -60,6 +60,12 @@ export function useRead(grows = false): (px: number) => number {
 /** Whether the player has the words larger than normal (the settings' TEXT): what is laid out for the normal size may then stand another way. */
 export const useLarger = (): boolean => useTextPx()(1) > 1;
 
+/**
+ * How far over a card's top edge the number of his cards it works with begins, px: a long name goes under it. Regression (2026-12-28): at the shell's 9
+ * it lay on the last letters of SEEING DOUBLE.
+ */
+const WORKS_UP = -17;
+
 export const gloss: Skin = {
   id: "gloss",
   title: "Gloss",
@@ -113,7 +119,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: onTheEdge, rarityRoom: () => 0, kind: "none", works: { top: WORKS_UP } },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
@@ -124,8 +130,10 @@ export const gloss: Skin = {
   // A card's last line is no single number ("Frighten it / 2.").
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
-  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } [data-form="phone"] .tip [data-upgrades] > .small { font-size: var(--fs-sm) !important; } ${KEY_CSS}${FIRST_DRAWN_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23). So it does on a card in a phone's list, where a
+  // tap opens the card. Regression (a player, 2026-12-28): a line under "bars" asked for a tap that said what bars are, and the card came up.
+  // What his last fight came to stands in what is free under his rail, and not across it (a letter of the maintainer's, 2026-12-27).
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } [data-form="phone"] .tip [data-upgrades] > .small { font-size: var(--fs-sm) !important; } ${KEY_CSS}${FIRST_DRAWN_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}${LINE_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in), [data-said-words] .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; } [data-region="decided"] { bottom: 0; height: 23%; } [data-region="decided"][data-form="phone"] { height: 17%; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -162,8 +170,9 @@ export const QUIET_SVG = `${speakerSvg(0)}<path d="M15.4 9.2l5.4 5.6M20.8 9.2l-5
 /** A face's Loud number, or null for a card with none (Hard's junk) and a face the shell or a test makes. */
 export const loudOf = (f: CardFace): number | null => (f as Partial<BeastFace>).loud ?? null;
 
-/** Whether the number a face frightens by has its noise in it. */
-export const noiseInOf = (f: CardFace): boolean => (f as Partial<BeastFace>).noiseIn === true;
+/** Whose number on a face has its noise in it (mechanics/cage/words.ts `holdsNoise`). */
+export const noiseInOf = (f: CardFace): NoiseIn => (f as Partial<BeastFace>).noiseIn ?? null;
+type NoiseIn = NonNullable<BeastFace["noiseIn"]> | null;
 
 /** Whether a face's own words say it is quiet. */
 export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet === true;
@@ -206,12 +215,15 @@ function LoudMark(props: { readonly n: number; readonly by?: "more" | "less" | u
   );
 }
 
-/** What a card's horn says, pointed at. */
-export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly title: string; readonly line: string } {
+/**
+ * What a card's horn says, pointed at. Regression (a reader, 2026-12-25): with Jump Scare he added its Loud to the number
+ * for the others, which has it in, and lost 12 health.
+ */
+export function hornTip({ n, hush, soFar }: Horn, noiseIn: NoiseIn): { readonly title: string; readonly line: string } {
   if (hush === "saved") return { title: "Quiet now", line: `You hold Hold It In: this card makes no noise, and Hold It In saves up its Loud ${n}.` };
   if (hush === "quiet") return { title: "Quiet now", line: `This card makes no noise now. It would be Loud ${n}.` };
   if (soFar === true) return { title: `Loud ${n} so far`, line: `The Loud your other cards kept in since you got this one. ${n > 0 ? `Play it, and everything not shut in takes ${n} Fright, in the cage or out. ` : ""}Each time it leaves your hand it starts again from 0.` };
-  return { title: `Loud ${n}`, line: `Once it has done its job, everything ${noiseIn ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` };
+  return { title: `Loud ${n}`, line: `Once it has done its job, everything ${noiseIn === null ? "" : "else "}not shut in takes ${n} Fright, in the cage or out.${noiseIn === "others" ? " The card's own numbers have it in already." : ""}` };
 }
 
 /**
@@ -219,9 +231,9 @@ export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly 
  * `cage.loud`): everything else takes it where the card's own number has it in it (`noiseIn`). A part of the card
  * (`useCardPart`): the pointer resting on it opens its tip, and a finger's press is the card's.
  */
-export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: boolean; readonly small?: boolean; readonly edged?: boolean }) {
+export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: NoiseIn; readonly small?: boolean; readonly edged?: boolean }) {
   const { horn, was } = props, { n } = horn;
-  const tip = useCardPart(hornTip(horn, props.noiseIn === true));
+  const tip = useCardPart(hornTip(horn, props.noiseIn ?? null));
   if (horn.hush !== undefined) return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} struck data-quiet-now={n} role="img" aria-label={`Loud ${n}, quiet now`} />;
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
   // Regression (seen on Hype Man+ in the wiki, 2026-12-24): read by the shell, a card's `cost` is its price in energy and no
@@ -316,7 +328,7 @@ const READ_NAMED = 96;
  * words keeps it. What a wordier card needs its picture gives (as asked, 2026-12-24). `larger`: how many times the normal
  * size the player has the text: this card's words by themselves, and those that stand together at one size (pictured.tsx `Together`).
  */
-export function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceReads | null {
+function readsAt(f: CardFace, w: number, h: number, larger = 1): FaceReads | null {
   if (f.text === "") return w < READ_NAMED ? null : { name: nameSize(w - NAME.sides, NAME.most), words: READ, text: "", one: true };
   if (w < READ_FACE.w || h < READ_FACE.h) return null;
   return { ...readTogether([saidBy(f)], w, h, larger), text: saidOn(f), one: true };

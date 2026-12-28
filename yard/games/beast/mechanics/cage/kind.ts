@@ -26,6 +26,9 @@ export const PREFIX = "beast_";
  */
 export const HAND_CAP = 40;
 
+/** The cage's words that draw as the card is played. */
+export const DRAWING: ReadonlySet<string> = new Set<CageCardEv>(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByGiven", "drawTraded"]);
+
 /** One operation of a kind's face, before it is made a core operation. The cage's trailing `loud` is the face's `loud`, never listed here. */
 export type KindOp =
   | { readonly cage: Exclude<CageCardEv, "aimed" | "loud">; readonly n: number }
@@ -45,8 +48,8 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number;
  * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
  * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Going Live).
  * `kept`: the Shop never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only the Shop's own
- * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
- * archetype tag and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
+ * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `onlyOne`: a run holds one of it at the most (core `onlyOne`; 2026-12-27). `group` is its
+ * archetype tag and `route` and `role` its route's.
  */
 export type Kind = {
   readonly name: string;
@@ -59,6 +62,7 @@ export type Kind = {
   readonly pocket?: true;
   readonly kept?: true;
   readonly fenceOnly?: true;
+  readonly onlyOne?: true;
   readonly rarity: Exclude<Rarity, "special">;
   readonly base: KindFace;
   readonly upgraded: KindFace;

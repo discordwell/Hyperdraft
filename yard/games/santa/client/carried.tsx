@@ -1,15 +1,17 @@
-// What a boss is beaten by, drawn on the boss itself (content/ways.ts): the doors of the fireplace, which lets through only what costs what its open
+// What a boss is killed by, drawn on the boss itself (content/ways.ts): the doors of the fireplace, which lets through only what costs what its open
 // door takes, the squares of the big window, marked one by one, and what hangs on the cord of each drawer. Their words are in the tooltip of the figure (table.tsx).
 
 import { type CSSProperties, type RefObject, useEffect, useRef } from "react";
 import type { EnemyView } from "../../../packages/core/src/index.ts";
 import type { Fight } from "../content/limit.ts";
+import type { Cord } from "../content/night.ts";
+import { CORDS } from "../content/ways.ts";
 import { type Placed, wholeBox } from "./stand.ts";
 import { INK } from "./skin.tsx";
 import { rests } from "./told.ts";
 
 type Door = NonNullable<Fight["doors"]>[number];
-/** What a card must use of the limit to go through (content/ways.ts `doorFor`). */
+/** What a card must cost to go through (content/ways.ts `doorFor`). */
 const TAKES: Readonly<Record<Door, string>> = { small: "0–1", middling: "2", large: "3+" };
 /** Its doors from the second on, the one that stands open first, by their middles as shares of the picture (firewall.rest). */
 const DOORS = [0.383, 0.487, 0.605, 0.723] as const;
@@ -62,7 +64,7 @@ export function SquaresOn({ of, marked, open, f }: { readonly of: number; readon
         );
       })}
       {open && <span className="display" style={{ position: "absolute", left: "49.500%", top: "50%", transform: "translate(-50%, -50%)", fontSize: f.height * 0.3, lineHeight: 1, color: "var(--game-snow)", WebkitTextStroke: `${f.height * 0.045}px var(--ink)`, paintOrder: "stroke" }}>×2</span>}
-      {!open && marked === of && <span className="tip" style={{ position: "absolute", left: "49.500%", top: "50%", transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>Opens at the reset</span>}
+      {!open && marked === of && <span className="tip" style={{ position: "absolute", left: "49.500%", top: "50%", transform: "translate(-50%, -50%)", padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>Double damage on the full turn</span>}
     </div>
   );
 }
@@ -110,12 +112,13 @@ export function FloorOn({ floor, f }: { readonly floor: number; readonly f: Plac
   );
 }
 
-/** What hangs on a drawer's cord, in a word: where it goes, and the number its trait says (content/ways.ts `CORDS`). */
-const CORD: Readonly<Record<string, string>> = { cord_nothing: "nothing", cord_next: "another drawer", cord_you: "you", cord_limit: "your limit" }, SHORT: Readonly<Record<string, string>> = { cord_next: "drawer", cord_limit: "limit" };
+/** What a drawer's cord does, in a word and a number: whom it hits, or what it costs (content/ways.ts `CORDS`). */
+const CORD: Readonly<Record<Cord | "pulled", string>> = { nothing: "nothing", next: "another drawer", you: "you", limit: "tokens", pulled: "pulled" };
 export function cordOf(e: EnemyView, short = false): string | null {
-  const cord = e.traits?.find((t) => t.id in CORD), n = /\d+/.exec(cord?.says ?? "")?.[0];
+  const cord = e.traits?.find((t) => t.id.startsWith("cord_"))?.id.slice("cord_".length) as Cord | "pulled" | undefined;
   if (cord === undefined) return null;
-  return cord.says.startsWith("Pulled") ? "pulled" : `${(short ? SHORT[cord.id] : undefined) ?? CORD[cord.id]}${n === undefined ? "" : ` ${cord.id === "cord_limit" ? "\u2212" : ""}${n}`}`;
+  const n = cord === "pulled" ? 0 : CORDS[cord].n;
+  return `${short && cord === "next" ? "drawer" : CORD[cord]}${n === 0 ? "" : ` ${cord === "limit" ? "\u2212" : ""}${n}`}`;
 }
 /** Beside its mark on the plate. */
 export const CordOn = ({ e, f }: { readonly e: EnemyView; readonly f: Placed }) => <span data-region="cord" aria-hidden="true" style={{ position: "absolute", left: f.plate.x + 46, top: f.plate.y + 36, lineHeight: "22px", fontSize: 17, fontWeight: 600, whiteSpace: "nowrap", color: "var(--game-snow)", pointerEvents: "none", zIndex: "var(--z-live)" }}>{cordOf(e)}</span>;

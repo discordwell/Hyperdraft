@@ -7,7 +7,7 @@ import { WHO, g } from "./line.tsx";
 import { statusGlyph } from "./status.tsx";
 
 export const BLOCKS_LINES: Lines<"drill" | "marks" | "shine" | "freeze"> = {
-  // Keld's Mark: a tool marks its block, and each mark there is a level for a tool.
+  // Smith's Mark: a tool marks its block, and each mark there is a level for a tool.
   marks: (op, tier) => `${g("edge")}→${g("marked")}${stepsAt(op.n, tier)} ${g("tier")}+1 ${g("fight")}`,
   drill: (op, tier, t) => `${g("drilled")}${g("hit")}${statusGlyph("cracks")}${sizeAt(t, op.stacks, tier)}`,
   // Look for Flaws: from the block with the flaw, a hit gives its own number in Cracks.

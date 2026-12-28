@@ -7,7 +7,8 @@
 // gold of the multiplier that takes it, a plain card's in bone, for it goes on after. A stranger (2026-12-23) read "+6 to
 // the line." on both sorts and reckoned 26 where the game made 20; of eight readers shown five ways with not a word of
 // help, those who saw the number so put every card on its right side of the times. Nothing else written or drawn on a card
-// is in either ink (the owner's, 2026-12-23), and the pointer on the number says which of the two it is.
+// is in either ink (the owner's, 2026-12-23), and the pointer on the number says which of the two it is: "+4 is white, +2
+// yellow" (the owner, 2026-12-23) are two things.
 //
 // What a card takes besides its cost stands beside that cost wherever its words don't: on the lower edge of its picture, in
 // the red of whatever gets worse for her, a minus before it (mechanics/line/glance.ts `takes`). A stranger (2026-12-22)
@@ -41,7 +42,7 @@ export function plateOf(all: readonly Kind[]): readonly { readonly kinds: readon
  * Regression (played by thumb in the shop, 2026-12-24): Say Your Prayers+ lays two of each of the four kinds, and its
  * plate hung out over the card beside it, "hand ×2" on a card that lays no hand trick.
  */
-export const plateScale = (wide: number, picture: number): number => (wide <= 0 ? 1 : Math.min(1, Math.max(0, picture - 4 * INSIDE) / wide));
+const plateScale = (wide: number, picture: number): number => (wide <= 0 ? 1 : Math.min(1, Math.max(0, picture - 4 * INSIDE) / wide));
 
 /** A card's own points: how many, and whether they go on after the multiplier. `now`: a fix makes them so. `up`: the fight has raised them past what the card is worth by itself, and by what. `down`: it counts for less than the whole of itself, and why. */
 type Points = Pick<Said, "n" | "plain"> & { readonly now?: boolean; readonly up?: string; readonly down?: string };

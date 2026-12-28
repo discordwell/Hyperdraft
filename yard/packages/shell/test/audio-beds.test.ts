@@ -53,6 +53,28 @@ it("a tune goes with its page, though the next page's own sea is still being dra
   expect(p.beds()).toEqual([theme, calm]);
 });
 
+// HOLD FAST, 2026-12-27: whoever skipped the intro stood on a map without a sound for as long as its three minutes of music took to be drawn.
+it("a short piece of a place's loop is drawn before it and heard until it is there, over what was heard before and over silence", async () => {
+  const first = loop(8), whole = { ...loop(180), meanwhile: "first" }, more = { ...whole }, order: DrawnBed[] = []; let done = (): void => {};
+  class Slow extends RecordingWorld {
+    override async loop(bed: DrawnBed, rate: number) {
+      order.push(bed); if (bed === whole || bed === more) await new Promise<void>((go) => (done = go));
+      return super.loop(bed, rate);
+    }
+  }
+  const at = (title: string | null, fight = "whole") => page({ beds: { ...BEDS, first, whole, more }, bed: (on) => (on === "fight" ? fight : title) }, { world: new Slow() });
+  for (const title of [null, "sea"]) {
+    order.length = 0; const p = at(title); await p.press(); expect(p.beds()).toEqual(title === null ? [] : [BEDS.sea]);
+    p.store.newRun("regular"); await p.go(3000); expect(p.beds(), `after ${title}`).toEqual([first]); expect(order.filter((b) => b !== BEDS.sea)).toEqual([first, whole]);
+    done(); await p.go(3000); expect(p.beds()).toEqual([whole]);
+    // There already, it needs none.
+    p.store.toTitle(); await p.go(3000); p.store.newRun("regular"); await flush(); expect(p.beds().filter((b) => b === first)).toEqual([]);
+  }
+  // Another whole one of the same place, for she has grown: what is heard goes on, and does not go back to the piece.
+  const p = at("whole", "more"); await p.press(); done(); await p.go(3000); expect(p.beds()).toEqual([whole]);
+  p.store.newRun("regular"); await p.go(3000); expect(p.beds()).toEqual([whole]); done(); await p.go(3000); expect(p.beds()).toEqual([more]);
+});
+
 // Pelagic, 2026-12-23: on a slow line the last page's music was gone in 2.6 s and the next still on its way: silence.
 it("the last page's music goes on until the next one's file is here", async () => {
   let here = (): void => {};

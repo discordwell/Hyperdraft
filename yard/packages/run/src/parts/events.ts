@@ -4,7 +4,7 @@
 import type { Book, PlacePage } from "../book.ts";
 import { die, pick, weigh } from "../dice.ts";
 import { lookOf } from "../reckon.ts";
-import type { Act, Happening, StopKind } from "../types.ts";
+import type { Act, Happening, RunState, StopKind } from "../types.ts";
 import type { Work } from "../work.ts";
 
 /** An event this run has not shown; where none is left for this act, null, or one that was shown if an unknown stop can be nothing else. Once an act has made a promise, none that could make another comes in it. */
@@ -40,6 +40,8 @@ export function turnOut(w: Work): StopKind | "event" {
 }
 
 const choicesOf = (book: Book, id: string) => book.events?.[id]?.choices ?? [];
+/** What a choice gives as things stand: 1 rung where 1 is broken. In full where its price changes that first. */
+const givesNow = (book: Book, s: RunState, c: ReturnType<typeof choicesOf>[number]) => (c.price.some((u) => ["hurt", "healthMax", "fight"].includes(u.v)) ? c.gain : book.tongue.comes(c.gain, lookOf(book, s)));
 
 export const event: PlacePage<"event"> = {
   legal: (book, s, { id }) => [...choicesOf(book, id).filter((c) => book.tongue.can([...c.price, ...c.gain], lookOf(book, s))).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), { key: "leave", do: "leave" }],
@@ -56,6 +58,6 @@ export const event: PlacePage<"event"> = {
   },
   see: (book, s, { id }, can) => ({
     at: "event", id,
-    choices: choicesOf(book, id).map((c) => ({ id: c.id, price: book.tongue.words(c.price), gain: book.tongue.words(c.gain), pays: c.price, gives: c.gain, open: can.has(`choose:${c.id}`), shut: book.tongue.shut([...c.price, ...c.gain], lookOf(book, s)) })),
+    choices: choicesOf(book, id).map((c) => ({ c, gives: givesNow(book, s, c) })).map(({ c, gives }) => ({ id: c.id, price: book.tongue.words(c.price), gain: book.tongue.words(gives), pays: c.price, gives, open: can.has(`choose:${c.id}`), shut: book.tongue.shut([...c.price, ...c.gain], lookOf(book, s)) })),
   }),
 };

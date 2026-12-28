@@ -2,7 +2,7 @@
 // the map's stop (grid.tsx) and the wiki (wiki/index.ts) read them off here.
 
 import { KIND_WORD } from "../mechanics/line/say.ts";
-import { HALF, payOf } from "../mechanics/line/spot-verbs.ts";
+import { HALF, LEFT_ALONE, payOf } from "../mechanics/line/spot-verbs.ts";
 import type { SpotDoes, SpotFigure, SpotMark, SpotPay, SpotTag } from "../mechanics/types.ts";
 import type { GlyphName } from "./shape.tsx";
 
@@ -42,9 +42,9 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName | Thi
 /** A trick that is not to be done is shown by its kind where the rule has one, and so is one a net goes over. */
 export const markGlyph = (m: SpotMark): GlyphName | ThingGlyph => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : m.does === "nets" && m.kind !== undefined ? `net-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
-const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: "next turn, if you leave it" };
+const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you", lighter: "on the other hammer", grows: LEFT_ALONE };
 /** With a 0 beside it the trick may be done, and scores nothing. */
-export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
+export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? (m.rides === true ? "of your line hits him as you ride on" : "of your landing, on them") : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 
 /** A pay as its pictures and its number: on the place's sign, on the map's stop, and as it goes where it goes. */
 export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; readonly n: string } {
@@ -88,6 +88,6 @@ export const signRows = (figure: SpotFigure, pays: readonly SpotPay[]): readonly
   // The sentence over it has the price; what that leaves out is said here.
   ...(figure.priced === undefined ? [] : [{ glyphs: ["health" as const], n: `\u2212${figure.priced.costs}`, says: figure.priced.says, pays: false, whole: figure.priced.says }]),
   ...figure.marks.map((m) => ({ glyphs: [markGlyph(m)], n: m.n === undefined || m.n === "0" ? "" : m.n, says: markSays(m), pays: false })),
-  // What the men who go home take off the boss is on the sign itself, with its number (2026-12-25, by thumb: it was said three times).
-  ...pays.filter((p) => !(p.pays === "here" && figure.marks.some((m) => m.does === "gate"))).map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).short ?? payOf(p).words}`, pays: true })),
+  // What the men who go home take off the boss is on the sign itself, with its number, and so is who leaves (by thumb: said three times, 2026-12-25; twice, 2026-12-28).
+  ...pays.filter((p) => !(p.pays === "here" && figure.marks.some((m) => m.does === "gate" || m.does === "out"))).map((p) => ({ glyphs: payMark(p).glyphs, n: "", says: `It pays ${payOf(p).words}`, pays: true })),
 ];

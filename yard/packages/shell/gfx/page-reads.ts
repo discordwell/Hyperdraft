@@ -27,6 +27,18 @@ export function aheadOf(m: MapFacts): { readonly stops: readonly string[]; reado
   return { stops: m.stops.map((s) => s.id).filter((id) => reached.has(id)), paths: m.paths.filter(([a]) => a === m.at || reached.has(a)) };
 }
 
+/** The roads of every way from where the player stands to the act's end that goes by the stop `id`, each way walked out by itself, "a>b": those on it before the stop, and those after it. */
+export function waysThrough(m: MapFacts, id: string): { readonly there: readonly string[]; readonly on: readonly string[] } {
+  const there = new Set<string>(), on = new Set<string>(), shut = (m.shut ?? []).map((r) => `${r.from}>${r.to}`);
+  const walk = (way: readonly string[]): void => {
+    const last = way.at(-1)!, to = m.paths.filter(([a, b]) => a === last && !shut.includes(`${a}>${b}`) && (a !== m.at || m.next === undefined || m.next.includes(b)));
+    for (const [, b] of to) walk([...way, b]);
+    if (to.length === 0 && way.includes(id)) way.slice(1).forEach((b, i) => (i < way.indexOf(id) ? there : on).add(`${way[i]}>${b}`));
+  };
+  for (const s of m.at === null ? m.stops.filter((x) => !m.paths.some(([, b]) => b === x.id)).map((x) => x.id) : [m.at]) walk([s]);
+  return { there: [...there].sort(), on: [...on].sort() };
+}
+
 /** Sub-pixel slack for a box inside another. */
 const SLACK = 0.5;
 

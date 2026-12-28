@@ -8,35 +8,37 @@
 import type { CardUid, EnemyUid } from "../ids.ts";
 import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
-import type { EncounterState, HandCard } from "../state.ts";
+import type { EncounterState, GameState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
-import { staticsOf } from "./in-force.ts";
+import { deckCards, defOf, dropFromRun, faceOf, newestOf } from "./lookup.ts";
+import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { aboutToPlay } from "./intents.ts";
 import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled, runShuffling } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
  * (rngKeys.shuffle(enc.key, 1), forced orders honoured), but for those a module
- * says sit out (mechanic.ts `sitsOut`). Window empty.
+ * says sit out (mechanic.ts `sitsOut`) and the newest one where a rule puts it in your hand (`newestInHand`). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
   const piles = es.enc.piles;
+  const newest = hasStatic(es, "newestInHand") ? newestOf(es.game, es.run) : undefined;
   const out = mechSitsOut(es.game, es.run);
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid]))).filter((uid) => uid !== newest?.uid);
   es.enc.shuffles = 1;
   piles.window = [];
   const dealt = dealtOf(es);
   piles.unseen = order.slice(0, dealt ?? order.length);
   if (dealt !== undefined) es.enc.undealt = order.slice(dealt);
   es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
+  if (newest !== undefined) toHandOrDiscard(es, newest.uid);
 }
 
 /** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
@@ -145,7 +147,6 @@ export function shuffleIn(es: EncSim): number {
   const out = es.enc.turnState.out ?? [];
   const goes = (uid: CardUid): boolean => !out.includes(uid);
   if (!piles.discard.some(goes) || dealtOf(es) !== undefined) return 0;
-  runShuffling(es);
   const taken = piles.discard.filter(goes);
   const kept = piles.discard.filter((uid) => !goes(uid));
   const n = es.enc.shuffles + 1;
@@ -309,6 +310,33 @@ export function discardHandAtEndOfTurn(es: EncSim): void {
   const forGood = dealRule(es.game, "thrownIsGone") === true;
   for (const uid of thrown) forGood ? loseForRun(es, uid) : toDiscard(es, uid);
   for (let i = toTop.length - 1; i >= 0; i--) toDrawTop(es, toTop[i]!);
+}
+
+/** These cards of the hand in this order, and the rest after them as they are. */
+const laidBy = (hand: readonly HandCard[], order: readonly CardUid[]): HandCard[] => {
+  const at = (h: HandCard): number => ((i) => (i < 0 ? order.length : i))(order.indexOf(h.uid));
+  return [...hand].sort((a, b) => at(a) - at(b));
+};
+
+/**
+ * The hand lies as the player has laid it until what is given back is called: then it lies as it came, so no view has to
+ * be told of another order (actions.ts `hand`).
+ */
+export function layHand(es: Pick<EncSim, "enc">, order: readonly CardUid[]): () => void {
+  const { piles } = es.enc;
+  let came: readonly CardUid[] | null = piles.hand.map((h) => h.uid);
+  piles.hand = laidBy(piles.hand, order);
+  return () => {
+    if (came !== null) piles.hand = laidBy(piles.hand, came);
+    came = null;
+  };
+}
+
+/** The same fight with the hand laid so, for whoever asks what the turn would do if it ended with it (actions.ts `hand`). */
+export function withHand(state: GameState, order: readonly CardUid[]): GameState {
+  if (state.screen.screen !== "encounter") return state;
+  const { screen } = state, { enc } = screen;
+  return { ...state, screen: { ...screen, enc: { ...enc, piles: { ...enc.piles, hand: laidBy(enc.piles.hand, order) } } } };
 }
 
 /** The cards of the hand as it stands that the turn's end throws away, left to right, and those it puts on top of the draw pile. The rest stay. */

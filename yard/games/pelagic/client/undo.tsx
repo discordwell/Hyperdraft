@@ -100,7 +100,7 @@ export function undoFace(key: string, name: string, /** Where the press leads. *
 
 /** What was chosen at a stop, by its key: a step that is no thing's by a word of its own, any other by the name of the card or the keepsake it was about. */
 const STOP_FACE: readonly (readonly [RegExp, string])[] = [[/^mech:fall:way:/, "Your choice"], [/^skipCard$/, "Pass"], [/^(?:leaveFence|leaveRelic|leavePiece)\b/, "Leave"], [/^offDuty:rest$/, "Rest"], [/^offDuty:study$/, "Practise"], [/^finishStudy$/, "Back"]];
-const CHOSE = /^(?:buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
+const CHOSE = /^(?:chooseCard|scryPlace|buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
 
 /** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
 export function Arrow(props: { readonly size: number }) {
@@ -169,10 +169,11 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
       {kept === null ? (
         <>
           {!long && (
-            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
-              <Arrow size={phone ? 14 : 18} />
+            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, marginRight: phone ? 10 : 0 }}>
+              {/* On a phone the mark of what a fish did stands in the arrow's place: beside the name it pushed "Greenland" over the button's edge (2026-12-28). */}
+              {phone && did !== null ? null : <Arrow size={phone ? 14 : 18} />}
               UNDO
-              {!low && did}
+              {(phone || !low) && did}
             </span>
           )}
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
@@ -180,7 +181,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
             <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 4, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
               {long && <Arrow size={16} />}
               <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long || !low ? "normal" : "nowrap" }}>{face.who}</span>
-              {low && did}
+              {low && !phone && did}
             </span>
           )}
         </>
@@ -194,7 +195,8 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           </span>
         </>
       )}
-      {arrow({ right: 5, bottom: 5 })}
+      {/* A name fills its line to the edge, and UNDO never does: "Spawning Run" ran under it, and on a phone "Greenland Shark" (2026-12-27). */}
+      {arrow({ right: 5, ...(long && !phone ? { bottom: 5 } : { top: 5 }) })}
     </button>
   );
 }
@@ -214,13 +216,13 @@ function Owned(): null {
 
 /**
  * UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back; dimmed once all of it
- * is, since held it still leads forward again; and dimmed right after a boss, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
+ * is, since held it still leads forward again; and dimmed on Regular where she came to the stop, to say why nothing can. A page of practices with BACK has none: its stones fill that side.
  */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m), store = useStore();
   if (o === null || ["fight", "ending"].includes(route(m).view)) return null;
   const { undoDepth, aheadDepth = 0, free, drawer } = m.shell;
-  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
+  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "came"));
   if (!stands || m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return <Owned />;
   const r = roadUndo(m, box);
   return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;

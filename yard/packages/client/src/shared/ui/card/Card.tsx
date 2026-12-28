@@ -82,6 +82,8 @@ export type CardProps = {
   readonly was?: CardFaceView | undefined;
   /** False leaves the card's explanation to its holder (the hand's card, whose press also drags) or to nothing (a face inside one). */
   readonly tip?: boolean | undefined;
+  /** What its holder says of it on its foot, right of its symbols (run/InDeck.tsx). */
+  readonly foot?: ReactNode;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -188,7 +190,7 @@ export function barFramePath(type: CardFaceView["type"], w: number, h: number, s
 }
 
 /** The frame's outline for a type, inside a w by h box, inset by half the stroke. */
-export function framePath(type: CardFaceView["type"], w: number, h: number, s: number): string {
+function framePath(type: CardFaceView["type"], w: number, h: number, s: number): string {
   const i = s / 2;
   const cut = Math.round(w * 0.11);
   if (type === "attack") return `M${i} ${i}H${w - cut}L${w - i} ${cut}V${h - i}H${i}Z`;
@@ -393,8 +395,11 @@ export function Card(props: CardProps) {
   /** Those on yellow (style.ts `.sym-lit`) take 6 more each, and where the row has no room for that, 2. */
   const litOnBand = f.symbols.filter((s) => props.lit?.has(s) === true).length;
   const tight = !turned && litOnBand > 0 && marksOnBand * (rowSize + 2) + 6 * litOnBand > w - 20;
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
-  const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
+  // Two of a turned card stand side by side where that leaves them large enough to read: its name has the height. Regression
+  // (a stranger's scry of twelve on a phone, 2026-12-28): one under another they left two names of three no room at all.
+  const pairSize = Math.floor((w - 2 * pad - 2) / 2);
+  const abreast = turned && marksOnBand > 1 && pairSize >= 12 ? 2 : 1;
+  const symbolSize = turned ? Math.max(6, Math.min(18, abreast === 2 ? pairSize : w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
   const cost = costOn(f, turned ? Math.round(disc * 0.77) : narrow ? 17 : 20);
@@ -526,6 +531,7 @@ export function Card(props: CardProps) {
       {!junk && (
         <div className="enc-band" data-turned={turned ? "true" : undefined} data-tight={tight ? "" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
           {dead ? <DeadSymbols marks={marks!} size={symbolSize} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={symbolSize} />}
+          {props.foot !== undefined && !turned && <span className="enc-foot" style={{ fontSize: Math.max(14, ((props.textFloor ?? 0) * PHONE.text) / PHONE.rules) }}>{props.foot}</span>}
         </div>
       )}
     </div>
@@ -561,7 +567,7 @@ export function DeadSymbols(props: { readonly marks: CardMarks; readonly size: n
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined; readonly foot?: ReactNode }) {
   const { w, h } = skin.card.wide;
   const el = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -572,7 +578,7 @@ export function ScaledCard(props: { readonly face: CardFaceView; readonly act: n
   return (
     <div ref={el} style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} foot={props.foot} />
       </div>
     </div>
   );

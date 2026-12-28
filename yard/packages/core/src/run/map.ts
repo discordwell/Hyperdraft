@@ -20,6 +20,8 @@ import type { Action } from "../actions.ts";
 import type { CaseId, EnemyId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
+import type { Content } from "../content.ts";
+import { fact } from "../fact.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -126,8 +128,21 @@ export const stopId = (row: number, col: number): StopId => `${row + 1}${String.
 /** The rooms of who got out (content `MapRules.meetsOnce` out), each with the flag it stands by; none in most games. */
 const gotOut = (rules: MapRules): Readonly<Record<CaseId, FlagId>> => rules.meetsOnce?.out?.rooms ?? {};
 
+type Pools = ReadonlyMap<StopKind, readonly CaseId[]>;
+
+/** `kindPools` by act, for a content and its kinds of stop: the check of one map asks it for every fight on it, and a map is made and checked up to `MAP_ATTEMPTS` times. */
+const poolsKnown = fact((_: Content) => fact((_: MapRules["kinds"]) => new Map<ActNo, { readonly out: MapRules["meetsOnce"]; readonly pools: Pools }>()));
+
 /** The cases each kind of stop draws from in this act: its own pool, else the act's cases of its tier no kind owns and nobody who got out stands in. */
-export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<StopKind, readonly CaseId[]> {
+export function kindPools(game: Game, act: ActNo, rules: MapRules): Pools {
+  const known = poolsKnown(game.content)(rules.kinds), had = known.get(act);
+  if (had !== undefined && had.out === rules.meetsOnce) return had.pools;
+  const pools = poolsIn(game, act, rules);
+  known.set(act, { out: rules.meetsOnce, pools });
+  return pools;
+}
+
+function poolsIn(game: Game, act: ActNo, rules: MapRules): Pools {
   const owned = new Set([...Object.values(rules.kinds).flatMap((d) => (d.does.does === "fight" ? (d.does.cases ?? []) : [])), ...(Object.keys(gotOut(rules)) as CaseId[])]);
   const cases = Object.values(game.content.cases).filter((c) => c.act === act);
   const out = new Map<StopKind, CaseId[]>();
@@ -589,6 +604,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       out.push(`${s.id} is a ${s.kind} with no case of its pool that may stand on row ${r + 1} on any route`);
     if (s.case !== null && (rules.caseRows?.[s.case] ?? 0) > r) out.push(`${s.id} holds ${s.case} below its row ${(rules.caseRows?.[s.case] ?? 0) + 1}`);
     if (s.case !== null && rules.follows?.[s.case] !== undefined) out.push(`${s.id} holds the follow-up ${s.case} as the map is made, before any route has met ${rules.follows[s.case]}`);
+    if (d?.does.does === "prize") for (const r of d.does.relicsOf ?? []) if (game.content.relics[r] === undefined) out.push(`${s.id} is a ${s.kind} that draws from ${r}, which is not a relic of the game`);
     if (d?.does.does === "prize") for (const c of d.does.cards ?? []) if (game.content.cards[c] === undefined) out.push(`${s.id} is a ${s.kind} that offers ${c}, which is not a card of the game`);
   }
   // The rows every way can turn to one kind on (`MapSpacing.lastFork`, `forks`).

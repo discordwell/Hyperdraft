@@ -15,8 +15,8 @@ import { boardOf } from "../board/board.ts";
 import { asEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { Ahead, Outcome, PgState } from "../shape.tsx";
-import { VALUE, mechOf } from "../shape.tsx";
-import { NO_DRAFT, ahead, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
+import { KEY, VALUE, mechOf } from "../shape.tsx";
+import { NO_DRAFT, ahead, guardsOf, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
 import { KEEPSAKES, dice, loose, looseKeys, looseOrders } from "./loose.ts";
 import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf } from "./page.ts";
 
@@ -34,11 +34,13 @@ const KEYWORDS = new Set(Object.values(game.content.cards).flatMap((c) => ((c as
 describe("what the page says of the turn", () => {
   const turns = fights.flatMap(({ seed, states }) => some(states, 6).flatMap((s) => [s.draft!, looseOrders(dice(seed), s).draft!].filter((d) => problemIn(quiet(s.inner), d) === null).map((d) => ({ s, d, at: `fight ${seed}, turn ${quiet(s.inner).enc.turn}: ${payloadText(d)}` }))));
 
+  // A turn that wins gives her back the arm she gave.
+  const w = new Water({ hunt: "a1-shark", hand: ["it-grows-back"], health: 6 }).cast("it-grows-back"), won = { s: stateOf(w), d: { ...NO_DRAFT, orders: [{ follower: w.follower("arm").id, kind: "s" as const }] }, at: "an arm that wins" };
+  const y = new Water({ hunt: "a1-shark", floor: ["wreckfish"] }), young = { s: stateOf(y), d: { ...NO_DRAFT, orders: [{ follower: y.follower("wreckfish").id, kind: "s" as const }] }, at: "one with Young" };
+
   it("is what END TURN does: every blow, meal and death in order, her health and the hunter's, the food, and what gets past each guard", () => {
     const met = { sinks: 0, kinSink: 0, guards: 0, eats: 0 }, words = new Set<string>(), kept = new Set<string>();
-    // A turn that wins gives her back the arm she gave.
-    const w = new Water({ hunt: "a1-shark", hand: ["it-grows-back"], health: 6 }).cast("it-grows-back"), won = { s: stateOf(w), d: { ...NO_DRAFT, orders: [{ follower: w.follower("arm").id, kind: "s" as const }] }, at: "an arm that wins" };
-    for (const { s, d, at } of [won, ...turns]) {
+    for (const { s, d, at } of [won, young, ...turns]) {
       const es = quiet(s.inner), o = outcomeOf(s.inner, d)!, { after } = o, hunter = theHunter(es) as number;
       const r = coreStep(played(s.inner), s.inner, { t: "endTurn", payload: payloadText(d) });
       if (!r.ok) throw new Error(`refused: ${at}`);
@@ -61,7 +63,9 @@ describe("what the page says of the turn", () => {
       expect(after.fall, `${at}: the food`).toBe(fallOf(next)!.fall - dawn.reduce((n, e) => (e.e === "mech" && e.ev === FALL_EV.drop ? n + e.n : n), 0));
       const hurt = dawn.reduce((n, e) => (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === hunter ? n + e.delta : n), 0);
       const foes = new Map(next.enc.enemies.map((e) => [e.uid as number, e.hp]));
-      expect(after.foes[hunter]!.hp, at).toBe(foes.get(hunter)! - hurt);
+      // What the start of her next turn takes of it is foretold as far as no card she has not seen has a part in it.
+      expect(after.foes[hunter]!.hp, at).toBeGreaterThanOrEqual(foes.get(hunter)!);
+      expect(after.foes[hunter]!.hp, at).toBeLessThanOrEqual(foes.get(hunter)! - hurt);
       for (const [uid, f] of Object.entries(after.foes)) if (f.dies !== null) expect([foes.has(Number(uid)), met.kinSink++ >= 0], at).toEqual([false, true]);
       // What reaches her of each strike comes to what she loses in the hunt's turn.
       expect(o.strikes.reduce((n, x) => n + (x.comes ? x.reaches : 0), 0), at).toBe(eventsOf(r.events, "enemyTurn").reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? n - e.delta : n), 0));
@@ -74,7 +78,7 @@ describe("what the page says of the turn", () => {
 
   it("stands on the water: both healths, the food, what gets past a guard, who goes, and whether she wins or dies", () => {
     const verdicts = new Set<string | null>();
-    for (const [i, { s, d, at }] of turns.filter((_, i) => i % 23 === 0).entries()) {
+    for (const [i, { s, d, at }] of [won, ...turns.filter((_, i) => i % 23 === 0)].entries()) {
       const inner = structuredClone(s.inner), hunter = theHunter(quiet(inner)) as number;
       const him = (inner as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } }).screen.enc.enemies.find((e) => e.uid === hunter)!;
       // They have health to spare in these fights: with one of the two at 1, a turn is lost or won.
@@ -172,5 +176,22 @@ describe("what is still held", () => {
       }
     }
     expect([...met].sort()).toEqual(["e", "g", "s", "w"]);
+  });
+
+  // A player, 2026-12-27, pulled a card onto a strike to have its fish guard there.
+  it("shows a follower's card held on a strike as it stands once it has joined and guards there", () => {
+    let met = 0;
+    for (const { seed, states } of fights) for (const s of some(states, 2)) {
+      const t = engine.observe(s).turn!, plays = keysOf(s).filter((k) => /^play:\d+$/.test(k)) as Parameters<typeof guardsOf>[1][];
+      for (const key of plays) for (const guards of guardsOf(t, key).slice(0, 2)) {
+        const held = ahead(t, { t: "key", key, guards })!, after = go(s, key), was = new Set(fallOf(quiet(s.inner))!.followers.map((f) => f.id));
+        const joined = fallOf(quiet(after.inner))!.followers.find((f) => !was.has(f.id) && f.card === Number(key.slice(5)))!;
+        if (held.now!.unknown.draws > 0 || engine.observe(after).turn === null) continue;
+        const given = engine.observe(go(after, KEY.order(joined.id, { kind: "g", guards }))).turn!;
+        expect({ blocks: held.blocks, hp: held.outcome?.after.hp }, `fight ${seed}: ${key} before ${guards}`).toEqual({ blocks: given.blocks, hp: given.outcome?.after.hp });
+        met++;
+      }
+    }
+    expect(met).toBeGreaterThan(5);
   });
 });

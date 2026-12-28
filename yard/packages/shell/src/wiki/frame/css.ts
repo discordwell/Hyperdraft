@@ -63,6 +63,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 /* A sheet with its own ink: a dress may set the shelf's ink anew, and not the plate it would stand on. (Regression, 2026-12-24.) */
 .wk-aslist .wk-hole { display: grid; place-items: center; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
+.wk-asks { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 2px; background: var(--w-paper); color: var(--w-paper-ink); font-style: normal; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
 /* A dark picture stands out from the dark shelf by a thin light round it. */
@@ -89,7 +90,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-ghost { position: absolute; left: 53px; right: 50px; overflow: hidden; font-size: 24px; line-height: 1.2; opacity: .55; pointer-events: none; white-space: nowrap; }
 .wk-qx { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -10px; }
 .wk-shut { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--w-raise); }
-.wk-leaf { position: absolute; left: var(--w-rail); right: var(--w-right, 0px); top: ${D.line}px; bottom: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; padding: 10px ${D.gut}px 60px; scrollbar-color: var(--w-line) transparent; }
+.wk-sound { flex: none; padding: 0; color: inherit; } .wk-sound svg { width: 23px; height: 23px; } .wk-sound + .wk-shut { margin-left: -4px; }
+.wk-leaf { position: absolute; left: var(--w-rail); right: var(--w-right, 0px); top: ${D.line}px; bottom: 0; overflow: auto; overscroll-behavior: contain; touch-action: var(--pan-y, pan-y); outline: none; padding: 10px ${D.gut}px 60px; scrollbar-color: var(--w-line) transparent; }
 .wk-tray-on .wk-leaf { padding-bottom: 330px; }
 @keyframes wk-in { from { opacity: 0; } }
 
@@ -101,6 +103,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root .wk-lit { border-radius: 12px; }
 .wk-root .wk-lit.wk-small { border-radius: 7px; }
 .wk-root .wk-lit.wk-on { box-shadow: 0 0 0 4px var(--w-hot); }
+.wk-part { position: absolute; pointer-events: auto; } .wk-part ~ .wk-tag { pointer-events: auto; }
 .wk-tag { position: absolute; left: 0; top: 100%; padding: 4px 10px; font-size: 17px; line-height: 1; border-radius: 4px; white-space: nowrap; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lit-foe .wk-tag { font-size: 22px; padding: 5px 12px; }
 .wk-lit.wk-on .wk-tag { background: var(--w-hot); color: var(--w-hot-ink); }
@@ -140,13 +143,13 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-found { position: absolute; z-index: 40; left: calc(var(--w-rail) + ${D.gut}px); top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - var(--w-rail) - ${2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
 .wk-reasons { display: flow-root; list-style: none; margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--w-hot); background: var(--w-paper-2); color: var(--w-paper-ink); font-size: 19px; line-height: 1.36; } .wk-reasons li { display: flex; gap: 10px; } .wk-reasons em { flex: none; font-style: normal; font-weight: 700; }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
-.wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
+.wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: var(--pan-y, pan-y); }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }
 .wk-hits section { break-inside: avoid; margin-bottom: 12px; }
 .wk-hits .wk-asked { column-span: all; }
 .wk-hits h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font: 700 16px/1.2 var(--w-body); text-transform: none; letter-spacing: normal; opacity: .75; }
-/* The answer stands first and the lists after it (the owner's Mac, 2026-12-24). How high the box is is the lists' to say: it keeps its size while one goes through them. Only an event's ways may make it higher. */
-.wk-shown { display: flow-root; height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 28px; border-right: 2px solid var(--w-paper-2); touch-action: pan-y; }
+/* The answer stands first and the lists after it. How high the box is is the lists' to say: it keeps its size while one goes through them. Only an event's ways may make it higher. */
+.wk-shown { display: flow-root; height: 0; min-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 26px 28px; border-right: 2px solid var(--w-paper-2); touch-action: var(--pan-y, pan-y); }
 .wk-shown.wk-grows { height: auto; }
 .wk-root .wk-shown h2 { margin: 2px 0 12px; font-size: calc(38px * var(--w-k)); }
 .wk-root .wk-shown h4 { font-size: calc(38px * var(--w-k)); }
@@ -160,7 +163,9 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-leads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 20px; }
 .wk-leads .wk-go { margin: 0; }
 /* What an answer leads to stays in sight at its foot, however long the answer is: SEE IT lay under the box's edge at 1728 by 934. */
-[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin: 36px 0 -26px; padding: 4px 0 26px; background: var(--w-paper); }
+/* The line it stands over fades out, as far up as the bare room over it at the end: cut in the middle it was read as the last (two players by hand, 2026-12-28). */
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; background: linear-gradient(transparent, var(--w-paper)); pointer-events: none; }
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
@@ -227,7 +232,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-plain-small { padding: 7px 8px; } .wk-plain-small b { font-size: 15px; } .wk-plain-small .wk-plain-art { margin: 0 -8px 6px; }
 .wk-plain-art { display: block; margin: 0 -12px 8px; overflow: hidden; }
 .wk-plain .wk-stats { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: auto; }
-.wk-plain .wk-flavor { font-style: italic; opacity: .8; }
+.wk-plain .wk-flavor { font-style: italic; opacity: .8; } .wk-from { margin: 18px 0 0; opacity: .8; }
 .wk-filters { position: sticky; top: -10px; z-index: 12; margin-bottom: 4px; padding: 6px 0 10px; background: var(--w-leaf); }
 .wk-ways, .wk-more, .wk-fg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wk-more { gap: 8px 26px; margin-top: 8px; }
@@ -310,7 +315,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe .wk-apart { display: block; margin: 3px 0 0; font-size: 15px; opacity: 1; }
 .wk-gang em { position: absolute; left: 50%; top: calc(100% - 10px); transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-dark .wk-pic { filter: brightness(0) opacity(.75); }
-.wk-act .wk-open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; padding: 16px 28px; }
+.wk-act .wk-open { position: absolute; right: ${D.gut}px; top: 20px; font-size: 22px; padding: 10px 20px; }
 .wk-spoil { padding: 14% 0; text-align: center; }
 .wk-spoil p { margin: 14px 0 22px; font-size: 22px; }
 .wk-scene { position: relative; isolation: isolate; overflow: hidden; margin: -10px -${D.gut}px 0; }
@@ -318,8 +323,9 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-scene .wk-ground::after { background: linear-gradient(transparent 60%, var(--w-shade)), linear-gradient(90deg, var(--w-shade), transparent 55%); }
 .wk-figs { position: absolute; right: 7%; bottom: 14px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 10px; }
 .wk-figs .wk-pic { filter: drop-shadow(0 8px 7px var(--w-shade)); }
-.wk-left { position: absolute; left: ${D.gut + 34}px; top: 24px; bottom: 16px; width: 48%; display: flex; flex-direction: column; justify-content: space-between; text-shadow: 0 2px 6px var(--w-shade), 0 0 14px var(--w-shade); }
+.wk-left { position: absolute; left: ${D.gut + 34}px; right: calc(7% + var(--foe) + 12px); top: 24px; bottom: 16px; display: flex; flex-direction: column; justify-content: space-between; text-shadow: 0 2px 6px var(--w-shade), 0 0 14px var(--w-shade); }
 .wk-left h1 { font-size: calc(74px * var(--w-k)); }
+.wk-left .wk-eyes { max-width: calc(100% - var(--beside)); }
 .wk-left p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin: 12px 0 6px; font-size: 21px; }
 .wk-left .wk-copy { color: var(--w-ink); }
 .wk-hp { font-size: calc(34px * var(--w-k)); line-height: 1; margin-right: 7px; }
@@ -386,11 +392,11 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-scenic { display: block; position: relative; overflow: hidden; }
 .wk-root blockquote { margin: 0 0 20px; font-size: 25px; line-height: 1.3; font-style: italic; }
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
-.wk-waysof { display: grid; gap: 12px; }
+.wk-waysof { display: grid; gap: 12px; } .wk-big + .wk-waysof { margin-top: 14px; }
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
 /* what it asks stands at the right of its name, and under it where that is a whole sentence */
 .wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
-.wk-way b { font-size: 22px; } .wk-way.wk-asked-for { box-shadow: inset 5px 0 0 var(--w-hot); }  .wk-waysof + .wk-big { margin-top: 22px; }
+.wk-way b { font-size: 22px; } .wk-way.wk-asked-for { box-shadow: inset 5px 0 0 var(--w-hot); }
 .wk-way p { margin: 5px 0 0; font-size: 19px; }
 .wk-asks { padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-root .wk-waylines { list-style: none; margin: 0 0 8px; padding: 0; } .wk-waylines li { display: flow-root; padding: 7px 0; border-top: 2px solid var(--w-paper-2); text-wrap: pretty; }
@@ -406,6 +412,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-first .wk-gl { grid-row: span 2; align-self: start; color: var(--w-hot); }
 .wk-first b { font-size: 25px; line-height: 1; }
 .wk-first p { margin: 5px 0 0; font-size: 17px; line-height: 1.32; }
+/* The game's own pages at the end of how to play: a picture where a first word has its sign. */
+.wk-firsts.wk-owns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-owns .wk-first { grid-template-columns: auto 1fr; } .wk-owns .wk-pic { grid-row: span 2; }
 .wk-signs2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 18px; }
 .wk-sign { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: help; }
 .wk-sign .wk-gl { box-sizing: content-box; padding: 7px; background: var(--w-deep); border-radius: 6px; }
@@ -441,9 +449,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hards b { font-size: 21px; }
 .wk-hards p { margin: 3px 0 0; font-size: 18px; }
 .wk-abouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 44px; }
-.wk-aboutc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
-.wk-begin { display: flex; }
-.wk-begin > * + * { margin-left: -34px; }
+.wk-aboutc { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px 22px; align-items: center; }
+.wk-begin { display: flex; flex-wrap: wrap; gap: 10px; }
 .wk-aboutc h3 { margin-bottom: 6px; font: var(--w-head-weight) calc(28px * var(--w-k))/1 var(--w-head); text-transform: var(--w-head-case); letter-spacing: var(--w-head-space); }
 .wk-aboutc p { margin: 0 0 4px; font-size: 18px; }
 .wk-aboutc p + p:not(.wk-from) { color: var(--w-ink-2); font-style: italic; }
@@ -472,7 +479,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
   .wk-wd dt { width: 118px; } .wk-wd dd { margin-left: 126px; } .wk-arrow { width: 32px; } .wk-onetop { gap: 28px; } .wk-firsts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wk-allw { columns: 5; } .wk-tn, .wk-trow, .wk-tsum { grid-template-columns: 150px repeat(var(--w-turns, 8), minmax(0, 1fr)); } .wk-tn::before { left: 162px; }
   .wk-tc { padding: 8px 4px 7px 7px; } .wk-tc .wk-sg { padding: 0 5px; } .wk-ph { --ph: 200px; } .wk-abouts, .wk-wrongs { gap: 20px 30px; }
 }
-@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
+@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
 
 /* a phone, and first what only its side lying down has */
 .wk-root${SMALL} { font-size: 16px; }
@@ -494,16 +501,16 @@ ${SMALL} .wk-shows { float: right; margin: 0 6px 6px 16px; } ${SMALL} .wk-shows 
 ${SMALL} .wk-shown .wk-waylines li:last-child { padding: 0; } ${SMALL} .wk-leads { margin: 8px 0 0; } ${SMALL} .wk-leads .wk-btn { padding: 14px 18px; font-size: 18px; } ${SMALL} .wk-shown.wk-alone { padding: 0; border: 0; }
 ${SMALL} .wk-prose > p, ${SMALL} .wk-told, ${SMALL} .wk-shown p, ${SMALL} .wk-smalls > p { font-size: 17px; } ${SMALL} .wk-prose > .wk-big, ${SMALL} .wk-shown .wk-answer { font-size: 19px; } ${SMALL} .wk-reasons { padding: 6px 10px; font-size: 17px; }
 ${SMALL} .wk-head { gap: 6px 14px; margin-bottom: 12px; } ${SMALL}.wk-root h1 { font-size: calc(38px * var(--w-k)); } ${SMALL} .wk-head p { font-size: 16px; } ${SMALL}.wk-root h2 { font-size: calc(27px * var(--w-k)); margin: 22px 0 10px; } ${SMALL}.wk-root h2 small { font-size: 16px; } ${SMALL} .wk-big { font-size: 19px; }
-${SMALL} .wk-cg, ${SMALL} .wk-both .wk-cg { row-gap: 14px; } ${SMALL} .wk-sorter select { min-height: 40px; } ${SMALL} .wk-chip { font-size: 16px; min-height: 40px; } ${SMALL} .wk-more .wk-chip { min-height: 40px; } ${SMALL} .wk-filters { position: static; } ${SMALL} .wk-ways, ${SMALL} .wk-more { flex-wrap: nowrap; overflow-x: auto; touch-action: pan-x; margin-right: -${P.gut}px; scrollbar-width: none; } ${SMALL} .wk-more .wk-fg { flex-wrap: nowrap; } ${SMALL} .wk-more .wk-fg, ${SMALL} .wk-chip { flex: none; }
+${SMALL} .wk-cg, ${SMALL} .wk-both .wk-cg { row-gap: 14px; } ${SMALL} .wk-sorter select { min-height: 40px; } ${SMALL} .wk-chip { font-size: 16px; min-height: 40px; } ${SMALL} .wk-more .wk-chip { min-height: 40px; } ${SMALL} .wk-filters { position: static; } ${SMALL} .wk-ways, ${SMALL} .wk-more { flex-wrap: nowrap; overflow-x: auto; touch-action: var(--pan-x, pan-x); margin-right: -${P.gut}px; scrollbar-width: none; } ${SMALL} .wk-more .wk-fg { flex-wrap: nowrap; } ${SMALL} .wk-more .wk-fg, ${SMALL} .wk-chip { flex: none; }
 ${SMALL} .wk-switch button { min-height: 40px; padding: 8px 12px; font-size: 16px; white-space: nowrap; }
-${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
+${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-act .wk-open { right: ${P.gut}px; top: 8px; font-size: 18px; padding: 8px 14px; } [data-form="tall"] .wk-act .wk-open { position: static; margin-top: 6px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
 ${SMALL} .wk-left { left: ${P.gut + 34}px; top: 12px; bottom: 8px; } ${SMALL}.wk-root .wk-left h1 { font-size: calc(36px * var(--w-k)); } ${SMALL} .wk-left p { font-size: 16px; margin: 6px 0; } ${SMALL} .wk-hp { font-size: calc(24px * var(--w-k)); } ${SMALL} .wk-left .wk-eyes p { font-size: 15px; margin-top: 4px; }
 ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big { font-size: 18px; } ${SMALL} .wk-rule .wk-door { font-size: 16px; }
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-any { gap: 2px 14px; } ${SMALL} .wk-tsum .wk-from { padding: 4px 2px; font-size: 17px; line-height: 1.4; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { --ph: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
-${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
+${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }
 /* a phone held upright: the line over the whole width, the shelf along the foot, and between them one column */
@@ -512,7 +519,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-rail { top: auto; right: 0; bottom: 0; width: auto; height: ${T.foot}px; flex-direction: row; padding: 0; z-index: 41; }
 [data-form="tall"] .wk-back { flex: none; align-self: flex-start; width: auto; margin: ${T.back.y}px 0 0 ${T.back.x}px; padding-right: 8px; } [data-form="tall"] .wk-hole { box-shadow: 0 0 0 2px var(--w-paper); }
 [data-form="tall"] .wk-aslist { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 10px 5px; color: var(--w-ink); } [data-form="tall"] .wk-aslist .wk-lab { padding: 6px 0 2px; font-size: 15px; white-space: nowrap; }
-[data-form="tall"] .wk-tabs { position: relative; min-width: 0; flex-direction: row; justify-content: flex-start; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+[data-form="tall"] .wk-tabs { position: relative; min-width: 0; flex-direction: row; justify-content: flex-start; overflow: auto hidden; overscroll-behavior: contain; touch-action: var(--pan-x, pan-x); scrollbar-width: none; }
 [data-form="tall"] .wk-tabs::-webkit-scrollbar { display: none; }
 [data-form="tall"] .wk-tabs { --w-to: 0px; --w-on: 0px; -webkit-mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); mask: linear-gradient(90deg, transparent, var(--w-ink) var(--w-to), var(--w-ink) calc(100% - var(--w-on)), transparent); }
 [data-form="tall"] .wk-tabs[data-wk-before] { --w-to: 40px; } [data-form="tall"] .wk-tabs[data-wk-after] { --w-on: 40px; }
@@ -520,7 +527,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-tab.wk-on::before { height: calc(21px + 15px * var(--text-more, 0)); left: 3px; right: 3px; bottom: 5px; } [data-form="tall"] .wk-tab-cards .wk-pic { margin: 0 4px 2px 0; box-shadow: 0 0 0 1.5px var(--w-paper), 4px 3px 0 0 var(--w-line); } [data-form="tall"] .wk-tab.wk-on .wk-pic { transform: none; }
 [data-form="tall"] .wk-ghost { right: 6px; font-size: 17px; }
 [data-form="tall"] .wk-tag, [data-form="tall"] .wk-lit-foe .wk-tag { font-size: 15px; }
-[data-form="tall"] .wk-peek { width: 100%; max-width: none; overscroll-behavior: contain; touch-action: pan-y; padding: 16px ${T.gut}px 0; border-radius: calc(var(--w-r) + 8px) calc(var(--w-r) + 8px) 0 0; } [data-form="tall"] .wk-peek[data-wk-hangs] { border-radius: 0 0 calc(var(--w-r) + 8px) calc(var(--w-r) + 8px); }
+[data-form="tall"] .wk-peek { width: 100%; max-width: none; overscroll-behavior: contain; touch-action: var(--pan-y, pan-y); padding: 16px ${T.gut}px 0; border-radius: calc(var(--w-r) + 8px) calc(var(--w-r) + 8px) 0 0; } [data-form="tall"] .wk-peek[data-wk-hangs] { border-radius: 0 0 calc(var(--w-r) + 8px) calc(var(--w-r) + 8px); }
 [data-form="tall"] .wk-peek > .wk-go { position: sticky; bottom: 0; display: flex; padding-bottom: 6px; background: var(--w-paper); }
 [data-form="tall"] .wk-peek-c { grid-template-columns: auto minmax(0, 1fr); } [data-form="tall"] .wk-peek-c h4 { flex-wrap: wrap; gap: 2px 12px; }
 [data-form="tall"] .wk-found, [data-form="tall"] .wk-found.wk-wide { left: 0; top: ${T.line}px; bottom: ${T.foot}px; } [data-form="tall"] .wk-hits { columns: 1; }
@@ -532,7 +539,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] .wk-stops { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-form="tall"] .wk-allw { columns: 2; } [data-form="tall"] .wk-signs2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-form="tall"] .wk-onetop { flex-direction: column; gap: 16px; } [data-form="tall"] .wk-side { align-self: stretch; max-width: none; } [data-form="tall"] .wk-arrow { width: 26px; } [data-form="tall"] .wk-shelf { align-self: center; } [data-form="tall"] .wk-cols > * { flex-basis: 100%; }
 [data-form="tall"] .wk-gangs { justify-content: center; } [data-form="tall"] .wk-gang { flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
-[data-form="tall"] .wk-left { left: ${T.gut}px; right: ${T.gut}px; width: auto; } [data-form="tall"] .wk-figs { right: 50%; transform: translateX(50%); } [data-form="tall"] .wk-one-foe > .wk-eyes { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
+[data-form="tall"] .wk-left { left: ${T.gut}px; right: ${T.gut}px; } [data-form="tall"] .wk-figs { right: 50%; transform: translateX(50%); } [data-form="tall"] .wk-one-foe > .wk-eyes { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
 /* The turns of a foe stand under each other, and whoever stands beside it has a column. */
 [data-form="tall"] .wk-tr { display: grid; grid-auto-flow: column; grid-template: auto repeat(var(--w-turns), auto) / 30px repeat(var(--w-lines), minmax(74px, 1fr)); grid-auto-columns: 50px; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
 [data-form="tall"] :is(.wk-tn, .wk-trow, .wk-tsum) { display: contents; } [data-form="tall"] .wk-tn::before { display: none; }

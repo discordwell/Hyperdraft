@@ -23,6 +23,9 @@
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`, Behind the
 // Bars is `blockByBars`.
+//
+// As asked, 2026-12-24: a name and its picture point at what the thing does, for somebody who knows nothing of the
+// trade it comes from.
 
 import type { ActionCardDef, CardFace, CardId, Keyword, Op } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
@@ -112,5 +115,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     mech: { [CAGE]: data },
     ...(k.kept === true ? { kept: true as const } : {}),
     ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
+    ...(k.onlyOne === true ? { onlyOne: true as const } : {}),
   } as ActionCardDef;
 }

@@ -1,0 +1,227 @@
+[
+ {
+  "out": "../in/look/fight-great-arm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the two containers are gone; the two hands that grow out of one twisted arm stay open to each other, empty, one sees both palms whole. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-great-arm.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-linked-shoulder.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container over it is gone; the three hands from one shoulder reach up empty. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-linked-shoulder.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-sling.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the blue container it carries is gone. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-sling.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-pouch.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the blue container in its palm is gone; the fold of skin over the palm stays as an open, empty pocket whose dark inside one sees as a narrow slit. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-pouch.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-handover.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container between the two hands is gone; the upper hand and the lower hand stay in the same pose, open to each other. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-handover.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-budding-palm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container under it is gone. The two small fingers that grow out of its back stay. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-budding-palm.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-constrictor.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the ship in its grip is gone; the two hands that wring stay in the same pose, wound round each other, with nothing between them. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-constrictor.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-shared-vein.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the three small ships are gone; the three thin red vessels run out of the fingertips and end free. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-shared-vein.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-phantom-limb.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container is gone; the hand made of small pale bubbles stays, whole, its fingers a little apart. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-phantom-limb.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-finger.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container is gone; the one very long finger stays stretched out over the empty place. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-finger.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-offering-hand.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container on it and the ship that takes it are gone; the hand is held out flat and empty. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-offering-hand.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-feeding-palm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the wreck in its fist is gone; the fist is half open and empty, the thin branching line that runs down the arm stays. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-feeding-palm.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-final-cramp.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the bar in its fist is gone; the fist is shut hard, all its knuckles stand out. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-final-cramp.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-growth-gland.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the three containers are gone; along the flat hand there stand three round swellings of skin, each larger than the last. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-growth-gland.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-nerve-block.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the ship under its fingers is gone; the bent hand with its long fingers stretched down stays, nothing under them. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-nerve-block.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-slender-hand.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container that hangs from it is gone; the very long thin arm and its small hand stay. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-slender-hand.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-stall-grip.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the ship's engines are gone; the hand stays with its five fingers spread and stretched stiff. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-stall-grip.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-suture.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the violet hide, the wound and the clasps in it are gone; the hand holds one curved pale needle between thumb and first finger, and nothing else. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-suture.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-training-fibre.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the grey bar over it is gone; the hand reaches up empty. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-training-fibre.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-wound-lifter.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the drop of blood over it is gone; the flat hand stays, palm up, empty. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-wound-lifter.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-graft-bed.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the small ship that lies on it is gone; the hand lies open with a shallow dent in its palm. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-graft-bed.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-spasm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the two containers and the wreck are gone; the hand stays with its fingers flung apart. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-spasm.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-submission-hold.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the three ships are gone; the hand stays with its fingers hooked and spread wide. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-submission-hold.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-locking-tendon.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the container is gone; the fist is shut, the pale sinew with its clasp along the arm stays. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-locking-tendon.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-cradle.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, same marks, the forearm cut level at the same spot, with one change only: the person in it is gone; the hand stays curved to a seat, empty. Where it was, the hand is whole: calm, unbroken rose skin and complete fingers, with nothing left over from it, no outline, no shade of it, no hole. The hand is empty and reaches, as if about to take hold.",
+  "refs": [
+   "../in/look/arm-cradle.png"
+  ]
+ }
+]

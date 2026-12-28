@@ -255,7 +255,7 @@ export const CROWD = { from: 0.48, to: 0.92 } as const;
 export type RowFigure = { readonly x: number; readonly left: number; readonly right: number };
 
 /** Neighbours may overlap by this share of the narrower figure. */
-export const ROW_OVERLAP = 0.2;
+const ROW_OVERLAP = 0.2;
 
 /**
  * The one scale for the enemies' row, 1 when they fit: the largest at which no two neighbours overlap by more than
@@ -350,7 +350,7 @@ export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 export const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above a screen up to 1440 wide (the maintainer's ruling, 2026-12-03). */
-export const MAX_TOP_CUT = 0.2;
+const MAX_TOP_CUT = 0.2;
 
 /** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
 export const SCENE_MIN = 120;

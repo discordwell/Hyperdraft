@@ -1,25 +1,27 @@
 // What the card in your hand would do, shown on the foes before you let go of it: the play itself, run on a copy.
 
 import type { CSSProperties } from "react";
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import type { EncounterView, EnemyId, GameEvent, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { FoesView } from "../mechanics/foes.ts";
 import type { WickView } from "../mechanics/wick.ts";
-import { lanternOf, wickOf } from "../mechanics/wick.ts";
+import { wickOf } from "../mechanics/wick.ts";
 import type { Placed } from "./table.tsx";
 import { HERO } from "./table.tsx";
 import { played } from "./played.ts";
 import { Sums } from "./token.tsx";
 import type { TurnEnd } from "./turn-end.ts";
-import { flat, leftBy, nextEnergyOf, turnEndOf, unseen } from "./turn-end.ts";
+import { flat, nextEnergyOf, turnEndOf, unseen, wonOf } from "./turn-end.ts";
 
 /** What the play gives beside its blows: Block, health back, a status, each by its glyph; below 0 what it takes from a foe. */
 type Gets = readonly { readonly glyph: string; readonly n: number }[];
+/** What of the play goes on into those who come for the ones it fells, a list for each lot of them: the health each loses, or the Block it is left with. */
+type Onto = readonly (readonly { readonly lost: number; readonly block: number | null }[])[];
 /** `lost` is null for a foe the play does not strike, and more than the health left where a blow is; `block` what it is left with, where that is not what it has. */
-type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets; /** The health it gets up again with, in place of falling for good (the Buoy King). */ readonly up?: number };
+type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets; /** The health it gets up again with, in place of falling for good (the Buoy King). */ readonly up?: number; /** On the last one that falls. */ readonly onto?: Onto };
 
 export type Outcome = {
   /** Health you lose to the play itself: spines, a foe's fifth card. */
@@ -85,10 +87,17 @@ function tried(state: GameState, key: string): Outcome | null {
   const end = events.findIndex(unseen);
   const foes: Record<number, { lost: number | null; falls: boolean; block: number | null; gets: Map<string, number> }> = {};
   const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null, gets: new Map() });
-  let you = 0, struck: number | null = null;
+  const here = new Set(state.screen.screen === "encounter" ? state.screen.enc.enemies.map((e) => e.uid as number) : []), came: number[][] = [];
+  let you = 0, struck: number | null = null, last: number | null = null, opens = true;
   const mine = new Map<string, number>(), add = (to: Map<string, number>, glyph: string, n: number) => to.set(glyph, (to.get(glyph) ?? 0) + n);
   for (const e of end < 0 ? events : events.slice(0, end)) {
+    if (e.e === "arrived" && !here.has(e.enemy)) {
+      if (opens) came.push([]);
+      came.at(-1)!.push(e.enemy);
+      opens = false;
+    }
     if (e.e === "hit" && e.target.unit === "enemy") {
+      opens = true;
       const through = throughOf(e), foe = on(e.target.uid);
       foe.lost = (foe.lost ?? 0) + through;
       struck = through > 0 ? e.target.uid : null;
@@ -108,7 +117,10 @@ function tried(state: GameState, key: string): Outcome | null {
     }
     if (e.e === "block" && e.unit.unit === "player") add(mine, "guard", e.delta);
     if (e.e === "status") add(e.unit.unit === "player" ? mine : on(e.unit.uid).gets, e.status, e.delta);
-    if (e.e === "defeated") { on(e.enemy).falls = true; }
+    if (e.e === "defeated") {
+      on(e.enemy).falls = true;
+      if (here.has(e.enemy) && e.how !== "fled") last = e.enemy;
+    }
   }
   const page = observe(g, r.state).screen;
   const wins = end < 0 && events.some((e) => e.e === "encounterEnded" && e.result === "victory");
@@ -118,7 +130,10 @@ function tried(state: GameState, key: string): Outcome | null {
   const again = righted(r.state).find((id) => !righted(state).includes(id)), risen = page.view === "encounter" ? page.enemies.find((e) => e.enemy === again) : undefined;
   const fell = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.enemy === again)?.uid : undefined;
   if (risen !== undefined && fell !== undefined && foes[fell]?.falls === true) Object.assign(foes[fell], { falls: false, up: risen.hp });
-  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(lanternOf(r.state.run)) : null };
+  // Before it fell, who comes next took nothing of the blow; now what is left of it goes on into them, and is read here first.
+  const onto = came.map((lot) => lot.flatMap((uid) => { const f = foes[uid]; return f === undefined || uid === risen?.uid || (f.lost === null && f.block === null) ? [] : [{ lost: f.lost ?? 0, block: f.block }]; })).filter((lot) => lot.length > 0);
+  if (last !== null && onto.length > 0) Object.assign(foes[last]!, { onto });
+  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? wonOf(g, state, r.state, events) : null };
 }
 
 /** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */
@@ -157,7 +172,7 @@ const SAID = { w: 120, h: 33 } as const;
  * What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to
  * Pip with a plus). While the arrow of an aimed card is on that one it stands beside the arrow's point.
  */
-export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls = false, block = null, gets = [], up }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null; /** A card is carried over the page: what it would do is said over it, not under it. */ readonly carried?: boolean } & Partial<Taken>) {
+export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls = false, block = null, gets = [], up, onto = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null; /** A card is carried over the page: what it would do is said over it, not under it. */ readonly carried?: boolean } & Partial<Taken>) {
   const ref = useRef<HTMLSpanElement>(null);
   useBesideArrow(ref, arrow !== null, { size: SAID, wide: arrow ?? 0 });
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
@@ -168,6 +183,12 @@ export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls 
       {words !== "" && <span>{words}</span>}
       {up !== undefined && <span data-gets-up="" role="img" aria-label={`gets up again with ${up} health`} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="foe-rights" size={24} />{up}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
+      {onto.map((lot, i) => (
+        <span key={i} data-goes-on={lot.map((x) => x.lost).join(" ")} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <Glyph name="foe-next" size={24} />
+          {lot.every((x) => x.lost > 0 || x.block === null) ? lot.map((x) => `−${x.lost}`).join(" ") : lot.map((x, k) => <Fragment key={k}>{x.lost > 0 || x.block === null ? `−${x.lost}` : <><Glyph name="guard" size={22} />{x.block}</>}</Fragment>)}
+        </span>
+      ))}
       {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{n < 0 ? `−${-n}` : at.id === HERO || glyph === "health" ? `+${n}` : n}</span>)}
     </span>
   );

@@ -10,7 +10,7 @@ import type { Committed } from "../../src/shared/session/session.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 
-export type Policy = "random" | "greedy";
+type Policy = "random" | "greedy";
 
 export type RunStep = { readonly session: Session; readonly committed: Committed; readonly index: number };
 

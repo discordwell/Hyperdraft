@@ -16,9 +16,11 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { DressMark, OPENS_ONLY, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { gameAt } from "./acts.ts";
 import { Battery } from "./battery.tsx";
+import { Ghost } from "./cage.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
@@ -28,6 +30,7 @@ import { BAR_GAP, BAR_ITEM, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { CONTROL, VALUE } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
+import { VideoItem } from "./video-corner.tsx";
 
 /** Words that stand on the picture itself: bright, with the ink line round them, so they read on a lamp and on the dark. */
 const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}, 0 1px 5px ${PALETTE.ink}` };
@@ -81,9 +84,9 @@ const ROLLS = 420;
 const DIGIT = 0.64;
 
 /** His money on the tape's counter, whose digits roll as it changes: with the first coin, where coins are on their way to it. It is read and never pressed, so it has no frame. */
-export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly rect: Rect }) {
+export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; /** What a card held would leave him. */ readonly then?: number | undefined; readonly rect: Rect }) {
   const tip = useTip(props.tip);
-  const { gold, rect } = props;
+  const { gold, rect, then } = props;
   const waits = props.waits === true;
   const moves = useMoves();
   const pace = speedFactor[useSnap().shell.settings.speed];
@@ -94,10 +97,12 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
     show(gold);
   }, [gold, waits]);
   const digits = String(moves || waits ? shown : gold);
-  const h = rect.h - 8, px = Math.min(26, h, (rect.w - 40) / (digits.length * DIGIT)), em = px * DIGIT;
+  // On a phone the coin gives its place to what the card would leave.
+  const coin = then === undefined || rect.w > 100, wide = digits.length + (then === undefined ? 0 : String(then).length + 1.5);
+  const h = rect.h - 8, px = Math.min(26, h, (rect.w - (coin ? 40 : 14)) / (wide * DIGIT)), em = px * DIGIT;
   return (
     <span {...tip} {...(waits ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 7, padding: "0 4px", color: PALETTE.paper, filter: `drop-shadow(0 0 2px ${PALETTE.glass}) drop-shadow(0 0 3px ${PALETTE.glass})`, zIndex: "var(--z-live)" }}>
-      <Glyph name="prize" size={24} />
+      {coin && <Glyph name="prize" size={24} />}
       <span style={{ position: "relative", width: digits.length * em, height: h, overflow: "hidden", fontSize: px, lineHeight: `${h}px`, fontWeight: 700, letterSpacing: 0 }}>
         {/* One number, its digits close together: with a line between them "20" was read as a 2 and a 0 (a first look, 2026-12-23). */}
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center" }}>
@@ -118,6 +123,11 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
           {gold}
         </span>
       </span>
+      {then !== undefined && (
+        <span data-gold-then={String(then)} data-preview="" style={{ display: "inline-flex", marginLeft: -3 }}>
+          <Ghost n={then} style={{ fontSize: Math.max(13, px * 0.7), lineHeight: 1.2 }} />
+        </span>
+      )}
     </span>
   );
 }
@@ -128,7 +138,7 @@ export const DECK_COUNT = "data-deck-count";
 type DeckThen = { readonly from: number; readonly to: string };
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -197,6 +207,9 @@ const deskLesson = (w: number): string => {
   return inLesson(room.left, room.right, room.under ? HEAD - 14 : 0);
 };
 
+/** Things side by side in the second row, which stand as wide as they are. */
+const WHOLE: CSSProperties = { flex: "none", display: "flex", alignItems: "center", pointerEvents: "auto" };
+
 /** How far down the bar reaches for the shell, which reads its foot. */
 const BAR_ROOM = 64;
 
@@ -220,19 +233,21 @@ export function Finder(props: {
   /** His camera is off for a moment (filming.tsx): the light is out and the angles are gone. */
   readonly off?: boolean;
   readonly plate: PlateModel;
-  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
+  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly then?: number | undefined };
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
   readonly counts: ReactNode;
+  /** Whether a list lies over the page down to his deck's sign: his money then stands beside that sign, and not over it on the list's last row (a player, 2026-12-28). */
+  readonly listed?: boolean;
 }) {
   const { o, size } = props;
   const act = props.act ?? o.run.act;
   const unsaved = useSnap().shell.saveError !== null;
-  const place = corners(size);
+  const place = corners(size), textPx = useTextPx();
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5);
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], video: "video" in o, deal: useDealName(variant), unsaved }, props.live ? 5 : 6, textPx);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>
@@ -244,22 +259,26 @@ export function Finder(props: {
           <VariantMark name={variant} named={head.dealNamed} />
         </span>
       </div>
-      <div className="display" style={{ position: "absolute", left: 24, top: 56, display: "flex", alignItems: "center", gap: 16, height: 24, fontSize: "var(--fs-md)", pointerEvents: "auto", zIndex: "var(--z-live)", ...ON_PICTURE }}>
-        {(bar?.items ?? []).map((it, i) => (
-          <DressMark key={i} item={it} />
-        ))}
-        {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX }}>{NOT_SAVING}</span>}
-      </div>
       <span data-battery="" style={{ pointerEvents: "auto" }}>
         <Battery plate={props.plate} rect={place.battery} />
       </span>
-      <div className="display" style={{ position: "absolute", left: head.to + ROW.gap, right: countsEnd(size, head.to), top: 57, height: 24, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
-        <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
+      {/* One row, in which nothing lies over another: the trophies take what the rest leaves, each as wide as it stands (fight.tsx
+          `trophyRoom`). Regression (2026-12-25): the counts had no box of their own there, and with fifty trophies the cells' sign lay on the bell's number. */}
+      <div className="display" style={{ position: "absolute", left: ROW.edge, right: countsEnd(size, head.to, textPx), top: 57, height: 24, display: "flex", alignItems: "center", gap: ROW.gap, fontSize: "var(--fs-md)", zIndex: "var(--z-live)", ...ON_PICTURE }}>
+        <div style={{ ...WHOLE, position: "relative", top: -1, gap: 16 }}>
+          <VideoItem o={o} />
+          {(bar?.items ?? []).map((it, i) => (
+            <DressMark key={i} item={it} />
+          ))}
+          {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX, whiteSpace: "nowrap" }}>{NOT_SAVING}</span>}
+        </div>
+        <span aria-hidden="true" style={{ flex: "1 1 0" }} />
+        <div style={{ ...WHOLE, gap: ROW.gap }}>{props.counts}</div>
         {props.held}
       </div>
       {props.film !== true && (
         <span style={{ pointerEvents: "auto" }}>
-          <TapeCounter {...props.money} rect={place.money} />
+          <TapeCounter {...props.money} rect={props.listed === true ? { ...place.money, x: place.deck.x + place.deck.w + 8, y: place.deck.y + (place.deck.h - place.money.h) / 2 } : place.money} />
           <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
         </span>
       )}
@@ -282,7 +301,7 @@ export function PhoneFinder(props: {
   /** Who watches, and the likes and the subscribed where they have room. */
   readonly channel: readonly DressItem[];
   readonly plate: PlateModel;
-  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
+  readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly then?: number | undefined };
   readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   /** What the run holds now, after the deck. */
   readonly held: ReactNode;

@@ -50,8 +50,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
-  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out. */
-  | { readonly count: "beaten"; readonly only?: "down" }
+  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out: those down now, or (`everDown`) also who has got up since. */
+  | { readonly count: "beaten"; readonly only?: "down" | "everDown" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
   /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
@@ -359,6 +359,8 @@ export type AttackOp = {
   readonly counting?: true;
   /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
   readonly landed?: true;
+  /** The engine's own too (`SizedAttack.more`): what the player's own turn may still add to it. */
+  readonly more?: string;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
@@ -737,7 +739,15 @@ export type StaticMod =
   /** Nobody beaten gets up again (engine/down.ts). */
   | { readonly mod: "staysDown" }
   /** Each symbol of the kind on your cards is there twice. */
-  | { readonly mod: "symbolTwice"; readonly symbol: Sym };
+  | { readonly mod: "symbolTwice"; readonly symbol: Sym }
+  /** The newest card of your deck (engine/lookup.ts `newestOf`) is in your hand as a fight starts, before the first draw. */
+  | { readonly mod: "newestInHand" }
+  /** An enemy at half its health or less hits half as hard (engine/damage.ts `factorsOf`). */
+  | { readonly mod: "hurtHitHalf" }
+  /** Every two symbols you spend that the case would lose make a wild, laid on it at once (mechanics case/spend.ts `matchMisfits`). */
+  | { readonly mod: "misfitsMatch" }
+  /** What gets through your Block of a blow comes off your health as your next turn ends, before the enemies move (engine/late.ts). */
+  | { readonly mod: "blowsLate" };
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
@@ -745,7 +755,7 @@ export type StaticMod =
  * many hundredths off everything there, so many off the first thing bought on each visit, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "anyOffered" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

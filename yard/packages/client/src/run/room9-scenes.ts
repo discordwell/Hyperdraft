@@ -12,7 +12,7 @@ export type Room9Scene = { readonly id: string; readonly line?: string; readonly
  * Story section 12's scenes, in the order the first eligible one plays. Teaching data, not content (SPEC §17). The
  * mayor's scene is cut with its words (the table, 2026-12-09; it never played: Hale seen on a stage was not tracked).
  */
-export const ROOM9_SCENES: readonly Room9Scene[] = [
+const ROOM9_SCENES: readonly Room9Scene[] = [
   { id: "told-different", thing: "face_down", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
   // The owner, 2026-12-08 (BRIEF 5.17): the hook is the witness's signature, so Strand holds out the 1921 pen again (story
   // v3 7.5). A new id, so a profile that saw the old Act 2 scene sees this one once.

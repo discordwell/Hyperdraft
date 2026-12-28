@@ -8,6 +8,7 @@ import { KINDS, emptyBar } from "../types.ts";
 import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { marksIn } from "./spot-verbs.ts";
 import { keepsBonus, spotStarts } from "./spots.ts";
 import { staleLands } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -53,7 +54,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
     spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: keepsBonus(kase.trick) && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
-    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
+    marks: marksIn(kept?.marks, es.run.act),
     grabbedBy: null,
     roped: false,
     whistled: false,
@@ -161,6 +162,19 @@ export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid):
 }
 
 /**
+ * The points that come to her line while it is landing, by fight, which are the next one's: a landing opens it, and the line
+ * it leaves (`freshLine`) begins with them.
+ */
+const forNext = new WeakMap<object, number>();
+export const landingOpens = (es: EncSim): void => void forNext.set(es.enc, 0);
+/** Puts them by for the next line, and says whether there is one to wait for. */
+export function waitsForNext(es: EncSim, n: number): boolean {
+  const so = forNext.get(es.enc);
+  if (so !== undefined) forNext.set(es.enc, so + n);
+  return so !== undefined;
+}
+
+/**
  * Empties the line after a landing: its cards, points, bar (but for the worms' last meals), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
  * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
@@ -168,7 +182,8 @@ export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid):
 export function freshLine(es: EncSim, s: LineState): void {
   staleLands(es, s);
   s.cards = [];
-  s.trickPoints = 0;
+  s.trickPoints = forNext.get(es.enc) ?? 0;
+  forNext.delete(es.enc);
   s.plainPoints = 0;
   s.bar = lineStarts(s.company);
   s.mult = 0;

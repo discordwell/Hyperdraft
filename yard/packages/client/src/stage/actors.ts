@@ -30,7 +30,6 @@ import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
-import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
 import type { Outline } from "./body.ts";
 import { beginsAt, bodyOf, bodyState, canAct, endsAt, isMade, lastOf, outlineIn, reachIn } from "./body.ts";
@@ -339,7 +338,7 @@ export class ActorView {
   private readonly asked = new Set<string>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
-  private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
+  private filter: "none" | "flash" | "ink" | "shade" = "none";
   id = "";
   /** Which way he strikes: right for the detective, left for everyone he fights. */
   private faces: 1 | -1 = -1;
@@ -376,7 +375,7 @@ export class ActorView {
     this.id = id;
     this.faces = role === "augie" ? 1 : -1;
     this.act = act;
-    // The filter is the act's (Augie's tie): chosen again on the next draw.
+    // The filter is the figure's: chosen again on the next draw.
     this.filter = "none";
     this.body.filters = [];
     this.arts.clear();
@@ -536,11 +535,10 @@ export class ActorView {
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
     this.drawRim(art, ks * s.sx, ks * s.sy, s.rim, r.kind === "waiting");
-    const tie = this.id === "augie" ? tieFilter(this.act) : null;
-    const want = s.flash ? "flash" : s.ink ? "ink" : SHADE[this.id] !== undefined ? "shade" : tie !== null ? "tie" : "none";
+    const want = s.flash ? "flash" : s.ink ? "ink" : SHADE[this.id] !== undefined ? "shade" : "none";
     if (want !== this.filter) {
       this.filter = want;
-      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
+      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : shadeFilter(this.id)) as never];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
     this.drawDrain(art, ks, s.drain);

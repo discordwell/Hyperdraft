@@ -69,6 +69,10 @@ function drawing(key: string): string {
 /** The pictures a run opens on, by name (skin/stills.ts draws them). */
 const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`panel/${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
+/** The photograph of a place (skin/stills.ts), or undefined where there is none: of one in the dark water, of an act's trading boat, or of its cove, whose things lie further apart on a phone. */
+export const photoOf = (place: string, act = 0): string | undefined =>
+  STILLS[`panel/dark-${place}`] ?? (globalThis.innerWidth > 2 * globalThis.innerHeight ? STILLS[`panel/${place}-${act}-wide`] : undefined) ?? STILLS[`panel/${place}-${act}`];
+
 /** The cards that are painted, by the art key of each: pictures/card/<key>.webp. Such a file is all it takes, here and in the wiki; the picture of a new card is an emblem read off what it does until it has one. */
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/card/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`card/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 

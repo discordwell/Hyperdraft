@@ -11,6 +11,7 @@
 // --run [--regular]: instead of all that the tutorial and one whole run, to its last page, act.mjs `whole`. About ten minutes.
 // --speed [--slow N] [--net MBIT] [--reads S]: instead of all that how long it is from the link to the first press that does something, speed.mjs.
 // --boss NAME [--turns N]: instead of all that a boss is opened by himself, `?trial&start=NAME`, while a run lies saved: some turns are played (End turn, nothing else), and the saved run is the same. With --pictures one of each turn.
+// --flat: instead of all that the title in a browser that gives no 3D. It says so and has no way to begin, also for whoever pressed one before the game's page was there. (26 December: Continue and Regular did nothing, and nothing said why.)
 // --title: takes the picture behind the title, client/title.webp, of the first page as the build draws it, at its first moment. Whoever takes it anew looks at it, and builds again.
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -46,6 +47,18 @@ function lot(is) {
 const CELL = 0.03 // of the page's width: what a cell has at least where the board has the eye
 const must = (is, why) => { if (!is) throw new Error(why) }
 check: try {
+  if (process.argv.includes('--flat')) {
+    const bare = await chromium.launch({ executablePath: shell, args: ['--disable-3d-apis'] })
+    try {
+      const page = await bare.newPage({ viewport: { width: 1728, height: 934 } }), says = page.locator('[data-region=title]').getByText(/3D/).first(), ways = page.locator('[data-region=title] :is([data-control^=new-],[data-control=continue])')
+      const told = async (when) => { await says.waitFor({ timeout: 20000 }).catch(() => { throw new Error(`without 3D the title says nothing ${when}`) }); must(!(await ways.count()), `without 3D a way to begin stands there ${when}`) }
+      await page.goto(address); await told('as it comes')
+      let comes; const held = new Promise((go) => (comes = go)); await page.route(/assets\/page-[^/]*\.js$/, async (r) => { await held; await r.continue() })
+      await page.reload(); await ways.first().click(); await page.waitForTimeout(400); comes(); await told('after an early press')
+      await page.reload(); await told('with a run that is saved')
+    } finally { await bare.close() }
+    console.log('holds: without 3D the title says so, and no way to begin stands there'); break check
+  }
   const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })
   page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 700))); page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   // Without a graphics card a picture takes up to a second. Behind the title it is looked at; after that all is reckoned, laid out and pressed as ever, and only the card is given nothing to paint (not with --pictures).

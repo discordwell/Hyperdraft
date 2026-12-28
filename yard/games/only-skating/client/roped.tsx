@@ -20,14 +20,14 @@ import { StopFigure } from "./stop-figure.tsx";
 export const ROPED = "thing/hang_roped";
 /** Who sweeps up after her, by the act: that act's own Attendant (content/act1.ts `sweeper`). */
 const SWEEPER: Readonly<Record<number, string>> = { 1: "attendant", 2: "crater_attendant" };
-export const sweeperOf = (act: number): string => SWEEPER[act] ?? "deep_attendant";
+const sweeperOf = (act: number): string => SWEEPER[act] ?? "deep_attendant";
 
 const below = (s: MapStopFacts): boolean => (s as { readonly detour?: unknown }).detour === true;
 
 /** What a place's own trick paid her, where it pays one thing; else that she did it. */
 function paidThere(trick: string): string {
   const pays = rowOf(trick)?.pays ?? [], one = pays.length === 1 ? pays[0]! : null;
-  return one === null || (one.pays === "coin" && one.each !== undefined) ? "You did its trick." : `Its trick paid ${payOf(one).words}.`;
+  return one === null || (one.pays === "coin" && one.each !== undefined) ? "You did its trick: the gold ring is for that." : `Its trick paid ${payOf(one).words}.`;
 }
 
 /**
@@ -43,6 +43,9 @@ export function behindWords(s: MapStopFacts, word: string, trick: string | null)
   const shut = below(s) ? "There's no way back in the undercity." : `${castName("boss-3")} has this place now.`;
   return { title: "Shut", line: [shut, ...(trick === null ? [] : [paidThere(trick)])].join(" "), page: below(s) ? "u:undercity" : "u:alabaster" };
 }
+
+/** What the stop she stands on says once its fight is won. */
+export const wonWords = (s: MapStopFacts, word: string, trick: string | null): ReturnType<typeof behindWords> => ({ title: s.name ?? word, line: ["You won here.", ...(trick === null ? [] : [paidThere(trick)])].join(" "), page: null });
 
 /** The street's stop he has got to: the last she has left, and as she rides off (`leaves`) the one she leaves now. While she is under the street he waits at the last one over it. Null where she has left none. */
 export function sweptOf(map: MapFacts, leaves: boolean): string | null {

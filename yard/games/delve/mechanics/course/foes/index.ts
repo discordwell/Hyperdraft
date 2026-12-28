@@ -3,7 +3,7 @@
 // row through `shutBlocks`. No other file names a foe.
 
 import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView, SizedAttack } from "../../../../../packages/core/src/index.ts";
-import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, cloneState, computeHit, createLog, dealHit, emitMech, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
@@ -11,7 +11,7 @@ import { comesForward, darkRise, drawnIn, workNoise, staysBehind, turnedTimes } 
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
-import { oreWonBy } from "../ops/dig.ts";
+import { isDig } from "../ops/dig.ts";
 import { rollHits, rollOf, rollOn } from "../ops/roll.ts";
 import { atPoint } from "../keepsakes.ts";
 import { takeLight } from "../ops/lights.ts";
@@ -177,9 +177,12 @@ function orderOf(es: EncSim, e: EnemyState): string {
  */
 export function movesNow(es: EncSim, e: EnemyState): readonly (readonly PartView[])[] {
   const { opener, then } = patternOf(es, e);
+  // Its own rule reads the move it shows (`FoeCtx.move`), so each is read as shown, on a copy of the state: each part after a
+  // move's first is read from that (core walk.ts `walkMove`). Regression (2026-12-26): read off the fight alone, the King's Great
+  // Blow stood in the row of his moves with no hit in it while he showed another.
+  const at = encSim({ game: es.game, state: cloneState(es.state, es.game), log: createLog(false) }), me = enemyByUid(at, e.uid)!;
   return [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))].map((action) => {
-    // Its own rule reads the move it shows (`FoeCtx.move`), so each is read as shown.
-    const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+    me.intent = { action, hesitate: false };
     const def = actionDef(patternOf(es, e), action, es.run.difficulty);
     return partsOf({ es: at, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false }, how: def.how ?? null, now: null }, def.effect);
   });
@@ -198,8 +201,16 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   return typeof foe.seen === "function" ? foe.seen(me) : foe.seen?.includes(actionDef(patternOf(es, e), e.intent.action).name) === true;
 }
 
-/** Says what a foe does to something of Wren's: the one event of every sign. */
-function say(es: EncSim, sign: FoeSign): void {
+/** The blows at Wren that are said with what they land for. */
+const AT_HER: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "bite", "pick", "rolls", "treads", "erupts", "stretch", "tunnels"]);
+
+/**
+ * Says what a foe does to something of Wren's: the one event of every sign. Regression (a player by hand, 2026-12-27): of a
+ * Hound she had thrown a bone the block said "bites at block 2 for 17", as if at her, and it hit the front foe for 51.
+ */
+function say(es: EncSim, said: FoeSign): void {
+  const times = said.n === undefined || !AT_HER.has(said.kind) ? 0 : turnedTimes(es, said.foe);
+  const sign: FoeSign = times === 0 ? said : { ...said, n: said.n! * times, turned: true };
   const { on } = sign;
   const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
   emitMech(es, COURSE, "sign", sign.n ?? 1, () => signText(sign, foeName(es, sign.foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
@@ -621,7 +632,7 @@ function crackHarm(es: EncSim, c: CourseState, laid: readonly LaidCard[], cracke
 /** The Work has ended: every foe with a move to make reads the row, the noise and the tally, the harm of its Cracks in it. */
 export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], hits: readonly Tallied[], cracked: readonly Cracked[]): void {
   const t = noiseTuning(es.game);
-  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
+  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && isDig(ev.ev) ? [ev.about?.card as number | undefined] : [])));
   const tally = [...hits, ...crackHarm(es, c, laid, cracked)];
   const loud = heard.flatMap((ev) => (ev.by === COURSE && ev.n > 0 && (ev.ev === "dug" || ev.ev === "rang") && ev.about?.card !== undefined ? [ev.about.card as number] : [])).at(-1);
   const at = loud === undefined ? undefined : (laid.find((l) => l.uid === loud) ?? c.built.find((b) => b.uid === loud))?.at;

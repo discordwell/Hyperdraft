@@ -18,6 +18,7 @@ import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
+import { ASLEEP_LINE, BEHIND_LINE } from "../mechanics/cage/sign-tips.ts";
 import { SPARE, widthOf } from "./letters.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
@@ -30,8 +31,6 @@ import { SLIP, Strip } from "./taped.tsx";
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It hits nobody unless a card of yours frightens it. Noise doesn't wake it.";
-const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
 const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
 const NOTHING: Intent = { chips: [], unread: false };
@@ -138,8 +137,9 @@ export function sleepRows(room: RoomNow | undefined, turn: CageTurn | null, uid:
  * two with a stroke between them for one of the two. Regression (a player, 2026-12-22, in the Service Lift): a trophy's
  * picture stood there alone, a little figure nobody could tell for what it was.
  */
-function Pays(props: { readonly r: Rung; readonly size: number }) {
+function Pays(props: { readonly r: Rung; readonly size: number; /** A trophy by its mark alone. */ readonly brief?: boolean }) {
   const { r, size } = props;
+  if (r.pays === "trophy" && props.brief === true) return <Glyph name="trophy" size={size} />;
   if (r.pays === "trophy")
     return (
       <>
@@ -167,12 +167,12 @@ const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4
  * A prize he takes home as the turn ends, by its sign on the cage's tag, under the button that ends it (as asked, 2026-12-24).
  * `inControl`: in a phone's button, whose own hold says it.
  */
-export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true }) {
+export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true; readonly brief?: boolean }) {
   const { r, size } = props;
   const tip = useTip({ title: "You take home", line: rungTip(r, null).line }, { focusable: false });
   return (
     <span {...(props.inControl === true ? {} : { ...tip, role: "img", "aria-label": `You take home ${takesHome(r)}` })} data-home={r.pays} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: PALETTE.pink, color: PALETTE.ink, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>
-      <Pays r={r} size={size} />
+      <Pays r={r} size={size} brief={props.brief === true} />
     </span>
   );
 }

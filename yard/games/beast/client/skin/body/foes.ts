@@ -9,6 +9,7 @@ import type * as THREE from "three";
 import type { Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import type { Stance } from "../foe-acts.ts";
 import type { Man } from "../man.ts";
+import type { Coat } from "./coats.ts";
 
 /** How a file stands on the man of man.ts. */
 export type Fits = {
@@ -24,6 +25,8 @@ export type Fits = {
   readonly ends?: readonly (readonly [along: number, broad: number])[];
   /** How much of the cool light along everybody's edge (worn.ts `skins`) is on it, 1 all of it: in many deep folds it drew a line along each. */
   readonly edge?: number;
+  /** What its painted colours are turned to in the fights' own light (coats.ts): the chalk of SCP-096, and the tar and the ash of SCP-106. */
+  readonly coat?: Coat;
   /** How it stands in the picture that is there until its body is (foe-still.ts), where no fight begins with it as it was built. */
   readonly shown?: Stance;
 };
@@ -40,14 +43,14 @@ export const FOES = {
   // Ruth, whom nobody fights (ruth.ts): smaller than a man, and she has a face and fingers of her own (body/ruth.ts).
   ruth: { unit: 0.0165, shown: "behind" },
   // The big ones (2026-12-24): each rests as its own builder says (big/), with measures of its own.
-  scp_096: { unit: 0.018, shown: "sobs" },
+  scp_096: { unit: 0.018, shown: "sobs", coat: "chalk" },
   director: { unit: 0.018101, edge: 0.4 },
-  a2_scp_106: { unit: 0.018 },
+  a2_scp_106: { unit: 0.018, coat: "tar" },
   a3_gate_one: { unit: 0.018 },
-  a3_scp_035: { unit: 0.018 },
+  a3_scp_035: { unit: 0.018, coat: "husk" },
 } as const satisfies Readonly<Record<string, Fits>>;
 export type FoeId = keyof typeof FOES;
-const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth", a3_enter: "ruth", villain: "a3_gate_one" };
+const KINDS: Readonly<Record<string, FoeId>> = { hall_moth: "moth", office_chair: "chair", office_guard: "guard", drain_hands: "hands", a3_ruth: "ruth", a3_enter: "ruth", villain: "a3_gate_one", a3_gate_guard: "a3_scp_035" };
 /** The file a kind of figure stands in, or null for one that has none. */
 export const foeOf = (kind: string): FoeId | null => KINDS[kind] ?? (Object.hasOwn(FOES, kind) ? (kind as FoeId) : null);
 

@@ -19,7 +19,6 @@ import { boxOf } from "../src/layout/screens.ts";
 import { skinCss } from "../src/theme/css.ts";
 import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { drags } from "../src/ui/drag.ts";
-import { Tips } from "../src/ui/Tip.tsx";
 import { UndoButton } from "../src/ui/UndoButton.tsx";
 import { Sign } from "../src/wiki/signs.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
@@ -141,26 +140,19 @@ describe("the corner", () => {
     expect(drawer(store), "the run is left").toBeNull();
   });
 
-  // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
-  // sign shut the words alone, and the sign seemed dead.
-  it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {
-    const store = inRun(withCorner());
-    store.openDrawer("map");
-    const drawn = render(store, layer(store, PHONE));
-    const pressed = (name: string) => {
-      const [win, doc] = [new EventTarget(), new EventTarget()];
-      const tips = new Tips({ win, doc });
-      tips.show(tips.id(), { title: "Fight", line: "" }, { isConnected: true } as HTMLElement, true);
-      const tag = tagsWith(drawn, { "data-control": name })[0]!;
-      const sign = { matches: () => true, getAttribute: () => null, hasAttribute: () => false, closest: (what: string): unknown => (/^\[[\w-]+\]$/.test(what) && tag.includes(` ${what.slice(1, -1)}="`) ? sign : null) };
-      const down = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "touch", button: 0 });
-      Object.defineProperty(down, "target", { value: sign });
-      doc.dispatchEvent(down);
-      const click = new Event("click", { cancelable: true });
-      win.dispatchEvent(click);
-      return { words: tips.get(), lost: down.defaultPrevented || click.defaultPrevented };
-    };
-    for (const name of ["deck", "map"]) expect(pressed(name), name).toEqual({ words: null, lost: false });
+  // Regression (two players' looks at a phone, 2026-12-26): the deck, which that game calls otherwise, came back as the settings
+  // were shut that had been opened last, and the press on the page's button fell on it.
+  it("does not give back what another of its signs had opened, whatever the game calls that", async () => {
+    const more = { drawers: { ...tiny.views.drawers, hers: () => null, map: () => null } } as Partial<Views<TinyShape>>;
+    const store = inRun(withCorner({ deck: { opens: "hers" } }, more)), page = await mounted(layer(store)), press = async (name: string) => (await page.point("data-control", name), await page.click(), drawer(store));
+    for (const last of ["map", "settings"]) {
+      expect(await press("deck")).toBe("hers");
+      if (last === "settings") expect(await press("map")).toBe("map");
+      expect(await press(last)).toBe(last);
+      expect(await press(last), `${last} shut`).toBeNull();
+    }
+    store.openDrawer("discard");
+    expect([await press("deck"), await press("deck")], "a pile of the page's own").toEqual(["hers", "discard"]);
   });
 });
 

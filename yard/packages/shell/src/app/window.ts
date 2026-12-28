@@ -15,6 +15,25 @@ export type Viewport = {
   readonly upright: boolean;
 };
 
+/** What a frame of the page itself says to the page in it: the parts of it the device keeps, in the frame's own px. */
+const LIES = "data-lies";
+
+/** The frame this page lies in turned to the side (sideways.ts), or null for a page of its own. */
+export function hostFrame(): HTMLIFrameElement | null {
+  try {
+    const frame = globalThis.window?.frameElement ?? null;
+    return frame?.hasAttribute(LIES) === true ? (frame as HTMLIFrameElement) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Tells the page in a frame what the device keeps of it. The page follows it as it follows its window's size. */
+export function tellInsets(frame: HTMLIFrameElement, i: Insets): void {
+  frame.setAttribute(LIES, [i.top, i.right, i.bottom, i.left].join());
+  frame.contentWindow?.dispatchEvent(new Event("resize"));
+}
+
 let probe: HTMLElement | null = null;
 
 /** The probe padded by the safe-area insets (one a page, outside React's tree). */
@@ -33,6 +52,9 @@ export function insetProbe(): HTMLElement | null {
 }
 
 function readInsets(): Insets {
+  // The browser knows of no turn: what it says of the insets here is the window's round the frame.
+  const said = hostFrame()?.getAttribute(LIES)?.split(",").map(Number);
+  if (said !== undefined) return said.every((n) => n === 0) ? NO_INSETS : { top: said[0]!, right: said[1]!, bottom: said[2]!, left: said[3]! };
   const p = insetProbe();
   if (p === null) return NO_INSETS;
   const s = getComputedStyle(p);

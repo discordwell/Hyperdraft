@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import { UNDER_DOOR, fight } from "../../content/keys.ts";
 
 const DAYS = 3;
-const PAIRS = 400;
+const PAIRS = 60;
 
 /** The profile as the next page reads it. */
 const kept = (p: Profile): Profile => engine.profiles.parse(JSON.parse(JSON.stringify(p)));

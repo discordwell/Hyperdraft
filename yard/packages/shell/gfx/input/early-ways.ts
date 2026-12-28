@@ -84,6 +84,8 @@ export function answers(press: Press): void {
     await expect.poll(() => begun(page), { timeout: 30_000 }).toBe("regular");
     const come = await held(page), early = await says(page);
     expect(early.lit).toEqual(["continue"]);
+    // Regression (2026-12-26): a game that wrote this line itself, without its name, said "Act 1, day 1, 80 health" of every run until the script stood.
+    expect(early.goesOn).not.toBeNull();
     await by(page, HARD, 2);
     await come();
     await expect(page.locator(HARD)).toHaveAttribute("data-asking", "");

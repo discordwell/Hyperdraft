@@ -8,6 +8,7 @@
 
 import { unavailable } from "../../../../../packages/shell/src/cinema/available.ts";
 import { slowLine } from "../../../../../packages/shell/src/art/line.ts";
+import { HIM, photosHere } from "../photo-files.ts";
 import { bodyComing, bodyIs } from "./man.ts";
 
 /** For whoever makes him: another file tried in his place, by the address of a page server's page (`&body=/@fs/…/x.glb`), with its picture beside it (x.webp). No player's build asks. */
@@ -32,6 +33,8 @@ export async function until<T>(ask: () => Promise<T>): Promise<T> {
 }
 
 async function bring(url: string): Promise<void> {
+  // A fight's pictures have the line before it: his own stands there for it.
+  await photosHere();
   const { comb, makeOne, paws, readFigure } = await until(() => import("./one.ts"));
   const file = await until(() => readFigure(url));
   // Where each hair of his fur stands is worked out while the page goes on.
@@ -47,5 +50,5 @@ export function wantBody(): Promise<void> {
   coming = FIRST !== null && slowLine() ? bring(FIRST).then(() => void bring(whole)) : bring(whole);
   return coming;
 }
-const STILL = TRIED?.replace(/\.glb$/, ".webp") ?? Object.values(import.meta.glob<string>("../figures/still.webp", { query: "?url", import: "default", eager: true }))[0] ?? null;
+const STILL = TRIED?.replace(/\.glb$/, ".webp") ?? HIM;
 if (WHOLE !== null && !unavailable()) bodyComing(STILL);

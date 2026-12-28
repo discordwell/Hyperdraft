@@ -14,6 +14,7 @@ import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx
 import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { HEARD, SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs } from "./engine.tsx";
 import { useLanternSaid } from "./lantern.tsx";
@@ -173,7 +174,7 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
 }
 
 /**
- * The corner of every page of a run, which the shell lays over it: the deck, the map, the rules and the settings, in this
+ * The corner of every page of a run, which the shell lays over it: the deck, the map, the rules, the sound and the settings, in this
  * order (the owner, 2026-12-24: "You should always have a map button that you can pull up"; the order is every game's).
  * `map`: the page is the map itself, where its sign stands pressed; null where there is none yet. `back`: what was done
  * at this stop can be taken back.
@@ -194,11 +195,16 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
       <DeckButton n={cards} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} style={at(0)}>{picture("deck")}<span className="quay-n" style={{ bottom: Math.max(0, press - top) }}><span data-value-of="deck">{deck}</span></span></DeckButton>
       {map !== null && <MapButton here={map === "here"} tip={{ title: "The map", line: "Every stop of this coast and the ways between them." }} style={at(1)}>{picture("chart")}</MapButton>}
       {store.game.words.terms !== undefined && <RulesButton style={at(2)}>{picture("book")}</RulesButton>}
-      <SettingsButton style={at(3)}>{picture("burner")}</SettingsButton>
+      <SoundButton style={at(3)}><Horn size={size} top={top} /></SoundButton>
+      <SettingsButton style={at(4)}>{picture("burner")}</SettingsButton>
       {back && <UndoButton style={backAt(box, store.deal() !== null)} />}
     </div>
   );
 }
+
+/** The fog horn that all sound is switched by, as it stands on the quay and as it stands off. */
+const Horn = ({ size, top }: { readonly size: number; readonly top: number }): ReactNode =>
+  (["on", "off"] as const).map((is) => <img key={is} {...HEARD[is]} src={aboardUrl(is === "on" ? "horn" : "horn-off")} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} />);
 
 /** Where that sign hangs: under the quay on the desk; on a phone, whose cards stand right under it, at the line's other end, clear of a deal's mark. */
 function backAt(box: DesignBox, deal: boolean): CSSProperties {

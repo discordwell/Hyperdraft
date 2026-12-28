@@ -11,14 +11,14 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Alive, dims, mote, type Patch } from "./alive.tsx";
+import { Alive, dims, type Patch } from "./alive.tsx";
 import { StripEnd } from "./black-bar.tsx";
 import { RESTED_CHIP, healedWords } from "./fight.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import type { Brush, Pen } from "./skin/brush.ts";
-import { DEEP_CELLS } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
 import { trophies } from "./skin/site.tsx";
 import type { ROOM_THINGS } from "./skin/trophies.ts";
@@ -29,7 +29,7 @@ import type { Offer } from "./views.tsx";
 import { REST_HEAL, offerWords } from "./views.tsx";
 import { GLASS, MAIN_FACE } from "./keys.ts";
 
-const { deep, steel } = DEEP_CELLS;
+const { deep, steel } = DEEP_CELLS_SEEN;
 
 type Plan = { /** The measure everything thin is drawn in: 1 on a desk's full wall. */ readonly u: number; readonly post: number; readonly box: number; readonly foot: number; readonly sign: Rect; /** Where the bays begin, from the top. */ readonly top: number; readonly bays: readonly Rect[] };
 
@@ -66,14 +66,13 @@ const THINGS: Readonly<Record<Offer["what"], { readonly thing: keyof typeof ROOM
 /** Where the mug stands on the table (skin/trophies.ts `room/table`), in shares of its picture's side. */
 const MUG = { x: 0.13, up: 0.52 } as const;
 
-/** What lives in a bay `w` by `h`, over its thing, whose picture's side is `side`: its lamp, each in its own time, the dust under it, and what he drinks still hot. */
+/** What lives in a bay `w` by `h`, over its thing, whose picture's side is `side`: its lamp, each in its own time, and what he drinks still hot. */
 function aliveIn(of: Offer["what"], w: number, h: number, side: number): readonly Patch[] {
   const seed = of === "rest" ? 41 : 58, { lamp } = THINGS[of], u = w / 640;
   const patches: Patch[] = [
     dims("room", { inset: 0, background: "radial-gradient(75% 80% at 50% 12%, #02060cb0, #02060c70)" }, seed, of === "rest", 0.6),
     dims("lamp", { left: w * 0.24, top: 0, width: w * 0.52, height: h * 0.36, background: "radial-gradient(closest-side at 50% 30%, #0b1c29f0, #0b1c2900)" }, seed, of === "rest", 0.8),
   ];
-  for (let i = 0; i < 6; i++) patches.push(mote(`mote ${i}`, seed + i, w * (0.3 + 0.07 * i), h * (0.3 + 0.12 * (i % 3)), h * 0.18, Math.max(2, 5 * u), `${lamp}b0`));
   if (of !== "study") return patches;
   const mug = { x: (w - side) / 2 + side * MUG.x, y: h * (1 - STANDS) - side * MUG.up };
   for (let i = 0; i < 3; i++) {

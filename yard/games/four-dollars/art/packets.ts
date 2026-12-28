@@ -7,7 +7,7 @@ import type { Layer, Recipe } from "../../../tools/art/packets.ts";
 import { FRAMING, SHEET_BACKGROUND, fence, foldName, namedLines, none, objectLine, parsePacket, quoteAfter, referenceSentence } from "../../../tools/art/packets.ts";
 
 export const STYLES = ["A", "B", "C", "D"] as const;
-export type StyleId = (typeof STYLES)[number];
+type StyleId = (typeof STYLES)[number];
 
 function packetA(md: string): Recipe {
   const inksDetective = quoteAfter(md, "INKS, the detective");

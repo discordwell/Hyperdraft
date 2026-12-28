@@ -18,7 +18,7 @@ export const act3LeadHooks: Readonly<Record<LeadId, string>> = {
   [A3_4]: "I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?",
   [A3_5]: "The paper says the League's choir has forty voices. I count forty-one in the picture.",
   [A3_6]: "Every October the County Recorder puts the same cause of death on all my paupers.",
-  [A3_7]: "The League's giving a ball for the late mayor. Come and hand Ashworth his papers.",
+  [A3_7]: "Ashworth's League is giving a ball for the late mayor. Bring the court papers.",
   [street("street_shell_game_act3")]: "Some of my swells lost at a shell game tonight, and came in with chalk on their palms.",
   [street("street_coal_cellar_act3")]: "The rats are all coming up out of my coal chute at once.",
   [street("street_truck_off_the_pier_act3")]: "A laundry truck went off Pier Nine before dawn with the driver still in it.",

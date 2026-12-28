@@ -17,7 +17,7 @@ import { CAGE, SCALES_COUNTS } from "../types.ts";
 import { poolGrows } from "./ops/index.ts";
 
 /** What each cage word that grows reads, by word; a word not here grows with nothing. */
-export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
+const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   scareByHype: "your Hype",
   cooldown: "your Hype",
   megaphone: "your Hype",

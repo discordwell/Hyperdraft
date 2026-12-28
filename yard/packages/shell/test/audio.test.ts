@@ -48,6 +48,18 @@ it("nothing is heard before the first press, with the sound off or while the pag
   expect(p.when(BLOW), "no other than the one before").toHaveLength(1);
 });
 
+// The owner, 2026-12-27: "if you're adding sound, it needs to have a mute button".
+it("off is off at once for all that is heard, and on again it comes in from nothing", async () => {
+  const p = page({ ...GAME, bed: () => "sea" });
+  await p.press(); await p.go(3000);
+  const heard = p.world.bedLevel(BEDS.sea, p.world.now); expect(heard).toBeGreaterThan(0);
+  p.store.setSettings({ sound: false }); const off = p.world.now;
+  expect(p.world.bedLevel(BEDS.sea, off + 0.03)).toBe(0);
+  await p.go(2000); p.store.setSettings({ sound: true }); const on = p.world.now;
+  const [first, half, all] = [0.02, 0.25, 0.6].map((t) => p.world.bedLevel(BEDS.sea, on + t)) as [number, number, number];
+  expect(first).toBeLessThan(0.1 * heard); expect(half).toBeGreaterThan(first); expect(all).toBeCloseTo(heard, 5);
+});
+
 describe("the page's music", () => {
   // 2026-12-23: hidden while its track was still coming down the line, a page held it for broken and had no music again.
   it("is heard as the page shows again, where it was still loading as it was hidden", async () => {

@@ -59,13 +59,14 @@ import { HELD, LETS_GO, falls, flightOf, hurts, joltOf, liftsOf, pullsHer, sentB
 import { DIPPED, HAULS, PAST } from "../mechanics/line/spots-bosses.ts";
 import { CASTS, SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, fallsBy, guards, goesRound, inLine, isFall, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import type { Downed } from "./skin/tricks.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
+import { ROUNDS, firstRound, roundMs } from "./rounds.ts";
 import { PACE } from "./pace.ts";
 import { aboardOf, comesBy, downsHer, fallsFor, fleesBy, risesFor } from "./bodies.ts";
 import { clearOf } from "./stood.ts";
-import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
+import { TRAVELS, kindOfFoe, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -124,11 +125,11 @@ export const HOLD = {
   receiver: 1400,
 } as const;
 
-/** The Town Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
+/** The Gatehouse Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
 export const STRUCK = { on: 209, there: 640 } as const;
 
 /** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */
-export const HANG_POSE = "hang";
+const HANG_POSE = "hang";
 
 /**
  * The pose a stage shows for a pose it has no move for (`Beat.pose.as`). The 2D stage draws Scuff idle, at the attack
@@ -140,10 +141,10 @@ export const HANG_POSE = "hang";
 export const AS = { trick: "attack", card: "play", wipeOut: "hit" } as const;
 
 /** A landing's pose where no card of the line names it. */
-export const LAND_POSE = "land";
+const LAND_POSE = "land";
 
 /** A wipe-out's pose: she comes off the board, the pose plan's `bail` (style/poses.json), and gets back on with the line kept (LN501). A stage with no move for it shows her hit. */
-export const WIPE_OUT_POSE = "bail";
+const WIPE_OUT_POSE = "bail";
 
 /** She rides on: a push, on the press. */
 const pushesOff = (): Beat => ({ ...(move(RIDES_ON, AS.card) as Extract<Beat, { readonly beat: "pose" }>), quick: true });
@@ -354,18 +355,20 @@ export const BOSS_COMES = { there: 360, lit: 80, comes: 160, stands: 900, goes: 
 const CARDS_UNDER = 40;
 const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
 const BOSS_LIT = { beat: "hold", ms: BOSS_COMES.lit + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
-/** How long after this cue began a boss's name is on its way, or null with no boss coming in. */
+/** How long after this cue began the name of a boss, or of whoever a hard fight is against, is on its way, or null with neither coming in. */
 export const bossIn = (beats: readonly Beat[]): number | null => beats.includes(BOSS_IN) ? BOSS_COMES.there : beats.includes(BOSS_LIT) ? BOSS_COMES.lit : null;
 /** The boss who waits in the dark of the place this step comes to, with how he is lit. */
 function waitsInDark(at: At): (Lit & { readonly who: FigureId; readonly uid: number }) | null {
   const him = bossComes(at) ? foesIn(at.obs).find((e) => litBy(e.enemy as string) !== null) : undefined;
   return him === undefined ? null : { ...litBy(him.enemy as string)!, who: FIG.foe(him.uid), uid: him.uid as number };
 }
-/** Whether this step begins a boss's fight. */
-function bossComes(at: At): boolean {
+/** Whether this step begins a fight with such a one in it. */
+function begins(at: At, is: (enemy: string) => boolean): boolean {
   const now = at.obs?.screen;
-  return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => foeWeight(e.enemy) === "boss");
+  return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => is(e.enemy));
 }
+/** Whether this step begins a boss's fight. */
+const bossComes = (at: At): boolean => begins(at, (enemy) => foeWeight(enemy) === "boss");
 
 /**
  * The quiet once the last of them lies, back at the replay's own pace, ms at Normal, and no less than so much of the page's own:
@@ -623,11 +626,13 @@ function struckBy(cue: EventCue): FigureId | null {
   if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
   return ["bell", "cart", DIPPED].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
-/** Whether the Ditch's flood is what costs her this: it has come up in this landing, with no loss of hers since. Whoever steps in behind those it took is there before it. */
-function ofTheFlood(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue);
-  const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hp" && x.unit.unit === "player") || isMech(x, LINE, LINE_EV.spotMoved)));
-  return was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.spotMoved) && (was.about?.own as SpotMoved | undefined)?.thing === "water";
+/**
+ * Whether it is the place that costs her this as she ends her turn: the Ditch's flood, or its price for a ride or a landing. A fall has its number already.
+ * Regression (2026-12-25): what a landing or a ride took at The Pots, Same as His, The Bigger They Come and two more went off her bar with no number.
+ */
+function ofThePlace(e: Of<"hp">, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), was = list[i - 1];
+  return cue.within.some((b) => b.block === "endTurn") && e.by?.src === "module" && e.by.id === LINE && !(was !== undefined && !isBlock(was) && isMech(was, LINE, LINE_EV.wipedOut));
 }
 /** What gets past her Block with this blow of his, whatever that stops: of the pieces of Lord Alabaster's collection that came down in it. */
 function pastWith(cue: EventCue): number {
@@ -690,6 +695,7 @@ const feeds = (block: Block<GameEvent>): boolean => flat(block).some((e) => isMe
 
 /** The card that sends her round, and how much of its move is over when she is back before them: only then does the lap pay, and only then does anybody step up to her. */
 const LAP_CARD = "lap_of_honour", BACK_ROUND = 0.92;
+const closesRound = (block: Block<GameEvent>): boolean => block.children.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.round));
 /** She does the trick of this name, for as long as that trick takes. */
 const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
 
@@ -720,6 +726,8 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
 function playedFlight(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   const play = cue.within.findLast((b) => b.block === "play");
   if (play === undefined) return [];
+  // The trick that closes a round is the round: the card goes on the line, and she rides (`LINE_EV.round`).
+  if (at.level !== "off" && closesRound(play)) return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.line }, hold(PACE.way, at.level)];
   if (goesOnLine(play, e.card)) return ontoLine(e.card, playedCard(play, at), at);
   if (joinsLine(play, e.card)) return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.line }];
   const out = flat(play).find((x): x is Of<"cardMoved"> => x.e === "cardMoved" && x.card === e.card && x.from === "resolving");
@@ -789,7 +797,7 @@ function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed
   if (landing !== null && landing.tally.length > 0) {
     const p = playbackOf(landing, at.level), comes = slam(landing.seven20, p.force);
     return [
-      ...p.steps.flatMap((s): readonly Beat[] => (s.hour === undefined ? [{ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) }] : [{ beat: "sound", sound: "clock.strikes", gain: -5, after: s.at }])),
+      ...p.steps.flatMap((s): readonly Beat[] => (s.round !== undefined && s.mark === undefined && s.hour === undefined ? [{ beat: "pose", who: HERO, pose: goesRound(s.ms, s.round), as: AS.trick, after: s.at, ms: s.ms }] : s.hour === undefined ? [{ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) }] : [{ beat: "sound", sound: "clock.strikes", gain: -5, after: s.at }])),
       { beat: "pose", who: HERO, pose: comes, as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
       ...p.steps.flatMap((s): readonly Beat[] => (s.mark === undefined ? [] : [{ beat: "sound", sound: "case.floor", rate: 1.25 - 0.1 * Math.min(6, s.mark.on), gain: -5, after: s.at }])),
       { beat: "hold", ms: p.hit, press: "ends" },
@@ -1227,6 +1235,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.lapped:
       // The mark is what each time round does, and the card's own effect: it goes from her hand to her and on to its pile, and does not wait there for the hit they answer with.
       return [stamp(HERO, "ride"), ...(at.level === "off" ? [] : [move(LAP_CARD, AS.card), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)])];
+    case LINE_EV.round: {
+      if (at.level === "off") return [];
+      const first = firstRound(e, at.before), ms = roundMs(e, first);
+      return [...(first ? [hold(ROUNDS.breath, at.level)] : []), { beat: "pose", who: HERO, pose: goesRound(ms, e.n), as: AS.card, ms }, hold(Math.round(ms * BACK_ROUND), at.level)];
+    }
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
@@ -1432,8 +1445,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
           // A hammer on its bell, and a cart's sand: either comes down on her. What boils out of the Cook's pot comes at her from him.
           return last ? [...lastOfHer(strikes, striker, at), ...goesDownForGood(at, foeAt(at, striker) === "cook" ? downsHer("cook", "flame", "shot") : "under")] : [strikes];
         }
-        // The flood is a blow to her as well: its number at her, while the water stands (spot-board.tsx `LASTS`).
-        if (!last && ofTheFlood(cue)) return [{ ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }];
+        // What the place takes is a blow to her as well: its number at her, the flood's while the water stands (spot-board.tsx `LASTS`).
+        if (!last && ofThePlace(e, cue)) return [{ ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }];
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at, "under");
       }
@@ -1473,6 +1486,8 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "turnStart" && bossComes(at)) return waitsInDark(at) === null || at.level === "off" ? [BOSS_IN] : [];
+    // Regression (a reader new to it, 2026-12-27): the Huntsman had a name only on the page of a run lost to him.
+    if (cue.block.block === "turnStart" && begins(at, (enemy) => kindOfFoe(enemy) === "hard")) return [BOSS_IN];
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     if (cue.block.block === "endTurn") {
       const landed = landedIn(cue.block);

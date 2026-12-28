@@ -55,17 +55,13 @@ const RUTH = personOf("keeper");
 const RUNNER = personOf("runner");
 
 /**
- * The bible's speakers that are things of the act. O5 stays a person when she speaks in a scene (she is on the
- * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
- * speaks as the thing he is in his fight.
+ * The bible's speaker as the content's: the Beast is the hero, the rest are people. O5 is a person when she speaks in a scene
+ * (she is in her cell): the boss on the board is the thing `director`.
  */
-const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "scp_049" };
-
 function speakerOf(by: StoryLine["by"]): Speaker {
   if (by === "player") return HERO;
   if (by === "narrator") throw new Error("content/act2: no line of Act 2 is the narrator's (story 5.3)");
-  const thing = SPEAKING_THINGS[by];
-  return thing === undefined ? { by: "person", person: personOf(by) } : { by: "enemy", enemy: actTwoThingId(thing) };
+  return { by: "person", person: personOf(by) };
 }
 
 const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
@@ -337,12 +333,6 @@ const HARD: readonly CaseId[] = actTwoCasesOf("hard");
 /** Each Hard room's flag, set when it is walked past (content/map.ts `PLAN.passed`). Its thing climbs to the front gate (story 6.2; Act 3's). */
 const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) => [c, flagId(`${c}_loose`)]));
 
-/** For act three's gate: each Hard room's flag and the thing it lets loose ahead (story 6.2). */
-export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: EnemyId }[] = ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => ({
-  flag: LOOSE[pieceCaseId(p)]!,
-  thing: foeId(p.things[0]),
-}));
-
 /**
  * The flags' words: the player reads `meaning` and `name` (core observe.ts), so each Hard room's names the thing his plan
  * showed on its stop (`marks`), as act one's do (ask T5-walked-hard). Ruth's are the graphics lane's fixture's
@@ -405,7 +395,7 @@ const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
   for (const l of CLOSING_LINES) roles.add(l.by);
   return [...roles]
-    .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
+    .filter((r) => r !== "player" && r !== "narrator")
     .map((role) => {
       const who = story.cast.find((c) => c.id === role);
       if (who === undefined) throw new Error(`content/act2: the bible's cast has no ${role}`);
@@ -484,13 +474,3 @@ export const ACT_TWO: {
   pieces: ACT_TWO_PIECES,
 };
 
-/** For the art plan: every thing and person the act shows, with the rooms it is in. */
-export const ACT_TWO_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
-  ...[...new Set(ACT_TWO_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])]))].map((k) => ({
-    id: foeId(k) as string,
-    name: foeName(k),
-    kind: "thing" as const,
-    rooms: ACT_TWO_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
-  })),
-  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_TWO_PIECES.filter((x) => (x.people ?? []).some((y) => y.who === p.id)).map((x) => sceneOf(x.scene).title) })),
-];

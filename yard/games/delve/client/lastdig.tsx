@@ -19,7 +19,7 @@ import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
 import type { Dug, Frame, Hollow, Stop } from "./skin/lastdig.ts";
-import { ACTS, ROWS, edgeOf, homeOf, lastDig, seatOf, unitOf } from "./skin/lastdig.ts";
+import { ACTS, edgeOf, homeOf, lastDig, placeOf, unitOf } from "./skin/lastdig.ts";
 import { playedGame } from "./table.tsx";
 import { LIP } from "./frame/room.ts";
 
@@ -101,7 +101,8 @@ const LEAST = 26;
 export function digRoom({ w, h }: Size, left: number, form: Form, reached: number, deals: boolean, won = true): DigRoom | null {
   const foot = LIP[form] + WAYS_H[form] + (deals ? DEALS_H[form] + OVER_DEALS[form] : 0);
   // Over a lost run her house stands larger: its dark windows are what the way up comes to (climb.tsx).
-  const sky = form === "phone" ? (deals ? 50 : !won ? 98 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (!won ? 0.31 : reached === 0 ? 0.26 : 0.2));
+  // Regression (a player by finger, 2026-12-28): on a phone the second line of a won run's words, "Your first win on Regular.", lay across the hedge.
+  const sky = form === "phone" ? (deals ? 50 : !won ? 98 : 84) : deals ? 132 : Math.round(h * (!won ? 0.31 : reached === 0 ? 0.26 : 0.2));
   return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot, left };
 }
 
@@ -151,7 +152,7 @@ function Spot(props: { readonly o: DelveObs; readonly stop: DugStop; readonly la
 export function DigSpots(props: { readonly o: DelveObs; readonly frame: Frame; readonly cell: number; readonly form: Form }) {
   const { o, frame, cell } = props, least = props.form === "phone" ? PHONE.tap : 0, stops = o.dig?.stops ?? [];
   return stops.map((s, i) => {
-    const at = seatOf(frame, s.act - 1, Math.min(s.row, ROWS)), h = Math.max(least, at.h * cell);
+    const at = placeOf(frame, { act: s.act - 1, row: s.row }), h = Math.max(least, at.h * cell);
     return <Spot key={`${s.act}.${s.row}`} o={o} stop={s} last={i === stops.length - 1} rect={{ x: at.x * cell, y: at.y * cell - (h - at.h * cell) / 2, w: at.w * cell, h }} />;
   });
 }
@@ -162,15 +163,21 @@ export const useDigFrame = (room: DigRoom | null, form: Form, reached: number): 
   return room === null ? null : digFrame(room, form, px, reached);
 };
 
-/** The biggest Work of the run (the coordinator, 2026-12-23): the most health one Work took from the foes, by the hammer's sign; nothing for a run that did not keep it. */
-export function BestWork(props: { readonly o: DelveObs; readonly size: number }) {
+/**
+ * The biggest Work of the run (the coordinator, 2026-12-23): the most health one Work took from the foes, by the hammer's sign; nothing for a run that did not keep it.
+ * Regression (a player by finger, 2026-12-28): a hammer and "1257" told nobody what was counted, so its name stands under it.
+ */
+export function BestWork(props: { readonly o: DelveObs; readonly size: number; /** Its name stands under it. */ readonly named: boolean }) {
   const best = props.o.dig?.best ?? null;
-  const tip = useTip({ title: "Your biggest Work", line: `It took ${best} health from your foes.` });
+  const tip = useTip({ title: "Your biggest Work", line: `It took ${best} health from your foes, with its hits and with their Cracks.` });
   if (best === null) return null;
   return (
-    <span {...tip} role="img" aria-label={`Your biggest Work took ${best} health from your foes`} data-region="best-work" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: props.size, fontSize: "var(--fs-xl)", flex: "none" }}>
-      <Glyph name="sledge" size={props.size} />
-      <span data-value-of={VALUE.bestWork}>{best}</span>
+    <span {...tip} role="img" aria-label={`Your biggest Work took ${best} health from your foes`} data-region="best-work" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", flex: "none", whiteSpace: "nowrap" }}>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: props.size, fontSize: "var(--fs-xl)" }}>
+        <Glyph name="sledge" size={props.size} />
+        <span data-value-of={VALUE.bestWork}>{best}</span>
+      </span>
+      {props.named && <span aria-hidden="true" style={{ fontSize: "var(--fs-sm)" }}>biggest Work</span>}
     </span>
   );
 }

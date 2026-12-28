@@ -9,6 +9,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { IT, calledOf } from "../mechanics/course/foes/called.ts";
 import type { CourseView } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
 import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign, turnedMove } from "./table.tsx";
@@ -55,7 +56,8 @@ function writtenMove(o: Observation, enemy: EnemyId, at: number | null, name: st
 const NOTHING: MoveSign = { glyph: "void", n: null, times: 1 };
 /** A move's parts as signs; in the dark without a number. */
 function signsOf(enemy: EnemyId, parts: readonly PartView[], dark: boolean): readonly MoveSign[] {
-  const all = parts.flatMap((p): readonly MoveSign[] => partsOf(p) ?? [{ glyph: "act", n: null, times: 1 }]);
+  // Its words are read by nobody here.
+  const all = parts.flatMap((p): readonly MoveSign[] => partsOf(p, IT) ?? [{ glyph: "act", n: null, times: 1 }]);
   return all.length === 0 ? [NOTHING] : all.map(({ glyph: g, n, times }) => ({ glyph: enemy === HOUSED ? stepSign(g) : g, ...(dark ? { n: null, times: 1 } : { n, times }) }));
 }
 
@@ -85,7 +87,7 @@ export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefine
     once: m.instead !== undefined ? [move(m.instead, null)] : m.next !== undefined && m.next >= first ? [] : all.slice(0, first),
     round: all.slice(first),
     random,
-    said: movesLine(m) ?? "",
+    said: movesLine(m, calledOf(enemy)) ?? "",
   };
 }
 

@@ -11,6 +11,8 @@ none of these is not kept.
 |---|---|
 | What End turn says it costs, and the Shell she wakes with, is what then happens, with any cards and relics, in every room | foretold |
 | What stands over the foes' heads as she ends her turn is what hits her, in every room | foretold |
+| What a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp) | foretold |
+| The move a foe is said to make next turn is the one it shows then (27: a Chucker-out kicked and a Courser stopped to look) | foretold |
 | The number on a card is what a plain foe loses, with every relic, jar and lasting card | cards |
 | The number on Moult is the Might she gets, and its price what it takes | cards |
 | What a card says it takes (energy, Shell) is what it takes | cards |
@@ -57,6 +59,8 @@ none of these is not kept.
 | 23 | Feel It Tomorrow: the Stag's throw, what goes past Shell and the Death-watch's ceiling took health at once | cards |
 | 23 | The Belt Hook kept a card that cannot be played, and the Crusher went | cards |
 | 23 | Nothing said that the Bit of Fence halved a blow | cards |
+| 27 | The Bit of Fence did not halve a blow she brought down in her own turn | cards |
+| 28 | The Bit of Fence did not halve the shot a Master Gunner fires as it falls | foes |
 | 23 | The Dealer's Contract forced two relics on her of the three it named | road |
 | 23 | The Dowager struck for 396 and hit nothing for 90 turns, by Oiled Silk, the Pot of Axle Grease or Number Nine's Lid | cards |
 | 23 | Number Nine's Lid paid for turns in which she did nothing | cards |
@@ -98,6 +102,7 @@ none of these is not kept.
 | 23 | The Slater lay Cracked each time it cast its back half | foes |
 | 24 | At a moult two men of the Queue went up a suit, not one | foes |
 | 24 | The Thumb-splitter's arm came down at a moult that called its meal off, where the page said its other fist | foes |
+| 26 | The Porter's shelf offered each of six relics as "take it back", and to a reader of text none had a name | foes |
 | 23 | Two Coursers look at once: the second said 54 for a run of 27 | foes |
 | 23 | The Doorhead and the Master Gunner struck for 39 and 60 on turn 2, and turn 1 told of neither | foes |
 
@@ -118,6 +123,8 @@ none of these is not kept.
 | 23 | Get It Over With put him into the next shell with the move of a man in the open, and the page died | foes, loy |
 | 24 | Your Squire's claw came again the turn after | loy |
 | 24 | Of a boss he had no shell of he wore another's, and the story showed another's pictures | loy |
+| 27 | After four of the ten bosses no picture told that he has its shell | loy |
+| 28 | With Hard lit the wiki gave Regular's numbers for Loy: one hit that cannot miss for three, a shell that comes down for 40 for 55 | wiki |
 
 ## Bugs: the road and the page
 
@@ -163,3 +170,15 @@ that went red; where more than one did, the one that names the fault.
 | 24 | The Thumb-splitter's arm comes down at a moult that called its meal off | `mechanics/beasts/hasp.ts` | foes: a moult that calls the Thumb-splitter off its food |
 | 24 | A copy of the fight has other orders of the King's Tongue than the page | `mechanics/beasts/king.ts` | foretold: in every room |
 | 25 | On Hard the boathook strikes twice as Loy takes the cast | `mechanics/beasts.ts` | loy: out in the open he runs for the best old shell she has |
+| 25 | With the Tin Funnel, Twice-Ground Pepper does no more than without | `mechanics/moult.ts` | cards: with the Tin Funnel, Twice-Ground Pepper works twice |
+| 25 | With the Chained Collars, hits cut to nothing on a foe that still stands strike another | `mechanics/things.ts` | cards: with the Chained Collars nothing goes on |
+| 25 | "It makes no move this turn" at the Lord at the Claw, and the claw falls | `mechanics/beasts/king.ts` | foes: a lord on its knees that is marked to make no move |
+| 25 | A shell that comes down goes past an old shell in front, once Loy is in hers | `content/foes/act3.ts` | loy: an old shell in front takes all of a shell that comes down |
+| 25 | The box on Loy's next shell says Regular's numbers on Hard, and the sign for next turn leaves out Forty-legs' legs and the Might of a long fight | `mechanics/beasts.ts` | client, ahead: the shell he goes into next says every rule |
+| 25 | Loy's sign gives the Shell of an old shell that the Shell Soup Pot boils, or the Lodger halves, before Loy is at it | `mechanics/beasts/loy.ts` | loy: the sign for the shell Loy runs to reckons with what her own relics do |
+| 25 | Kept from moving while a shell is still to come down, Loy is said to know her | `mechanics/beasts/loy.ts` | loy: an old shell in front takes all of a shell that comes down |
+| 25 | "Kill it now and it fires 28" at the Master Gunner, and it fires 41 | `mechanics/beasts/king.ts` | foes: a Master Gunner fires as it falls what its sign says |
+| 25 | With the Shoehorn the moult by the button costs 2 health after a card's moult while she is Soft, and none with Shell on | `mechanics/things.ts` | cards: with the Shoehorn the first moult she makes by herself |
+| 25 | With the Oilcloth Cover the Shell that events have her walk in with counts once | `mechanics/road.ts` | road: with the Oilcloth Cover the Shell an event has her walk in with |
+| 25 | Drop Your Guard says that nothing is about to hit her while three lords are | `mechanics/moult.ts` | cards: Drop Your Guard does not say that nobody is about to hit her |
+| 28 | With Gin Trap on, no attack says "twice" beside the Taster, who eats the first card of a turn | `mechanics/words.ts` | cards: a hand reads the same whoever stands there |

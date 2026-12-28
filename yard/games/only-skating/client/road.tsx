@@ -26,7 +26,7 @@ const HEAD = STANDS.tall * LAST, UNDER = 0.35;
 
 export type LaidStop = { readonly stop: Stop; readonly x: number; readonly y: number; readonly size: number };
 /** Where everything of the road is on a sheet of `w` by `h`: a line an act, all of them of one length of stops, and the first of them under the signs at the page's corner, which end `top` px down the sheet. */
-export function roadLay(acts: readonly Walked[], w: number, h: number, top: number, phone: boolean): { readonly stop: number; readonly lines: readonly { readonly act: number; readonly y: number; readonly stops: readonly LaidStop[] }[] } {
+function roadLay(acts: readonly Walked[], w: number, h: number, top: number, phone: boolean): { readonly stop: number; readonly lines: readonly { readonly act: number; readonly y: number; readonly stops: readonly LaidStop[] }[] } {
   const high = (h - top) / acts.length, long = Math.max(...acts.map((a) => a.stops.length), 1), from = w * NAME, apart = (w - from) / (long + 0.3);
   const stop = Math.min(MOST[phone ? "phone" : "desk"], apart / STANDS.broad, high / (HEAD + UNDER));
   return {

@@ -190,7 +190,7 @@ export type SceneInput = {
  * What the stage stands besides the fighters: the picture, the bystanders, the waiting figures and the tell, and the
  * room's spot (`scene.at`) with who its intent as presented brings in there (the cellar's drain: one or two rats).
  */
-export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { /** Whoever slept here and was woken (`wokenIn`). */ readonly woken?: PresentedStage["people"]; readonly lean?: number; readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
+type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { /** Whoever slept here and was woken (`wokenIn`). */ readonly woken?: PresentedStage["people"]; readonly lean?: number; readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
 
 /** How far a pole somebody stands on leans, 0 to 1: how much of what the fight's own rule counts down is gone (its `left`, mechanics case/rooms/rule.ts). */
 export function leanOf(enc: EncounterView): number {
@@ -204,8 +204,8 @@ export function leanOf(enc: EncounterView): number {
  */
 export function wokenIn(enc: EncounterView, content: Content): PresentedStage["people"] {
   if (ASLEEP_IN[enc.case.id] === undefined) return [];
-  const named = new Set(enc.beats.flatMap((b) => b.steps).filter((s) => s.filled && s.over !== true && s.life?.lost !== true).map((s) => s.key));
-  return (content.cases[enc.case.id]?.people ?? []).filter((p) => p.until !== undefined && named.has(p.until)).map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at }));
+  const named = new Map(enc.beats.flatMap((b) => b.steps).filter((s) => s.filled && s.over !== true && s.life?.lost !== true).map((s) => [s.key, s.life?.risen]));
+  return (content.cases[enc.case.id]?.people ?? []).filter((p) => p.until !== undefined && named.has(p.until)).map((p) => ({ who: p.who, name: named.get(p.until!) ?? content.people[p.who]?.name ?? p.who, at: p.at }));
 }
 
 /** What the detective is dressed as in a case, and how tall that stands where he is `height` in his coat. */

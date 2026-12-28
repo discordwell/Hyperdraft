@@ -6,7 +6,7 @@
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
-// (mechanics/course/tuning.ts). The meadow's course has 4 blocks, the caves' 5 and the Old Country's 6. A deck smaller
+// (mechanics/course/tuning.ts). The meadow's course has 4 blocks, the caves' 5 and the King's Country's 6. A deck smaller
 // than the draw is drawn whole each turn, so most examples state only the shuffles they read. A foe that picks its moves
 // at random has each move it makes stated.
 
@@ -162,7 +162,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "beside",
     title: "A Lampstone leaves its block after the Work it is laid and stands beside the blocks, where it still lights the Digger behind the front",
     teaches: [],
-    // Under the Floor: two Diggers; on the meadow the one behind the front stands in the dark.
+    // The Burrow: two Diggers; on the meadow the one behind the front stands in the dark.
     setup: fight(3, [card("PickA", "pick"), card("Lamp", "lamp"), card("BraceA", "brace"), card("PickB", "pick")], { enemies: { DiggerA: 1, DiggerB: 2 } }),
     script: [
       // On the meadow the Digger behind the front stands in the dark: no move of its shows.
@@ -454,7 +454,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.first-hand (a pile) ---------------------------------------------------------------------------------
   {
     id: "first-hand",
-    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, Keld's Favour is there from the bottom of the pile, and the rest come in the shuffle's order",
+    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, Favour is there from the bottom of the pile, and the rest come in the shuffle's order",
     teaches: [],
     setup: fight(
       4,
@@ -585,7 +585,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "on-block",
-    title: "A Pick marks its block for Keld's Mark and the next one is drilled: next turn a Mattock over both gains a level and gives 3 Cracks",
+    title: "A Pick marks its block for Smith's Mark and the next one is drilled: next turn a Mattock over both gains a level and gives 3 Cracks",
     teaches: [],
     setup: fight(7, [card("Mark", "mark"), card("PickA", "pick"), card("Line", "drillline"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
     script: [
@@ -628,7 +628,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "snap",
     title: "A wolf in the dark snaps into Wren's Guard, a wolf the hit fells does not snap, and Rise does not add to a snap",
     teaches: [],
-    // Wolves at the Door: each wolf howls, so no bite moves Wren's health.
+    // The King's Wolves: each wolf howls, so no bite moves Wren's health.
     setup: fight(1, [card("BraceA", "brace"), card("Chisel", "chisel"), card("PickA", "pick", 3), card("PickB", "pick")], {
       picks: [
         { actor: "WolfA", turn: 1, action: WOLF.howl },

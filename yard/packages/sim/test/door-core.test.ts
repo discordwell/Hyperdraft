@@ -6,9 +6,9 @@ import { cloneState, createLog, encSim, enemyDef, legalAction, moveFor, observe,
 import { describe, expect, it } from "vitest";
 import { encounterState } from "../src/bot.ts";
 import { gameRefOf, manifestOf } from "../src/cli.ts";
-import { GAMES, coreDoor } from "../src/doors/core.ts";
+import { GAMES, coreDoor, fightsOf } from "../src/doors/core.ts";
 import type { FightDoor, Key } from "../src/fight-door.ts";
-import { loadGame } from "../src/task.ts";
+import { loadGame, makeBot } from "../src/task.ts";
 
 type At = { readonly game: Game; readonly door: FightDoor<GameState> };
 const gameOf = async (id: string): Promise<At> => {
@@ -149,4 +149,21 @@ it.each(GAMES)("%s: a line of keys ends where the game's own steps end, and leav
       through = next;
     }
   }
+});
+
+it("Santa Claude: whoever plays a fight on keeps the presents for later, and opens one where he would die without", async () => {
+  const { game, door } = await gameOf("santa");
+  const openedBy = (s: GameState): number => {
+    let n = 0;
+    for (let i = 1; i < 100 && door.over(s) === null; i++)
+      for (const key of door.quick!(s, i)) {
+        if (door.over(s) !== null) break;
+        n += Number(door.saves!(s).includes(key));
+        s = door.play(s, key);
+      }
+    return n;
+  };
+  const fights = [...fightsOf(game, makeBot(game, { bot: "greedy" }), 5)].map(({ s }) => s).filter((s) => door.saves!(s).length > 0);
+  expect(fights.map(openedBy)).toEqual(fights.map(() => 0));
+  expect(Math.max(...fights.map((s) => openedBy({ ...s, run: { ...s.run, hp: 9 } })))).toBeGreaterThan(0);
 });

@@ -14,10 +14,10 @@ import { besideHer } from "./going.ts";
 import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Land, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, placeRung, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
-import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
+import { encounterOf } from "./table.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
@@ -49,6 +49,7 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   let tab = 0;
   let heal = 0;
   const fittings: string[] = [];
+  const cows = all.reduce((n, e) => n + (e.e === "mech" && (e as Extract<GameEvent, { e: "mech" }>).by === TRAIN && (e as Extract<GameEvent, { e: "mech" }>).ev === "spared" ? (e as Extract<GameEvent, { e: "mech" }>).n : 0), 0);
   for (const e of all.slice(end + 1)) {
     if (e.e === "gold") {
       const { delta } = e as Extract<GameEvent, { e: "gold" }>;
@@ -63,7 +64,7 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   }
   // One it paid just now gives from the next fight on.
   const pays = (after.pays ?? []).filter((p) => !after.inner.run.relics.some((r) => r.name === p.name && fittings.includes(r.relic)));
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }) };
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...((after.road?.torn ?? 0) > tab ? { torn: true as const } : {}), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }), ...(pays.length === 0 ? {} : { pays }), ...(cows === 0 ? {} : { cows }) };
 }
 
 /** What rode on each carriage of a fight, cards laid for the turn's end too. */
@@ -342,6 +343,8 @@ export const slice: Slice<Shape> = {
       const key = fittingOf(local.before, e.n);
       return key === null ? local : { ...local, rung: { ...local.rung, [key]: `${d.replay}/${d.seq}` } };
     }
+    // A rider's own carriage does what its rule says: its sign lights as a fitting's does.
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "theirs") return { ...local, rung: { ...local.rung, [placeRung((e.about?.block ?? -1) + 1)]: `${d.replay}/${d.seq}` } };
     // What a foe says as it falls goes with it, but where it goes under that.
     const { saying: _said, ...quiet } = local;
     return endsOn(e.e === "defeated" && !fallsSaying(local, e.enemy as unknown as number) ? quiet : local, e, view);
@@ -355,7 +358,7 @@ export const slice: Slice<Shape> = {
     const lesson = lessonAt(local.lesson, obs, turnFresh(local, obs));
     const step = stepNow(obs, lesson);
     const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
-    const stays = at.aim === PAN_LUMP ? playsOf(obs.legal, PAN_LUMP).length > 0 : at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
+    const stays = at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
     return stays ? at : { ...at, aim: null };
   },
   cancel,

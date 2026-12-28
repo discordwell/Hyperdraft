@@ -10,3 +10,6 @@ export const UNDEALT: readonly string[] = [
   ...of("a2_", ["clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white"]),
   ...of("a3_", ["kennel_dog", "crawler", "big_moth", "storm_arm", "gate_guard", "fence_walker"]),
 ];
+
+/** Whom no run meets: those, and the big things of the two measured fights, which are rooms of the pack that no map deals (content/act1/index.ts, `probe`). */
+export const UNMET: readonly string[] = [...UNDEALT, ...of("", ["eyes", "monitor"])];

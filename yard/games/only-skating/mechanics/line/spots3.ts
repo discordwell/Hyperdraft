@@ -183,7 +183,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const up = leftUp(es, end);
       // A Bailiff who stands is in no play: the fight goes on with him (LAND said it was won).
       if (up.length === 0) return { n: ACTS, ...(nobodyUp(es, end) ? { ends: true } : {}), says: "Three acts: nobody else comes." };
-      return { n: ACTS, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Three acts: one of them goes." };
+      const other = up.find((uid) => uid !== end.foe) ?? up[0]!;
+      return { n: ACTS, foe: other, goes: [other], says: "Three acts: one of them goes." };
     },
     before: ({ es }, did) => {
       if (did.foe === undefined) callOff(es);
@@ -448,7 +449,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land" || s.landings > 0 || !now.on.includes(end.foe)) return null;
       const other = now.on.find((uid) => uid !== end.foe && leftUp(es, end).includes(uid));
       const pay = other === undefined ? undefined : BIDS[now.on.indexOf(other)];
-      return other === undefined || pay === undefined ? null : { n: 1, foe: other, name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a second card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a second card for you"}, and goes.`, pays: [pay] };
+      return other === undefined || pay === undefined ? null : { n: 1, foe: other, goes: [other], name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a second card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a second card for you"}, and goes.`, pays: [pay] };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
     ended: (at, end) => {

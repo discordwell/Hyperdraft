@@ -1,17 +1,16 @@
-// The story's paintings as a film shows them (pages.tsx): for each where the camera is and goes, what light in it lives, and
-// what happens in it when. How far away each point of a painting is stands in a small grey picture beside it
-// (`deep.<its name>.webp`), so that the camera can go into it (film.ts); one with none is only gone nearer to. A painting with
-// no shot of its own here has the plain one: slowly up to the heads in it (framing.ts `PAGE_KEPT`). Pure.
+// The story's paintings as a film shows them (pages.tsx): for each where the camera is and goes, who in it breathes, and what
+// happens in it when. The light in them is the light they were taken in, and nothing is thrown over it (2026-12-27: film stills). A painting
+// with no shot of its own here has the plain one: slowly up to the heads in it (framing.ts `PAGE_KEPT`). Pure.
 
 import type { Size } from "../../../../packages/shell/src/game.ts";
-import { PAGE_KEPT } from "../framing.ts";
+import { AIR, PAGE_KEPT, type Box } from "../framing.ts";
 
 /** A point of a painting, as shares of its width and height from its upper left. */
 export type Spot = readonly [x: number, y: number];
-/** Where the camera is: the middle of what it shows, how much nearer than the whole painting, and how far it has gone into it: right, down and forward, by the distance of the nearest thing in the deepest picture. */
-export type Eye = { readonly at: Spot; readonly near: number; readonly gone: readonly [number, number, number] };
-/** A light of the painting that lives: where, how far it reaches (of the painting's height), which colour of what it lights changes with it, and how much brighter it is `ms` into the picture (0: as painted). */
-export type Light = { readonly at: Spot; readonly far: number; readonly on: "warm" | "red" | "blue"; readonly lit: (ms: number) => number };
+/** Where the camera is: the middle of what it shows, and how much nearer than the whole painting. */
+export type Eye = { readonly at: Spot; readonly near: number };
+/** The one lamp in it that goes red: where, how large it is (of the painting's height), and how much brighter than as painted it is `ms` into the picture. */
+export type Lamp = { readonly at: Spot; readonly far: number; readonly lit: (ms: number) => number };
 /** Somebody in it who breathes: the middle of the chest, how far it carries, how deep and how slowly. */
 export type Breath = { readonly at: Spot; readonly far: number; readonly deep: number; readonly ms: number };
 
@@ -20,20 +19,14 @@ export type Shot = {
   readonly key: string;
   /** How long it takes to come in over the picture before it, ms (0: a cut); absent: as any (pages.tsx). */
   readonly comes?: number;
-  /** The point all lines of depth run to. */
-  readonly runsTo: Spot;
   readonly from: Eye;
   readonly to: Eye;
   /** Where it stands while nothing moves; absent: where it would end. */
   readonly still?: Eye;
   /** When it sets out from the one and how long it takes to the other, ms. */
   readonly goes: readonly [after: number, ms: number];
-  readonly lights: readonly Light[];
+  readonly lamp?: Lamp;
   readonly breathes: readonly Breath[];
-  /** Vapour over the floor: its upper and lower edge, how thick. */
-  readonly mist?: { readonly from: number; readonly to: number; readonly thick: number };
-  /** Where a torn cable throws sparks, how far off that is, and when in each round of so many ms. */
-  readonly sparks?: { readonly at: Spot; readonly away: number; readonly every: number; readonly when: readonly number[] };
   /** When each piece of what is said comes, ms; absent: one after another, as long as each takes to say. */
   readonly says?: readonly number[];
 };
@@ -42,111 +35,93 @@ export type Shot = {
 export const FRONT_DOOR = "scene/a3-front-door", RED_LAMP = "scene/a3-not-this-one";
 /** The front door: when its two leaves begin to go to, and when they meet. */
 export const SHUTS = { from: 500, meets: 2500 } as const;
+/** Its leaves in the painting, in px: where each ends as they stand open, where they meet, for he pushes harder than she, and how low they come. */
+export const DOOR = { left: 877, right: 1004, meets: 980, foot: 797 } as const;
 /** The second picture: when the one lamp goes red. The music stops with it, and for so long nothing is heard at all. */
 export const RED_AT = 1500, STILL_MS = 1100;
-/** When the torn cable at the cell throws its sparks, in each round of so many ms, and the first of them that are heard. */
-const SPARKS_EVERY = 5200, SPARKS = [700, 2300, 2650] as const;
-export const SPARKS_AT: readonly number[] = [SPARKS[0], SPARKS[1], SPARKS_EVERY + SPARKS[0]];
-
 const wave = (ms: number, round: number, off = 0): number => Math.sin((2 * Math.PI * (ms + off)) / round);
-/** A lamp whose contact is bad: steady for seconds, then a dip or two, never more than two in a second. */
-const bad = (ms: number, round: number, dips: readonly (readonly [at: number, ms: number, deep: number])[]): number => {
-  const t = ms % round, dip = dips.find(([at, long]) => t >= at && t < at + long);
-  return dip === undefined ? 0 : -dip[2];
-};
-
 const SHOTS: readonly Shot[] = [
   {
-    // Up from his camera under the boot to everybody who runs.
-    key: "scene/a1-open",
-    runsTo: [0.355, 0.42],
-    from: { at: [0.32, 0.62], near: 1.4, gone: [0, 0, 0.05] },
-    to: { at: [0.52, 0.42], near: 1.03, gone: [0, 0, 0] },
-    goes: [150, 3200],
-    lights: [],
+    // Both of them, his open paw and all his days on the wall.
+    key: "panel/intro_1",
+    from: { at: [0.5, 0.5], near: 1 },
+    to: { at: [0.53, 0.44], near: 1.07 },
+    goes: [400, 12000],
     breathes: [],
   },
   {
-    // From the hand in the cage and the two beside it, back and back, until one sees whose it is; and it looks at him.
+    // From the hand in the cage back and back, until one sees that there is more of it than the film can take.
     key: "scene/a3-all-of-it",
-    runsTo: [0.56, 0.12],
-    from: { at: [0.56, 0.68], near: 2.05, gone: [0, 0, 0.04] },
-    to: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
+    from: { at: [0.57, 0.66], near: 2.05 },
+    to: { at: [0.5, 0.45], near: 1 },
     goes: [900, 7500],
-    lights: [{ at: [0.565, 0.18], far: 0.9, on: "red", lit: (ms) => 0.12 + 0.18 * wave(ms, 4100) }],
+    breathes: [],
+  },
+  {
+    // From the two of them back, until one sees which cell is the open one.
+    key: "scene/a3-end-last",
+    from: { at: [0.6, 0.45], near: 1.45 },
+    to: { at: [0.52, 0.48], near: 1.01 },
+    goes: [700, 7000],
     breathes: [],
   },
   {
     key: "scene/a3-end-grass",
-    runsTo: [0.55, 0.45],
-    from: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
-    to: { at: [0.56, 0.42], near: 1.45, gone: [0, 0, 0.08] },
+    from: { at: [0.5, 0.45], near: 1 },
+    to: { at: [0.58, 0.42], near: 1.45 },
     goes: [600, 16000],
-    lights: [],
-    breathes: [{ at: [0.54, 0.45], far: 0.3, deep: 0.005, ms: 5200 }],
+    breathes: [{ at: [0.58, 0.45], far: 0.3, deep: 0.005, ms: 5200 }],
   },
   {
     key: FRONT_DOOR,
-    runsTo: [0.575, 0.6],
-    from: { at: [0.53, 0.47], near: 1.09, gone: [-0.1, 0, 0] },
-    to: { at: [0.53, 0.43], near: 1.2, gone: [0.06, 0, 0.12] },
+    // Nearer than this the Doorman is not in it, in the cage beside the door.
+    from: { at: [0.503, 0.47], near: 1.06 },
+    to: { at: [0.51, 0.45], near: 1.1 },
     goes: [0, 9000],
-    lights: [
-      { at: [0.078, 0.27], far: 0.3, on: "warm", lit: (ms) => 0.12 * wave(ms, 3100) },
-      { at: [0.947, 0.27], far: 0.3, on: "warm", lit: (ms) => 0.12 * wave(ms, 3700, 900) },
-    ],
-    breathes: [{ at: [0.33, 0.42], far: 0.3, deep: 0.007, ms: 1500 }, { at: [0.77, 0.5], far: 0.16, deep: 0.008, ms: 1150 }],
+    breathes: [{ at: [0.32, 0.42], far: 0.26, deep: 0.007, ms: 1500 }, { at: [0.78, 0.45], far: 0.14, deep: 0.007, ms: 1150 }],
     says: [3300],
   },
   {
     key: RED_LAMP,
     // A cut, on the sound of the door still in the hall.
     comes: 0,
-    runsTo: [0.14, 0.5],
-    from: { at: [0.47, 0.47], near: 1.03, gone: [0, 0, 0] },
-    // Into the one red lamp, his face still in the picture.
-    to: { at: [0.8, 0.3], near: 1.42, gone: [0.6, 0, 0.45] },
-    still: { at: [0.55, 0.42], near: 1, gone: [0, 0, 0] },
+    from: { at: [0.47, 0.47], near: 1.03 },
+    // Up to the one red lamp, his face still in the picture.
+    to: { at: [0.8, 0.33], near: 1.55 },
+    still: { at: [0.55, 0.42], near: 1 },
     goes: [RED_AT + 250, 11000],
-    lights: [{ at: [0.917, 0.487], far: 0.5, on: "red", lit: (ms) => 0.35 + 0.35 * wave(ms - RED_AT, 1500) }],
-    breathes: [{ at: [0.58, 0.5], far: 0.32, deep: 0.004, ms: 3900 }, { at: [0.25, 0.45], far: 0.15, deep: 0.005, ms: 2300 }],
+    lamp: { at: [0.9366, 0.4655], far: 0.0155, lit: (ms) => 1.5 + 0.7 * wave(ms - RED_AT, 1500) },
+    breathes: [{ at: [0.57, 0.5], far: 0.32, deep: 0.004, ms: 3900 }, { at: [0.24, 0.45], far: 0.14, deep: 0.005, ms: 2300 }],
     says: [RED_AT + STILL_MS, RED_AT + STILL_MS + 1000, RED_AT + STILL_MS + 2700],
   },
   {
-    key: "scene/a3-cell-3125",
-    runsTo: [0.5, 0.52],
-    from: { at: [0.5, 0.49], near: 1.0, gone: [0, 0, 0] },
     // Down the corridor, in through what is left of the outer hatch, to the one that is shut.
-    to: { at: [0.5, 0.52], near: 1.06, gone: [0, 0.02, 0.5] },
+    key: "scene/a3-cell-3125",
+    from: { at: [0.5, 0.49], near: 1 },
+    to: { at: [0.5, 0.53], near: 1.6 },
     goes: [300, 14000],
-    lights: [
-      { at: [0.503, 0.35], far: 0.42, on: "warm", lit: (ms) => 0.1 + 0.16 * wave(ms, 4300) + bad(ms, 9000, [[2600, 90, 0.5], [2900, 60, 0.4]]) },
-      { at: [0.5, 0.14], far: 0.16, on: "blue", lit: (ms) => bad(ms, 6100, [[900, 70, 0.6], [1500, 110, 0.7], [4700, 60, 0.5]]) },
-    ],
     breathes: [],
-    mist: { from: 0.56, to: 0.97, thick: 0.5 },
-    sparks: { at: [0.262, 0.24], away: 1.15, every: SPARKS_EVERY, when: SPARKS },
     says: [1500, 3300],
   },
   {
+    // From her and the hatch back to him, who shows her in.
     key: "scene/a3-the-log",
-    runsTo: [0.12, 0.36],
-    from: { at: [0.62, 0.5], near: 1.12, gone: [0.1, 0, 0] },
-    to: { at: [0.53, 0.42], near: 1.03, gone: [-0.06, 0, 0.05] },
+    from: { at: [0.66, 0.42], near: 1.3 },
+    to: { at: [0.53, 0.47], near: 1.03 },
     goes: [0, 11000],
-    lights: [
-      { at: [0.686, 0.11], far: 0.6, on: "warm", lit: (ms) => 0.08 + 0.13 * wave(ms, 4300) + bad(ms, 11000, [[5200, 80, 0.35]]) },
-      { at: [0.14, 0.1], far: 0.3, on: "blue", lit: (ms) => bad(ms, 7300, [[2100, 70, 0.5], [2700, 100, 0.6]]) },
-    ],
-    breathes: [{ at: [0.33, 0.45], far: 0.3, deep: 0.006, ms: 1900 }, { at: [0.53, 0.42], far: 0.14, deep: 0.004, ms: 3100 }],
-    mist: { from: 0.72, to: 1.02, thick: 0.4 },
+    breathes: [{ at: [0.27, 0.45], far: 0.26, deep: 0.006, ms: 1900 }, { at: [0.61, 0.4], far: 0.14, deep: 0.004, ms: 3100 }],
     says: [500, 1500, 4300, 5900],
   },
 ];
 
-/** The middle of the heads in a painting, or of all that must stay in it, as shares of it. */
+/** The heads in a painting, or all that must stay in it where it has none. */
+function headsIn(key: string): readonly Box[] {
+  const kept = Object.entries(PAGE_KEPT[key] ?? {}), heads = kept.filter(([what]) => /head|face|under his cap/.test(what));
+  return (heads.length > 0 ? heads : kept).map(([, b]) => b);
+}
+/** Their middle, as shares of the painting. */
 function headsOf(key: string): Spot {
-  const kept = Object.entries(PAGE_KEPT[key] ?? {}), heads = kept.filter(([what]) => /head|face|under his cap/.test(what)), boxes = (heads.length > 0 ? heads : kept).map(([, b]) => b);
+  const boxes = headsIn(key);
   if (boxes.length === 0) return [0.5, 0.42];
   const middle = (i: 0 | 1, all: number): number => (Math.min(...boxes.map((b) => b[i])) + Math.max(...boxes.map((b) => b[(i + 2) as 2 | 3]))) / 2 / all;
   return [middle(0, PAINTED.w), middle(1, PAINTED.h)];
@@ -157,15 +132,13 @@ const plain = new Map<string, Shot>();
 export function shotOf(key: string): Shot {
   const own = SHOTS.find((s) => s.key === key) ?? plain.get(key);
   if (own !== undefined) return own;
-  const [x, y] = headsOf(key), side = x < 0.5 ? 1 : -1;
+  const [x, y] = headsOf(key);
   const made: Shot = {
     key,
-    runsTo: [0.5, 0.5],
-    from: { at: [0.5, 0.48], near: 1.02, gone: [-0.045 * side, 0, 0] },
-    to: { at: [0.5 + (x - 0.5) * 0.6, Math.min(0.48, y)], near: 1.14, gone: [0.055 * side, 0, 0.06] },
-    still: { at: [0.5, 0.45], near: 1, gone: [0, 0, 0] },
+    from: { at: [0.5, 0.48], near: 1.02 },
+    to: { at: [0.5 + (x - 0.5) * 0.6, Math.min(0.48, y)], near: 1.14 },
+    still: { at: [0.5, 0.45], near: 1 },
     goes: [0, 13000],
-    lights: [],
     breathes: [],
   };
   plain.set(key, made);
@@ -202,13 +175,6 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** How far its doors are to, 0 as painted and 1 where they have met: slow at first, for they are heavy, and with all their weight at the end. */
 export const doorsAt = (ms: number): number => Math.min(1, Math.max(0, (ms - SHUTS.from) / (SHUTS.meets - SHUTS.from))) ** 2.2;
 
-/** Where the camera is `ms` into a picture. It never quite stands still: it goes out fast enough to be felt and comes to its end slowly. */
-export function eyeAt(shot: Shot, ms: number): Eye {
-  const x = (ms - shot.goes[0]) / shot.goes[1], k = 1 - (1 - ease(x)) ** 1.5;
-  const [a, b] = [shot.from, shot.to];
-  return { at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], near: mix(a.near, b.near, k), gone: [mix(a.gone[0], b.gone[0], k), mix(a.gone[1], b.gone[1], k), mix(a.gone[2], b.gone[2], k)] };
-}
-
 /** The part of a painting a frame shows, as shares of it: `x`, `y` its upper left. */
 export type Shown = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** The paintings' own size. */
@@ -219,3 +185,36 @@ export function shownBy(eye: Pick<Eye, "at" | "near">, size: Size): Shown {
   const k = Math.max(size.w / PAINTED.w, size.h / PAINTED.h) * Math.max(1, eye.near), w = size.w / (PAINTED.w * k), h = size.h / (PAINTED.h * k);
   return { x: within(eye.at[0], w), y: within(eye.at[1], h), w, h };
 }
+
+/** How a length that shows `long` of a painting `all` long lies so that it holds `from` to `to`, as near `at` as it can; where that is too much for it, from its beginning. */
+const holding = (at: number, long: number, from: number, to: number): number => (to - from > long ? from : Math.min(from, Math.max(to - long, at)));
+/**
+ * Where the camera is in a frame of this size, so that what must stay in the picture does. Regression (a new player's phone lying down, 2026-12-27:
+ * 844 by 390 shows four fifths of a painting's height): it set out from the middle, and he stood on the van without his horns. The plain shot comes no
+ * nearer than it can hold them all; one of a painting's own goes as near as it is meant to, and only cuts off no head it shows at its top.
+ */
+function framed(shot: Shot, eye: Eye, size: Size): Eye {
+  const own = shot !== plain.get(shot.key), kept = Object.values(PAGE_KEPT[shot.key] ?? {});
+  if (kept.length === 0) return eye;
+  const whole = shownBy({ at: [0.5, 0.5], near: 1 }, size);
+  const round = (boxes: readonly Box[]) => ({ x0: Math.max(0, Math.min(...boxes.map((b) => b[0])) - AIR) / PAINTED.w, y0: Math.max(0, Math.min(...boxes.map((b) => b[1])) - AIR) / PAINTED.h, x1: Math.min(PAINTED.w, Math.max(...boxes.map((b) => b[2])) + AIR) / PAINTED.w, y1: Math.min(PAINTED.h, Math.max(...boxes.map((b) => b[3])) + AIR) / PAINTED.h });
+  if (own) {
+    const shown = shownBy(eye, size), seen = headsIn(shot.key).filter((b) => (b[0] + b[2]) / 2 / PAINTED.w > shown.x && (b[0] + b[2]) / 2 / PAINTED.w < shown.x + shown.w && b[3] / PAINTED.h > shown.y);
+    if (seen.length === 0) return eye;
+    const r = round(seen);
+    return { at: [eye.at[0], holding(shown.y, shown.h, r.y0, r.y1) + shown.h / 2], near: eye.near };
+  }
+  const all = round(kept), fits = all.x1 - all.x0 <= whole.w && all.y1 - all.y0 <= whole.h, r = fits ? all : round(headsIn(shot.key));
+  const near = Math.max(1, Math.min(eye.near, whole.w / (r.x1 - r.x0), whole.h / (r.y1 - r.y0))), shown = shownBy({ at: eye.at, near }, size);
+  const wide = r.x1 - r.x0 > shown.w ? (r.x0 + r.x1 - shown.w) / 2 : holding(shown.x, shown.w, r.x0, r.x1);
+  return { at: [wide + shown.w / 2, holding(shown.y, shown.h, r.y0, r.y1) + shown.h / 2], near };
+}
+
+/** Where the camera is `ms` into a picture. It never quite stands still: it goes out fast enough to be felt and comes to its end slowly. */
+export function eyeAt(shot: Shot, ms: number, size: Size): Eye {
+  const x = (ms - shot.goes[0]) / shot.goes[1], k = 1 - (1 - ease(x)) ** 1.5;
+  const [a, b] = [framed(shot, shot.from, size), framed(shot, shot.to, size)];
+  return { at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)], near: mix(a.near, b.near, k) };
+}
+/** Where it stands while nothing moves. */
+export const eyeStill = (shot: Shot, size: Size): Eye => framed(shot, shot.still ?? shot.to, size);

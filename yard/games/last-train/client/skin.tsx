@@ -74,6 +74,9 @@ export const PAINT: { readonly [P in Paint]: string } = {
   pink: "#F7A6C8",
 };
 
+/** Her Clopper card's own blues, as deep as the card it is a joke on: its sky from the top to the horizon, and the water from there down. */
+export const CLOPPER_BLUE = { night: "#24357C", low: "#1B7DB4", deep: "#223D82", sea: "#1F6BA6" } as const;
+
 /** The stub of a card's ticket, by the paint of the carriage it becomes: the same paint as pale paper, so that plum words read on it (ticket.tsx). */
 export const STOCK: { readonly [P in Paint]: string } = { lemon: "#EFE59A", azure: "#A7D2EF", jade: "#93D9BA", bone: "#EFE7D4", ash: "#D2C2F6", pink: "#F6C4D8" };
 

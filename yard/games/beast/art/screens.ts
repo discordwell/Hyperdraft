@@ -88,7 +88,7 @@ type Placed = Box & { readonly id: string; readonly pose: string; readonly feet:
  * feet lands at `(a x + c y, b x + d y)` from them. Pixi turns `(x, 0)` by the rotation and `(0, y)` by the rotation
  * less the skew (actors.ts `crown`).
  */
-export function leanMatrix(skew: number, rotation: number): readonly [number, number, number, number] {
+function leanMatrix(skew: number, rotation: number): readonly [number, number, number, number] {
   return [Math.cos(rotation), Math.sin(rotation), -Math.sin(rotation + skew), Math.cos(rotation + skew)];
 }
 
@@ -98,14 +98,14 @@ export function leanMatrix(skew: number, rotation: number): readonly [number, nu
  */
 export const BARE = "#00ff00";
 /** How far apart two photographs of a pixel may be, summed over red, green and blue, and still be one pixel. */
-export const SAME_BY = 12;
+const SAME_BY = 12;
 
 /**
  * Cuts from a mask (RGBA, figures white over alpha 127) each pixel the page draws over the stage: where the photograph
  * of the page and the same page with its stage's canvas hidden on `BARE` (`bare`) agree, what the player sees there is
  * the page's (a cage's bars, a plate), not a figure. Runs in node for the tests and in the page, as `__hiddenCut`.
  */
-export function hiddenCut(mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number): void {
+function hiddenCut(mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number): void {
   for (let i = 0; i < mask.length; i += 4) {
     if (mask[i + 3]! <= 127) continue;
     if (Math.abs(photo[i]! - bare[i]!) + Math.abs(photo[i + 1]! - bare[i + 1]!) + Math.abs(photo[i + 2]! - bare[i + 2]!) <= same) mask[i + 3] = 0;
@@ -153,7 +153,7 @@ const fileSafe = (name: string): string => name.replace(/[^a-zA-Z0-9_.-]+/g, "_"
  * under that name; or, with tags or ids asked for, the frames that carry them, a scene when it names one or `asScene`
  * says so and else a screen, under its name or else its id. One frame a name in each folder.
  */
-export function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null, asScene = false): Job[] {
+function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null, asScene = false): Job[] {
   const asked = tags.length > 0 || ids.length > 0;
   const jobs: Job[] = [];
   for (const frame of frames) {

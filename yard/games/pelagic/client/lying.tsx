@@ -10,10 +10,13 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { crest } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
+import { HOVER } from "./hover.ts";
 import { Place } from "./place.tsx";
+import { moreOf } from "../content/more.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
 import { Shell, toldIn } from "./shell.tsx";
@@ -23,16 +26,19 @@ import { Foot, MoveOn, ON_WATER, STOP_WORDS, at, isWide, stopLayout } from "./st
 const DRESS = `${toldIn("button[data-lying]")}
 button[data-lying]:disabled { opacity: 1; }
 [data-lying]:disabled > [data-told], [data-lying]:disabled > [data-it] > :first-child { opacity: 0; transition: opacity 160ms ease-out; }
-button[data-lying]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+button[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 [data-lying] > [data-it] { transition: transform 140ms ease-out; }
-[data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }
-[data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] > :last-child { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 18px var(--focus)); }
+[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }
+[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) > [data-it] > :last-child { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 18px var(--focus)); }
 `;
 
 /** How each of a row comes to its place, where it does not only lie there: what its own element wears. */
 export type Out = (i: number) => { readonly "data-out": ""; readonly style: CSSProperties } | null;
 /** How wide each one's place is, the room between two, how large it is drawn, and the line they lie on. */
 export type Lies = { readonly w: number; readonly gap: number; readonly pic: number; readonly line: number };
+
+/** How much higher they lie on a phone, in px: the shell with four lines (Bit of Amber) cut through Maren's eyes under it (a player, 2026-12-28). */
+const UP = 12;
 
 /** Where `n` things lie on a place's page. */
 export function lying(box: DesignBox, window: { readonly w: number; readonly h: number }, n: number): Lies {
@@ -41,7 +47,7 @@ export function lying(box: DesignBox, window: { readonly w: number; readonly h: 
   const gap = phone ? PHONE.gap : 16;
   const most = phone ? 280 : isWide(box) ? 390 : 320;
   const w = Math.min(most, Math.floor((window.w - 2 * pad - (n - 1) * gap) / Math.max(1, n)));
-  return { w, gap, pic: phone ? 92 : Math.round(Math.min(window.h * 0.24, w * 0.7)), line: Math.round(window.h * crest(phone ? 700 : 1000)) };
+  return { w, gap, pic: phone ? 92 : Math.round(Math.min(window.h * 0.24, w * 0.7)), line: Math.round(window.h * crest(phone ? 700 : 1000)) - (phone ? UP : 0) };
 }
 
 /** Keepsakes in a row, each the button that takes it. `each`: what the i-th's own element hears. */
@@ -96,7 +102,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
 /** One of them: as itself in a light of its own, and the shell with its name and what it does. */
 function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly pic: number; readonly box: DesignBox; readonly out: ReturnType<Out>; readonly hears?: HTMLAttributes<HTMLElement> | undefined }) {
   const { r, w, pic } = props;
-  const tip = useTip(STOP_WORDS.takeKeepsake(r.name), { page: THING.relic(r.relic) });
+  const tip = useTip(STOP_WORDS.takeKeepsake(r.name, moreOf(THING.relic(r.relic))), { page: THING.relic(r.relic) });
   const phone = props.box.form === "phone";
   const wide = isWide(props.box);
   return (
@@ -107,6 +113,7 @@ function Thing(props: { readonly r: KeepsakeOffer; readonly w: number; readonly 
           <span data-home={ART.relic(r.relic)} style={{ position: "relative", display: "block" }}>
             <Art artKey={ART.relic(r.relic)} w={pic} h={pic} fit="contain" />
           </span>
+          <WorksWith thing={r} style={{ top: 0, right: 0 }} />
         </span>
         <span className="col" data-told="" style={{ width: "100%", alignItems: "center", gap: phone ? 0 : 4, padding: phone ? "17px 20px 25px" : wide ? "18px 30px 31px" : "17px 24px 29px", paddingTop: `calc(${phone || !wide ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 25 : wide ? 31 : 29}px + 24px * var(--text-more, 0))` }}>
           <Shell w={w} h={phone ? 108 : 118} seed={r.relic} />

@@ -1,5 +1,6 @@
-// The corner of every page of a run: four loose stones on top of the rock at the right edge, one under the other (as asked,
-// 2026-12-24: "deck, map, wiki, menu", in every game at the same place and in the same order; the shell's app/corner.ts).
+// The corner of every page of a run: five loose stones on top of the rock at the right edge, one under the other (as asked,
+// 2026-12-24: "deck, map, wiki, menu", in every game at the same place and in the same order; the speaker before the menu's
+// since 2026-12-27; the shell's app/corner.ts).
 // The shell lays it over the page and over an open drawer (its ui/Corner.tsx): the stone of what is open is lit, and a
 // second press shuts it.
 
@@ -13,6 +14,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { SoundButton } from "../../../../packages/shell/src/ui/Sound.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { frameCell, usePixels } from "../card.tsx";
@@ -24,6 +26,7 @@ import { useSignPx } from "../sign-px.ts";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
 import { STONE, cornerFoot } from "./room.ts";
+import { Speaker } from "./speaker.tsx";
 
 const DECK: TipWords = { title: "Your deck", line: "Every card you own." };
 const MAP: TipWords = { title: "The map", line: "This act, and the ways still open to you." };
@@ -33,11 +36,22 @@ const OnMap = (props: OwnButton) => <MapButton {...props} tip={onTheMap(useStore
 const letter = (sign: string) => (phone: boolean): ReactNode => <span style={{ fontSize: phone ? 22 : 25, fontWeight: 700, lineHeight: 1, position: "relative", left: phone ? 1 : -2 }}>{sign}</span>;
 const picture = (name: string) => (phone: boolean): ReactNode => <span style={{ display: "grid", placeItems: "center", position: "relative", left: phone ? 1 : -2 }}><Glyph name={name} size={phone ? 25 : 27} /></span>;
 
+/** The speaker where it stands by itself: a stone of its own, in the picture of a story, where the first of the corner's is. */
+export function SoundStone() {
+  const phone = useForm() === "phone";
+  return (
+    <div style={{ position: "relative", width: STONE[phone ? "phone" : "desk"].w, height: cornerFoot(phone ? "phone" : "desk") }}>
+      <OnStone i={0}><SoundButton className="display" style={LOOK}>{SIGNS.sound.sign(phone)}</SoundButton></OnStone>
+    </div>
+  );
+}
+
 /** Each sign of the corner, its drawing and its button. */
 const SIGNS: { readonly [K in CornerSign]: { readonly sign: (phone: boolean) => ReactNode; readonly Button: (props: OwnButton) => ReactNode } } = {
   deck: { sign: picture("deck"), Button: (props) => <DeckButton {...props} tip={DECK} /> },
   map: { sign: picture("map"), Button: OnMap },
   wiki: { sign: letter("?"), Button: RulesButton },
+  sound: { sign: (phone) => <span style={{ display: "grid", placeItems: "center", position: "relative", left: phone ? 1 : -2 }}><Speaker lies="stone" size={phone ? 25 : 27} /></span>, Button: SoundButton },
   menu: { sign: letter("≡"), Button: SettingsButton },
 };
 
@@ -61,7 +75,7 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
   );
 }
 
-/** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
+/** Between fights UNDO is one more stone under those five, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
 function StopUndo() {
   const sign = useSignPx(), phone = useForm() === "phone", snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
   // The shell hides UNDO over a drawer and over the wiki (its ui/Corner.tsx), and its stone goes with it.
@@ -78,7 +92,7 @@ function StopUndo() {
   );
 }
 
-/** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
+/** The five stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
 export function Stones(props: { readonly shuts?: () => void }) {
   const store = useStore(), snap = useSnap(), phone = useForm() === "phone", form = phone ? "phone" : "desk";
   const open: CornerSign | null = props.shuts !== undefined ? "menu" : snap.shell.drawer === DRAWER.deck ? "deck" : snap.shell.drawer === DRAWER.map || (snap.shell.drawer === null && onTheMap(store.game.views, snap)) ? "map" : null;

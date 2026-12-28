@@ -66,7 +66,7 @@ const PLATE_W = 170;
  */
 const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
-export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
+export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44, /** One blow and nothing beside it, which is all that the two at the ends of one thing do. */ blow: 28 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
 const HEAD_SIDE = 0.2;
 /** How much more room there is over a Bailiff who asks a debt back: that stands over his splash (phone/fight.tsx `asksAt`), and not across the horns under it. */
@@ -74,7 +74,7 @@ const OVER_HORNS = 9;
 /** The least of its size what stands over a head is drawn at, where his column is narrow. */
 export const LEAST_OVER = 0.62;
 /** Room over a foe's head for that, on a page `k` px a drawn one. */
-export const intentRoom = (k: number, foes: number): number => Math.ceil((foes >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash) * k) + OVER_HEAD.gap;
+const intentRoom = (k: number, foes: number): number => Math.ceil((foes >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash) * k) + OVER_HEAD.gap;
 /** The same for two of them, one over the other: of four and more some have more to say than their columns are wide, and say it over their neighbours' heads. Whoever stands under the signs at the page's corner has room for one of them, or everyone would be drawn small for him. */
 const signRoom = (k: number, foes: number, cornered: boolean): number => (cornered ? intentRoom(k, foes) : foes >= CROWDED ? 2 * intentRoom(k, foes) : foes > PERCHED_MOST ? Math.max(intentRoom(k, foes), 2 * (Math.ceil(OVER_HEAD.splash * LEAST_OVER * k) + OVER_HEAD.gap)) : intentRoom(k, foes));
 /** Where the foes' part of the width starts, as a share of it. */
@@ -119,7 +119,8 @@ function phoneLine(box: DesignBox): FightLayout["line"] {
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
  * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot. The others may then show a
- * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93).
+ * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93; ten
+ * lie a little closer in the same field, and the one a finger slides onto comes up).
  */
 export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, gives: 0.8 });
 
@@ -173,7 +174,7 @@ const CLEAR = 0.6;
  * drawings have no room beside each other the columns stand as near as they need to, and never nearer than `least`. Null
  * where one with a place of his own leaves the others no room.
  */
-export function columnsOf(sides: readonly Beside[], least: number, { from, to, free }: { readonly from: number; readonly to: number; readonly free: number }, pins: ReadonlyMap<number, number> = new Map()): { readonly xs: readonly number[]; /** Whether every drawing has its room. */ readonly roomy: boolean } | null {
+function columnsOf(sides: readonly Beside[], least: number, { from, to, free }: { readonly from: number; readonly to: number; readonly free: number }, pins: ReadonlyMap<number, number> = new Map()): { readonly xs: readonly number[]; /** Whether every drawing has its room. */ readonly roomy: boolean } | null {
   const n = sides.length, xs: number[] = [];
   // A page after the last fight may have nobody left to stand there.
   if (n === 0) return { xs, roomy: true };
@@ -212,7 +213,7 @@ export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => cle
 function clearLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched): FightLayout | null {
   const { x, foot } = cornerSizes(box.size.w, true), hung = hangOver(place, box.size.w), tops = new Map(foes.slice(0, hung.n).map((f) => [f.uid, hung.foot]));
   for (;;) {
-    const l = laidOut(box, foes, place, perch, tops), more = l?.foes.filter((f) => !tops.has(f.uid) && f.intent.x + Math.min(OVER_HEAD.half, f.plate.w / 2) > x && f.intent.y - signRoom(unitOf(box), foes.length, false) < foot) ?? [];
+    const l = laidOut(box, foes, place, perch, tops), more = l?.foes.filter((f) => !tops.has(f.uid) && f.intent.x + Math.min(hasEnds(place) ? OVER_HEAD.blow : OVER_HEAD.half, f.plate.w / 2) > x && f.intent.y - signRoom(unitOf(box), foes.length, false) < foot) ?? [];
     if (more.length === 0) return l;
     for (const f of more) tops.set(f.uid, foot);
   }
@@ -224,7 +225,7 @@ type Perched = { readonly uid: number; readonly perch: Share } | null;
  * tap-high row, over a tall figure on a high perch: the Receiver at the Last Park drew her 21 px tall at 750 by 340), when
  * the lead stands on the floor.
  */
-export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): Perched {
+function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): Perched {
   const perch = perchOf(box, foes, place);
   if (perch === null || foes.length > PERCHED_MOST) return null;
   if (hasEnds(place)) return null;
@@ -279,9 +280,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   };
   const part = foesPart(W), joint = Math.round(W * JOINT), apart = n > PERCHED_MOST ? 3 : PHONE.gap;
   /** As far on as what stands over a head is clear of the signs at the page's corner: under them everyone is drawn at half the size. */
-  const clear = Math.floor(cornerSizes(W, true).x - OVER_HEAD.half);
   // Two at the two ends of one thing (`hasEnds`) have more of it between them than a column.
-  const ends = hasEnds(place) && n >= 2 && n < CROWDED, groundsTo = (to: number): number => (ends || n >= CROWDED ? 0 : foes.slice(1, to).filter((f) => f.apart === true).length), grounds = groundsTo(n);
+  const ends = hasEnds(place) && n >= 2 && n < CROWDED, clear = Math.floor(cornerSizes(W, true).x - (ends ? OVER_HEAD.blow : OVER_HEAD.half)), groundsTo = (to: number): number => (ends || n >= CROWDED ? 0 : foes.slice(1, to).filter((f) => f.apart === true).length), grounds = groundsTo(n);
   // Before who leads, on his perch, there is less than the whole of it for the others and that ground.
   const lead = foes.findIndex((f) => f.uid === perch?.uid), upTo = groundsTo(lead + 1) === 0 ? Infinity : (at(perch!.perch).x - joint) / (lead + 0.5 + CLEAR * groundsTo(lead + 1));
   const narrowest = Math.min(upTo, PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, n + CLEAR * (ends && n > 4 ? 1 : grounds)), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };

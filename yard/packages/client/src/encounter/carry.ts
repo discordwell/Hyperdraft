@@ -11,7 +11,7 @@ export const CARRIED = { k: 1.06, away: 0.62, ms: 90 } as const;
 /** It slides into a place, and back under the pointer. */
 export const SETTLE_MS = 100;
 /** It leans so many degrees for each px a ms, no further than `most`, and follows its speed within about three times `ms`. */
-export const LEAN = { by: 6, most: 8, ms: 40 } as const;
+const LEAN = { by: 6, most: 8, ms: 40 } as const;
 
 /** Carried by the pointer, over the hand or away from it; any other word is a place it lies in. */
 export const AIR = { hand: "air:hand", away: "air:away" } as const;

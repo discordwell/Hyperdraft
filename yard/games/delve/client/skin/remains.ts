@@ -64,5 +64,8 @@ export const fellHimself = (art: string): boolean => LEFT[plain(art)] !== undefi
 export const fallsTo = (art: string, x: number, tall: number, stage: { readonly w: number; readonly unit: number }): number => (plain(art) === MAREN ? stairsFoot(stage, tall) : x);
 /** The same for the pictures of a run (cut.ts), where nothing of the room is to be seen: there his maul lies apart from him, which stays up on the landing where it felled him. */
 export const inRun = (art: string, k: number): Raster | null => (plain(art) === MAREN ? withMaul(String(k)) : (remainsOf(art, k)?.raster ?? null));
+const SEATED = ["enemy/delve_kinghouse", "enemy/delve_kinggold"];
+/** Whether it is the King, whichever way he came. */
+export const isKing = (art: string): boolean => ["enemy/delve_stowe", ...SEATED].includes(plain(art));
 /** Whether his own seat is among what lies there: the King's house, or his gold. */
-export const ownSeat = (arts: readonly string[]): boolean => arts.some((art) => ["enemy/delve_kinghouse", "enemy/delve_kinggold"].includes(plain(art)));
+export const ownSeat = (arts: readonly string[]): boolean => arts.some((art) => SEATED.includes(plain(art)));

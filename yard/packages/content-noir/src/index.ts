@@ -15,6 +15,7 @@ import { wineCellarExample } from "./examples/wine-cellar.ts";
 import { exhibitFlags } from "./exhibits.ts";
 import { jobsOf } from "./jobs.ts";
 import { retired } from "./retired.ts";
+import { people } from "./strangers.ts";
 import { noirStatuses, noirWords } from "./words.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
 import { witnessDeals } from "./witnesses/index.ts";
@@ -28,7 +29,7 @@ export const content: Content = {
   favors: indexById(favors),
   enemies: indexById(packs.flatMap((p) => p.enemies)),
   cases: indexById(packs.flatMap((p) => p.cases)),
-  people: indexById(packs.flatMap((p) => p.people)),
+  people: indexById(people),
   leads: indexById(packs.flatMap((p) => p.leads)),
   flags: indexById([...packs.flatMap((p) => p.flags), ...exhibitFlags]),
   jobs: jobsOf(Object.assign({}, ...packs.map((p) => p.jobs))),
@@ -88,5 +89,7 @@ export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
 export * from "./witnesses/index.ts";
+export type { DeckCard, Piece, Spoken } from "./speaks.ts";
+export { inDeckOf, spokenOf } from "./speaks.ts";
 export { wiki } from "./wiki/index.ts";
 export { noirStatuses, noirWords } from "./words.ts";

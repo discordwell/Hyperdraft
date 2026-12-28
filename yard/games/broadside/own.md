@@ -12,6 +12,12 @@ Five sentences of the owner. Everything is built from them, and where a page of 
 
 > the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos
 
+On setting out in the ship of a captain one has beaten (27 December 2026):
+
+> Yes on ponderous, though if there are like starter & boss varieties can we make it so that if you beat the boss (actboss, maybe miniboss), you get to start in the starter version?
+
+> b/c if the boss ships are turbo-upgraded we'll need to balance for that
+
 So most fights are matches against a captain who plays by the same rules and as well as you do: `duel.md`. It may be hard to make and hard to beat. (Left out in brackets: the name of a table game. Its kind of rules is a model; no name, look or sentence of it comes in here.)
 
 What every thing is called is in `names.md`. She is a ship in space, and nothing on the page is at sea.

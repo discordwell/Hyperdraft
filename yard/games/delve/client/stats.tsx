@@ -81,13 +81,17 @@ export function keepersWords(o: DelveObs): TipWords {
   return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
 }
 
-/** The act's place, as the act's opening names it ("The King's Stair"), or null for an act the content does not name. */
+/** The act's place, as the act's opening names it ("Where the Houses Go"), or null for an act the content does not name. */
 function placeOf(o: DelveObs): string | null {
   return playedGame(o.inner).content.acts.find((a) => a.act === o.inner.run.act)?.name ?? null;
 }
 
+/** Whether the run is won and she is up again by her house. */
+export const isHome = (o: DelveObs): boolean => o.inner.screen.view === "over" && o.inner.screen.result === "won";
+
 /** The depth in words: the act and its place; how far down the act's map the run has come, and how far its boss is. */
 export function depthWords(o: DelveObs): TipWords {
+  if (isHome(o)) return { title: "Home", line: "You went all the way down, and you're home again." };
   const { act, row } = runCounts(o);
   const place = placeOf(o);
   const title = place === null ? `Act ${actWord(act)}` : `Act ${actWord(act)}: ${place}`;

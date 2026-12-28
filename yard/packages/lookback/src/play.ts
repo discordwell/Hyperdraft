@@ -5,6 +5,7 @@
 import type { Action, Game, GameState, Observation } from "../../core/src/index.ts";
 import { actionKey, legalAction, observe, step } from "../../core/src/index.ts";
 import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
+import { offeredAs } from "../../shell/src/engine.ts";
 import { BOT_DEFAULTS, SearchBot } from "../../sim/src/bots.ts";
 import { publicModel } from "../../sim/src/model.ts";
 import type { T2Params } from "../../sim/src/turn-search.ts";
@@ -71,14 +72,14 @@ export type Taken<G extends GameShape> = { readonly state: StateOf<G>; readonly 
 
 /**
  * The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light. A key that cannot
- * be taken any more is passed over. What a card asks and the next key does not answer the strong player answers, `steps` thought
+ * be taken any more is passed over; an end of the turn that names a card he has in hand no more (`offeredAs`) is taken without. What a card asks and the next key does not answer the strong player answers, `steps` thought
  * ahead, and that alone: the keys go on after it, so that a turn with such a card in it is still the same turn otherwise.
  */
 export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[], steps: number = NARROW.maxSteps!): Taken<G> {
   const did: ActionKey[] = [];
   let state = from, left = 0, came: Taken<G>["came"] = markOf(r, from).turn === null ? "ended" : "goes on";
-  const take = (key: ActionKey): boolean => {
-    const s = r.engine.step(state, key);
+  const take = (said: ActionKey): boolean => {
+    const as = r.engine.step(state, said), key = as.ok ? said : (offeredAs(said) as ActionKey), s = key === said ? as : r.engine.step(state, key);
     if (!s.ok) return false;
     const before = markOf(r, state);
     state = s.state;

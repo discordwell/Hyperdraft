@@ -101,12 +101,6 @@ const foe = (k: FoeKey) => ENEMIES.find((e) => e.id === foeId(k))!;
 export const SNAP = (foe("wolf").mech![COURSE] as unknown as CourseFoeData).snaps!;
 /** What each ore on a Digger's back adds to each of its hits, from its own rule. */
 export const HEAVIER = Number(/hits (\d+) harder/.exec(ruleOf(foeId("noonman"))[0]!)![1]);
-/** The Great Tor's blow past walls: how hard, and how often. */
-const HAIL = ((): { readonly amount: number; readonly times: number } => {
-  const op = foe("tor").pattern.actions.find((a) => a.name === "Hail")!.effect.find((x) => x.op === "attack");
-  if (op?.op !== "attack" || typeof op.amount !== "number" || typeof op.times !== "number") throw new Error("wiki/questions.ts: the Great Tor's Hail strikes nobody");
-  return { amount: op.amount, times: op.times };
-})();
 /** The blocks in the caves, where the toad's gas has nowhere left to go. */
 const CAVES = t.lengths[1]!;
 /** What Hard gives a boss and a Hard fight's foes, in percent of their health. */
@@ -141,7 +135,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back can I undo?",
-      a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
+      a: "On Regular to where the fight began, over whole turns, and between fights to where you came to this stop. On Hard to your last Work, and between fights to where you came to this stop, but a choice there that showed you something new stands.",
       also: ["Can I undo after I press Work?", "Can I take back a turn?", "How far back does undo go?", "Why can't I press Undo?", "Is undo different on Hard?", "Do I get fewer undos on Hard?", "How many undos do I have?", "Does undo run out?"],
     },
     {
@@ -361,7 +355,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hit-too-much",
       q: "Does damage left over go to the next foe?",
-      a: "No. What a hit does past the health a foe has left is lost, and the next foe takes nothing. Only a Crowbar sends the rest on, twice as hard.",
+      a: "No. What a hit does past the health a foe has left is lost, and the next foe takes nothing. Only a Crowbar sends the rest on, twice as hard, and with a Long Handle every hit does, as hard as it is.",
       also: ["Does overkill carry over?", "I hit the wolf for way too much, where did the rest go?", "Does extra damage pass on?", "Does a big hit go through to the foe behind?"],
     },
   ],
@@ -375,7 +369,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "guard-next-turn",
       q: "Does my Guard stay for the next turn?",
-      a: "No. What is left of it is gone as your next turn starts. With a Standing Stone on your blocks you keep half.",
+      a: "No. What is left of it is gone as your next turn starts. With a Standing Stone on your blocks you keep half, and with a Tortoise all of it.",
       also: ["Does my Block stay?", "Do I keep Guard I didn't use?", "Does Guard add up from turn to turn?", "Can I save up Guard?"],
     },
     {
@@ -433,14 +427,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Ring Walls add up?",
-      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your other walls, and no Ring Wall.",
+      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Each counts the other as one of your other walls, and never itself.",
       also: [
         "Does Ring Wall stack?",
         "Do Ring Walls stack?",
         "Which walls does Ring Wall count?",
         "Is a second Ring Wall worth it?",
-        "Why does my Ring Wall count too few walls?",
-        "Why does it say one other wall stands when I have three walls?",
+        "Does a Ring Wall count another Ring Wall?",
       ],
     },
   ],
@@ -837,8 +830,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "rubble-stays",
       q: "How do I get rid of the Rubble?",
-      a: "You can't get it out of your deck: no stall takes it, and the fire at a Rest won't burn it. Clear the Rubble throws it out for the fight, and it is back in the next one.",
-      also: ["What is Rubble for?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
+      a: "Lay it: it takes a block, does nothing, and is gone until the next fight. Clear the Rubble throws out all of it in your hand at once. It never leaves your deck: no stall takes it, and the fire at a Rest won't burn it.",
+      also: ["What is Rubble for?", "Can I lay Rubble?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
     },
   ],
   "c:delve_temper": [
@@ -1009,7 +1002,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "capstone-where",
       q: "What does a Cairn do under a Capstone?",
-      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall that counts as one keeps its block, so no Capstone goes on it.",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall takes a Capstone only if it is also a Cairn, and beside the blocks it is no wall any more.",
       also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
     },
   ],
@@ -1122,7 +1115,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "topple-three-walls",
       q: "How much does Topple hit for with three walls?",
       a: `It hits for ${at(opOf("topple", "hit").size)}, then once for each wall it throws, each time for the health of all of them together. Three walls of ${WALL.health} make 3 hits of ${3 * WALL.health}.`,
-      also: ["Does Topple hit once or once for each wall?", "What does their total health mean on Topple?", "How is Topple's damage worked out?"],
+      also: ["Does Topple hit once or once for each wall?", "What does their total mean on Topple?", "How is Topple's damage worked out?"],
     },
   ],
   "c:delve_crust": [
@@ -1137,7 +1130,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tailings-once",
       q: "Does Dirt Heap grow when I dig more ore later?",
-      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug this fight up to then. Ore you dig later adds nothing.`,
+      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug or shaken loose this fight up to then. Ore you get later adds nothing.`,
       also: ["Does Dirt Heap get more health when I keep digging?", "Does Dirt Heap heal?", "Should I lay Dirt Heap before I dig?"],
     },
   ],
@@ -1173,6 +1166,102 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does the noise of a keepsake wake things too?",
       a: `Yes. It counts like the noise of digging. An Ever-Lit Stone makes ${noiseNumber((KEEP.everlit.rings * n.ring) / n.unit)} noise every turn, so in Act 1 it wakes what sleeps by the seam on turn ${EVERLIT_WAKES} all by itself.`,
       also: ["Why did something wake when I didn't dig?", "Does Ever-Lit Stone make it louder every turn?"],
+    },
+  ],
+  // The five of 28 December 2026. Finds which leave their use unsaid were asked for: their questions say what each does and
+  // where that ends, and none says what it goes with.
+  "r:delve_longhandle": [
+    {
+      id: "handle-goes-on",
+      q: "If the next foe falls too, does the hit go on?",
+      a: "Yes. It goes on for as long as something is left of it and one more foe stands behind.",
+      also: ["Does Long Handle work more than once a hit?", "Can one hit fell three foes?", "Does the rest carry on to the third foe?", "Does the hit keep going with Long Handle?"],
+    },
+    {
+      id: "handle-each-hit",
+      q: "Which hits go on with a Long Handle?",
+      a: "Every hit of yours that fells a foe, a wall's or any other thing's too. A card that hits twice has each hit counted by itself. What Cracks take is no hit, and nothing of it goes on.",
+      also: ["Does Long Handle work with cards that hit twice?", "Does Long Handle work for walls that hit back?", "Do Cracks carry over with Long Handle?"],
+    },
+    {
+      id: "handle-last-foe",
+      q: "Where does the rest go when I fell the last foe in the line?",
+      a: "To the one in front of him, if the hit was made for the last foe, as a Chisel's is. Any other hit goes from the front to the back, and with nobody behind him the rest is lost.",
+      also: ["Does Long Handle work with a hit on the last foe?", "What if nobody stands behind the foe I fell?", "Does the rest of a hit go forward?"],
+    },
+    {
+      id: "handle-crowbar",
+      q: "Do Long Handle and a Crowbar add up?",
+      a: "No. What is left of a Crowbar's hit goes on twice as hard, as the card says, with a Long Handle or without.",
+      also: ["Does the Crowbar hit three times as hard with Long Handle?", "Does Crowbar carry over twice with Long Handle?"],
+    },
+  ],
+  "r:delve_mould": [
+    {
+      id: "mould-price",
+      q: "Do I pay for every copy with a Clay Mould?",
+      a: "No. They all go up for the price of one.",
+      also: ["Does raising three Picks cost three times the ore?", "What does it cost to raise every copy?", "Is Clay Mould more expensive at the forge?"],
+    },
+    {
+      id: "mould-other-level",
+      q: "Does a Pick+ go up too when I raise a plain Pick?",
+      a: "No. With a Clay Mould only the copies at the same level go up together. The Pick+ stays as it is, until you raise that one.",
+      also: ["Does Clay Mould raise copies at another level?", "Do my upgraded copies go up as well with Clay Mould?", "Does Clay Mould raise Pick and Pick+ together?"],
+    },
+    {
+      id: "mould-at-a-rest",
+      q: "Does Clay Mould work at a Rest too?",
+      a: "Yes. Wherever you raise a card its copies go up with it: at the forge, at a Rest, and with a raise that costs no ore.",
+      also: ["Does Clay Mould work with a free raise?", "Does the bunk raise every copy too?", "Does Clay Mould work when I raise a card overnight?"],
+    },
+  ],
+  "r:delve_tortoise": [
+    {
+      id: "tortoise-adds-up",
+      q: "Does the Guard I keep grow from turn to turn?",
+      a: "Yes. What you have left is still there next turn, new Guard comes on top of it, and there is no limit.",
+      also: ["Does Tortoise stack every turn?", "Is there a limit to the Guard Tortoise keeps?", "Can I pile up Guard with Tortoise?"],
+    },
+    {
+      id: "tortoise-next-fight",
+      q: "Do I keep my Guard for the next fight with a Tortoise?",
+      a: "No. It stays from turn to turn, and is gone when the fight is over.",
+      also: ["Does Tortoise carry Guard into the next fight?", "Do I start the next fight with my old Guard?"],
+    },
+  ],
+  "r:delve_bale": [
+    {
+      id: "bale-which",
+      q: "Which blocks count as empty for Straw Bale?",
+      a: "Every block with nothing on it, the one with the ore too. A wide card fills all the blocks it lies on, and a thing you built fills its own.",
+      also: ["Does the ore block count as empty?", "Does a two-block card leave an empty block?", "Is the block under a wall empty?", "Does Straw Bale count the last block?"],
+    },
+    {
+      id: "bale-when",
+      q: "Do I have the Guard of my empty blocks before a foe hits me?",
+      a: "Yes, before the foes' turn. Only a foe that snaps is quicker: it bites as your card hits it, and meets the Guard of the empty blocks to the left of that card alone.",
+      also: ["When does Straw Bale give its Guard?", "Does Straw Bale help against a snap?", "Do I get the 5 Guard right away?"],
+    },
+  ],
+  "r:delve_supper": [
+    {
+      id: "supper-which",
+      q: "Which cards count as still waiting?",
+      a: "Those you laid this turn that had not activated when the last foe fell. A card in your hand doesn't count, and neither does a thing you built on an earlier turn.",
+      also: ["What does still waiting mean on Early Supper?", "Do the cards in my hand heal me with Early Supper?", "Does a wall from last turn count for Early Supper?"],
+    },
+    {
+      id: "supper-wide",
+      q: "Does a wide card count twice for Early Supper?",
+      a: "No. It counts as one card, however many blocks it lies on.",
+      also: ["Does Mattock heal 4 with Early Supper?", "Does Early Supper count blocks or cards?"],
+    },
+    {
+      id: "supper-full",
+      q: "Can Early Supper heal me past my full health?",
+      a: "No. It comes on top of what every fight you win gives back, and neither goes past your most.",
+      also: ["Does Early Supper raise my health above the maximum?", "Can I go over my max health with Early Supper?"],
     },
   ],
 
@@ -1259,7 +1348,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tor-past-walls",
       q: "Why does the Great Tor hurt me behind my wall?",
-      a: `Its Hail goes past your walls, for ${HAIL.amount} ${timesWord(HAIL.times)}, and its Batter wears a wall down twice as fast as other blows. Your Guard meets both.`,
+      // Its number was the bare move's, 8 twice, where the page's own table counts its Rise by then, 10 twice (a player by hand, 2026-12-27).
+      a: "Its Hail goes past your walls, and its Batter wears a wall down twice as fast as other blows. Your Guard meets both.",
       also: ["Boss hits me even with a wall up", "What gets past my wall on the first boss?", "How do I block the Great Tor?"],
     },
   ],
@@ -1405,7 +1495,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?", "Can I skip a fight?"],
     },
     {
@@ -1446,7 +1536,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "raise-one-copy",
       q: "Does raising one Pick raise all my Picks?",
-      a: "No. The forge raises a single card, and your other Picks stay at the level they have.",
+      a: "No. The forge raises a single card, and your other Picks stay at the level they have. Only with a Clay Mould do they go up too.",
       also: ["If I upgrade a card, do the copies go up too?", "Does the forge raise every copy of a card?", "Do both my Picks get better?"],
     },
   ],
@@ -1502,7 +1592,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-bought",
       q: "Can I undo a card I picked or bought?",
-      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Regular you can go back even after that. On Hard a choice that showed you something new, such as how a gamble went, stands.",
+      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Hard a choice that showed you something new, such as how a gamble went, stands.",
       also: ["I took the wrong card after the fight", "Can I take back a trade at the stall?", "Can I give back a keepsake?"],
     },
   ],
@@ -1596,7 +1686,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {

@@ -1,0 +1,46 @@
+[
+ {
+  "out": "../in/look/peregrine.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective, as clear and as simple as the ship of the second reference is, but of ANOTHER PEOPLE, so that nobody could take one for the other. A warship of the Bitaxi, nomads who have no world and carry their gardens with them: built as light as a bird's bone, of long, thin, smooth, hollow spars of warm ivory ceramic, few and very long, each drawn out to a point, with air between them; where there is room between two spars stands curved clear glass, and behind it dense wet green plants, lit from inside, as in the third reference: the only warm thing among the enemy. Nothing of armour plate, nothing of camouflage, no flesh, no containers, no hands, no guns, no bridge, no windows. It is a machine, never an animal: no feathers, no face, no beak, no talons, no wings that flap. One small clean engine at the right end, cold, no flame. Bow at the left. It fills the width of the picture. The Peregrine: one single long lance, two thirds of the whole length, thin and perfectly straight, ivory, its last part honed steel; behind it four slender spars swept back close to the hull like something in a dive, and between them, small, one long glass cell of green.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "key/part-glasshouse.png"
+  ]
+ },
+ {
+  "out": "../in/look/shrike.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective, as clear and as simple as the ship of the second reference is, but of ANOTHER PEOPLE, so that nobody could take one for the other. A warship of the Bitaxi, nomads who have no world and carry their gardens with them: built as light as a bird's bone, of long, thin, smooth, hollow spars of warm ivory ceramic, few and very long, each drawn out to a point, with air between them; where there is room between two spars stands curved clear glass, and behind it dense wet green plants, lit from inside, as in the third reference: the only warm thing among the enemy. Nothing of armour plate, nothing of camouflage, no flesh, no containers, no hands, no guns, no bridge, no windows. It is a machine, never an animal: no feathers, no face, no beak, no talons, no wings that flap. One small clean engine at the right end, cold, no flame. Bow at the left. It fills the width of the picture. The Shrike: the whole ship is one pair of very long, slender shears, open wide to the left, two ivory spars that carry two straight ground blades of pale steel; they turn on one large clean round joint, and right behind the joint sits one round glass cell of green, and behind it the engine.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "key/part-glasshouse.png"
+  ]
+ },
+ {
+  "out": "../in/look/rookery.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective, as clear and as simple as the ship of the second reference is, but of ANOTHER PEOPLE, so that nobody could take one for the other. A warship of the Bitaxi, nomads who have no world and carry their gardens with them: built as light as a bird's bone, of long, thin, smooth, hollow spars of warm ivory ceramic, few and very long, each drawn out to a point, with air between them; where there is room between two spars stands curved clear glass, and behind it dense wet green plants, lit from inside, as in the third reference: the only warm thing among the enemy. Nothing of armour plate, nothing of camouflage, no flesh, no containers, no hands, no guns, no bridge, no windows. It is a machine, never an animal: no feathers, no face, no beak, no talons, no wings that flap. One small clean engine at the right end, cold, no flame. Bow at the left. It fills the width of the picture. The Rookery, one of the large ones, three times as long as the others: one very long thin keel of ivory, above it a gallery of glass along its whole length, full of green and lit inside, and below the keel, hanging in a row side by side from slender perches, eight tiny lances, each a small ship of its own, all pointing left.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "key/part-glasshouse.png"
+  ]
+ },
+ {
+  "out": "../in/look/winter-garden.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation, no perspective, as clear and as simple as the ship of the second reference is, but of ANOTHER PEOPLE, so that nobody could take one for the other. A warship of the Bitaxi, nomads who have no world and carry their gardens with them: built as light as a bird's bone, of long, thin, smooth, hollow spars of warm ivory ceramic, few and very long, each drawn out to a point, with air between them; where there is room between two spars stands curved clear glass, and behind it dense wet green plants, lit from inside, as in the third reference: the only warm thing among the enemy. Nothing of armour plate, nothing of camouflage, no flesh, no containers, no hands, no guns, no bridge, no windows. It is a machine, never an animal: no feathers, no face, no beak, no talons, no wings that flap. One small clean engine at the right end, cold, no flame. Bow at the left. It fills the width of the picture. The Winter Garden, the greatest ship of this people, and it should be the most beautiful ship of the whole game: high vaulted halls of glass, one behind the other, five of them, carried by ivory spars as thin as reeds, and inside them a real forest, tall trees, mist, wet leaves, golden light falling through; before it, at the left, a dense hedge of a dozen immensely long thin ivory lances, all lowered to the left, longer than the halls themselves. Tender and terrible.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png",
+   "key/part-glasshouse.png"
+  ]
+ }
+]

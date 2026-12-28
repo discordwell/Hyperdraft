@@ -3,37 +3,17 @@
 // the receipt of the fight that gave it. The receipt now keeps the flags the fight wrote and names its exhibits.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, FlagId, Observation } from "@yard/core";
+import type { FlagId } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { exampleSession, firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
-import { receiptOf } from "../../src/shared/session/receipt.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
-const flag = (id: string) => ({ e: "flag", flag: id as FlagId });
-
-/** A victory's close as the closing step logs it, with these flag events under the close. */
-const won = (flags: readonly string[]): EventBlock[] => [
-  { block: "encounterEnd", label: "close", children: [{ e: "encounterEnded", result: "victory", way: "cracked" }, ...flags.map(flag)] } as unknown as EventBlock,
-];
-
-/** The case's first turn, its optional step filled or not. */
-function before(caseId: string, filled: boolean): Observation {
-  const o = firstTurnSession(noir, caseId).obs();
-  if (o.screen.view !== "encounter" || o.screen.optional === null) throw new Error(`${caseId}: no optional step`);
-  return { ...o, screen: { ...o.screen, optional: { ...o.screen.optional, filled } } };
-}
-
 describe("the receipt names the exhibit a fight gave", () => {
-  it("keeps the flags the close wrote, and the optional step's when it filled on an earlier turn", () => {
-    const o = firstTurnSession(noir, "big_sals_back_office").obs();
-    expect(receiptOf(won(["sal_page"]), o, o)?.flags).toEqual(["sal_page"]);
-    expect(receiptOf(won([]), o, o)?.flags).toBeUndefined();
-    // The pin under the seats (the Last Rally's optional step) writes A brass lamp pin as it fills.
-    const filled = before("union_hall_the_last_rally", true);
-    expect(receiptOf(won([]), filled, filled)?.flags).toEqual(["lapel_lamp"]);
-    const open = before("union_hall_the_last_rally", false);
-    expect(receiptOf(won([]), open, open)?.flags).toBeUndefined();
+  it("keeps what the fight wrote as it closed", () => {
+    const s = firstTurnSession(noir, "big_sals_back_office", { oneBlow: true, cards: Array.from({ length: 12 }, () => "jab") });
+    s.act(s.obs().legal.find((l) => l.action.t === "play" && l.action.target !== null)!.key);
+    expect(s.receipt?.flags).toEqual(["sal_page"]);
   });
 
   it("draws each exhibit by its name, its meaning a tooltip, and leaves a flag with no name off", async () => {

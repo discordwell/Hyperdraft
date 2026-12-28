@@ -5,7 +5,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { caseSlots, orList } from "../../../packages/core/src/index.ts";
+import { caseSlots, enemyMaxHp, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
@@ -13,12 +13,14 @@ import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
 import { caseDataOf, hidersIn, risenIn, sizeIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { FIELD_NAME, roomsFieldSays } from "../mechanics/cage/field-words.ts";
 import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { nameShare, putsOut } from "../mechanics/cage/off-air.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { SCP_3125_FIGHTS } from "../content/act3/index.ts";
 import { canonOf } from "../content/canon.ts";
 import { sizesBy } from "../content/sizes.ts";
 import { nickOf, unitOf } from "../content/units.ts";
@@ -53,24 +55,26 @@ function roomOf(game: Game, c: CaseDef): string[] {
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
 export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
-  if (pays === "tip") return "a tip: the map names the Fight nearest ahead, or a second card from the same choice where no Fight is left ahead";
+  if (pays === "tip") return "a tip: the map names the nearest Fight ahead that it has no name for yet, or a second card from the same choice where no Fight is left ahead";
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
-/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says `again`. */
+/**
+ * The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says
+ * `again`. The Doorman's second form is one of them (2026-12-26). One met later in a room that holds nobody for it (SCP-035) calls nobody there.
+ */
 function callsIn(game: Game, c: CaseDef): string[] {
-  const calls = caseDataOf(game, c.id).calls ?? [];
-  if (calls.length === 0) return [];
-  const out: string[] = [];
-  for (const id of [...new Set(c.enemies.map((s) => s.enemy as string))]) {
-    const e = enemyOf(game, id);
-    if (e === undefined) continue;
-    for (const a of e.pattern.actions) {
-      const brings = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [calls[op.n]] : [])).filter((x): x is string => x !== undefined);
-      if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
-    }
-  }
-  return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
+  const { calls, again, queue } = caseDataOf(game, c.id);
+  const risen = risenIn(game, c.id);
+  const theirs = [...new Set([...c.enemies.map((s) => s.enemy as string), ...(risen === undefined ? [] : [risen])])].flatMap((id) =>
+    (enemyOf(game, id)?.pattern.actions ?? []).flatMap((a) => a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [{ id, move: a.name, nth: op.n }] : []))),
+  );
+  if (calls === undefined) return queue === true ? [] : [...new Set(theirs.map((x) => `${cap(thingSaid(game, x.id))} calls nobody in here.`))];
+  const out = theirs.flatMap(({ id, move, nth }) => {
+    const brings = calls[nth];
+    return brings === undefined ? [] : [`${cap(thingSaid(game, id))}'s “${move}” calls in ${aName(enemyOf(game, brings)?.name ?? brings)}.`];
+  });
+  return out.length === 0 || again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
 /** What a rung of a room one hand long pays, before anybody has walked in: the trophies are drawn there. */
@@ -240,15 +244,16 @@ function sizesSaid(game: Game, id: string): readonly string[] {
   });
 }
 
+/** What puts a boss's name out over the door (mechanics/cage/off-air.ts), on his page; null for whoever has none there. */
+function nameSaid(game: Game, id: string): string | null {
+  const share = nameShare(game, id), def = enemyOf(game, id)!;
+  if (share === 0) return null;
+  const [n, hard] = (["regular", "hard"] as const).map((difficulty) => putsOut(enemyMaxHp(game, { difficulty }, def), share));
+  return `Frighten it ${n} in one turn${hard === n ? "" : ` (${hard} on Hard)`} and its name goes dark over the door: it is off the air, and loses its next move.`;
+}
+
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
-
-/** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
-function neverMet(game: Game, id: string): boolean {
-  const dealt = Object.values(game.content.map?.kinds ?? {}).flatMap(({ does }) => (does.does === "fight" ? (does.cases ?? []) : []));
-  const fights = fightsOf(game, id);
-  return fights.length > 0 && fights.every((c) => c.tier === "elite" && !dealt.includes(c.id));
-}
 
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
@@ -258,9 +263,12 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   lines.push(...sizesSaid(game, enemyId));
   // 2026-12-25, the owner: this is all that says so ("without shoving it in the player's face").
   const canon = canonOf(enemyId);
-  if (canon !== null) lines.push(canon.several ? "There are several of it." : "There is only one of it.");
+  const again = fightsOf(game, enemyId).some((c) => SCP_3125_FIGHTS.some((x) => x.id === c.id));
+  if (canon !== null) lines.push(canon.several ? "There are several of it." : again ? "There is only one of it." : "There is only one of it, so you meet it once in a run at most.");
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
+  const name = nameSaid(game, enemyId);
+  if (name !== null) lines.push(name);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
@@ -270,7 +278,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (harder !== null) lines.push(harder);
   const later = nervesSaid(game, enemyId);
   if (later !== null) lines.push(later);
-  if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
+  // The Doorman's second form stands in no fight's rows: whom he lets in is said on his own page too.
+  lines.push(...Object.values(game.content.cases).flatMap((c) => (risenIn(game, c.id) === enemyId ? callsIn(game, c) : [])));
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   const about = aboutOf(enemyId), nick = nickOf(enemyId);
   // What it is stands first: nobody knows it by its number.
@@ -283,9 +292,11 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
  * comes with it). Null for one with neither, whose page opens with how hard it pushes.
  */
 export function firstRule(game: Game, enemyId: string): string | null {
-  const own = ruleOf(enemyId)[0] ?? pageRules(enemyId)[0];
   const says = enemyOf(game, enemyId)?.traits?.[0]?.says;
-  return own ?? (says === undefined ? null : cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`));
+  const trait = says === undefined ? null : cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`);
+  // His door swings back on the Doorman in every form: what tells his second forms apart is what each does beside it.
+  const risen = Object.values(game.content.cases).some((c) => risenIn(game, c.id) === enemyId);
+  return ruleOf(enemyId)[0] ?? (risen ? trait : null) ?? pageRules(enemyId)[0] ?? trait;
 }
 
 /**

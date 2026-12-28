@@ -179,8 +179,22 @@ export function readyPlace(act: Act): boolean {
 /** Where the three choices wait in the place they come out of, each `r` round. */
 export const inPlace = (q: Box, i: number): Pt & { readonly r: number } => ({ x: q.x + (i === 1 ? 0.21 : -0.21) * q.w, y: q.y + (i - 1) * q.h * 0.27, r: q.w * 0.25 });
 
+/** What an ink does to the small ones and to the hunter, each its number. */
+type Parts = { readonly small: string; readonly hunter: string };
+
+/** A foe over its number, half as long as `s` twice, its head to Maren: the small ones' is small and the hunter's is big. */
+function swimmer(g: G, x: number, y: number, s: number): void {
+  g.beginPath();
+  g.ellipse(x - s * 0.2, y, s, s * 0.58, 0, 0, TAU);
+  g.moveTo(x + s * 0.6, y);
+  g.lineTo(x + s * 1.35, y - s * 0.62);
+  g.lineTo(x + s * 1.35, y + s * 0.62);
+  g.closePath();
+  g.fill();
+}
+
 /** One of the three things a card of no colour may do, on a drop of her ink. `on`: the one it is over. `out`: how far it has come out of the place. `says`: its number, under the picture. `idle`: it would do nothing now, and is dull and struck through. */
-export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number, says = "", idle = false): void {
+export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number, out: number, alpha: number, clock: number, says: string | Parts = "", idle = false): void {
   if (alpha < 0.02) return;
   const k = r * lerp(0.88, 1.18, on);
   g.save();
@@ -214,14 +228,21 @@ export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number,
   g.restore();
   const lit = alpha * lerp(0.9, 1, clamp(on + 0.4)) * (idle ? 0.32 : 1);
   if (says === "") return emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, lit);
-  emblem(g, act, c, { x: at.x, y: at.y - k * 0.26 * drop }, k * lerp(0.92, 0.5, drop), clock, lit);
+  const two = typeof says !== "string";
+  emblem(g, act, c, { x: at.x, y: at.y - k * (two ? 0.42 : 0.26) * drop }, k * lerp(0.92, two ? 0.42 : 0.5, drop), clock, lit);
   g.save();
   g.globalAlpha = alpha * drop * (idle ? 0.45 : 1);
   g.font = `800 ${k * 0.62}px ${FACE}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = C.foam;
-  g.fillText(says, at.x, at.y + k * 0.52);
+  if (two) {
+    g.font = `800 ${k * 0.5}px ${FACE}`;
+    for (const [side, size, n] of [[-1, 0.13, says.small], [1, 0.21, says.hunter]] as const) {
+      swimmer(g, at.x + side * k * 0.34, at.y + k * 0.18, k * size);
+      g.fillText(n, at.x + side * k * 0.34, at.y + k * 0.58);
+    }
+  } else g.fillText(says, at.x, at.y + k * 0.52);
   // The bar that lies through whatever does not happen (crossed.tsx).
   if (idle) {
     g.globalAlpha = alpha * drop;
@@ -253,8 +274,8 @@ export function tag(g: G, act: Act, c: Colour, at: Pt, r: number, says: string, 
   g.textAlign = "left";
   g.textBaseline = "middle";
   // As wide as the widest of them, so that three stand as a column.
-  const w = g.measureText("0/0").width;
-  const all = 2 * r + w + px * 0.42;
+  const w = says === "" ? 0 : g.measureText("0/0").width;
+  const all = says === "" ? 1.72 * r : 2 * r + w + px * 0.42;
   const left = at.x - all / 2;
   g.globalAlpha = alpha;
   g.beginPath();

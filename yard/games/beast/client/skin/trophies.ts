@@ -21,6 +21,7 @@ import type { Stance } from "../caged-how.ts";
 const gold = coat(0xffc13b, .22, .26), red = coat(0xe23b3b, 0, .16), lemon = coat(0xffdf4d, 0, .2), wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08);
 const black = coat(0x1b2233, .2, .04), glow = coat(0xfff3bf, 0, 1), lit = coat(0xff4a4a, 0, .9), leaf = coat(0x59b85c, 0, .1), orange = coat(0xf38a2e, 0, .2), pale = coat(0xf4f6fb, 0, .3), skin = coat(0xffc699, 0, .1), umber = coat(0x9a5f3c, 0, .08);
 const night = coat(0x8dff7a, 0, 1), brick = coat(0xb4583c, 0, .05), foam = coat(0x4a5a70, 0, .05), pig = coat(0xf592b8, .16, .1), rose = coat(0xe2608f, .1, .1), clay = coat(0xd9936a, 0, .04);
+const slime = coat(0x8fe34b, .08, .24), silk = coat(0x2f3a63, .2, .1);
 
 const { PI, sin, cos } = Math;
 const TAU = PI * 2;
@@ -177,6 +178,55 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
     }
   }, -.35, .2],
   reading_glasses: [(p) => { for (const side of sides) { p.ring(red, side * 23, 0, 0, 18, 3.4); disc(p, pool, side * 23, 0, -1, 16.4, 1.2); p.box(white, side * 23 - 5, 5, 1, 3, 11, 1, -.6); p.box(red, side * 42, 4, -26, 4, 5, 54); p.ball(red, side * 42, 0, -53, 3, 7, 5); } p.cord(red, 3, [-6, 4, 0], [0, 8, 2], [6, 4, 0]); }, -.42, .34],
+  // ---- 2026-12-28, five good for anybody
+  // A sticky toy hand, its fingers spread, on its string with the ring it is thrown by.
+  sticky_fingers: [(p) => {
+    p.shape(slime, pressed(outlined([-21, -14], [-11, -26], [6, -27], [19, -17], [22, 2], [17, 16], [0, 20], [-17, 15], [-23, 2]), 17, 7.4), 0, 0, 0);
+    for (const [x, y, tx, ty] of [[-13, 11, -31, 45], [-4, 14, -9, 57], [7, 14, 14, 55], [15, 9, 35, 41]] as const) { p.cord(slime, 5.4, [x, y, 0], [(x + tx) / 2, (y + ty) / 2, 3], [tx, ty, 7]); p.ball(slime, tx, ty, 7, 8.6, 8.6, 7); p.ball(glow, tx - 2.6, ty + 3, 13, 1.9, 2.6, 1); }
+    p.cord(slime, 6, [-16, -8, 0], [-31, -9, 5], [-42, 0, 9]); p.ball(slime, -44, 3, 9, 8.4, 8.8, 7); p.ball(glow, -46, 6, 15, 1.9, 2.4, 1);
+    p.cord(leaf, 1.8, [-13, -8, 8.6], [-1, -13, 9], [11, -7, 8.6]); p.cord(leaf, 1.8, [-10, 1, 8.6], [2, -3, 9], [13, 3, 8.6]);
+    p.cord(slime, 3, [-1, -24, 0], [2, -42, 2], [20, -50, 4], [33, -38, 0], [46, -34, -4]); p.ring(slime, 54, -41, -4, 10, 3);
+  }, -.3, .14],
+  // A magician's hat that stands on its crown, its mouth open and nothing in it.
+  top_hat: [(p) => {
+    turned(p, silk, [[0, -46], [24, -46], [27.4, -43.6], [28, -39], [28.6, -8], [31.6, 17], [40, 20], [50, 27], [53, 32], [51.6, 33.4], [47, 30], [38, 24], [30.6, 21.6]]);
+    turned(p, grape, [[30.6, 21.6], [27.4, 14], [25.4, -10], [25, -42], [0, -42]]);
+    turned(p, red, [[29.2, -7], [31.4, -6], [33.2, 10], [31.6, 11.4]]); p.ring(lilac, 0, 21.6, 0, 30.4, 1.2, PI / 2);
+  }, -.3, .56, .1],
+  // Five steel balls in a row in their frame, the first of them swung out.
+  newton: [(p) => {
+    p.box(wood, 0, -45, 0, 114, 9, 56); p.box(black, 0, -39.6, 0, 106, 3, 48);
+    for (const z of sides) { for (const x of sides) { post(p, steel, x * 50, -40, z * 20, 2.6, 2.6, 82); p.ball(steel, x * 50, 42, z * 20, 3.4); } tube(p, steel, -50, 42, z * 20, 2.6, 2.6, 100); }
+    for (let k = 0; k < 5; k++) {
+      const x = (k - 2) * 15.6 - 2, a = k === 0 ? .62 : 0, bx = x - sin(a) * 60, by = 42 - cos(a) * 60;
+      for (const z of sides) p.cord(white, .8, [x, 42, z * 20], [bx, by + 6, 0]);
+      p.ball(steel, bx, by, 0, 7.8); p.ball(gold, bx, by + 8, 0, 2);
+    }
+  }, -.34, .2],
+  // One half of a pair: its aerial up, its light on, and the holes its sound comes out of.
+  baby_monitor: [(p) => {
+    post(p, black, 18, 30, -4, 4.4, 3.4, 40); p.ball(black, 18, 71, -4, 4.6);
+    p.shape(white, pressed(outlined([-26, -44], [0, -46], [26, -44], [32, -30], [31, 14], [26, 33], [0, 38], [-26, 33], [-31, 14], [-32, -30]), 30, 9), 0, 0, 0);
+    p.shape(pool, pressed(outlined([-20, -36], [0, -37], [20, -36], [23, -26], [22, -10], [0, -7], [-22, -10], [-23, -26]), 4, 1.6), 0, 0, 15);
+    for (let x = -2; x <= 2; x++) for (let y = 0; y < 3; y++) p.ball(ink, x * 7.4, -15 - y * 7.4, 17, 2.3, 2.3, 1);
+    p.ring(steel, 0, 14, 14.6, 13, 2.2); p.ball(night, 0, 14, 13.4, 11.4, 11.4, 6); p.ball(glow, -3.4, 18, 18.6, 3, 3, 1.4);
+    p.box(chalk, -33, 6, 0, 4, 15, 9);
+  }, -.36, .12],
+  // A pair of quilted mitts, one laid over the other.
+  oven_mitts: [(p) => {
+    const mitt = (color: number, seam: number, x: number, y: number, z: number, lean: number, thumb: number): void => {
+      const to = placed(x, y, z, [0, 0, lean]), put = (c: number, g: THREE.BufferGeometry): void => p.shape(c, g.applyMatrix4(to), 0, 0, 0);
+      put(color, pressed(outlined([-17, -36], [0, -37], [17, -36], [20, -12], [21, 14], [15, 33], [0, 41], [-15, 33], [-21, 14], [-20, -12]), 19, 8));
+      put(color, new THREE.CapsuleGeometry(8.4, 17, 10, 24).scale(1, 1, .86).rotateZ(thumb * -.72).translate(thumb * 24, 0, 0));
+      for (const [ax, ay, bx, by] of [[-19, 14, 8, 37], [-19, -8, 18, 24], [-17, -28, 20, 4], [2, -30, 19, -15], [19, 14, -8, 37], [19, -8, -18, 24], [17, -28, -20, 4], [-2, -30, -19, -15]] as const) {
+        const long = Math.hypot(bx - ax, by - ay);
+        put(seam, new THREE.CapsuleGeometry(.9, long - 4, 4, 10).rotateZ(-Math.atan2(bx - ax, by - ay)).translate((ax + bx) / 2, (ay + by) / 2, 9.4));
+      }
+      put(white, pressed(outlined([-19, -47], [0, -48], [19, -47], [20.4, -39], [19, -31], [0, -30], [-19, -31], [-20.4, -39]), 23, 7));
+      put(seam, new THREE.TorusGeometry(5, 1.4, 8, 24).translate(thumb * -21, -47, 0));
+    };
+    mitt(lemon, gold, 19, 4, -13, -.3, 1); mitt(red, white, -13, -2, 11, .16, -1);
+  }, -.26, .14],
   // ---- a boss's
   bullhorn: ["megaphone", .5, .12, .12],
   second_camera: [(p) => { p.box(black, -4, 24, 0, 54, 34, 28); p.box(slate, -4, 24, 1, 48, 28, 28); tube(p, black, 22, 25, 0, 12, 15, 20); tube(p, steel, 41, 25, 0, 15, 15, 3); tube(p, pool, 43.4, 25, 0, 12, 12, 1.4); p.box(black, -14, 46, 0, 36, 7, 8); p.box(black, -22, 24, 16, 5, 25, 4); p.box(pool, -36, 30, 14, 17, 14, 2); p.ball(lit, 12, 35, 15, 3.4); post(p, steel, 0, -14, 0, 5, 5, 22); legs(p, black, -8, 50); }, .55, .1],
@@ -214,8 +264,6 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   found_footage: [(p) => { p.box(black, 0, 0, 0, 94, 56, 20); p.box(foam, 0, 0, 1, 88, 50, 20); p.box(ink, 0, -6, 11, 74, 24, 2); for (const side of sides) { disc(p, white, side * 22, -6, 11.6, 11, 2); disc(p, black, side * 22, -6, 12, side > 0 ? 9.6 : 6, 2); for (let k = 0; k < 6; k++) p.box(white, side * 22 + sin(k * TAU / 6) * 4, -6 + cos(k * TAU / 6) * 4, 13, 1.8, 3, 1, -k * TAU / 6); } p.box(white, 0, 17, 11, 74, 13, 2, 0); p.box(red, -28, 17, 12.4, 9, 7, 1); p.cord(ink, 1.3, [-16, 15, 12.6], [-8, 20, 12.6], [-2, 14, 12.6], [7, 20, 12.6], [14, 15, 12.6], [28, 19, 12.6]); }, -.42, .24],
   clearance: [(p) => { p.box(lemon, 5, 0, 0, 74, 46, 4); p.box(lemon, -32, 0, 0, 33, 33, 4.2, PI / 4); p.ring(gold, -39, 0, 2, 6, 2); disc(p, ink, -39, 0, 1.6, 4.4, 1.6); p.cord(white, 1.4, [-39, 0, 3], [-56, 14, 5], [-58, 32, 0], [-42, 40, -4]); p.box(ink, 6, 11, 3, 40, 8, 1.6); p.box(red, 6, 11, 4.4, 52, 3.4, 1.6, .2); p.box(red, 8, -9, 3, 48, 14, 1.6); p.box(white, 8, -9, 4, 36, 4, 1.6); }, -.36, .14, .22],
 };
-/** The held things that a trophy is drawn as. */
-export const TROPHY_PROPS: ReadonlySet<PropName> = new Set(Object.values(TROPHIES).flatMap(([build]) => (typeof build === 'string' ? [build] : [])));
 
 /** What stands in the Rest room's bays (rest-room.tsx), on its own floor: the bunk with his slippers by it, and the table where cards are made better. */
 export const ROOM_THINGS = {

@@ -30,9 +30,9 @@ const ORDERS: Pose = like(STANDS, { chest: [.03, -.10, 0], head: [.02, .02, 0], 
 const PUSH: Pose = like(ORDERS, { hips: [0, 52.4, 3.0], pelvis: [.02, -.10, 0], chest: [.06, -.36, 0], head: [-.02, .30, 0], hands: [STANDS.hands[0], [2.5, 13.8, 25.2, .05, .98, -.12, -.25, .12, .96]], elbows: [STANDS.elbows[0], [.7, -.7, 0]] });
 /** Hold Him: the flat hand shuts to a fist. */
 const FIST: Pose = like(ORDERS, { chest: [.05, -.26, 0], head: [-.02, .20, 0], hands: [STANDS.hands[0], [8, 12.5, 21.5, -.05, .97, .22, -.2, -.2, .95]], elbows: [STANDS.elbows[0], [.7, -.8, 0]] });
-/** She takes the lever and looks at him; then all her weight goes on it. */
+/** She takes the lever and looks at him; then all her weight goes on it. Her free arm hangs low before her. Regression (filmed, 2026-12-25): it went out behind her cape at the height of her shoulder, like a broken one, its cuff at the elbow. */
 const TAKES: Pose = like(STANDS, { hips: [-.8, 52.2, 3.6], pelvis: [.03, .05, .01], chest: [.10, .06, .03], head: [-.02, -.12, 0], hands: [STANDS.hands[0], [15.5, -8, 5, .1, -.98, .15, -1, 0, .1]], elbows: [STANDS.elbows[0], [.6, -.2, -.8]] });
-const PULLS: Pose = like(TAKES, { hips: [-2.6, 50.8, 5.8], pelvis: [.10, .14, .06], chest: [.40, .24, .16], head: [-.30, -.26, -.06], hands: [STANDS.hands[0], [17, 1, -9, .5, -.6, -.6, -.6, -.1, -.6]], elbows: [[-.3, .2, -.9], [.7, .2, -.8]] });
+const PULLS: Pose = like(TAKES, { hips: [-2.6, 50.8, 5.8], pelvis: [.10, .14, .06], chest: [.40, .24, .16], head: [-.30, -.26, -.06], hands: [STANDS.hands[0], [13.6, -9.4, 9, -.06, -.98, .16, -1, .05, .1]], elbows: [[-.3, .2, -.9], [.8, -.1, -.7]] });
 /** Struck: she does not go back; she tugs her cape straight. */
 const TUGS: Pose = like(STANDS, { chest: [-.05, -.05, .02], head: [-.13, .16, .05], hands: [STANDS.hands[0], [8.4, 12, 10.4, -.62, .42, .5, -.4, 0, -.9]], elbows: [STANDS.elbows[0], [1, -.6, .1]] });
 /** Off and in: upright, the cape gathered in one hand, the other at her glasses. */

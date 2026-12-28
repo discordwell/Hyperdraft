@@ -96,6 +96,58 @@ class Piece {
   }
 }
 
+/** A bar of something from one point to another, inked round. Drawn in parts of its height, as all that is thrown is. */
+function bar(g: Graphics, a: readonly [number, number], b: readonly [number, number], wide: number, color: number): void {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dx, dy), [nx, ny] = [(-dy / l) * wide * 0.5, (dx / l) * wide * 0.5];
+  g.poly([a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny, b[0] - nx, b[1] - ny, a[0] - nx, a[1] - ny]).fill({ color }).stroke({ color: INK, width: 0.022, join: "round" });
+}
+
+/** What a room throws: how it is drawn, how large it is beside him as he stands, and the colours it flies apart in where it breaks. */
+type Thrown = { readonly draw: (g: Graphics) => void; readonly size: number; readonly breaks?: readonly number[] };
+
+/** A folding chair of the hall's rows, open, seen from its side: the far frame, the back and the seat, the near frame. */
+function chair(g: Graphics): void {
+  const [dark, wood, light] = [0x6b3a22, 0xa8653a, 0xd9995c] as const;
+  const frame = (x: number, y: number, on: number) => {
+    bar(g, [x + 0.2, y + 0.02], [x - 0.24, y + 0.5], 0.06, on);
+    bar(g, [x - 0.26, y - 0.5], [x + 0.22, y + 0.5], 0.065, on);
+  };
+  frame(0.26, -0.07, dark);
+  for (const v of [0.02, 0.17]) {
+    const [x, y] = [-0.26 + 0.48 * v, -0.5 + v];
+    g.poly([x, y, x + 0.26, y - 0.07, x + 0.3, y + 0.03, x + 0.045, y + 0.1]).fill({ color: light }).stroke({ color: INK, width: 0.022, join: "round" });
+  }
+  g.poly([-0.12, 0.0, 0.2, 0.05, 0.47, -0.03, 0.15, -0.08]).fill({ color: light }).stroke({ color: INK, width: 0.022, join: "round" });
+  g.poly([-0.12, 0.0, 0.2, 0.05, 0.2, 0.09, -0.12, 0.04]).fill({ color: wood }).stroke({ color: INK, width: 0.018, join: "round" });
+  frame(0, 0, wood);
+}
+
+/** A cut glass off his table, what was in it going over the side. */
+function glass(g: Graphics): void {
+  g.poly([-0.36, -0.5, 0.36, -0.5, 0.28, 0.5, -0.28, 0.5]).fill({ color: 0xbfe3ea }).stroke({ color: INK, width: 0.07, join: "round" });
+  g.poly([-0.33, -0.12, 0.33, -0.2, 0.27, 0.36, -0.27, 0.36]).fill({ color: 0xd98a1e });
+  for (const x of [-0.2, 0.0, 0.2]) g.poly([x, -0.02, x + 0.09, 0.18, x, 0.38, x - 0.09, 0.18]).fill({ color: 0xfff3d0, alpha: 0.75 });
+  g.poly([-0.36, -0.5, 0.36, -0.5, 0.345, -0.38, -0.345, -0.38]).fill({ color: 0xf4fbfb });
+  g.poly([0.2, -0.36, 0.29, -0.36, 0.23, 0.42, 0.17, 0.42]).fill({ color: 0xffffff, alpha: 0.8 });
+}
+
+/** A leaf of the undertaker's book, black round the edge as his letters are, with what you owe on it. */
+function bill(g: Graphics): void {
+  g.poly([-0.36, -0.5, 0.3, -0.5, 0.38, -0.4, 0.36, 0.5, -0.34, 0.47]).fill({ color: 0xf3ead2 }).stroke({ color: INK, width: 0.03, join: "round" });
+  g.poly([-0.29, -0.42, 0.29, -0.42, 0.29, 0.41, -0.28, 0.39]).stroke({ color: 0x241b2e, width: 0.045, join: "miter" });
+  g.poly([-0.09, -0.35, 0.09, -0.35, 0.13, -0.24, 0.07, -0.08, -0.07, -0.08, -0.13, -0.24]).fill({ color: 0x241b2e });
+  for (let i = 0; i < 4; i++) {
+    bar(g, [-0.2, 0.02 + i * 0.09], [0.04 - 0.03 * (i % 2), 0.02 + i * 0.09], 0.012, 0x6b5a70);
+    bar(g, [0.12, 0.02 + i * 0.09], [0.2, 0.02 + i * 0.09], 0.02, i === 3 ? 0xc8261e : 0x6b5a70);
+  }
+}
+
+const THROWN = {
+  chair: { draw: chair, size: 0.46 },
+  glass: { draw: glass, size: 0.16, breaks: [0xbfe3ea, 0xf4fbfb, 0xd98a1e] },
+  bill: { draw: bill, size: 0.34 },
+} as const satisfies Readonly<Record<string, Thrown>>;
+
 type Shot = { readonly f: RoomFx; readonly t: number; readonly sp: Spot; readonly from: Point; readonly toward: 1 | -1; /** How far on its way, 0 to 1, and ms since it was there. */ readonly u: number; readonly since: number; readonly gone: number; readonly k: number };
 
 export class RoomBlowLayer {
@@ -110,6 +162,8 @@ export class RoomBlowLayer {
   private flame: Strip | null = null;
   private pieces: { readonly key: string; readonly all: readonly Piece[] } | null = null;
   private landlord: Texture | null = null;
+  /** What was thrown last, drawn once. */
+  private thing: { readonly draw: Thrown["draw"]; readonly g: Graphics } | null = null;
 
   private readonly track: <T>(p: Promise<T>) => Promise<T>;
 
@@ -136,6 +190,7 @@ export class RoomBlowLayer {
     if (this.arm !== null) this.arm.mesh.visible = false;
     if (this.flame !== null) this.flame.mesh.visible = false;
     for (const p of this.pieces?.all ?? []) p.root.visible = false;
+    if (this.thing !== null) this.thing.g.visible = false;
     for (const f of fx) {
       const sp = spots.get(f.who);
       if (f.kind !== "room" || sp === undefined || t < f.t0 || t >= f.t1) continue;
@@ -165,7 +220,54 @@ export class RoomBlowLayer {
         return this.comesOn(s, plate);
       case "rings":
         return this.rings(s, plate.picture);
+      case "chair":
+      case "glass":
+      case "bill":
+        return this.thrown(s, THROWN[s.f.by.with]);
     }
+  }
+
+  /** Something is thrown at him out of the room: small and far off where it sets out, over and over on its way, off him as it lands and down before his feet, where it lies till it is gone. What breaks flies apart on him. */
+  private thrown(s: Shot, { draw, size, breaks }: Thrown): void {
+    const { from, sp, u, toward, k } = s;
+    const h = sp.height;
+    if (this.thing?.draw !== draw) {
+      this.thing?.g.destroy();
+      const g = new Graphics();
+      draw(g);
+      this.front.addChildAt(g, 0);
+      this.thing = { draw, g };
+    }
+    const { g } = this.thing;
+    const to = this.side(s, 0.7);
+    const over = { x: from.x + (to.x - from.x) * 0.5, y: Math.min(from.y, to.y) - 0.22 * h };
+    // Off him and down, on a hop of its own.
+    const off = Math.min(1, s.since / 300);
+    const lies = { x: to.x - toward * 0.34 * h, y: sp.feetY - 0.12 * h };
+    const p = s.since < 0 ? bow(from, over, to, ease.out(u) * 0.35 + u * 0.65) : { x: to.x + (lies.x - to.x) * ease.out(off), y: to.y - 0.16 * h * Math.sin(Math.PI * Math.min(1, off * 1.5)) * (1 - off) + (lies.y - to.y) * ease.fall(off) };
+    g.visible = breaks === undefined || s.since <= 0;
+    g.position.set(p.x, p.y);
+    g.scale.set(h * size * (s.since < 0 ? 0.4 + 0.6 * ease.in(u) : 1) * (toward === 1 ? 1 : -1), h * size * (s.since < 0 ? 0.4 + 0.6 * ease.in(u) : 1));
+    g.rotation = toward * (s.since < 0 ? -5.6 * (1 - u) - 0.5 : -0.5 - 1.05 * ease.out(off));
+    g.alpha = 1 - ease.in(s.gone);
+    if (s.since < 0 && u > 0.1) {
+      // The air it goes through.
+      for (const [i, side] of [-0.16, 0.02, 0.2].entries()) {
+        const a = bow(from, over, to, Math.max(0, u - 0.3 - 0.04 * i)), b = bow(from, over, to, Math.max(0, u - 0.1));
+        this.lines.moveTo(a.x, a.y + side * h * size).lineTo(b.x, b.y + side * h * size).stroke({ color: PAPER, width: 4 * k, alpha: 0.55 * u, cap: "round" });
+      }
+    }
+    if (breaks !== undefined) {
+      const e = Math.min(1, s.since / 460);
+      for (let i = 0; s.since > 0 && i < 16; i++) {
+        const r = (salt: number) => hash01(s.f.t0, i * 7 + salt);
+        const x = to.x + (-toward * (20 + 120 * r(1)) * ease.out(e) + (r(2) - 0.5) * 70 * e) * k, y = Math.min(sp.feetY, to.y + ((r(3) - 0.5) * 50 - (60 + 130 * r(4)) * e + 520 * e * e) * k);
+        const l = (5 + 11 * r(5)) * k * (1 - ease.in(s.gone)), turn = r(6) * 6.3 + e * 7;
+        if (l > 1) this.lines.poly([0, 2.1, 4].flatMap((a, n) => [x + Math.cos(turn + a) * l * (n === 1 ? 0.6 : 1), y + Math.sin(turn + a) * l * (n === 1 ? 0.6 : 1)])).fill({ color: breaks[i % breaks.length]! }).stroke({ color: INK, width: 1.4 * k });
+      }
+      return;
+    }
+    if (s.since > 240) for (let n = 0; n < 3; n++) this.dustAt(n, lies.x + (n - 1) * 0.16 * h, sp.feetY - 0.02 * h, h * 0.8, Math.min(1, (s.since - 240) / 380), 0xc9a088);
   }
 
   /** Where on him it lands: his near side at the chest. */

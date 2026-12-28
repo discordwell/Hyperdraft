@@ -8,11 +8,11 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardCost, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
 import { lineActs } from "./acts.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { lineSuits } from "./fit.ts";
-import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
+import { fire, lineHandChoice, lineShuffled, lostBlock } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { lineOfferWeight } from "./first-offer.ts";
@@ -22,9 +22,11 @@ import { spotActed, spotArrivals, spotCame, spotGone, spotIntentText, spotKeepsB
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { aimsAt, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart, tows } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { copyLine, doubledLine, initLine, keepLine } from "./state.ts";
+import { lineAtStop } from "./stops.ts";
+import { lineThings } from "./things.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { foeActed, foeAttack, foeShows, weakestTrait } from "./weakest.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
@@ -46,11 +48,12 @@ export const line: Mechanic<LineState, LineRun | null> = {
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
   copy: copyLine,
-  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine, atStop: lineAtStop },
   hooks: {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,
     blockComing: lineBlockComing,
+    blockFell: lostBlock,
     blockGained: (es, s, n) => {
       fire(es, s, "blockGained", { gained: n });
       weigh(es, s);
@@ -91,6 +94,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
     gone: (es, s, uid, fallen) => {
       getUp(es, s, uid, fallen);
       spotGone(es, s, uid, fallen);
+      tows(es, s, uid, fallen);
     },
   },
   endTurn: lineEndTurn,
@@ -109,6 +113,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   // (T4 r4 integrator, from unit line-view; core `mechWonValue`).
   wonValue: lineWonValue,
   cardText: lineCardText,
+  cardCost: lineCardCost,
   relicText: lineRelicText,
   scales: lineScales,
   get counts() {
@@ -117,5 +122,6 @@ export const line: Mechanic<LineState, LineRun | null> = {
   cause: "the line",
   observe: lineObserve,
   narrate: lineNarrate,
+  things: lineThings,
   tell: lineTell,
 };

@@ -15,7 +15,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Alive } from "./alive.tsx";
 import { art as pictures, aspectOf } from "./art.tsx";
 import { Late } from "./iris.tsx";
-import { CAR, COUPLING, DECK } from "./layout.tsx";
+import { AT_THE_COAL, CAR, COUPLING, DECK } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
@@ -134,14 +134,19 @@ export const PAINTED_LOW: Readonly<Record<string, number>> = {
   "panel/a2_union": 0.3,
   "panel/a3_auction": 0,
   "panel/a1_mid": 0,
-  "panel/a1_close": 0.65,
+  "panel/a1_close": 0.15,
   "panel/a2_mid": 0.35,
-  "panel/a2_close": 0.25,
+  "panel/a2_close": 0.7,
   "panel/act3_open": 0,
   "panel/a3_late": 0.35,
   "panel/a3_end_3": 0.7,
-  "panel/a3_end_5": 0,
+  "panel/a3_end_4": 0.1,
+  "panel/a3_end_5": 0.1,
 };
+/** The same on a phone, where so much less of its height is seen that another part of it has to be kept. */
+export const PHONE_LOW: Readonly<Record<string, number>> = { "panel/a3_end_3": 0.55, "panel/a3_end_4": 0.5, "panel/a3_end_5": 0.1 };
+/** Whether a painting is shown on a phone. */
+export const OnPhone = createContext(false);
 const LOW = 0.5;
 
 /**
@@ -167,7 +172,7 @@ export const standsStill = (s: Staging): Staging => ({ ...s, stood: s.stood.map(
 /** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
-  const low = props.s.low ?? LOW;
+  const low = (useContext(OnPhone) ? PHONE_LOW[picture] : undefined) ?? props.s.low ?? LOW;
   const focus = props.s.focus ?? FOCUS;
   const moving = useContext(Moving);
   const goes = moving && stood.some((f) => f.goes !== undefined);
@@ -194,10 +199,12 @@ export function Front(props: { readonly s: Staging }) {
 export const RAIL = 0.39;
 /** A train's wheels on that rail: every train in a scene stands on it (a player's run, 2026-12-22: they stood in the grass, the only track behind them). */
 export const ON_RAIL = RAIL + 0.004;
-/** Daisy on the engine's footplate, as the fights stand her (layout.tsx `DECK`, `COW`), for an engine `h` tall with its front at `x`. */
+/** Daisy on the engine's footplate and Clinker in the coal, as the fights stand them (layout.tsx `DECK`, `COW`, `AT_THE_COAL`), for an engine `h` tall with its front at `x`. */
 function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   const w = (h * aspectOf(ART.engine)) / PLACE;
   return [
+    // Behind the coal's edge, so drawn before it.
+    { art: ART.stoker, x: x + AT_THE_COAL.at * w, feet: feet - AT_THE_COAL.up * h, h: AT_THE_COAL.tall * h },
     { art: ART.engine, x: x + w / 2, feet, h },
     { art: ART.hero, x: x + DECK.at * w, feet: feet - h + DECK.floor * h, h: 0.31 * h },
   ];

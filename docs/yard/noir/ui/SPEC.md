@@ -618,14 +618,16 @@ END TURN sends the legal `endTurn` whose spend equals the staged set in ascendin
 
 ### 6.9 Undo
 
-The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet".
+The owner, 2026-12-26: "honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight."" (this takes the place of his "all the way up to the last act boss" of 2026-12-24), and 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
 
 On REGULAR:
 
-- Every step goes back, to where the act's last boss fell or the run began: draws, the foes' turns, whole cases, days, and the case the run was lost in. Rolls are keyed by what they decide (rule 129), so whoever goes back and does the same gets the same.
+- In a case every step goes back to where the case began: draws, the foes' turns, and the blow the run was lost by. A case won stays won.
+- Between two cases every choice goes back until he goes out to the next case or does something on the next day, what showed him something new too.
+- Rolls are keyed by what they decide (rule 129), so whoever goes back and does the same gets the same.
 - A lost run that is gone back into has not ended: its count, the profile's death and the record's end go with it, and what was sent of the record stands, the next line saying to where he went back (`back`). Lost again, it counts once.
-- UNDO held, or right-clicked, lists the way back: a line a turn of the case he stands in, a line a case, reward and morning before it, and under them why it ends there. A press on a line goes there; what he went back over stays on the list, to go forward by again, until he does something else.
-- The save keeps nothing more for it. A run opened again is done over from its seed and its journal's keys between the page's frames (`Session.recall`), and where it does not come out at the run as saved, the way back begins at the reload.
+- UNDO held, or right-clicked, lists the way back: a line a turn of the case he stands in, or a line for the reward and the morning, and under them why it ends there. A press on a line goes there; what he went back over stays on the list, to go forward by again, until he does something else.
+- The save keeps how many steps go back (`back`) and nothing more for it. A run opened again is done over from its seed and its journal's keys between the page's frames (`Session.recall`), and where it does not come out at the run as saved, the way back begins at the reload.
 
 On HARD, and in the tutorial:
 

@@ -44,7 +44,7 @@ const ON = {
 } as const;
 
 /** Parts whose number stands bare, in no splash. */
-const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["blow", "grip", "line", "learns", "mends", "energy"]);
+const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["blow", "grip", "line", "tows", "learns", "mends", "energy"]);
 /** The lowest row, a splash last where it has one: the tail's round end cuts into what stands there, and a bare number is not to be read then (2026-12-24, "−3" with the rim through it). */
 const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
 /** Whether a row of several ends in a bare number: it has less room then (`rim`, of it all), and lies further left. */
@@ -188,4 +188,4 @@ export function RideOn(props: RideOnProps) {
 }
 
 /** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
-export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;
+const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;

@@ -8,12 +8,12 @@ import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
 import type { Engine, GameShape } from "../../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot } from "../../../../packages/shell/src/session/save.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
+import { stopOf } from "../../../../packages/shell/src/session/stood.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
-import { edit, fightOf, inHand } from "../helpers/fight.ts";
+import { edit, inHand } from "../helpers/fight.ts";
 import type { Proof } from "../helpers/proof.ts";
-import { foes, lined, start } from "../helpers/proof.ts";
-import { atShop, keysOf, run } from "../helpers/stops.ts";
+import { start } from "../helpers/proof.ts";
+import { atShop, keysOf, run, until } from "../helpers/stops.ts";
 
 type Shape = GameShape & { State: GameState; Action: Action; Profile: Profile };
 export type PageEngine = Engine<Shape>;
@@ -22,8 +22,8 @@ export type PageProof = Omit<Proof, "run"> & { readonly run: (answer: string, en
 const pageOf = (engine: PageEngine) => ({ id: "only-skating", engine, ns: "only-skating" as never });
 type Difficulty = "regular" | "hard";
 const on = (s: GameState, difficulty: Difficulty): GameState => ({ ...s, run: { ...s.run, difficulty } });
-/** This state on the page. */
-const opened = (engine: PageEngine, s: GameState): Session<Shape> => Session.fixture(pageOf(engine), s, NEW_PROFILE);
+/** This state on the page, which tells its stops by the map. */
+const opened = (engine: PageEngine, s: GameState): Session<Shape> => Session.fixture(pageOf(engine), s, NEW_PROFILE, (obs) => stopOf<Shape>({}, obs));
 const sees = (s: Session<Shape>): string => JSON.stringify(s.obs());
 const viewOf = (s: Session<Shape>): string => (s.obs() as { readonly screen: { readonly view: string } }).screen.view;
 /** Presses one after another: a key, or the first there is that begins so. */
@@ -57,7 +57,7 @@ function undoes(engine: PageEngine, difficulty: Difficulty): readonly boolean[] 
     takesBack(engine, shop, "leaveFence", "travel:"),
   ];
 }
-const ALL = [true, true, true, true, true, true];
+const ON_REGULAR = [true, true, true, true, true, false];
 const ON_HARD = [true, false, false, true, true, false];
 
 /** Her last turns: she rides on until she is down. */
@@ -74,17 +74,17 @@ function lost(engine: PageEngine, difficulty: Difficulty): Session<Shape> {
 export const PROOFS: Readonly<Record<string, PageProof>> = {
   "take-it-back": {
     says: "yes",
-    shows: "a card played, a thing bought and the shop left are taken back on both difficulties; a card that drew, a turn ended and the way to the next stop on Regular alone",
+    shows: "a card played, a thing bought and the shop left are taken back on both difficulties; a card that drew and a turn ended on Regular alone; the way to the next stop on neither",
     run: (_, engine) => {
-      expect(undoes(engine, "regular")).toEqual(ALL);
+      expect(undoes(engine, "regular")).toEqual(ON_REGULAR);
       expect(undoes(engine, "hard")).toEqual(ON_HARD);
     },
   },
   "undo-how-far": {
     says: "fact",
-    shows: "on Regular from the map after a fight back into its first turn, one press at a time, and by the list at once; with an act's boss down nothing goes back past his fall, and what comes after it does",
+    shows: "on Regular from the map after a fight back into its first turn, one press at a time, and by the list at once; once she has gone on to the next stop nothing of it goes back",
     run: (_, engine) => {
-      const s = opened(engine, start({ health: 5 }));
+      const s = opened(engine, edit(game, until(1, (x) => x.screen.screen === "encounter"), (es) => es.enc.enemies.forEach((e) => void (e.hp = 5))));
       const first = sees(s);
       press(s, "endTurn:ride");
       for (let i = 0; viewOf(s) === "encounter"; i++) {
@@ -102,13 +102,9 @@ export const PROOFS: Readonly<Record<string, PageProof>> = {
       expect(sees(s)).toBe(last);
       for (let i = depth; i > 0; i--) expect(s.undo()).toBe(true);
       expect([s.undo(), sees(s)]).toEqual([false, first]);
-      const boss = lined(fightOf(game, fight("a1-boss"), ["ollie"], { act: 1 }), 9999);
-      const b = opened(engine, boss);
-      press(b, `endTurn:land:${foes(boss)[0]}`);
-      expect([viewOf(b), b.undoDepth(), b.begins()]).toEqual(["reward", 0, "later"]);
-      const fallen = sees(b);
-      press(b, b.legal()[0]!.key as string);
-      expect([b.undo(), sees(b), b.undo()]).toEqual([true, fallen, false]);
+      expect(s.goTo(at)).toBe(true);
+      press(s, "travel:");
+      expect([s.undoDepth(), s.begins()]).toEqual([0, "stop"]);
     },
   },
   "undo-a-lost-run": {
@@ -128,14 +124,14 @@ export const PROOFS: Readonly<Record<string, PageProof>> = {
   },
   "undo-on-hard": {
     says: "yes",
-    shows: "what goes back on Hard and what on Regular, side by side: a card that drew, a turn ended and the way to the next stop stand on Hard",
+    shows: "what goes back on Hard and what on Regular, side by side: a card that drew and a turn ended stand on Hard, the way to the next stop on both",
     run: (_, engine) => {
-      expect([undoes(engine, "hard"), undoes(engine, "regular")]).toEqual([ON_HARD, ALL]);
+      expect([undoes(engine, "hard"), undoes(engine, "regular")]).toEqual([ON_HARD, ON_REGULAR]);
     },
   },
   "undo-and-offers": {
     says: "no",
-    shows: "at every page between the fights of whole runs' first acts, what undo takes back and she does again shows the same page, the way to the next stop among it; a shop has the same things at the same prices after a card bought and taken back",
+    shows: "at every page between the fights of whole runs' first acts, what undo takes back and she does again shows the same page; a shop has the same things at the same prices after a card bought and taken back",
     run: (_, engine) => {
       let again = 0;
       for (const n of [1, 2])
@@ -144,7 +140,7 @@ export const PROOFS: Readonly<Record<string, PageProof>> = {
           if (x.screen.screen === "encounter") continue;
           const s = opened(engine, x);
           const before = sees(s);
-          for (const key of keysOf(x).slice(0, 4)) {
+          for (const key of keysOf(x).filter((k) => !k.startsWith("travel:")).slice(0, 4)) {
             press(s, key);
             const did = sees(s);
             expect(s.undo()).toBe(true);

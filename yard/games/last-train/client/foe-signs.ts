@@ -31,7 +31,7 @@ export const SIGN_SAYS = {
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
   cast: { title: "Copies your carriages", line: "It casts a copy of each of your carriages. On its next turn each copy hits you for half the damage its carriage deals." },
-  ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
+  ash: { title: "Gives you Cinders", line: "It puts the number beside it in Cinders in your discard pile." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, if you Highball or go Wide open this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },

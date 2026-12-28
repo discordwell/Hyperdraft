@@ -1,6 +1,5 @@
 // The Show: Hype, cashed by one aimed scare (synthesis 5.4): P-show's cards (A3 r1, 2026-12-17; the run's
-// results/A3/r1/p1/author-4-p-show.md). Every card content/pool/skeleton.ts gives this file, at the shape it names
-// (group, route, role, rarity, kind, each face's operations in order), with the synthesis's draft numbers
+// results/A3/r1/p1/author-4-p-show.md). Every card is written with the synthesis's draft numbers
 // (results/A3/r1/p0/synthesis.md, as its fixer amended them: F1 On Camera's number and Premiere Night not used up, F2 the
 // readers' floors). The pool's words these cards carry (On Camera, Live Stream, Going Live, Bodyguards, Superfan,
 // Premiere Night) are built in ops/show.ts; the probe's (Hype, its readers, Go Viral, Star Power, The Crowd Goes Wild) are

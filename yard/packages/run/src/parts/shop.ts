@@ -26,11 +26,11 @@ export function layShelf(book: Book, s: RunState): Shelf {
 
   const ids: string[] = [];
   const add = (id: string | null): void => void (id !== null && ids.push(id));
-  for (const rarity of SOLD) for (let i = 0; i < shelf[rarity]; i++) add(cardOf(book, d, rarity, ids));
+  for (const rarity of SOLD) for (let i = 0; i < shelf[rarity]; i++) add(cardOf(book, s, d, rarity, ids));
   if (shelf.build) {
     const { n, odds } = shelf.build;
     const build = buildHeld(book, s, d);
-    for (let i = 0; i < n; i++) add((build !== null ? cardOf(book, d, weigh(d, odds as Record<Sold, number>), ids, [build]) : null) ?? cardOf(book, d, Object.keys(odds)[0] as Sold, ids));
+    for (let i = 0; i < n; i++) add((build !== null ? cardOf(book, s, d, weigh(d, odds as Record<Sold, number>), ids, [build]) : null) ?? cardOf(book, s, d, Object.keys(odds)[0] as Sold, ids));
   }
 
   const ware = <T extends object>(x: T, base: number): Ware<T> => ({ ...x, price: near(base), sale: false });

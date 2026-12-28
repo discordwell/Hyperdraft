@@ -83,7 +83,7 @@ export function defeat(enemy: DefeatTarget, more: Pick<DefeatGoal, "symbolWorth"
 }
 
 /** What a symbol is worth on somebody, in health: one number for Acts 1 and 2, and twice it in Act 3, where they stand that much longer. */
-export const A_SYMBOL = 6;
+const A_SYMBOL = 6;
 export const A_SYMBOL_IN_ACT_3 = 12;
 /** The last of the case, on whom any symbol goes too in the end: Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, and in Act 3 the County Recorder and Matron Pruce. */
 export const defeatOrLay = (enemy: DefeatTarget, worth = A_SYMBOL): DefeatGoal => defeat(enemy, { symbolWorth: worth });

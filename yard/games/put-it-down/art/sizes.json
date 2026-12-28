@@ -1,0 +1,610 @@
+{
+ "foe.aunt.empty": {
+  "w": 92,
+  "h": 176
+ },
+ "foe.aunt.falls": {
+  "w": 130,
+  "h": 155
+ },
+ "foe.aunt.hit": {
+  "w": 97,
+  "h": 142
+ },
+ "foe.aunt.puts": {
+  "w": 100,
+  "h": 190,
+  "hand": [
+   76,
+   156
+  ],
+  "mid": 16
+ },
+ "foe.aunt.sleeps": {
+  "w": 130,
+  "h": 94
+ },
+ "foe.aunt.slides": {
+  "w": 115,
+  "h": 122
+ },
+ "foe.aunt.stands": {
+  "w": 96,
+  "h": 176,
+  "mid": 36
+ },
+ "foe.aunt.stands.waits": {
+  "w": 88,
+  "h": 180,
+  "mid": 48
+ },
+ "foe.aunt.struck": {
+  "w": 130,
+  "h": 166
+ },
+ "foe.aunt.wakes": {
+  "w": 134,
+  "h": 130
+ },
+ "foe.aunt.walks": {
+  "w": 117,
+  "h": 168
+ },
+ "foe.beater.empty": {
+  "w": 109,
+  "h": 177
+ },
+ "foe.beater.puts": {
+  "w": 244,
+  "h": 105
+ },
+ "foe.beater.slides": {
+  "w": 153,
+  "h": 161
+ },
+ "foe.beater.stands": {
+  "w": 120,
+  "h": 180,
+  "mid": 54
+ },
+ "foe.boy.climbs": {
+  "w": 136,
+  "h": 126
+ },
+ "foe.boy.falls": {
+  "w": 84,
+  "h": 98
+ },
+ "foe.boy.hangs": {
+  "w": 67,
+  "h": 140,
+  "hand": [
+   48,
+   137
+  ]
+ },
+ "foe.boy.lands": {
+  "w": 88,
+  "h": 144
+ },
+ "foe.boy.sits.waits": {
+  "w": 87,
+  "h": 137,
+  "mid": 38
+ },
+ "foe.boy.sleeps": {
+  "w": 146,
+  "h": 62,
+  "low": 35
+ },
+ "foe.boy.slides": {
+  "w": 116,
+  "h": 76
+ },
+ "foe.boy.stands": {
+  "w": 57,
+  "h": 148
+ },
+ "foe.boy.stands.waits": {
+  "w": 61,
+  "h": 98
+ },
+ "foe.boy.struck": {
+  "w": 153,
+  "h": 146
+ },
+ "foe.boy.wakes": {
+  "w": 138,
+  "h": 108,
+  "low": 8
+ },
+ "foe.crate.broken": {
+  "w": 125,
+  "h": 100
+ },
+ "foe.crate.sits": {
+  "w": 93,
+  "h": 76
+ },
+ "foe.dog.jumps": {
+  "w": 81,
+  "h": 120,
+  "mid": 33
+ },
+ "foe.dog.sits": {
+  "w": 88,
+  "h": 85,
+  "mid": 35
+ },
+ "foe.dog.stands": {
+  "w": 93,
+  "h": 93,
+  "mid": 39
+ },
+ "foe.dog.walks": {
+  "w": 125,
+  "h": 70
+ },
+ "foe.girl.sits": {
+  "w": 52,
+  "h": 106,
+  "low": 36
+ },
+ "foe.girl.slides": {
+  "w": 103,
+  "h": 116
+ },
+ "foe.girl.stands": {
+  "w": 46,
+  "h": 128
+ },
+ "foe.keeper.climbs": {
+  "w": 122,
+  "h": 190,
+  "hand": [
+   103,
+   64
+  ]
+ },
+ "foe.keeper.falls": {
+  "w": 164,
+  "h": 172
+ },
+ "foe.keeper.hangs": {
+  "w": 119,
+  "h": 207,
+  "hand": [
+   61,
+   201
+  ]
+ },
+ "foe.keeper.lands": {
+  "w": 157,
+  "h": 116
+ },
+ "foe.keeper.sleeps": {
+  "w": 114,
+  "h": 122
+ },
+ "foe.keeper.slides": {
+  "w": 186,
+  "h": 158
+ },
+ "foe.keeper.stands": {
+  "w": 98,
+  "h": 194
+ },
+ "foe.keeper.stands.waits": {
+  "w": 76,
+  "h": 194
+ },
+ "foe.keeper.struck": {
+  "w": 203,
+  "h": 130
+ },
+ "foe.keeper.tugs": {
+  "w": 150,
+  "h": 180
+ },
+ "foe.keeper.wakes": {
+  "w": 166,
+  "h": 158
+ },
+ "foe.night.falls": {
+  "w": 171,
+  "h": 120
+ },
+ "foe.night.lands": {
+  "w": 106,
+  "h": 140
+ },
+ "foe.night.sits": {
+  "w": 203,
+  "h": 72,
+  "low": 23
+ },
+ "foe.night.slides": {
+  "w": 152,
+  "h": 99
+ },
+ "foe.night.stands": {
+  "w": 77,
+  "h": 200,
+  "mid": 43
+ },
+ "foe.night.struck": {
+  "w": 125,
+  "h": 136
+ },
+ "foe.painter.puts": {
+  "w": 122,
+  "h": 131,
+  "mid": 26
+ },
+ "foe.painter.slides": {
+  "w": 160,
+  "h": 171
+ },
+ "foe.painter.stands": {
+  "w": 78,
+  "h": 190,
+  "mid": 34
+ },
+ "foe.pegs.puts": {
+  "w": 199,
+  "h": 153,
+  "mid": 62
+ },
+ "foe.pegs.slides": {
+  "w": 167,
+  "h": 139
+ },
+ "foe.pegs.stands": {
+  "w": 79,
+  "h": 176
+ },
+ "foe.pupil.puts": {
+  "w": 91,
+  "h": 172,
+  "mid": 30
+ },
+ "foe.pupil.slides": {
+  "w": 145,
+  "h": 164
+ },
+ "foe.pupil.stands": {
+  "w": 59,
+  "h": 184,
+  "mid": 32
+ },
+ "foe.sailor.falls": {
+  "w": 113,
+  "h": 116
+ },
+ "foe.sailor.lands": {
+  "w": 170,
+  "h": 86
+ },
+ "foe.sailor.sleeps": {
+  "w": 188,
+  "h": 58
+ },
+ "foe.sailor.slides": {
+  "w": 151,
+  "h": 148
+ },
+ "foe.sailor.stands": {
+  "w": 129,
+  "h": 190,
+  "mid": 53
+ },
+ "foe.sailor.struck": {
+  "w": 169,
+  "h": 188
+ },
+ "foe.sailor.ties": {
+  "w": 162,
+  "h": 151,
+  "mid": 65,
+  "hand": [
+   146,
+   101
+  ]
+ },
+ "foe.sailor.wakes": {
+  "w": 124,
+  "h": 132
+ },
+ "foe.sitter.climbs": {
+  "w": 122,
+  "h": 162,
+  "hand": [
+   98,
+   90
+  ]
+ },
+ "foe.sitter.falls": {
+  "w": 129,
+  "h": 110
+ },
+ "foe.sitter.hangs": {
+  "w": 90,
+  "h": 181,
+  "hand": [
+   62,
+   177
+  ]
+ },
+ "foe.sitter.lands": {
+  "w": 134,
+  "h": 126
+ },
+ "foe.sitter.sits": {
+  "w": 115,
+  "h": 126
+ },
+ "foe.sitter.sits.waits": {
+  "w": 112,
+  "h": 126
+ },
+ "foe.sitter.sleeps": {
+  "w": 178,
+  "h": 68,
+  "low": 4
+ },
+ "foe.sitter.slides": {
+  "w": 134,
+  "h": 118
+ },
+ "foe.sitter.stands": {
+  "w": 93,
+  "h": 192,
+  "mid": 43
+ },
+ "foe.sitter.struck": {
+  "w": 120,
+  "h": 114
+ },
+ "foe.sitter.wakes": {
+  "w": 140,
+  "h": 118
+ },
+ "foe.widow.climbs": {
+  "w": 82,
+  "h": 193,
+  "hand": [
+   70,
+   55
+  ]
+ },
+ "foe.widow.falls": {
+  "w": 140,
+  "h": 172
+ },
+ "foe.widow.hangs": {
+  "w": 36,
+  "h": 200,
+  "hand": [
+   18,
+   197
+  ]
+ },
+ "foe.widow.lands": {
+  "w": 117,
+  "h": 136
+ },
+ "foe.widow.sleeps": {
+  "w": 104,
+  "h": 122
+ },
+ "foe.widow.slides": {
+  "w": 105,
+  "h": 150
+ },
+ "foe.widow.stands": {
+  "w": 64,
+  "h": 192,
+  "mid": 25
+ },
+ "foe.widow.stands.waits": {
+  "w": 63,
+  "h": 192
+ },
+ "foe.widow.struck": {
+  "w": 142,
+  "h": 196
+ },
+ "foe.widow.wakes": {
+  "w": 108,
+  "h": 128
+ },
+ "foe.widow.walks": {
+  "w": 81,
+  "h": 188
+ },
+ "girl.forty.cheers": {
+  "w": 80,
+  "h": 150
+ },
+ "girl.forty.looks": {
+  "w": 60,
+  "h": 118
+ },
+ "girl.forty.plays": {
+  "w": 74,
+  "h": 120
+ },
+ "lid.paint": {
+  "w": 83,
+  "h": 30,
+  "low": 22
+ },
+ "lid.peg": {
+  "w": 40,
+  "h": 58
+ },
+ "lid.rug": {
+  "w": 248,
+  "h": 27
+ },
+ "lift.open": {
+  "w": 138,
+  "h": 230
+ },
+ "man.below.goes": {
+  "w": 105,
+  "h": 164
+ },
+ "man.below.hangs": {
+  "w": 62,
+  "h": 206
+ },
+ "man.below.leans": {
+  "w": 70,
+  "h": 150
+ },
+ "mover.0.cheers": {
+  "w": 74,
+  "h": 262
+ },
+ "mover.0.glad": {
+  "w": 77,
+  "h": 242
+ },
+ "mover.0.high": {
+  "w": 76,
+  "h": 262,
+  "hand": [
+   53,
+   259
+  ]
+ },
+ "mover.0.hip": {
+  "w": 83,
+  "h": 209,
+  "hand": [
+   77,
+   104
+  ]
+ },
+ "mover.0.low": {
+  "w": 108,
+  "h": 153,
+  "hand": [
+   100,
+   64
+  ]
+ },
+ "mover.0.rests": {
+  "w": 186,
+  "h": 134
+ },
+ "mover.0.shoulder": {
+  "w": 98,
+  "h": 231,
+  "hand": [
+   91,
+   185
+  ]
+ },
+ "mover.1.cheers": {
+  "w": 102,
+  "h": 234
+ },
+ "mover.1.glad": {
+  "w": 133,
+  "h": 206
+ },
+ "mover.1.high": {
+  "w": 75,
+  "h": 250,
+  "hand": [
+   15,
+   248
+  ]
+ },
+ "mover.1.hip": {
+  "w": 97,
+  "h": 196,
+  "hand": [
+   7,
+   108
+  ]
+ },
+ "mover.1.low": {
+  "w": 116,
+  "h": 148,
+  "hand": [
+   8,
+   62
+  ]
+ },
+ "mover.1.rests": {
+  "w": 160,
+  "h": 131
+ },
+ "mover.1.shoulder": {
+  "w": 99,
+  "h": 216,
+  "hand": [
+   7,
+   184
+  ]
+ },
+ "note.house": {
+  "w": 82,
+  "h": 114
+ },
+ "relic.bowl": {
+  "w": 75,
+  "h": 68
+ },
+ "relic.cage": {
+  "w": 62,
+  "h": 96
+ },
+ "relic.cake": {
+  "w": 99,
+  "h": 112
+ },
+ "relic.gloves": {
+  "w": 74,
+  "h": 24
+ },
+ "relic.ladder": {
+  "w": 84,
+  "h": 94
+ },
+ "relic.oil": {
+  "w": 48,
+  "h": 46
+ },
+ "relic.rice": {
+  "w": 96,
+  "h": 48
+ },
+ "relic.sewing": {
+  "w": 84,
+  "h": 66
+ },
+ "relic.skate": {
+  "w": 92,
+  "h": 31
+ },
+ "relic.thermos": {
+  "w": 26,
+  "h": 92
+ },
+ "relic.truck": {
+  "w": 33,
+  "h": 90
+ },
+ "relic.watch": {
+  "w": 29,
+  "h": 36
+ },
+ "relic.webbing": {
+  "w": 41,
+  "h": 58
+ }
+}

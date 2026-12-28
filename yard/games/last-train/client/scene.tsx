@@ -24,7 +24,7 @@ import { SETTLES_MS, comingIn } from "./arrival.ts";
 import { BOARDS, DROPS_BACK_MS } from "./blow.ts";
 import { BOSSES, HARD } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isDark, isUp, layoutInputOf, weightOf } from "./table.tsx";
-import { LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlace, runsBeside, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
+import { AT_THE_COAL, LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlace, runsBeside, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { isLow, nearEnd } from "./beds.ts";
@@ -62,6 +62,13 @@ export const backdropOf = (act: number): string => BACKDROPS[Math.max(1, Math.mi
 
 const figure = (s: Spot, weight: Weight, faces: StageFigure["faces"] = "left", rides?: FigureId): StageFigure => ({ id: s.id, art: s.art, faces, feet: s.feet, height: s.height, weight, kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
 
+/** Clinker in the coal behind her cab, with his shovel: he rides the engine as she does. 2026-12-27: until then she was alone on it in every fight, and he only on cards. */
+function stokerOn(engine: Pick<Spot, "feet" | "height" | "box">): StageFigure {
+  const height = AT_THE_COAL.tall * engine.height;
+  const feet = { x: engine.box.x + AT_THE_COAL.at * engine.box.w, y: engine.feet.y - AT_THE_COAL.up * engine.height };
+  return figure({ id: FIG.stoker, art: ART.stoker, feet, height, box: { x: feet.x, y: feet.y - height, w: 0, h: height } }, "medium", "left", FIG.engine);
+}
+
 /**
  * The way a foe faces: toward the train, one ahead toward Daisy at `hero` from the side of her it stands on. Regression (T7 r1 p1, looker-screen 2): a foe ahead faced left like the rest,
  * so the Yard Bull, at the left edge, stepped away from the engine he hit and left the window for two frames.
@@ -84,6 +91,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     // (T7 r1 p1, looker-screen 6, first-timer 7): by its own value, so the shade rides with it.
     ...l.cars.map((c) => ({ ...figure(c, "medium"), width: c.box.w, ...(sits.has(c.flatcar) ? { value: SITS } : c.flatcar > beside ? { value: UNLIT } : {}) })),
     figure(l.caboose, "medium"),
+    stokerOn(l.engine),
     figure(l.hero, "medium", "left", FIG.engine),
     ...l.foes.filter((f) => !isUp({ thrown }, f.uid)).map((f) => {
       const stands: StageFigure = { ...figure({ ...f, art: artOf(f) }, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined), width: f.box.w };
@@ -233,7 +241,7 @@ function runningScene(box: DesignBox, page: "run", act: number, train: { readonl
   return {
     rect: { x: 0, y: 0, w, h },
     backdrop: backdropOf(act),
-    figures: [figure(l.engine, "heavy"), ...l.cars.map((c) => figure(c, "medium")), figure(l.caboose, "medium"), figure(l.hero, "medium", "left", FIG.engine)],
+    figures: [figure(l.engine, "heavy"), ...l.cars.map((c) => figure(c, "medium")), figure(l.caboose, "medium"), stokerOn(l.engine), figure(l.hero, "medium", "left", FIG.engine)],
     acting: null,
     bandTop: null,
     scenery,
@@ -260,10 +268,12 @@ export function titleScene(m: Pick<Model, "asks" | "shell">, box: DesignBox): St
   const night: Night = rides ? { ...l.night, rider: null } : l.night;
   const { engine, daisy, caboose } = l.pictures;
   const scenery: Running = { page: "title", act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(night) };
+  const hers = pictured(FIG.engine, ART.engine, "heavy", engine);
   const figures: readonly StageFigure[] = [
-    pictured(FIG.engine, ART.engine, "heavy", engine),
+    hers,
     ...l.boards.map((b) => pictured(FIG.board(b.id), BOARD_ART[b.id], "medium", b.car)),
     pictured(FIG.caboose, ART.caboose, "medium", caboose),
+    stokerOn({ ...hers, box: engine }),
     pictured(FIG.hero, ART.hero, "medium", daisy, FIG.engine),
     ...(rides ? [pictured(FIG.devil, ART.foe("devil"), "boss", l.devil)] : []),
   ];
@@ -335,7 +345,7 @@ function lyingRoom(m: Model, box: DesignBox, least: number): number {
 /**
  * Who fell last, lying beside what the fight paid: its struck painting turned over on the free ground over the lever, no
  * larger than that holds. Those felled before are miles behind her, and so is a boss: he goes down on the line at full
- * speed, and the land takes his wreck (rail/falls.ts).
+ * speed, and the land takes his wreck (rail/falls.ts). A herd she spared stands there on its feet.
  */
 function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const at = m.land?.obs.inner.screen;
@@ -349,6 +359,10 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
   const { hub, k } = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
+  if (m.won?.cows !== undefined) {
+    const by = aspectOf(foe.art), tall = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / by);
+    return { id: FIG.foe(foe.uid), art: foe.art, faces: facesOf(foe, hero), feet: { x: box.size.w - LIES_AT.side - (by * tall) / 2, y: hub.y - LEVER.press * k - lies.over * s }, height: tall, weight: weightOf(kind), kind: "bystander", dark: false };
+  }
   const height = Math.min(foe.height, lies.tall * s, lyingRoom(m, box, lies.wide * s) / ((to - from) * tall));
   const wide = (to - from) * tall * height;
   const faces = facesOf(foe, hero);

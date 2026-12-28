@@ -78,11 +78,14 @@
  * - `burnedFight`: Cinders burned. `foeHits`: the times a foe has hit, Daisy or a carriage, your Block stopping it or not.
  * - `worked`: the times this card's carriage has activated, the activation under way among them. It goes by the card, so
  *   one that was destroyed counts on when it is laid again.
+ * - `firstStands`: the cards coupled in the fight's first turn on a carriage of the Old Milkers' that still stand
+ *   (types.ts `FightTally.firstOn`). It is the one count what a won fight gives may read: it never grows after that turn.
  *
  * Now:
- * - `cinders`: Cinders in your hand and in the ash pan. `hand`: cards in your hand (a card being played has left it).
+ * - `cinders`: Cinders in your hand and in your discard pile. `hand`: cards in your hand (a card being played has left it).
  * - `cars`: loaded carriages, those with a card laid this turn among them. `full`: 1 if every carriage is loaded, one with
- *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
+ *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `empty`: carriages with no card on them, coupled or
+ *   laid this turn, an empty boxcar too. `wallCars`: coupled carriages
  *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
  * - `cows`: the cows aboard the train. `cowCars`: carriages with one aboard. `cowsThere`: the cows aboard the very carriage
  *   the act is putting cows on. `ownCows`: what the cows come to on this carriage: each of them counts as often as it adds
@@ -99,17 +102,18 @@
  *
  * This very face:
  * - `took`: what its last `spend`, `burn`, `discard` or `destroy` took: Heat, Block, Cinders, cards, carriages.
+ *   `tookCost`: the energy the cards of the carriages its last `destroy` took off cost.
  * - `heard`: how much the thing it heard came to (the Heat that was spent).
  */
 export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
-  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked"
-  | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
+  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked" | "firstStands"
+  | "cinders" | "hand" | "cars" | "full" | "atBack" | "empty" | "wallCars" | "colours"
   | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "blow" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"
-  | "took" | "heard";
+  | "took" | "tookCost" | "heard";
 
 /**
  * How many: `n`; or `n` for each of `per`, or for `every` so many of it, a part of so many counting for nothing; and `plus`
@@ -164,7 +168,8 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  *   did, or each thing it heard and hit for. `hits`: a carriage's hit has landed, once for each hit on each foe.
  * - `spent`: Heat was spent, by a carriage or a card. `drawn`: a card was drawn, the first hand's among them. `drawnPast`:
  *   one past that hand. `cinderDrawn`: a Cinder was.
- * - `played`: a card was played from the hand, once its effect is done. `coupled`: a card has coupled. `shuffled`: the
+ * - `played`: a card was played from the hand, once its effect is done. `stands`: a card has come to stand coupled, before it does
+ *   anything; `coupled`: it has coupled, and activated if it does so then. `shuffled`: the
  *   discard pile was shuffled into the draw pile.
  * - `lost`: a carriage was destroyed, whichever way it went. `burned`: a Cinder burned, whatever burned it. `cowAboard`: a
  *   cow climbed aboard a carriage, once for each cow.
@@ -174,7 +179,7 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  */
 export type Hears =
   | "fight" | "won" | "turnStart" | "pass" | "turnEnd"
-  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "coupled" | "shuffled"
+  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "stands" | "coupled" | "shuffled"
   | "lost" | "burned" | "cowAboard" | "foeHits" | "struck" | "stopped" | "boarded" | "felled";
 
 /** What an answer may activate carriages under, each time as the root of a chain of its own. */
@@ -207,8 +212,7 @@ export type Which = {
  * `times` they multiply, `most` and `least` one of them counts, `any` one is enough (train/holds.ts `STACK`).
  *
  * Heat: `moreHeat`: your carriages generate n times as much [times]. `firstHeat`: each pass, the first carriage that makes
- * Heat makes n more [add]. `cinderHeat`: each coupled Cinder makes n as a pass starts [add]. `boilerEvery`: a Boiler
- * burns you for 1 for every n Heat left [most].
+ * Heat makes n more [add]. `boilerEvery`: a Boiler burns you for 1 for every n Heat left [most].
  *
  * Block: `moreBlock`: whenever you gain Block, n more [add]. `keepBlock`: you keep your Block between turns, up to n of it,
  * or all of it [most]. `blockToHeat`: Block you still have as your turn starts becomes n Heat each, before any is kept [most].
@@ -220,7 +224,8 @@ export type Which = {
  * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
  * foe that goes for a carriage goes for this one. `saves`: a hit that would get past your Block destroys this carriage and
  * deals nothing, your Block kept too (`rest`: nor does any other until your next turn; `first` with `inFight`: a card that
- * has saved you so often saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
+ * has saved you so often saves you no more this fight, whatever couples it again; `n`: it takes that much off what gets to
+ * you, once the carriage it was aimed at has taken its part). `safe`: the carriages named can't
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].
  *
@@ -228,30 +233,33 @@ export type Which = {
  * as the next one starts, off the discard pile or the draw pile [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
  * `noHand`: no hand is drawn as your turn starts, nor what `moreDraw` adds to it; what is promised for the turn, and what
  * your train draws, comes all the same, and so does the hand in a turn after a Highball [any].
- * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: you can
- * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
- * you play that costs energy comes back to your hand, and costs n less there this turn [add].
+ * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: a
+ * Cinder you play deals n more [add]. `freeCinders`: it costs nothing [any]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
+ * you play that costs energy comes back to your hand, and costs n less there this turn; a Cinder does not, and takes no use [add].
  * Laying: `freeLays`: a card you lay costs nothing [any]. `freeBack`: nor does one that came back to your hand, the turn it
  * is back; it takes no use of a `freeLays`, and one whose carriage has done its Play line since it coupled is
  * no such card [any]. `laidTimes`: it activates n times as it couples [most]. `bothLines`: a
- * card you lay does its Play line n times as well, before it stands (`playLine`) [add]. A Cinder has none, and takes no use.
+ * card you lay does its Play line n times as well, before it stands (`playLine`) [add]; with `who: "self"`, one you lay on
+ * this place, which only a rider's carriage says (content/riders.ts). A Cinder has none, and takes no use.
  *
  * The train: `startPasses`: it makes n passes as your turn starts, not one [most]; a promised `noPass` takes them all.
  * `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
- * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
+ * to activate in it, and `rear` nobody where the back carriage is the front one too; `in`: only in a Highball's. `alightTimes`: an alight one
  * activates n times in it, not two [most]. `burnLate`: a carriage set alight, or alight as this couples, lasts n turns longer [add]. `fireproof`:
  * those named never burn up: when their time is up the fire goes out [any].
  * `spareFires`: the same, for the first n of each fight [add]. `morePasses`: a Highball makes n more [add]. `tuned`: the
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].
  * `deadMirror`: each dead carriage (a Cinder, an Ear Tag, a boxcar) does what the one ahead of it does, so a row of them all
  * do what the last that works does; with `better`, as if that one were upgraded [any].
- * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
+ * `hitsMore`: a hit a carriage lands deals n more [add]. `spills`: what a hit on one foe has left over as he falls goes on to the
+ * foe the train aims at then, and so on [any]. `sharedHerd`: every cow counts as aboard every carriage [any].
  * `cowsCount`: each cow counts n times [times]. `cowsGive`: the cows aboard every carriage, or only the one `ahead`, add to
  * the Heat and the cards its Couple side prints as they do to its damage and Block, but to no Heat that comes `back` and no
  * energy [any]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
  * laid on a loaded carriage, one a turn on each, and the old card is in the hand: it costs `less` to play this turn, or nothing (`all`) [any; the most `less` of them]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
-   * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts].
+   * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts]. With `who: "self"` it is
+ * this one alone that you can move, and n times a turn one moved from this place activates.
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
  * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
@@ -264,20 +272,22 @@ export type Which = {
  * shows what it is.
  */
 export type Standing =
-  | { readonly what: "moreHeat" | "firstHeat" | "cinderHeat" | "boilerEvery"; readonly n: number }
+  | { readonly what: "moreHeat" | "firstHeat" | "boilerEvery"; readonly n: number }
   | { readonly what: "moreBlock" | "blockToHeat"; readonly n: number }
   | { readonly what: "keepBlock"; readonly n?: number }
   | { readonly what: "noHits" | "decoy" | "worksBoarded" }
   | { readonly what: "softer" | "holds" | "carHolds"; readonly n: number }
   | { readonly what: "takesAll"; readonly to?: "hand" }
-  | { readonly what: "saves"; readonly rest?: true }
-  | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
+  | { readonly what: "saves"; readonly rest?: true; readonly n?: number }
+  | { readonly what: "safe" | "tuned" | "fireproof"; readonly who: Who }
+  | { readonly what: "twice"; readonly who: Who; readonly in?: "highball" }
   | { readonly what: "swingLay"; readonly less?: number | "all" }
   | { readonly what: "deadMirror"; readonly better?: true }
   | { readonly what: "cowsGive"; readonly who?: "ahead" }
-  | { readonly what: "moves"; readonly activate?: number }
-  | { readonly what: "keepHand" | "keepEnergy" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "noHand" }
-  | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
+  | { readonly what: "moves"; readonly who?: "self"; readonly activate?: number }
+  | { readonly what: "bothLines"; readonly who?: "self"; readonly n: number }
+  | { readonly what: "keepHand" | "keepEnergy" | "spills" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "freeCinders" | "noHand" }
+  | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }
   | { readonly what: "noRest" | "restAndWork" | "knowsUnknown" };
@@ -328,8 +338,8 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   (rounded down) or `upTo` n take what there is: `then` if that was any, else `else`.
  * Cards:
  * - `burn`: burn a Cinder, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand, or one
- *   Cinder, and `then` if anything went. Both take the hand's Cinders first, then the ash pan's. `throw`: n Cinders into the
- *   ash pan, or into your hand. `drawTo`:
+ *   Cinder of it, and `then` if anything went. A burn takes the hand's Cinders first, then the discard pile's. `throw`: n Cinders
+ *   into the discard pile, or into your hand. `drawTo`:
  *   draw until you hold n. `shuffle`: the discard pile into the draw pile; an empty one is no shuffle, and nobody hears it.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
  *   this fight (newest first, wherever the card is now: the hand and the draw pile too) or your hand couple on your empty carriages from the front,
@@ -342,6 +352,11 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   carriage (the last that is no boxcar), and each does once, there, what that carriage did as the act began: also in a pass.
  *   From `self` it is this very card, as a fight starts, with the top n cards of the draw pile on the empty places ahead of it
  *   (family/hand.ts `startsCoupled`).
+ * - `stand`: the card being played stands on the train once its play is done, on the first empty carriage, a dead one there:
+ *   it does, hears and holds nothing until it leaves, and then it is the card it was. It is no card you couple: nothing hears
+ *   it, and no cow climbs aboard. With no carriage empty it can't be played. Where a carriage does its Play line it is dead
+ *   where it stands or is laid; off the train that does nothing.
+ * - `away`: the card being played is gone for the fight once its play is done. A carriage that does the line loses nothing.
  * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
  *   or onto its own place on the train next turn. One the Hangman's hook took stays there. `free`: the turn it is back it
  *   costs nothing to couple, or to play once as well (`both`).
@@ -407,6 +422,8 @@ export type Act =
   | { readonly do: "couple"; readonly from: "draw" | "discard" | "lost" | "hand"; readonly n: number | "all"; readonly times?: number }
   | { readonly do: "couple"; readonly from: "cinder"; readonly n: number }
   | { readonly do: "couple"; readonly from: "self"; readonly n: number }
+  | { readonly do: "stand" }
+  | { readonly do: "away" }
   | { readonly do: "change"; readonly less?: number }
   | { readonly do: "return"; readonly who: "self" | "heard"; readonly to: "hand" | "train"; readonly free?: "couple" | "both" }
   | ({ readonly do: "next"; readonly what: "draw" | "energy" | "block" | "passes" } & Count)

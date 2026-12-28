@@ -13,8 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "../helpers/fight.ts";
-import { plantHand } from "../helpers/fixture.ts";
+import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -117,6 +116,62 @@ export const PROOFS: Proofs = {
       expect(a).toContain("a stale one half");
     },
   },
+  // ---- No Brakes ------------------------------------------------------------------------------------------------------------
+  "no-brakes-wheel": {
+    says: "fact",
+    shows: "two Kickflips and the first of them again count once, twice, three times, and the wheel says four; a spin after them goes stale as ever; without the part the third play is at half",
+    run: (a) => {
+      const hand = ["kickflip", "kickflip", "three_sixty"] as const, flips = ["kickflip", "kickflip", "kickflip"] as const;
+      const whole = POOL.kickflip.points![0], turn = POOL.three_sixty.points![0];
+      const s = plays(hold(hand, { parts: ["no_brakes"] }), flips);
+      expect(pointsOf(s, "kickflip")).toEqual([whole, 2 * whole, 3 * whole]);
+      expect(viewOf(s).wheel).toMatchObject({ kind: "flip", next: 4 });
+      expect(pointsOf(plays(s, ["three_sixty", "three_sixty"]), "three_sixty")).toEqual([turn, Math.round(turn / 2)]);
+      expect(pointsOf(plays(hold(hand), flips), "kickflip")).toEqual([whole, whole, Math.round(whole / 2)]);
+      expect(a).toContain("The second of that kind counts twice, the third three times");
+    },
+  },
+  "no-brakes-next-turn": {
+    says: "no",
+    shows: "after two Kickflips and a ride the wheel is bare, the two keep what they counted, and a 360 then says the kind; a Stomp between two flips leaves the count where it was",
+    run: () => {
+      const s = plays(hold(["kickflip", "kickflip", "stomp", "three_sixty"], { parts: ["no_brakes"] }), ["kickflip", "kickflip"]);
+      const next = rides(s);
+      expect(viewOf(next).wheel).toMatchObject({ kind: null, next: 1 });
+      expect(pointsOf(next, "kickflip")).toEqual(pointsOf(s, "kickflip"));
+      expect(viewOf(plays(next, ["three_sixty"])).wheel).toMatchObject({ kind: "spin", next: 2 });
+      expect(viewOf(plays(s, ["stomp"])).wheel).toMatchObject({ kind: "flip", next: 3 });
+    },
+  },
+  "no-brakes-coin": {
+    says: "no",
+    shows: "Salad Grind as the turn's second grind heals what it heals as the first, and its points count twice; Lunch Money, held again after a play, would count its points three times and its coin at half",
+    run: () => {
+      const s = edit(game, hold(["fifty_fifty", "salad_grind"], { parts: ["no_brakes"] }), (es) => void (es.run.hp = 100));
+      const second = plays(s, ["fifty_fifty", "salad_grind"]), first = plays(s, ["salad_grind"]);
+      expect(hp(first)).toBeGreaterThan(hp(s));
+      expect(hp(second)).toBe(hp(first));
+      expect(pointsOf(second, "salad_grind")).toEqual([2 * POOL.salad_grind.points![0]]);
+      const money = plays(hold(["kickflip", "lunch_money"], { parts: ["no_brakes"] }), ["kickflip", "lunch_money"]), uid = cards(money).at(-1)!.uid;
+      const held = edit(game, money, (es) => {
+        const p = es.enc.piles;
+        p.discard = p.discard.filter((u) => (u as number) !== uid);
+        p.hand.push({ uid: uid as never, paired: false });
+      });
+      expect([viewOf(held).countsUp[uid], viewOf(held).outlasts[uid]]).toEqual([3, 0.5]);
+    },
+  },
+  "no-brakes-no-end": {
+    says: "fact",
+    shows: "a Kickflip played forty times in one turn, and the foe unhurt by it",
+    run: () => {
+      const s = hold(["kickflip"], { parts: ["no_brakes"] });
+      const rich = (x: GameState): GameState => edit(game, x, (es) => void (es.enc.player.energy = 9));
+      const end = Array.from({ length: 40 }).reduce<GameState>((x) => plays(rich(x), ["kickflip"]), s);
+      expect(pointsOf(end, "kickflip")).toHaveLength(40);
+      expect(foeHp(end)).toEqual(foeHp(s));
+    },
+  },
   "stomp-and-stale": {
     says: "no",
     shows: "a Kickflip, a Stomp and the Kickflip again: half; played a turn before the Stomp it is whole at once, and so it is the turn after",
@@ -183,12 +238,11 @@ export const PROOFS: Proofs = {
   "repeat-the-price": {
     says: "yes",
     shows: "Overrotate takes its health, and with Double Take twice that; Hospital Flip's fall comes twice too; a Kickflip done again costs no energy of its own",
-    run: (a) => {
+    run: () => {
       const s = hold(["overrotate", "hospital_flip", "kickflip", "double_take"]);
       const pays = (...keys: CardKey[]): number => hp(s) - hp(plays(s, keys));
       expect(pays("overrotate", "double_take")).toBe(2 * pays("overrotate"));
       expect(pays("hospital_flip", "double_take")).toBe(2 * pays("hospital_flip"));
-      expect(a).toContain(`takes its ${pays("overrotate")} health`);
       const costs = (...keys: CardKey[]): number => energy(s) - energy(plays(s, keys));
       expect(costs("kickflip")).toBeGreaterThan(0);
       expect(costs("kickflip", "double_take")).toBe(costs("kickflip") + POOL.double_take.cost[0]);
@@ -693,6 +747,20 @@ export const PROOFS: Proofs = {
       expect(legal(lap).some((k) => k.startsWith("play:"))).toBe(true);
       expect(foeHp(lands(lap))[0]!).toBeLessThan(foeHp(lands(up))[0]!);
       expect(pointsOf(rides(lap), "slow_grind")[0]).toBe(3 * pointsOf(lap, "slow_grind")[0]!);
+    },
+  },
+  "lap-counts-as-ride": {
+    says: "yes",
+    shows: "Let It Ride gives as much for a lap as for a ride, and nothing with neither; with the Velvet Rope a ride brings no closing-in hit and a lap brings it whole",
+    run: () => {
+      const up = (parts: readonly PartKey[] = []): GameState => withGrip(blockIs(plays(hold(["let_it_ride", "lap_of_honour", "kickflip"], { parts }), ["let_it_ride"]), WALL), 2);
+      const [s, roped] = [up(), up(["velvet_rope"])], mult = (x: GameState): number => lineIn(game, x).mult;
+      expect(mult(plays(s, ["lap_of_honour"]))).toBe(mult(rides(s)));
+      expect(mult(rides(s))).toBeGreaterThan(mult(s));
+      const near = viewOf(s).closing.next!;
+      expect(near).toBeGreaterThan(0);
+      expect(block(roped) - block(plays(roped, ["lap_of_honour"]))).toBe(near);
+      expect([hitsOn(s).includes(near), hitsOn(roped)]).toEqual([true, []]);
     },
   },
   "which-closing-in": {

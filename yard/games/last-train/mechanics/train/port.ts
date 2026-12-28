@@ -61,7 +61,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, Rule, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER, HIRED, card } from "../../content/keys.ts";
-import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
+import { burnUp, clearCinders, dropCinders } from "../ash/cinders.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -70,6 +70,7 @@ import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainTell } from "./tells.ts";
+import { allPlaceRules } from "./whose.ts";
 import { hitsFirst } from "./works-now.ts";
 
 /** A card's kind as the train reads it: its train data's key, "cinder" for the Cinder, its id for any other junk. */
@@ -193,7 +194,7 @@ function wordsOfCard(def: CardDef): readonly Word[] {
 
 const alike = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** The words a deck says with what is bolted on. The last answer stands for as long as both are the same: one fight asks at every step, and few steps change either. */
+/** The words a deck says with what is bolted on and the riders' carriages. The last answer stands for as long as both are the same: one fight asks at every step, and few steps change either. */
 let lastSaid: { readonly cards: readonly CardDef[]; readonly rules: readonly (readonly Rule[])[]; readonly words: ReadonlySet<Word> } | null = null;
 function wordsSaid(cards: readonly CardDef[], rules: readonly (readonly Rule[])[]): ReadonlySet<Word> {
   if (lastSaid === null || !alike(lastSaid.cards, cards) || !alike(lastSaid.rules, rules)) lastSaid = { cards, rules, words: new Set([...cards.flatMap(wordsOfCard), ...rules.flatMap(wordsIn)]) };
@@ -255,10 +256,12 @@ export function portOf(es: EncSim): TrainPort {
   let carried: { readonly relics: number; readonly bolted: readonly Bolted[] } | null = null;
   const bolted = (): readonly Bolted[] => {
     const relics = es.run.relics.length;
-    if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run, es.enc.tier) };
+    // A fight begun before the riders had carriages of their own ends under the rules it began with.
+    const s = trainIn(es);
+    if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run, es.enc.tier, s === null ? undefined : s.whose !== undefined) };
     return carried.bolted;
   };
-  let said: { readonly cards: number; readonly words: ReadonlySet<Word> } | null = null;
+  let said: { readonly cards: number; readonly whose: TrainState["whose"]; readonly words: ReadonlySet<Word> } | null = null;
   /** Where a move stands in its foe's order; null for one it makes only once, and for none. */
   const placeOf = (foe: number, move: ActionId | undefined): number | null => {
     const e = enemyByUid(es, foe as EnemyUid);
@@ -302,7 +305,8 @@ export function portOf(es: EncSim): TrainPort {
     uses: (word) => {
       // A new card can bring a word nothing said before; one that is gone leaves its words, which costs only a look.
       const cards = es.run.nextCardUid;
-      if (said?.cards !== cards) said = { cards, words: wordsSaid(Object.values(es.run.deck).map((c) => defOf(es.game, es.run, c.uid)), bolted().map((b) => b.rules)) };
+      const whose = trainIn(es)?.whose;
+      if (said?.cards !== cards || said.whose !== whose) said = { cards, whose, words: wordsSaid(Object.values(es.run.deck).map((c) => defOf(es.game, es.run, c.uid)), [...bolted().map((b) => b.rules), ...allPlaceRules(whose)]) };
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
@@ -354,7 +358,7 @@ export function portOf(es: EncSim): TrainPort {
       if (healed > 0) es.log.emit({ e: "hp", unit: player, delta: healed, after: es.run.hp, cause: "heal" });
     },
     loseHp: (n, by) => {
-      if (n > 0) loseHp(es, player, n, by === null ? undefined : sourceOf(by, false));
+      if (n > 0) loseHp(es, player, n, by === null ? undefined : typeof by === "object" ? { src: "enemy", enemy: by.foe as EnemyUid } : sourceOf(by, false));
     },
     gainMoney: (n) => {
       const delta = Math.max(-es.run.gold, n);
@@ -364,13 +368,13 @@ export function portOf(es: EncSim): TrainPort {
       if (delta > 0) mechEarned(es, delta);
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
+    playing: (uid) => es.enc.piles.resolving === (uid as CardUid),
     toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),
     toDiscard: (uid) => void (isBoxcar(uid) || toDiscard(es, uid as CardUid)),
-    burn: (uid) => toExhausted(es, uid as CardUid),
-    pan: () => panOf(es),
+    burn: (uid) => burnUp(es, uid as CardUid),
+    away: (uid) => toExhausted(es, uid as CardUid),
     drop: (n) => dropCinders(es, n),
-    takeCinder: () => takeCinder(es),
-    emptyPan: () => emptyPan(es),
+    clearCinders: () => clearCinders(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),

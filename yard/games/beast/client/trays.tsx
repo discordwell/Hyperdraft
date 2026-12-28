@@ -17,6 +17,7 @@ import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TIP_OFFER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CardWorksWith, WorksWith } from "../../../packages/shell/src/ui/WorksWith.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { run, useMoves, usePace } from "./door.tsx";
 import type { Lamp } from "./machine.tsx";
@@ -79,8 +80,10 @@ export function Explained(props: { readonly t: TrayThing; readonly o: Observatio
   const line = props.bare === true || words === "" ? [text, words].filter((x) => x !== "").join("\n") : words;
   const tip = useTip({ title: thingName(t), line }, { focusable: false, acts: true, page: t.on === "card" ? `c:${t.card.card as string}` : trophyPage(t.relic) });
   return (
-    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", ...props.style }}>
+    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", position: "relative", ...props.style }}>
       {props.children}
+      {/* A card drawn whole has its number by itself, and higher (skin.tsx `WORKS_UP`): this one's name is at its foot, and over it hangs a price. */}
+      {t.on === "trophy" ? <WorksWith thing={t} /> : props.bare === true && <CardWorksWith face={faceOf(t.card, t.uid, props.o)} zone="shop" style={{ top: -9 }} />}
     </span>
   );
 }
@@ -269,7 +272,7 @@ const TROPHY_NAME = 24, TROPHY_PIC = 28;
  * `row`: what the cards it stands with are read at by a player who has the text larger; its words are that large too as long
  * as its picture keeps half of its height, as a card's does.
  */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0, row: Sizes | null = null): TrophyLaid {
+function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0, row: Sizes | null = null): TrophyLaid {
   const inner = w - 20, normal = nameSize(inner, TROPHY_NAME);
   const tall = (text: number): number => wrap(t.text, text, inner).lines * text * LEAD;
   const laid = (size: number, words: readonly number[], pic: number): TrophyLaid => {

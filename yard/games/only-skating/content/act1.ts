@@ -224,7 +224,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
-  town_clock: { name: "The Town Clock", hp: 684, cycle: [move("Strikes the Hour", null)] },
+  town_clock: { name: "The Gatehouse Clock", hp: 684, cycle: [move("Strikes the Hour", null)] },
   // Which of his two hammers hits her, and for how much, is his place's (mechanics/line/spots-bosses.ts `HAMMERS`).
   giant: { name: "The Giant at the Gate", hp: 506, cycle: [move("Hammer", "club", hit(5))] },
   // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
@@ -478,9 +478,6 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
 
 /** What the undercity pays: a street fight's coin this many times over. */
 export const UNDER_PAYS = 2;
-
-/** The act's first fights, by its page. */
-export const firstsOf = (act: 1 | 2 | 3): NonEmpty<CaseId> => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.first).map(fight) as unknown as NonEmpty<CaseId>;
 
 // ---- an act ----------------------------------------------------------------------------------------------------------------
 

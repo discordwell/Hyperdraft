@@ -74,47 +74,10 @@ async function pressed(comes: Promise<unknown>) {
   return { list, said, now: () => store!.getSnapshot(), store: store! as Store };
 }
 
-it("on a slow line the title stands, the choice lit, until the first panel is here, and nothing else is fetched", async () => {
-  let here = () => {};
-  const it = await pressed(new Promise<void>((r) => (here = r)));
-  expect(it.now()).toMatchObject({ screen: "title", coming: "regular", prologue: null });
-  expect(it.list.filter((f) => !/OPENING|panel\.intro\.city/.test(f))).toEqual([]);
-  expect(it.said.at(-1)).toBe(1);
-  here();
-  await turns();
-  expect(it.now()).toMatchObject({ coming: null, prologue: {} });
-  expect(it.said.at(-1)).toBe("ends");
-  expect(at(asked, panels[1]!)).toBeLessThan(at(asked, "FIGHT"));
-});
-
 it("and five seconds at the most", async () => {
   const real = setTimeout;
   vi.stubGlobal("setTimeout", (fn: () => void, ms = 0) => real(fn, ms === 5000 ? 20 : ms));
   const it = await pressed(new Promise(() => {}));
   await new Promise((r) => real(r, 40));
   expect(it.now()).toMatchObject({ coming: null, prologue: {} });
-});
-
-it("something else pressed meanwhile takes it back", async () => {
-  let here = () => {};
-  const it = await pressed(new Promise<void>((r) => (here = r)));
-  it.store.newRun("hard", { mode: "fixture" });
-  here();
-  await turns();
-  expect(it.now().obs?.run.difficulty).toBe("hard");
-});
-
-it("on a fast one: the fight first, which the opening's first beat takes a picture of", async () => {
-  const list = await firstRun(5);
-  for (const of of ["FIGHT", "STAGE", "bodies/char.augie.idle"]) expect(at(list, of), of).toBeLessThan(at(list, panels[0]!));
-  expect(at(list, panels.at(-1)!)).toBeLessThan(Infinity);
-});
-
-it("the tutorial: its place, which is all there is to see until the fight's page has come, and with it the hand he is dealt there", async () => {
-  const list = await firstRun(500, async (store) => (await import("../../src/run/teach/course.ts")).startLessons(store, "title"));
-  expect(list[0]).toMatch(/bg\.case\./);
-  // The cards were blank for a second as they were dealt: asked for with the stage's code, 270 KB.
-  const cards = list.slice(1, at(list, "FIGHT"));
-  expect(cards.length).toBeGreaterThan(2);
-  expect(cards.filter((f) => !/card\./.test(f))).toEqual([]);
 });

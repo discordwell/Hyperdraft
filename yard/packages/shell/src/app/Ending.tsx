@@ -6,15 +6,14 @@
 import { PHONE } from "../theme/css.ts";
 import { AgainButton, OtherButton, QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
+import { OpenedLine } from "../ui/Harder.tsx";
 import { BeatBy, EndLine, LastRuns } from "../ui/Past.tsx";
 import { KeepRun } from "../kept/Keep.tsx";
 import { WhyLost } from "../lookback/WhyLost.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { OVER } from "./fight-over.ts";
 import { sendOf } from "./store.ts";
-
-/** How the run ended, where the game does not say: a frame's page never saw its last step, so it says only that it is over. */
-const OVER = { won: "You won.", lost: "You lost.", over: "The run is over." } as const;
 
 /** What stands on the ending, in a column: a game's page places it where it likes. */
 export function EndingParts(props: { readonly title?: string; readonly again?: string }) {
@@ -29,7 +28,8 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
       <h1 style={{ fontSize: phone ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, textWrap: "balance" }}>{props.title ?? OVER[won === null ? "over" : won ? "won" : "lost"]}</h1>
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
-      <LastRuns />
+      <OpenedLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
+      <LastRuns named />
       <KeepRun />
       <WhyLost />
       <AgainButton label={props.again ?? "New run"} difficulty={difficulty} send={send} />

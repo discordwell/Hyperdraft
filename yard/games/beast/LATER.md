@@ -18,6 +18,13 @@ looked at in the running page.
   and the mist that takes the flowers off the tiles.
 - Not begun: an SCP-076-2 room with a row of straw dummies, each cut through at one slant.
 
+## Fights
+
+- A fight that never ends: a deck of the three kept cards alone (three Put Up Bars, two Duck, one Hello,
+  Everybody!) against SCP-1370 by himself, in the rooms `a2_rats` and `a2_overtime`. He forgets his Fright
+  as each turn ends, so that deck never breaks him, and he hits for less than a Duck stops, so he never
+  ends it either. Nobody plays that deck.
+
 ## Sounds
 
 - The Fox Captain's Sidearm as one dry shot and his Open Fire as a burst of three, and SCP-610 heard
@@ -28,6 +35,8 @@ looked at in the running page.
 - On a slow line (130 KB a second) the first whole page takes 9 seconds. The title and the first
   fight need only a part of the one large script.
 - A card whose words take six lines shows no picture on a screen of 1440 by 900.
+- The card the man in the furnace holds up, at 1024 by 768: a name of three lines (Look Behind You)
+  has its last line under the sign of the card's noise.
 - I'll Pay You to Get In shows his fist from behind, as a lump of fur.
 - Of SCP-3125's five arms the second and the fourth have not been seen on film since they reach
   further in.
@@ -42,3 +51,35 @@ looked at in the running page.
   eggs come that way (`out`).
 - About a fifth of the lines written for the game are never shown on any page (`yard playable`
   counts them). They could go, or get a place.
+- While a step is played out, some numbers of the cage change only as it ends: what holds the door
+  beside the bars (Brace, Tug of War), what a calm takes off a Panic, and what a new Panic adds to
+  the cage's push (in the room of SCP-3092: 26 until the card is over, and then 38).
+- A visit keeps the picture of every card and thing it has drawn once, 1.5 to 2 MB each: on a desk the
+  page grows from 600 to 690 MB over forty rooms. Should a phone ever close the page by itself, begin
+  there, and let an act's pictures go as the act ends.
+
+## Numbers
+
+They rest since 2026-12-25. For the day they move again, from forty runs of each player on Hard and forty first runs on Regular:
+
+- The strongest program won 12 of 40 on Hard, and 26 of the same 40 since it thinks a fight through to its end (25 December). Who
+  plays by habit won 4, a first run 4. The newest count: `yard/playtests/readings/beast.md`. What follows is from the 12.
+- One to One ended 4 of the 12 strong runs that met it, and they came in with 22, 43, 60 and 70 health. In Every Picture ended 3
+  of 9, the Front Gate in its first shape 3 of 5.
+- Act 2 ends most runs: of the 64 of all four kinds that ended there, O-5 ended 11, In Every Picture 10 and One to One 10. Few end
+  in Act 1, and five of those seven at Something New.
+- On Regular a first run loses 6 health in a plain fight of Act 3 and 16 at its boss, on Hard 13 and 26: if Regular is to be harder,
+  begin there, and never in Act 1.
+- Since 26 December the Doorman comes back as his second form in all three ways he fights, with more to frighten and somebody of his
+  own at the chains and at the fire. From the same forty starts, before and after: a strong program (`strongest --ahead 4,4,600`, the
+  quick form of the strongest) won 12 and 19 on Hard, 34 and 33 on Regular, a first run 7 and 5 on Hard, 21 and 20 on Regular. Why
+  his blows on Hard are what they are stands in content/hard.ts. On Regular nothing came off them, and two places are dearer than
+  they were: at the chains that program pays 18.5 health a fight after 12.7, and at the fire a first run lost 7 of 32 fights after 3.
+  If his gate is ever to be kinder on Regular, begin with those two.
+- What takes a thing's move away is to be rare or used up, once a fight, and to cost something (BRIEF 5.179). Prize Nobody Asked For,
+  Stampede and Cliffhanger are used up. Force It Shut is rare and Loud 1, but comes back with the deck: should it prove too strong, it
+  is used up like the others.
+- Ten better cards only raise one number: Take Cover, Last to Leave, Don't Flinch, Stage Dive, Double Up, Scaffolding, Double Dare,
+  Bump in the Night, Cage Match and Brace Yourself. A better card is to change what something is counted by (BRIEF 5.77).
+- What halves a thing's push halves it once a turn, however many there are (`PUSH_HALVED` in mechanics/cage/words.ts). What a build adds
+  up to is to have no end (BRIEF 5.200): the second could take half of what is left.

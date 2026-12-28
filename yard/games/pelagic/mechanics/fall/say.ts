@@ -353,7 +353,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.drop:
       return `${n} food drops on to the sand`;
     case FALL_EV.paid:
-      return `${n} food ${n === 1 ? "is" : "are"} paid`;
+      return t.who === undefined ? `${n} food ${n === 1 ? "turns" : "turn"} into mana` : `${n} food ${n === 1 ? "is" : "are"} paid`;
     case FALL_EV.vent:
       return `${n} food burns`;
     case FALL_EV.hit:
@@ -603,7 +603,7 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
 export function deedSaid(game: Game, deed: FightDeed): string {
   switch (deed) {
     case "together":
-      return `neither ${TOGETHER.map((key) => creatureName(game, key)).join(" nor ")} has sunk in this fight`;
+      return `${TOGETHER.map((key) => creatureName(game, key)).join(" and ")} are both in your deck and neither has sunk in this fight`;
     case "untouched":
       return "you have lost no health this fight";
   }

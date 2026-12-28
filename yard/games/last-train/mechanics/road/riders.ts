@@ -32,7 +32,7 @@ export const stoodBefore = (r: TrainRun | null, key: RiderKey): boolean => (road
 export function riderChoice(key: RiderKey): Choice {
   const { name, health } = RIDERS[key];
   const the = name.replace(/^The /, "the ");
-  return { key, name: `Pick up ${the}`, steps: [...(health === undefined ? [] : [{ do: "lose", n: health } as const]), { do: "carriage", n: 1 }, { do: "ride", who: key }] };
+  return { key, name: `Pick up ${the}`, steps: [...(health === undefined ? [] : [{ do: "lose", n: health } as const]), { do: "carriage", n: 1, of: key }, { do: "ride", who: key }] };
 }
 
 /** Those who stood there and were not taken are left behind. */

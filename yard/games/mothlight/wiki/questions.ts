@@ -225,7 +225,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "block-own", q: `Does ${card("jetty")} count the Block it gives?`, a: `Yes. The Block comes first, so with none before it you have ${n("jetty")}, and it deals ${n("jetty")}.`, also: ["does a card count the Block it gives itself"] },
   ],
   "t:hit": [
-    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: "No. The rest is lost. Whoever comes next has full health, and so has a boss's second form.", also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
+    { id: "spare-damage", q: "If I hit a foe for more than it has left, does the rest hit the next one?", a: `Yes, if it was the last one standing and somebody comes after it: the next foes of a fight, or the next form of a boss. The rest hits each of them as they come, less their Block. While other foes still stand the rest is lost, unless you hit with ${card("bow")}. ${theFoe("1_boss")} gets up with all the health his sign names.`, also: ["does extra damage carry over", "does overkill count on the boss that comes back"] },
   ],
   "c:moth_raft": [
     { id: "raft-all-block", q: `Does ${card("raft")} keep Block I gain after it?`, a: "Yes. All the Block the foes leave you stays for your next turn, whether you gained it before or after.", also: [`do I play ${card("fold")} before or after ${card("raft")}`, `which Block does ${card("raft")} keep`] },
@@ -280,6 +280,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "r:moth_coal": [
     { id: "coal-next-turn", q: `I burned a card, why did ${relic("coal")} give me no energy?`, a: `It starts with your next turn. From then on you have 1 more energy and draw 1 more card every turn of that fight. Any burned card sets it off, even a ${card("dust")} you play.`, also: [`when does ${relic("coal")} start`, `do I get the ${relic("coal")} energy in the turn I burn a card`, `does ${card("dust")} set off ${relic("coal")}`] },
+  ],
+  "r:moth_snuffer": [
+    { id: "snuffer-when", q: `Does the Flame from the ${relic("snuffer")} count for the rest of the card that felled the foe?`, a: "No. It is yours once the card has done all it says, so every hit of that card does the damage you saw on it.", also: [`when do I get the Flame from the ${relic("snuffer")}`, "do I get the Flame of a foe in the middle of a card"] },
+  ],
+  "r:moth_cork": [
+    { id: "cork-power", q: `Does the ${relic("cork")} bring back a Power or a card that burned?`, a: "No. A Power stays in play and a burned card stays burned. If that was the last card you played, nothing goes on top of your draw pile that turn.", also: [`what if my last card is a Power with the ${relic("cork")}`, `does the ${relic("cork")} bring back a burned card`] },
+  ],
+  "r:moth_bag": [
+    { id: "bag-more", q: `Does the ${relic("bag")} give me more cards on turn 1?`, a: "No. You draw as many cards as ever, and these are the first of them. If there are more of them than you draw, the rest lie on top of your draw pile.", also: [`are the cards of the ${relic("bag")} on top of my first hand`, `what happens to the ${relic("bag")} cards that do not fit in my hand`] },
+  ],
+  "r:moth_harbour": [
+    { id: "harbour-first", q: `Which foe is the first one for the ${relic("harbour")}?`, a: "The one nearest to you that can be hurt. Your Flame adds nothing to it, and that foe's own Block stops it like any hit.", also: [`does Flame add to the ${relic("harbour")}`, `who does the ${relic("harbour")} hit`] },
   ],
   "r:moth_grate": [
     { id: "grate-firefly", q: `Do Fireflies left in my hand give Flame with the ${relic("grate")}?`, a: `Yes. They burn with the rest of the hand you don't keep, and each card gives you 1 Flame.`, also: [`does the ${relic("grate")} burn Fireflies`, `do Fireflies count for the ${relic("grate")}`] },
@@ -446,7 +458,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "rest-lantern", q: "Does resting put my lantern out?", a: "No. Your lantern is as it was when you sail on.", also: ["do I lose my lights if I rest", "does my lantern go out at a cove"] },
   ],
   "t:shop": [
-    { id: "undo-bought", q: "Can I undo something I bought?", a: "Yes. Until you sail to the next stop, Undo gives you your buttons back, from the chart too. On Regular you can still undo it after that.", also: ["can I give back what I bought", "can I undo after I left the shop"] },
+    { id: "undo-bought", q: "Can I undo something I bought?", a: "Yes. Until you sail to the next stop, Undo gives you your buttons back, from the chart too.", also: ["can I give back what I bought", "can I undo after I left the shop"] },
     { id: "burn-price", q: "Does taking out a card get cheaper again in the next act?", a: `No. Each card you take out makes the next one cost ${eco.removal.step} more, in every shop until the run is over.`, also: ["why does removing a card cost more now", "does the removal price go back down", "does every shop have its own price for burning a card"] },
   ],
   "t:beacon": [
@@ -466,7 +478,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "why-not-play", q: "Why can't I play this card?", a: `It costs more energy than you have, it is a ${SOOT} or a ${card("shadow")}, or it asks for something you lack, as ${card("updraft")} asks for a Flame. Point at the card and it says which.`, also: ["why is my card dark", "the card won't let me play it", "why won't my card go"] },
     { id: "undo-card", q: "Can I take back a card I played?", a: "Yes. Undo takes back the last thing you did, then the one before it. On Hard it can't take back a card that drew another or a turn you have ended, and on Regular it can.", also: ["I dropped the wrong card, can I undo it", "why can't I undo after I drew a card", "can I undo End turn"] },
     { id: "back-to-hand", q: "Why did my card go back to my hand?", a: "You let go of it where it can't be played. A card you aim goes on a foe, and any other card goes on the sea, on Pip or on a foe.", also: ["I let go of a card and nothing happened", "where do I drop a card that gives Block", "why won't my card play when I drop it on the sea"] },
-    { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to the last beacon you lit or to the start of the run, even after you have lost. On Hard, back to the last thing that showed you something new: a card you drew, a turn you ended, a stop you sailed to.", also: ["can I undo a whole fight", "can I undo after I lost", "can I take back a whole turn"] },
+    { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to where the fight began, even after you have lost it, or to when you came to the stop you are at. On Hard, back to the last thing that showed you something new: a card you drew, a turn you ended, a stop you sailed to.", also: ["can I undo a whole fight", "can I undo after I lost", "can I take back a whole turn"] },
     { id: "undo-same", q: "If I undo and draw again, do I get other cards?", a: "No. The same cards lie on your draw pile, and the same cards are offered after the fight.", also: ["can I undo to get a better hand", "does undo change what happens next", "are the rewards different if I play the fight again"] },
   ],
   "u:win": [

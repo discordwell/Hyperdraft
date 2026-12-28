@@ -1,4 +1,4 @@
-import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyView, EncounterView, GameEvent, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
@@ -10,6 +10,8 @@ import { hatched, seated } from "./hatch.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
+import type { WickView } from "../mechanics/wick.ts";
+import { wickOf } from "../mechanics/wick.ts";
 import { marksOf as givesOf } from "./phone/marks.ts";
 
 export const HERO: FigureId = "hero";
@@ -110,10 +112,19 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 type Told = { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null };
 /** What tells of a foe while a step is replayed: the page as it was before it, or, of one who came since, the newest. */
 export const tellerOf = (m: Told, uid: number): Observation | null => (encounterOf(m.shown)?.enemies.some((e) => e.uid === uid) === true ? m.shown : m.obs);
+/** Who came and fell within the one play that led to a page, so that no page tells of them: under a great blow the Organ's Eels were an empty sea for three seconds (filmed 2026-12-28). */
+const passers = new WeakMap<Observation, readonly EnemyView[]>();
+export const passed = (o: Observation | null): readonly EnemyView[] => (o === null ? [] : passers.get(o) ?? []);
+/** One who comes in on the way to page `to`, said as the way there is laid out (beats.tsx). */
+export function passes(to: Observation | null, e: Extract<GameEvent, { e: "arrived" }>): void {
+  const stays = to === null || encounterOf(to)?.enemies.some((x) => x.uid === e.enemy) !== false;
+  if (stays || passed(to).some((x) => x.uid === e.enemy)) return;
+  passers.set(to, [...passed(to), { uid: e.enemy, enemy: e.def, name: e.name ?? game.content.enemies[e.def]!.name, cast: e.cast, hp: e.hp, maxHp: e.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, intent: null, justIn: false, exposedFresh: false }]);
+}
 /** The foes who stand there now, as far as the replay has come. */
 export function foesOn(m: Told): readonly EnemyView[] {
   const there = m.view?.encounter?.enemies ?? [], page = encounterOf(m.shown)?.enemies ?? [];
-  const came = (encounterOf(m.obs)?.enemies ?? []).filter((e) => !page.some((x) => x.uid === e.uid));
+  const came = [...passed(m.obs), ...(encounterOf(m.obs)?.enemies ?? [])].filter((e) => !page.some((x) => x.uid === e.uid));
   // Whoever is out of an egg stands in its place, and the egg goes from there by itself (beats.tsx).
   const outs = hatched(page, encounterOf(m.obs)?.enemies ?? []).filter(({ out }) => there.some((x) => x.uid === out.uid));
   const row = [...page.map((e) => outs.find(({ egg }) => egg.uid === e.uid)?.out ?? e), ...came.filter((e) => !outs.some(({ out }) => out.uid === e.uid))];
@@ -147,13 +158,13 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     const f = faces.get(uid as unknown as number);
     return f === undefined ? [] : [{ ...faceOf(f), text: habitLine(f) }];
   });
-  if (v === null || v.turn === 0) return { hand, inPlay, draw: null, discard: null, exhausted: null, top: [] };
+  if (v === null || v.turn === 0) return { hand, inPlay, draw: null, discard: null, exhausted: null, top: [], takes: null };
   // A card put back on top is still in the draw pile. Only this prefix is public.
   const top = v.window.flatMap(uid => {
     const card = faces.get(uid);
     return card === undefined ? [] : [cardLabel(card)];
   });
-  return { hand, inPlay, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top };
+  return { hand, inPlay, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top, takes: wickOf(page)?.takes ?? null };
 }
 
 /**
@@ -181,6 +192,13 @@ export const statusHelp = {
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
   Hesitate: "It does nothing on its next turn.",
+};
+const stay = "It never fades, with your Drowned Bell.";
+/** What the marks on a foe say where they stay: Bleeding's paper went on saying that it sheds 1 stack (a new player, 2026-12-28). */
+const stays: Partial<Record<StatusChip["glyph"], string>> = {
+  exposed: `Takes 50% more damage from attacks. ${stay}`,
+  shaken: `Attacks deal a third less damage. ${stay}`,
+  bleeding: `Loses 1 health per stack at turn start. ${stay} Ignores Block.`,
 };
 
 export function statusChips(s: Statuses): StatusChip[] {
@@ -298,12 +316,12 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
-/** `misses`: how many of its next hits do (mechanics/wick.ts `missing`). */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], misses = 0): PlateModel {
+/** `rule`: how many of its next hits miss, whether its Flame is yours when it falls, and whether its marks stay. */
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, marks: readonly Mark[] = [], rule: Pick<WickView, "missing" | "snuffs" | "stays"> | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks, misses), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses).map((c) => (c.glyph === "grit" && rule?.snuffs === true ? { ...c, tip: `${c.tip} When it falls, they are yours.` } : rule?.stays === true ? { ...c, tip: stays[c.glyph] ?? c.tip } : c))], intent: intentOf(e.intent, hidden, page, marks, rule?.missing[e.uid]), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */

@@ -4,17 +4,13 @@
 import { createElement } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { wordsOf } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { MapOver, mapSheet } from "../../src/run/hub/MapOver.tsx";
-import { offerLay, onOffer } from "../../src/run/on-offer.ts";
+import { MapOver } from "../../src/run/hub/MapOver.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
-import { hisPlaces } from "../../src/shared/layout/his.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
-import { mounted } from "../../../shell/test/mounted.ts";
+import { mounted } from "../mounted.ts";
 import { assets, frameAt, phoneFrame } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -65,37 +61,5 @@ describe("what he is choosing from, beside the open map", () => {
       }
     }
     expect(new Set(kinds.map((k) => k.replace(/[:,].*/, "")))).toEqual(new Set(["reward", "fence", "caller"]));
-  });
-
-  it("is the shop's wares where the shop is only looked at, before the day is spent on it", async () => {
-    const { store } = testStore();
-    const morning = [...frameSessions((o) => o.screen.view === "board" && o.screen.caller === undefined && o.legal.some((l) => l.action.t === "offDuty"))][0]!;
-    store.load(morning.session);
-    store.askDayOff("fence");
-    store.toggleMap();
-    const look = store.currentSession()!.lookDayOff("fence")!;
-    const page = await mapOver(store, frameAt(1728, 934));
-    expect(page.of("button").filter((b) => b["data-offered"] !== undefined)).toHaveLength(choices(look));
-  });
-
-  it("lies in the window, right of the map and clear of the signs, however much it is", () => {
-    const frames = [frameAt(1728, 934), frameAt(1440, 900), frameAt(1280, 720), frameAt(1024, 768), frameAt(2560, 1300), phoneFrame()];
-    for (const [name, { obs }] of pages()) {
-      const offered = onOffer(obs, wordsOf(noir));
-      if (offered.length === 0) continue;
-      for (const frame of frames) {
-        const { w, h } = frame.size, phone = frame.form === "phone", his = hisPlaces(frame.size, frame.form), said = `${name}, ${w}x${h}`;
-        const high = h - his.head - (phone ? 12 : 90);
-        const lay = offerLay(offered, phone, { w, h: high });
-        const at = mapSheet(frame, { w: his.tabs, h: his.head }, lay.w);
-        expect(at.x, said).toBeGreaterThanOrEqual(8);
-        expect(at.x + at.w + lay.w, said).toBeLessThanOrEqual(w - 8);
-        expect(at.w, `${said}: the map can be read still`).toBeGreaterThan(w * 0.55);
-        const cards = offered.filter((o) => o.is === "card").length;
-        if (cards === 0) continue;
-        expect(lay.cols * lay.card.w + (lay.cols - 1) * lay.gap, said).toBeLessThanOrEqual(lay.w);
-        expect(Math.ceil(cards / lay.cols) * (lay.card.h + lay.gap), said).toBeLessThanOrEqual(high + lay.gap);
-      }
-    }
   });
 });

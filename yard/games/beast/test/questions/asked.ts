@@ -12,10 +12,11 @@ import { trophyId } from "../../content/keys.ts";
 import { TROPHIES } from "../../content/relics.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { face } from "../../wiki/pack.ts";
+import type { Pressed } from "../helpers/page.ts";
+import { pageOf } from "../helpers/page.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { HP, WON, atBoss, bars, canPlay, card, end, many, now, onto, play, seen, take, thing, won } from "../helpers/proof.ts";
-import type { Pressed } from "./against.ts";
-import { allIn, on, pageOf, room } from "./against.ts";
+import { allIn, on, room } from "./against.ts";
 
 /** A room of the pack, its things labelled in the order they stand, the deck dealt in its listed order. */
 const fight = (key: string, enemies: readonly string[], deck: ExampleSetup["deck"], act: 1 | 2 = 1): ExampleSetup => ({
@@ -46,28 +47,29 @@ export const PROOFS: Proofs = {
   },
   "leave-a-fight": {
     says: "no",
-    shows: "Turn after turn a fight offers his cards and the ends of the turn and nothing else. On the page, a run on Regular that went into a fight stands on the map again after UNDO, with the same ways on.",
+    shows: "Turn after turn a fight offers his cards and the ends of the turn and nothing else. On the page, UNDO on Regular goes back to where the fight began, and not to the map before it.",
     run: async () => {
       let s = room("moths", ["duck"]);
       for (let i = 0; i < 3; i++, s = take(s, ends)) expect(legalActions(game, s).filter((l) => l.action.t !== "play" && l.action.t !== "endTurn")).toEqual([]);
       const after = take(won(onto("fight")), (a) => a.t === "takeCard");
-      const run = (await pageOf())(after), ways = legalActions(game, after);
-      const goes = ways.find((l) => l.action.t === "travel" && take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action)).screen.screen === "encounter")!;
+      const run = (await pageOf())(after) as Pressed & { readonly obs: () => unknown }, into = (l: { readonly action: Action }): GameState => take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action));
+      const goes = legalActions(game, after).find((l) => l.action.t === "travel" && into(l).screen.screen === "encounter")!;
       expect(run.act(goes.key).ok).toBe(true);
-      expect([run.undoDepth(), run.undo()]).toEqual([1, true]);
-      for (const { key } of ways.filter((l) => l.action.t === "travel")) expect([key, run.act(key).ok, run.undo()]).toEqual([key, true, true]);
+      const began = JSON.stringify(run.obs());
+      expect(run.act(legalActions(game, into(goes)).find((l) => ends(l.action))!.key).ok).toBe(true);
+      expect([run.undo(), JSON.stringify(run.obs()) === began, run.undo()]).toEqual([true, true, false]);
     },
   },
   "why-lost": {
     says: "fact",
-    shows: "A run lost on the page has a last fight the button can be asked about, on Regular and on Hard. That it names the turn and the better way is played in client/test/lookback.test.tsx.",
+    shows: "A run lost on the page has a last fight the button can be asked about, on Regular and on Hard. That it names the turn and the better way is played in client/test/saves.test.tsx.",
     run: async () => {
       for (const difficulty of ["regular", "hard"] as const) await lost(difficulty);
     },
   },
   "try-again": {
     says: "yes",
-    shows: "A run lost on the page goes back a step on Regular, and the fight stands as it did before the turn was ended. On Hard it goes back not at all. That UNDO goes on to the last boss beaten is undo-end-turn's.",
+    shows: "A run lost on the page goes back a step on Regular, and the fight stands as it did before the turn was ended. On Hard it goes back not at all. That UNDO goes on to where the fight began is undo-end-turn's.",
     run: async () => {
       const { run, before } = await lost("regular");
       expect(run.undo()).toBe(true);
@@ -89,7 +91,7 @@ export const PROOFS: Proofs = {
   },
   "see-deck": {
     says: "fact",
-    shows: "In a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn. That the corner's sign and D open the deck is client/test/wiki.test.tsx's.",
+    shows: "In a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn. That the corner's sign and D open the deck is packages/shell/test/corner.test.tsx's.",
     run: () => {
       let s = room("moths", ["duck"]);
       const all = Object.keys(s.run.deck).length;
@@ -112,7 +114,7 @@ export const PROOFS: Proofs = {
   },
   "aim-a-card": {
     says: "fact",
-    shows: "Surprise! can be played on either of two moths and not without one, Hello, Everybody! on none and without one. That a drag and a press each do it, and that a card with no target goes anywhere in the room, is client/test/aim.test.tsx's.",
+    shows: "Surprise! can be played on either of two moths and not without one, Hello, Everybody! on none and without one. That a drag and a press each do it, and that a card with no target goes anywhere in the room, is client/test/hand.test.tsx's.",
     plays: [{ setup: fight("moths", ["M1", "M2", "M3"], [card("Surprise", "surprise"), ...HELLOS, ...BARS]), script: [now(...["M1", "M2", "M3"].map((m) => canPlay("Surprise", m, true)), canPlay("Surprise", null, false), canPlay("Hello1", "M1", false), canPlay("Hello1", null, true))] }],
   },
   "cage-holds": {

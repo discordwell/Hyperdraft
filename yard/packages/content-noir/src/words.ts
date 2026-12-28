@@ -90,4 +90,14 @@ export const noirWords: Words = {
   // Rule 58: a foe that flees is defeated too, and a trigger that watches for a defeat says so (the look, 2026-12-12:
   // Back Alley Rules fired as the Debtors fled, and its words did not say a flee counts).
   defeated: "is defeated or flees",
+  // Said on the case's page where one points, and in the text to whoever has nothing to point at.
+  fightWaits: {
+    comes: "Somebody is still to come. Once they're all in, you can close the case by beating everybody.",
+    untouchable: "Somebody here can't be hit, so beating the others doesn't close the case.",
+    rises: "Somebody here gets up again, so beating everybody doesn't close the case.",
+  },
+  meterStops: "Beat {who} and it stops.",
+  atMost: "Only {n} of them can be here at once, so one you beat makes room for another.",
+  refusesAt: "At {n} you can't play a Drink card.",
+  kinds: { attack: "Attack", skill: "Skill", habit: "Habit" },
 };

@@ -77,6 +77,7 @@ ${WORDS_CSS}
 /* A fact of the rules as a symbol and its number (screen R4): its words are its tooltip. */
 .fact { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); line-height: 1; color: var(--on-paper); --cut: var(--paper); border-radius: 4px; flex: none; }
 .fact-n { font-variant-numeric: tabular-nums; }
+.fact s { opacity: 0.6; text-decoration-thickness: 2px; }
 /* A rare is among the cards to pick from: the one taken up is in a rare's gold. A corner laid on so small a sign hid it. */
 .fact[data-pay-rare] svg > g:last-child > rect:nth-of-type(3) { fill: var(--rarity-rare); stroke: currentColor; stroke-width: 1.6; }
 .fact[data-pay-rare] { --cut: var(--ink); }
@@ -135,7 +136,9 @@ ${WORDS_CSS}
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
-.lead-marks { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; z-index: 1; }
+/* At the picture's foot: at its head they lay over the name of whoever brought the lead (a newcomer, 2026-12-28). */
+.lead-marks { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; z-index: 1; }
+.lead-marks:has(+ .job-stamp) { bottom: 36px; }
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
@@ -155,6 +158,8 @@ ${WORDS_CSS}
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
 .job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: ${asText(17)}; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); }
+/* What the room asks of how you play your cards, over how ready they are. */
+.lead-rule { --cut: var(--paper); flex: none; display: flex; align-items: center; gap: 7px; font-family: var(--font-body); font-size: ${asText(15)}; line-height: 1.15; }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: ${asText(15)}; }
 .lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
@@ -256,6 +261,18 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .piece-symbol { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-md); }
 .piece-offer[data-new="true"] .relic-face { outline: var(--stroke) solid var(--spot); outline-offset: calc(-1 * var(--stroke)); }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
+/* His deck as a row of small cards, those a thing on offer speaks of inked in (run/InDeck.tsx): one line, however large the deck. */
+.in-deck { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; font-family: var(--font-display); font-size: var(--fs-md); line-height: 1; }
+.in-deck-row { display: flex; gap: 2px; min-width: 0; max-width: 240px; }
+.in-deck-row > i { flex: 0 1 auto; width: 9px; min-width: 2px; height: 14px; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 1px; }
+.in-deck-row > i[data-lit] { background: currentColor; border-color: currentColor; }
+.caller-way .in-deck { margin-top: 3px; justify-content: flex-start; }
+/* On a card's foot, right of its symbols: a large deck in two rows. */
+.enc-foot .in-deck { flex: 1; justify-content: flex-end; gap: 5px; font-size: inherit; }
+.enc-foot .in-deck-row { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 7px); justify-content: end; gap: 1px; }
+.enc-foot .in-deck-row > i { width: auto; min-width: 0; height: 11px; border-width: 0.6px; }
+.enc-foot .in-deck-row[data-many] { grid-template-rows: 1fr 1fr; }
+.enc-foot .in-deck-row[data-many] > i { height: 8px; }
 .relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
 .relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
 .relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
@@ -432,13 +449,14 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="desk"] .open-file[data-sheet="edge"] .receipt-facts { font-size: calc(54 * var(--f)); }
 /* On a phone the stamp and what it paid, and the symbols on the file itself; what the case told him is in the casebook. */
 [data-form="phone"] .reward-grid.open-file { --tag: calc(0.51 * 1px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 48px; padding: 8px 8px 0 4px; }
-[data-form="phone"] .reward-grid.open-file[data-many] { --tag: calc(0.4 * 1px); }
+/* Over cards the tag is smaller: its string lay across the last one's foot. */
+[data-form="phone"] .reward-grid.open-file:is([data-many], :has([data-choice="card"])) { --tag: calc(0.4 * 1px); }
 [data-form="phone"] .reward-grid.open-file::before { position: absolute; left: -8px; top: 0; right: 6px; bottom: 6px; box-shadow: 5px 6px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
 [data-form="phone"] .reward-grid.open-file > .reward-receipt { position: absolute; left: 0; top: -40px; grid-row: auto; overflow: visible; }
 [data-form="phone"] .reward-grid.open-file > .col { grid-area: 1 / 1 / 2 / 2; align-items: flex-start !important; justify-content: flex-start !important; }
 [data-form="phone"] .reward-grid.open-file > .reward-foot { grid-area: 2 / 1 / 3 / 2; padding-left: 8px; }
 [data-form="phone"] .reward-grid.open-file [data-region="options"] { align-self: stretch; }
-[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; }
+[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; --page-one: 72px; }
 [data-form="phone"] .reward-grid.open-file .receipt > :is(.receipt-head, .receipt-case, .found-list) { display: none; }
 [data-form="phone"] .reward-grid.open-file .receipt > :not(.stamp-big) { height: 36px; padding: 0 10px; box-sizing: border-box; }
 [data-form="phone"] .reward-grid.open-file .receipt-exhibit-name { display: none; }
@@ -633,6 +651,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
 [data-form="phone"] .lead-hook { flex-shrink: 100; min-height: 0; font-size: ${asText(12)}; line-height: 1.3; }
 [data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
+[data-form="phone"] .lead-rule { font-size: ${asText(12)}; gap: 5px; line-height: 1.05; }
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
@@ -653,16 +672,6 @@ ${TITLE_CSS}
 [data-anim="on"] .lead[data-arrived="true"] { animation: yard-pin var(--t-slow) var(--ease-snap) both; }
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
-
-/* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
-   card and, once as the screen opens, a glint across it. */
-.find { position: relative; display: block; isolation: isolate; }
-.find-rays { position: absolute; left: -26%; right: -26%; top: -16%; bottom: -16%; width: 152%; height: 132%; z-index: -1; pointer-events: none; }
-.find-glint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--radius-card); }
-/* The glint is a band of light: off the card's left as the screen opens, off its right (and so not drawn) once it has crossed. */
-.find-glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -80%; width: 40%; transform: translateX(600%) skewX(-16deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 75%, transparent), transparent); }
-[data-anim="on"] .find-glint::after { animation: yard-glint 900ms var(--ease-out) 300ms both; }
-@keyframes yard-glint { from { transform: translateX(0) skewX(-16deg); } to { transform: translateX(600%) skewX(-16deg); } }
 
 /* The last act's kit (rules 189-193; Her Mark 4c, K4, shared/ui/Piece.tsx): a piece drawn small, its name under the
    pointer; the run bar's four slots, an empty one a hairline frame; a piece that went in with the last step lands in its

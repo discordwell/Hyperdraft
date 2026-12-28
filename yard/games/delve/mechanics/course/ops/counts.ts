@@ -21,7 +21,7 @@
 import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, InHand, OpOf, Tier } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Settled } from "../tiers.ts";
-import { idleAt, settled, sizeAt, stepsAt } from "../tiers.ts";
+import { settled, sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { levels } from "../who.ts";
@@ -73,6 +73,17 @@ export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wa
  */
 export const isCairn = (d: CourseCardData): boolean => d.feeds === "cairn" || d.alsoCairn === true;
 
+/**
+ * What a card is beside the blocks: no wall any more, if a Capstone sent one there that is a Cairn too. The rest it is and
+ * does there as on its block (2026-12-26, BRIEF 5.180: a Capstone went on no such wall, though each is a Cairn for every
+ * other card).
+ */
+export function besideBlocks(d: CourseCardData): CourseCardData {
+  if (d.wall === undefined) return d;
+  const { wall: _wall, feeds, ...rest } = d;
+  return feeds === undefined || feeds === "wall" ? rest : { ...rest, feeds };
+}
+
 /** Whether a block of the course has nothing standing on it. */
 const isFree = (c: CourseState, b: number): boolean => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
 /** Whether the block to a thing's left is free, and the one to its right. */
@@ -90,7 +101,7 @@ export function guardsNow(c: CourseState, data: (card: string) => CourseCardData
   return wall?.guards === true && (wall.byWall !== true || wallBeside(c, data, w));
 }
 
-/** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
+/** Whether a card is a wall Topple throws down: every wall but a Fold, as its own words say ("Ring Wall stays"). */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
 
 /**
@@ -217,20 +228,6 @@ export function varietyOf(d: CourseCardData): Variety[] {
   return out;
 }
 
-/** The family an op does nothing without, of the two a run opens without: a Cairn, or Cracks. Null for an op of use alone. */
-function needsFamily(op: CourseOp): "cairn" | "cracks" | null {
-  if (op.op === "cairnfall" || (op.op === "tierPer" && op.count === "cairn")) return "cairn";
-  // Brittle Ground adds to a foe that has some; Shatter hits for them.
-  return (op.op === "hitStatus" || (op.op === "statusOnHits" && (op.from ?? 0) > 0)) && op.status === "cracks" ? "cracks" : null;
-}
-
-/** The family a card of the metal `own` can do nothing without (Landslide and Capstone a Cairn, Shatter and Brittle Ground Cracks), or null. */
-export function onlyReads(d: CourseCardData, own: Tier): "cairn" | "cracks" | null {
-  if (d.on === "cairn") return "cairn";
-  const [first, ...more] = new Set(d.ops.filter((op) => !idleAt(op, own)).map(needsFamily));
-  return first === undefined || more.length > 0 || d.feeds !== undefined ? null : first;
-}
-
 // ---- the count, in a Work and outside one ------------------------------------------------------------------------------
 
 /** The cards left in the hand (2026-12-22), left to right: those not laid this Work (a laid move stays in the hand until the turn's end). */
@@ -343,7 +340,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return [`${say.edges} you lay this turn that is ${bar}`, `${say.edges} you lay this turn that are ${bar}`];
     }
     case "oreDug":
-      return ["ore dug this fight", "ore dug this fight"];
+      // It says both, for ore shaken loose is no dig (LN563; 2026-12-26, BRIEF 5.180).
+      return ["ore dug or shaken loose this fight", "ore dug or shaken loose this fight"];
     // What it counts from before the Work is the keyword "beyond the seam"'s to say.
     case "oreBeyond":
       return ["loose ore", "loose ore"];
@@ -368,7 +366,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
   }
 }
 
-/** The words a count is said in after "per" (words.ts reads them for `hitPer`): "ore dug this fight". */
+/** The words a count is said in after "per" (words.ts reads them for `hitPer`): "Cairn". */
 export function countWords(count: Count, say?: CountSay): string {
   return countNouns(count, say)[0];
 }

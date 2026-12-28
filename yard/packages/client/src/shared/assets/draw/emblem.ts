@@ -29,7 +29,7 @@ const MARKS: { readonly [S in Subject]: string } = {
 
 export type Frame = "medallion" | "shield" | "diamond" | "tag" | "star";
 
-export function frameOf(def: RelicDef): Frame {
+function frameOf(def: RelicDef): Frame {
   switch (def.rarity) {
     case "common":
       return "medallion";
@@ -69,7 +69,7 @@ function framePath(frame: Frame, h: number): string {
 }
 
 /** The object an emblem draws: the relic's name, else its first trigger's subject. */
-export function emblemObject(def: RelicDef): string {
+function emblemObject(def: RelicDef): string {
   const obj = objectOf(def.name);
   if (obj !== null) return OBJECTS[obj];
   const op = def.passives.triggers[0]?.effect[0];

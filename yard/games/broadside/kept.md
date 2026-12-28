@@ -133,6 +133,7 @@ first, all from `play/`.
 | A gun was laid and End turn still told the fight without it | 24 Dec | `sight.test` with `laid-gun.json` |
 | Two of the pictures of the ships were thrown away while their shaders were made, and the page waited for ever | 24 Dec | `compiled.test` |
 | The page read again in a match had lost Undo and the look back | 23 Dec | `held.check` |
+| In a browser without 3D, Continue and Regular did nothing, and nothing said why | 26 Dec | `site.check --flat` |
 | On a phone the cards to refit did not go along under a finger | 23 Dec | `pages.check` |
 | The first tap on a card of a list took it | 23 Dec | `road.check` "the first tap" |
 | A press meant to end a picture took a plate that then lay under it | 23 Dec | `road.check` "while she still comes" |

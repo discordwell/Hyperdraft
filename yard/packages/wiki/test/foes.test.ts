@@ -8,8 +8,10 @@ import { noir } from "@yard/content-noir";
 import { describeEnemy, describePattern, foeHealth, foeOrder, healthMet, movesAhead, pickOdds, sameOnHard, traitLines } from "../src/behaviour.ts";
 import type { Called } from "../src/behaviour.ts";
 import { describeWaves, foesOf } from "../src/cases.ts";
+import { noirArt } from "../src/game.ts";
 import { actionChips } from "../src/intents.ts";
 import { calledIn } from "../src/made/called.ts";
+import { playFight } from "../src/made/turns.ts";
 import { foesSaid } from "../src/plan/words.ts";
 import { foeMoves, moveDoes } from "../src/said.ts";
 import { foe, idOf, met, move, pattern, says, some } from "./patterns.ts";
@@ -54,6 +56,16 @@ it("says once what three moves or more do in the same words, and gives no figure
   // 2026-12-25, Moult's Stag, whose throw takes as much as the Shell you wear: its sign said 0.
   expect([[], ["its own"]].map((flags) => actionChips(noir.content, { ...move("A"), effect: [{ op: "attack", amount: 0, times: 1, flags }] })[0]!.n)).toEqual(["0", ""]);
   expect([["Bite", "Bite 8"], ["Tear", "Tear 4x2"], ["Howl", "Howl: gains 2 Rise"], ["Reload", "Reload"]].map(([name, text]) => moveDoes(name!, text!))).toEqual(["8 damage", "4 damage twice", "gains 2 Rise", "does nothing"]);
+});
+
+// 2026-12-25: five pages drew the pencil of a rewritten step where the move only empties it, and the five in Five Chairs, who
+// get up from the chair they lie in, came in by a door.
+it("draws a move with the sign the fight draws it with, also where a step is only emptied and where he himself gets up", () => {
+  const signs = new Set(Object.values(noir.content.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.flatMap((op) => {
+    const sign = actionChips(noir.content, { ...a, effect: [op] }).map((c) => noirArt.partGlyph(c.part))[0];
+    return op.op === "summon" ? [`${op.inPlace === true ? "gets up" : "comes in"}: ${sign}`] : op.op === "rewriteStep" ? [`${"grow" in op.to && op.to.back !== undefined ? "empties" : "rewrites"}: ${sign}`] : [];
+  }))));
+  expect([...signs].sort()).toEqual(["comes in: arrive", "empties: emptied", "gets up: rises", "rewrites: rewrite"]);
 });
 
 // 2026-12-21: a spider's move that only a fight's script sets was on no page; 2026-12-22, four foes had an old move, kept for
@@ -134,4 +146,11 @@ it("says when the next lot comes as the game does, by the setting", () => {
   const said = (on: string) => [describeWaves(noir, room, tells(on))[0], calledIn(noir, room, new Set(), new Set(), tells(on)).map((x) => x.when).join(" ")];
   expect(said("hard")).toEqual([expect.stringMatching(/^When the room is cleared .*; on Hard as soon as only one/), expect.stringMatching(/nobody else is standing, on Hard as soon as only one/)]);
   expect(said("regular")).toEqual([expect.stringMatching(/^As soon as only one/), expect.stringMatching(/as soon as only one still stands, on Hard once nobody/i)]);
+});
+
+// A new player in Harrow's wiki, 2026-12-28: the table of turns had the Ragman call a Debtor on the roofs, where he never does.
+it("plays a boss's fight as every run that comes to it has it", () => {
+  const moves = (id: string): readonly (string | undefined)[] => playFight(noir, id, "regular", { signs: () => [], unhidden: (s) => s }, 501).filter((p) => p.foe === "ragman").flatMap((p) => p.turns.map((t) => t.name));
+  const calls = noir.content.enemies[enemyId("ragman")]!.pattern.actions.find((a) => a.effect?.some((o) => o.op === "summon"))!.name;
+  expect([moves("the_ledger_cage").includes(calls), moves("the_roofs").includes(calls)]).toEqual([true, false]);
 });

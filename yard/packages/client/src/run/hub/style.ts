@@ -170,7 +170,8 @@ export const HUB_CSS = `
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .sours { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
-.pin-marks { display: flex; gap: 2px; align-items: center; }
+/* Further from the next mark than a mark is from its own number (.fact, run/style.ts). */
+.pin-marks { display: flex; gap: 8px; align-items: center; }
 /* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */
 .pin-job { margin-top: 1px; color: var(--mark); font-family: var(--font-display); font-size: ${asText(14.5)}; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* A pin's tag takes the press as its pin does, and each of its marks says itself under the pointer or a held finger (LN496). */
@@ -287,7 +288,7 @@ export const HUB_CSS = `
 .station .figure-bust { border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.station .tag .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; align-items: center; }
+.station .tag .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; align-items: center; }
 /* On a phone a station's words are cut to two lines: a hold on it reads them whole, a tap opens its card. */
 [data-form="phone"] .station .tag [data-hook] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
@@ -377,7 +378,8 @@ export const HUB_CSS = `
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 /* On a phone two who speak stand side by side, so the picture keeps the height. */
 [data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
-[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; }
+/* Here his line stands at the height of the sign that the page goes on (.go-on), and ends before it. */
+[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; padding-right: 72px; }
 [data-form="phone"] .prologue[data-phase="panel"] .panel-face, [data-form="phone"] .cutscene .cutscene-face { width: 44px; height: 44px; }
 [data-form="phone"] .prologue[data-phase="panel"] .panel-line, [data-form="phone"] .cutscene .cutscene-line { font-size: var(--fs-md); line-height: 1.25; }
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
@@ -482,6 +484,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
 .door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
 .door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
+.door-tag .day-sign { position: absolute; right: -11px; top: -13px; }
+.day-sign { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: var(--stroke-hair) solid var(--ink); border-radius: 50%; background: var(--spot); color: var(--ink); --cut: var(--spot); }
 .door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
 /* A price of three figures stays on its card on a small window too. */
 [data-form="desk"] .door-tag-price { font-size: min(var(--fs-xl), calc(var(--tag) * 0.17)); gap: min(6px, calc(var(--tag) * 0.03)); }
@@ -490,6 +494,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
 .at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
 .at-the-door-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.at-the-door-day { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1; text-transform: uppercase; }
 .at-the-door-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
 .at-the-door-good { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 300px; }
 .at-the-door-short { color: var(--mark); font-size: var(--fs-md); }
@@ -520,6 +525,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* Regression (a newcomer on a phone, 2026-12-25): Rosa's name and what she says were cream on the white of her towel. */
 [data-form="phone"] .caller-room[data-there]::after { inset: 25% 0 0; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
+[data-form="phone"] .caller-room[data-sits="low"] img { object-position: 50% 100% !important; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 
 /* The shop and the days off as rooms (§5). */
@@ -529,7 +535,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
 .fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
-.rest-scene > .hub-pic { inset: 0; transform: scale(1.7); transform-origin: 100% 88%; filter: brightness(0.6); container-type: size; }
+.rest-scene > .hub-pic { inset: 0; transform: scale(1.7); filter: brightness(0.6); container-type: size; }
 .rest-scene > .hub-pic[data-to-the-cot="true"] { animation: to-the-cot calc(240ms * var(--pace)) var(--ease-out); }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }

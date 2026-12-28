@@ -1,15 +1,23 @@
-// The painter for a browser with no WebGL: the same figures, blows and falls (company.ts), each figure its whole picture
-// leaned, stretched and turned. The page draws the ground (book/Leaf.tsx); and here she is finished or bare, and nothing between.
+// The painter for a browser with no WebGL: the same figures, blows and falls (company.ts), each figure its whole picture and
+// its limbs over it, leaned, stretched and turned. The page draws the ground (book/Leaf.tsx). She is laid on plate by plate as
+// far as her Shell goes, as the other painter does it (laid.ts): how much of her is painted is how much of it she has.
 
 import type { Ink, Sink } from "./bits.ts";
-import { lay } from "./bits.ts";
+import { LET_DOWN, lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
+import type { Dye } from "./dye.ts";
+import { dyedPicture, isHers, letDown } from "./dye.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { imageOf } from "./fetched.ts";
+import { layer } from "./laid.ts";
+import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
-type Held = { readonly img: CanvasImageSource; readonly dark: HTMLCanvasElement; readonly pale: HTMLCanvasElement };
+type Held = { readonly img: CanvasImageSource; readonly dark: HTMLCanvasElement; readonly pale: HTMLCanvasElement; readonly over: HTMLCanvasElement };
+/** The line round one that a card can go to, and round the one pointed at, px. */
+const AIMED = { 1: 3.5, 2: 6 } as const;
+const ROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)] as const);
 
 /** The picture in one ink, for a shadow and for a flash. */
 function inked(img: CanvasImageSource, w: number, h: number, ink: string): HTMLCanvasElement {
@@ -27,23 +35,28 @@ function inked(img: CanvasImageSource, w: number, h: number, ink: string): HTMLC
 export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Painter {
   const g = canvas.getContext("2d", { alpha: true })!;
   const held = new Map<string, Held | null>();
+  const laid = layer(() => { if (!dead) again(); });
   const waits = new Set<Promise<void>>();
-  let page = { w: 1, h: 1 }, per = 1, dead = false;
+  let page = { w: 1, h: 1 }, per = 1, dead = false, dye: Dye | null = null;
 
-  function has(pic: string): Held | null {
-    const had = held.get(pic);
+  const both = (img: CanvasImageSource, w: number, h: number): Held => ({ img, dark: inked(img, w, h, "#2b3440"), pale: inked(img, w, h, "#fbf7ec"), over: inked(img, w, h, "#fcdb5c") });
+  /** A picture, or the nth of what turns on a pin over it (`<name>#<n>`). */
+  function has(named: string): Held | null {
+    const had = held.get(named);
     if (had !== undefined) return had;
-    held.set(pic, null);
-    const def = PICTURES[pic];
+    held.set(named, null);
+    const [pic, part] = named.split("#") as [string, string?], whole = PICTURES[pic];
+    const def = part === undefined || whole === undefined ? whole : { ...whole, url: whole.arm![Number(part)]!.url };
     if (def === undefined) {
       if (pic.startsWith("ground/")) return null;
-      const o = standIn(pic), made: Held = { img: o.canvas, dark: inked(o.canvas, o.w, o.h, "#2b3440"), pale: inked(o.canvas, o.w, o.h, "#fbf7ec") };
-      held.set(pic, made);
+      const o = standIn(pic), made = both(o.canvas, o.w, o.h);
+      held.set(named, made);
       return made;
     }
     const img = imageOf(def.url);
     const wait: Promise<void> = img.decode().then(() => {
-      held.set(pic, { img, dark: pic.startsWith("ground/") ? document.createElement("canvas") : inked(img, def.w, def.h, "#2b3440"), pale: pic.startsWith("ground/") ? document.createElement("canvas") : inked(img, def.w, def.h, "#fbf7ec") });
+      if (dye !== null && isHers(pic)) { held.set(named, both(dyedPicture(img, def.w, def.h, dye), def.w, def.h)); if (!dead) again(); return; }
+      held.set(named, pic.startsWith("ground/") ? { img, dark: canvas, pale: canvas, over: canvas } : both(img, def.w, def.h));
       if (!dead) again();
     }).catch(() => undefined).finally(() => waits.delete(wait));
     waits.add(wait);
@@ -58,7 +71,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     g.closePath();
   }
   const sink: Sink = {
-    poly: (pts, ink) => { outline(pts); g.fillStyle = css(ink); g.fill(); },
+    poly: (pts, ink) => { outline(pts); g.fillStyle = css(ink === LET_DOWN ? letDown(dye) ?? ink : ink); g.fill(); },
     piece: (pic, pts, uvs, shade) => {
       const h = has(pic), def = PICTURES[pic];
       if (h === null || def === undefined || pts.length < 6) return;
@@ -99,16 +112,35 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     g.setTransform(k, 0, 0, k, per * (seen.shove.x - seen.shove.cx * seen.shove.near), per * (seen.shove.y - seen.shove.cy * seen.shove.near));
     for (const b of seen.bursts) if (b.lies === true && t - b.t > 900) lay(b, t, sink);
     for (const l of seen.looks) {
-      const h = has(l.pic);
-      if (h === null || l.made?.fell !== undefined || (l.made?.scraped ?? 0) >= 2) continue;
+      const arms = PICTURES[l.pic]?.arm ?? [], parts = [has(l.pic), ...arms.map((_, i) => has(`${l.pic}#${i}`))], off = l.made?.scraped ?? 0;
+      if (parts.includes(null) || l.made?.fell !== undefined || off >= 2 || (l.inside === true && l.aim === undefined)) continue;
       g.save();
       if (l.s.sink > 0) { g.beginPath(); g.rect(l.x - l.tall * 3, l.y - l.tall * 3, l.tall * 6, l.tall * 3); g.clip(); }
       if (l.comes !== undefined) { const [from, to] = ground.sides, out = 400 * l.comes ** 6; g.beginPath(); g.rect(from - out, -1000, to - from + 2 * out, 9000); g.clip(); }
       const at = stand(l);
       const box = [-at.foot[0] * at.w, -at.foot[1] * at.h, at.w, at.h] as const;
-      g.drawImage(h.img, ...box);
-      if (l.dark > 0) { g.globalAlpha = l.dark; g.drawImage(h.dark, ...box); }
-      if (l.flash > 0) { g.globalAlpha = l.flash; g.drawImage(h.pale, ...box); }
+      // Forward, as a pin is told, is to the picture's right or its left.
+      const way = l.turned === true ? -l.face : l.face, wide = at.w / l.tall, tall = at.h / l.tall;
+      const pins = arms.map((a) => ({ x: (a.pin[0] - at.foot[0]) * wide * way, y: (at.foot[1] - a.pin[1]) * tall, on: a.on }));
+      const turns = l.arm?.turns === undefined ? arms.map((a) => ({ turn: (l.arm?.turn ?? 0) * a.share, large: 1 + ((l.arm?.large ?? 1) - 1) * a.share, x: 0, y: 0 })) : onPins(l.arm.turns, pins);
+      /** It and its limbs, each on its pin, `by` px from where they are. */
+      const each = (of: (h: Held, i: number) => CanvasImageSource, by: readonly [number, number] = [0, 0]): void => parts.forEach((h, i) => {
+        const pin = pins[i - 1], turn = turns[i - 1];
+        g.save();
+        g.translate(...by);
+        if (pin !== undefined && turn !== undefined) { g.translate((pin.x + turn.x) * way * l.tall, -(pin.y + turn.y) * l.tall); g.rotate(-turn.turn * way); g.scale(turn.large, turn.large); g.translate(-pin.x * way * l.tall, pin.y * l.tall); }
+        g.drawImage(of(h!, i), ...box);
+        g.restore();
+      });
+      if (l.aim !== undefined) {
+        const px = AIMED[l.aim];
+        for (const [ink, wide] of [["dark", px + 1.5], [l.aim === 2 ? "over" : "pale", px]] as const) for (const [x, y] of ROUND) each((h) => h[ink], [x * wide, y * wide]);
+      }
+      // Dead, its colour goes off the leaf.
+      g.globalAlpha = (1 - off / 2) * (1 - 0.6 * (l.pale ?? 0));
+      each((h, i) => laid(l.pic, i, l.made, isHers(l.pic) ? dye : null) ?? h.img);
+      if (l.dark > 0) { g.globalAlpha = l.dark; each((h) => h.dark); }
+      if (l.flash > 0) { g.globalAlpha = l.flash; each((h) => h.pale); }
       g.restore();
     }
     for (const b of seen.bursts) if (!(b.lies === true && t - b.t > 900)) lay(b, t, sink);
@@ -123,8 +155,13 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       canvas.height = Math.round(h * per);
     },
     draw,
+    dye: (to) => {
+      if (to === dye) return;
+      dye = to;
+      for (const named of [...held.keys()]) if (isHers(named)) held.delete(named);
+    },
     want: (pic) => void has(pic),
-    has: (pic) => has(pic) !== null,
+    has: (pic) => [pic, ...(PICTURES[pic]?.arm ?? []).map((_, i) => `${pic}#${i}`)].map(has).every((h) => h !== null),
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },
     keeps: () => undefined,
     work: () => ({ draws: 0, triangles: 0, pixels: canvas.width * canvas.height }),

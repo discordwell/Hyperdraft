@@ -1,0 +1,441 @@
+// The chart of an act: how deep the wells are round the planet it lies by, the stops, and the ways between them with a mark for each day. Pointing
+// at a stop draws the way there and says what it costs and what stands at the end of it; one press goes.
+
+import type { CSSProperties, PointerEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { book } from "../content/game.ts";
+import { journeys } from "../rules/chart.ts";
+import type { Observation, SeenStop } from "../rules/observe.ts";
+import type { Begin, Difficulty } from "../rules/types.ts";
+import { healBy } from "../rules/reckon.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, holdPress } from "../../../packages/shell/src/ui/hold.ts";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { repays } from "../fight/types.ts";
+import { BackFace } from "./back.tsx";
+import { otherWay } from "./helps.ts";
+import { Craft, turnedBy } from "./craft.tsx";
+import { groupName, nameOf } from "./engine.ts";
+import { linesOf } from "./face.ts";
+import { calm, under, useSea } from "./her-layer.tsx";
+import { inked } from "../look/dress.ts";
+import { paintChart } from "./ink/chart.ts";
+import { cloth } from "./ink/cloth.ts";
+import { numbers } from "./move/numbers.ts";
+import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
+import type { Rest } from "./mouse.ts";
+import { astray, mouseAt, moved } from "./mouse.ts";
+import { Face } from "./marks.tsx";
+import { badgeSize, berth, charted, cityAt, cityRects, drawnOf, endLetters, endWide, faceWide, fromAfar, groundOf, HEARD, herLong, isLight, layout, type Lying, markOf, nameAt, type Rect, signAt, signWide, solidsOf } from "./berths.ts";
+import { Heard, News } from "./news.tsx";
+import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
+import type { At } from "./orbit.ts";
+import { ROOM, daysOn } from "./orbit.ts";
+import type { Props } from "./parts.tsx";
+import { Choice, Go, Page, barOf, daysWill, isPhone } from "./parts.tsx";
+import type { People } from "./peoples.ts";
+import { lightAtStop } from "../look/city/before.ts";
+import { burns } from "../look/city/burns.ts";
+import { CityOnMap } from "../look/city/map.tsx";
+import { Icon } from "../look/icon.tsx";
+import { theShips } from "../look/late.ts";
+import { peopleOf } from "./peoples.ts";
+import { PEOPLES } from "./whose.ts";
+import type { Place } from "./place.ts";
+import { grown, kept, placeOf } from "./place.ts";
+import { point, waits } from "./point.ts";
+import { UNREAD, tapOn } from "./tapped.ts";
+import { COMES_BACK, beginWords } from "./say.ts";
+import { floats } from "./rocks.ts";
+import { Said } from "./steps/said.tsx";
+import { body } from "./ship.ts";
+import type { Moored } from "./ships.ts";
+
+import { sound } from "./sound/mouth.ts";
+import { type Painted, painted, paintings, sharper } from "../look/corrigan.ts";
+import { paintBehind } from "./spine-ground.ts";
+import { HAND, SPINE_CSS } from "./spine.ts";
+import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
+import type { Flow } from "./vessels.ts";
+import { grow, twigs, vessel } from "./vessels.ts";
+import { went } from "./went.ts";
+import { ABOARD, ARRIVAL, CHART, FURTHER, NEWS, SAID, STOPS, days } from "./words.ts";
+import { volleysAt } from "../rules/siege.ts";
+
+/** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
+function lies(ring: At, her: At, w: number): string {
+  const [dx, dy] = [her.x - ring.x, her.y - ring.y];
+  const far = Math.hypot(dx, dy) || 1;
+  // Where the line meets her body, which is an ellipse for this.
+  const side = 1 - 1 / Math.hypot(dx / (w * 0.44), dy / (w * 0.1));
+  const from = Math.min(1, 11 / far);
+  return side <= from ? "" : `M${ring.x + dx * from} ${ring.y + dy * from}L${ring.x + dx * side} ${ring.y + dy * side}`;
+}
+
+/** What lies behind it all, painted again when the act or the window changes. */
+function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
+  const canvas = useRef<HTMLCanvasElement>(null), { sheet } = useSea().under();
+  const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
+  useLayoutEffect(() => {
+    const c = canvas.current; if (c === null) return; let gone = false; const of = { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } };
+    if (inked) { paintChart(c, Math.min(2, devicePixelRatio), { ...of, top: box.offset.y + barOf(box) * box.scale + 6 }, () => gone); return () => { gone = true; }; }
+    const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), of, by);
+    // The orbits do not wait for the paintings.
+    const on = (by: Painted): void => { if (gone) return; paint(by); void sharper(by)?.then(() => on(by)); }, by = painted(); if (by !== null) on(by); else { paint(null); void paintings().then(on); } return () => { gone = true; };
+  }, [key]);
+  return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, sheet);
+}
+/** The two ends of a way as one name. */
+const pair = (a: string, b: string): string => (a < b ? `${a} ${b}` : `${b} ${a}`);
+const pairs = (way: readonly string[]): string[] => way.slice(1).map((b, i) => pair(way[i] as string, b));
+const RANK: readonly Flow[] = ["gone", "open", "next", "been", "later", "lit"];
+
+/** So many days, at a stop's name. */
+const Days = ({ n }: { readonly n: number }) => <i className="pl-n"><Icon id="day" size={15} />{n}</i>;
+
+/** The mark of a kind of stop on its round badge, `size` across, and of a fight as many ships as wait there. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are, where that is told. */
+const Sign = ({ kind, size, ships, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly ships: SeenStop["whose"]; readonly whose?: People | null }) => <Node ends className="pl-sign" kind={kind} size={size} ships={ships} whose={whose ?? undefined} />;
+
+type StopProps = {
+  readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; /** Where the face lies of whoever has come back and stands there. */ readonly face: At | undefined; /** Whoever aboard could do something there now. */ readonly helps?: string | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
+  /** She goes there, or would. */
+  readonly lit: boolean;
+  /** While another is pointed at: whether it can be gone to from there in one press. */
+  readonly next: boolean | null;
+  /** Pointed at: by the mouse at this place, or pressed. */
+  readonly onLook: (id: string, mouse?: PointerEvent) => void;
+  readonly onLeave: () => void;
+};
+function Stop({ stop, act, at, ships, face, helps, phone, live, touch, goes, lit, next, onLook, onLeave }: StopProps) {
+  const { kind } = stop;
+  const boss = kind === "boss", /** Who lies there is the stop. */ lead = boss ? (stop.foes[0]?.id ?? null) : null;
+  const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
+  const [least, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72], w = Math.max(least, mark[0] + 8);
+  const called = stopName(kind, act);
+  const name = (stop.group === null ? (kind === "fight" ? `${called}: ${CHART.ships(stop.whose.map((who) => (who === null ? "" : PEOPLES[who as People])))}` : called) : `${called}: ${(boss ? stop.foes.slice(0, 1) : stop.foes).map((f) => nameOf(f.id)).join(", ")}`) + (stop.returns === null || stop.been ? "" : `. ${COMES_BACK.line(stop.returns)}`) + (stop.told === null || stop.told.of === "boss" ? "" : `. ${NEWS.known}`);
+  // Whoever has come back is seen there from the first look at the chart, beside what the stop is (asked for so, 2026-12-24).
+  const back = stop.returns !== null && !stop.been && face !== undefined && <span className="pl-face" style={{ left: `calc(50% + ${face.x - at.x}px)`, top: `calc(50% + ${face.y - at.y}px)` }}><BackFace id={stop.returns} size={faceWide(phone)} /></span>;
+  const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
+    <>
+      {ships !== undefined && <span className="pl-ships">{fromAfar(stop.foes).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
+      {lead !== null ? <span className="pl-sign"><span className="pl-floats" style={{ ...floats(`${act}/${stop.id}`, endWide(phone), phone), display: "block" }}><Craft own afar id={lead} w={endWide(phone)} /></span></span> : isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} ships={stop.whose} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
+      {back}
+      {stop.told !== null && stop.told.of !== "boss" && <span className="pl-told-of" style={{ left: `calc(50% - ${0.44 * mark[0]}px)`, top: `calc(50% - ${0.46 * mark[1]}px)` }}><Heard size={phone ? 19 : HEARD} /></span>}
+      {helps !== undefined && back === false && <span className="pl-face" style={{ left: `calc(50% + ${0.42 * mark[0]}px)`, top: `calc(50% + ${0.42 * mark[1]}px)` }}><Face id={helps} size={Math.round(0.8 * faceWide(phone))} /></span>}
+    </>
+  );
+  const attrs = { "data-stop": stop.id, "data-kind": kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here), ...(next === null || lit || stop.been ? {} : { "data-next": String(next), "data-off": String(!next) }) };
+  const style: CSSProperties = { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h };
+  const over = (e: PointerEvent): void => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id, e); };
+  const look = { onPointerEnter: over, onPointerMove: over, onPointerLeave: onLeave };
+  if (stop.been || !live) return <span className="pl-stop" {...attrs} style={{ ...style, position: "absolute" }} role="img" aria-label={name}>{drawn}</span>;
+  if (!stop.open || !goes) return <button type="button" className="pl-stop" {...attrs} data-open={stop.open} data-seen={!goes || undefined} data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
+  return (
+    <span className="pl-stop-at" style={style} {...look} data-solid="" onClickCapture={(e) => { if (touch && !lit) { e.stopPropagation(); e.preventDefault(); onLook(stop.id); } }}>
+      <ActionButton actionKey={`go:${stop.id}`} className="pl-stop" control={`go-${stop.id}`} tip={null} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
+    </span>
+  );
+}
+
+/** What lies there in the bar, on a slip that hangs from it, on the very first map: whoever saw that row for the first time took it for their cards (found by eight of eight, 2026-12-26). */
+function Cargo({ box, n }: { readonly box: DesignBox; readonly n: number }) {
+  const at = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = at.current, quay = document.querySelector(".hf-bar .hf-quay")?.getBoundingClientRect(), head = document.querySelector(".pl-head span")?.getBoundingClientRect(); if (el === null || quay === undefined) return;
+    /* against the page, that is still on its way in */ const page = el.offsetParent?.getBoundingClientRect(), x = (px: number): number => (px - (page?.left ?? 0)) / box.scale, from = Math.max(x(quay.left), head === undefined ? 0 : x(head.right) + 26), /* the page begins under the bar */ top = isPhone(box) ? 6 : 12;
+    el.style.top = `${top}px`;
+    // Along the row it hangs where no ship of the map is under it.
+    const there = [...document.querySelectorAll(".pl-craft, .pl-stop")].map((q) => q.getBoundingClientRect()), last = x(quay.right) - 18, bare = (at: number): boolean => { el.style.left = `${at}px`; const r = el.getBoundingClientRect(); return there.every((q) => q.width === 0 || q.right < r.left || q.left > r.right || q.top > r.bottom + 3 || q.bottom < r.top); };
+    if (!Array.from({ length: Math.max(1, Math.ceil((last - from) / 12)) }, (_, i) => from + 12 * i).some(bare)) el.style.left = `${from}px`; el.style.setProperty("--up", `${top - (quay.bottom - (page?.top ?? 0)) / box.scale}px`);
+  }, [box, n]);
+  return <p ref={at} className="pl-cargo">{CHART.cargo(n)}</p>;
+}
+type Tapped = { readonly open: string | null; readonly under: string | null; /** Squarely, and not beside it. */ readonly on: boolean; readonly ms: number };
+/** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
+/** The stop that a finger is on, or on the ships that lie there: resting on them it got no word, and tapping on them neither (found by both who played on a phone, 2026-12-26). */
+function stopUnder({ currentTarget: on, clientX: x, clientY: y }: { readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): { readonly id: string; readonly on: boolean } | null {
+  const NEAR = 5, off = (r: DOMRect): number => (r.width === 0 || x < r.left - NEAR || x > r.right + NEAR || y < r.top - NEAR || y > r.bottom + NEAR ? Infinity : Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2));
+  const best = [...on.querySelectorAll<HTMLElement>('.pl-stop[data-stop]:not([data-been="true"])')].reduce<{ readonly id: string | null; readonly far: number }>((best, el) => { const far = Math.min(off(el.getBoundingClientRect()), ...[...el.querySelectorAll(".pl-craft, .pl-ships img")].map((q) => off(q.getBoundingClientRect()))); return far < best.far ? { id: el.dataset["stop"] ?? null, far } : best; }, { id: null, far: Infinity });
+  if (best.id === null) return null; const el = on.querySelector(`.pl-stop[data-stop="${best.id}"]`)!, SURE = 2, drawn = [...el.querySelectorAll(".pl-craft, .pl-ships img, .pl-sign")].map((q) => q.getBoundingClientRect());
+  return { id: best.id, on: drawn.some((r) => r.width > 0 && x > r.left + SURE && x < r.right - SURE && y > r.top + SURE && y < r.bottom - SURE) };
+}
+/** So long the chart's music takes to die, ms. */
+const DIES = 500;
+type Passing = { readonly id: string; x: number; y: number };
+/** Pixels in 60 ms: slower than that, and the mouse has come to a stop and doesn't only pass it. */
+const SLOW = 10;
+
+/** `seen`: the chart lies open over another page and is only looked at. Nothing on it is a way to press, pointing explains as it always does, and which stop that is it remembers itself (asked for so by the owner, 2026-12-24). */
+export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readonly stop: string | null; readonly at: (stop: string | null) => void } }) {
+  const { box, model, send } = props;
+  const { obs, local } = model;
+  const touch = useInputKind() === "touch";
+  const { sails } = local, stopAt = seen === undefined ? local.stop : seen.stop, turnTo = seen?.at ?? ((stop: string | null): void => send({ kind: "local", msg: { m: "stop", stop } }));
+  const l = layout(box.size, isPhone(box), barOf(box));
+  const stops = obs?.chart.stops ?? [];
+  // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
+  const cityIs = cityRects(obs?.act, box.size, l);
+  const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
+  const { place, spots, ways, moored, faces, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => `${drawnOf(s).length}${s.returns ?? ""}`).join(), l.x, l.y, l.w, l.h]);
+  const overCity = useMemo(() => ({ ways: ways.map((x) => x.fall.points), marks: solidsOf("", stops, { spots, moored, faces }, l.phone) }), [spots, stops]);
+  const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
+  const long = herLong(l.phone);
+  // Who ends the act is read from its first day on.
+  const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined || obs === null ? null : end.group === null ? nameOf(end.foes[0]!.id) : groupName(end.group, obs.difficulty);
+  const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
+  const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
+  const berthAt = (id: string): Lying => berth(spot(id), [...solidsOf(id, stops, { spots, moored, faces }, l.phone), ...cityIs], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), long, groundOf(box.size, l, feed !== null, local.behind > 0));
+  const lying = useMemo(() => (obs === null ? null : berthAt(obs.chart.at)), [spots, moored, obs?.chart.at, stops.filter((s) => s.open).map((s) => s.id).join(), feed !== null, local.behind > 0]);
+  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways, faces, place }, cityIs, box.size, l, lying)), [spots, moored, called, lying]);
+  // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
+  useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
+  const gone = obs !== null && hasGone(obs);
+  const first = obs !== null && seen === undefined && obs.act === 1 && !went() && !gone;
+  // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
+  useEffect(() => {
+    if (sails === null) return;
+    const legs = sails.way.slice(1).flatMap((to, i) => {
+      const from = sails.way[i] ?? "";
+      const x = ways.find((q) => (q.a === from && q.b === to) || (q.a === to && q.b === from));
+      return x === undefined ? [] : [{ days: x.days, at: (t: number): At => x.fall.at(x.a === from ? t : 1 - t).p }];
+    });
+    const all = legs.reduce((sum, x) => sum + x.days, 0);
+    const [first, last] = [sails.way[0] ?? "", sails.way.at(-1) ?? ""];
+    // Toward the ship that lies across the way out the music dies as she sets out: she comes to it in silence (asked for so, 2026-12-23).
+    if (stops.find((x) => x.id === last)?.kind === "boss") sound.still(DIES);
+    const [out, home] = [berthAt(first), berthAt(last)];
+    const t0 = performance.now(), long = Math.max(1, wayMs(all) * quick());
+    let frame = 0;
+    const go = (): void => {
+      const t = Math.min(1, (performance.now() - t0) / long);
+      let left = along(t) * all;
+      const leg = legs.find((x) => (left <= x.days ? true : ((left -= x.days), false))) ?? legs.at(-1);
+      if (leg === undefined) return;
+      const on = leg.at(Math.min(1, left / leg.days));
+      const ease = (from: At, by: number): At => ({ x: on.x + (from.x - on.x) * by, y: on.y + (from.y - on.y) * by });
+      const p = t < 0.2 ? ease(out, (1 - t / 0.2) ** 2) : t > 0.8 ? ease(home, ((t - 0.8) / 0.2) ** 2) : on;
+      // She herself, whose place the page keeps until it turns.
+      under().her.style.translate = `${(p.x - out.x) * box.scale}px ${(p.y - out.y) * box.scale}px`;
+      if (t < 1) frame = requestAnimationFrame(go);
+    };
+    frame = requestAnimationFrame(go);
+    // One press ends the way, the days and their lights, but the second of two quick ones that sent her does not, nor one on the bar (asked for so, 2026-12-24).
+    const ends = (e: Event): void => {
+      if (performance.now() - t0 < 300 || (e.target instanceof Element && e.target.closest(".hf-bar") !== null) || (e instanceof KeyboardEvent && (e.repeat || !["Enter", " "].includes(e.key)))) return;
+      burns.ends(); numbers.settle(); send({ kind: "skip" });
+    };
+    for (const what of ["pointerdown", "keydown"]) window.addEventListener(what, ends, true);
+    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; for (const what of ["pointerdown", "keydown"]) window.removeEventListener(what, ends, true); };
+  }, [sails]);
+  const live = seen !== undefined || !model.shell.busy;
+  // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
+  const rest = useRef<Rest>(null);
+  useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
+  const passing = useRef<Passing | null>(null);
+  /** A press began on this very page: the end of one that turned the page belongs to the page before. */ const began = useRef(false);
+  /* Where a finger has come down, and what stood there then. It has rested ("held"): the click that some browsers give as it is lifted would set out for what it has just picked. */ const press = useRef<Tapped | "held" | null>(null);
+  const sheet = useRef({ of: stopAt, at: -Infinity }); if (sheet.current.of !== stopAt) sheet.current = { of: stopAt, at: performance.now() }; const stood = (): number => performance.now() - sheet.current.at;
+  useEffect(() => () => { passing.current = null; }, [live]);
+  const looked = stops.find((s) => s.id === stopAt && !s.been) ?? null;
+  // The card of a stop goes when the mouse has left both of them, or at once with a press on the empty chart: it stayed for good (2026-12-23).
+  const open = live && sails === null ? (looked?.id ?? null) : null;
+  useEffect(() => {
+    if (open === null) return;
+    const shuts = (): void => { passing.current = null; turnTo(null); }, gone = astray(shuts);
+    const on = (e: globalThis.PointerEvent, what: string): boolean => e.target instanceof Element && e.target.closest(what) !== null;
+    const move = (e: globalThis.PointerEvent): void => {
+      if (e.pointerType === "touch") return; const r = document.querySelector(".pl-told")?.getBoundingClientRect();
+      gone(r === undefined || on(e, ".pl-told, .pl-stop-at, button.pl-stop") ? null : Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)));
+    };
+    const down = (e: globalThis.PointerEvent): void => { if (!on(e, "button, a, [data-solid], [role=dialog], .hf-bar")) shuts(); };
+    addEventListener("pointermove", move); addEventListener("pointerdown", down);
+    return () => { gone(null); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); };
+  }, [open]);
+  // The bar says no more what going there would cost, whoever closed it.
+  useEffect(() => { if (stopAt === null) point.leave(); }, [stopAt]);
+  /* a stop that a finger has picked is put down by Undo, and nothing is taken back yet */ useEffect(() => (touch && seen === undefined && stopAt !== null ? waits(() => turnTo(null)) : undefined), [touch, stopAt, seen === undefined]);
+  if (obs === null || lying === null) return null;
+  // While she sails, the stop she goes to is still what the page tells of.
+  const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
+  const way = sails?.way ?? to?.way ?? [];
+  // Beyond a stop that she has to make first she does not come in one press.
+  const halt = to?.halts == null ? Infinity : way.indexOf(to.halts);
+  const on = (a: string, b: string): "true" | "later" | "false" => {
+    const i = way.findIndex((id, k) => (id === a && way[k + 1] === b) || (id === b && way[k + 1] === a));
+    return i < 0 ? "false" : i >= halt ? "later" : "true";
+  };
+  const here = lying, { w } = here;
+  // From the stop that is pointed at, these can be gone to in one press; the others fall away.
+  const onward = to === null ? null : journeys(obs.chart, to.id, [...stops.filter((s) => s.been).map((s) => s.id), ...to.way]);
+  const look = (id: string, mouse?: PointerEvent): void => {
+    // Where one plays by finger, a mouse that the browser makes up points at nothing: a map came with the card of a stop open that nobody had asked for (found by a player, 2026-12-28).
+    if (mouse !== undefined) { if (touch || !moved(rest.current, mouse)) return; rest.current = null; }
+    const s = stops.find((x) => x.id === id);
+    if (s === undefined || (stopAt === id && point.get().will !== null)) return;
+    if (stopAt !== id) turnTo(id);
+    point.at({ will: daysWill(obs, s.days, s.after) });
+  };
+  // The way down to the card crosses other stops. One of them opens once the mouse slows down on it, not as it passes.
+  const lookAt = (id: string, mouse?: PointerEvent): void => {
+    if (mouse !== undefined && touch) return;
+    if (mouse === undefined || to === null || to.id === id) { passing.current = null; look(id, mouse); return; }
+    if (!moved(rest.current, mouse)) return;
+    const { clientX: x, clientY: y } = mouse;
+    if (passing.current?.id === id) { passing.current.x = x; passing.current.y = y; return; }
+    const on: Passing = { id, x, y };
+    passing.current = on;
+    const wait = (was: At): void => void setTimeout(() => {
+      if (passing.current !== on) return;
+      if (Math.hypot(on.x - was.x, on.y - was.y) >= SLOW) return wait({ x: on.x, y: on.y });
+      passing.current = null;
+      look(id);
+    }, 60);
+    wait({ x, y });
+  };
+  // Its name and the days to it. The last ship has its name on the chart, and is only told the days (asked for so, 2026-12-24).
+  const words = to === null || to.kind === "boss" ? "" : stopName(to.kind, obs.act), sign = to === null || l.phone ? null : signAt(to, signWide(words, to.days), stops, { spots, moored, ways, faces }, ends, otherWay(obs) != null, box.size, l, here);
+  // She came along these.
+  const { trail } = obs.chart, other = otherWay(obs);
+  const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
+  const flowOf = (a: string, b: string): Flow => {
+    const lit = on(a, b), name = pair(a, b);
+    return lit === "true" ? "lit" : lit === "later" ? "later" : came.has(name) ? "been" : ahead.has(name) ? "next" : [a, b].every((id) => stops.some((s) => s.id === id && s.been)) ? "gone" : "open";
+  };
+  const thick = l.phone ? 0.62 : 1;
+  const flows = ways.map((x) => ({ ...x, flow: flowOf(x.a, x.b) })).sort((x, y) => RANK.indexOf(x.flow) - RANK.indexOf(y.flow));
+  // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
+  const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
+  return (
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
+      <style>{cloth(SPINE_CSS)}</style>
+      <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
+      <div className="pl" onPointerDown={(e) => { began.current = true; const finger = e.pointerType === "touch", hit = finger ? stopUnder(e) : null, id = hit?.id ?? null; press.current = finger ? { open: stopAt, under: id, on: hit?.on === true, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+        if (e.detail > 0 && !began.current) { e.stopPropagation(); e.preventDefault(); return; } began.current = false;
+        const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms, was.on); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
+        e.stopPropagation(); e.preventDefault(); if (does === "closes") { passing.current = null; turnTo(null); } else if (does === "looks") lookAt((was as Tapped).under!);
+      }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
+        {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
+        {l.phone && told}
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} landed={to === null ? null : to.after.relit} brings={obs.containers * book.numbers.relights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
+          {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
+          {flows.map((x) => {
+            const v = vessel(x.fall.points, x.flow, thick);
+            const long = Math.max(v.half + 3.4 * thick, 6 * thick);
+            const thin = x.flow === "gone" || x.flow === "open";
+            return (
+              <g key={`${x.a}-${x.b}`} data-flow={x.flow}>
+                <path d={x.fall.d} className="v-case" strokeWidth={v.half * 2 + 5 * thick} />
+                <path d={v.body} className="v-body" />
+                {!thin && x.flow !== "later" && <><path d={v.shade} className="v-shade" /><path d={v.light} className="v-light" strokeWidth={v.half * 0.42} /></>}
+                {daysOn(x).map(({ p, across: q }, i) => { const d = `M${p.x - q.x * long} ${p.y - q.y * long}L${p.x + q.x * long} ${p.y + q.y * long}`; return <Fragment key={i}><path className="v-ring" d={d} strokeWidth={6 * thick} /><path className="v-day" d={d} strokeWidth={3 * thick} /></Fragment>; })}
+              </g>
+            );
+          })}
+          {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
+        </svg>
+        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} face={faces.get(s.id)} helps={s.kind === "quiet" ? other?.who : undefined} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} goes={seen === undefined} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
+        {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
+        {to !== null && sign !== null && <span className="pl-tag" data-sails={sails !== null} style={{ left: sign.x, top: sign.y }}>{words === "" ? null : <b>{words}</b>}<Days n={to.days} /></span>}
+      </div>
+      {feed !== null && sails === null && seen === undefined && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
+      {first && to === null && sails === null && obs.containers > 0 && <Cargo box={box} n={obs.containers} />}
+      {/* She has chosen: the card would lie over the city while its lights go out (asked for so, 2026-12-24). */}
+      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} goes={touch && seen === undefined} read={() => stood() >= UNREAD} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
+    </Page>
+  );
+}
+
+/** A stop on the way, as we speak of it. */
+const passed = (stop: SeenStop, difficulty: Difficulty): string => {
+  if (stop.group === null || stop.kind === "boss") return STOPS[stop.kind].name.toLowerCase();
+  const who = groupName(stop.group, difficulty);
+  return stop.kind === "hard" ? `${STOPS.hard.name.toLowerCase()}, ${who}` : who.charAt(0).toLowerCase() + who.slice(1);
+};
+
+/** There would be one wreck only, and whoever aboard keeps it: nothing is offered then (reported 2026-12-24: a prison ship alone paid nothing, and one of its parts was offered still). That follows from how many ships there are, which is told of any fight. */
+function OnlyOne({ by, size }: { readonly by: string; readonly size: number }) {
+  return <span className="pl-only" {...useTip({ title: nameOf(by), line: linesOf(by).asks ?? "" })}><Face id={by} size={size} /><span>{CHART.only(nameOf(by))}</span></span>;
+}
+/** Whoever aboard keeps the smallest wreck, after the words that leave it out. */
+function AllBut({ by, size }: { readonly by: string; readonly size: number }) {
+  return <span className="pl-but" {...useTip({ title: nameOf(by), line: linesOf(by).asks ?? "" })}>{CHART.but} <Face id={by} size={size} /></span>;
+}
+
+/** She has gone to a stop in this act, beyond the one where she came in. */
+const hasGone = (obs: Observation): boolean => obs.chart.stops.some((s) => s.been && s.kind !== "gate");
+
+/** What the next fight begins with, each once, and how often it is there: the second of the same waits for the fight after it. */
+const beginsOf = (all: Observation["begins"]): readonly { readonly is: Begin; readonly n: number }[] => [...new Set(all)].map((is) => ({ is, n: all.filter((b) => b === is).length }));
+const Begins = ({ of: { is, n } }: { readonly of: { readonly is: Begin; readonly n: number } }) => <>{beginWords[is]}{n > 1 && <Times n={n} />}.</>;
+const Times = ({ n }: { readonly n: number }) => <b {...useTip({ title: CHART.times.title(n), line: CHART.times.line(n) })} className="pl-times">&times;{n}</b>;
+/** What stands at the stop that is pointed at, and what going there costs. */
+export function Told({ box, stop, obs, phone, goes, read = () => true, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; /** Whether it has stood there long enough for that. */ readonly read?: () => boolean; readonly left: boolean; readonly send: Props["send"] }) {
+  const begins = beginsOf(obs.begins);
+  if (stop === null) {
+    if (phone) return null;
+    // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark} </b>}{begins.map((b) => <b key={b.is}><Begins of={b} /> </b>)}{obs.awaits.length > 0 && <b>{NEWS.next(obs.awaits)} </b>}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
+  }
+  const { pays } = stop, held = pays?.person ?? null, other = otherWay(obs);
+  const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull, obs.difficulty);
+  const foes = whoOf(stop.foes), tight = !phone && box.size.w < 1600, crowd = foes.length > 3;
+  const who = crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
+  // The one ship at the end of an act is named under the heading, and not again under its picture.
+  const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group, obs.difficulty) : null;
+  const halt = obs.chart.stops.find((s) => s.id === stop.halts);
+  // What waits at the city for the day she lands, and the lights that her containers alone put on there.
+  const lands = stop.kind === "boss" && obs.act === obs.acts ? obs.landing : undefined, carried = Math.max(0, stop.after.relit - (lands?.lights ?? 0));
+  const called = obs.people.some((p) => p.id === "gwen") ? (book.people["gwen"]?.fight?.n["out"] ?? 0) : 0;
+  // What the next fight begins with; where a boss is thin is said of the boss alone.
+  const fights = stop.kind === "fight" || stop.kind === "hard" || stop.kind === "boss", starts = !fights ? [] : begins.filter((b) => b.is !== "weak" || stop.kind === "boss");
+  const full = !phone && Number(stop.after.fallen) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard") + starts.length + Number(stop.returns !== null) > 1;
+  return (
+    <aside className="pl-told" data-solid="" onClickCapture={(e) => { if (goes && e.detail > 0 && !read()) { e.stopPropagation(); e.preventDefault(); } }} data-left={left} data-tight={tight} data-fight={fights}>
+      <section className="pl-there" data-full={full}>
+        {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
+        <h2>{own ?? stopName(stop.kind, obs.act)}</h2>
+        {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
+        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{carried > 0 && <span className="hf-good">, {CHART.relit(carried)}</span>}{fights && called > 0 && stop.after.lights > 0 && <em className="hf-bad"> {CHART.called(called)}</em>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
+        {stop.after.fallen && <p className="hf-bad">{CHART.falls}</p>}
+        {stop.kind === "boss" && obs.act === obs.acts && !stop.after.fallen && <p className={volleysAt(stop.after.lights) > 0 ? "hf-good" : "hf-bad"}>{ARRIVAL.first(volleysAt(stop.after.lights))}</p>}
+        {lands !== undefined && <p className="hf-good">{CHART.lands(lands.words)}</p>}
+        {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt, obs.difficulty))}</p>}
+        {/* What the drift gives and that a prison ship hits harder is said however far off they lie: a way is planned before it is gone. */}
+        {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
+        {stop.kind === "hard" ? <p>{CHART.hits}</p> : halt === undefined && !fights && <p>{stopLine(stop.kind, obs.act)}</p>}
+        {starts.length > 0 && <p>{starts.map((b) => <em key={b.is}><Begins of={b} /> </em>)}</p>}
+        {stop.kind === "quiet" && other !== null && <p className="pl-comes"><Face id={other.who} size={phone ? 24 : 34} />{FURTHER.other.stop(other.many, other.days)}</p>}
+        {stop.returns !== null && <p className="pl-comes"><BackFace id={stop.returns} size={phone ? 24 : 34} />{COMES_BACK.line(stop.returns)}</p>}
+        {stop.kind === "boss" && obs.awaits.length > 0 && <p>{NEWS.next(obs.awaits)}</p>}
+        {goes && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
+      </section>
+      {stop.told !== null && <News told={stop.told} phone={phone} send={send} />}
+      {fights && (
+        <>
+          {foes.length > 0
+            ? <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
+            : <section className="pl-who" data-untold=""><Node kind={stop.kind} ships={stop.whose} size={phone ? 40 : 88} /></section>}
+          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
+          {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
+          {pays !== null && (
+            <section className="pl-pays">
+              {pays.kept?.all === true ? <OnlyOne by={pays.kept.by} size={phone ? 24 : 40} /> : <>
+                <h3>{CHART.each}{pays.kept !== null && <> <AllBut by={pays.kept.by} size={phone ? 20 : 26} /></>}</h3>
+                <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} {!phone && <br />}</Fragment>)}</p>
+              </>}
+              {pays.arm && <p><b>{CHART.arm}</b></p>}
+              {held?.is === "person" && <p><b>{CHART.locked(nameOf(held.id))}</b></p>}
+              {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}
+              {held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}
+            </section>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}
+export { days };

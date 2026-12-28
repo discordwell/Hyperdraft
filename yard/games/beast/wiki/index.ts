@@ -25,7 +25,7 @@ import { svg } from "../client/lines.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
-import { UNDEALT } from "../content/undealt.ts";
+import { UNMET } from "../content/undealt.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
@@ -76,7 +76,6 @@ const ROOMS: Readonly<Record<string, string>> = {
   beast_barricade: "boiler",
   beast_showers: "showers",
   beast_padded: "padded",
-  beast_eyes: "isolation",
   beast_fire_door: "fire_door",
   beast_crates: "crates",
   beast_prizes: "cupboard",
@@ -95,9 +94,9 @@ const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
-  // The Doorman with the chains and with the fire is the same man.
-  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_one/idle",
-  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_one/idle",
+  // The Doorman comes back in one shape, whomever he brings (2026-12-26, BRIEF 5.69).
+  "char/beast_a3_gate_chains/idle": "char/beast_a3_gate_two/idle",
+  "char/beast_a3_gate_fire/idle": "char/beast_a3_gate_two/idle",
 };
 
 /** The Grey Man, of whom no final is painted, on his own page as the game's story draws him (2026-12-22). */
@@ -117,6 +116,8 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   call: { title: "Calls one in", line: "It calls one more thing into the room." },
   heal: { title: "Fright off", line: "It takes N Fright off itself." },
   hesitate: { title: "Does nothing", line: "It does nothing this turn." },
+  lost: { title: "Skips its move", line: "It makes no move this turn." },
+  mend: { title: "Fright off", line: "It takes N Fright off itself." },
   grows: { title: "Hits harder each time", line: "This hit is N more each time it comes." },
 };
 
@@ -153,8 +154,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Every card is free",
-        // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
-        // its own thing waits for one that fits).
+        // W1 r2, looker-rules F8: not every card in a hand can be played (one that picks its own thing waits for one that fits).
         text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
         rules: rules("cage.hand"),
       },
@@ -186,6 +186,11 @@ export const wikiData: PackWikiData = {
         rules: rules("cage.their-turn"),
       },
       {
+        title: "A boss's name",
+        text: "A boss's name hangs in lit letters over the door. Frighten the boss enough in one turn to put them all out, and it is off the air: it loses its next move. The next turn they are lit again.",
+        rules: rules("cage.off-air"),
+      },
+      {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
         text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of how many are in it, and the fullest cell counts the cards you choose from: one more than it held.",
@@ -195,7 +200,7 @@ export const wikiData: PackWikiData = {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost as the room ends, the forfeit lands at the start of your next fight; in the run's last fight nothing is owed.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
@@ -238,7 +243,7 @@ export const wikiData: PackWikiData = {
   credits: [...CREDITS, NOTICE],
   licence: LICENCE_LINE,
   basedOn: BASED_ON,
-  undealt: UNDEALT,
+  undealt: UNMET,
   // What the cage keeps in its own data, on the fight's and the thing's pages, and the run between fights for the manual
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).

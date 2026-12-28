@@ -37,6 +37,7 @@ import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
 import { STOPS, fightParts, foeParts, runParts } from "./parts.ts";
+import { BUCKS_TOO, OWN, STANDS } from "./road.ts";
 
 /** The rule sections by the player's words: the train's rules, and the ash's. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { train: "The train", ash: "Cinders" };
@@ -116,7 +117,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Your cards become a train",
-        text: "You can couple a card on an empty carriage instead of playing it. It activates as you end your turn, and every turn from then on. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
+        text: "You can couple a card on an empty carriage instead of playing it. It activates as you end your turn, and at the start of every turn from then on. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
@@ -141,8 +142,8 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Highball",
-        text: `For ${t.highball} energy as you end your turn, your whole train activates once more, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
-        rules: rules("train.highball", "ash.throw", "ash.shuffle", "ash.burn"),
+        text: `For ${t.highball} energy as you end your turn, your whole train activates once more, past the Drag. It puts a Cinder in your discard pile for every carriage that activated. One still in your hand as your turn ends burns you for ${ash.burn}. Playing it for ${ash.costs} energy gets rid of it.`,
+        rules: rules("train.highball", "ash.throw", "ash.play", "ash.burn"),
       },
       {
         title: "Wide open",
@@ -171,7 +172,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead. Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. ${OWN ? `A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}. A rider's carriage has a rule of its own for the card on it. On a full train it takes the place of a plain one, and you get ${t.pickUpAtCap} money. ${STANDS} ${BUCKS_TOO}` : `A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead.`} Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
         rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.berth"),
       },
     ],

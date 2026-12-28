@@ -102,7 +102,7 @@ export const nameSize = (m: EncounterModel): number => (m.layout.phone === true 
  * next man's. Regression (2026-12-24, a first player on a phone): Bridget's stood at the detective's feet, she herself
  * was behind his health, and he was taken to be called Bridget.
  */
-export function faceShows(m: Pick<EncounterModel, "layout">, e: Pick<Extra, "box">): boolean {
+function faceShows(m: Pick<EncounterModel, "layout">, e: Pick<Extra, "box">): boolean {
   const { layout: l } = m;
   const face = faceOf(e.box);
   return ![l.runBar, l.leftColumn, l.playerPlate, ...(l.health === undefined ? [] : [l.health])].some((r) => overlaps(face, r));
@@ -131,13 +131,18 @@ const HIS = 0.45;
  * five along a wall are nearer each other there than their names are long. So on a small desk (seen at 1024 by 768,
  * 2026-12-24: in the Midnight Incline three names in a row lay on one another). `size`: how large he has them.
  */
-export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
+function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   const { feet, height } = m.layout.augie;
-  if (Math.abs(feet.x - e.feet.x) < height * HIS) {
+  const byHim = (x: Extra): boolean => x.kind === "person" && Math.abs(feet.x - x.feet.x) < height * HIS;
+  if (byHim(e)) {
+    // Two of them there stand on one line over their heads, and each gives way by half of what the names run into each other.
+    // Regression (a stranger on a phone, 2026-12-28): he went over to them for the last step, and it read OLD TUESDAY OSA QUILL.
+    const wide = (x: Extra): number => x.name.length * size * 0.42 + 12;
+    const aside = m.extras.filter((x) => x !== e && byHim(x)).reduce((sum, x) => sum + (Math.sign(e.feet.x - x.feet.x) * Math.max(0, (wide(e) + wide(x)) / 2 + 6 - Math.abs(e.feet.x - x.feet.x))) / 2, 0);
     const top = Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8);
     // On a small phone that is as high as the first man's signs, and it ends before them.
-    const first = m.layout.phone === true ? Math.min(...m.layout.chips.filter((c) => c.foot > top).map((c) => c.x)) - 4 - (e.name.length * size * 0.42 + 12) / 2 : Infinity;
-    return { position: "absolute", top, zIndex: 1, left: Math.min(Math.max(4, e.feet.x), first), transform: "translateX(-50%)" };
+    const first = m.layout.phone === true ? Math.min(...m.layout.chips.filter((c) => c.foot > top).map((c) => c.x)) - 4 - wide(e) / 2 : Infinity;
+    return { position: "absolute", top, zIndex: 1, left: Math.min(Math.max(4, e.feet.x + aside), first), transform: "translateX(-50%)" };
   }
   const col = m.layout.leftColumn;
   const phone = m.layout.phone === true;

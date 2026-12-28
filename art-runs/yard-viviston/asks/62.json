@@ -1,0 +1,34 @@
+[
+ {
+  "out": "../in/look/sentence-front.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has cut it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is a block of stone as large as a house, of one even, matt, pale silver-grey, dense and heavy, without a single seam, plate, bolt, crack, scratch, stain or repair, no brick, no marble veins, no tool marks. The outline is exactly that of the second reference, line for line, same size, same place in the picture: that flat shape is no painting, it only says where the stone ends and where one surface meets the next. The block is seen exactly from the front, so that nothing is seen of it but its one face, without any perspective. The face is a plain, flat, quite empty plane, a little wider than high. Only the light changes on it, very slowly, a shade lighter at the upper left than at the lower right, and the grain of the stone is so quiet that twelve such blocks laid side by side look like one stone: no spot, no streak, no mark that one would find again. All its edges are dead straight and sharp, its corners are sharp too: no rounding, no bevel, no frame, no rim of light along any edge, for others like it lie close against it on every side. No line of light and no gold anywhere, on it or round it: the game lays these itself.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "refs/sentence-front.webp"
+  ]
+ },
+ {
+  "out": "../in/look/sentence-side.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has cut it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is a block of stone as large as a house, of one even, matt, pale silver-grey, dense and heavy, without a single seam, plate, bolt, crack, scratch, stain or repair, no brick, no marble veins, no tool marks. The outline is exactly that of the second reference, line for line, same size, same place in the picture: that flat shape is no painting, it only says where the stone ends and where one surface meets the next. Exactly the block of the third reference: same stone, same face, same size, same place, with one change: one now sees its left side too, as the narrow slanting strip along the left edge of the face. That side is flat and plain and looks towards the light: a little lighter and colder than the face where it meets it, and slowly darker towards its far edge. All its edges are dead straight and sharp, its corners are sharp too: no rounding, no bevel, no frame, no rim of light along any edge, for others like it lie close against it on every side. No line of light and no gold anywhere, on it or round it: the game lays these itself.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "refs/sentence-side.webp",
+   "../in/look/sentence-front.png"
+  ]
+ },
+ {
+  "out": "../in/look/sentence-under.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has cut it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is a block of stone as large as a house, of one even, matt, pale silver-grey, dense and heavy, without a single seam, plate, bolt, crack, scratch, stain or repair, no brick, no marble veins, no tool marks. The outline is exactly that of the second reference, line for line, same size, same place in the picture: that flat shape is no painting, it only says where the stone ends and where one surface meets the next. Exactly the block of the third reference: same stone, same face, same size, same place, with one change: one now sees its underside too, as the low slanting strip under the lower edge of the face. The underside is flat and plain and looks away from the light: a deep blue-grey shadow, about a third as bright as the face, a shade lighter towards its left end, and never black, for it hangs before a black sky. One feels the weight of the stone in it. All its edges are dead straight and sharp, its corners are sharp too: no rounding, no bevel, no frame, no rim of light along any edge, for others like it lie close against it on every side. No line of light and no gold anywhere, on it or round it: the game lays these itself.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "refs/sentence-under.webp",
+   "../in/look/sentence-front.png"
+  ]
+ }
+]

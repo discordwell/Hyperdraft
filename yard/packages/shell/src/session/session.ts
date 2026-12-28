@@ -9,15 +9,17 @@
 // the browser's run log box (runlog.ts) only for a run started while RECORD RUNS is on, and only until it is switched off
 // (`stayHome`): what is sent of a run is whole from its start, or stops.
 
-import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
+import type { ClientInfo, RunMark } from "@yard/protocol";
+import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameClient, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
-import { ENVELOPE_VERSION } from "../game.ts";
+import { ENVELOPE_VERSION, offeredAs } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
+import { actsBehind } from "../kept/acts.ts";
 import type { FightKept, FightsKept } from "../lookback/kept.ts";
 import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
+import type { Told } from "../lookback/talk.ts";
 import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, setAside, writeSlot } from "./save.ts";
@@ -26,7 +28,7 @@ import { deltaOf, patched } from "./delta.ts";
 import { seenIn } from "./seen.ts";
 import type { Begins, Taken, Way } from "./way.ts";
 import { didBy } from "./did.ts";
-import { beginsAt, floorOf, holding, isAgain, keysOf, settles, stepped, wayFrom } from "./way.ts";
+import { beginsAt, floorOf, holding, isAgain, keysOf, stepped, trimmed, wayFrom } from "./way.ts";
 
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
@@ -35,7 +37,7 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 export type SessionMode = "run" | "fixture";
 
 /** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace, and whether it can look back at a lost fight (game.ts `GameClient.lookback`), which its runs' fights are then kept for. */
-export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown };
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown } & Pick<GameClient<G>, "sort" | "kept">;
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -55,7 +57,7 @@ export type SessionInit<G extends GameShape> = {
   readonly by?: string | undefined;
   /** Where the run stands, in words, written into its save (game.ts `Envelope.at`). */
   readonly at?: (obs: ObsOf<G>) => string | null;
-  /** The fight or the stop the run stands in (stood.ts `placeOf`): where another begins, its save keeps the state. */
+  /** The stop the run stands at (stood.ts `stopOf`): where another begins UNDO goes no further back on Regular, and its save keeps the state. */
   readonly place?: (obs: ObsOf<G>) => string | null;
 };
 
@@ -66,6 +68,8 @@ export type Accepted<G extends GameShape> = {
   /** The presented view of the new state. */
   readonly expected: ViewOf<G>;
   readonly kind: "own" | "other";
+  /** The fight the step ends, as the engine's marks say it; null for one that ends none. */
+  readonly fought: Extract<RunMark, { readonly t: "fought" }> | null;
 };
 
 export type Refusal = { readonly ok: false; readonly reason: string };
@@ -97,14 +101,14 @@ type Behind<G extends GameShape> = { readonly keys: readonly ActionKey[]; readon
 /** How many of the last steps a save's page holds as it opens: a stop's, or a turn's or two. */
 const NEAR = 24;
 
-/** The step over keys that this build plays otherwise. */
-const leap = (over: readonly ActionKey[]): Taken => ({ key: over[0]!, undoable: true, act: false, fight: true, stop: true, over });
+/** The step over keys that this build plays otherwise. `stop`: a fight or a stop begins where they lead. */
+const leap = (over: readonly ActionKey[], stop: boolean): Taken => ({ key: over[0]!, undoable: true, won: false, fight: true, stop, over });
 
-/** A run before its end was counted. */
-const going = (run: RunKept | null): RunKept | null => {
+/** A run before its end was counted, with these acts behind it. */
+const going = (run: RunKept | null, acts: RunKept["acts"]): RunKept | null => {
   if (run === null) return null;
   const { end: _, ...rest } = run;
-  return rest;
+  return acts === undefined ? rest : { ...rest, acts };
 };
 
 /** Whether two moments stand in the same fight, or between the same two. */
@@ -113,6 +117,7 @@ const sameFight = <G extends GameShape>(a: FightsKept<G> | null, b: FightsKept<G
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
   private readonly engine: Engine<G>;
+  private readonly game: Pick<GameClient<G>, "sort" | "kept">;
   private readonly ns: Namespace;
   private legalNow: readonly Legal<G>[] | null = null;
   /** Where the run stands, what it can be taken back to and what lies ahead again (way.ts). */
@@ -123,7 +128,7 @@ export class Session<G extends GameShape> {
   private end: string | null = null;
   /** The states along the way as the save has them, each by the one before it: made once, for every step writes the save. */
   private readonly told = new WeakMap<object, { readonly was: object; readonly is: Delta }>();
-  /** Where the way back ends (way.ts `settles`): a run's own difficulty, and a fixture's by its state; a game that says none is as on Hard. */
+  /** Where the way back ends (way.ts `floorOf`): a run's own difficulty, and a fixture's by its state; a game that says none is as on Hard. */
   readonly difficulty: Difficulty;
   private readonly store: KeyValueStore | null;
   private readonly kept: () => unknown;
@@ -139,6 +144,7 @@ export class Session<G extends GameShape> {
 
   constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G> & { readonly won?: boolean; readonly fights?: FightsKept<G> | null; readonly begins?: Begins }) {
     this.engine = game.engine;
+    this.game = game;
     this.ns = game.ns;
     this.mode = init.mode;
     this.store = init.store;
@@ -183,14 +189,14 @@ export class Session<G extends GameShape> {
     return s;
   }
 
-  /** A state opened as a fixture (a frame's save, a test): it writes nothing and records nothing. */
-  static fixture<G extends GameShape>(game: SessionGame<G>, state: StateOf<G>, profile: ProfileOf<G>): Session<G> {
-    return new Session(game, state, { mode: "fixture", store: null, profile });
+  /** A state opened as a fixture (a frame's save, one of the game's starts, a test): it writes nothing and records nothing. `place`: as `SessionInit.place`. */
+  static fixture<G extends GameShape>(game: SessionGame<G>, state: StateOf<G>, profile: ProfileOf<G>, place?: (obs: ObsOf<G>) => string | null): Session<G> {
+    return new Session(game, state, { mode: "fixture", store: null, profile, ...(place === undefined ? {} : { place }) });
   }
 
   /** A fixture that stands where this session stands now: a lesson's step goes back to where it began (app/store.ts). */
   copy(): Session<G> {
-    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.now.state, this.now.profile);
+    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.now.state, this.now.profile, this.place);
   }
 
   /** The moment the run stands at. */
@@ -241,28 +247,39 @@ export class Session<G extends GameShape> {
   }
 
   /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. */
-  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null } | null {
+  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null; readonly fought: Accepted<G>["fought"] } | null {
     const { engine } = this;
     const r = engine.step(was.state, key);
     if (!r.ok) return null;
     const obs = seenIn(engine, r.state);
     const ended = engine.ended(r.log);
     const marks = engine.marks?.(r.log, was.obs, obs) ?? [];
-    const place = this.place(obs);
     return {
       to: {
         state: r.state,
         obs,
         profile: ended !== null && this.mode === "run" ? engine.profiles.afterRun(was.profile, r.state, ended) : was.profile,
         won: ended === null ? was.won : ended === "won",
-        run: going(was.run),
+        run: going(was.run, actsBehind(this.game, was.run?.acts, was.obs, obs)),
         fights: was.fights === null ? null : keptAfter(was.fights, key, marks, r.state, ended),
       },
-      taken: { key, undoable: engine.undoable(r.action, r.log, was.state), act: ended === "won" || marks.some((m) => m.t === "fought" && m.act === true && m.result === "won"), fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (place !== null && place !== this.place(was.obs)) },
+      taken: { key, undoable: engine.undoable(r.action, r.log, was.state), won: ended === "won", fight: marks.some((m) => m.t !== "play"), stop: marks.some((m) => m.t === "fight") || (!marks.some((m) => m.t === "fought") && this.comesTo(obs, was.obs)) },
       action: r.action,
       log: r.log,
       ended,
+      fought: marks.findLast((m) => m.t === "fought") ?? null,
     };
+  }
+
+  /** Whether one has come to another stop between these two pages. What a fight paid is none, whatever the game calls that page. */
+  private comesTo(obs: ObsOf<G>, was: ObsOf<G>): boolean {
+    const stop = this.place(obs);
+    return stop !== null && stop !== this.place(was);
+  }
+
+  /** Whether the page a stretch between two posts leads to is where a fight or a stop begins: a post in a fight is its start. */
+  private startsAt(obs: ObsOf<G>, was: ObsOf<G>): boolean {
+    return this.engine.opening?.(obs) != null || this.comesTo(obs, was);
   }
 
   private committed(was: Moment<G>, r: NonNullable<ReturnType<Session<G>["from"]>>): Committed<G> {
@@ -284,7 +301,7 @@ export class Session<G extends GameShape> {
     this.steppedOn(taken, to, ended !== null);
     this.record(taken.key, to.state, r.log, this.keeps(), ended);
     this.save();
-    return { ok: true, committed, expected: this.engine.present(to.state), kind: this.engine.own(r.action) ? "own" : "other" };
+    return { ok: true, committed, expected: this.engine.present(to.state), kind: this.engine.own(r.action) ? "own" : "other", fought: r.fought };
   }
 
   /**
@@ -321,12 +338,19 @@ export class Session<G extends GameShape> {
 
   /** The way goes on by a step; one that settles what was before it leaves nothing behind. */
   private steppedOn(taken: Taken, to: Moment<G>, over: boolean): void {
-    const ahead = this.way.at < this.way.steps.length, again = isAgain(this.way, taken.key);
+    const ahead = this.way.at < this.way.steps.length, again = isAgain(this.way, taken.key), first = this.way.moments[0];
     if (ahead && !again) this.beyond = [];
     else if (!ahead) this.beyond = this.beyond.slice(1);
     const on = stepped(this.way, taken, (again ? this.endOf(to, this.way.moments[this.way.at + 1]!.state) : null) ?? to, this.difficulty);
-    if (settles(taken, this.difficulty)) this.behind = null;
     this.wayOn(over ? holding(on, null, this.difficulty) : on);
+    // Before where it begins now nothing is gone back to, by a turn held whole neither: that is never further back than what is held.
+    if (this.way.moments[0] !== first || floorOf(this.way, this.difficulty) > 0) this.behind = null;
+  }
+
+  /** The way cut to what UNDO reaches on it now, once more of it is here than when it was last stepped on. */
+  private cut(): void {
+    this.way = trimmed(this.way, this.difficulty);
+    if (floorOf(this.way, this.difficulty) > 0) this.behind = null;
   }
 
   /** Whether the last step can be taken back still, by UNDO or with its whole turn. */
@@ -381,7 +405,7 @@ export class Session<G extends GameShape> {
   /** A step's name, or with `done` what a player did by it ("you played Brace"), read on the page it was taken on; a stretch's by its first, where this build still has that one there. */
   private stepName(i: number, done = false): string {
     const { obs } = this.way.moments[i]!, { key, over } = this.way.steps[i]!;
-    if (over !== undefined && !this.engine.legal(obs).some((l) => l.key === key)) return "what you did there";
+    if (over !== undefined && !this.engine.legal(obs).some((l) => l.key === offeredAs(key))) return "what you did there";
     return done ? `you ${didBy(this.engine, obs, key).did}` : this.engine.name(obs, key);
   }
 
@@ -406,7 +430,7 @@ export class Session<G extends GameShape> {
     return now === null ? null : this.way.moments[now.to]!.obs;
   }
 
-  /** Where the way back begins: with the run, or later (on Regular an act's boss was beaten there: way.ts). */
+  /** Where the way back begins: with the run, with the fight or the stop one stands at, or later (way.ts). */
   begins(): Begins {
     return beginsAt(this.way, this.difficulty);
   }
@@ -559,13 +583,14 @@ export class Session<G extends GameShape> {
         steps.splice(from);
         const { fights } = moments[0]!;
         moments.push({ ...moments[0]!, state: to.state, obs: seenIn(this.engine, to.state), fights: fights === null ? null : keptAt(this.engine, to.state, to.before) });
-        steps.push(leap(over));
+        steps.push(leap(over, !last && this.startsAt(moments.at(-1)!.obs, moments[from]!.obs)));
       }
       Object.assign(behind, { at: to.at, past: behind.past + 1, from: steps.length });
       if (!last) continue;
       const n = steps.length;
       this.way = { ...way, moments: [...moments.slice(0, n), ...way.moments], steps: [...steps, ...way.steps], at: way.at + n, turn: way.turn === null ? null : { ...way.turn, from: way.turn.from + n } };
       this.behind = null;
+      this.cut();
     }
     while (this.beyond.length > 0) {
       if (!on()) return false;
@@ -654,7 +679,7 @@ export class Session<G extends GameShape> {
   private wayOf(undo: UndoHistory<G>, begins: Begins): void {
     const { now } = this;
     const keys = undo.keys as readonly ActionKey[];
-    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights });
+    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run, now.run?.acts), fights });
     const started = (): FightsKept<G> | null => {
       if (now.fights === null || undo.fights === undefined) return now.fights === null ? null : keptBack(now.fights, keys.length);
       const { before, now: fight } = undo.fights;
@@ -662,7 +687,7 @@ export class Session<G extends GameShape> {
       const base = fight.base === "here" ? undo.base : fight.base === "now" ? now.fights.now?.base : fight.base.state;
       return { before, now: base === undefined ? null : ({ ...fight, base } as FightKept<G>) };
     };
-    const posts = this.postsOf(undo);
+    const posts = this.postsOf(undo), began = posts === null ? [] : [...posts];
     // The last steps, from a moment on: `whole` where they lead to where the run stands. The record says what was played, and the
     // way back is only a convenience, so what leads elsewhere is not trusted.
     const heldFrom = ({ at, state }: { readonly at: number; readonly state: StateOf<G> }) => {
@@ -683,7 +708,7 @@ export class Session<G extends GameShape> {
       const last = posts.findLast((p) => p.at > near.at && p.at < keys.length);
       if (last !== undefined) held = heldFrom(last);
       const { n, moments, whole } = held;
-      if (!whole) held = { ...held, moments: [moments[0]!, now], steps: [leap(keys.slice(n))] };
+      if (!whole) held = { ...held, moments: [moments[0]!, now], steps: [leap(keys.slice(n), false)] };
       if (n > 0 && posts.every((p) => p.at !== n)) posts.push({ at: n, state: near.state, before: moments[0]!.fights?.before ?? null });
     }
     const { n, moments, steps, whole } = held;
@@ -691,6 +716,20 @@ export class Session<G extends GameShape> {
     if (n > 0) this.behind = { keys: keys.slice(0, n), posts: posts?.filter((p) => p.at <= n) ?? null, moments: [moment(undo.base, started())], steps: [], at: 0, past: 0, from: 0 };
     this.beyond = (undo.ahead ?? []) as readonly ActionKey[];
     this.end = undo.end ?? null;
+    if (this.difficulty === "regular" && this.behind !== null) this.behind = this.sinceStop(this.behind, began.filter((p) => p.at <= n));
+    this.cut();
+  }
+
+  /** Of the older part of a way, what is since the last fight or stop that began in it (`posts`): a save of before 2026-12-26 holds more than UNDO goes back over now. Null where nothing is left of it. */
+  private sinceStop(behind: Behind<G>, posts: readonly Post<G>[]): Behind<G> | null {
+    const seen = [behind.moments[0]!.obs, ...posts.map((p) => seenIn(this.engine, p.state))];
+    const from = posts.findLastIndex((_, i) => this.startsAt(seen[i + 1]!, seen[i]!)), post = posts[from];
+    if (post === undefined) return behind;
+    this.way = { ...this.way, begins: "stop" };
+    const n = behind.keys.length, { fights } = this.now;
+    if (post.at === n) return null;
+    const first: Moment<G> = { ...behind.moments[0]!, state: post.state, obs: seen[from + 1]!, fights: fights === null ? null : keptAt(this.engine, post.state, post.before) };
+    return { ...behind, keys: behind.keys.slice(post.at), posts: behind.posts!.filter((p) => p.at > post.at).map((p) => ({ ...p, at: p.at - post.at })), moments: [first], steps: [] };
   }
 
   /** The run's seed, shown once the run is over (§7.8): public only then. */
@@ -717,6 +756,14 @@ export class Session<G extends GameShape> {
   lostFight(): FightKept<G> | null {
     const now = this.now.fights?.now ?? null;
     return now?.lost === true ? now : null;
+  }
+
+  /** What was found of the fight this run was lost in goes with it (lookback/asking.ts). */
+  whyTold(fight: FightKept<G>, told: Told): void {
+    if (this.lostFight() !== fight) return;
+    const { moments, at } = this.way;
+    this.way = { ...this.way, moments: moments.map((m, i) => (i === at ? { ...m, fights: { ...m.fights!, now: { ...fight, told } } } : m)) };
+    this.save();
   }
 
   /** What the runs remembered here need of this one (past.ts), or null for one whose save says none of it. */

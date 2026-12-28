@@ -4,10 +4,12 @@
 // runs only for one that lands: a preview that needs it runs on a copy of the fight.
 // 1. While a `noHits` holds nothing comes of it: no Block goes, no carriage. `softer` takes its share off the first of the turn.
 // 2. The carriage it is aimed at, by its `CarFlag` (foe-words/cars.ts): none there, it lands on Daisy.
-// 3. Her Block meets it, but for what the Strength of a foe with `past` adds to it. What gets past destroys a carriage that `saves`, and then it deals nothing, her Block kept too.
+// 3. Her Block meets it, but for what the Strength of a foe with `past` adds to it. What gets past destroys a carriage that `saves` her from all of it, and then it deals nothing, her Block kept too.
 // 4. Else the carriage takes its part of that (`takes`) and is destroyed, and of a hit that goes `through`, each one behind
 //    it takes its part in turn. Under fork F4's `carHit: "hold"` a carriage goes with the last of its Hold.
-// 5. Daisy takes the rest.
+// 5. While something is left for Daisy, each carriage that `saves` her from so much is destroyed, front to back, and takes that
+//    off it.
+// 6. Daisy takes the rest.
 //
 // `hitLanded` (its `afterHit`): once it has landed it is heard: that Block took all of it (`stopped`), the carriage it was
 // aimed at (`struck`), and that a foe has hit (`foeHits`, whatever came of it). A carriage the hit destroyed hears it too: it
@@ -24,10 +26,12 @@ import { pastBlock } from "./foe-words/past.ts";
 import { settleFoes } from "./foes.ts";
 import type { About } from "./hear.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
+import type { Held } from "./holds.ts";
 import { held, holding, holdsNow, useOne, wear } from "./holds.ts";
 import { leave, newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { coupledFlatcars, laidStand } from "./who.ts";
+import { tellsTheirs } from "./whose.ts";
 
 /** A foe's hit as it comes: its number before Block, its words, and the foe, or null. */
 type Hit = { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null };
@@ -56,14 +60,21 @@ export function carHit(ctx: TrainCtx, hit: Hit, block: number): HitAnswer {
   const over = n - Math.min(stops, Math.max(0, block));
   turn.stops = n > 0 && over === 0;
   if (over > 0 && saves(ctx, landing, n)) return { pass: 0, block: true };
-  const pass = n - (over > 0 ? carsTake(ctx, landing, over, hit.flags.includes(THROUGH)) : 0);
+  let pass = n - (over > 0 ? carsTake(ctx, landing, over, hit.flags.includes(THROUGH)) : 0);
+  // Block gained as a carriage went meets what is left of the hit too.
+  const past = (): number => pass - Math.min(pass, stops, Math.max(0, block + port.block() - had));
+  for (const h of over > 0 ? held(ctx, "saves") : []) {
+    if (h.rule.n === undefined || past() <= 0 || port.over() || !goesForHer(ctx, landing, h)) continue;
+    const less = Math.min(h.rule.n, past());
+    landing.took.push({ card: h.card!, flatcar: h.flatcar!, n: less });
+    pass -= less;
+  }
   // What a carriage did as it went won the fight: nothing of the hit is left to land.
   if (over > 0 && port.over()) {
     landing.none += pass;
     return { pass: 0, block: true };
   }
-  // Block gained as a carriage went meets what is left of the hit too.
-  const reaches = pass - Math.min(pass, stops, Math.max(0, block + port.block() - had));
+  const reaches = past();
   if (hit.source !== null && reaches > 0) turn.reached[String(hit.source)] = (turn.reached[String(hit.source)] ?? 0) + reaches;
   return { pass, block: true, ...(stops === n ? {} : { stops }) };
 }
@@ -88,16 +99,22 @@ function lands(ctx: TrainCtx, amount: number): number {
   return Math.max(0, n);
 }
 
-/** The first carriage that `saves` is destroyed in the hit's place, whatever the hit was aimed at. One that can't be destroyed saves nobody. */
+/** The first carriage that `saves` her from a whole hit is destroyed in its place, whatever the hit was aimed at. */
 function saves(ctx: TrainCtx, landing: Landing, n: number): boolean {
-  for (const h of held(ctx, "saves")) {
-    if (h.card === null || h.flatcar === null || !destroys(ctx, landing, h.flatcar, "discard", "saved")) continue;
-    useOne(ctx, h);
-    landing.took.push({ card: h.card, flatcar: h.flatcar, n });
-    if (h.rule.rest === true) ctx.s.lasting.push({ key: `saved.${h.card}.${ctx.port.turn()}`, by: h.card, rule: { do: "while", what: "noHits", till: "nextTurn" }, till: "nextTurn" });
-    return true;
-  }
-  return false;
+  const h = held(ctx, "saves").find((x) => x.rule.n === undefined && goesForHer(ctx, landing, x));
+  if (h === undefined) return false;
+  landing.took.push({ card: h.card!, flatcar: h.flatcar!, n });
+  return true;
+}
+
+/** A carriage that `saves` is destroyed for it. False for one that can't be destroyed, which saves nobody, and for one gone already. */
+function goesForHer(ctx: TrainCtx, landing: Landing, h: Held<"saves">): boolean {
+  if (h.card === null || h.flatcar === null || ctx.s.cars[at(h.flatcar)] !== h.card) return false;
+  if (!destroys(ctx, landing, h.flatcar, "discard", h.rule.n === undefined ? "saved" : undefined)) return false;
+  tellsTheirs(ctx, h.rule, h.card, h.flatcar);
+  useOne(ctx, h);
+  if (h.rule.rest === true) ctx.s.lasting.push({ key: `saved.${h.card}.${ctx.port.turn()}`, by: h.card, rule: { do: "while", what: "noHits", till: "nextTurn" }, till: "nextTurn" });
+  return true;
 }
 
 /** What the carriages take of the `over` that gets past Block: the one the hit is aimed at, and where it goes `through`, each one behind. */

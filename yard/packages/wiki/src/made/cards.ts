@@ -75,7 +75,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     return {
       id: def.id, name: def.name, kind, rarity: def.rarity, ...(group === undefined ? {} : { group }),
       tiers: tiersOf(game, own, def, (s) => m.mark(s, to)),
-      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
+      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(own.cardsFrom?.[def.id] === undefined ? {} : { from: own.cardsFrom[def.id]! }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
     };
   });
 }
@@ -91,7 +91,7 @@ export function relicsOf(game: Game, own: OwnEntries, m: Marker): RelicEntry[] {
     const words = m.words(text);
     const from = def.acts?.[0];
     const goes = own.goes?.(to) ?? [];
-    const cost = price[def.rarity];
+    const cost = def.found === true ? c.economy.finds?.price : price[def.rarity];
     const { told, source } = own.relics?.[def.id] ?? {};
     return {
       id: def.id, name: def.name, text: m.mark(text, to), rarity: def.rarity, ...(cost === undefined || cost === 0 ? {} : { price: String(cost) }), ...(from === undefined || from === 1 ? {} : { from }),

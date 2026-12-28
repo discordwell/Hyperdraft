@@ -5,7 +5,7 @@
 import type { Foe } from "./foe.ts";
 
 /** How much harder whoever it butts pushes from then on: Fright past its nerve, as any more of it in the cage is. */
-export const BUTT = { regular: 3, hard: 4 } as const;
+const BUTT = { regular: 3, hard: 4 } as const;
 const butt = (hard: boolean): number => (hard ? BUTT.hard : BUTT.regular);
 
 export const goat: Foe = {

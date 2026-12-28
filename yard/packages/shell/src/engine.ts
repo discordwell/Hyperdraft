@@ -11,6 +11,9 @@ import type { ClientInfo, RunMark } from "@yard/protocol";
 /** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
 export type ActionKey = string & { readonly __actionKey: true };
 
+/** The key a pressed one is offered by: the end of a turn may say more, past a "~" the hand as the player has laid it (core actions.ts `hand`, BRIEF 5.182). */
+export const offeredAs = (key: string): string => key.split("~", 1)[0]!;
+
 /**
  * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
  * For "Why did I lose?" (packages/lookback) also `not`: what one did by leaving it out, where "did not" and all of the step would
@@ -78,6 +81,8 @@ export type DealMark = { readonly deal: Deal; readonly won: number; readonly tri
 /** The game's deals over a player's profile (core deals.ts `dealTable` is one). */
 export type DealTable<G extends GameShape> = {
   readonly list: readonly Deal[];
+  /** The difficulties on which the page of deals comes before a run, for whoever is laid out any; Hard alone where a game does not say. */
+  readonly on?: readonly Difficulty[];
   /** The deals laid out for a run on Hard now; none before the player has won on Hard, or lost there as far in as the game asks. */
   offered(profile: ProfileOf<G>): readonly Deal[];
   /** The one of them that the run just lost laid out, for its ending to lay beside the ways on; null for none, and absent for a game whose losses lay none. */
@@ -173,9 +178,9 @@ export type Engine<G extends GameShape> = {
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
    * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page: by a
-   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the last
-   * fight of an act won (`act`). A game that leaves it out has its runs counted with no table per fight, and the reader says
-   * so; UNDO goes back to its run's start.
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the
+   * start of a fight. A game that leaves it out has its runs counted with no table per fight, and the reader says so; UNDO
+   * then goes back to the last stop, or to its run's start.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**

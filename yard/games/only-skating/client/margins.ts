@@ -1,6 +1,7 @@
 // The lines every page of a run hangs on, in design px: how near its edges anything it draws comes, what hangs from its
 // top, and where the wall ends over her hand, which lies about the page's middle (hand-row.ts `middle`). What stands at an edge of a page, or hangs
-// from its top, takes its place from here, so that one thing stands under the other from page to page.
+// from its top, takes its place from here, so that one thing stands under the other from page to page ("a few nits in the
+// interface", the owner's look, 2026-12-23, BRIEF 5.130: her hand sat 48 px left of the middle).
 
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
@@ -14,18 +15,18 @@ export const DESK_EDGE = `clamp(${MARGIN.narrow}px, calc((100% - ${NARROW}px) * 
 
 
 /**
- * The four signs at the top right of every page of a run (corner.tsx), in design px: `sign` the size its pictures go by, the
- * deck's board and its number, what is between them, and the box all four stand in, ending at `foot`. What a page draws up
+ * The five signs at the top right of every page of a run (corner.tsx), in design px: `sign` the size its pictures go by, the
+ * deck's board and its number, on a phone under it, what is between them, and the box all five stand in, ending at `foot`. What a page draws up
  * there begins under it, or ends before it.
  */
 export type CornerSizes = { readonly sign: number; readonly deck: number; readonly n: number; readonly off: number; readonly gap: number; readonly edge: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly foot: number };
-/** The width of each and their heights, the map's and the wiki's `paper` and the radio's `high`, in `sign`. */
-export const SIGNS = { map: 1.13, wiki: 0.84, paper: 1.08, radio: 1.74, high: 1.24 } as const;
+/** The width of each and their heights, the map's and the wiki's `paper`, the speaker's and the radio's `high`, in `sign`. */
+export const SIGNS = { map: 1.13, wiki: 0.84, sound: 1.2, paper: 1.08, radio: 1.74, high: 1.24 } as const;
 export function cornerSizes(wide: number, phone: boolean): CornerSizes {
-  const k = Math.min(1, Math.max(0.8, wide / 1665)), s = phone ? { sign: 24, deck: 40, n: 20, off: 4, gap: 0, h: 38 } : { sign: 38 * k, deck: 104 * k, n: 38 * k, off: 7, gap: 14 * k, h: 48 * k };
-  const w = s.deck + s.off + 0.84 * s.n + (phone ? 3 * PHONE.tap : 3 * s.gap + (SIGNS.map + SIGNS.wiki + SIGNS.radio) * s.sign), y = phone ? 0 : 8, edge = phone ? 6 : marginOf(wide, false);
+  const k = Math.min(1, Math.max(0.8, wide / 1665)), s = phone ? { sign: 24, deck: 40, n: 19, off: 0, gap: 0, h: 38 } : { sign: 38 * k, deck: 104 * k, n: 38 * k, off: 7, gap: 14 * k, h: 48 * k };
+  const w = phone ? 5 * PHONE.tap : s.deck + s.off + 0.84 * s.n + (4 * s.gap + (SIGNS.map + SIGNS.wiki + SIGNS.sound + SIGNS.radio) * s.sign), y = phone ? 0 : 8, edge = phone ? 2 : marginOf(wide, false);
   return { ...s, w, y, edge, x: wide - edge - w, foot: Math.round(y + s.h + (phone ? 2 : 4)) };
 }
 
-/** Where what stands under the four signs begins. */
+/** Where what stands under the five signs begins. */
 export const underCorner = (wide: number, phone: boolean): number => cornerSizes(wide, phone).foot;

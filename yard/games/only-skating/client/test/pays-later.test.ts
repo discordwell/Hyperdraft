@@ -1,6 +1,5 @@
 // What a fight's place pays for its trick stands on every page the fight pays, by the place's name, and on no other
-// fight's; the coin beside it is the fight's own; and the map keeps where the trick came off.
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/pays-later.test.ts
+// fight's; and the coin beside it is the fight's own.
 
 import { expect, it } from "vitest";
 import type { ActionKey, GameState } from "../../../../packages/core/src/index.ts";
@@ -12,7 +11,6 @@ import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.t
 import type { Diary } from "../diary.ts";
 import { placeOf, wonOf } from "../diary.ts";
 import { engine } from "../engine.tsx";
-import { NEW_ROAD, roadAfter } from "../hindsight.ts";
 
 const seen = (s: GameState) => engine.observe(s) as unknown as Parameters<typeof wonOf>[0]["before"];
 /** What the pages after a run of her presses say was paid: by the place, and by the fight. */
@@ -58,12 +56,3 @@ const pagesFrom = (was: ReturnType<typeof pages>, s: GameState, key: (s: GameSta
   const took = { before: seen(s), after: seen(out.state), shown: out.events as never };
   return { state: out.state, place: placeOf(took, was), won: wonOf(took, was) };
 };
-
-it("is kept by the map at the stop where it came off, on its act's page alone", () => {
-  const map = (at: string) => ({ screen: { view: "encounter", enemies: [] }, run: { act: 2, hp: 1, maxHp: 1, gold: 0, map: { at, next: [], stops: [] } } }) as never;
-  const road = roadAfter({ key: "land", before: map("s3"), after: map("s3"), came: true }, NEW_ROAD);
-  expect(road.came).toEqual(["s3"]);
-  expect(roadAfter({ key: "x", before: { ...(map("t1") as object), run: { act: 3, hp: 1, maxHp: 1, gold: 0 } } as never, after: map("t1") }, road).came, "another act's page").toEqual([]);
-  // Regression (2026-12-24, seen on the first map of Act 3): until her first step there, two stops and the boss wore the ring she had struck an act before.
-  expect(roadAfter({ key: "on", before: map("s3"), after: { ...(map("s3") as object), run: { act: 3, hp: 1, maxHp: 1, gold: 0, map: { at: null, next: [], stops: [] } } } as never }, road).came, "the first page of the next act").toEqual([]);
-});

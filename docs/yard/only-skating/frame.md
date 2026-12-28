@@ -55,6 +55,12 @@ number to watch: those four stand together at the top right (The corner, below).
 sum it comes from over it. Without a line only the wax is seen. Each shows its picture above a dark band with its number, never under it. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
 to read so lies as one pile that adds up. Dragged, the tricks and the total themselves go along under the pointer, on the iron under whoever would take
 them. Where her part is too narrow for it (the Last Park) it stands on the iron's free left end.
+With No Brakes under her board its wheel (`client/brakes.tsx`) lies at the left end of the line, before the first card and as high as one, and keeps that place
+however close the cards lie, on a phone too. Until her first trick of the turn it is bare and still. Then its band has that kind's colour and signs, it turns, and
+its hub says how often the next one of the kind counts (×2, ×3, ×4), faster and heard a step higher with each. A card of the kind in her hand has its real
+numbers, and the wheel's sign with ×3 where a stamp stands. It does not glow, and with motion off it only changes.
+When it goes round she rides past in front of all of them and home from the other side, and a ring is scratched there, once more with each round of the turn;
+the first time in a fight NO BRAKES is sprayed over the stage. The landing counts by rounds, the wheel stands still for a quarter second, and its number is twice as large.
 
 **Who is next in** (`client/next-in.tsx`) hangs at the top, left of the corner: one head for each who steps in, the blow of the way in as a red splash, whoever comes
 later smaller behind a stroke. Where there is no room for a head each it counts them. What they hit for once they are in is under the pointer.
@@ -217,6 +223,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 | --- | --- | --- |
 | Their blows | over each foe | a red splash: all his blows of the turn together as a landing lets them through, before her Block |
 | What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
+| What a landing takes off it by felling one of them (the Levy) | the same | one who falls and −1; the splash keeps what comes while all of them stand, whichever end is pointed at |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
 | They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
 | What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the clock of that turn, the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster, and then the bolt without the clock |
@@ -411,6 +418,8 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
   her board, and the tail's word turns to TAKE IT. That takes it, and so does a second press. Another press chooses another; Escape, or a press beside, none.
 - **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
   (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
+- **No Brakes is the one thing on the wall that moves:** it turns on its bolt, half a turn a second, until a pointer or a finger is on it. Taken, it falls onto the kerb and
+  rolls to where her parts are. After a fight won with it, "4 rounds, 3,420" is chalked under the coin.
 - **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of five cards, and Wheels whole beside them. A price is
   painted coins under its thing (`Coins` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
   fight could offer come first, whole, and the parts last.

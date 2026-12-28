@@ -19,6 +19,7 @@ import { botOptions, makeBot } from "../src/task.ts";
 import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import type { FromAct, Turned } from "./from-act.ts";
 import { OpensLikeAPerson, OpensWith } from "./opening.ts";
 import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
@@ -29,13 +30,20 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`, `--plans FILE`, `--opens THING`, `--overlooks N`, `--stay TURNS`, `--look all|hard`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly plans?: string; readonly opens?: string; readonly overlooks?: string; readonly stay?: string; readonly look?: string };
 
-/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
-const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
+/** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), with the deck chosen by them as well (deck-trials.ts), by what each answer is worth to the run, upgrades and shops too (weigh-draft.ts), by trial fights with the card to be made better chosen by how the deck reads (`raise`), and by plans found beforehand (plan-draft.ts). */
+const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions, laid: Laid) => Promise<Bot>>> = {
   trials: async (game, inner, o) => new (await import("./trial-draft.ts")).TrialDraftBot(game, inner, o),
   deck: async (game, inner, o) => new (await import("./deck-trials.ts")).DeckTrialsBot(game, inner, o),
+  weigh: async (game, inner, o) => new (await import("./weigh-draft.ts")).WeighDraftBot(game, inner, o),
+  plans: async (game, inner, o, laid) => {
+    if (laid.plans === undefined) throw new NoSuchPlayer("--draft plans needs the file of the plans");
+    const [{ PlanDraftBot }, { readPlans }] = [await import("./plan-draft.ts"), await import("./plans.ts")], { plans } = readPlans(readFileSync(laid.plans, "utf8"));
+    return new PlanDraftBot(game, inner, plans, plans.some((p) => p.others === "trials") ? await BY_TRIALS["trials"]!(game, inner, o, laid) : inner);
+  },
+  raise: async (game, inner, o, laid) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o, laid), o, RAISE_BY_READING); },
   genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),
 };
 const byTrials = (draft: string | undefined): draft is string => draft !== undefined && Object.hasOwn(BY_TRIALS, draft);
@@ -65,6 +73,10 @@ export type Start = {
   readonly again?: readonly string[];
   /** With `again`: one fight of that run in place of the whole, played by the player (given.ts). */
   readonly at?: AtFight;
+  /** In place of a run's beginning, the turn of an act it goes on from (from-act.ts). */
+  readonly from?: FromAct;
+  /** The run stops as a later act than this begins, and its row holds each act it turned. */
+  readonly toAct?: number;
 };
 
 /** Cuts a run short: past `ms` it stops at the next action, for a trial of whether a build plays at all; after so many `fights` it stops as the last of them ends. */
@@ -104,7 +116,7 @@ const LAYS: readonly Lay[] = [
   {
     // The ways to draft that are the kit's: the others are flags of the build's own sim (`playerOf`).
     flag: "draft",
-    on: (game, inner, how, { options }) => BY_TRIALS[how]!(game, inner, options(game)),
+    on: (game, inner, how, { options, laid }) => BY_TRIALS[how]!(game, inner, options(game), laid),
   },
   {
     flag: "route",
@@ -225,6 +237,12 @@ const YARD = resolve(import.meta.dirname, "../../..");
 /** Flags of the sim that say which runs to play and where they go: the command's to say, never the player's. */
 const NOT_THE_PLAYERS = ["--game", "--runs", "--seeds", "--from", "--workers", "--task-size", "--out", "--runlog", "--tier0", "--hard", "--salt"];
 
+/** The game under the tuning a run is played on, whoever plays it: the one asked for, or that of the log it starts from. */
+function tunedFor(game: Game, start: Start): Game {
+  const tuning = start.tuning ?? start.log?.tuning;
+  return tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
+}
+
 export async function playerOf(ask: Ask): Promise<Player> {
   const file = join(YARD, "..", ask.pack.module);
   if (!existsSync(file)) throw new NoSuchPlayer(`it has no ${ask.pack.module}`);
@@ -240,9 +258,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const { turned, ...others } = ask.laid;
     if (more.length > 0 || Object.keys(others).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing but --turned is laid on it`);
     const plays = turned === undefined ? name : `${name} --turned ${turned}`;
-    const its = new OwnPilotBot(base, name.slice(4), pilot);
-    const bot = turned === undefined ? its : await turnedOf(base, its, turned);
-    return { plays, play: (start, cut) => playOne(ask.game, base, bot, start, plays, parse(ask.game, []).overrides, ask.acts, cut) };
+    return {
+      plays,
+      play: async (start, cut) => {
+        const game = tunedFor(base, start), its = new OwnPilotBot(game, name.slice(4), pilot);
+        return playOne(ask.game, game, turned === undefined ? its : await turnedOf(game, its, turned), start, plays, parse(ask.game, []).overrides, ask.acts, cut);
+      },
+    };
   }
   const own = name === "genre" ? [...(await strongestFlags(ask.game)), ...GENRE] : name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
@@ -255,7 +277,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   if (Blind !== null && others.overlooks !== undefined) throw new NoSuchPlayer("the blind player thinks nothing through, so there is nothing for it to overlook");
   const its: Laid = name === "genre" ? genreOf(base) : name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
   const laid: Laid = { ...its, ...others, ...(byTrials(draft) ? { draft } : {}) };
-  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "overlooks", "look"]);
+  const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "plans", "overlooks", "look"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   let config = parse(ask.game, flags);
@@ -295,8 +317,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   return {
     plays,
     play: async (start, cut) => {
-      const tuning = start.tuning ?? start.log?.tuning;
-      const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
+      const its = tunedFor(game, start);
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
   };
@@ -367,8 +388,15 @@ function inMindOf(bot: Bot): NonNullable<PlayedRow["mind"]> | null {
   return null;
 }
 
+/** The plans a player went for (plan-draft.ts), under whatever is laid on it; null for any other player. */
+function wentOf(bot: Bot): NonNullable<PlayedRow["went"]> | null {
+  type Laid = { readonly went?: PlayedRow["went"]; readonly inner?: Laid };
+  for (let b: Laid | undefined = bot as Laid; b !== undefined; b = b.inner) if (b.went !== undefined) return b.went;
+  return null;
+}
+
 async function playOne(id: string, game: Game, player: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
-  const { log, position, at } = start;
+  const { log, position, at, toAct } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
   const by = position === undefined ? null : await import("./position.ts");
@@ -383,6 +411,9 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   });
   const began = at === undefined ? null : (await import("./given.ts")).fightOf(game, state, start.again ?? [], at);
   if (began !== null) state = began.state;
+  const acting = start.from === undefined && toAct === undefined ? null : await import("./from-act.ts");
+  if (start.from !== undefined) state = acting!.goOn(game, start.from, start.seed);
+  const turned: Turned[] = [];
   const again = at === undefined ? start.again : undefined;
   const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
   const from = process.cpuUsage();
@@ -392,7 +423,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const record = new RunRecord(game, state);
   const turns = acts === true ? new ActsRecord(game, state) : null;
   const round = new RoundTrip();
-  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && fightsLeft > 0 && performance.now() < until; i++) {
+  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && fightsLeft > 0 && performance.now() < until && state.run.act <= (toAct ?? Infinity); i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
     if ((position ?? at) !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
@@ -408,13 +439,14 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     record.step(state, obs, legal.action, next.state, next.events);
     turns?.step(state, obs, legal.action);
     if (state.screen.screen === "encounter" && next.state.screen.screen !== "encounter") fightsLeft--;
+    if (toAct !== undefined && next.state.run.act > state.run.act) turned.push(acting!.turnedBy(state, legal.key, next.state));
     state = next.state;
   }
   const spent = process.cpuUsage(from);
   const { result, act, day, ...rest } = record.finish(state);
   const told = turns?.finish();
   const { stays } = bot as { readonly stays?: PlayedRow["stays"] };
-  const mind = inMindOf(bot);
+  const mind = inMindOf(bot), went = wentOf(bot);
   // The turn a position is left at has begun and is nobody's.
   const its = told === undefined || position?.turns === undefined ? told : { ...told, turns: told.turns.filter((t) => t.turn <= position.turns!) };
   return {
@@ -424,6 +456,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     ...(start.tuning === undefined ? {} : { tuning: start.tuning }),
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
+    ...(start.from === undefined ? {} : { start: start.from.id }),
     ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),
     result,
     act,
@@ -431,8 +464,10 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
     ...(its === undefined ? {} : { acts: its }),
+    ...(toAct === undefined ? {} : { turned }),
     ...(stays === undefined ? {} : { stays }),
     ...(mind === null ? {} : { mind }),
+    ...(went === null ? {} : { went }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };

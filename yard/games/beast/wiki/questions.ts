@@ -390,7 +390,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dare-lost",
       q: "What happens if I lose a dare?",
-      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the door that lost it ended the fight, you pay at the start of the next fight.`,
+      a: `A lost dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it. If the room ended with that turn, you pay at the start of the next fight.`,
       also: ["How much does a lost dare cost?", "What do I lose if I fail a dare?"],
     },
     {
@@ -424,7 +424,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
+      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it. ${cardName("musical_chairs")} makes everything loose hit harder the same way.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],
@@ -543,7 +543,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "trophy-left",
       q: "Will a trophy I leave come up again?",
-      a: "Yes. The Shop can have it on a tray later, unless it came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
+      a: "Yes, unless it is an SCP: each of those is offered once a run. The Shop can have any other on a tray later, but none that came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
       also: ["Can I get the other trophy later?", "Can the trophy I left turn up in the Shop?"],
     },
   ],
@@ -551,7 +551,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
+      a: `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break. Your deck starts with ${hardCard}, a card that does nothing. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
     {
@@ -590,7 +590,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-end-turn",
       q: "Can I take back END TURN?",
-      a: "On Regular UNDO goes back over ended turns, whole fights and stops, as far as the last act boss you beat. On Hard an ended turn stands. What you bought or picked there can be taken back until you set out for the next stop, unless it showed you something new. Hold UNDO to see the whole way back.",
+      a: "On Regular, yes. UNDO goes back over ended turns to where the fight began, and still does once you have won it, until you set out for the next stop. On Hard an ended turn stands. What you bought or picked at a stop can be taken back until you set out for the next one, on Hard only if it showed you nothing new. Hold UNDO to see the whole way back.",
       also: ["I ended my turn by mistake", "Can I undo something I bought?", "Can I undo the card I picked after a fight?", "How far back does UNDO go?", "Can I undo a whole fight?"],
     },
     {
@@ -636,7 +636,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?"],
     },
     {
@@ -648,7 +648,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {
@@ -704,8 +704,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn: the hollow fist stays over it with its number. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
-      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
+      a: "Yes, a turn later. The prize takes the wind-up, with anything it throws that turn, so it winds up again next turn and hits on the turn after that. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?", "Is a prize on a wind-up wasted?"],
     },
     {
       id: "prize-burst",
@@ -724,7 +724,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "forfeit-block",
       q: "Does Block stop what a lost dare costs me?",
-      a: `Only Block that ${cardName("take_cover")} keeps for your next turn. Any other Block is gone before the ${dare.forfeit} health is taken.`,
+      a: `Yes, if you still have it. As your next turn starts, only Block that ${cardName("take_cover")} keeps is left. As your next fight starts, the Block your trophies start it with comes first.`,
       also: [`Can I block the ${dare.forfeit} damage from a dare?`, "Does my shield help when I lose a bet?"],
     },
   ],
@@ -870,7 +870,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "buffering-stays",
       q: `Can I get rid of ${hardCard}?`,
-      a: `No. The Shop can't take it out, so it stays in your deck for the whole run. A card that uses up another, like ${cardName("bargain_bin")}, can use it up until the fight ends.`,
+      a: `For a fight, yes: play it, and it's used up until the fight ends. Playing it is free. The Shop can't take it out, so it's back in your next fight.`,
       also: [`Can I take ${hardCard} out at the Shop?`, "Why do I have a card that does nothing?", "How do I remove the grey card?", `How do I get rid of ${hardCard} in a fight?`],
     },
   ],
@@ -909,7 +909,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
       a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
+      also: ["What does times this turn's Loud mean?", `Does ${cardName("air_horn")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",
@@ -932,6 +932,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `How often does a loud card land with both ${cardName("louder")} and ${cardName("make_noise")} out?`,
       a: `On the thing you aimed ${cardName("louder")} at, its noise lands ${times(1 + LOUDER + AGAIN)} if it is Loud ${big} or more, and ${times(1 + LOUDER)} if it is less. A second ${cardName("louder")} on that thing adds ${times(LOUDER)} more.`,
       also: [`Do ${cardName("louder")} and ${cardName("make_noise")} stack?`, `Do two ${cardName("louder")} cards multiply?`, `Does ${cardName("make_noise")} work together with ${cardName("louder")}?`],
+    },
+  ],
+  [c("musical_chairs")]: [
+    {
+      id: "hide-later",
+      q: `Does ${cardName("musical_chairs")} work on a thing that comes in later?`,
+      a: `Yes. For the rest of the fight it works on everything loose: whoever comes in later, and whoever gets out of the cage. All of them take more Fright when aimed at, and all of them hit harder. Played twice, it does both twice. In the cage a thing pushes no harder for it.`,
+      also: [`Why does everything hit harder after ${cardName("musical_chairs")}?`, `Do two ${cardName("musical_chairs")} add up?`, `Does ${cardName("musical_chairs")} make the cage push harder?`],
+    },
+  ],
+  [c("sneak_peek")]: [
+    {
+      id: "peek-fewer",
+      q: "Why did I draw only three cards this turn?",
+      a: `You played ${cardName("sneak_peek")} last turn. The two cards it draws you are a loan: your next turn deals two fewer, or one fewer for ${cardName("sneak_peek")}+. Play two, and it deals four fewer. End the fight first, and you pay nothing back. The turn after that deals ${numberWord(game.content.tuning.draw)} again.`,
+      also: ["Why is my hand smaller this turn?", `Do two ${cardName("sneak_peek")} cost me two cards?`, "What does next turn, draw 2 fewer mean?"],
+    },
+  ],
+  [c("just_a_rehearsal")]: [
+    {
+      id: "rehearsal-one",
+      q: `Can I have two ${cardName("just_a_rehearsal")}?`,
+      a: `No, a run has one. Once it is in your deck, no fight, shop or card offers you another. Nothing copies it either, and ${cardName("bury_tape")} doesn't bring it back.`,
+      also: [`Why am I never offered another ${cardName("just_a_rehearsal")}?`, `Can I copy ${cardName("just_a_rehearsal")}?`, `Can ${cardName("bury_tape")} take back ${cardName("just_a_rehearsal")}?`],
     },
   ],
   [c("wall_of_sound")]: [
@@ -986,7 +1010,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "speaker-twice",
       q: `Does ${cardName("speaker_stack")} put up more bars if the Loud lands twice?`,
-      a: `Yes. It puts up as many bars as all the noise that landed. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}.`,
+      a: `Yes. It puts up as many bars as all the noise your card made. A Loud ${big} card puts up ${big} bars, and ${big * (1 + LOUDER)} after ${cardName("louder")}. What ${trophy("echo_chamber")} or ${trophy("feedback_loop")} lands again next turn puts up none.`,
       also: [`Does ${cardName("louder")} make more bars with ${cardName("speaker_stack")}?`, `Do ${cardName("speaker_stack")} and ${cardName("make_noise")} work together?`],
     },
   ],
@@ -1156,6 +1180,84 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does ${trophy("seekers_lamp")} add ${LAMP.push} push each time I aim at a thing?`,
       a: `No. A thing you have aimed at pushes ${LAMP.push} more, however many cards you aim at it. The ${LAMP.fright} more Fright comes with every one of them.`,
       also: [`Does ${trophy("seekers_lamp")} add up?`, `If I aim three cards at it does it push ${3 * LAMP.push} more?`, "What is the price of the lamp?"],
+    },
+  ],
+
+  // ---- 2026-12-28: what these five go with is his to find, so no answer names a card, a kind of card or another trophy ----
+  [r("sticky_fingers")]: [
+    {
+      id: "fingers-draw",
+      q: `Do I still draw ${numberWord(game.content.tuning.draw)} cards with ${trophy("sticky_fingers")}?`,
+      a: `Yes. You draw ${numberWord(game.content.tuning.draw)} each turn, on top of the cards that stayed.`,
+      also: [`Do I get a new hand each turn with ${trophy("sticky_fingers")}?`, "Do I draw as many cards if some stayed in my hand?"],
+    },
+    {
+      id: "fingers-most",
+      q: `How many cards can I hold with ${trophy("sticky_fingers")}?`,
+      a: `${game.content.economy.handCap}. With that many in your hand you draw no more.`,
+      also: [`What is the most cards ${trophy("sticky_fingers")} can keep?`, "How big can my hand get?"],
+    },
+  ],
+  [r("top_hat")]: [
+    {
+      id: "hat-turn-end",
+      q: `Does ${trophy("top_hat")} draw when my turn ends and my hand is thrown away?`,
+      a: "No. It draws only during your turn.",
+      also: [`Does ${trophy("top_hat")} count the end of my turn?`, `Do I get cards from ${trophy("top_hat")} if I end my turn with cards left?`],
+    },
+    {
+      id: "hat-card-done",
+      q: `When does ${trophy("top_hat")} look at my hand?`,
+      a: "Once the card you played is done. If that card put another in your hand, your hand isn't empty.",
+      also: [`Why did ${trophy("top_hat")} not draw after my last card?`, `When exactly does ${trophy("top_hat")} draw?`],
+    },
+  ],
+  [r("newton")]: [
+    {
+      id: "cradle-whom",
+      q: `Which thing does the spare Fright hit with ${trophy("newton")}?`,
+      a: "The loose thing that needs the most Fright to break. If nothing else is loose, it is gone.",
+      also: [`Where does the spare Fright go with ${trophy("newton")}?`, `Can I choose what ${trophy("newton")} hits?`],
+    },
+    {
+      id: "cradle-again",
+      q: `Can ${trophy("newton")} break a second thing?`,
+      a: "Yes. Whatever that one has no need of goes on to the next.",
+      also: [`Does ${trophy("newton")} go on more than once?`, `Can one card break three things with ${trophy("newton")}?`],
+    },
+    {
+      id: "cradle-push",
+      q: `Is there still extra push with ${trophy("newton")}?`,
+      a: "Yes. Noise still adds extra push to what is in your cage already.",
+      also: [`Can things still get extra push with ${trophy("newton")}?`, `Does noise still panic the cage with ${trophy("newton")}?`],
+    },
+  ],
+  [r("baby_monitor")]: [
+    {
+      id: "monitor-breaks",
+      q: `Can ${trophy("baby_monitor")} break a thing?`,
+      a: "Yes, if the door shuts during your turn. When it shuts as your turn ends, the Fright stops 1 short.",
+      also: [`Can ${trophy("baby_monitor")} make a thing run in?`, `Does ${trophy("baby_monitor")} ever run anything into the cage?`],
+    },
+    {
+      id: "monitor-held",
+      q: `Does ${trophy("baby_monitor")} work when I hold the door?`,
+      a: "Yes. The door shuts all the same. If the cage bursts no door shuts, and nothing is frightened.",
+      also: [`Does holding the door set off ${trophy("baby_monitor")}?`, `Does ${trophy("baby_monitor")} count a held door?`],
+    },
+    {
+      id: "monitor-push",
+      q: `Does ${trophy("baby_monitor")} count extra push?`,
+      a: "Yes. It takes all the push in the cage as the door shuts, and half of that, rounded down.",
+      also: [`Is extra push part of what ${trophy("baby_monitor")} halves?`, `Does ${trophy("baby_monitor")} round down?`],
+    },
+  ],
+  [r("oven_mitts")]: [
+    {
+      id: "mitts-when",
+      q: `Does the Block from ${trophy("oven_mitts")} stop this turn's hits?`,
+      a: "Yes. You get it before anything hits you.",
+      also: [`Do I get the Block from ${trophy("oven_mitts")} in time?`, `Does ${trophy("oven_mitts")} help against the hits right after END TURN?`],
     },
   ],
 
@@ -1369,7 +1471,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
 
-  // 2026-12-23: a trophy of Act 2 or 3 is not in Act 1's offers, and nothing on its page said so.
+  // 2026-12-23: a trophy that not every act offers, and nothing on its page said so. 2026-12-28: The Loud Hawk is the only one left, and its answer said
+  // "only in the last act" where it is what the first boss leaves.
   ...Object.fromEntries(
     inSomeActs.map(({ id, name, from }) => [
       `r:${id}`,

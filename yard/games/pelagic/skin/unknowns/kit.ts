@@ -77,14 +77,18 @@ export function asleep(id: Animal, act: Act, x: number, y: number, width: number
   const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = round(see.r*h*1.2)
   return at(x,y,at(round(see.x*width),round(see.y*h),oval(0,0,r,r,color) + stroke(`M${-r} 0Q0 ${round(r*1.1)} ${r} 0`,line(),round(r*.28))),angle,1,flip)
 }
+/** A drawing with every colour of it made another by `by`, its coats' own names too. */
+const recoloured = (art: string, by: (c: string) => string) => art.replace(/(#|coat)([\da-f]{6})([\da-f]{6})?/gi,(_,name: string, back: string, belly?: string) => name+by(back)+(belly ? by(belly) : ''))
+const part = (c: string, i: number) => parseInt(c.slice(i,i+2),16)
+/** A drawing of one whose colours have gone out of it: all but its outline, the act's `edge`, is so far on the way to `to`. */
+export const drained = (art: string, edge: string, to = '#ece8e2', far = .8) => recoloured(art,c => '#'+c === edge.toLowerCase() ? c : [0,2,4].map(i => round(part(c,i)*(1-far)+part(to,i+1)*far).toString(16).padStart(2,'0')).join(''))
 /** A drawing made of light: every colour of it by how bright it is, from `deep` to `bright`. */
 export function lightened(art: string, deep: string, bright: string) {
-  const part = (c: string, i: number) => parseInt(c.slice(i,i+2),16)
   const by = (c: string) => {
     const t = (.3*part(c,0)+.6*part(c,2)+.1*part(c,4))/255
     return [1,3,5].map(i => round(part(deep,i)*(1-t)+part(bright,i)*t).toString(16).padStart(2,'0')).join('')
   }
-  return art.replace(/(#|coat)([\da-f]{6})([\da-f]{6})?/gi,(_,name: string, back: string, belly?: string) => name+by(back)+(belly ? by(belly) : ''))
+  return recoloured(art,by)
 }
 /** One of the cast made of light. */
 export const alight = (id: Animal, act: Act, x: number, y: number, width: number, deep: string, bright: string, pose: Held & Stand = {}) => lightened(actor(id,act,x,y,width,pose),deep,bright)
@@ -98,7 +102,7 @@ export function shade(id: Animal, act: Act, x: number, y: number, width: number,
 const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7],[14,-1,-1,6],[11,-4,6,7],[9,-3,11,7],[0,-3,11,8]]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
 export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
-type Hers = { arms?: Readonly<Record<number,Laid>>, stump?: boolean } & Stand & Partial<Motion>
+type Hers = { arms?: Readonly<Record<number,Laid>>, stump?: boolean, grown?: boolean } & Stand & Partial<Motion>
 /** How much of her eight arms is without strength on the page that is being drawn (skin/arms.ts `lostOf`). */
 let lost = 0
 /** What `draw` draws of her is drawn as she is with so much of her arms gone: every page of a run. The title's, the story's and the cards' Maren is whole. */
@@ -107,9 +111,9 @@ export function asSheIs<T>(n: number, draw: () => T): T {
   lost = n
   try { return draw() } finally { lost = was }
 }
-/** Where Maren stands, `width` across as she is at rest, her body in the same place whatever her arms do; with `stump`, the arm gone that she goes down to the Bottom without. */
-export function standHer(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, stump = false, ...held }: Hers = {}): Stood {
-  const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
+/** Where Maren stands, `width` across as she is at rest, her body in the same place whatever her arms do; with `stump`, the arm gone that she goes down to the Bottom without; with `grown`, that arm grown again. */
+export function standHer(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, stump = false, grown = false, ...held }: Hers = {}): Stood {
+  const who = stump ? 'bottom' : grown ? 'sparks' : act, rest = profile('maren',grown ? who : act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
   const reach = Object.fromEntries(Object.entries(arms).map(([i,{ to, front = false }]) => {
     const [rx,ry,rz,r0] = root[Number(i)]!
     const knots: Knot[] = [[rx,ry,front ? 14 : rz,r0],...to.map(([u,v,r = 0],n): Knot => {
@@ -118,7 +122,7 @@ export function standHer(act: Act, x: number, y: number, width: number, { arms =
     })]
     return [i,knots]
   }))
-  const who = stump ? 'bottom' : act, eight = lost ? { eight: spent(lost) } : {}, pose = { ...held, reach, ...eight }, art = profile('maren',who,false,pose)
+  const eight = lost ? { eight: spent(lost) } : {}, pose = { ...held, reach, ...eight }, art = profile('maren',who,false,pose)
   const u = (art.x-rest.x)*k*side, v = (rest.y-art.y)*k, z = round(1000*k/art.scale)/1000
   return { id: 'maren', act: who, held: pose, put: `translate(${round(x)} ${round(y)}) rotate(${angle}) translate(${round(u)} ${round(v)}) scale(${flip ? `-${z} ` : ''}${z})`, k: z, edge: act }
 }

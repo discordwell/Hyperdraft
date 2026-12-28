@@ -24,21 +24,22 @@
 // The computer stands in the room through both of SCP-3125's fights (as asked, 2026-12-25): asleep until Ruth comes, awake
 // under her hands, and at work from T3 on (`GateView.computer`).
 
-import type { Arrival, EncSim, EnemyId, EnemyState, EnemyUid, FlagId, GameEvent, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, leadOn, rouse, setFlag } from "../../../../packages/core/src/index.ts";
+import type { Arrival, EncSim, EnemyId, EnemyState, EnemyUid, FlagId, Game, GameEvent, HubOffer, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, enemyMaxHp, forecastTurn, healPlayer, hesitate, leadOn, rouse, setFlag } from "../../../../packages/core/src/index.ts";
 import { ASKED, FIGHT_TURNS, LAST_TURN, LIMBS, PREPARES, RUTH_COMES, SCRIPT, TYPED } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageEvent, CageState, DoormanGate, GateData, GateStage, GateState, WholeGate } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf, keyStepIn, queueOf } from "./data.ts";
+import { caseDataOf, keyStepIn, queueOf, stillLoose } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { beastMode } from "./beast-mode.ts";
 import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
-import { FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
-import { scriptSaid } from "./words.ts";
+import { COMES_TO, FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
+import { sits } from "./videos.ts";
+import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
 export const gateOf = (es: EncSim): GateData | undefined => caseDataOf(es.game, es.enc.caseId).gate;
@@ -119,6 +120,15 @@ const leave = (es: EncSim, uids: readonly EnemyUid[]): void => void defeatEnemie
 
 const onBoard = (es: EncSim, enemy: string): EnemyUid[] => es.enc.enemies.filter((e) => (e.enemy as string) === enemy).map((e) => e.uid);
 
+/** Who wins the fight for him by being shut in, whoever else is there (`afterDoors`): the Doorman, once he is unlocked. */
+export function gateWonBy(es: EncSim, s: CageState): readonly EnemyUid[] {
+  const g = doormansOf(es);
+  return g !== undefined && s.gate?.stage === "two" ? onBoard(es, g.risen) : [];
+}
+
+/** What wins SCP-3125's second fight: that he is there as the script ends, whoever is loose. Null in every other. */
+export const gateWonWhen = (s: CageState): string | null => (s.gate?.stage === "script" ? `The fight is won as turn ${LAST_TURN + s.gate.since} ends: hold out until then` : null);
+
 /** Whether a thing of this kind has been shut in this fight (core's defeated, caged). */
 const shutIn = (es: EncSim, enemy: string): boolean => es.enc.defeated.some((d) => (d.enemy as string) === enemy && d.caged !== undefined);
 
@@ -163,16 +173,20 @@ export function gateCleared(es: EncSim, s: CageState): boolean {
 export function afterDoors(es: EncSim, s: CageState): void {
   const g = gateOf(es);
   if (g === undefined || es.enc.outcome !== null) return;
-  if (es.enc.enemies.length > 0 && es.enc.enemies.every((e) => isLetIn(s, e.uid))) {
-    s.inCage = [];
-    leave(es, es.enc.enemies.map((e) => e.uid));
+  // Whoever stays in the cage (videos.ts) is waited for by nobody, and stays.
+  const here = es.enc.enemies.map((e) => e.uid).filter((uid) => !sits(s, uid)), staying = s.inCage.filter((uid) => sits(s, uid));
+  if (here.length > 0 && here.every((uid) => isLetIn(s, uid))) {
+    s.inCage = staying;
+    leave(es, here);
     return;
   }
   if (g.fight !== "doorman" || s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
-  if (queueOf(es.game, es.run.flags).some((enemy) => !s.cells.some((c) => c.kinds.includes(enemy)))) setFlag(es, g.out as FlagId);
+  // Who was walked past and is shut in by now is loose no more; whoever still is, the ending names.
+  es.run.flags = stillLoose(es.game, es.run.flags, new Set(s.cells.flatMap((c) => c.kinds)));
+  if (queueOf(es.game, es.run.flags).length > 0) setFlag(es, g.out as FlagId);
   s.waiting = [];
-  s.inCage = [];
-  if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
+  s.inCage = staying;
+  if (here.length > 0) leave(es, here);
 }
 
 /**
@@ -388,19 +402,32 @@ export function gateView(es: EncSim, s: CageState): { readonly gate?: GateView }
 export const ENTER = "enter";
 export const LEAVE = "leave";
 
+/**
+ * What it takes to break SCP-3125 in the setting he plays and how hard it hits, in the first of its fights and in the second.
+ * Regression (a reader, 2026-12-25): two took the W because nothing told them before they went in.
+ */
+export function inThere(game: Game, run: Pick<RunState, "difficulty">): string {
+  const gates = Object.values(game.content.cases).flatMap((c) => caseDataOf(game, c.id).gate ?? []);
+  const [first, second] = gates.reduce<[string, WholeGate | null]>(([part, whole], g) => (g.fight === "part" ? [g.part, whole] : g.fight === "whole" ? [part, g] : [part, whole]), ["", null]);
+  const { limb, nerves } = second!, each = nerves[run.difficulty === "hard" ? "hard" : "regular"];
+  const defOf = (id: string) => enemyDef(game.content, enemyId(id));
+  const hits = (id: string): number => Math.max(...defOf(id).pattern.actions.map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0)));
+  return `It breaks at ${enemyMaxHp(game, run, defOf(first))} Fright and hits for up to ${hits(first)}. In the second fight ${numberWord(each.length)} limbs break at ${each[0]} to ${each.at(-1)} Fright, and each hits for ${hits(limb)} or more.`;
+}
+
 export const goesOn = {
   /**
    * What he is asked. The players that search weigh neither: a run that is won is theirs, so they take it (`worth`), and only
    * who means to go on goes on.
    */
-  menu: (run: RunState): readonly HubOffer[] =>
+  menu: (game: Game, run: RunState): readonly HubOffer[] =>
     run.onward === undefined
       ? []
       : [
           // 2026-12-25, BRIEF 5.169, the owner's exact words: "Take the W"
-          { payload: LEAVE, name: "Take the W", price: "", gives: "The run is won.", forced: true, worth: 1 },
+          { payload: LEAVE, name: "Take the W", price: "", gives: `${COMES_TO.leave.won}. ${COMES_TO.leave.stays}.`, forced: true, worth: 1 },
           // 2026-12-25, BRIEF 5.169, the owner's words: "enter with Ruth"
-          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${fieldSays(1, "it", FIELD_BLOCK)}`, forced: true, worth: 0 },
+          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)} ${COMES_TO.enter.won}. ${COMES_TO.enter.lost}.`, forced: true, worth: 0 },
         ],
   /** Takes one, or null for a payload that is not one of them. Going on starts the fight the run was asked about (core `HubActs.starts`); the run is won once nothing asks any more. */
   apply: (sim: Sim, payload: string): boolean => {

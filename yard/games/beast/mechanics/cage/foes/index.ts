@@ -20,6 +20,7 @@ import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateFire } from "./gate_fire.ts";
+import { celebrant } from "./celebrant.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
 import { gorilla } from "./gorilla.ts";
@@ -54,7 +55,7 @@ import { scp939 } from "./scp_939.ts";
 import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
-import { runner } from "./runner.ts";
+import { runner, stepsIn } from "./runner.ts";
 import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
@@ -82,6 +83,7 @@ import { goat } from "./goat.ts";
 import { gator } from "./gator.ts";
 import { truck } from "./truck.ts";
 import { crab } from "./crab.ts";
+import { sits } from "../videos.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -131,6 +133,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_096: scp096,
   scp_1048: scp1048,
   scp_2317: scp2317,
+  celebrant,
   scp_939: scp939,
   scp_2006: scp2006,
   scp_1471: scp1471,
@@ -302,7 +305,7 @@ export function foesEnter(p: PointCtx): void {
   for (const th of p.port.things()) {
     const ask = keyOf(th.enemy);
     const foe = FOES[ask];
-    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || p.ctx.plain?.includes(th.enemy) === true) continue;
+    if (foe === undefined || p.s.foes?.[th.uid] !== undefined || sits(p.s, th.uid) || p.ctx.plain?.includes(th.enemy) === true) continue;
     const slips = p.ctx.slips?.includes(th.enemy) === true;
     if (foe.onlySlips === true && !slips) continue;
     const me: FoeState = { ask, ...(slips ? { slips: true as const } : {}) };
@@ -354,6 +357,9 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   });
   return sent ? [...new Set(on)] : null;
 }
+
+/** What a loose thing asks that steps in front of anyone he aims at but its own kind (runner.ts `stepsIn`); undefined with none. */
+export const stepperIn = (s: CageState): FoeState["ask"] | undefined => asking(s).find((a) => a.foe.reaches === stepsIn && !s.inCage.includes(a.uid))?.me.ask;
 
 /** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
 export function foeMisses(s: CageState, uid: number): boolean {

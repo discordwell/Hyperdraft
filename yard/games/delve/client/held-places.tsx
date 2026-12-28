@@ -14,6 +14,8 @@ import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import { growsTo } from "../mechanics/course/words.ts";
 import { idleWords, rowFace } from "./course.tsx";
 import { enamel } from "./enamel.ts";
 import { isReckoned, whatIf } from "./engine.tsx";
@@ -25,7 +27,10 @@ import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
 import { cellAt, oreOut, playedGame } from "./table.tsx";
 
-const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? null : cardData(playedGame(o.inner), card)))(o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card);
+const inDeck = (o: DelveObs, uid: number) => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
+const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? null : cardData(playedGame(o.inner), card)))(inDeck(o, uid)?.card);
+/** Whether `levels` more change a number of the card (2026-12-28: Double Shift, whose numbers go by its own level, had "+1" on the block behind a Chisel). */
+const risesBy = (o: DelveObs, uid: number, levels: number): boolean => ((card, data) => card === undefined || data === null || growsTo(data, card.tier, card.tier + levels, courseTuning(playedGame(o.inner))) !== "none")(inDeck(o, uid), dataOf(o, uid));
 
 /** What of a foe's lands on a block, and on whatever lies there. */
 const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "kicks", "bursts"]);
@@ -106,9 +111,9 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
   }));
   const least = new Map<string, number>();
   for (const { worth: w } of all) if (w !== null) least.set(w.word, Math.min(w.sum, least.get(w.word) ?? Infinity));
-  // What stands is there for the turns to come: this Work alone does not say of it that it changes nothing.
+  // What stands is there for the turns to come: this Work alone does not say of it that it changes nothing, but where none come after it.
   const data = dataOf(o, uid), stands = data?.kind === "stands" || data?.kind === "spike";
-  const idles = all.map(({ at, then, width }) => ({ at, width, idle: stands ? undefined : then.turn!.idle.find((x) => x.uid === uid) }));
+  const idles = all.map(({ at, then, width }) => ({ at, width, idle: then.turn!.idle.find((x) => x.uid === uid && (!stands || x.why === "unfired")) }));
   // Where it would change nothing on any block yet, that tells no block apart: what it is for may still be laid.
   const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls" || x.idle.why === "wants");
   const idle = new Map(turn.course.blocks.flatMap((b): readonly (readonly [number, TipWords])[] => {
@@ -125,7 +130,7 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     if (idle.has(at)) return [];
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
-    if (levels > 0) return [{ at, width, says: `+${levels}` }];
+    if (levels > 0 && risesBy(o, uid, levels)) return [{ at, width, says: `+${levels}` }];
     // What the block gives for its hits (2026-12-24, Drill the Line): the most one foe gets of it.
     const cracks = Math.max(0, ...then.turn!.blockGave.filter((g) => g.card === uid).map((g) => g.n));
     return cracks === 0 ? [] : [{ at, width, says: `+${cracks} Cracks`, short: `+${cracks}` }];

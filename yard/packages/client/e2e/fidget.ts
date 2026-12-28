@@ -184,7 +184,8 @@ async function shuts(page: Page, r: Rand, what: string): Promise<string> {
     // What has only just come up takes no press yet (shared/ui/aim.ts), and Esc puts down first what was picked up in it: a person presses again.
     if ((await lies(page)) === what) {
       await settles(page);
-      await ways[(from + i) % ways.length]!();
+      // On a phone what lay beside it while it came up lies under it now, and he goes another way.
+      if ((await ways[(from + i) % ways.length]!()) === null) continue;
       await page.waitForTimeout(300);
     }
     await settles(page);

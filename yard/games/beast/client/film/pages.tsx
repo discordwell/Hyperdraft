@@ -8,14 +8,15 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { deepOf, paintingOf, tinyOf } from "../art.tsx";
+import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
+import { paintingOf, tinyOf } from "../art.tsx";
 import { useMoves } from "../door.tsx";
 import type { Film, Still } from "./film.ts";
 import { filmOn } from "./film.ts";
-import { PAINTED, eyeAt, isRed, saidAt, shakeAt, shotOf, shownBy } from "./shots.ts";
-import { SparksOn } from "./sparks.ts";
+import { PAINTED, eyeAt, eyeStill, isRed, saidAt, shakeAt, shotOf, shownBy } from "./shots.ts";
 
 /** One page: its painting by its art key, what is said on it, and whether whoever says it stands beside the picture and not in it: the words come from its edge. */
 export type FilmPage = { readonly picture: string; readonly lines: readonly Said[]; readonly beside?: true };
@@ -35,12 +36,14 @@ export const piecesOf = (text: string): readonly string[] => text.split(/(?<=[.!
 /** Has a film ready for a painting, where there is one; false where it could not be had. */
 async function fetched(film: Film, picture: string): Promise<boolean> {
   const painting = paintingOf(picture);
-  return painting === null || film.load(picture, painting, deepOf(picture)).then(() => true, () => false);
+  return painting === null || film.load(picture, painting).then(() => true, () => false);
 }
 
 const SHEET = `
 @keyframes film-says { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes film-beside { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+/* Once a run is won there is nothing to take back, and the bar's UNDO stood pale over every page of the ending (2026-12-27). */
+[data-region="app"]:has([data-region="scene-over"]) [data-region="corner"] [data-control="undo"] { display: none !important; }
 `;
 
 export function FilmPages(props: {
@@ -61,7 +64,7 @@ export function FilmPages(props: {
   const { box, pages, under } = props, { size } = box, phone = box.form === "phone";
   const n = Math.min(pages.length - 1, Math.max(0, props.n)), page = pages[n]!, shot = shotOf(page.picture);
   const moves = useMoves(), store = useStore(), lifts = under != null, held = props.holds != null;
-  const canvas = useRef<HTMLCanvasElement>(null), over = useRef<HTMLCanvasElement>(null), film = useRef<Film | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), film = useRef<Film | null>(null);
   /** This page and no other, for one who shows them one by one, each in a list of its own (intro.tsx). */
   const said = `${n} ${page.picture} ${page.lines.map((l) => l.text).join(" ")}`;
   /** When the shot that stands began, and the one before it with how far that was, on the page's clock. */
@@ -69,17 +72,16 @@ export function FilmPages(props: {
   const now = useRef({ size, held, lifts, moments: props.moments ?? [] });
   now.current = { size, held, lifts, moments: props.moments ?? [] };
   const lifted = useRef<number | null>(null);
-  /** The page whose film runs, and the one whose painting came too late for its words to wait. */
-  const [runs, setRuns] = useState<string | null>(null), [late, setLate] = useState<string | null>(null);
-  /** No film draws here, and the painting itself stands there; and which of them has come whole. */
-  const [flat, setFlat] = useState(!moves), [whole, setWhole] = useState<string | null>(null);
+  /** The page whose film runs, and the one whose painting came too late for its words to wait. Drawn before the script no film comes, and they are said by the sheet alone; and as the script takes over the page they are on, they stay. */
+  const [runs, setRuns] = useState<string | null>(typeof document === "undefined" ? said : null), [late, setLate] = useState<string | null>(typeof document !== "undefined" && document.querySelector("[data-early]") !== null ? said : null);
+  /** Which painting has come whole: it stands under the film, and where none draws. Regression (a slow line, 2026-12-27): it waited for the film with its painting here, and until the script came, eleven seconds, the opening was a blur without a word. */
+  const [whole, setWhole] = useState<string | null>(() => { const url = paintingOf(page.picture); return url !== null && hasCome(url) ? page.picture : null; });
 
   // Every painting of it is asked for at once, this one first; until one is here its blurred copy stands there.
   useLayoutEffect(() => {
-    if (!moves || canvas.current === null) return setFlat(true);
+    if (!moves || canvas.current === null) return;
     const made = filmOn(canvas.current);
     film.current = made;
-    setFlat(made === null);
     if (made === null) return;
     void (async () => {
       for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) await fetched(made, picture);
@@ -96,9 +98,8 @@ export function FilmPages(props: {
     let waited = false;
     if (was.picture !== page.picture) began.current = { picture: page.picture, at: start, was: was.picture === null ? null : { picture: was.picture, ms: start - was.at } };
     lifted.current = null;
-    if (film.current !== null) void fetched(film.current, page.picture).then((here) => here || !on || setFlat(true));
+    if (film.current !== null) void fetched(film.current, page.picture);
     let on = true, told = 0, stood = !moves;
-    const sparks = new SparksOn(shot);
     store.clock.loop(() => {
       if (!on) return false;
       const { size, held, lifts, moments } = now.current;
@@ -109,7 +110,6 @@ export function FilmPages(props: {
             setLate(said);
             // The one before is gone, and what comes comes in over the blurred copy of itself.
             f?.draw([]);
-            if (over.current !== null) over.current.style.visibility = "hidden";
             began.current = { ...began.current, was: null };
           }
           return true;
@@ -133,10 +133,9 @@ export function FilmPages(props: {
           const k = takes === 0 ? 1 : Math.min(1, shotMs / takes), first = was === null;
           const stills: Still[] = [];
           if (was !== null && k < 1 && f.ready(was.picture)) stills.push({ shot: shotOf(was.picture), ms: was.ms + shotMs, red: isRed(was.picture, was.ms), dim: 1 - 0.5 * k });
-          const eye = eyeAt(shot, shotMs), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
+          const eye = eyeAt(shot, shotMs, size), [dx, dy] = shakeAt(page.picture, shotMs), to = lifted.current === null ? 0 : Math.min(1, (at - lifted.current) / LIFTS), up = to * to * (3 - 2 * to);
           stills.push({ shot, ms: shotMs, eye: { ...eye, at: [eye.at[0] + dx, eye.at[1] * (1 - up) + dy] }, red: isRed(page.picture, shotMs), alpha: first && !waited ? 1 : k, dim: first && !waited ? 0.35 + 0.65 * k : 1 });
           f.draw(stills);
-          if (over.current !== null) sparks.draw(over.current, size, shotMs, eye);
         } else f.draw([]);
       }
       return moves || told < now.current.moments.length;
@@ -149,7 +148,7 @@ export function FilmPages(props: {
   // With motion off and where no film draws, the painting itself, laid as the camera would leave it; and until it is whole, by
   // either way, a copy of it that came with the code, blurred. Regression (the lead on a slow line, 2026-12-25): ten seconds of
   // black without a word, and then half a painting.
-  const eye = moves ? eyeAt(shot, 0) : (shot.still ?? shot.to), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture), tiny = tinyOf(page.picture);
+  const eye = moves ? eyeAt(shot, 0, size) : eyeStill(shot, size), still = shownBy(lifts ? { ...eye, at: [eye.at[0], 0] } : eye, size), url = paintingOf(page.picture), tiny = tinyOf(page.picture);
   const laid: CSSProperties = { position: "absolute", left: (-still.x / still.w) * size.w, top: (-still.y / still.h) * size.h, width: size.w / still.w, height: size.h / still.h, maxWidth: "none" };
   const px = phone ? 17 : Math.round(Math.min(34, size.w / 54)), at = moves && !lifts ? saidAt(shot, page.lines.map((l) => piecesOf(l.text))) : null;
   const foot = (where: CSSProperties, what: ReactNode): ReactNode => lifts || held || what == null ? null : <div style={{ position: "absolute", bottom: 0, display: "flex", alignItems: "center", gap: phone ? 8 : 14, ...where }}>{what}</div>;
@@ -162,12 +161,11 @@ export function FilmPages(props: {
           {tiny !== null && <img key={`tiny ${page.picture}`} src={tiny} alt="" aria-hidden="true" draggable={false} style={{ ...laid, filter: `blur(${Math.round(size.w / 90)}px)${held ? " brightness(.35)" : ""}` }} />}
           {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). In a box that is not seen until it is whole, so that the page's turn waits for it neither (coming.ts `forLater`): time stood still for the words too, for seconds. */}
           {url !== null && (
-            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: (flat || held) && whole === page.picture ? 1 : 0 }}>
+            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: whole === page.picture ? 1 : 0, transition: "opacity 240ms" }}>
               <img ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, ...(held ? { filter: "brightness(.35)" } : {}) }} />
             </div>
           )}
           {moves && <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
-          {moves && <canvas ref={over} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", mixBlendMode: "screen" }} />}
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lifts ? "62%" : page.lines.length === 0 ? 0 : page.lines.length > 1 ? "46%" : "36%", background: `linear-gradient(to top, rgba(3,6,9,.92) 0, rgba(3,6,9,${lifts ? 0.8 : 0.62}) 34%, rgba(3,6,9,${lifts ? 0.36 : 0.2}) 70%, rgba(3,6,9,0) 100%)`, transition: moves ? "height .6s" : "none" }} />
         </div>
         <div style={{ position: "absolute", left: phone ? 14 : 40, right: phone ? 14 : 40, bottom: phone ? 10 : 30, display: "flex", flexDirection: "column", gap: phone ? 8 : 20 }}>
@@ -194,12 +192,12 @@ function Lines(props: { /** The film has not begun: they are there to be read ou
             {/* Whoever says two lines one after the other is named once. */}
             {l.by !== null && l.by !== page.lines[i - 1]?.by && (
               <span data-words="screen" className="display" style={{ display: "block", fontSize: px * 0.74, lineHeight: 1.2, color: "#ffc774", ...comes(at?.[i]?.[0]) }}>
-                {l.by}
+                {struck(l.by)}
               </span>
             )}
             {piecesOf(l.text).map((x, j, all) => (
               <span key={j} data-words="story" style={comes(at?.[i]?.[j])}>
-                {x}
+                {struck(x)}
                 {j < all.length - 1 ? " " : ""}
               </span>
             ))}

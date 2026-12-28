@@ -2,12 +2,10 @@
 
 import { expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
-import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
+import { askedInNode } from "../../../../packages/lookback/test/in-node.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { playLesson } from "../../../../packages/shell/src/lesson/play.ts";
-import type { Told } from "../../../../packages/shell/src/lookback/talk.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
@@ -45,8 +43,8 @@ const kindOf = ({ screen }: GameState, keys: readonly string[]): "shop" | "rewar
 const kinds = (pages: readonly GameState[]) => new Map([...pages].reverse().filter((state) => (state.run.map?.at ?? null) !== null).map((state) => [kindOf(state, legalAt(state).map((l) => l.key)), state] as const));
 
 const NAMED = { shop: "the shop", cove: "the cove", reward: "the reward", map: "the map" } as const;
-// KEEP 18 (2026-12-24)
-it.each(["regular", "hard"] as const)("Undo takes back every deed at a stop on %s, says where it leads, and stops at Pip's sailing on Hard alone", (difficulty) => {
+// KEEP 18 (2026-12-24, 2026-12-26)
+it.each(["regular", "hard"] as const)("Undo takes back every deed at a stop on %s, says where it leads, and stops at Pip's sailing", (difficulty) => {
   const wrong: string[] = [], seen = new Set<string>();
   for (const state of [2, 3].flatMap((seed) => voyage(difficulty, seed))) {
     const legal = legalAt(state), stop = kindOf(state, legal.map((l) => l.key));
@@ -57,9 +55,9 @@ it.each(["regular", "hard"] as const)("Undo takes back every deed at a stop on %
       seen.add(deed);
       const p = onPage(state), was = p.store.obs()!, page = p.html("desk");
       p.press(key);
-      // Sailing on, or the last choice before the next coast, shows what lies there.
-      if (difficulty === "hard" && (a.t === "travel" || was.run.act !== p.store.obs()!.run.act || (was.run.map === undefined && p.store.obs()!.run.map !== undefined))) {
-        if (p.store.undo()) wrong.push(`${deed}: goes back, though it has shown what waits there`);
+      // The next stop is one of its own. On Hard the last choice before the next coast stands too: it shows what lies there.
+      if (a.t === "travel" || (difficulty === "hard" && (was.run.act !== p.store.obs()!.run.act || (was.run.map === undefined && p.store.obs()!.run.map !== undefined)))) {
+        if (p.store.undo()) wrong.push(`${deed}: goes back, though Pip is past it`);
         continue;
       }
       const line = valueOf(tagsWith(p.html("desk"), 'data-control="undo"')[0] ?? "", "data-tip-line"), [, to = "", what] = /^Back to (.+): before you (.+)\.$/.exec(line) ?? [];
@@ -74,14 +72,14 @@ it.each(["regular", "hard"] as const)("Undo takes back every deed at a stop on %
   for (const deed of ["shop: buyCard", "shop: buyRelic", "shop: removeCard", "shop: leaveFence", "cove: offDuty", "cove: mech bed", "reward: takeCard", "map: travel"]) expect([...seen]).toContain(deed);
 });
 
-// KEEP 18 (2026-12-24)
-it.each(["regular", "hard"] as const)("what a shop sold can be taken back on the map too, on %s", (difficulty) => {
+// KEEP 18 (2026-12-24, 2026-12-26)
+it.each(["regular", "hard"] as const)("what a shop sold can be taken back on the map too, till Pip sails on, on %s", (difficulty) => {
   const p = onPage(voyage(difficulty, 2).find((state) => legalAt(state).some((l) => l.key.startsWith("buyCard")))!), was = p.store.obs()!.run;
   for (const what of [/^buyCard/, /^leaveFence/]) p.press(what);
   expect([p.store.undo(), p.store.undo(), p.store.obs()!.run]).toEqual([true, true, was]);
   for (const what of [/^buyCard/, /^leaveFence/, /^travel/]) p.press(what);
   while (p.store.undo());
-  expect(p.store.obs()!.run.gold < was.gold).toBe(difficulty === "hard");
+  expect(p.store.obs()!.run.gold).toBeLessThan(was.gold);
 });
 
 // KEEP 20 (2026-12-24): "sometimes when you're taking a card, you have to decide on the map".
@@ -169,9 +167,7 @@ it("names a card that would have won to one who only ended turns", async () => {
     const keys = s.legal().map((l) => l.key as string);
     s.act(keys.find((k) => /^(endTurn|travel)/.test(k)) ?? keys[0]!);
   }
-  const lost = s.lostFight()!, rules = { engine, game }, turns = turnsOf(rules, lost)!, told: Told[] = [];
-  let ms = 0;
-  await lookBack(rules, lost, { now: () => ms, tell: (t) => told.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
+  const { told } = await askedInNode({ engine, game }, s.lostFight()!);
   expect(told.at(-1)!.end).toBe("found");
   // Another line says what would have carried Pip through the last turn: that is not yet the fight won.
   const { lines } = told.at(-1)!, turn = lines.find((line) => /^Turns? \d/.test(line)) ?? "";

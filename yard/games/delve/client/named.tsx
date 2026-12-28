@@ -7,6 +7,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { useContext } from "react";
+import type { CardView } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -43,6 +44,9 @@ function levelAt(text: string, start: number, end: number): number {
 
 /** A card named, at its tier, as the keepsakes `held` leave it. */
 type Which = { readonly card: string; readonly tier: number; readonly held?: readonly string[] };
+
+/** Of the cards the page knows, hers: a piece of the King's house stands in a fight as a card does and is none of them (core `CardInstance.foes`). */
+export const hers = <C extends Pick<CardView, "foes">>(cards: readonly C[]): readonly C[] => cards.filter((c) => c.foes !== true);
 
 /** The keepsakes a run holds, for the cards its page names. */
 export const heldBy = (o: DelveObs): readonly string[] => o.inner.run.relics.map((r) => r.relic);

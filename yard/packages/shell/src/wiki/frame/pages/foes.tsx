@@ -40,6 +40,8 @@ export function FoesPage() {
             </h2>
             <div className="wk-gangs">
               {gangs.map((g, i) => {
+                // Regression (a player by hand, 2026-12-28): three bosses that may not be named yet left their three badges on one another, over nobody.
+                if (g.foes.every(({ id }) => shut(w.at.get(`e:${id}`)) === "met" && entry(w, "e", id)!.waits?.unsaid === true)) return null;
                 const badge = g.fight === null ? null : BADGE[g.fight.kind];
                 return (
                   <div key={g.fight?.id ?? i} className="wk-gang">
@@ -257,8 +259,12 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
   );
 }
 
-/** How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and what it looks at stand clear of all of them. */
-const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
+/**
+ * How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and
+ * what it looks at stand clear of all of them, over the others' heads and beside its own (css.ts `.wk-left`). Regression (2026-12-28, a reader of one game's
+ * wiki): the end of the line under Kid Donnelly's name lay across the head of the man behind him.
+ */
+const SCENE = { desk: { high: 340, foe: 300, other: 166, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
@@ -271,12 +277,12 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const opens = (x: FightEntry): boolean => x.rows.some((r) => r.foe === f.id && r.when === undefined && (r.from ?? 1) === 1);
   const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights.find(opens) ?? fights[0] ?? null;
   const ways = fight === null ? [] : openings(fight), rows: readonly FightRow[] = ways[Math.min(way, ways.length - 1)] ?? (f.alone === undefined ? [] : [{ foe: f.id, ...f.alone }]);
-  // Some moves hang on what the player does, and no table says them.
+  // Some moves hang on what the player does, and no table says them. One with no fight either has nothing to say here.
   const turned = rows.some((r) => r.regular.turns.length > 0);
   const others = [...new Set(rows.map((r) => r.foe))].filter((id) => id !== f.id).flatMap((id) => entry(w, "e", id) ?? []);
   const twins = rows.filter((r) => r.foe === f.id).length;
   const health = rows.find((r) => r.foe === f.id)?.health ?? f.health;
-  const by = neighbours(w, f), at = SCENE[form];
+  const by = neighbours(w, f), at = SCENE[form], wide = Math.round(at.foe * 1.25);
   /** The event this fight is told as, whose choices lead into it. */
   const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
   const beside = [...others.map((o) => ({ o, nth: 0 })), ...Array.from({ length: Math.max(0, twins - 1) }, (_, i) => ({ o: f, nth: i + 1 }))].slice(0, at.others);
@@ -287,12 +293,12 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   );
   return (
     <div className="wk-one-foe">
-      <div className="wk-scene" style={{ height: at.high }}>
+      <div className="wk-scene" style={{ height: at.high, "--foe": `${wide}px`, "--beside": `${beside.length * (at.other + 10)}px` } as CSSProperties}>
         <Ground pic={groundOf(w, f.act)} />
         {by !== null && step(by.back, false)}
         {by !== null && step(by.on, true)}
         <div className="wk-figs">
-          <Pic pic={`e:${f.id}`} w={Math.round(at.foe * 1.25)} h={at.foe} alt={f.name} />
+          <Pic pic={`e:${f.id}`} w={wide} h={at.foe} alt={f.name} />
           {beside.map(({ o, nth }, i) => (
             <To key={i} to={`e:${o.id}`} title={o.name}>
               <Pic pic={`e:${o.id}`} w={at.other} h={at.other} alt={o.name} nth={nth} />
@@ -328,47 +334,49 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
         </p>
         {f.hint !== undefined && <Door text={f.hint} size={form !== "desk" ? 40 : 60} />}
       </div>
-      <section>
-        <div className="wk-trh">
-          <h2>{turned ? "Turn by turn" : "How the fight goes"}</h2>
-          {fights.length > 1 && (
-            <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
-              {fights.slice(0, 4).map((x) => (
-                <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
-                  <Plain text={x.name} />
-                </button>
-              ))}
-            </div>
+      {(turned || fight !== null) && (
+        <section>
+          <div className="wk-trh">
+            <h2>{turned ? "Turn by turn" : "How the fight goes"}</h2>
+            {fights.length > 1 && (
+              <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
+                {fights.slice(0, 4).map((x) => (
+                  <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
+                    <Plain text={x.name} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {ways.length > 1 && (
+              <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
+                <span className="wk-quiet">It opens in one of {ways.length} ways</span>
+                {ways.map((_, i) => (
+                  <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {turned && <HardSwitch />}
+          </div>
+          {told !== null && (
+            <p className="wk-big">
+              You meet it in{" "}
+              <To to={told.to} className="wk-k">
+                <Plain text={told.it.name} />
+              </To>
+              , and what you choose there says what comes of it.
+            </p>
           )}
-          {ways.length > 1 && (
-            <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
-              <span className="wk-quiet">It opens in one of {ways.length} ways</span>
-              {ways.map((_, i) => (
-                <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
-          {turned && <HardSwitch />}
-        </div>
-        {told !== null && (
-          <p className="wk-big">
-            You meet it in{" "}
-            <To to={told.to} className="wk-k">
-              <Plain text={told.it.name} />
-            </To>
-            , and what you choose there says what comes of it.
-          </p>
-        )}
-        <Track rows={rows} me={f.id} />
-        {(fight?.lines ?? []).map((l, i) => (
-          <p key={i} className="wk-quiet wk-fightline">
-            <Txt text={l} />
-          </p>
-        ))}
-        {lost != null && fight !== null && lost.fight === fight.id && <lost.Button />}
-      </section>
+          <Track rows={rows} me={f.id} />
+          {(fight?.lines ?? []).map((l, i) => (
+            <p key={i} className="wk-quiet wk-fightline">
+              <Txt text={l} />
+            </p>
+          ))}
+          {lost != null && fight !== null && lost.fight === fight.id && <lost.Button />}
+        </section>
+      )}
       <div className="wk-cols">
         <Exact lines={f.exact} later={f.later} of={`e:${f.id}`} more="There is more to this fight. Show me." />
         <div>

@@ -48,6 +48,8 @@ Call **weigh** whenever two choices are close, and always let "none" be one of t
 
 Some things work in every fight and take no card's place. Before you choose one, count how often it would have worked in your last three fights. Take the one that helps most against the boss, or that feeds the card you play most. One with a drawback is good if your deck hardly ever does what it forbids. Afterwards read your whole deck again: which cards are better now?
 
+What is given now and works in every fight from then on is worth most when it is given early. If you can have it in return for a thing that would help you in one fight only, give that thing away, from the first act on. Keep it only where you would not live through the fight without it.
+
 ### The way ahead
 
 Look first what a hard fight pays here that a plain one does not. If it is only more of the same, do not seek it. Otherwise look for one or two in the first act, after a few easy ones and with more than half your health. Turn away below a third. Choose a road that lets you turn off.
@@ -293,6 +295,7 @@ The best check is people's own first runs of these games, once there are enough:
 | Rest or improve? | Improve, unless resting saves 10 lives in 100 | Language models rested at 57 to 75% of such stops and people at 23%; the models fell behind in Act 2 |
 | Protect or attack? | Whichever saves more health over the whole fight | "Who wins the long fight?" comes from games of two equal players. Here a long fight is paid for in health |
 | Look deeper or wider? | Wider: more lines and deals, to the fight's end by a quick player | Three projects gained nothing from depth once the judgement was good |
+| Help for this fight, or something for all later ones? | For all later ones, from the first act on | Counted on one of our games, where a present makes one turn whole again or can be left with somebody for a relic: our strongest player won 27 of 40 runs on Hard by leaving every one until the last fight, and 6 of the same 40 by opening them as it liked |
 | Save or spend money? | Spend while weak | A fixed reserve cost one stage of 24; a learnt player saved well, then hoarded |
 | Guidance or tools? | Tools first, this text short | A 7,000-word guide made models no better; exact facts did |
 

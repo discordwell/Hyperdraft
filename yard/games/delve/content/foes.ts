@@ -4,9 +4,9 @@
 // hit is rounded as the simulation rounds it; Guard and Rise are not resized.
 //
 // Every act's other kinds are its own (A4, the acts rough, 2026-12-18): act one's new kinds in act1/foes.ts, act two's
-// (the caves' six kept kinds with them) in act2/foes.ts, act three's (the Old Country's, the King among them) in
+// (the caves' six kept kinds with them) in act2/foes.ts, act three's (the King's Country's, the King among them) in
 // act3/foes.ts. `ENEMIES` is every act's, the pack's one table. Act two's kinds are written at draft-1's size and resized
-// for the caves' course here as the meadow's are; act three's are written at their size in the Old Country, and an arm
+// for the caves' course here as the meadow's are; act three's are written at their size in the King's Country, and an arm
 // that shortens its course plays them as written (A4 r1 integrator: they have no draft-1 size to fall back to).
 //
 // In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `stretch`;
@@ -177,7 +177,7 @@ const isKept = (key: SizedKey): key is KeptKey => key in FOES;
 const placeSize = (place: Place, lengths: readonly number[]): Scale => (lengths[placeIndex(place)]! > DRAFT_ONE_BLOCKS[place] ? RESIZE[place] : DRAFT_ONE);
 
 /**
- * A foe as sim.ts `foeScale` sizes it for courses of `lengths` blocks (the meadow's, the caves', the Old Country's, as
+ * A foe as sim.ts `foeScale` sizes it for courses of `lengths` blocks (the meadow's, the caves', the King's Country's, as
  * the course's tuning lists them): resized where its place's course is longer than draft-1 sized it for.
  */
 function sizedFor(key: SizedKey, lengths: readonly number[]): EnemyDef {

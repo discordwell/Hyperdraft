@@ -16,7 +16,7 @@ import { blowsIn, neverCome } from "./blows.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Flash, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { BEATS, CARD_TO_HAND, FLASH, HAND_OUT_EVERY, LAST_CONTACT, COMES_FIRST, LIES_SEEN, ROOM_COMES, WALKED_IN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { BEATS, CARD_TO_HAND, CLOSED_AT, FLASH, HAND_OUT_EVERY, LAST_CONTACT, LAST_HOLD, COMES_FIRST, LIES_SEEN, ROOM_COMES, WALKED_IN, beatTimings, blockTiming, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
@@ -107,7 +107,7 @@ type LayoutState = {
   handOut: number;
   /** When the last man to leave the fight in a play of his began to. */
   fell: number | null;
-  /** Until when the stamp of a won fight stands: the run's ending waits for that. */
+  /** Until when the stamp of a won fight stands that ends the run: the ending waits for that. */
   stamped: number;
 };
 
@@ -166,7 +166,7 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   }
   if (tm.runsOn !== true) s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
   if (e.e === "cardMoved" && e.from === "hand" && within.at(-1) === "endTurn") s.handOut = Math.max(s.handOut, at) + HAND_OUT_EVERY;
-  if (e.e === "encounterEnded" && e.result === "victory") s.stamped = at + tm.dur;
+  if (e.e === "encounterEnded" && e.result === "victory") s.stamped = at + CLOSED_AT + LAST_HOLD;
   if (blow?.fells === "last") s.closes = e.e !== "defeated" ? at + LAST_CONTACT : Math.max(s.closes ?? 0, at + tm.gap);
   s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);

@@ -35,7 +35,7 @@ const PAID_BY_CELL = "what the cells you shut pay";
 
 /**
  * How many Hard fights stand in a run, and how many of them one way passes. They are counted on the maps the plan's own
- * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/run-plan.test.ts holds the
+ * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/wiki.test.ts holds the
  * two to one count).
  */
 const HARD = (() => {

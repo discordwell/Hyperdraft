@@ -1,24 +1,31 @@
-// What a step did, in short sentences, and what one would do before it is done: the page moves them and draws their ghosts, so each line says who
-// goes where, what that takes off whom, and what the turn's end would then cost (fight/board.tsx `tried`).
+// What a step did, in short sentences: the page moves them, so each line says who goes where and what that takes off whom. What one would do
+// before it is done stands in the page (page-fight.ts `triedOf`).
 
+import { big, list, s } from "../hold/say.ts";
 import { fightOf } from "./game.ts";
-import type { Body, Ev, Fight, Pid, Seen, Shown, Stepped, Two, Weigh } from "./game.ts";
-import { big, endName, fullName, list, nameOf } from "./words.ts";
+import type { Body, Ev, Fight, Pid, Seen, Shown, Stepped, Two } from "./game.ts";
+import { endName, fullName, nameOf } from "./words.ts";
 
-const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const seat = (w: Pick<Body, "place">): string => `seat ${w.place + 1}`;
-const isLevel = (h: Two): boolean => h[0] === h[1];
+/** It hangs as it does while nobody pulls: level everywhere but at the corner. */
+const rests = (p: Pid, f: Fight, h: Two): boolean => ((r) => h[0] === r[0] && h[1] === r[1])(p.beam.rest(f));
 
 /** Names over a whole step: somebody may be gone at its end, or come only in the middle of it. */
-function namesOver(p: Pid, boards: readonly Fight[]): (uid: string) => string {
+export function namesOver(p: Pid, boards: readonly Fight[]): (uid: string) => string {
   const ids = new Map(boards.flatMap((f) => f.who.map((w) => [w.uid, w.id] as const)));
   return (uid) => nameOf(p, { uid, id: ids.get(uid)! });
 }
 /** How a slide counts: places times the slope, and times the seat it began on or the floor it went down to. */
-const wayOf = (ev: Extract<Ev, { t: "slide" }>, uid: string): string => `${ev.halved?.[uid] !== undefined ? "half, and " : ""}${ev.counts} x ${ev.each}${ev.times === undefined ? "" : ` x ${ev.times}`}`;
+export const wayOf = (ev: Extract<Ev, { t: "slide" }>, uid: string): string => `${ev.halved?.[uid] !== undefined ? "half, and " : ""}${ev.counts} x ${ev.each}${ev.times === undefined ? "" : ` x ${ev.times}`}`;
+
+/** Who goes home, and why, where it is not that they want nothing any more: at the lift the last square or the last trip ends it for everybody, and the last bit at the corner (fight/beam.ts `levels`, `ride`, `marks`). `f`: as they go. */
+export function goHome(p: Pid, f: Fight, { uids, last }: Extract<Ev, { t: "go" }>, name: (uid: string) => string): string {
+  const they = `${list(uids.map(name))} ${uids.length === 1 ? "goes" : "go"} home`, all = last !== true || uids.length === 0 ? "" : `, and ${they}, whatever they still want`;
+  return last === true && p.beam.isRound(f) ? `it is round the corner${all}` : last !== true || (f.cage === undefined && f.lift === null) ? they : f.cage !== undefined ? `the last squares are lit: the piano goes in${all}` : `the lift stays down now${all}`;
+}
 
 /** What a crate takes off whoever stands beside it as it comes down has a moment of its own right after it. */
-const newCrate = (p: Pid, was: Fight, now: Fight): Body | undefined => now.who.find((x) => p.beam.isThing(x) && was.who.every((w) => w.uid !== x.uid));
+export const newCrate = (p: Pid, was: Fight, now: Fight): Body | undefined => now.who.find((x) => p.beam.isThing(x) && was.who.every((w) => w.uid !== x.uid));
 /** The moments of a fight, one sentence for each that shows something. `pulled`: the command was a pull, whose own words have said how it hangs. */
 function tellFight(p: Pid, was: Fight, events: readonly Shown[], pulled: boolean): string[] {
   const name = namesOver(p, [was, ...events.map((m) => m.fight)]), out: string[] = [];
@@ -28,7 +35,7 @@ function tellFight(p: Pid, was: Fight, events: readonly Shown[], pulled: boolean
     switch (ev?.t) {
       case "tip":
         if (ev.sink === true) out.push(`${big(endName(ev.to[0] === 0 ? 0 : 1))} comes down to the floor: the piano is put down here`);
-        else if (isLevel(ev.to) && !(pulled && ev === events[0]!.ev)) out.push("The piano is level again");
+        else if (rests(p, f, ev.to) && !(pulled && ev === events[0]!.ev)) out.push(f.corner === undefined ? "The piano is level again" : `Nobody pulls now: his end hangs at rung ${ev.to[0]}, hers at rung ${ev.to[1]}`);
         for (const uid of ev.hops ?? []) out.push(`${big(name(uid))} jumps as it tips`);
         break;
       case "slide": {
@@ -53,7 +60,9 @@ function tellFight(p: Pid, was: Fight, events: readonly Shown[], pulled: boolean
       case "strike": out.push(`The hammer strikes: ${left(ev.lost).join("; ")}`); break;
       case "in": out.push(`${big(name(ev.uid))} falls into the piano`); break;
       case "helps": if (ev.carries !== undefined && ev.carries[0] + ev.carries[1] > 0) out.push(`${big(list(ev.uids.map(name)))} ${ev.uids.length === 1 ? "carries" : "carry"} from below: ${ev.carries[0]} at his end, ${ev.carries[1]} at hers`); break;
-      case "go": out.push(`${big(list(ev.uids.map(name)))} ${ev.uids.length === 1 ? "goes" : "go"} home`); break;
+      case "go": out.push(big(goHome(p, f, ev, name))); break;
+      case "wakes": for (const [uid, n] of Object.entries(ev.more)) out.push(`${big(name(uid))} wakes up${n > 0 ? `, and wants it ${n} more` : ""}`); break;
+      case "round": out.push(`The piano comes round a bit: ${f.corner!.n} of ${p.beam.bitsOf(f)}`); break;
       case "lift": out.push(ev.does === "goes" ? `The lift is just full, and goes down with ${list(ev.uids.map(name))}` : ev.does === "comes" ? `The lift is back, with ${list(ev.uids.map(name))}` : `${big(list(ev.uids.map(name)))} gets out of the lift`); break;
       case "comes": out.push(`${big(fullName(p, w(ev.uid).id))} ${ev.uid} comes out of the door`); break;
       case "thing": out.push(`${p.words.words.name(ev.id)}: ${p.words.words.artifactWords(ev.id)}`.replace(/\.$/, "")); break;
@@ -64,8 +73,10 @@ function tellFight(p: Pid, was: Fight, events: readonly Shown[], pulled: boolean
       case "stay": for (const x of f.who) { const old = before.who.find((o) => o.uid === x.uid); if (x.place >= 0 && old?.place !== x.place) out.push(`${big(name(x.uid))} is at ${seat(x)} now`); } break;
       default: break;
     }
-    put = newCrate(p, before, f)?.uid ?? null;
-    if (put !== null) put = name(put);
+    const crate = newCrate(p, before, f);
+    put = crate === undefined ? null : name(crate.uid);
+    // One that somebody puts on, or that comes round again from the other end, has no moment of its own: it was simply there on the next page.
+    if (crate !== undefined && ev?.t !== "stay") out.push(`${big(name(crate.uid))} is ${crate.place < 0 ? `on the floor at ${endName(crate.side)}` : `at ${seat(crate)}`} now`);
     before = f;
   }
   return out;
@@ -75,58 +86,4 @@ export function happened(p: Pid, was: Seen, done: Stepped, now: Seen, key: strin
   const f = fightOf(was), then = fightOf(now), moments = done.events.flatMap((e) => (e.e === "fight" ? [e.event as Shown] : []));
   const drawn = f === null || then === null ? [] : p.client.pitched(then, then.hand.filter((uid) => key === "f:end" || !f.hand.includes(uid))).map((uid) => ((c) => p.client.cardName(c.id, c.level))(p.door.cardOf(then, uid)));
   return [...(f === null ? [] : tellFight(p, f, moments, key.startsWith("f:lift:"))), ...(drawn.length === 0 ? [] : [`You draw ${list(drawn)}`]), ...p.client.engine.narrate(done.events).map((x) => (f === null ? x : x.replace(/^It takes/, "The fight took")).replace(/\.$/, ""))];
-}
-
-// ---------------------------------------------------------------------------
-// Before it is done.
-
-export type Ending = { readonly weigh: Weigh | null; readonly end: Fight; readonly breaks: number };
-/** What the turn's end would do as it stands. */
-export function endingOf(p: Pid, f: Fight): Ending {
-  const log: Shown[] = [], end = structuredClone(f);
-  p.beam.turnOver(end, log);
-  return { weigh: log.map((m) => m.ev).find((ev): ev is Weigh => ev?.t === "weigh") ?? null, end, breaks: p.beam.health(f) - p.beam.health(end) };
-}
-export const endingWords = (p: Pid, { end, breaks }: Ending): string => (end.down !== null ? "the last rung breaks and the run is lost" : `${p.beam.over(end) === "won" ? "the fight is won, and " : ""}${breaks === 0 ? "no rung breaks" : breaks === 1 ? "1 rung breaks" : `${breaks} rungs break`}`);
-
-/** What one act of a fight would do, as the ghosts show it: to each of them, and then, after the bar, what ending the turn right after it costs. */
-export function preview(p: Pid, f: Fight, key: string): string {
-  const { state: now, events } = p.door.door.step(f, p.door.door.read(f, key)!), name = namesOver(p, [f, now, ...events.map((m) => m.fight)]), why = new Map<string, string[]>(), off = new Map<string, 0 | 1>(), out: string[] = [];
-  const because = (uid: string, x: string): void => void why.set(uid, [...(why.get(uid) ?? []), x]), hops = new Set<string>(), put = newCrate(p, f, now);
-  for (const { ev } of events) {
-    if (ev?.t === "tip") for (const uid of ev.hops ?? []) hops.add(uid);
-    if (ev?.t === "cake") out.push(`${p.words.words.name("cake")} slides off`);
-    if (ev?.t === "slide" && ev.off !== undefined) off.set(ev.uid, ev.off);
-    if (ev !== null && "lost" in ev) for (const [uid, n] of Object.entries(ev.lost)) because(uid, ev.t === "slide" ? (uid === ev.uid ? wayOf(ev, uid) : `${n} by ${name(ev.uid)}`) : ev.t === "strike" ? `${n} by the hammer` : ev.t === "tell" && ev.crash !== undefined ? `${n} by the crash` : ev.t === "tell" && ev.music === true ? `${n} by music` : ev.t === "tell" && ev.after !== undefined ? `${n} for who goes home` : put !== undefined ? `${n} beside the crate` : String(n));
-  }
-  // A push at one who has somebody right before him sends that one.
-  const does = p.door.readKey(key), aim = does !== null && "uid" in does ? f.who.find((w) => w.uid === does.aim) : undefined, sent = events.map((m) => m.ev).find((ev) => ev?.t === "slide");
-  if (aim !== undefined && aim.place >= 0 && sent?.t === "slide" && sent.uid !== aim.uid) out.push(`${name(aim.uid)} hands it on to ${name(sent.uid)}`);
-  for (const e of [0, 1] as const) {
-    const gone = f.who.filter((w) => p.beam.isThing(w) && now.who.every((x) => x.uid !== w.uid) && (off.get(w.uid) ?? w.side) === e);
-    if (gone.length > 0) out.push(`${list(gone.map((w) => name(w.uid)))} off ${endName(e)}`);
-  }
-  // Whoever goes down in the lift is home, whatever he still wants.
-  const rode = events.flatMap(({ ev }) => (ev?.t === "lift" && ev.does === "goes" ? ev.uids : []));
-  for (const w of f.who) {
-    const x = now.who.find((o) => o.uid === w.uid), fell = off.get(w.uid);
-    if (x === undefined && (p.beam.isThing(w) || rode.includes(w.uid))) continue;
-    const to = x === undefined ? "goes home" : x.inside !== undefined && w.inside === undefined ? "into the piano" : x.place === w.place && fell === undefined ? "" : x.place >= 0 ? `to ${seat(x)}` : `off ${endName(fell ?? x.side)}`;
-    const wants = p.beam.isThing(w) || (x?.want ?? 0) === w.want ? "" : `${w.want} to ${x?.want ?? 0}${why.has(w.uid) ? ` (${why.get(w.uid)!.join(" + ")})` : ""}`;
-    if (to !== "" || wants !== "") out.push(`${name(w.uid)} ${[wants, to].filter((t) => t !== "").join(", ")}`);
-    else if (hops.has(w.uid)) out.push(`${name(w.uid)} jumps and stays`);
-  }
-  for (const x of now.who) if (f.who.every((w) => w.uid !== x.uid)) out.push(`${name(x.uid)} comes, at ${seat(x)}`);
-  now.waits.forEach((x, i) => { const n = f.waits[i]?.want; if (n !== undefined && n !== x.want) out.push(`${fullName(p, x.id)} behind the door ${n} to ${x.want}`); });
-  if (key.startsWith("lift:")) {
-    for (const { uid, by } of p.outcomes.stuckIn(f, now)) out.push(`${name(uid)} stays, ${name(by.uid)} is in the way`);
-    if (now.tips === f.tips) out.push("nobody slides, so it is no throw yet");
-  }
-  if (rode.length > 0) out.push(`the lift goes down with ${list(rode.map(name))}`);
-  else if (f.lift?.here === true && p.beam.lit(now) !== p.beam.lit(f)) out.push(`${p.beam.lit(now)} in the lift, which takes ${p.beam.signOf(now)}`);
-  if (p.beam.health(now) < p.beam.health(f)) out.push(`${s(p.beam.health(f) - p.beam.health(now), "rung")} of yours at once`);
-  if (p.beam.over(now) === "won") return [...out, "the fight is won"].join("; ");
-  const ending = endingOf(p, now);
-  if (f.cage !== undefined && ending.end.cage!.lit > f.cage.lit) out.push(`${s(ending.end.cage!.lit, "square")} lit once it is level again`);
-  return `${out.join("; ")} | ${endingWords(p, ending)}`.trim();
 }

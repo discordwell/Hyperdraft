@@ -1,0 +1,41 @@
+[
+ {
+  "out": "../in/look/appeal-wall.png",
+  "size": "2048x1152",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has built it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is made in one piece, of one even, matt, pale silver-grey, dense as stone and without a single seam, plate, bolt, scratch, stain or repair. All its great lines are exactly level or exactly plumb, its edges are softened as wide as a hand, as steps are by a thousand years of feet. It is broad, heavy and calm: massive, never slender. No engine, no flame, no armour, no gun, no spike, no camouflage, no ornament, no emblem, no letters, no chrome, no windows. It floats in black space, nothing is under it. A long pale house front, more than twice as long as high, in three great steps, the left step the lowest, the middle one higher, the right one the highest; in every step one large opening with its two upper corners cut off at a slant, the first the smallest, the third the largest. An exact front view, level, no perspective outside, but one looks into each opening as into a deep room. It fills the width of the picture. All three openings stand OPEN and are EMPTY: a deep plain room of the same stone, its back wall evenly lit by a cold weak light, darker toward the edges, with nothing in it. In the game a ship as long as the opening is wide stands in each.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg"
+  ]
+ },
+ {
+  "out": "../in/look/appeal-shut.png",
+  "size": "2048x1152",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has built it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is made in one piece, of one even, matt, pale silver-grey, dense as stone and without a single seam, plate, bolt, scratch, stain or repair. All its great lines are exactly level or exactly plumb, its edges are softened as wide as a hand, as steps are by a thousand years of feet. It is broad, heavy and calm: massive, never slender. No engine, no flame, no armour, no gun, no spike, no camouflage, no ornament, no emblem, no letters, no chrome, no windows. It floats in black space, nothing is under it. Exactly the house front of the second reference, same view, same size, same place, same stone, with one change: each of the three openings is shut by two plain, smooth leaves of the same stone, set back a little, which meet in the middle in one thin line. Nothing else.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/appeal-wall.png"
+  ]
+ },
+ {
+  "out": "../in/look/appeal-head.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has built it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is made in one piece, of one even, matt, pale silver-grey, dense as stone and without a single seam, plate, bolt, scratch, stain or repair. All its great lines are exactly level or exactly plumb, its edges are softened as wide as a hand, as steps are by a thousand years of feet. It is broad, heavy and calm: massive, never slender. No engine, no flame, no armour, no gun, no spike, no camouflage, no ornament, no emblem, no letters, no chrome, no windows. It floats in black space, nothing is under it. The end of a house of the same stone as the second reference, seen exactly from the front, level: tall, twice as high as wide, its two upper corners cut off at a slant, quite plain. In its middle, from the foot up to two thirds of its height, one narrow double door, shut, two smooth leaves that meet in one thin line, with three broad worn steps in front of it. Nothing else on it. The door tells how huge it is.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/appeal-wall.png"
+  ]
+ },
+ {
+  "out": "../in/look/appeal-broken.png",
+  "size": "2048x1152",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A very old, very great state has built it, one that has not lost a war in a thousand years and does not need to frighten anybody. It is made in one piece, of one even, matt, pale silver-grey, dense as stone and without a single seam, plate, bolt, scratch, stain or repair. All its great lines are exactly level or exactly plumb, its edges are softened as wide as a hand, as steps are by a thousand years of feet. It is broad, heavy and calm: massive, never slender. No engine, no flame, no armour, no gun, no spike, no camouflage, no ornament, no emblem, no letters, no chrome, no windows. It floats in black space, nothing is under it. Exactly the house front of the second reference, same stone, same view, with one change: it has come apart into its three steps. The three pieces hang beside each other with black space between them, each as wide as a third of a step, the left one tilted a little to the left, the middle one sunk a little, the right one tilted to the right. Where they were joined there is a raw broken edge, rough as broken limestone, and inside the stone is lighter than outside. The openings are empty and dark. A few large blocks float in the gaps, no dust, no fire, no small splinters.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/appeal-wall.png"
+  ]
+ }
+]

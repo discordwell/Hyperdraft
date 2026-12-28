@@ -13,7 +13,7 @@ export const honedLine = (n: number): string => `${g("act")}${g("tier")}+${n}\u0
 export const EDGES_LINES: Lines<"rework" | "tierKeep" | "edgesFromHand" | "asHigh"> = {
   // Anvil (2026-12-24): the tool laid on it is in the hand next turn, that much higher.
   rework: (op) => `${g("edge")}→${g("hand")} ${g("tier")}+${op.n}`,
-  // Hone and Keld's Heirloom: tiers at each fire, kept for the fight, for the next card or itself (2026-12-22).
+  // Hone and Heirloom: tiers at each fire, kept for the fight, for the next card or itself (2026-12-22).
   tierKeep: (op) => `${op.at === "self" ? "" : `${REACH[op.at]} `}${honedLine(op.n)}`,
   // Edge on Edge: as many edges of the hand as lie side by side on its right, once the Work is done.
   edgesFromHand: () => `${AFTER}${g("card")}${g("edge")}×${g("edge")}${REACH.next}`,

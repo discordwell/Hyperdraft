@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece } from '../kit.ts';
 import { coat, gloss, sides } from '../kit.ts';
 import { cloud, drawn, mixed } from '../fodder/nap.ts';
+import { placeOf } from './victim.ts';
 import { type Bead, Shag, blend, coats, dice, lit } from './strands.ts';
 
 // SCP-1471 (2026-12-24, after its painting): a pillar of wet black hair two and a half metres high that lies on the floor all
@@ -175,7 +176,7 @@ void main() {
 const FACE_WIDE: readonly Two[] = [[-10.6, 2.6], [-9.6, 3.9], [-8.4, 4.4], [-6.6, 4.9], [-4.6, 5.2], [-2.6, 5.3], [-.4, 5.6], [1.6, 6.6], [3.4, 7.9], [5.4, 8.5], [7.6, 8.1], [9, 7.5], [10.8, 6.4], [12.6, 4.6], [14, 2.4], [14.7, .3]];
 const FACE_AHEAD: readonly Two[] = [[-10.6, 12.4], [-9.6, 13.8], [-7, 14], [-4.6, 13.2], [-1.6, 11], [1.6, 8.6], [5.4, 6.8], [8.6, 6], [11, 4.4], [13, 1.8], [14.7, -1.4]];
 const SOCKET = { x: 5.35, y: 5.3, wide: 2.05, high: 2.55 } as const, NOSTRIL = { x: 1.35, y: -5.6, wide: 1.05, high: 2.25 } as const;
-const BONE = lit(0xd6ccba), STAIN = lit(0x7d5b39), DARK = lit(0x1c120b), WHITE = [1, 1, 1] as const;
+const BONE = lit(0xf3efe6), STAIN = lit(0x9a8468), DARK = lit(0x1c120b), WHITE = [1, 1, 1] as const;
 /** A crack in it: its places from one end to the other. */
 const CRACKS: readonly (readonly (readonly [number, number])[])[] = [
   [[0, 14.4], [.1, 11], [-.05, 7], [.12, 3], [0, -1], [.05, -3.6]], [[.1, 10.8], [1.6, 11.6], [2.8, 11.2], [4, 11.9]], [[0, 8.8], [-1.4, 9.8], [-2.4, 9.4], [-3.8, 10.4]], [[2.8, 11.2], [3.2, 9.9], [4.2, 9.4]], [[-2.4, 9.4], [-2.8, 8.2], [-3.9, 7.7]],
@@ -188,7 +189,7 @@ let painted: THREE.DataTexture | null = null;
 const W = 176, H = 256, ACROSS = 18, UP = 26.4, FOOT = -11;
 const boneMap = (): THREE.DataTexture => (painted ??= drawn(W, H, (u, v) => {
   const x = (u - .5) * ACROSS, y = FOOT + v * UP, e = eyeAt(x, y), n = noseAt(x, y), old = cloud(x * .7 + 9, y * .5), pore = cloud(x * 5.1, y * 5.1), worn = clamp(.75 * bump(e - 1.08, .16) + .8 * bump(n - 1.04, .2) + .75 * smooth(-8.4, -10.6, y) + .5 * smooth(.6, .85, old) + .55 * smooth(.8, .93, pore) + .35 * smooth(6, 8.4, abs(x)) + .3 * smooth(1.6, 0, abs(y - 1) + abs(abs(x) - 4)));
-  return [...mixed(mixed(mixed([.83, .79, .71], [.95, .92, .85], cloud(x * .33, y * .33 + 4)), [.46, .33, .2], .72 * worn), [.05, .03, .02], max(smooth(.99, .8, e), smooth(1, .78, n))), 1];
+  return [...mixed(mixed(mixed([.90, .89, .86], [1, .99, .965], cloud(x * .33, y * .33 + 4)), [.52, .45, .36], .55 * worn), [.004, .003, .003], max(smooth(1.10, .92, e), smooth(1.06, .86, n))), 1];
 }, (pen) => { const at = ([x, y]: readonly [number, number]): readonly [number, number] => [(x / ACROSS + .5) * W, (y - FOOT) / UP * H]; for (const [k, line] of CRACKS.entries()) pen.line([.34, .23, .14], k === 0 ? 1.5 : 1.05, line.map(at), 1); }));
 /** The coat of its bones: the flash is on them from before, and the lamp behind it only on their edge. */
 function flashed() {
@@ -196,7 +197,7 @@ function flashed() {
   own.material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); if (directLight.direction.z < 0.) directLight.color *= .12;'))
-      .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * .72 + diffuse * diffuseColor.rgb * vec3(.42, .44, .46) * pow(saturate(dot(normal, normalize(vec3(-.1, .3, 1.)))), 1.6);\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * .22 + diffuse * diffuseColor.rgb * vec3(1.12, 1.14, 1.15) * pow(saturate(dot(normal, normalize(vec3(-.12, .30, 1.)))), 2.1);\n#include <opaque_fragment>');
   };
   own.material.customProgramCacheKey = () => 'flashed';
   return own;
@@ -233,7 +234,7 @@ function skull(): NonNullable<typeof bones> {
     return -4.6 * smooth(1.04, .72, e) + .85 * bump(e - 1.24, .2) * (y > SOCKET.y ? 1.25 : 1) - 3.2 * smooth(1.03, .68, n) + .3 * bump(n - 1.18, .16) + .7 * bump(hypot((w - 6.4) / 1.3, (y - 1.9) / 1), 1) - .9 * bump(hypot((w - 4) / 1, (y - 1) / 2.6), 1)
       + .65 * bump(w - 4, .7) * smooth(-2, -8, y) - .35 * bump(w - 2.5, .5) * smooth(-6.6, -9.4, y) + .35 * bump(w, .9) * smooth(-3, 2, y) - .1 * speck(x * .7, y * .7);
   }, () => WHITE);
-  const lower = relief(-5.2, .4, 26, 40, [[-5.2, .3], [-4.8, 1.5], [-3.8, 2.4], [-2, 2.8], [.4, 3]], [[-5.2, 9.4], [-4.2, 11], [-2, 11.8], [.4, 11.6]], () => 7, (x, y) => -.3 * bump(x, .25) + .2 * sin(x * 5) * smooth(-2, 0, y), (x, y) => blend(blend(BONE, STAIN, .3 + .3 * speck(x, y)), DARK, .8 * smooth(-1, .3, y)));
+  const lower = relief(-5.2, .4, 26, 40, [[-5.2, .3], [-4.9, 1.1], [-4.1, 1.8], [-2.6, 2.5], [.4, 3.2]], [[-5.2, 9.4], [-4.2, 11], [-2, 11.8], [.4, 11.6]], () => 7, (x, y) => -.5 * bump(x, .3) - 2.6 * smooth(-2.7 + .22 * x * x, -1.2 + .22 * x * x, y) + .2 * sin(x * 5) * smooth(-2, 0, y), (x, y) => blend(blend(BONE, STAIN, .3 + .3 * speck(x, y)), DARK, smooth(-3.1 + .22 * x * x, -1.7 + .22 * x * x, y)));
   return (bones = { upper, lower });
 }
 /** A tooth from its root down (or up), round and pointed. */
@@ -250,9 +251,70 @@ const ENAMEL = coat(0xfffffc, .25, .05, -.7), VOID = 0x020202;
 
 /** How far its hands lie before the rest of it, in hundredths of its height: he stands between the two. */
 const BEFORE_HIM = 78;
-/** Where they lie, from the floor under it: his shoulders, for it as tall as a desk has room for behind him, and a phone (../../from-far.ts). */
-const SHOULDERS = { lays: [{ x: -54, y: 42 }, { x: -17, y: 42 }], lays_by: [{ x: -63, y: 51 }, { x: -18, y: 51 }] } as const;
+/**
+ * Each arm from behind him round his side to his chest, from the floor under it, for it as tall as a desk has room for behind him, and a phone (../../from-far.ts): the wrist, and
+ * how far out it comes round him. Regression (judged, 2026-12-25): its hands had no arms, and were two spiders pinned to his hoodie.
+ */
+const ROUND_HIM = { lays: [{ x: -57, y: 41, out: -72 }, { x: -20, y: 37, out: -3 }], lays_by: [{ x: -66, y: 50, out: -82 }, { x: -22, y: 46, out: -4 }] } as const;
 const SKIN = lit(0x131214), KNUCKLE = lit(0x2c292c);
+
+// ---- the way it has come --------------------------------------------------------------------------------------------------
+
+/** Where it stands with all its steps to go, on a stage five high, from the middle of it, and how tall it is there: for a page that is opened with it on its way. */
+const FIRST = { x: 1.8, y: -.81, tall: .92 } as const;
+const TRAIL = 40, ROUND = 64;
+/** Wet on the floor from where it first stood to where it stands, as wide all along as it is at that place (2026-12-25, as painted: nothing on the floor showed how far it had come). */
+function wetTrail(): { readonly mesh: THREE.Mesh; readonly lies: (kit: Kit, time: number) => void } {
+  const many = (TRAIL + 1) * 2 + (ROUND + 1) * 2, g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(new Float32Array(many * 3), 3), uv = new THREE.BufferAttribute(new Float32Array(many * 3), 3), index: number[] = [];
+  for (let i = 0; i < TRAIL; i++) { const k = i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  // And all round its foot, where its hair runs out over the floor by a step.
+  const FAN = (TRAIL + 1) * 2;
+  for (let i = 0; i <= ROUND; i++) {
+    const a = i / ROUND * 2 * PI, k = FAN + i * 2, far = 1 + .22 * sin(a * 3 + 1) + .14 * sin(a * 7);
+    for (const e of [0, 1]) { at.setXYZ(k + e, sin(a) * (e === 0 ? 10 : 35 * far), 1.6 + cos(a) * (e === 0 ? 2 : 6.4 * far), -20); uv.setXYZ(k + e, e === 0 ? .1 : 1.05, a * 22, e * 1.6); }
+    if (i < ROUND) index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+  }
+  g.setIndex(index); g.setAttribute('position', at); g.setAttribute('lies', uv);
+  const material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec3 lies; varying vec3 vAt; void main() { vAt = lies; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `
+varying vec3 vAt;
+float lot(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float drift(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lot(i), lot(i + vec2(1, 0)), f.x), mix(lot(i + vec2(0, 1)), lot(i + 1.), f.x), f.y); }
+void main() {
+	// Drawn out along its way by the hair that has gone over it: threads of wet, broken at its edges, and the lamps of the ceiling in it.
+	float across = vAt.x, lane = vAt.y, on = vAt.z, thread = drift(vec2(lane + 3., on * .5)), rough_ = drift(vec2(lane * .6, on * 2.3));
+	float edge = 1. - smoothstep(.45, .95, abs(across) + .55 * (rough_ - .4) + .25 * (thread - .5));
+	float shine = smoothstep(.62, .80, thread) * smoothstep(.30, .75, drift(vec2(lane * .3 + 9., on * 1.1))) * edge;
+	vec3 c = mix(vec3(.006, .008, .010), vec3(.62, .74, .78), shine * .85);
+	gl_FragColor = vec4(c, edge * mix(.80, .95, shine));
+	#include <colorspace_fragment>
+}` });
+  const mesh = new THREE.Mesh(g, material), here = new THREE.Vector3();
+  let first: { x: number; y: number; tall: number } | null = null;
+  mesh.visible = false;
+  return {
+    mesh,
+    lies: (kit, time) => {
+      const place = placeOf(kit), tall = place?.scale.x ?? 0;
+      mesh.visible = place !== null && time > 0;
+      if (place === null) return;
+      const foot = place.position.y - .5 * tall;
+      if (first === null) first = tall < FIRST.tall * 1.3 ? { x: place.position.x, y: foot, tall } : FIRST;
+            mesh.parent!.updateWorldMatrix(true, false);
+      let on = 0;
+      const way = (u: number): readonly [number, number, number] => { const near = 1 - max(0, 1 - u) ** 1.6, size = mix(tall, first!.tall, near); return [mix(place.position.x, first!.x, near) + .16 * size * sin(near * 7.5) * sin(near * PI), mix(foot + .012 * tall, first!.y, near), size]; };
+      for (let i = 0; i <= TRAIL; i++) {
+        // Closer together the further off, as all that lies on a floor is; and as wide on the floor whichever way it goes, which is seen from a little above.
+        const u = i / TRAIL, [x, y, size] = way(u), [x1, y1] = way(u + .01), dx = x1 - x, dy = (y1 - y) * 2.6, l = hypot(dx, dy) || 1, wide = .15 * size;
+        if (i > 0) { const [x0, y0] = way(u - 1 / TRAIL); on += hypot(x - x0, (y - y0) * 2.6) / (.24 * size); }
+        for (const s of [-1, 1]) {
+          here.set(x - s * dy / l * wide, y + s * dx / l * wide / 2.6, place.position.z); mesh.parent!.worldToLocal(here);
+          at.setXYZ(i * 2 + (s + 1) / 2, here.x, here.y, -24 - i * .05); uv.setXYZ(i * 2 + (s + 1) / 2, s, s * 5, on);
+        }
+      }
+      at.needsUpdate = uv.needsUpdate = true;
+    },
+  };
+}
 
 const behind: Build = (kit: Kit) => {
   kit.turn(0);
@@ -282,10 +344,10 @@ const behind: Build = (kit: Kit) => {
   for (const one of [head, hinge]) one.finish(plain.material);
 
   // Its arms and its hands: long and thin, black and wet as its hair, which hangs from them.
-  const flesh = new Shag(), skin = (s: number): readonly [number, number, number] => blend(SKIN, KNUCKLE, .6 * max(0, sin(s * 6 * PI)) ** 6), drips = { long: () => 9, tint: () => [.012, .012, .014] as const, dense: 1, tuft: 1.5, gathers: .85, comb: .5, wide: .15 };
+  const flesh = new Shag(), skin = (s: number): readonly [number, number, number] => blend(SKIN, KNUCKLE, .6 * max(0, sin(s * 6 * PI)) ** 6), drips = { long: () => 9, tint: () => [.006, .006, .008] as const, dense: 1, tuft: 1.5, gathers: .85, comb: .5, wide: .15 };
   const still: readonly Bead[] = [[0, 0, 0, 2, 2], [0, 20, 0, 1.6, 1.6], [0, 40, 0, 1.4, 1.4]], finger: readonly Bead[] = [[0, 0, 0, .8, .8], [0, 12, 0, .5, .5]];
-  const arms = sides.map(() => flesh.limb(22, 10, still, skin, { ...drips, long: (s) => (s > .2 && s < .97 ? 15 - 7 * s : 0) })), palms = sides.map(() => flesh.limb(6, 10, still, skin)), fingers = sides.map(() => Array.from({ length: 5 }, () => flesh.limb(20, 8, finger, skin)));
-  flesh.finish(all, { hangs: 3.4, wet: .32, rim: .12, swings: 1.6, still: .4 }, '1471', .55);
+  const arms = sides.map(() => flesh.limb(22, 10, still, skin, { ...drips, long: (s) => (s > .2 && s < .97 ? 10 - 5 * s : 0) })), palms = sides.map(() => flesh.limb(6, 10, still, skin)), fingers = sides.map(() => Array.from({ length: 5 }, () => flesh.limb(20, 8, finger, skin)));
+  flesh.finish(all, { hangs: 5, wet: .32, rim: .05, swings: 1.2, still: .4 }, '1471', .55);
   const parts = [flesh.mesh!, flesh.strands!];
 
   /** Lays one hand: its wrist, the way its fingers go, the way its palm looks, and how far each joint is bent. */
@@ -301,6 +363,8 @@ const behind: Build = (kit: Kit) => {
       flesh.lay(fingers[k]![i]!, line, [palm.x, palm.y, palm.z]);
     }
   };
+  const trail = wetTrail(); trail.mesh.renderOrder = -1;
+  add(trail.mesh);
   const nowhere: readonly Bead[] = [[0, 50, 0, .06, .06], [0, 50.1, 0, .06, .06]];
 
   kit.move((time, attack, hit) => {
@@ -315,7 +379,8 @@ const behind: Build = (kit: Kit) => {
     throat.scale.set(1, .2 + 1.7 * up, 1); throat.position.y = -11 - 5 * up;
     neck.position.z = 3 * up;
     head.rotation.set(-.1 * up + .1 * hit, 0, .13 * hit);
-    // Its hands: on his shoulders as it stands right behind him, and up out of its hair for its blow.
+    trail.lies(kit, time);
+    // Its hands: on him as it stands right behind him, and up out of its hair for its blow.
     const by = kit.stands('lays_by', time), lies = max(kit.stands('lays', time), by), there = up > 0 || lies > 0;
     for (const one of parts) one.visible = there;
     // Put away inside its hair, where nobody who measures it finds them.
@@ -326,10 +391,10 @@ const behind: Build = (kit: Kit) => {
         flesh.lay(arms[k]!, [[side * 6, 58, 5, 2.4, 2.4], [side * mix(8, 16, u), mix(50, 63, u), 7, 2, 2], [elbow[0], elbow[1], elbow[2], 1.9, 1.9], [mix(elbow[0], wrist[0], .5), mix(elbow[1], wrist[1], .5), mix(elbow[2], wrist[2], .5), 1.5, 1.5], [wrist[0], wrist[1], wrist[2], 1.25, 1.25]]);
         hand(k, wrist, F.set(side * .16, .9, .4).normalize(), P.set(-side * .2, -.4, .9).addScaledVector(F, .2).normalize(), [.16, .42, .5], 1.3, 1.3 * u);
       } else {
-        flesh.lay(arms[k]!, nowhere);
-        // They lie over them from behind: the wrists are behind him and the fingers come down before him.
-        const { x, y } = SHOULDERS[by > 0 ? 'lays_by' : 'lays'][k]!;
-        hand(k, [x - side * .6, y + 2.4 + 9 * (1 - lies), BEFORE_HIM - 4.4], F.set(-side * .05, .12, 1).normalize(), P.set(0, -1, .12).normalize(), [.55, .8, .5], .8, 1.02 * max(.001, lies));
+        // Out from behind his back, round his side, and flat on his chest, its fingers in the cloth.
+        const { x, y, out } = ROUND_HIM[by > 0 ? 'lays_by' : 'lays'][k]!, far = 1 - lies, x1 = x + side * 16 * far, z1 = BEFORE_HIM - 3 - 26 * far;
+        flesh.lay(arms[k]!, [[mix(x, out, k === 0 ? .1 : .8), y + 13, -30, 3.4, 3.4], [out - side * -2, y + 13, 16, 3.2, 3.2], [out + side * 9 * far, y + 9, 47, 2.9, 2.9], [mix(out, x1, .48), y + 5, BEFORE_HIM - 7 - 18 * far, 2.4, 2.4], [x1, y + 1.6, z1, 1.7, 1.7]]);
+        hand(k, [x1, y + 1.4, z1], F.set(-side * .93, -.34, -.10).normalize(), P.set(-side * .06, .1, -1).addScaledVector(F, -.05).normalize(), [.16, .46, .62], 1.05, 1.18 * max(.001, smooth(0, .5, lies)));
       }
     }
     flesh.goes(time, pale, attack);

@@ -41,7 +41,7 @@ function seamFrom(ended: number, began: number, name: string, closing: readonly 
  * The act a seam's picture `n` (from 0) belongs to: the act that ended through its closing's pictures, then the act
  * that began. The bar names it as the video's chapter while the picture stands over the page.
  */
-export const seamActAt = (seam: Seam, n: number): number => (n < seam.closing ? seam.ended : seam.began);
+const seamActAt = (seam: Seam, n: number): number => (n < seam.closing ? seam.ended : seam.began);
 
 type Ended = Extract<BeastEvent, { readonly e: "actEnded" }>;
 type Started = Extract<BeastEvent, { readonly e: "actStarted" }>;

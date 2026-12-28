@@ -1,0 +1,18 @@
+[
+ {
+  "prompt": "Image 1 is a frame of the film: its concrete, its paint, its steel, light, grain and poverty are those of this picture, its room is not repeated. A square picture, filled to its edges: ONE bay of a long prison wall, photographed exactly straight on, like an architect's elevation: no perspective, all lines upright or level, left and right edge alike so that the same picture can stand beside itself. Wall of poured concrete, its lower part in chipped green gloss paint, the floor only a narrow dark strip along the bottom edge; even dull light from above. No person, nothing else on the wall. In the middle, nearly as high as the picture, a shut cell door of plain dull grey steel in a steel frame, worn at the edges, with one small barred window at the height of a face, dark behind it, and a plain lever for a handle; no keyhole, no padlock, no number.\n\nTHE HAND: a frame out of a LIVE-ACTION film, shot on 35 mm in a real building with real actors, sober, slow and frightening, made about 1981, about a poor government institution. It must be taken for a photograph of real people and real things. Light: only old ceiling fluorescent tubes, flat, from above, slightly green. Muted greys, greens and browns, low contrast, natural 35 mm grain. No orange and teal, no coloured light, no rim light, no gloss, no render, no illustration, no smooth plastic skin. People are cast for themselves and not for beauty, adults, nobody in particular, no likeness of any real person, no make-up, creased clothes off a government stores shelf. Nothing glows. No letters, numbers, badges with words, logos. No blood.",
+  "out": "door.png",
+  "refs": [
+   "hall_1.png"
+  ],
+  "key": false
+ },
+ {
+  "prompt": "Image 1 is a frame of the film: its concrete, its paint, its steel, light, grain and poverty are those of this picture, its room is not repeated. A square picture, filled to its edges: ONE bay of a long prison wall, photographed exactly straight on, like an architect's elevation: no perspective, all lines upright or level, left and right edge alike so that the same picture can stand beside itself. Wall of poured concrete, its lower part in chipped green gloss paint, the floor only a narrow dark strip along the bottom edge; even dull light from above. No person, nothing else on the wall. In the middle, taking nine tenths of the width and of the height, the front of a cell: a heavy steel frame whose upper beam is a broad bare plate of dull steel, a sixth of the picture high, and under it from left to right exactly FIVE thick upright round steel bars at even distances, no cross bars; behind them the empty cell: a bare concrete back wall, dim, one weak bulb behind wire high in its middle, bare floor. The bars are lighter than what is behind them and stand out clearly. No lock to be seen.\n\nTHE HAND: a frame out of a LIVE-ACTION film, shot on 35 mm in a real building with real actors, sober, slow and frightening, made about 1981, about a poor government institution. It must be taken for a photograph of real people and real things. Light: only old ceiling fluorescent tubes, flat, from above, slightly green. Muted greys, greens and browns, low contrast, natural 35 mm grain. No orange and teal, no coloured light, no rim light, no gloss, no render, no illustration, no smooth plastic skin. People are cast for themselves and not for beauty, adults, nobody in particular, no likeness of any real person, no make-up, creased clothes off a government stores shelf. Nothing glows. No letters, numbers, badges with words, logos. No blood.",
+  "out": "cell.png",
+  "refs": [
+   "hall_1.png"
+  ],
+  "key": false
+ }
+]

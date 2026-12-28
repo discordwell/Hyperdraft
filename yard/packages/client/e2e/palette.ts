@@ -8,11 +8,6 @@
 
 import type { Page } from "@playwright/test";
 
-/** The skin the page draws in (`html[data-skin]`): B, the one the client draws (README "Skins"). */
-export async function skinOf(page: Page): Promise<"A" | "B"> {
-  return (await page.locator("html").getAttribute("data-skin")) === "A" ? "A" : "B";
-}
-
 /**
  * Skin A's palette (README "Skins"): the first ink-and-paper look, ink, paper and the act's spot colour only, so every
  * saturated pixel of its interface is one hue. Skin B's buckets, slate first and not orange and black, are each test's.

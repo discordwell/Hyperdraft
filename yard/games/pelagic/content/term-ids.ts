@@ -29,6 +29,7 @@ export const TERM = {
   drop: "drop",
   eat: "eat",
   gulp: "gulp",
+  gulps: "gulps",
   vent: "vent",
   // orders
   strike: "strike",
@@ -89,10 +90,11 @@ export const TERM = {
   fight: "fight",
   hard: "hard-fight",
   rest: "rest",
+  whale: "from-the-whale",
   treasure: "treasure",
   unknown: "unknown",
   kit: "kit",
 } as const;
 
 /** The word of each kind of stop on the map. */
-export const STOP_TERM = { fight: TERM.fight, hard: TERM.hard, unknown: TERM.unknown, treasure: TERM.treasure, shop: TERM.cleaners, rest: TERM.rest } as const satisfies Readonly<Record<keyof typeof STOP, string>>;
+export const STOP_TERM = { fight: TERM.fight, hard: TERM.hard, unknown: TERM.unknown, whale: TERM.whale, treasure: TERM.treasure, shop: TERM.cleaners, rest: TERM.rest } as const satisfies Readonly<Record<keyof typeof STOP, string>>;

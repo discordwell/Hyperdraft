@@ -67,6 +67,8 @@ install_helper() {
   done
   echo "Installed self-minting helper for $url and $host"
   echo "(Each LFS request will invoke ${SCRIPT_PATH} to mint a 2h JWT live.)"
+  # 2026-12-27: a push that uploads the pictures itself keeps its line to the host open meanwhile, and the host closed it.
+  echo "Now the pictures first, then the branch: git lfs push origin <branch>, and then git push."
 }
 
 report_status() {

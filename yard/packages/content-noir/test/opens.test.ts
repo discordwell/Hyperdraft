@@ -1,45 +1,67 @@
-// A case is there to be played when it opens, whatever the run brings to it: no step may be filled by what it starts with,
-// and whoever the run sends along to every case (Strand's policeman) has moves of his own in a room whose rule moves the rest.
+// Every case, on Regular and on Hard (docs/yard/four-dollars/tests.md, C4): it opens whatever the run brings to it, nobody
+// swings on turn 1, the blow shown is the blow that lands, and a plain deck can close it. The cases come from the pack's own
+// list. What people met: a case closed as it opened, a number over a man that was not his blow, a box no deck could open,
+// everybody beaten and nothing left that hurts, ninety turns long (B6, B25, B42, B43; 4 to 24 December 2026).
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, FlagId, GameState } from "@yard/core";
-import { buildExampleState, legalActions, observe, step } from "@yard/core";
-import { noir } from "../src/index.ts";
+import type { FlagId, GameState, LegalAction } from "@yard/core";
+import { legalActions, observe, progressSteps } from "@yard/core";
+import { ask, stepped, told } from "../../protocol/test/truth/checks.ts";
+import type { Rand } from "../../protocol/test/truth/helpers.ts";
+import { encounterOf, rand } from "../../protocol/test/truth/helpers.ts";
 
-const everything = Object.keys(noir.content.flags) as FlagId[];
-const deck = noir.content.starterDeck.map((card, i) => ({ label: `c${i}`, card, upgraded: false }));
-const cases = Object.keys(noir.content.cases) as CaseId[];
-const opened = (id: CaseId, difficulty: "regular" | "hard"): GameState =>
-  buildExampleState(noir, { case: id, difficulty, act: noir.content.cases[id]!.act, hp: 900, gold: 50, deck, relics: [], flags: everything, shuffles: [], picks: [], enemies: {} });
+const { game } = told, { content } = game;
+const everything = Object.keys(content.flags) as FlagId[];
+const deck = content.starterDeck.flatMap((card) => [{ card, upgraded: false }, { card, upgraded: true }]);
+const enc = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 
-/** The turns ended one after another with nothing played, and the first answer given to whatever is asked between. */
-function wait(from: GameState, turns: number): void {
-  let s = from;
-  for (let ended = 0, i = 0; ended < turns && i < 40; i++) {
-    if (observe(noir, s).screen.view !== "encounter") return;
-    const all = legalActions(noir, s);
-    const end = all.find((l) => l.key.startsWith("endTurn"));
-    const r = step(noir, s, (end ?? all[0]!).action);
-    if (!r.ok) throw new Error(`${(end ?? all[0]!).key} is refused`);
-    s = r.state;
-    if (end !== undefined) ended++;
-  }
+const boxes = (s: GameState): number => (enc(s) === null ? Infinity : progressSteps(enc(s)!.progress).reduce((n, x) => n + x.placed + (x.filled ? 10 : 0), 0));
+/** What somebody does who means to close it: blows while one can be paid for, at the weakest or at the strongest, and then of a few ways to end the turn the one that puts most on the case. */
+function next(s: GameState, r: Rand): GameState | null {
+  const all = legalActions(game, s), hp = new Map(enc(s)!.enemies.map((e) => [e.uid, e.hp]));
+  const blows = all.filter((l) => l.action.t === "play" && l.action.target !== null);
+  const least = r.chance(0.5) ? 1 : -1, by = (l: LegalAction) => (l.action.t === "play" ? least * hp.get(l.action.target!)! : 0);
+  if (blows.length > 0) return stepped(game, s, blows.reduce((a, b) => (by(b) < by(a) ? b : a)))?.state ?? null;
+  // What a room has besides: an answer, a purchase, energy on a lid. Not before turn 4: who is dead at a table shows by then.
+  const others = all.filter((l) => l.action.t !== "play" && l.action.t !== "endTurn");
+  if (others.length > 0 && enc(s)!.turn > 3 && r.chance(0.5)) return stepped(game, s, others[r.below(others.length)]!)?.state ?? null;
+  const cards = (l: LegalAction) => (l.action.t !== "endTurn" || l.action.payload === "" ? 0 : l.action.payload.split(",").length);
+  const most = Math.max(...all.map(cards)), full = all.filter((l) => l.action.t === "endTurn" && cards(l) === most);
+  if (full.length === 0) return stepped(game, s, all[r.below(all.length)]!)?.state ?? null;
+  const tried = Array.from({ length: Math.min(3, full.length) }, () => stepped(game, s, full[r.below(full.length)]!)?.state ?? null);
+  return tried.reduce((a, b) => (a === null || b === null ? null : boxes(b) > boxes(a) ? b : a));
 }
 
-for (const difficulty of ["regular", "hard"] as const)
-  describe(`every case on ${difficulty}, with everything gathered that a run can gather`, () => {
-    it("opens on its first turn", () => {
-      expect(cases.filter((id) => observe(noir, opened(id, difficulty)).screen.view !== "encounter")).toEqual([]);
-    });
-    it("plays its first three turns", () => {
-      const broken = cases.flatMap((id) => {
-        try {
-          wait(opened(id, difficulty), 3);
-          return [];
-        } catch (e) {
-          return [`${id}: ${e instanceof Error ? e.message : String(e)}`];
+describe.each(["regular", "hard"] as const)("every case on %s", (difficulty) => {
+  it("opens, hurts nobody on turn 1, lands what it shows, and can be closed", () => {
+    const bad: string[] = [];
+    let checked = 0;
+    for (const [i, c] of Object.values(content.cases).entries()) {
+      const r = rand(i);
+      const opened = (flags: readonly FlagId[]) => encounterOf(game, { caseId: c.id, difficulty, soured: false, deck, relics: [], flags, hp: 200 }, i + 1);
+      let s = opened(difficulty === "hard" ? everything : []);
+      Object.assign(s.run, { hp: 9999, maxHp: 9999 });
+      // Strong enough that a boss is no matter of forty turns.
+      if (enc(s) !== null) enc(s)!.player.statuses.grit = 8;
+      const say = (what: string) => bad.push(`${c.id}: ${what}`);
+      if (enc(s) === null || (difficulty === "regular" && enc(opened(everything)) === null)) { say("is over as it opens"); continue; }
+      let asked = 0;
+      while (enc(s) !== null && enc(s)!.turn <= 60) {
+        const { turn, pending } = enc(s)!;
+        if (turn > asked && pending === null) {
+          asked = turn;
+          const v = observe(game, s).screen;
+          // On Hard some are at it as you walk in, and their case says so (content `hardAtIt`).
+          if (turn === 1 && !c.enemies.some((e) => e.hardAtIt !== undefined) && v.view === "encounter" && v.incoming.bySource.length > 0) say("somebody swings on turn 1");
+          for (const what of turn === 2 ? (["turns", "ends"] as const) : turn <= 3 ? (["turns"] as const) : []) { const res = ask(what, told, s, r); checked += res.checked; bad.push(...res.bad.map((b) => `${c.id} turn ${turn}: ${b}`)); }
         }
-      });
-      expect(broken).toEqual([]);
-    });
+        const then = next(s, r);
+        if (then === null) break;
+        s = then;
+      }
+      if (enc(s) !== null && enc(s)!.turn > 60) say("is not closed in 60 turns");
+    }
+    expect(bad).toEqual([]);
+    expect(checked).toBeGreaterThan(700);
   });
+});

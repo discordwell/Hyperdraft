@@ -32,10 +32,11 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, PushedOff, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
+import { aheadSentence } from "../rule-ahead.ts";
 import type { City as Looked, Where } from "../../shared/session/city.ts";
 import { DayOffSign, DayOffThere, DaysOff } from "./dayoff.tsx";
 import { Backdrop, Face, useEscape } from "./parts.tsx";
@@ -100,6 +101,7 @@ function PinTag(props: { readonly lead: LeadView; /** Which of its two routes th
         {l.routes.length === 0 && l.hints[0] !== undefined && <CaseHint sym={l.hints[0]} />}
         <OpenDays lead={l} day={props.day} focusable={false} />
         {l.tip === true && <TipMark size={14} />}
+        {l.pushedOutNext && <PushedOff size={14} focusable={false} />}
         {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
         {pay?.card === true && <Fact sym="pickOne" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
         {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
@@ -200,7 +202,9 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
   // Regression (a first player by thumb, 2026-12-25): the rings read as hard days, and a week was planned round a day off on one.
   const sooner = due.filter((d) => d.day > props.day && d.kind !== "late").length;
   const ringed = due.map((d) => (d.day <= props.day ? `today is “${d.name}”` : `day ${d.day} is “${d.name}”${d.kind === "late" || sooner > 1 ? "" : ", unless you follow it sooner"}`));
-  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.`;
+  const { game } = useStore(), { obs } = useSnap();
+  const rules = due.map((d) => aheadSentence(game.content, d.case, obs?.run.difficulty)).join("");
+  const says = ringed.length === 0 ? "" : ` No day off on a ringed day: ${ringed.join(sooner > 1 ? " and " : ", and ")}${sooner > 1 ? ", unless you follow them sooner" : ""}.${rules}`;
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
@@ -330,7 +334,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
   // sees them, and the pins part by that; so is how far down what he keeps reaches under his leaf. Regressions: a face with
   // its case's name lay on the pay of a pin at the map's foot (a player's log, 2026-12-22); three relics take two rows in a
-  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24, gfx/input/pages.spec.ts).
+  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24; loops/page-run.ts asks it of every page).
   const map = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; readonly kept: number }>({ tags: [], faces: [], kept: 0 });
   useLayoutEffect(() => {
@@ -379,9 +383,9 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     // His block lies on the foot of the Narrows: its name stands above the block.
     return m.x - 60 < his.column && m.y + 20 > his.block.y ? { x: Math.max(m.x, 70), y: his.block.y - 24 } : m;
   };
-  // Over another page a name shows only under the pointer.
-  const names = over !== undefined ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
-  const news = way === null && over === undefined ? dayLine(snap.lastEvents, content) : [];
+  // After the first map, and over another page, a name shows only under the pointer.
+  const names = !first ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
+  const news = way === null && over === undefined ? dayLine(snap.journal, obs.run, content) : [];
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: his.column, y: 12, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
   // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
@@ -562,7 +566,7 @@ const POP_TOP = 44;
  * inside it (run/style.ts), so its FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its
  * FOLLOW off the foot). Regression (a stranger, 2026-12-24): UNDO lay over FOLLOW and what the job pays.
  */
-export function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
+function leadPopAt(frame: Frame, by: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Rect {
   const { w: W, h: H } = frame.size;
   const { w } = by;
   const h = isPhone(frame) ? Math.min(by.h, H - 52) : by.h;

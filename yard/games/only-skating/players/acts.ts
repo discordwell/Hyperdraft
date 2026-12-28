@@ -180,18 +180,19 @@ function partRow(key: PartKey): PoolRow {
   for (const f of four) does[f] = words;
   const at = p.from;
   const fightAt = at === undefined || typeof at === "string" ? null : "trick" in at ? at.trick : at.fight;
-  const first = p.since ?? (fightAt === null ? 1 : (FIGHTS[fightAt]?.act ?? 1));
-  const where = at === "run" ? "the first stash" : at === "shop" ? "a shop" : at === "road" ? "the undercity" : fightAt !== null ? ("trick" in (at as object) ? "a spot's trick" : p.rarity === "boss" ? "its boss" : "one hard fight's own") : p.rarity === "boss" ? "a boss" : "any shop or hard fight";
+  const anywhere = p.found === true || (typeof at === "object" && "too" in at);
+  const first = anywhere || fightAt === null ? 1 : (FIGHTS[fightAt]?.act ?? 1);
+  const where = at === "run" ? "the first stash" : at === "shop" ? "a shop" : at === "road" ? "the undercity" : fightAt !== null ? ("trick" in (at as object) ? "a spot's trick" : p.rarity === "boss" ? "its boss" : "one hard fight's own") : p.rarity === "boss" ? "a boss" : "any shop or hard fight", seldom = p.found === true ? ", seldom a hard fight" : typeof at === "object" && "too" in at ? ", or any shop or hard fight" : "";
   const own = amounts(fx, true, HERS);
   const theirs = amounts(fx, true, THEIRS);
   const acts = OF_PART[key]?.[1] ?? (own === 0 && theirs === 0 ? "" : `${own > 0 ? `+${r1(own)} a fight` : ""}${theirs > 0 ? `\u2212${r1(theirs)} of theirs a fight` : ""}`);
-  return { acts, key, name: p.name, what: at === "road" ? "prize" : "part", rarity: p.rarity, pays: p.most === undefined ? "a place" : `${-p.most} most health`, from: `Act ${first}, ${where}`, does };
+  return { acts, key, name: p.name, what: at === "road" ? "prize" : "part", rarity: p.rarity, pays: p.most === undefined ? "a place" : `${-p.most} most health`, from: `Act ${first}, ${where}${seldom}`, does };
 }
 
 /** Every card an offer deals and the starter's, each fixed too, every part, gift and prize. */
 export function poolRows(): readonly PoolRow[] {
   const cards = CARD_KEYS.filter((k) => POOL[k] !== undefined && POOL[k].rarity !== "special").flatMap((k) => [cardRow(k, 0), cardRow(k, 1)]);
-  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt and its Bailiffs", from: `Act ${b.from}, the gods`, acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
+  const gifts = blessingsOf().map((b): PoolRow => ({ key: b.id, name: b.name, what: "gift", rarity: "gift", pays: "a debt and its Bailiffs", from: "Act 1, the gods", acts: OF_GIFT[b.id][1], does: Object.fromEntries(OF_GIFT[b.id][0].map((f) => [f, b.says])) }));
   return [...cards, ...PART_KEYS.map(partRow), ...gifts];
 }
 

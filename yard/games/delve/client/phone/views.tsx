@@ -18,6 +18,7 @@ import { PHONE_STRIP, ScrollMore } from "../../../../packages/shell/src/ui/Scrol
 import { TEXT_MORE, asText, textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WorksWith } from "../../../../packages/shell/src/ui/WorksWith.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Named, namedIn, readsFirst, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
@@ -49,7 +50,7 @@ import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
-import { WaitsAhead } from "../waits.tsx";
+import { WaitMarks, WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { NO_SLAB } from "../shelves.ts";
 import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone, type WonPlaces } from "../slabs.tsx";
@@ -206,12 +207,12 @@ export function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk);
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const { map, stops, tiles, rest, l, head, hers, places } = laid;
+  const { stops, tiles, rest, l, head, hers } = laid;
   return (
     <PhonePage {...props} region="run" king={o.king} her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
-      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
+      <PhoneMap rock={rock} open={stops} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -255,7 +256,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
           </span>
           <Forged style={at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list))} />
           <span style={placed("raise")}>
-            <RaiseIt pick={held} live o={o} size={l.face} />
+            <RaiseIt pick={held} o={o} size={l.face} />
           </span>
         </div>
       )}
@@ -367,6 +368,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
       {props.k !== null && (
         <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: asText(14) }}>
           Take
+          <WorksWith thing={props} />
         </ActionButton>
       )}
     </>
@@ -402,8 +404,8 @@ export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
   return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
 }
 
-/** How many marks of what the fight gave stand on a phone's reward. */
-const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fight" ? 0 : ((m.healed ?? 0) > 0 ? 1 : 0) + ((m.gained?.gold ?? 0) > 0 ? 1 : 0) + oreWon(m.gained ?? null, o.paid ?? null).length) + (o.kit === undefined ? 0 : 1);
+/** How many marks of what the fight gave stand on a phone's reward, and one of who waits in the next. */
+const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fight" ? 0 : (o.atNext === undefined ? 0 : 1) + ((m.healed ?? 0) > 0 ? 1 : 0) + ((m.gained?.gold ?? 0) > 0 ? 1 : 0) + oreWon(m.gained ?? null, o.paid ?? null).length) + (o.kit === undefined ? 0 : 1);
 /** What a reward offers on a phone, each where it stands. */
 function offeredAt({ cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, l: ReturnType<typeof phoneRewardAt>["l"]): readonly Rect[] {
   const offer = rectOf(l, "offer");
@@ -430,11 +432,12 @@ export function PhoneReward(props: Props) {
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
   const gained = kind === "fight" ? (m.gained ?? null) : null;
   const gains: ReactNode[] = [
-    ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
-    ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
-    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
+    ...(healed > 0 ? [<Gain key="healed" narrow glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
+    ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" narrow glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
+    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px", true),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
     ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} o={o} />] : []),
+    ...(kind === "fight" && o.atNext !== undefined ? [<WaitMarks key="next" who={o.atNext.who} h={28} tight />] : []),
   ];
   // Who waits with the act's boss (2026-12-22), where dig on does not show him.
   const waits = kind === "fight" && o.face === undefined ? o.atBoss : undefined;
@@ -577,7 +580,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} buys={props.up ? props.k : null} />
+        <PriceOrBuy price={r.price} stock={stock} claims={costs} says={stock === "short" ? { title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") } : null} buys={props.up ? props.k : null} />
       </span>
     </>
   );

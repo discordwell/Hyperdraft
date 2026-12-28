@@ -1,5 +1,5 @@
-// The cards that stay in play, as tags inside the picture's border: the sign and the name of each, down the left behind
-// her on the desk, in one row on a phone. A tag lights as its card does something. Pointing at it says what the card does,
+// The cards that stay in play, as tags inside the picture's border: the sign and the name of each, in rows along its upper edge
+// on the desk, in one row on a phone. In a column at the left they lay over her face wherever something stands before her (a player, 2026-12-28). A tag lights as its card does something. Pointing at it says what the card does,
 // and so does a press: the shell's own row (ui/InPlay.tsx) opens the rules at the card's page, over the fight.
 
 import type { CSSProperties } from "react";
@@ -34,21 +34,34 @@ function Tag(props: { readonly face: CardFace; readonly uids: readonly number[];
   );
 }
 
-/** How far down they reach from their place: a column on the desk, one row on a phone. */
-export const tagsTo = (faces: readonly CardFace[], phone: boolean): number => (faces.length === 0 ? 0 : phone ? H + 9 : plaquesOf(faces).length * (H + 6));
-
-/** What they take of the page, from their place on. */
-export function tagsIn(faces: readonly CardFace[], at: { readonly x: number; readonly y: number }, phone: boolean, measure: Measure): readonly Rect[] {
-  const tags = plaquesOf(faces), signs = phone && tags.length > 2, wide = tags.map(({ face, uids }) => 40 + (signs ? 0 : measure(`${face.title}+`, 18, "pen")) + (uids.length > 1 ? 26 : 0));
-  return tags.length === 0 ? [] : [{ ...at, w: phone ? wide.reduce((n, w) => n + w + 6, 0) : Math.max(...wide), h: tagsTo(faces, phone) }];
+type Plaque = ReturnType<typeof plaquesOf>[number];
+/** A row of them, and how far it reaches. */
+type Row = { readonly tags: readonly Plaque[]; readonly w: number };
+/** They stand side by side as far as they may reach, and the rest below; on a phone all in one row. */
+export function tagRows(faces: readonly CardFace[], reach: number, phone: boolean, measure: Measure): readonly Row[] {
+  const tags = plaquesOf(faces), signs = phone && tags.length > 2, rows: Row[] = [];
+  for (const t of tags) {
+    const w = 40 + (signs ? 0 : measure(`${t.face.title}+`, 18, "pen")) + (t.uids.length > 1 ? 26 : 0), row = rows.at(-1);
+    if (row !== undefined && (phone || row.w + 6 + w <= reach)) rows[rows.length - 1] = { tags: [...row.tags, t], w: row.w + 6 + w };
+    else rows.push({ tags: [t], w });
+  }
+  return rows;
 }
+/** How far down they reach from their place. */
+export const tagsTo = (rows: readonly Row[], phone: boolean): number => (rows.length === 0 ? 0 : phone ? H + 9 : rows.length * (H + 6));
+/** What they take of the page, from their place on. */
+export const tagsIn = (rows: readonly Row[], at: { readonly x: number; readonly y: number }, phone: boolean): readonly Rect[] => rows.map(({ w }, i) => ({ x: at.x, y: at.y + i * (H + 6), w, h: tagsTo([rows[i]!], phone) }));
 
-export function Tags(props: { readonly faces: readonly CardFace[]; readonly most: MoultView["most"]; readonly fired: Fired | null; readonly phone: boolean; readonly style: CSSProperties }) {
-  const { phone, fired, most } = props, tags = plaquesOf(props.faces);
+export function Tags(props: { readonly rows: readonly Row[]; readonly most: MoultView["most"]; readonly fired: Fired | null; readonly phone: boolean; readonly style: CSSProperties }) {
+  const { phone, fired, most, rows } = props, all = rows.reduce((n, r) => n + r.tags.length, 0);
   return (
-    <div data-region="in-play" data-zone="inPlay" role="group" aria-label="In play" style={{ position: "absolute", display: "flex", gap: 6, pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { translate: "3px 6px" } : { flexDirection: "column", alignItems: "flex-start" }), ...props.style }}>
+    <div data-table="" data-region="in-play" data-zone="inPlay" role="group" aria-label="In play" style={{ position: "absolute", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { translate: "3px 6px" } : {}), ...props.style }}>
       <style>{LIT}</style>
-      {tags.map((t) => <Tag key={t.uids[0]} {...t} n={most !== null && t.uids.includes(most.card as number) ? most.n : null} fired={fired} phone={phone} signs={phone && tags.length > 2} />)}
+      {rows.map(({ tags }) => (
+        <div key={tags[0]!.uids[0]} style={{ display: "flex", gap: 6 }}>
+          {tags.map((t) => <Tag key={t.uids[0]} {...t} n={most !== null && t.uids.includes(most.card as number) ? most.n : null} fired={fired} phone={phone} signs={phone && all > 2} />)}
+        </div>
+      ))}
     </div>
   );
 }

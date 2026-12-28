@@ -13,7 +13,7 @@
 // - Each kind of trick has one pale ink, the same wherever the kind is shown (LN617): flip pale blue, spin pale gold,
 //   grind amber, Hands pale olive. No kind wears the gods' violet or Scuff's verdigris.
 // - No ink is red, and the warm inks are small: the grind's amber, the Grip plate, the dull brass trim and the bone of
-//   the letters (look.test.tsx holds both).
+//   the letters.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { TEXT_ATTR, TEXT_MORE, type TextSize } from "../../../packages/shell/src/theme/text.ts";
@@ -147,7 +147,7 @@ export const vigil: Skin = {
     hero: PALETTE.verdigris,
     gods: PALETTE.violet,
     uv: PALETTE.violet,
-    // The gods' words (offer.tsx `GODS_SAY_INK`): their violet, which reads on the page's dark (look.test.tsx).
+    // The gods' words (offer.tsx `GODS_SAY_INK`): their violet, which reads on the page's dark.
     "gods-say": PALETTE.violet,
     pencil: PALETTE.pearl,
     // The client template's run layer reads these (grid.tsx): the page, its rows, the open stop.

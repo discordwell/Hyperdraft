@@ -5,7 +5,7 @@
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
-import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
+import { faceOf as cardFaceOf, starterTier, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { inBossRoom } from "../noise/index.ts";
@@ -226,7 +226,13 @@ const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 const passedCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 const harmlessCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 
-/** A card's course data as this game plays it, or null for one the course does not lay (junk, or data that does not parse). */
+/**
+ * Rubble on the course: it takes a block, does nothing there, and is out of the fight. BRIEF 5.202: what the game puts on
+ * the player "can be paid off by everybody". Before, it could never be laid.
+ */
+const RUBBLE: CourseCardData = { kind: "move", usedUp: true, ops: [] };
+
+/** A card's course data as this game plays it, or null for one whose data does not parse. */
 export function cardData(game: Game, card: CardId | string): CourseCardData | null {
   const passed = passesDown(game);
   const none = harmsNone(game);
@@ -236,7 +242,7 @@ export function cardData(game: Game, card: CardId | string): CourseCardData | nu
   let d = m.get(card);
   if (d === undefined) {
     const def = game.content.cards[card as CardId];
-    d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
+    d = def === undefined ? null : def.type === "junk" ? RUBBLE : parseCardData(mechOf(def)).data;
     if (passed && d !== null) d = passedDown(d);
     if (none && d !== null) d = harmless(d);
     m.set(card, d);
@@ -320,7 +326,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, r.data), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), stands: standsAt(c, heldData(es)), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}), ...(inBossRoom(es) ? { bottom: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
@@ -332,7 +338,7 @@ export function fitWords(fits: readonly Span[]): string {
 
 /**
  * The names a refused row is said in (row.ts `RowWords`): a card in the hand by its name, any other by its name and
- * number; a card in the hand the course never lays with why (Hard's Rubble, as the game's words say it); and what keeps
+ * number; a card in the hand the course never lays with why (Elbow Grease); and what keeps
  * a block from a card, the thing that stands there or the frost (T5 r4 looker-screen S25, S26; looker-rules R3).
  */
 export function rowWords(es: EncSim, c: CourseState): RowWords {
@@ -343,9 +349,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     never: (uid) => {
       const id = es.run.deck[uid as CardUid]?.card;
       if (id === undefined || !held(uid)) return null;
-      const def = es.game.content.cards[id];
       if (cardData(es.game, id)?.unlaid === true) return "you never lay it. It works from your hand";
-      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${cardName(es, uid)} is never laid`;
       return t.dead.includes(id) || cardData(es.game, id) === null ? `${cardName(es, uid)} is never laid` : null;
     },
     // T5 r8 F7 (player-model-a, player-first-timer-a: "Light the Room stands on block 5" with a block free): a thing that
@@ -357,8 +361,7 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       const on = cardData(es.game, es.run.deck[uid as CardUid]?.card ?? "")?.on;
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       if (on !== undefined) {
-        const it = on === "cairn" ? "no Cairn" : "nothing", there = s === undefined || shutBy(c, b) !== null ? null : cardData(es.game, s.card);
-        if (s !== undefined && on === "cairn" && there?.wall !== undefined && there.feeds === "cairn") return `${cardName(es, s.uid)} is a wall, and a wall keeps its block`;
+        const it = on === "cairn" ? "no Cairn" : "nothing";
         return fits.length === 0 ? `${it} stands on your row` : `${it} stands on block ${b + 1}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
       }
       const by = shutBy(c, b);
