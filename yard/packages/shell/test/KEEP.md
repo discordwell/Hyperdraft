@@ -115,6 +115,8 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The title says where the run that waits stands and that it is on Hard, and how far a lost one came (players by hand, 2026-12-27): run-rules
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
+- The deck of a kept run has every card as that deck had it at the end (a player by hand, 2026-12-28): kept
+- What "Why did I lose?" found stands on the lost run's last page from then on, a new build between or not (the owner, 2026-12-24; a player by hand, 2026-12-28): lookback
 - A won run's ending is reached again (G2-won-reload): won-reload
 - The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
@@ -164,6 +166,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - No sound before a press, none with sound off; a press is heard before the page draws: gfx/audio, gfx/touch-sounds
 - What a click began is one click, though its face is drawn anew: gfx/kept-click
 - What the wiki reads off a page is what stands there (2026-12-24): gfx/lit, gfx/wiki-tall
+- Nobody the wiki may not name yet leaves a fight's badge there on its own (a player by hand, 2026-12-28): wiki-pages
 - On the lit page a press opens the page of what is seen there, never its neighbour's, and a foe only crossed answers nothing (a player by hand, 2026-12-28): gfx/wiki-lit
 - The plan of a run says the chances of the way he set (2026-12-23): gfx/plan-page
 - Each view of the plan opens at its first line (a player by hand, 2026-12-28): gfx/plan-page

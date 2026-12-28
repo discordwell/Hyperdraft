@@ -275,7 +275,7 @@ function Part(props: { readonly part: PartTold; readonly story: KeptStory; reado
   return (
     <div style={ROW}>
       {part.name !== "" && <Deed name={part.name} of={part.of} />}
-      <Gains got={part.got} story={story} phone={phone} />
+      <Gains got={part.got} story={story} phone={phone} did={part.name} />
     </div>
   );
 }
@@ -387,9 +387,10 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
   </span>
 );
 
-/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. */
-function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean }) {
+/** What a step gave and took, but what `shown` says already. `ended`: of a fight, whose health came as it ended. `did`: the step in words, which say of a card they name what became of it ("Upgraded Plate"). */
+function Gains({ got, story, phone, shown, ended, did = "" }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics">; readonly ended?: boolean; readonly did?: string }) {
   const size = phone ? 36 : 40;
+  const said = (cards: readonly CardKey[] | undefined): boolean => cards?.some((c) => did.includes((story.faces[c]?.title ?? "\0").replace(/\++$/, ""))) === true;
   const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
@@ -404,8 +405,8 @@ function Gains({ got, story, phone, shown, ended }: { readonly got: Got; readonl
       {got.hp !== undefined && <Change of="health" n={got.hp} line={ended === true ? `You ${got.hp < 0 ? "lost" : "got"} ${Math.abs(got.hp)} as the fight ended.` : undefined} />}
       {got.most !== undefined && <Change of="most" n={got.most} line={`The most you can have ${got.most < 0 ? "fell" : "rose"} by ${Math.abs(got.most)}.`} />}
       {row("", got.cards?.filter((c) => shown?.cards.includes(c) !== true), got.relics?.filter((r) => shown?.relics.includes(r) !== true))}
-      {row("Better", got.better)}
-      {row("Out", got.gone, got.lost)}
+      {row(said(got.better) ? "" : "Better", got.better)}
+      {row(said(got.gone) ? "" : "Out", got.gone, got.lost)}
     </>
   );
 }
