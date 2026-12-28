@@ -12,6 +12,7 @@ import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
 import { beakOf, throughOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
+import { LEAD_MS } from "./spend.tsx";
 import { helpedIn } from "./rises.tsx";
 import { HERO, encounterOf, enemyId, halvesBy, marksOf, passed, passes, weightOf } from "./table.tsx";
 
@@ -338,6 +339,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       }
       // What a Bow Wave has left over rolls on to all who stand there.
       if (rolls(e)) return some({ beat: "pose", who: HERO, pose: say.again("moth_bow", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(ROLLS_MS, at));
+      // The first of the lights is there before the energy grows by them.
+      if (e.by === "wick" && e.ev === "spends") return [wait(LEAD_MS, at)];
       // Who comes is there before what is left of the blow reaches them.
       if (goesOn(e)) return [wait(THERE_MS, at)];
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];

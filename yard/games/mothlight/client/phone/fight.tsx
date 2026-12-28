@@ -46,6 +46,8 @@ import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { Faint } from "../faint.tsx";
 import { FoeNames, NAME_H, isComing } from "../keeper.tsx";
 import { signAt, signOf } from "../sign.ts";
+import { SpendLights, dimmed } from "../spend.tsx";
+import { lineOf } from "../line.ts";
 
 installPhoneCss();
 
@@ -166,8 +168,9 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} data-carries={dragged === null || pointing ? undefined : ""} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.phone}px`, ...scaled(box) } as CSSProperties}>
       <div aria-hidden="true" className="glade" style={{ top: lamp.y, "--lamp-x": `${lamp.x}px` } as CSSProperties} />
       <Faint hp={hp} most={o.run.maxHp} />
-      <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
+      <LightString box={box} o={dimmed(o, m.spends)} gust={m.gust} flares={m.flares} />
       <Boat box={box} send={send} gold={o.run.gold} piles={hand} top={l.boat.y} />
+      <SpendLights small spends={m.spends} x={handFullAt(l)} wick={choice === null ? wickOf(enc) : null} legal={m.legal} line={lineOf(box)} to={{ x: l.energy.x + 32, y: l.energy.y + 30 }} pace={paceOf(m)} />
       {/* Under every number of the page. */}
       {pointing && <AimLayer uid={dragged} from={edgeOf(hand.hand.findIndex((h) => h.uid === dragged))} on={(at) => middleOf(goes.some((x) => x.target !== null && enemyId(x.target) === at) ? l.columns.find((c) => c.id === at) : undefined)} small inks={ARROW} />}
 
