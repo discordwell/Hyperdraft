@@ -56,7 +56,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
   shrugs, the Flat Cap lets the first who works each day work twice, the Fingerless Gloves draw into an empty hand; and the card Referral Bonus, energy for
   whoever signs. Pockets and gloves can lie in his room before the first stop. No page says what goes with what.
 
-**Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 40 of
+**Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 37 of
 100, whoever knows it 99. Hard: 2 and 59. With the ten cards of the start and no other, whoever knows it wins 16 of 100 on Hard, with cards of one
 kind 28, with whatever is good 59. A last building takes three to five days, and one night in it is nine tenths of all the hours.
 
