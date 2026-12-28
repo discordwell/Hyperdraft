@@ -43,6 +43,22 @@ it("in Act 1 a feat that has paid pays no other debt, and another feat does; fro
   expect([pays([4, 0, 0, 0], 1), pays([4, 1, 1, 0], 1), pays([4, 1, 1, 1], 2)]).toEqual([0, 1, 1]);
 });
 
+// Regression (played by thumb, 2026-12-28): two debts shared a way, the landing that paid one struck it on the other, and nothing had said so.
+it("a way that a landing shuts on the debt it leaves is struck before that landing is made, and no other is", () => {
+  const gods = ["flip", "grind"] as const, shut = new Set<boolean>();
+  for (const b of bars(2)) {
+    const now = at(b, 1, gods), { letGo, seen } = settle(now);
+    for (const { debt, god, ways } of asked(now).filter((a) => !letGo.some((x) => x.debt === a.debt)))
+      for (const { feat, shuts } of ways) {
+        const w = waysToPay(god, 1).find((x) => x.feat === feat)!, others = KINDS.filter((k) => k !== god).slice(0, w.others);
+        const later = settle({ ...now, bar: bar(KINDS.map((k) => w.needs[k] + Number(others.includes(k))) as unknown as Counts), debts: [{ id: debt, god }], seen });
+        expect(shuts, JSON.stringify([b, god, feat])).toBe(later.letGo.length === 0);
+        shut.add(shuts);
+      }
+  }
+  expect(shut.size).toBe(2);
+});
+
 // 2026-12-19, LN602: the owner's own words for it.
 it("counts what is missing: Land 2 more grinds to clear the debt", () => {
   const says = (i: SettleIn): string | null => counterWords(settle(i), i.debts.length);
