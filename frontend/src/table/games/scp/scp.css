@@ -609,7 +609,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-figure[data-can] { cursor: grab; }
 .scp-figure[data-can]:hover { --dx: calc(10 * var(--u)); filter: none; }
 .scp-figure .scp-tag { bottom: calc(24 * var(--u)); font-size: calc(46 * var(--u)); }
-.scp-figure:not([data-main]) .scp-tag { left: 76%; } /* clear of whoever stands in front */
+.scp-figure:not([data-main]) .scp-tag { bottom: calc(100% + (8 + (var(--i) - 1) * 72) * var(--u)); } /* over their heads, each further back one higher: at their feet one sign lay on the next (2026-12-28) */
 /* the light of a torch on them, a jolt, and they are led off */
 .scp-figure[data-taken] { pointer-events: none; filter: none; animation: scp-taken .56s both; }
 .scp-torch { position: absolute; z-index: 1; left: 50%; top: 32%; width: calc(620 * var(--u)); height: calc(620 * var(--u)); translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 252 236 / .95), rgb(255 244 205 / .5) 38%, transparent); animation: scp-torch .5s both; }
@@ -1037,7 +1037,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp[data-phone] .scp-figure { left: calc(-6 * var(--u)); bottom: calc(176 * var(--u)); height: calc(290 * var(--u)); }
 .scp[data-phone] .scp-figure:not([data-main]) { --px: calc(286 * var(--u)); --py: calc(-14 * var(--u)); --ps: .655; }
 .scp[data-phone] .scp-figure .scp-tag { font-size: calc(22 * var(--u)); bottom: calc(10 * var(--u)); }
-.scp[data-phone] .scp-figure:not([data-main]) .scp-tag { left: 0; translate: 0 0; font-size: calc(24 * var(--u)); }
+.scp[data-phone] .scp-figure:not([data-main]) .scp-tag { bottom: calc(100% + (4 + (var(--i) - 1) * 38) * var(--u)); font-size: calc(24 * var(--u)); }
 .scp[data-phone] .scp-suspects { position: absolute; left: calc(27 * var(--u)); top: calc(50 * var(--u)); width: calc(336 * var(--u)); padding: calc(7 * var(--u)) 0; justify-items: center; gap: calc(5 * var(--u)); }
 .scp[data-phone] .scp-suspects::before { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(24 12 14 / .62); }
 .scp[data-phone] .scp-suspects > .scp-share { gap: calc(16 * var(--u)); font-size: calc(20 * var(--u)); }
