@@ -77,8 +77,8 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   );
 }
 
-/** "47/70": HP large, the most small after it (ui-v2's plates). `attr` is the data attribute the read-back finds it by. */
-export function HpNumbers(props: { readonly hp: number; readonly max: number; readonly u: number; readonly attr: "data-hp" | "data-enemy-hp"; readonly children?: ReactNode }) {
+/** "47/70": HP large, the most small after it (ui-v2's plates), or none where there is no room for it. `attr` is the data attribute the read-back finds it by. */
+export function HpNumbers(props: { readonly hp: number; readonly max: number | null; readonly u: number; readonly attr: "data-hp" | "data-enemy-hp"; readonly children?: ReactNode }) {
   return (
     <span
       {...{ [props.attr]: props.hp }}
@@ -88,7 +88,7 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
       style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u } : {}) }}
     >
       {props.hp}
-      <span style={{ fontSize: Math.max(12, 15.5 * props.u) }}>/{props.max}</span>
+      {props.max !== null && <span style={{ fontSize: Math.max(12, 15.5 * props.u) }}>/{props.max}</span>}
       {props.children}
     </span>
   );

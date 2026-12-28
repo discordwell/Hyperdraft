@@ -278,6 +278,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
+  // What the turn leaves him stands in the place of his most there, which his bar shows as well. Regression (2026-12-28, a
+  // new player): with both in it, his bar ended under the next man's numbers.
+  const most = phone && (off || to !== undefined) ? null : max;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
   // One who lies beaten has his plate in the row too. Regression (a phone at 667 by 375, 2026-12-24): a deputy's face and the
   // turns till he stands lay over two of Rooke's marks and their numbers.
@@ -298,7 +301,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         )}
         {!tight && badges}
         {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
-        {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
+        {!untouchable && <HpNumbers hp={e.hp} max={most} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} data-hp-then={then} style={{ outline: "none", fontSize: 16 * u, whiteSpace: "nowrap" }}>
               {" "}
