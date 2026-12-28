@@ -357,6 +357,18 @@ def test_who_did_most_of_the_damage_is_told_with_how_much():
     assert did["name"] == "Smelter Frame", "it named a robot of the loser's own, which had hit the winner (22)"
 
 
+def test_one_robot_that_fires_and_attacks_is_counted_once():
+    """"2 Containment Scribes did the most damage, 18 in all", and only one had ever been built (a new player, 2026-12-28)."""
+    s = floor()
+    s.log = []
+    scribe = stand(s, 0, "Containment Scribe")
+    C.fire(s, 0, "program", card=C.card("Diagnostic Sweep"))
+    C.hurt(s, 1, 38, "Containment Scribe", scribe.id)
+    C.settle(s)
+    did = told(s, "p1")["did_most"]
+    assert (did["name"], did["of"], did["shown"], did["amount"]) == ("Containment Scribe", 1, scribe.id, 40)
+
+
 def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which():
     """The page shows it as that one breaks or comes off: nine broke, and nine blows of 1 came after them all (24)."""
     s = floor()

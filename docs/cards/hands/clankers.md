@@ -17,6 +17,12 @@ did: won on turn 5
 expected: the one Containment Scribe I built on turn 2 to be named; it stood there from then to the end and no second one was ever built (the other two robots were Bulwark Frame and Subroutine Core)
 saw: "2 Containment Scribes did the most damage to Bulwark's workshop, 18 in all"
 
+### E6 WRONG: a card I am no longer pointing at stays raised and larger while I mark others
+where: match 2, before the first turn, picture 065; the same in match 1, picture 012
+did: rested the pointer on the sixth card, then pressed the fourth and the fifth to mark them
+expected: only the card under the pointer to stand out
+saw: the sixth card stands higher and bigger than the rest, as if it were chosen for something
+
 ### X4 WRONG: the wiki counts turns differently from the table
 where: match 1, turn 1 to 2, pictures 023, 035-1 and 035
 did: read "Winning, and overtime" in the wiki, then watched the number above on the left
@@ -138,6 +144,14 @@ expected: that "Put back" takes it back to its place at home, because while it w
 saw: it stood in the attack again, at the yellow line, and the numbers were 0 and -1 again; no word says what brings it home
 
 (added to 5, turn 7, picture 075: cleared up on the table too. What nobody picked up now lies on the yellow line in the middle, each piece with a 1 beside it. In turn 5 the other side had taken everything before I could see it there.)
+
+### Q10 CANNOT TELL: what the small yellow cogwheel on the deck is
+where: first page after match 1, picture 085
+did: came back to the first page with "Other decks"
+expected: the page as it was before the match
+saw: a small yellow cogwheel stands on "Ethos" under "You play", and the same one at the top right of the page; no word beside either. A cogwheel elsewhere means settings
+
+(added to 10, picture 086: cleared up by pressing the one at the top right: "Won on Regular.")
 
 
 ## UNFINISHED
@@ -663,5 +677,14 @@ saw: all five of theirs lit with the same white edge
 
 ### Q
 
+# Fights
 
+## Match 1: Regular, I played Ethos against Bulwark, won, 7 turns
+- What it asked of me: to count power against what is left of the other workshop, to see which of their robots can still block, and to choose between building a second robot and arming the first. From turn 5 on also to think of what falls off and who picks it up.
+- How I stood (mine : theirs): 40 : 40 at the beginning; 37 : 40 before my first attack in turn 3; 33 : 19 after turn 4; 12 : 13 as turn 6 began; at my lowest 3 : 13 as turn 7 began; 3 : 0 at the end.
+- When I knew the end: only in turn 7, my last. With 8 compute I could lock the Bastion Frame (their only robot that could still block) and bring the Subroutine Core to 14 power against 13. Before I counted that I expected to lose, from the end of turn 6 on, when I stood at 3.
+- The card I did not want by then: the second Loop Engine (4). It lay in my hand to the end; a robot that cannot attack before the next turn did not help, and every turn a weapon on the Core did more.
+- Turns with nothing to decide: turn 2 (3 compute, the Subroutine Core for 3).
+- My best turn: turn 7. Containment Lattice on the Bastion Frame (it cannot block), Cipher Rotor and Logic Lance on the Subroutine Core, then Heuristic Loop (a program, so the Core got +2): 14 through to the workshop. It needed the Core still standing with two free mounts, 8 compute, and the Rotor, Lance and Lattice in my hand; those had come back to my hand in the attack of turn 6.
+- Their best turn: turn 5. The Mortar Lieutenant shot the Rotor and the Lance off my Core, Bulwark welded both on its Bastion Frame for 1 each, over my Containment Lattice, which then no longer held it, and attacked with 10: I went from 25 to 12. It needed my two weapons with little body on the outside, a free mount or two on the Bastion Frame, and 2 compute left.
 
