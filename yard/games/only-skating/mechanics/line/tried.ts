@@ -98,7 +98,7 @@ export function triedNow(es: EncSim, was: LineState, uid: CardUid, goes: number,
   const clauses = clausesOf(es, uid), pays: ActKey | null = cardLineOf(es.game, def)?.reader?.pays ?? countsFirst(clauses)?.d.act ?? null;
   const count = told.counted.reduce((n, x) => n + (pays === "points" && x.to !== null ? x.n * over(laid[told.laid.findIndex((y) => y.card === x.to)]?.card ?? x.to) : x.n), 0);
   // The Block that comes for what it puts on the bar, and for whatever else hears it played; none where Block is points instead.
-  const share = shareNext(es, was, uid), times = laid.length > 0 ? laid.length : goes;
+  const share = shareNext(es, was, uid).n, times = laid.length > 0 ? laid.length : goes;
   const own = (face?.effect ?? []).reduce((n, o) => n + (o.op === "block" && typeof o.amount === "number" ? worn(o.amount, share) * times : 0), 0);
   const more = standing(es, was, "blockPoints") > 0 ? 0 : heard.block - own - told.block;
   // It joins the Block the card says; where that is only counted, it is in the count.

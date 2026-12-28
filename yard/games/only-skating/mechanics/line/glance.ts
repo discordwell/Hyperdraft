@@ -10,7 +10,7 @@ import { DEBT, KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
 import { LATER_PAYS, countsFirst } from "./effects.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
-import { oftenOps, wornFx } from "./stale.ts";
+import { WHOLE, oftenOps, shareSaid, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What a card can take: what she loses by it, and the last two, what comes to her with it: a Bailiff as for a debt, and a card of junk. */
@@ -41,12 +41,12 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   const own = cardLineOf(game, card);
   const held = own === null ? null : lineHeld(game, own, tier, her, uid);
   const line = held?.d ?? null;
-  const share = uid === undefined ? 1 : (her.worn?.[uid] ?? 1), often = uid === undefined ? undefined : her.brings?.[uid];
+  const share = uid === undefined ? WHOLE : shareSaid(her, uid), often = uid === undefined ? undefined : her.brings?.[uid];
   let block = 0;
   let draw = 0;
   let energy = 0;
   let more = face.keywords.length > 0 || cardFxOf(card) !== null || line?.reader !== undefined;
-  for (const o of oftenOps(face.effect, share, often)) {
+  for (const o of oftenOps(face.effect, share.n, often)) {
     if (o.op === "block" && typeof o.amount === "number") block += o.amount;
     else if (o.op === "draw" && typeof o.n === "number") draw += o.n;
     else if (o.op === "gainEnergy" && typeof o.n === "number") energy += o.n;
