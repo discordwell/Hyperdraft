@@ -353,7 +353,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.drop:
       return `${n} food drops on to the sand`;
     case FALL_EV.paid:
-      return `${n} food ${n === 1 ? "is" : "are"} paid`;
+      return t.who === undefined ? `${n} food ${n === 1 ? "turns" : "turn"} into mana` : `${n} food ${n === 1 ? "is" : "are"} paid`;
     case FALL_EV.vent:
       return `${n} food burns`;
     case FALL_EV.hit:

@@ -11,7 +11,7 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { inPlace, parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss, wholeStrikes } from "./block.ts";
+import { canStillGuard, darkStrikes, firstToStrike, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss, wholeStrikes } from "./block.ts";
 import { cardByUid, idOf } from "./data.ts";
 import { byId, eatsNothing, foeRead, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, strikesOf, theHunter } from "./floor.ts";
 import { handExtra } from "./hand.ts";
@@ -36,8 +36,8 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 
 // ---- what is legal ------------------------------------------------------------------------------------------------------------
 
-/** Why this order cannot be taken now, or null. */
-function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
+/** Why this one of the orders cannot be taken now, or null. */
+function orderProblem(es: EncSim, s: FallState, o: Order, orders: readonly Order[], shown: readonly ShownStrike[]): string | null {
   const f = s.followers.find((x) => x.id === o.follower);
   if (f === undefined) return `No follower ${o.follower} stands on the floor.`;
   const who = `${followerName(es.game, f)} ${f.id}`;
@@ -55,7 +55,7 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
     return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
   if (o.guards !== undefined && lastTurn(es, s, f)) return `${who} leaves as this turn ends, before the hunt strikes.`;
-  if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
+  if (o.guards !== undefined && !canStillGuard(es, s, f, orders)) return o.kind === "s" && firstToStrike(es, s, orders) !== null ? `${who} is not the first to strike, so it cannot guard too.` : `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
   if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
   return f.tapped ? `${who} is tired this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
@@ -68,7 +68,7 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
 export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]): readonly Order[] {
   const shown = shownStrikes(es);
   const bare = (o: Order): Order => ({ follower: o.follower, kind: o.kind, ...(o.at === undefined || !partsOf(es, s).some((e) => (e.uid as number) === o.at) ? {} : { at: o.at }) });
-  const taken = (o: Order): readonly Order[] => (orderProblem(es, s, o, shown) === null ? [o] : o.guards !== undefined && o.kind !== "g" ? taken(bare(o)) : []);
+  const taken = (o: Order): readonly Order[] => (orderProblem(es, s, o, orders, shown) === null ? [o] : o.guards !== undefined && o.kind !== "g" ? taken(bare(o)) : []);
   return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
@@ -113,7 +113,7 @@ function problemOf(es: EncSim, payload: string): string | null {
   if (stonesWait(s)) return "Choose the colours of your mana stones first.";
   const shown = shownStrikes(es);
   for (const o of p.orders) {
-    const why = orderProblem(es, s, o, shown);
+    const why = orderProblem(es, s, o, p.orders, shown);
     if (why !== null) return why;
     if (o.kind === "e" && s.fall <= 0) return "There is no food to eat.";
   }
@@ -280,7 +280,10 @@ function staying(fl: Floor, plan: Plan): readonly Follower[] {
   const stand = standingThen(fl.es, fl.s, [...plan.values()]);
   return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false && !lastTurn(fl.es, fl.s, f));
 }
-const freeUnder = (fl: Floor, plan: Plan): readonly Follower[] => staying(fl, plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
+const freeUnder = (fl: Floor, plan: Plan): readonly Follower[] => {
+  const orders = asJoined(fl.s, [...plan.values()]);
+  return staying(fl, plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f, orders));
+};
 
 /** The plan with its guards as they are wanted. */
 function guardedPlan(floor: Floor, plan: Plan): Plan {

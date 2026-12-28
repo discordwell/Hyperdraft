@@ -58,6 +58,7 @@ function stings(es: EncSim, s: FallState): void {
 export const fallFoesDone = (es: EncSim, s: FallState): void => ownHears(es, s, "done");
 
 export function fallTurnStart(es: EncSim, s: FallState): void {
+  happen(es, s, { what: "dawns", who: null, n: 0, cause: ruleCause("starts") });
   guardsStood(es, s);
   huntRests(es, s);
   rests(s);

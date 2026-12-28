@@ -603,7 +603,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       )}
 
       {/* ---- the right column */}
-      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} next={board.playing ? 0 : board.mana.more} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       <span onPointerDownCapture={presses.down} style={{ display: "contents" }}>{l.verdict !== null && real !== null && (unmade !== null && (wins || sure) ? <Pencil rect={l.verdict} wins={wins} unmade={unmade} sure={sure} onClick={pressEnd} /> : <Verdict board={real} rect={l.verdict} />)}</span>
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div

@@ -124,15 +124,17 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
 }
 
 /**
- * The mana she starts her next turn with where her sources skip it (King Tide), on the cup's edge before she lets the card go: dashed, as what is still to
- * come, with the sign of a round. Nothing on any other turn, when it is what her sources give.
+ * The mana that comes with her next turn, on the cup's edge: dashed, as what is still to come, with the sign of a round. `all`: all she starts it with, where
+ * her sources skip it (King Tide), before she lets the card go. On any other turn `more`: what comes beside what her sources give (Harpoon Head, Oil Flask,
+ * what is kept over).
  */
-function NextMana(props: { readonly n: number | null; readonly size: number }) {
-  const { n, size } = props;
-  if (n === null) return null;
+function NextMana(props: { readonly all: number | null; readonly more: number; readonly size: number }) {
+  const { all, more, size } = props;
+  if (all === null && more === 0) return null;
+  const n = all ?? more;
   return (
     <span data-mana-next={n} className="display" style={{ position: "absolute", left: -6, top: -Math.round(size * 0.7), display: "inline-flex", alignItems: "center", gap: 3, height: Math.round(size * 1.42), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px dashed var(--paper)", background: "var(--ink)", color: "var(--paper)", fontSize: size, fontWeight: 850, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name="round" size={Math.round(size * 0.92)} />{n}
+      <Glyph name="round" size={Math.round(size * 0.92)} />{all === null ? "+" : ""}{n}
     </span>
   );
 }
@@ -180,6 +182,8 @@ export function Sources(props: {
   readonly room: number;
   /** What is left to spend after the play she holds. */
   readonly then: Left | null;
+  /** The mana that waits for her next turn beside what they give, as the turn stands planned with what she holds. */
+  readonly next: number;
   /** Whether a step is being told, her turn, and by how much every time here is multiplied (offered.tsx `paceOf`). */
   readonly telling: boolean;
   readonly turn: number;
@@ -199,7 +203,8 @@ export function Sources(props: {
   const dark = fall.blind?.now ?? [];
   const soon = (props.then ?? fall).blind?.next ?? [];
   // King Tide: none of them gives anything this turn, or none will in the next with the card in her hand played.
-  const dry = fall.dry.now ? "dark" : (props.then ?? fall).dry.next !== null ? "soon" : null;
+  const dryNext = (props.then ?? fall).dry.next;
+  const dry = fall.dry.now ? "dark" : dryNext !== null ? "soon" : null;
   const lit = (colours: readonly Colour[]): Lit => (dry ?? (colours.length > 2 ? "lit" : colours.every((c) => dark.includes(c)) ? "dark" : colours.every((c) => soon.includes(c)) ? "soon" : "lit"));
   const cell = (r: Rect): CSSProperties => ({ ...at({ ...r, x: r.x - rect.x, y: r.y - rect.y }), ...(pace === 0 ? {} : { transition: `left ${120 * pace}ms ease-out, top ${120 * pace}ms ease-out` }) });
   const cupEl = useRef<HTMLDivElement>(null);
@@ -219,7 +224,7 @@ export function Sources(props: {
         {Array.from({ length: fall.lays }, (_, i) => <div key={`open-${fall.sources.length + i}`} style={cell(tokens[fall.sources.length + i]!)}><Socket line={laysLine(fall)} holds={coming[i] ?? null} size={size} quiet={phone} pace={props.telling ? pace : 0} /></div>)}
         <div ref={cupEl} style={{ position: "absolute", left: cupX, bottom: 0 }}>
           <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
-          <NextMana n={(props.then ?? fall).dry.next} size={phone ? PHONE.text : 17} />
+          <NextMana all={dryNext === null ? null : Math.max(dryNext, props.next)} more={props.next} size={phone ? PHONE.text : 17} />
         </div>
       </div>
       <OnItsWay {...props} />

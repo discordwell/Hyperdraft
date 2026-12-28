@@ -23,6 +23,15 @@ export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?:
   tell(es, s, FALL_EV.mana, n, { cause });
 }
 
+/** All the food on the sand turns into mana of any colour (Oil Flask): nobody has eaten it, and nobody Vents it. */
+export function foodToMana(es: EncSim, s: FallState, cause: Cause): void {
+  const n = s.fall;
+  if (n === 0) return;
+  s.fall = 0;
+  tell(es, s, FALL_EV.paid, n, { cause });
+  gain(es, s, n, cause);
+}
+
 /** The flag of a fight for how many turns of hers her sources skip from the next on (King Tide), and that of a turn they skip. */
 export const DRY = "dry";
 export const DRY_NOW = "turn.dry";

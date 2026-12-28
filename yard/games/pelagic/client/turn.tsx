@@ -80,9 +80,16 @@ export function toldNow(was: OrderChoice, now: OrderChoice): OrderChoice {
   return guardsNew ? (doesNew ? now : { kind: "g", guards }) : doesNew ? does : { kind: "w" };
 }
 
-/** The draft with one follower's order set: put before a strike, it stands behind the guards already there. */
+/**
+ * The draft with one follower's order set: put before a strike, it stands behind the guards already there. One that strikes
+ * or eats as it did, and has only a shield put or taken back, keeps its turn among those that do the same (Glass Eye: the
+ * first to strike is still the first).
+ */
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
-  return { ...d, orders: inPlace([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
+  const at = d.orders.findIndex((x) => x.follower === follower), was = d.orders[at];
+  const same = was !== undefined && o.kind !== "g" && was.kind === o.kind && was.at === o.at;
+  const later = same ? d.orders.slice(at + 1).filter((x) => x.kind === o.kind) : [];
+  return { ...d, orders: inPlace([...d.orders.filter((x) => x.follower !== follower && !later.includes(x)), { follower, ...o }, ...later]) };
 }
 
 /**
@@ -632,6 +639,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     eats: end?.eats ?? [],
     reaches: end?.reaches ?? 0,
     bait: end?.bait ?? NO_BAIT,
+    mana: a.mana,
     next: a.next,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
