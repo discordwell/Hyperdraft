@@ -8,7 +8,7 @@ import type { GameClient, GameShape, GlyphSet } from "../src/game.ts";
 import { KeptRunPage, fightLine, turnLine } from "../src/kept/Kept.tsx";
 import type { RunLook } from "../src/kept/look.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
-import { tellKept } from "../src/kept/telling.ts";
+import { storyAt, taleFrom } from "../src/kept/tale.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import { memoryStore } from "../src/session/save.ts";
@@ -74,8 +74,7 @@ it("frames a card that was taken, once, as it came, though it came better than i
 // Pelagic's lead, 2026-12-25: most long runs are begun on an older build than they end on, and one sentence was all that stood there.
 it("has the last map, the deck and what else a run ended with where its steps can't be told, and says that they can't", async () => {
   const look = (): RunLook => ({ act: 2, map: MAP, hp: 0, most: 40, gold: 12, relics: [], deck: [{ card: "ram", name: "Ram", text: "Rams.", type: "Attack", rarity: "common", cost: 1 }] });
-  const store = shelved("an older one", { kept: { look } });
-  // Asked for as he keeps it, with its last page still there.
-  expect(await tellKept(store, "r-1", AT, {})).toMatchObject({ from: "summed", story: { stops: [], acts: [{ act: 2 }], end: { most: 40, gold: 12, deck: [{ card: "ram", n: 1 }] } } });
+  const store = shelved("an older one", { kept: { look } }), { game } = store, model = () => null;
+  store.shelf.tell("r-1", storyAt(game, taleFrom(game, {} as never, model), {} as never, model));
   expect((await page(store)).says()).toMatch(/ACT 2DECK.*can't be told any more/);
 });

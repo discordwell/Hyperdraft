@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
-import type { CardFace, GameClient, GameShape, KeptOwn } from "../src/game.ts";
+import type { CardFace, GameClient, GameShape, KeptOwn, KeptTells } from "../src/game.ts";
 import { KeptRunPage } from "../src/kept/Kept.tsx";
 import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -17,7 +17,8 @@ import { lookOf } from "../src/kept/run-look.ts";
 import { SAVE_ROOM, Shelf, textOfRun } from "../src/kept/shelf.ts";
 import type { FightTold, KeptStory } from "../src/kept/story.ts";
 import { storyOf } from "../src/kept/story.ts";
-import { closed, sameBuild, summed, tellRun } from "../src/kept/tell.ts";
+import { storyAt, taleFrom } from "../src/kept/tale.ts";
+import { sameBuild, summed, tellRun } from "../src/kept/tell.ts";
 import type { RecordLine } from "../src/session/record.ts";
 import type { Transport } from "../src/session/runlog.ts";
 import { RunLogBox } from "../src/session/runlog.ts";
@@ -282,18 +283,14 @@ describe("a kept run's story", async () => {
   });
 
   // One game's lead, 2026-12-25: with several builds a day most long runs were begun on another than they ended on, and all that stood there was that they can't be told.
-  it("has at least what the run's last page showed where none of its steps can be told, or not all of them", () => {
-    const later: GameClient<GameShape> = { ...template, engine: { ...engine, contentHash: () => "another" } }, { log } = readRunLog(text);
-    const said = summed(later, log, null), end = closed(said, later, last, null);
-    expect(end).toMatchObject({ whole: false, summed: true, stops: said.stops, end: story.end });
+  it("has at least what the run's last page showed where none of its steps can be told", () => {
+    const model = () => null, ended = (game: GameClient<GameShape>) => storyAt(game, taleFrom(game, last, model), last, model), end = ended(template);
+    expect(end).toMatchObject({ whole: false, summed: true, stops: [], end: story.end });
     expect(end.acts).toEqual(story.acts.slice(-1));
     expect([...end.end!.deck.map((d) => d.card), ...end.end!.relics].filter((k) => end.faces[k] === undefined && end.relics[k] === undefined)).toEqual([]);
     expect(storyOf(JSON.stringify(end))).toEqual(end);
-    // Torn in the middle, it ended with what it had at its end and not with what it had there.
-    const torn = told(text.replace(/("t":"act","n":12,"key":")[^"]*/, "$1no-such-key"))!;
-    expect(closed(torn, template, last, null)).toMatchObject({ stops: torn.stops, end: story.end });
     // A game that does not say what its states show leaves it at that.
-    expect(closed(said, strange, last, null)).toBe(said);
+    expect(ended(strange)).toMatchObject({ summed: true, stops: [], end: null });
   });
 
   it("is not told by a build with other content, which says what the run's last line does", () => {
@@ -308,10 +305,11 @@ describe("a kept run's story", async () => {
     expect(fights(said)).toMatchObject([{ name: "The Alley", cost: 60, took: 4, result: "lost", turns: [] }]);
   });
 
-  const own: KeptOwn = { tells: (first) => { let n = 0; return { step: () => void n++, story: (end) => ({ steps: n, began: first !== null, ended: end !== null }) }; }, Page: ({ story: of, won }) => <p data-own="">{JSON.stringify([of, won])}</p> };
-  /** The page of the run, told by `by` and laid on the shelf. */
-  const page = (game: GameClient<GameShape>, by: KeptOwn | null): string => {
-    const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(game, readRunLog(text).log, null, by);
+  const own: KeptOwn = { Page: ({ story: of, won }) => <p data-own="">{JSON.stringify([of, won])}</p> };
+  const tells: KeptTells<GameShape, { readonly steps: number; readonly began: boolean }> = { begins: (first) => ({ steps: 0, began: first !== null }), step: (was) => ({ ...was, steps: was.steps + 1 }), story: (was, end) => ({ ...was, ended: end !== null }) };
+  /** The page of the run, told as `by` tells it and laid on the shelf. */
+  const page = (game: GameClient<GameShape>, by = game): string => {
+    const store = testStore({ game: game as never, storage: memoryStore() }).store as unknown as Store<GameShape>, steps = tellRun(by, readRunLog(text).log, null);
     let at = steps.next();
     while (at.done !== true) at = steps.next();
     store.shelf.keep(played);
@@ -321,20 +319,20 @@ describe("a kept run's story", async () => {
   };
 
   it("is told and drawn by the game itself where it does that, once that part of its script is here, and the shell's where it draws none or the run was told before it did", async () => {
-    const part = later(() => Promise.resolve(own)), game = { ...template, kept: { own: part } };
-    expect(page(game, own)).toContain("Loading the run");
+    const part = later(() => Promise.resolve(own)), game: GameClient<GameShape> = { ...template, kept: { tells, own: part } };
+    expect(page(game)).toContain("Loading the run");
     await part.want();
-    const html = page(game, own), steps = played.filter((l) => l.t === "act").length;
+    const html = page(game), steps = played.filter((l) => l.t === "act").length;
     expect(html).toContain(`<p data-own="">${JSON.stringify([{ steps, began: true, ended: true }, false]).replaceAll('"', "&quot;")}</p>`);
     expect([html.includes('data-control="kept-delete"'), html.includes("data-kept-fight")]).toEqual([true, false]);
-    expect(page(template, null)).toContain("data-kept-fight");
-    expect(page(game, null)).toBe(page(template, null));
+    expect(page(template)).toContain("data-kept-fight");
+    expect(page(game, template)).toBe(page(template));
   });
 
   // Regression (two players by hand, 2026-12-28): in a game that leaves cards at home, a kept run's deck listed those among the others, and nobody could tell with which the run was won.
   it("lists the cards that were out of the last fight after the others, under the game's word for it", () => {
     const c = (card: string, uid: number): CardLook => ({ card, name: card, text: "", type: "Attack", rarity: "common", cost: 1, uid }), deck = [c("a", 1), c("a", 2), c("b", 3)];
-    const html = page({ ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }), out: { says: "Stayed home", of: () => [1] } } }, null);
+    const html = page({ ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }), out: { says: "Stayed home", of: () => [1] } } });
     expect([...html.matchAll(/aria-label="Read (\w+)|(Stayed home)/g)].map((m) => m[1] ?? m[2])).toEqual(["a", "b", "Stayed home", "a"]);
   });
 });

@@ -304,7 +304,8 @@ class Teller<G extends GameShape> {
     }
     const out = new Set<number | undefined>(this.game.kept?.out?.of(last)), deck = (run?.deck ?? []).map((c) => ({ card: this.face(c, last), ...(c.uid !== undefined && out.has(c.uid) ? { out: true as const } : {}) }));
     const end = run === null ? null : { hp: run.hp, most: run.most, gold: run.gold, deck: counted(deck, (c) => `${c.card} ${c.out === true}`), relics: run.relics.map((r) => this.relic(r)) };
-    const stops = this.now.stops.filter((s) => s.parts.length > 0 || s.at !== null || s.said !== undefined).map(({ day, said, ...s }): StopTold => ({ ...s, ...(this.game.kept?.stop === undefined || day === undefined ? {} : { day }), ...said }));
+    // Of a run picked up at its end the last stop alone is known, and nothing of what was done there.
+    const stops = this.now.stops.filter((s) => s.parts.length > 0 || (this.now.none !== true && (s.at !== null || s.said !== undefined))).map(({ day, said, ...s }): StopTold => ({ ...s, ...(this.game.kept?.stop === undefined || day === undefined ? {} : { day }), ...said }));
     const { acts, faces, relics, whole } = this.now;
     return { v: 1, acts, stops, faces, relics, end, whole, ...missing(this.now) };
   }
