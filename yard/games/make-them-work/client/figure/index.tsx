@@ -14,7 +14,7 @@ import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
 import type { GroundFacts } from "./plan.ts";
 import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
-import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInElevator, paintOver, paintPlace } from "./places.ts";
+import { PLACE, paintBed, paintBoard, paintElevator, paintGivesIn, paintInBed, paintInGivesIn, paintInElevator, paintOver, paintPlace } from "./places.ts";
 import { drawBroom, paintHome, paintStop } from "./ends.ts";
 import { KITCHEN, WINDOW, paintInKitchen, paintInWindow, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
@@ -296,7 +296,7 @@ export const BusHome = ({ him, drives, others, ...box }: OnBus & { readonly driv
 );
 /** He gave in, in a city: he is up at five where he slept, and whoever has beaten him is glad for him. In the first town it is his own room (`Room`). */
 export const GivenIn = ({ town, him, beaten, ...box }: OnBus & { readonly town: Scenery; readonly beaten: string }) => (
-  <Frame {...box} name="givenin" size={PLACE} says={`It is five, ${NAME} is up and downloads the app, and ${PEOPLE[beaten]?.name ?? ""} is outside`} paint={(canvas, t, w, h) => paintGivesIn(canvas, t, w, h, town, today(him), beaten)} />
+  <Frame {...box} name="givenin" size={PLACE} painted={PAINTED[`${town.city}/bed`]} people={(canvas, t, w, h) => paintInGivesIn(canvas, t, w, h, town, today(him), beaten)} says={`It is five, ${NAME} is up and downloads the app, and ${PEOPLE[beaten]?.name ?? ""} is outside`} paint={(canvas, t, w, h) => paintGivesIn(canvas, t, w, h, town, today(him), beaten)} />
 );
 /** She holds up the tag from his shirt: his photograph of the first day, as large as the man beside it. */
 export const Tag = (props: { readonly w: number; readonly h: number; readonly him: Looks }) => <Scene {...props} name="tag" says="The tag with the old photograph, and he beside it" low asks={worn(props.him)} />;
