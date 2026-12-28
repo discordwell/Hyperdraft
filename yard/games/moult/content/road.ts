@@ -53,8 +53,11 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
   };
 }
 
+/** She plays as many cards in a turn as she can pay for. Until 2026-12-28 it was 30, and no turn of a whole run ever came near: 15 was the longest. */
+const NO_TOP = Number.MAX_SAFE_INTEGER;
+
 export const economy: Economy = {
-  maxHp: 68, startGold: 10, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 68, startGold: 10, energy: 3, handCap: 10, playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // On Regular 6 and not 4 since 2026-12-25: 6 of 98 first runs were won there, and the aim is about 30.
   healAfterCase: { regular: 6, hard: 0 }, bossHealMissing: { regular: 10000, hard: 7500 }, restHeal: 3000,
   // Pearls (`gold` to the core), out of the oysters and out of what the beasts have eaten: a fifth of what the gold was that they stand for since 2026-12-23.
