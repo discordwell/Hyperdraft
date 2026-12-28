@@ -269,8 +269,8 @@ function pieceDoes(game: Game, run: RunState | null, kind: PieceKind): string {
   const use = pieceUse(game, run, kind);
   const does = [
     ...(use.own ? ["has a step of its own"] : []),
-    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of "${s.step}"`))}`]),
-    ...use.swaps.map((s) => `turns "${s.from}" into "${s.to}"`),
+    ...(use.starts.length === 0 ? [] : [`fills ${and(use.starts.map((s) => `${s.n} ${s.n === 1 ? "circle" : "circles"} of the step "${s.step}"`))}`]),
+    ...use.swaps.map((s) => `makes ${s.by} do "${s.to}" in place of "${s.from}"`),
   ];
   return does.length === 0 ? `which ${last} has no use for` : `which ${and(does)} in ${last}`;
 }
