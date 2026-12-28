@@ -51,7 +51,9 @@ export function airNow(m: Pick<Model, "obs" | "shown" | "told">): Air | null {
 }
 
 /** Its middle in the wall's px, of which the stage is 1080 high: from the wall's middle, and down. A room with another place for it than the hall's door has its own. Regression (2026-12-23): O5's name came up over no door once her fight had a room of its own. */
-const HALL = [0, 189] as const, AT: Partial<Readonly<Record<RoomName, readonly [x: number, y: number]>>> = { brass_lift: [-470, 190], garage: [560, 268] };
+const HALL = [0, 189] as const, AT: Partial<Readonly<Record<RoomName, readonly [x: number, y: number]>>> = { brass_lift: [-470, 190], garage: [560, 268], last_wall: [-120, 189] };
+/** And the Doorman's, over the last gate: he stands in the hall's middle once he has let somebody in, and his next move lay on his name (2026-12-28; the Grey Man's too, by his wall). */
+const AT_THE_GATE = [-155, 189] as const;
 
 const LIT = "#fff5d8", GLOW = "0 0 5px rgba(255, 222, 150, .9), 0 0 18px rgba(255, 196, 104, .5)", OUT = "#2b2f2e", RIM = "#4b504d";
 const STEEL = "#7c8584", DEAD = "#343938";
@@ -77,7 +79,7 @@ const sizeOn = ({ l }: Hung): number => (l.phone === undefined ? 1 : 0.68);
  * video reaches as far as its letters. Nothing said in the room lies on it (room-says.tsx).
  */
 export function nameBox(name: string, at: Hung & { readonly filmed: boolean }): Rect {
-  const { stage, undo } = at.l, u = sizeOn(at), room = roomNamed(look.backdrop(at.kase as CaseId)), [x, y] = (room === null ? undefined : AT[room]) ?? HALL, k = stage.h / 1080;
+  const { stage, undo } = at.l, u = sizeOn(at), room = roomNamed(look.backdrop(at.kase as CaseId)), [x, y] = (room === null ? undefined : AT[room]) ?? (at.kase.startsWith("beast_a3_gate") && room === null ? AT_THE_GATE : HALL), k = stage.h / 1080;
   const glyphs = [...name], px = SIGN.px * u, each = glyphs.reduce((n, c) => n + (c.trim() === "" ? SPACE * px : c === BLOCK ? WIDE * px : widthOf(c, px, "loud")), 0);
   const w = (each + (glyphs.length - 1) * SIGN.gap * u) * SPARE + 2 * (SIGN.side + SIGN.rim) * u, h = px * SIGN.line + 2 * (SIGN.over + SIGN.rim) * u;
   const box: Rect = { x: stage.x + stage.w / 2 + x * k - w / 2, y: Math.max(stage.y + y * k - h / 2, at.filmed && at.l.phone !== undefined ? BAR_H + 2 : 0), w, h };
