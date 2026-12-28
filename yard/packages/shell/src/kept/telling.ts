@@ -19,7 +19,21 @@ export type Keeps = { readonly shelf: Shelf; readonly game: ToldGame<GameShape>;
 export const TELL = later(() => import("./tell.ts"));
 
 /** How long the page is held at a time, in ms: less than a frame while it goes on beside, and longer once somebody waits for the story. Measured 2026-12-24: a run of 330 steps takes 1 to 2 s in all, most of it the game's own observations. */
-const SLICE_MS = { beside: 10, waited: 40 } as const;
+const SLICE_MS = { beside: 10, waited: 40, most: 240 } as const;
+/** How far the runs told now have come, in parts of a hundred. */
+const far = new Map<string, number>(), farSeen = new Set<() => void>();
+const reached = (runId: string, n: number | null): void => {
+  if (n === null) far.delete(runId);
+  else far.set(runId, n);
+  for (const f of farSeen) f();
+};
+const seesFar = (f: () => void): (() => void) => (farSeen.add(f), () => void farSeen.delete(f));
+
+/** How much of a run has been read, in parts of a hundred, while it is being told; null before that and after. */
+export const useFar = (runId: string): number | null => {
+  const now = (): number | null => far.get(runId) ?? null;
+  return useSyncExternalStore(seesFar, now, now);
+};
 /** How many pages wait for a story now. */
 let waiting = 0;
 
@@ -75,12 +89,18 @@ async function tell(store: Keeps, runId: string, last: unknown, behind: readonly
   if (log === null) return null;
   const part = store.game.kept?.own, { tellRun, summed, closed } = await here(TELL), own = part === undefined ? null : await here(part), model = store.getSnapshot().model;
   const steps = tellRun(store.game, log, model, own);
-  let at = steps.next();
-  for (let from = performance.now(); at.done !== true; at = steps.next()) {
-    if (performance.now() - from < SLICE_MS[waiting > 0 ? "waited" : "beside"]) continue;
+  let at = steps.next(), n = 0, page = 0;
+  for (let from = performance.now(); at.done !== true; at = steps.next(), n++) {
+    // Once somebody waits, it takes as long at a time as the page takes in between. Regression (a stranger on a phone, 2026-12-28):
+    // on a slow machine 40 ms of it stood between two frames of a second, and the story was there after four minutes.
+    const { beside, waited, most } = SLICE_MS, now = performance.now();
+    if (now - from < (waiting > 0 ? Math.min(most, Math.max(waited, page)) : beside)) continue;
+    reached(runId, Math.floor((100 * n) / log.actions.length));
     await new Promise((r) => setTimeout(r));
     from = performance.now();
+    page = from - now;
   }
+  reached(runId, null);
   const told = at.value?.story ?? summed(store.game, log, model), story = told.whole || last === null ? told : closed(told, store.game, last, model, behind);
   // What the run's last line alone says is read off it again each time.
   if (story.summed !== true || last !== null) store.shelf.tell(runId, story);
