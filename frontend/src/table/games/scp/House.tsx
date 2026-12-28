@@ -150,6 +150,8 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
   const run = breaking && !hold ? table.moves.find((m) => m.kind === 'run' && m.source === null && m.placement === cell.place && m.why_not === null) : undefined;
   const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === cell.place && m.why_not === null), more = table.moves.find((m) => m.kind === 'heat' && m.placement === `heat/${place}` && m.why_not === null); // `moves` in leads.ts
   const trade = hold?.source && aimed?.kind === 'use' && aimed.source === hold.source && aimed.placement === cell.place ? board.cards[table.moves.find((m) => m.id === aimed.id && m.source !== aimed.source)?.source ?? ''] : undefined;
+  const lies = (m: Move) => { const it = board.cards[m.source ?? '']; return known(it) && it.kind !== 'monster'; };
+  const held = hold && aimed?.kind === 'door' && aimed.placement === cell.corridor ? board.cards[aimed.source ?? ''] : undefined, comes = known(held) ? held : undefined;
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
   const monster = sees && card.kind === 'monster';
   const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
@@ -176,6 +178,8 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
             taken up is told by them that the cell wants a second touch (2026-12-27). */}
         {breaking && (!hold || play.by === 'tap') && <span className={`scp-meant${run ? '' : ' scp-tape'}`} data-move={run?.id} data-ready={hold || play.marked?.placement === cell.place ? '' : undefined}>{run ? <MoveButton move={run} className="scp-tape">Break in</MoveButton> : 'Break in'}</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {/* A door goes into a cell too, and only when it lay there did one see as what (2026-12-27). */}
+        {hold && aimed?.kind === 'lay' && aimed.placement === cell.place && lies(aimed) && <span className="scp-meant scp-tape" data-ready={play.by === 'tap' ? '' : undefined}><Sign is="lie" />A lie</span>}
         {trade && <Trade by={trade} beside={!s.phone} />}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
@@ -183,6 +187,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
+        {comes && <span className="scp-door scp-door-comes" style={box(relative(slotOf(s, place, 0), c))}><Sign is={comes.door!} />{comes.strength}</span>}
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>

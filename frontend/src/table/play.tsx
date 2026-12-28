@@ -377,7 +377,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
   const aims = useRef(false), uses = useRef(false);
   if (!sent) {
-    aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+    aims.current = !!hold?.source && ((hasThings(asked) && !asked.spots.has(TABLE)) || hold.picked.length > 0);
     uses.current = !!again; // where it lies
   }
   const points = !!hold?.source && aims.current;
@@ -638,6 +638,18 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** Letting go there does not answer yet (`GameModule.asksFirst`). */
   const asksFirst = useCallback((leads: readonly Move[] | undefined) => !!game.asksFirst && !!leads?.length && leads.every((m) => game.asksFirst!(m, live.current.board)), [game]);
 
+  /** What lies under a point that the game says the held thing cannot go to now, and why. */
+  const refusedUnder = useCallback((x: number, y: number): { spot: Spot; why: string } | null => {
+    const { hold: held, moves: all, board: here } = live.current;
+    if (setDown(x, y)) return null;
+    const no = held && refusedSpots(all, held);
+    for (let at = held && document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing], [data-place]'); at; at = at.parentElement?.closest<HTMLElement>('[data-thing], [data-place]')) {
+      const spot = at.dataset.thing !== undefined ? thing(at.dataset.thing) : place(at.dataset.place!), why = refusedAt(all, held!, spot) ?? refusedAt(all, held!, ledBy(spot, no!, held, here) ?? spot);
+      if (why) return { spot, why };
+    }
+    return null;
+  }, [ledBy, setDown]);
+
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
   const spotAt = useCallback((x: number, y: number, near: boolean): Spot | null => {
@@ -684,20 +696,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (best) return best[1];
     }
-    return q.spots.has(TABLE) ? TABLE : null;
-  }, [mount, onself, setDown, athome, ledBy, asksFirst]);
-
-  /** What lies under a point that the game says the held thing cannot go to now, and why. */
-  const refusedUnder = useCallback((x: number, y: number): { spot: Spot; why: string } | null => {
-    const { hold: held, moves: all, board: here } = live.current;
-    if (setDown(x, y)) return null;
-    const no = held && refusedSpots(all, held);
-    for (let at = held && document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing], [data-place]'); at; at = at.parentElement?.closest<HTMLElement>('[data-thing], [data-place]')) {
-      const spot = at.dataset.thing !== undefined ? thing(at.dataset.thing) : place(at.dataset.place!), why = refusedAt(all, held!, spot) ?? refusedAt(all, held!, ledBy(spot, no!, held, here) ?? spot);
-      if (why) return { spot, why };
-    }
-    return null;
-  }, [ledBy, setDown]);
+    // The open board stands for the only place there is, but not where the pointer is on another that says why it will not have it: a Villager let go
+    // over the forest went into the cave (Minecraft, 27 December 2026).
+    return q.spots.has(TABLE) && (q.whole.length > 0 || !refusedUnder(x, y)) ? TABLE : null;
+  }, [mount, onself, setDown, athome, ledBy, asksFirst, refusedUnder]);
 
   /** `at`: when the finger or button went down, which on a slow machine is well before the page hears of it.
    * `kept`: that was before the last move had come back, and the thing is meant wherever it stands now. */
