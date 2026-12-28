@@ -167,6 +167,8 @@ People who had never seen the game played whole runs of it by hand from 27 Decem
    Open. The first hand comes as that turn ends. What I would do: the arrow that announces whoever comes next, at the hole in the wall.
 85. The last fight, turn 8: the fifth limb is shut in, a box asks for the camera and goes by itself, and nothing says what the fight still wants (P51).
    Open. That turn is free, and its end wins. What I would do: END TURN says there that it ends the fight, in the line under it, once no limb is loose.
+86. The ending, "Day one!": over each cell on the wall stands a pink stroke and a number, "/ 35", which reads as the second half of "x / 35" (P52).
+   Open. The stroke is a tally mark, and the number the days since that cell was shut. What I would do: write "35 days" there, or on the first cell at least.
 
 ## Unfinished
 
