@@ -168,7 +168,11 @@ export class Berths {
         if (was) out.set(id, { ...b, x: clamp(was.x, b.long / 2, m.W - b.long / 2), y: m.band[d] + was.y }); // one that is found may be longer than its shape was
         else news.push(b);
       }
-      for (const b of news) out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, board, m, rows, out));
+      for (const b of news) {
+        // Where nobody has put her it is a guess, and she goes far for free water: a third Drone lay across a Frigate's bow, with room in her row (2026-12-28).
+        const holds = b.id === shown || this.wants.has(b.id) ? 0.22 : 0.03; // asked before `want`, which writes its guess down
+        out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, holds, board, m, rows, out));
+      }
       if (turn !== this.turn && shown === undefined) { // between two turns they lie down anew, where that is much better
         const all = this.all(board, m, rows);
         if (worth(out, m, board.light) > worth(all, m, board.light) * STAYS + AND * plate(m) ** 2) for (const [id, b] of all) out.set(id, b);
@@ -185,8 +189,8 @@ export class Berths {
     return grips(out, m);
   }
 
-  /** The gap that one more boat gets, near `x` and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
-  private gap(b: Berth, x: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
+  /** The gap that one more boat gets, near `x` (`holds`: how much that counts) and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
+  private gap(b: Berth, x: number, holds: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
     const { who, depth: d } = b, card = board.cards[b.id], others = [...laid.values()].filter((o) => o.id !== b.id), near = others.filter((o) => Math.abs(o.depth - d) < 2).map((o) => lain(o, m, board.light));
     const [from, end] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
     // Let go past the middle, one of mine lies there as far as the water is free: she was squeezed in between two of mine, with empty water beside them (2026-12-27).
@@ -199,7 +203,7 @@ export class Berths {
       for (let i = -1; i <= STEPS; i++) {
         const at = i < 0 ? clamp(x, first, first + span) : first + (span * i) / STEPS;
         for (const up of d === 0 ? [0] : d === LOWEST ? [0, -0.16, -0.32] : [0, -0.16, 0.16, -0.27, 0.27]) {
-          const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * 0.22 + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
+          const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * holds + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
           if (cost < least) [best, least] = [{ ...it, x: at, y: it.y + off }, cost];
         }
       }

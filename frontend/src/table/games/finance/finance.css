@@ -251,6 +251,7 @@
 .fi-trader[data-who=foe][data-lined] .fi-pin > img { transform: rotate(180deg) scale(1.12); }
 button.fi-pin { cursor: pointer; }
 .fi .fi-pin:hover:is(button) { transform: scale(1.12); filter: none; }
+.fi-trader > .t-chosen { z-index: 15; } /* over its body and what that wears */
 .fi-gear { position: absolute; width: 38%; height: 42%; transition: transform .18s, opacity .18s; }
 .fi-gear[data-going] { opacity: .5; transform: translate(26%, -34%) rotate(24deg); }
 .fi-signs { position: absolute; z-index: 14; pointer-events: auto; left: 0; bottom: calc(52 * var(--u)); display: grid; gap: calc(2 * var(--u)); }
@@ -265,7 +266,7 @@ button.fi-pin { cursor: pointer; }
 .fi-trader[data-goes] .fi-air { animation: fi-goes .09s linear infinite alternate; }
 @keyframes fi-goes { from { rotate: -1.6deg; translate: -2px 0; } to { rotate: 1.6deg; translate: 2px 0; scale: 1.02; } }
 .fi-doomed { z-index: 14; left: 50%; top: 32%; margin-left: calc(-32 * var(--u)); }
-.fi .t-fate { z-index: 15; background: none; }
+.fi .t-fate { z-index: 15; background: none; } .fi .fi-kept > .t-fate { font-size: calc(min(62, 136 / var(--n, 2)) * var(--u)); } /* no larger than the thing it lies on: it hung over the next one, the name and the edge of the page (2026-12-28) */
 .fi .t-fate[data-kind=dies] { color: #fff; filter: drop-shadow(0 0 3px #7a0c12) drop-shadow(0 0 8px #d42a2f); }
 .fi-trader[data-gone], [data-gone]:has(> .fi-waiting:is([data-kind=gear], [data-kind=order])) { visibility: hidden; } /* it bursts, flies home, goes into another or is put on, by itself (`Blows.tsx`, `Trader.tsx`) */
 .fi .fi-kept:is([data-can=use], [data-can=spot])::after { border-radius: 12px; }
@@ -292,6 +293,9 @@ button.fi-pin { cursor: pointer; }
 .fi-till[data-pouring] small { text-align: center; } .fi-till[data-pouring] small em { position: absolute; left: 50%; bottom: 102%; translate: -50%; line-height: 0; } .fi-till[data-pouring] small em svg { width: 1.5em; fill: none; stroke: var(--gold); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px var(--ink-dark)); animation: fi-pull 1s ease-in-out infinite; }
 /* The coin stands at the window's edge: its words begin where it does. */
 .fi-till[data-pouring=cash] .fi-cash small { left: 0; transform: none; }
+/* What the next turn brings lies behind the coin, dashed as all that is not there yet (2026-12-28: he had saved 4 for the next turn, and nothing had told him that they go). */
+.fi-next-cash { position: absolute; left: calc(92 * var(--u)); bottom: calc(92 * var(--u)); width: max(18px, calc(32 * var(--u))); font-size: max(11px, calc(19 * var(--u))); background: #f3dfa0; box-shadow: none; outline: 1.5px dashed #b97f1c; outline-offset: -2.5px; }
+.fi-owed { position: absolute; left: calc(12 * var(--u)); bottom: calc(82 * var(--u)); rotate: -14deg; --slip: max(15px, calc(25 * var(--u))); } /* somebody has Debt that can be paid back: here (2026-12-28) */
 .fi .fi-cash { transform: translateY(calc(var(--down, 0) * 7 * var(--u))); transition: transform .07s; }
 /* A hand that pumps may go up and down further than the pump is high, and the hand of cards is no way out of it. */
 .fi-till:is([data-pouring], [data-pulling]) { z-index: 25; } .fi :is(.fi-pump, .fi-cash) { cursor: grab; touch-action: none; } .fi-till[data-pulling] { cursor: grabbing; } .fi-till[data-pouring=pump] .fi-pump::before, .fi-till[data-pouring=cash] .fi-cash::before { content: ''; position: absolute; inset: -70px -24px -30px; }
@@ -479,6 +483,9 @@ button.fi-pin { cursor: pointer; }
 
 /* ---- the wiki: a balloon is shown whole, against its sky */
 [data-game=finance] .gw-art img { object-fit: contain; object-position: 50%; }
+[data-game=finance] .gw-img { object-fit: contain !important; } /* a balloon has no edge to spare: the bear and the vulture had lost their heads among the decks (2026-12-28) */
+[data-game=finance] .wk-evt > .wk-pic { background: linear-gradient(#6fbcf0, #d3eaf8); }
+[data-game=finance] .wk-evt > .wk-pic img { object-position: 50%; }
 [data-game=finance] .gw-art { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
 
 /* A card they play is held up on their side, not over your Capital. */
@@ -563,7 +570,7 @@ button.fi-pin { cursor: pointer; }
   .fi-side { width: calc(48 * var(--u)); gap: 4px; }
   .fi-side[data-who=you] { left: calc(5 * var(--u)); bottom: calc(var(--ledge) + 60 * var(--u)); } .fi-side[data-who=foe] { right: calc(4 * var(--u)); top: calc(222 * var(--u)); }
   .fi-plank { flex-direction: column; border-bottom-width: 4px; padding: 0; }
-  .fi .fi-kept { width: calc(38 * var(--u)); height: calc(34 * var(--u)); } .fi-kept .fi-coin { font-size: calc(12 * var(--u)); }
+  .fi .fi-kept { width: calc(38 * var(--u)); height: calc(34 * var(--u)); } .fi .fi-kept > .t-fate { font-size: calc(28 * var(--u)); } .fi-kept .fi-coin { font-size: calc(12 * var(--u)); }
   .fi-orders { flex-direction: column; gap: 2px; } .fi .fi-order { width: calc(38 * var(--u)); height: calc(30 * var(--u)); }
   .fi-orders:has([data-out]) { flex-direction: row; scale: 1.3; } .fi-plank + .fi-orders:has([data-out]) { margin-top: calc(18 * var(--u)); }
   .fi[data-out=won] .fi-side[data-who=foe]:has([data-out]) { top: calc(338 * var(--u)); width: auto; } /* between the letters and whoever has won it */
@@ -581,6 +588,8 @@ button.fi-pin { cursor: pointer; }
   .fi-till { width: calc(200 * var(--u)); }
   .fi .fi-cash { left: calc(9 * var(--u)); bottom: calc(18 * var(--u)); width: calc(42 * var(--u)); font-size: calc(25 * var(--u)); box-shadow: inset 0 0 0 2px #d99414, inset 0 0 0 4px #ffe48a, 0 3px 6px rgb(8 20 20 / .5); }
   .fi .fi-pump { left: calc(154 * var(--u)); bottom: calc(18 * var(--u)); width: calc(38 * var(--u)); height: calc(42 * var(--u)); transform-origin: 50% 100%; transition: scale .16s; } .fi-till:is([data-pouring=pump], [data-pulling=pump]) .fi-pump { scale: 1.45; } /* a thumb lies on it */ .fi-pump:not([data-can=spot]) { --idle: 1; } /* its handle lies on nobody's price, and comes up as a Trader is taken up */ .fi:has(.fi-till[data-pouring]) .fi-name { visibility: hidden; }
+  .fi-owed { left: calc(3 * var(--u)); bottom: calc(45 * var(--u)); --slip: calc(14 * var(--u)); }
+  .fi-next-cash { left: calc(42 * var(--u)); bottom: calc(50 * var(--u)); width: calc(20 * var(--u)); font-size: calc(12 * var(--u)); }
   .fi-cash small, .fi-pump small { font-size: calc(11.5 * var(--u)); padding: 0 4px; } .fi-till[data-pouring] :is(.fi-pump, .fi-cash) small { bottom: calc(100% + 40 * var(--u)); font-size: calc(20 * var(--u)); } .fi-till[data-pouring=pump] .fi-pump small { bottom: calc(100% + 24 * var(--u)); scale: calc(1 / 1.45); transform-origin: 0 100%; }
   .fi:has(.fi-till[data-pouring]) .fi-hand { opacity: .12; } /* the count stands where the hand is */
   .fi-way { --slip: 30px; }

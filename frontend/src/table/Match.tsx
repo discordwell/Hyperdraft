@@ -352,7 +352,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>
+        {table.over ? <Link className="t-button" to={doorOf(game.id)}>Other decks</Link> : <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>}
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}
