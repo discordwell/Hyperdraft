@@ -1,8 +1,9 @@
 // A face in a disc: who comes in on an arrival chip (ui-v2 D12), and a cast
 // enemy's person on its plate (ui-v2-additions section 4, rule 146). A face is
 // a picture, not a name (ui-v2 D8: plates carry no names). An enemy's face is
-// cut from its idle painting; a person's is their bust. Until the art is there
-// the disc holds the hat glyph, so nothing is guessed from a drawing.
+// cut from its idle painting; a person's is their bust. Until the art is there,
+// or where it never came, the disc holds the hat glyph, so nothing is guessed
+// from a drawing and no disc is empty.
 
 import type { CSSProperties } from "react";
 import { useLater } from "../app/later.tsx";
@@ -44,15 +45,17 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
         <Sym name="hat" size={props.size * 0.7} />
       </span>
     );
+  const hat = <Sym name="hat" size={props.size * 0.7} />;
   const cut = 2 * props.size * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) > FACE_SIDE ? null : faceCopyOf(r.url);
   if (cut !== null)
-    return <Laid url={cut} data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), backgroundSize: `${2 * props.size}px`, backgroundPosition: "center", ...props.style }} />;
+    return <Laid url={cut} without={hat} data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), backgroundSize: `${2 * props.size}px`, backgroundPosition: "center", ...props.style }} />;
   const [cw, ch] = art.canvas;
   const [hx, hy, hr] = HEADS[kind] ?? art.head ?? [art.anchor / cw, 0.11, 0.08];
   const k = props.size / (2 * hr * ch);
   return (
     <Laid
       url={waits ? null : r.url}
+      without={hat}
       data-face={props.enemy}
       aria-hidden="true"
       style={{ ...disc(props.size, ring), backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
@@ -111,6 +114,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
     return (
       <Laid
         url={waits ? null : fig.url}
+        without={<Sym name="hat" size={props.size * 0.7} />}
         data-face={props.person}
         data-face-from="figure"
         aria-hidden="true"

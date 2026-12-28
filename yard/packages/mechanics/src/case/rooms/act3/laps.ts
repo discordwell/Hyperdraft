@@ -46,8 +46,8 @@ function startOver(es: EncSim, was: Street): void {
   enc.player.drunk = was.drunk;
   enc.encounterSpendDelta = was.spends;
   enc.delayed = [];
-  formDrawPile(es);
   Object.assign(enc.piles, { hand: [], discard: [], exhausted: [], habits: [] });
+  formDrawPile(es);
   delete enc.habitsTwice;
   for (const d of [...lying(es)]) stand(es, d, d.enemy.maxHp);
   for (const f of was.foes) {

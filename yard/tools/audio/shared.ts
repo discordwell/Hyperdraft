@@ -75,6 +75,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
+  matched: "silent",
   placed: "silent",
   unplaced: "silent",
   symbolsLost: "silent",

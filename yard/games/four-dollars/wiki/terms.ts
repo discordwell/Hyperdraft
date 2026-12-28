@@ -240,7 +240,7 @@ export const terms: GameTerms = {
       page: [
         `Every hit of an attack on them is ${MORE} bigger, rounded down, and more points of Exposed don't make it bigger still. They make it last longer.`,
         "Yours drops by 1 at the end of your turn. An enemy's drops by 1 after the enemies and the Scene have acted.",
-        "When you put Exposed on an enemy that had none, it skips its first drop. So 1 Exposed lasts through your next turn.",
+        "In the turn you put Exposed on an enemy it doesn't drop, whether a card, a relic or a step of the case did it. So 1 Exposed lasts through your next turn.",
         "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so Exposed doesn't change it.",
         "The number an enemy shows over its head already counts your Exposed.",
       ],

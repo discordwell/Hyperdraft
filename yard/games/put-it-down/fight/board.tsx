@@ -137,8 +137,8 @@ export function tried(f: Fight, key: string | null): Then {
     const plays = fight.who.some((x) => x.uid === w.uid && x.inside !== undefined) ? 0 : log.filter(({ ev }) => ev?.t === "act" && ev.does === "play" && ev.uid !== w.uid).length, tune = log.reduce((n, { ev }) => n + (ev?.t === "tell" ? (ev.lost[w.uid] ?? 0) : 0), 0);
     if (plays > 0 || tune > 0) later[w.uid] = { more: playsIn(fight) * plays, tune, left: wants(end), ...(helpers(fight).some((x) => x.uid === w.uid) ? { helps: true as const } : {}) };
   }
-  // The throw that wins sets the piano down at once: held, it hangs as the hand pulls it, as with every other throw (a stranger, 12-24).
-  const pull = /^lift:([01])=(\d+)$/.exec(key ?? ""), h: [number, number] | null = pull === null ? null : pull[1] === "0" ? [Number(pull[2]), f.h[1]] : [f.h[0], Number(pull[2])];
+  // The throw that wins sets the piano down at once: held, it hangs as the hand pulls it, as with every other throw (a stranger, 12-24), and the other end where the pull lets it hang: it was drawn level after a pull at that one (another, 12-28).
+  const pull = /^lift:([01])=(\d+)$/.exec(key ?? ""), h: [number, number] | null = pull === null ? null : pull[1] === "0" ? [Number(pull[2]), rest(f)[1]] : [rest(f)[0], Number(pull[2])];
   return { fight: h !== null && endOf(fight) === "won" ? { ...fight, h, down: null } : fight, end, still, weigh, left, how, later, hands: handsOn(f, key, (done?.events ?? []) as readonly Shown[]), stuck: pull === null ? [] : stuckIn(f, fight), crashes: ((done?.events ?? []) as readonly Shown[]).flatMap(({ ev }) => (ev?.t === "tell" && ev.crash !== undefined ? [ev.crash] : [])) };
 }
 

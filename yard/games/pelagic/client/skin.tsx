@@ -201,7 +201,7 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
+  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game", works: { top: -23, right: 0 } },
   sheet: SHEET + RULES_SHEET,
 };
 

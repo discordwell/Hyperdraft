@@ -189,7 +189,8 @@ export const voxel: Skin = {
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
   // How it is read by a player who has the text larger, and what its words keep clear of, the page adds (index.tsx).
-  card: { frame: "game", reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
+  // The number on an offered card stands low enough for a phone, whose cards begin right under the page's edge.
+  card: { frame: "game", works: { top: -5 }, reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
 };
 
 /**

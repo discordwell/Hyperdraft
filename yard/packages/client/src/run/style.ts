@@ -77,6 +77,7 @@ ${WORDS_CSS}
 /* A fact of the rules as a symbol and its number (screen R4): its words are its tooltip. */
 .fact { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); line-height: 1; color: var(--on-paper); --cut: var(--paper); border-radius: 4px; flex: none; }
 .fact-n { font-variant-numeric: tabular-nums; }
+.fact s { opacity: 0.6; text-decoration-thickness: 2px; }
 /* A rare is among the cards to pick from: the one taken up is in a rare's gold. A corner laid on so small a sign hid it. */
 .fact[data-pay-rare] svg > g:last-child > rect:nth-of-type(3) { fill: var(--rarity-rare); stroke: currentColor; stroke-width: 1.6; }
 .fact[data-pay-rare] { --cut: var(--ink); }

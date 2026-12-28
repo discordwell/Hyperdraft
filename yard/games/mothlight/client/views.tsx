@@ -40,6 +40,7 @@ import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
+import { sleptAt } from "./road/cove.tsx";
 import { coastOf } from "./road/chart.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { wideOf } from "./road/place.tsx";
@@ -217,14 +218,14 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   const study = page === "service" && o?.screen.view === "study", fence = page === "service" && o?.screen.view === "fence";
   // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
   // So is the trading boat, and he sits on her rail. What stands in the dark water is one too; what its answer does is seen in it.
-  const dark = page === "run" ? o?.road.choice ?? null : null, does: Does | null = dark !== null ? "stands" : o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
+  const dark = page === "run" ? o?.road.choice ?? null : null, does: Does | null = dark !== null ? "stands" : o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
       ...inHand(o), [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "), [COMPANY]: o?.road.company.join(" ") ?? "", ...(o?.screen.view === "reward" ? { [WARES]: o.screen.choice?.options.flatMap((x) => ("relic" in x ? [x.relic] : [])).join(" ") ?? "" } : {}),
-      ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+      ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: sleptAt(o!) ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
