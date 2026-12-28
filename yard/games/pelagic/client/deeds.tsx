@@ -105,7 +105,8 @@ export function Deeds(props: { readonly deeds: readonly Deed[]; readonly then: r
   return (
     <span data-region="deeds" style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-start" }}>
       <style>{CSS}</style>
-      {phone ? <Few deeds={deeds} then={by} /> : deeds.map((d, i) => (lost(d) ? null : <Row key={d.deed} i={i} it={d} then={by[i]!} moves={level !== "off"} />))}
+      {/* With all of them lost for good there is nothing left to say, as on a desk. */}
+      {phone ? deeds.every(lost) ? null : <Few deeds={deeds} then={by} /> : deeds.map((d, i) => (lost(d) ? null : <Row key={d.deed} i={i} it={d} then={by[i]!} moves={level !== "off"} />))}
     </span>
   );
 }
