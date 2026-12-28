@@ -84,6 +84,16 @@ function kindOf(plan: RunPlan, d: Draw): Pick<Kind, "one" | "many"> {
 /** One part of an offer: how many of what, and how often each rarity. */
 export type Part = { readonly n: number; readonly what: Pick<Kind, "one" | "many">; readonly of: number; readonly odds: readonly { readonly rarity: string; readonly p: number }[]; readonly luck?: Luck };
 
+/** How often a draw brings each rarity where its pool's weights alone say so, the likeliest thing's first; none where all in it weigh the same or are of one rarity. */
+function byWeight(plan: RunPlan, d: Draw): Part["odds"] {
+  const rarity = new Map(plan.things.map((t) => [t.id, t.rarity ?? ""]));
+  const holds = plan.pools[d.pool]!.holds.map((h) => ({ rarity: rarity.get(h.id) ?? "", weight: h.weight ?? 1 })).sort((a, b) => b.weight - a.weight);
+  const by = new Map<string, number>();
+  for (const h of holds) by.set(h.rarity, (by.get(h.rarity) ?? 0) + h.weight);
+  const all = [...by.values()].reduce((a, b) => a + b, 0);
+  return by.size < 2 || holds[0]!.weight === holds.at(-1)!.weight ? [] : [...by].filter(([, n]) => n > 0).map(([r, n]) => ({ rarity: r, p: n / all }));
+}
+
 /** An offer's draws, those the page says alike together: of one kind of thing at one rarity's odds, whatever pool they come from. */
 export function partsOf(plan: RunPlan, o: Offer): readonly Part[] {
   const parts = new Map<string, Part>();
@@ -97,7 +107,7 @@ export function partsOf(plan: RunPlan, o: Offer): readonly Part[] {
       n: (had?.n ?? 0) + (d.times ?? 1),
       what,
       of: plan.pools[d.pool]!.holds.length,
-      odds: Object.entries(d.odds ?? {}).filter(([, n]) => n > 0).map(([rarity, n]) => ({ rarity, p: n / all })),
+      odds: d.odds === undefined ? byWeight(plan, d) : Object.entries(d.odds).filter(([, n]) => n > 0).map(([rarity, n]) => ({ rarity, p: n / all })),
       ...(luck === undefined || d.odds === undefined || (luck.from !== undefined && d.odds[luck.from] === undefined) ? {} : { luck }),
     });
   }

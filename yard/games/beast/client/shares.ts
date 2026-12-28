@@ -272,9 +272,10 @@ type Caged = { readonly uid: number; readonly fit: number; readonly x: number; r
  * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
  * A crowd of any other kinds stands as in a full lift (`crowded`), and so do those that pair off, two by two (`coupled`).
  */
-export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap" | "leads">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap" | "front" | "leads">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   if (i.leads !== undefined && caged.includes(i.leads)) return led(i.leads, caged, room, tall, high);
+  if (i.front !== undefined && caged.length > 1 && caged.includes(i.front)) return behindIt({ ...i, front: i.front }, caged, room, wide, heaps, tall, high);
   if (i.pairs !== undefined) return coupled(i.pairs, caged, room, wide, tall, high);
   const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
   if (lines === 1 && caged.length > 2) return crowded(i, caged, room, wide, tall, high);
@@ -284,6 +285,19 @@ export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
     const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(from(lines - 1 - n), from(lines - n)) }, room, wide);
     return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP, line: n }));
   });
+}
+
+/**
+ * Those in the cage with the one who stays there (LAST TO LEAVE THE CAGE, 2026-12-28): it stands in front, at the open side, as
+ * large as half the cage lets it or as the others leave it more, and they stand behind it as they would in what is left.
+ * Regression (played, 2026-12-28): whoever ran in stood before it, and behind a house it was gone from sight.
+ */
+function behindIt(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap"> & { readonly front: number }, caged: readonly number[], room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined, tall: (uid: number) => number, high: number): readonly Caged[] {
+  const { front, ...rest } = i, others = caged.filter((uid) => uid !== front), whole = wide(front);
+  const abreast = others.reduce((sum, uid, n) => sum + wide(uid) - (n === 0 ? 0 : HUDDLE * Math.min(wide(uid), wide(others[n - 1]!))), 0);
+  const w = Math.min(whole, room, Math.max(room / 2, room - abreast)), own = w * (1 - HUDDLE), left = Math.min(room - own, abreast), from = (room - left - own) / 2;
+  const behind = cagedLines({ ...rest, roster: others }, left, wide, heaps, tall, high);
+  return [...behind.map((x) => ({ ...x, x: from + x.x, line: x.line + 1 })), { uid: front, fit: w / whole, x: from + left + own - w / 2, up: 0, line: 0 }];
 }
 
 /**

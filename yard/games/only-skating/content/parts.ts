@@ -13,7 +13,7 @@
 // - a spot's trick (mechanics/line/spots.ts): what it pays, and nothing else has it;
 // - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
 // - none of these: any shop or hard fight, or any boss for a boss's;
-// - `found`, a boss's as well: each act has one of these at most, drawn as the run is dealt, at a hard fight or in a shop.
+// - `found`, a boss's as well: each act has one of these at most, drawn as the run is dealt, on a hard fight's table.
 // None waits for an act. The owner, 2026-12-27 (BRIEF 5.236): "if you find a combo enabler early you can build your run around
 // it. ... it's totally fine to allow a skilled player to just get lucky!" What keeps a great one seldom is how rare it is.
 

@@ -17,7 +17,7 @@ import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
 import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
-import { cardsTaken } from "./state.ts";
+import { cardsTaken, keepOpen } from "./state.ts";
 import type { CallerGift, CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
 import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
@@ -668,6 +668,8 @@ export type EncounterView = {
   readonly unused?: readonly ChassisPart[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
+  /** What blows took of you and you do not feel yet (EncounterState `late`): `due` as this turn ends, `waits` as the next one does. Absent for none. */
+  readonly late?: { readonly due: number; readonly waits: number };
   /** You mean to sleep on it: with none of the spend limit used as the turn ends, the next counts twice what this names. Absent while you do not. */
   readonly sleepsOn?: CountsTwice;
   /** You slept on it, and this counts twice this turn; the symbols of your cards stand on them twice. Absent for nothing. */
@@ -704,6 +706,8 @@ export type EncounterView = {
     readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
     /** The hits as your turn ends, before anyone acts, that no held card deals (plan.ts `early`), which `total` and `afterBlock` leave out. Absent with none. */
     readonly early?: { readonly total: number; readonly afterBlock: number };
+    /** What blows take of you a turn late (plan.ts `late`). Absent where nothing waits. */
+    readonly late?: { readonly now: number; readonly then: number };
     /** The run's money that goes in place of health (plan.ts `gold`): that part of the hits is not in `afterBlock`. Absent for none. */
     readonly gold?: number;
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
@@ -1527,11 +1531,11 @@ function risesSays(es: EncSim, step: StepDef): string | null {
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come, or beating those here fills its last step. */
 function fightThroughView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightThrough"] {
   if (!fightsThrough(es)) return null;
-  if (cleared?.then === "cracked") return { standing: es.enc.enemies.length };
+  if (cleared?.then === "cracked") return { standing: keepOpen(es.enc) };
   if (fightHeldUp(es) !== null) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
-  return { standing: es.enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+  return { standing: keepOpen(es.enc), ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
 }
 
 /** Whether beating everybody is a way to close this case at all. */
@@ -1921,6 +1925,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)).filter((l) => l !== ""),
+    ...(enc.late === undefined ? {} : { late: enc.late }),
     ...(enc.turnState.sleepsOn === undefined || !spentNone(es) ? {} : { sleepsOn: enc.turnState.sleepsOn }),
     ...(enc.turnState.twice === undefined ? {} : { twice: enc.turnState.twice }),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
@@ -1937,6 +1942,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
       ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
       ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
+      ...(fc.late === null ? {} : { late: fc.late }),
       ...(fc.gold === 0 ? {} : { gold: fc.gold }),
       unknown: plan.unknown,
       ...(plan.least ? { least: true as const } : {}),
