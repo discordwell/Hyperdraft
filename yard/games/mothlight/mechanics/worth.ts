@@ -120,6 +120,15 @@ export function thrown(es: EncSim, block: number): number {
   return walls === 0 ? 0 : FOE * 0.9 * es.enc.enemies.reduce((n, e) => n + Math.min(e.hp, walls * block), 0);
 }
 
+/** What a Harbour Wall deals then with so much Block lost, to the first foe alone. */
+export const broken = (es: EncSim, block: number): number => FOE * 0.9 * Math.min(es.enc.enemies[0]?.hp ?? 0, block);
+/** What it is worth to draw these cards next, and not whatever the deck would have brought: a card comes up about twice in the fight it is measured by. */
+export function drawnFirst(es: EncSim, uids: readonly CardUid[]): number {
+  const worth = ({ card, tier }: CardInstance): number => ((row) => row[tier > 0 && row.length > 1 ? 1 : 0]!)(CARDS[short(card)] ?? [0]);
+  const deck = Object.values(es.run.deck).filter((c) => c.lifetime !== "encounter"), mean = deck.reduce((n, c) => n + worth(c), 0) / Math.max(1, deck.length);
+  return deck.reduce((n, c) => n + (uids.includes(c.uid) ? (worth(c) - mean) / 2 : 0), 0);
+}
+
 /** The cards a fight still has to play: in hand, to draw and to draw again. */
 const cardsLeft = ({ piles }: EncSim["enc"]): CardUid[] => [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
 /** Whether every card that can hurt a foe, by damage or by Bleeding, has burned this fight. */

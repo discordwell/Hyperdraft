@@ -22,6 +22,9 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 11. `C` **A run an earlier build saved opens and goes on,** in the middle of a fight too, and one it cannot open is refused whole.
 12. `C` **Every page draws:** each card, relic, foe and stop has its picture and its place in the wiki, and no page throws or is blank.
 68. `C` **The text tells what the page's signs say:** what a play leaves standing, the cards known to come next, what a win does to the lantern, what the lantern shows and its dark costs, what a rest heals. Whoever plays it as text judges its balance (5.174).
+74. `R` **The Oilskin Bag's cards come first** in the next fight's first hand and add none to it, after a save too; one that has left the deck does not come, one that was upgraded does, and a win with an empty hand leaves the bag empty.
+75. `R` **The Old Cork brings back the card the page names,** and names none where a Power stays in play, a card has burned or a foe digs it up.
+76. `R` **The Harbour Wall hits the foe the page names, for as much,** and nobody where the Block stays.
 
 ## Rulings of the owner
 

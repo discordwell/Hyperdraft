@@ -5,6 +5,8 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
+import { baggedIn } from "../mechanics/road.ts";
+import { relicNow } from "../mechanics/tells.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import type { Locks } from "./locks.tsx";
@@ -122,7 +124,9 @@ export const engine: Engine<Shape> = {
   observe: (state) => {
     const obs = observe(played(state), state);
     const owned = obs.run.deck.filter((c) => state.run.deck[c.uid]!.lifetime !== "encounter");
-    return readFrom({ ...obs, owned, lantern: litNow(state, obs), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
+    const wick = obs.screen.view === "encounter" ? wickOf(obs.screen) : null, bag = baggedIn(game, state.run);
+    const relics = obs.run.relics.map((r) => ({ ...r, text: r.text + relicNow(r.relic, wick, bag) }));
+    return readFrom({ ...obs, run: { ...obs.run, relics }, owned, lantern: litNow(state, obs), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
   },
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
