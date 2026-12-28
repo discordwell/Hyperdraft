@@ -1,0 +1,105 @@
+# No Brakes: a turn that goes round
+
+One rare find that brings back the turn without end, for whoever has earned it. Chosen on 28 December 2026 out of two designs, one for the rule and one for what is seen. The numbers come from the rule tried in a copy of the game, before anything was built. Whoever builds it writes here what became different, and why.
+
+The owner, 27 December: "It's fun to hit big combos and chunk through enemies but you have to earn it."
+
+## The part
+
+**No Brakes**, rare: a worn wheel under her board that has never stopped turning.
+
+> The kind of trick you start a turn with doesn't go stale that turn. The second of that kind counts twice, the third three times, and so on.
+
+In an ordinary deck it is a good part: start with a flip, and each flip in the hand is worth more than the one before, the big one most if it comes last. With two or three free tricks of one kind that draw, and a small deck, the same cards come back again and again in one turn, each time for more, until she lands it.
+
+1. **The kind** is that of the first trick she plays in the turn. A card that is no trick (Scout) may come before it. She chooses anew each turn; nothing is chosen where the part is found.
+2. **The count** goes by plays: every card of that kind she plays this turn, the same card or another. A line that rode on or a landing in mid-turn changes nothing. The next turn starts at one.
+3. **What counts up** is all that goes stale today: points, symbols, Block, cards, energy, what the card's words do, and the health it costs her. Grip is paid as printed. A yes or no (back to the hand, symbols off the bar, stays as she lands) stays a yes.
+4. **What outlasts the fight never counts up** and goes stale as today: coin, health, a Fix (Lunch Money, Cover Shot, Salad Grind, High Five). For the longest line of the run a card counts once.
+5. Tricks of other kinds go stale in that turn as they do today.
+6. A trick that happens again (Double Take, Twin Tail) counts as the play it repeats and is no play of its own. One that counts for nothing (hushed, heckled, refused) neither sets the kind nor is counted.
+7. **The stop at 30 cards a turn goes** (`playsPerTurn` at `NO_TOP`, as in the yard's other games). There is no other cap. One landing clears one room, the last boss gets up, UNDO works: all as today.
+
+## Why it says just this
+
+"Ordinary decks" are 192 fights out of 80 whole runs of programs, decks of 11 to 28 cards, foes of one and a half to three times their health, each fought with the part and without. Worth is the health it saved, a turn counted as 6. The landings are those of the best tenth of the decks; without the part they are 779 and 1,802.
+
+| It counts up with | Worth | Landing after one ride, two | A pair alone goes round in a deck of |
+|---|---|---|---|
+| the very same card, by the line | 1.9 ±0.6 | 905, 2,895 | 9 |
+| every second one of the kind, by the line | 7.7 ±1.2 | 1,735, 10,577 | 9 |
+| every one of the kind, by the line | 13.3 ±1.9 | 5,247, 25,547 | 11 |
+| **every one of the kind, by the turn** | **13.6 ±1.9** | 2,325, 6,538 | 8, or 10 with a Scout |
+| for comparison: Cracked Deck; Heavy Wheels | 14.0; 11.7 | 779, 1,802; 1,338, 2,642 | |
+
+The first does nothing for whoever finds it with twenty cards. By the line, a tenth of all decks land seven to fourteen times as much after a ride or two: the find alone would win, and nobody would have earned it. By the turn it is worth what the best parts are, is felt in seven tough fights of ten, and the round still asks for a small deck. Never going stale and no more needs a deck of six. A kind chosen once, at the find, is worth no more and would need a question on every page that hands out a part.
+
+**What goes round.** Fights won of 20 on Hard against 3,400 health (the Prizefighter's), by a simple player; the rest of the deck is starting cards.
+
+| Beside No Brakes, in a deck of | 8 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|
+| 2 Pop Shove-It+ | 17 | 0 | | | | |
+| and a Scout | 20 | 20 | 12 | 2 | 0 | |
+| 2 Pop Shove-It+, Kickflip+ | 20 | 20 | 19 | 11 | 5 | 0 |
+| and a Scout | 20 | 20 | 20 | 19 | 16 | 4 |
+| Not a Scratch+, Darkslide+, Scout | 20 | 20 | 12 | 1 | 1 | 0 |
+| White Knuckles+, Long Game+, Scout | 20 | 20 | 20 | 20 | 0 | |
+
+The turn that does it takes 12 to 21 cards, mostly on turn 1 to 4; a room with less health falls to fewer.
+
+## How one comes to it
+
+- **From Act 1 on**, in any shop and after any hard fight, as seldom as any rare part: about one run in 25 meets a given one before the first boss. No act is barred, rarity is the price (the owner, 27 December). Not in the first Stash: its three are drawn alike from seven, so three runs in eight would begin with it.
+- **Its own place is The Teeming, Grown** (Act 2, hard), on the table beside the Wood Chipper: `from: { fight: "a2-road", too: true }`. She takes one of the two: what goes round, or what makes a deck small.
+- **What it asks then:** two or three free tricks of one kind that draw or pay, most of them commons that do so once fixed; starting cards out; offers passed.
+
+## What makes a round, and who breaks one
+
+- **Makes one:** Pop Shove-It+ and Kickflip+; Frontside 180+; White Knuckles and Long Game; Not a Scratch and Darkslide+; whatever else is free and draws. Hand tricks go round most easily: if one kind is too cheap, look at White Knuckles, not at the part.
+- **Must not:** any two or three finds without the part. Cards of no kind (Scout, Mixtape, Energy Drink, Push) go stale as ever: they help the first round, not the fifth. Primo comes back by itself, but the health it costs counts up too. Two Not a Scratch alone make only Block, which is harmless: one trick with points ends it.
+- **Breaks one, and all are there already:** the Huntsman (4 health for each trick of last turn's kind: start with another); the Plaza (2 for each trick over six, unless the landing wins); the Oathless (4 for every five tricks); Lord Alabaster's marks; the Town Clock, an hour on with each trick; a heckled turn (the same kind twice running counts for nothing: put another between). The last boss gets up four times and keeps that landing's cards for a turn. He stays as he is until somebody who plays well has tried him.
+
+## What one sees
+
+The phone shows the same unless it says otherwise. A press or a picked-up card ends any of it at once, and nothing plays by itself.
+
+| Moment | What stands there | Words |
+|---|---|---|
+| **1. Her turn begins** | At the left end of the line lies the wheel, as high as a card there, bare and still. On the phone it keeps its place when the cards are pushed together. | "Your first trick this turn says which kind." |
+| **1. The first trick** | It takes that kind's colour and sign and turns, ×2 in its hub; with each one more ×3, ×4, faster, its bearing a step higher. | "This turn it's flips. The next one counts three times." |
+| **1. In the hand** | A card of that kind shows its real numbers, already counted up. Where a stale card has its stamp it has a small wheel with ×3. Phone: the wheel on the slim card, the numbers on the raised one. | "The third flip this turn. It counts three times." |
+| **2. It goes round:** a card of that kind is played again in the turn | First time in a fight, 1.6 s: for a quarter second only the wheel is heard, then she rides past in front of all of them and home from the other side, and leaves a scratched ring. Every further time she rides it again in 1.1, 0.8, 0.6, then 0.35 s. | NO BRAKES, sprayed over the stage, once a fight |
+| **3. Offered** | Everything hangs still and only the wheel turns, half a turn a second, and one hears it. Pointer or finger brakes it. No glow. Taken, it rolls along the kerb onto the axle, 1.4 s. | its name and its words |
+| **4. The landing** after a round | 2.5 s, counted round by round. The wheel stops, for the first time since she has it: a quarter second of nothing. She drops in through all of them, the number stands at twice its size, the wheel turns again. | |
+| **5. Afterwards** | Chalked beside the coin, and on the part's slip. | "4 rounds, 3,420"; "Most rounds in a turn: 4." |
+| **6. The bowl** | With each round the ring's edge rises out of that place's ground: a hand, boots, shin, knee, high behind them, low before them, never higher. It falls outward as she lands. | |
+
+The number is the order of building, and each is good without the next. **1 is the plainest good form and goes up first**, with the part's own picture sculpted as every part's is. Fast halves every time here; with motion off only colours, signs and numbers change.
+
+**No button for "the same round again".** One design had it. But the count goes up, so the order matters: draw early, the big one late, stop when it is enough. Each card is a choice, and a dozen of them are no fifty small clicks. If players count clicks, this is the next thing to try.
+
+## The two units
+
+**One, the rule.** The game's `mechanics/`, `content/`, `players/` and `test/` (but for the tests named below), the finder in `packages/` if it needs it, and here `round.md`, `level.md`, `pool.md`, `pool.json`. The first commit is what the page needs:
+
+- the part: its key, its row in `content/parts.ts`, its words and worth in `mechanics/line/parts.ts`, and one row in `client/skin/partshots.ts` so that the types hold;
+- the rule in `mechanics/line/stale.ts`: how often a play counts. `join` in `cardop.ts` throws away a share above 1 today and must keep it, or a card's own words don't count up. It goes by plays, not by `printed`, which repeats push up too; the kind is `kindHere`'s;
+- the state: the tricks played this turn, in order, by uid. Kind, count and rounds are all reckoned from that one list, and a save without it still loads;
+- the view: `wheel: { kind, next, rounds, round } | null` (`kind` null before the first trick; `next`, how often the next one counts; `rounds` this turn; `round`, the uids of the last one), and `times`, how often each card of the hand would count where that is more than once, beside `worn`;
+- the event `round`, told before the trick that closes it (`n`, which round this turn; the card). A round is every trick since that card's last time, and the next begins with the card that closed it;
+- the stop gone: `players/proof.ts` and `test/stale.test.ts` read it and get a 30 of their own;
+- a line for `players/plant.ts` that sets down a fight in which the hand goes round on the first turn.
+
+There is no new act: every play is an ordinary one, so saves, UNDO and every foe's rule hold.
+
+**Two, the moment.** `client/` with skin, phone and its tests (`partshots.ts` too, after the first commit), `audio/`, `wiki/`, `art/`; `test/hints.test.ts`, `test/wiki-questions.test.ts`, `test/questions`; here `frame.md` and `story/reasons.md`. The wiki gets the part's page and the term "round". What is there already: her ride (`lap` in `skin/tricks.ts`), a ring on the ground (`skin/chalk.ts`), the spray (`sprayed.tsx`, which needs a B and an E). For `reasons.md`: "The Levy took the board it was on in the middle of a line. The line was never landed, so the wheel never stopped."
+
+**The painter** is asked for two pictures: one worn skateboard wheel straight from the side, bearing visible, plain light, on transparent, with an empty band for a colour and a small sign; and the same wheel at an angle on its bolt, for the offer and the wiki. Until they come the page draws the first from a few circles, as it does the energy ring, and the second is sculpted: cream, worn to one side, unlike the four parts with wheels that are there.
+
+## How we know it is good
+
+- **Before it goes up:** small decks by program. Nothing goes round without the part, and with it a round ends: programs land once it fells the room.
+- **Tests:** 1, 2, 3 over different cards of the kind; another kind goes stale; a new turn starts at one; a repeat, a refused trick, coin, health and a Fix as above; the hand's numbers are what then happens; sixty cards in a turn; an old save.
+- **People** new to it say what it does after one reading, and why the last one got more. Somebody says its name out loud.
+
+**Open, to be counted in whole runs,** on Hard and on Regular, with a player who goes for it: does a run's deck go round in at most one run of ten by the end of Act 1, and in a third to a half by the Last Park? Do nine of ten rounds win with that landing or the next, the last boss apart? Given from the start, does it win no more often than the best parts do? **If it is too easy,** take away its place at The Teeming, Grown; then begin the count at the third (1, 1, 2, 3), worth about half as much. **If too hard,** let the first of the turn count twice. Not by the line: see above.
