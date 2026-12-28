@@ -18,7 +18,7 @@ import { counted, cowsGive, inner, withCows } from "../face.ts";
 import { isBottle } from "../foe-words/bottles.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
-import { emptyPlaces } from "../places.ts";
+import { emptyPlaces, firstEmpty } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { giveEnergy, leave, newChain } from "../run.ts";
@@ -96,12 +96,6 @@ function shuffles(ctx: TrainCtx, chain: Chain): void {
   hearShuffles(ctx, chain);
 }
 
-/** The first carriage with no card on it, coupled or laid, or null. */
-function firstEmpty(ctx: TrainCtx): number | null {
-  const { s } = ctx;
-  return emptyPlaces(s).find((f) => !s.laid.some((l) => l.flatcar === f)) ?? null;
-}
-
 /** The top card of the draw pile, the discard pile shuffled in first where it has none; null with no card in either, and where nobody can say which it is (value.ts). */
 function topCard(ctx: TrainCtx, chain: Chain): number | null {
   const top = ctx.port.drawPile()[0];
@@ -147,7 +141,7 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   const fires = d.chain.how === "run" || d.chain.how === "start" || !t.firesAtCoupling ? 0 : (a.times ?? 1);
   /** One card couples; false where it can't, for the fight is over or no carriage is empty. */
   const one = (card: number): boolean => {
-    const flatcar = port.over() ? null : firstEmpty(ctx);
+    const flatcar = port.over() ? null : firstEmpty(ctx.s);
     if (flatcar === null) return false;
     if (a.from === "draw") nobodyKnows(ctx, [{ uid: card }]);
     couple(ctx, { card, flatcar });
@@ -155,7 +149,7 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
     return true;
   };
   if (a.from === "draw") {
-    for (let left = a.n === "all" ? s.flatcars : a.n; left > 0 && !port.over() && firstEmpty(ctx) !== null; left--) {
+    for (let left = a.n === "all" ? s.flatcars : a.n; left > 0 && !port.over() && firstEmpty(ctx.s) !== null; left--) {
       const card = topCard(ctx, d.chain);
       if (card === null || !one(card)) return;
     }
@@ -190,7 +184,7 @@ function changes(ctx: TrainCtx, a: ActOf<"change">, d: Doing): void {
     else if (!s.next.hand.includes(uid)) s.next.hand.push(uid);
   }
   for (const uid of held) {
-    const flatcar = port.over() ? null : firstEmpty(ctx);
+    const flatcar = port.over() ? null : firstEmpty(ctx.s);
     if (flatcar === null) {
       port.toHand(uid);
       continue;
@@ -277,11 +271,27 @@ function coupleSays(a: ActOf<"couple">): Part {
 /** The cards a `couple` finds room for in a typical fight, and those still in the hand as one is played. */
 const ROOM = 2;
 const HELD = 3;
+/** The act `stand`: the card played takes the first empty carriage, a dead one; a card whose own carriage does its Play line is dead where it stands or is laid. */
+function standsDead(ctx: TrainCtx, d: Doing): void {
+  const { s, port, t } = ctx;
+  if (d.at.face !== "played") return;
+  const { card } = d.at;
+  if (flatcarOf(ctx, card) === null && !s.laid.some((l) => l.card === card)) {
+    const flatcar = port.playing(card) ? firstEmpty(ctx.s) : null;
+    if (flatcar === null) return;
+    s.cars[at(flatcar)] = card;
+    s.order.push(card);
+    if (t.carHit === "hold") s.holds[at(flatcar)] = t.hold;
+    port.emit("couple", 1, { card, flatcar });
+  }
+  s.dead = [...(s.dead ?? []).filter((uid) => uid !== card), card];
+}
+
 /** What a turn's hand is worth to a train that has something else to do with the turn: the five cards drawn, less what the energy would buy of them all the same. */
 const HAND_WORTH = 4 * PRICE.draw;
 
 export const HAND: Family<
-  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "change" | "return" | "next",
+  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "stand" | "away" | "change" | "return" | "next",
   "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
   "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
   "moreDraw" | "keepHand" | "keepEnergy" | "handBack" | "moreEnergy" | "noHand"
@@ -299,7 +309,7 @@ export const HAND: Family<
     },
     energy: {
       does: (ctx, a, d: Doing) => giveEnergy(ctx, amount(ctx, d, a)),
-      says: (a, w) => counted(a, w, (n) => `gain ${n} energy`),
+      says: (a, w) => (a.per === "tookCost" && a.n === 1 && a.every === undefined ? clause(`gain energy equal to its cost${a.plus === undefined ? "" : ` and ${a.plus} more`}`) : counted(a, w, (n) => `gain ${n} energy`)),
       worth: (a, v) => v.count(a) * PRICE.energy,
     },
     // What it costs stands by itself: "Lose 6 health. Draw 3 cards and gain 1 energy."
@@ -350,6 +360,13 @@ export const HAND: Family<
       // One that starts the fight coupled has neither a draw nor its energy to pay, and is there from the first pass on.
       worth: (a) => (a.from === "self" ? (1 + a.n) * (PRICE.draw + PRICE.energy + ONE_MORE) : a.from === "cinder" ? a.n * ONE_MORE * 1.2 : Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1))),
     },
+    // 27 December 2026, "you have to earn it": the seat is Second Wind's price, a carriage that works for what it gives at once.
+    stand: {
+      does: (ctx, _a, d: Doing) => standsDead(ctx, d),
+      says: () => alone("this card then stands on your train as a dead carriage"),
+      worth: () => -2 * ONE_MORE,
+    },
+    away: { does: () => undefined, says: () => alone("this card is then gone for the rest of the fight"), worth: () => -1 },
     change: {
       does: changes,
       says: (a) => alone("your hand and your train change places", ...(a.less === undefined ? [] : [`the cards you get cost ${a.less} less to play this turn`])),

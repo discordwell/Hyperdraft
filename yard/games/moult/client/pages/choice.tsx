@@ -24,7 +24,7 @@ import { useTipOfCard, useTipOn } from "./meaning.tsx";
 import { grown, grownOnPhone } from "./grown.ts";
 import { isCut } from "./more.ts";
 import { STRUCK } from "./strikes.ts";
-import { Lasting, markOf, signed } from "./waiting.tsx";
+import { forHowLong, markOf, signed } from "./waiting.tsx";
 
 /** The glyph a thing of a trade goes by: its own word's where the game draws one. */
 const GLYPH: Readonly<Record<Told["glyph"], string>> = {
@@ -35,7 +35,7 @@ const GLYPH: Readonly<Record<Told["glyph"], string>> = {
 /** What waits in the fights ahead, by the mark it will have on the bar. A finger that taps it asks what it is, as it does there and in a fight, and takes nothing (a player on a phone, 2026-12-27: it hired the squire). */
 function Waits({ of, waits: { what, n, lasts } }: { readonly of: Told; readonly waits: NonNullable<Told["waits"]> }): ReactNode {
   const mark = markOf(what, n, lasts), tip = useTipOn({ title: glyphs[mark.glyph]?.title ?? "", line: mark.line }, mark.line, { acts: false, focusable: false, hovers: false });
-  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><Lasting lasts={lasts} /></span></span>;
+  return <span className="m-term"><span {...tip} className="m-sign" role="img" aria-label={of.text} data-foes={mark.foes ? "" : undefined} data-most={mark.most === true ? "" : undefined}><b>{mark.n}</b><Glyph name={mark.glyph} size={34} /><i aria-hidden="true">{forHowLong(lasts)}</i></span></span>;
 }
 
 /** Her most health, told by a tap as well: a line over the number is all that tells it from her health (a player on a phone, 2026-12-27). */
@@ -173,8 +173,8 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-term:has(> .m-sign) { display: block; }
 .m-sign { position: relative; display: inline-flex; align-items: center; gap: ${u(8)}; box-sizing: border-box; min-height: ${u(44)}; font-family: var(--font-display); font-weight: 700; font-size: max(20px, ${u(36)}); line-height: 1; } .m-sign > b { font-weight: 700; }
 .m-sign > svg { width: ${u(38)}; height: ${u(38)}; } .m-sign[data-most] > b { border-top: 2.5px solid currentcolor; padding-top: ${u(3)}; }
-.m-sign:has(> i) { padding-bottom: ${u(12)}; } .m-sign > i { position: absolute; left: ${u(2)}; bottom: 0; display: flex; gap: ${u(5)}; } .m-sign s { width: ${u(13)}; height: ${u(7)}; background: currentcolor; }
-.m-sign[data-foes] { background: ${INK.iron}; color: ${INK.flake}; padding: ${u(5)} ${u(12)}; } .m-sign[data-foes]:has(> i) { padding-bottom: ${u(17)}; } .m-sign[data-foes] > i { left: ${u(12)}; bottom: ${u(6)}; }
+.m-sign:has(> i) { display: inline-grid; grid-template-columns: auto 1fr; row-gap: 0; } .m-sign > i { grid-column: 1 / -1; font-family: var(--font-body); font-style: normal; font-weight: 400; font-size: max(14px, ${u(20)}); line-height: 1.1; white-space: nowrap; }
+.m-sign[data-foes] { background: ${INK.iron}; color: ${INK.flake}; padding: ${u(5)} ${u(12)}; }
 .m-entered[data-leaves] b > span { margin: 0 -.2em; padding: 0 .2em; background: ${STRUCK} 0 55% / 100% .5em no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 [data-shut] .m-term [data-sign="paint"] { display: none; } [data-shut] .m-term [data-sign="ink"] { display: inline; }
 :is([data-shut], [data-gone]) :is(.m-term-thing, .m-entered-mini) [data-art] { filter: url(#m-bare); }
@@ -202,8 +202,8 @@ ${P} .m-terms { gap: 5px; padding-top: 1px; }
 /* Two cards beside each other, begun where the price ends: one over the other they put the last choice under the foot of the leaf. Where a picture leaves the prices a narrow column, they stay as they are. */
 .m-event[data-wide] .m-terms[data-side="pays"]:not(:has([data-of])) + .m-terms:has([data-of="cards"]) { margin-left: calc(62px - var(--pays, 174px)); } .m-event.m-event[data-wide] .m-term[data-of="cards"] > span { grid-template-columns: var(--by); }
 ${P} .m-term { grid-template-columns: 20px 1fr; column-gap: 7px; font-size: ${grownOnPhone("15.5px")}; line-height: 1.1; } ${P} .m-term > svg { width: 20px; height: 20px; margin-top: -1px; }
-${P} .m-sign { min-height: 26px; gap: 5px; font-size: 21px; } ${P} .m-sign > svg { width: 23px; height: 23px; } ${P} .m-sign:has(> i) { padding-bottom: 7px; } ${P} .m-sign > i { left: 1px; gap: 3px; } ${P} .m-sign s { width: 8px; height: 4px; }
-${P} .m-sign[data-foes] { padding: 3px 7px; } ${P} .m-sign[data-foes]:has(> i) { padding-bottom: 10px; } ${P} .m-sign[data-foes] > i { left: 7px; bottom: 3px; }
+${P} .m-sign { min-height: 26px; gap: 5px; font-size: 21px; } ${P} .m-sign > svg { width: 23px; height: 23px; } ${P} .m-sign > i { font-size: 13px; }
+${P} .m-sign[data-foes] { padding: 3px 7px; }
 ${P} .m-term[data-of="thing"] { grid-template-columns: 36px 1fr; } ${P} .m-term-thing > [data-art] { width: 36px !important; height: 36px !important; }
 ${P} .m-term[data-of="thing"] [data-words], ${P} .m-entered [data-words] { font-size: ${grownOnPhone("15px")}; line-height: 1.1; }
 ${P} .m-entered { grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; padding: 4px; margin: -4px; font-size: 15.5px; line-height: 1.1; } ${P} .m-entered > .m-initial { width: 22px; height: 22px; font-size: 17px; } ${P} .m-choice { padding-right: 4px !important; } ${P} .m-term[data-of="cards"] > span { gap: 5px; margin-top: 3px; }
