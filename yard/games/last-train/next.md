@@ -27,7 +27,8 @@ players ran into) and `playtests/readings/last-train.md` (how hard it is, counte
 2. Whoever you pick up brings a carriage of their own, one plain rule for whatever card stands on it, and Buck's carriage has one of the
    nine from a player's second run on. It is built, on the trunk and switched off (`ridersCarriages` in `mechanics/train/tuning.ts`).
    `?variant=riders-carriages` plays a run with it, and `?trial&start=nell` one fight on Nell's carriage; the other eight have their own
-   names in the list of `?trial`. It becomes the game once the owner has played and liked it. Then: turn the switch on (the wiki reads
+   names in the list of `?trial`. A page with all nine to press is `yard/design/last-train/riders/index.html` (made by `build.mjs` beside
+   it from the game's own sentences: run it again when one changes). It becomes the game once the owner has played and liked it. Then: turn the switch on (the wiki reads
    it, so in a run by the variant it still says the help of today); count later runs apart from first ones, and by whose rule Buck's
    has; look at the night shift's and the Old Milkers' in the Auditor's fight, where the programs that play lost health by them; show
    the riders beside the fittings on the page of a kept run (P51, the shell's page).
