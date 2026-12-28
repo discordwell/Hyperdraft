@@ -58,7 +58,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   useLayoutEffect(() => newView(own.current), []); // what a mouse at rest had opened on the board lay over this page (2026-12-24)
   if (!over || !page) return null;
   const { Face, Story, Ending } = game;
-  const road = roadsOf(page.game).at, last = over.won && road?.id === page.run && road.won + 1 === road.of;
+  const road = roadsOf(page.game).at, last = over.won && !!road && road.id === page.run && road.won + 1 === road.of;
   const after = !page.run ? null : game.Run ? game.after?.(page) : { to: roadOf({ game: page.game, id: page.run }), word: last ? 'The deck you made' : over.won ? 'To their cards' : 'Back to the road' };
   const words = resultOf(over, page), cause = causeOf(game, over, steps[steps.length - 1], page), { told, did } = blowOf({ table, game, tell });
   const story = Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : null;
