@@ -51,8 +51,10 @@ const MAP: MapRules = {
 /** What helps in a fight that goes on: more damage from turn to turn, more Block, or tokens that are not spent. One of them lies in every vending machine from Act 2 on. */
 const LONG = ["overfit", "learn", "onboard", "until", "scale", "dnd", "expense", "lights", "favour", "memoize", "warm", "context", "crunch"].map(cardId);
 
+/** No stop to the cards of a turn: the longest of 32 runs of the strongest player had 11 (counted on 27 December 2026). */
+const NO_TOP = Number.MAX_SAFE_INTEGER;
 const economy: Economy = {
-  maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 70, startGold: 0, energy: LIMIT, handCap: 10, playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 7000, hard: 6000 }, restHeal: 3000,
   gold: { normal: { min: 20, max: 30 }, elite: { min: 35, max: 50 }, boss: 0 }, cardPrice: { common: 45, uncommon: 65, rare: 110 }, relicPrice: { common: 95, uncommon: 135, rare: 180 },
   // Three artifacts hang in every machine, one of them cheap (the owner's list, 2026-12-25): an act pays about 200 cookies, so whoever stops at one

@@ -63,6 +63,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 /* A sheet with its own ink: a dress may set the shelf's ink anew, and not the plate it would stand on. (Regression, 2026-12-24.) */
 .wk-aslist .wk-hole { display: grid; place-items: center; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
+.wk-asks { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 2px; background: var(--w-paper); color: var(--w-paper-ink); font-style: normal; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
 /* A dark picture stands out from the dark shelf by a thin light round it. */

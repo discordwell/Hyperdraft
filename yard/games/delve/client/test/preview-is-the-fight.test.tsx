@@ -418,6 +418,9 @@ it("the note on a Ring Wall and on a Rocking Stone that stand says what each giv
   for (const note of ring.notes) expect(note).toContain(`heals it ${before!.mends} to ${after!.mends}, and one just right of it makes that wall hit for ${before!.mends} to ${after!.mends}.`);
   const stone = both(["pick", null, { stands: "foot" }, "pick", null, null], 2, [2]);
   for (const note of stone.notes) expect(note).toContain(`hits every foe for ${stone.gives[0]!.hits[0]}`);
+  // A player, 2026-12-28: a Long Shift has it go once more, when the laid cards are gone; the note told of that, and the hit came.
+  const again = both([wall, "foot", "longshift", null, null, null], 1, [1]);
+  for (const note of again.notes) expect(note).toContain(`hits every foe for ${again.gives[0]!.hits[0]}`);
 });
 
 // Regression (a player by hand, 2026-12-27): the blow of one who wakes for a bone, which first comes a turn later, stood in the front
@@ -496,6 +499,21 @@ it("ore that is dug from another block than its own is told over whoever digs it
       const page = draw({ inner: f.s, row: x.row }, form), over = words(page.split('data-marks-at="0"')[1]?.split("data-marks-at=")[0] ?? "");
       // On a desk the card laid says it itself.
       expect(typeof cairn === "string" && form === "desk" ? words(page.split(`data-laid="${f.uids[0]!}"`)[1]!) : over, `${x.where}, ${form}`).toMatch(typeof cairn === "string" && form === "desk" ? new RegExp(`Dig ${dug}\\b`) : new RegExp(`\\+ ?${dug}\\b`));
+    }
+  }
+});
+
+// Regression (a player on a phone, 2026-12-28): "+7" stood over the Digging Cairn, and 9 ore came, 2 of them by her Pick Strap.
+it("ore a keepsake shakes loose beside a dig is counted over the block that digs, laid or standing", () => {
+  const relic = keepsakeId("strap");
+  for (const held of [[relic], []]) for (const cairn of ["claimcairn" as const, { stands: "claimcairn" as const }]) {
+    const f = foeFight([{ key: "tor" }], [cairn, "brace", null], { lit: true, len: 5, before: (s, c) => void (Object.assign(c.seam, { ore: 9 }), Object.assign(s.run, { relics: held })) });
+    const laid = typeof cairn === "string", x = told(`${held.length} held, ${laid ? "laid" : "standing"}`, f.s, observe(game, f.s), f.payload), loose = x.work.reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "loosed" ? e.n : 0), 0);
+    expect(loose, x.where).toBe(held.length * 2);
+    // The dig takes 2: with what is shaken loose its sign says 4. On a desk a card laid says "Dig 2" itself, and the sign has the other 2.
+    for (const form of FORMS) {
+      const over = words(draw({ inner: f.s, row: x.row }, form).split('data-marks-at="0"')[1]?.split("data-marks-at=")[0] ?? "").match(/\+ ?(\d+)/)?.[1];
+      expect(over, `${x.where}, ${form}`).toBe(laid && form === "desk" ? (loose === 0 ? undefined : "2") : `${2 + loose}`);
     }
   }
 });

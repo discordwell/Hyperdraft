@@ -18,6 +18,7 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D24: the sack says "The next act begins with a full one", but I have come to the next place and it is empty~~ The sack promises a full one only where the next act has one. In Act 3 and on the road to the last house it says that no more come tonight.
 - ~~D29: the row of buttons at the upper right lies over the chimney of the house~~ The buttons stand on a dark bar, as on the other pages.
 - ~~D31: under START stand all four reindeer, but I started with one~~ Cleared up by the player: the row is what was offered, and the brighter one what was taken.
+- ~~D34: snowflakes lie among the letters of the title's sentences and look like dots and commas~~ The painted flakes behind the two lines are out of the picture, and the falling snow goes behind them unseen.
 - ~~H1: in the wiki's Hints the cards lie over one another and cut off each other's words  (also P18)~~ The three cards lie side by side, each whole.
 - ~~H3: the button SHOW ME THE SUBURBS lies over a "Hard fight" label~~ The button stands beside the name of the act.
 - ~~H6: the label over a card covers the heading TAKE A CARD~~ The label keeps clear of the heading.
@@ -28,6 +29,12 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~H17: the name on the Walkie-Talkie's slip is cut off~~ The name stands on the slip in two lines.
 - ~~H20: the wiki writes a foe's many hits the other way round than the fight does~~ Hits are written the same everywhere, how many times first: 3×6.
 - ~~H21: Triage threw away Crunch Time, on which I had not meant to press~~ A card that is chosen is marked first and can be put back. Only the button lets it go.
+- ~~H26: the promotion strip in the bar lies over my health and touches the cookies~~ The ribbon stands in one line only where the bar has room for the whole line, then in two, then as the time alone.
+- ~~H27: the line over Fable's card is covered by the foe's plate~~ The line has its own place in the hand's row, and the card stands under it.
+- ~~H28: the held card covers the number that says what it will do~~ The same as P8: since the build of 00:16 UTC the number stands over the card that is held, on a ground of its own.
+- ~~H30: the wiki gives Krampus 26 for his third hit on Hard, and the fight announces 62~~ His page says what the hit on the dry turn is and how much each card, thing or link adds, on Regular and on Hard, and that the table's number is only one example.
+- ~~H31: Find Who Did It lay on Krampus, and my hit was no harder for it~~ Meant so, and it is said now: the Rubber Duck adds nothing on a foe that already takes 50% more (with D7).
+- ~~H36: the kept run shows four reindeer at the start, and I set out with one~~ The four are what was offered. The one that was taken has a frame now, as a card has.
 - ~~P2: the tutorial's white frame lies across the words of the enlarged card~~ No ring is drawn round what lies under a card held up large, or under a sheet.
 - ~~P3: the tutorial's banner covers the top of the enlarged card~~ The line goes while a card is held up large.
 - ~~P4: the tutorial's banner covers the enemy's coming hits while it speaks of them~~ The line stands in two rows and ends before the foe and its hits.
@@ -62,6 +69,8 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~P61: the sheet lies on the big card it belongs to~~ Card and sheet stand beside each other.
 - ~~P62: with five enemies the first one's panel covers the half of my bar~~ The same as P19: with five foes the whole bar is seen.
 - ~~P64: the sound button lies on the back of Santa's head in the last picture~~ On a phone the sound button stands at the left on the last pictures.
+- ~~P69: the deck page of the kept run shows ten of my eighteen things~~ All of them stand there, on a phone in two rows.
+- ~~P71: the last lines on Santa's sign are cut off by the black bar~~ The board ends where the bar begins, however high that is, and the bar's signs stay in one line.
 
 ## Cannot tell
 
@@ -77,7 +86,7 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D27: after Krampus a page with a desk and a held-out present stands still and does not say that it waits for me  (also P65)~~ There is a button: Put it down, and then Open it.
 - ~~D28: a small check mark stands alone between "Your first win on Regular." and the buttons  (also P66)~~ "Last runs" stands before the marks.
 - ~~D32: "Gave Luca a present, for a present" with a small wooden thing beside it~~ Cleared up by the player: Half a Bookshelf, with its words under the pointer.
-- ~~D33: "Upgraded Code Freeze Better" with "Better" small and grey~~ The card stands there after the word "Now", with its new number on it.
+- ~~D33: "Upgraded Code Freeze Better" with "Better" small and grey  (also P70)~~ The card stands there after the word "Now", with its new number on it.
 - ~~H2: a token has two different signs in the wiki  (also P25)~~ One sign for a token, the round chip, in the wiki and on the page.
 - ~~H4: the Firewall has three doors in words and five in its picture~~ The wiki says "one of its doors". The picture has five, and the fight shows the next three.
 - ~~H5: the map does not name the act's last foe~~ Pointed at or held, the last house says who waits there.
@@ -90,6 +99,10 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~H23: the wiki's page of Consensus announces a choice and shows none, and does not say how hard it hits~~ The page says what 4 and 3 votes hit for, on Regular and on Hard, and announces no choice where there is none.
 - ~~H24: the cards in my hand show no words when the hand is wide  (also D25)~~ A card with no room for its words has on its picture what it gives.
 - ~~H25: on the second turn of Double Shift the foe shows no sign of what it will do~~ A fault of the rules: the foe that waited in the first turn of Double Shift could not be let go in the second. A cheap card lets it go again, and it shows what it will do.
+- ~~H29: the wiki says that the map shows which of three things Krampus brings, and I do not find it there~~ Pointed at or held, the last house says what Krampus has with him there, and what it does. The wiki says where to point.
+- ~~H32: the clock is to give 10 tokens, and by its own numbers I count 11~~ The list's words say it: 2 more tokens, up to 10 in all, or as many as the bar has.
+- ~~H33: after the last fight the picture stands still and does not say whether I am to press~~ The same as D27.
+- ~~H34: a tick stands alone on the last page~~ The same as D28.
 - ~~P1: the cards in the hand do not say what they do, only a name and a cost~~ On its picture each card has what it gives: damage, Block, cards or tokens.
 - ~~P10: what "left to give away" is good for~~ The page says "left to give away after your fights".
 - ~~P11: the tutorial gave my turn back without saying what I did wrong~~ The tutorial says what the hit is and how many Double-Checks stop it.
@@ -121,8 +134,8 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D3: the cupboard with four artifacts runs into the lower edge of the page and does not say why it is there~~ Luca's bookshelf has a page of its own size, with his name over it. On a phone all four stand there, two and two.
 - ~~D16: one house on the street has a sign with a little picture and no word~~ Each sign has its name first and its picture after it. On a desk none is without a name, on a phone 35 of 1373.
 - ~~D23: a white frame around half of the office has only its two sides, and one of them runs through the picture~~ The same as H19.
-- ~~D30: House, Vending machine and Hacker house all have the same empty dashed square~~ Every kind of stop has a picture of its own, on the map of a kept run, in its list and in the wiki.
+- ~~D30: House, Vending machine and Hacker house all have the same empty dashed square  (also P67)~~ Every kind of stop has a picture of its own, on the map of a kept run, in its list and in the wiki.
 - ~~H19: a white line cuts the office in two from top to bottom~~ The ring goes round the words of the half that is pointed at.
+- ~~H35: in the kept run three kinds of stop have the same empty square for a sign~~ The same as D30.
 - ~~P36: the Regular button is an empty white box under its name~~ Regular and Hard are as large as each other on purpose. Its name stands in the middle.
 - ~~P63: the list of cards has a round button to go down and none to go up again~~ There is a round button up as well.
-- ~~P67: on the page of the kept run every house is an empty dashed square~~ The same as D30.

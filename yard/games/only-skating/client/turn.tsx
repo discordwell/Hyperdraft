@@ -15,10 +15,11 @@ import { cardDef, cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameFor
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { part } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
-import type { BlessingId, DebtRun, Kind, LandPrice, Landing, LineState, ThingPrice } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LandPrice, Landing, LineState, ThingPrice, Towed } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
@@ -195,6 +196,12 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         // A blow her line takes is one that meets her, and stands over him though none of it is left for her.
         r.meets ||= r.acts;
         r.bill.line(r.hit, (e.about?.own as { readonly spared: number }).spared, e.n);
+      }
+      else if (e.ev === LINE_EV.fired && e.about?.relic === part("tow_rope")) {
+        // It stands over whoever struck it, though none of it is hers.
+        r.meets ||= r.acts;
+        r.bill.tows(r.hit, e.n, e.about.own as unknown as Towed);
+        r.comes = null;
       }
       else if (e.ev === LINE_EV.wipedOut) {
         r.wipeOut = true;

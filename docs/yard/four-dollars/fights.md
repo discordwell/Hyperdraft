@@ -1625,7 +1625,7 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 | The Night Man | Upgrades a card | 90 |
 | Opal Finch | Every lead waits a day longer | 60 |
 
-**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
+**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Bosses leave them, and a few can come sooner ([pairs.md](pairs.md), "Where the halves are met"). That is the thing worth a day off when the pocket is full.
 
 **Measured** on Hard, 10 whole runs each on the same seeds, without the door and the counter and with them:
 

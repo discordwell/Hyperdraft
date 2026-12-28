@@ -73,6 +73,7 @@ export const MAP: MapRules = {
   // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
   caseRows: CASE_ROWS,
   // 2026-12-23, as asked: every stop after the act's first waits for the press on the map, one way on or many, for on a
-  // phone the stall's LEAVE walked into a hard fight with no map between.
-  waits: ["rooms"],
+  // phone the stall's LEAVE walked into a hard fight with no map between. So does the act's first, once a raise is made before it
+  // ("acted"): Act 2 opens on its map with ore to spend, and the last raise walked into the fight (a player by hand, 2026-12-28).
+  waits: ["rooms", "acted"],
 };
