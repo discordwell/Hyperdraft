@@ -72,21 +72,21 @@ Seen longest of all: a fight takes two to ten minutes, and nothing else is on th
 | 42, done | `gym` The House with the Gym | dumbbells, a punching ball | 3, a luxury apartment | apartment | Team Lead |
 | 43, done | `members` The Members' Club | two leather chairs, a portrait | 3, a luxury apartment | apartment | Philanthropist |
 | 44, done | `heights` Marina Heights | a telescope, a model yacht | 3, a luxury apartment | apartment | Passive Income Man |
-| 45 | `quiet` The Quiet Floor | two phone booths, SHH | 4, a fight | office | Senior Partner |
-| 46 | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
-| 47 | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
-| 48 | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
-| 49 | `waiting` The Waiting List | a row of seats, NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
-| 50 | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
-| 51 | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
-| 52 | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
-| 53 | `pool` The Apartment with the Pool | a pool on the terrace | 4, a luxury apartment | terrace | Passive Income Man |
-| 54 | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
+| 45, done | `quiet` The Quiet Floor | two phone booths, SHH | 4, a fight | office | Senior Partner |
+| 46, done | `tower` The Tower | a model of the tower itself | 4, a fight | office | Chief of Staff |
+| 47, done | `gala` The Charity Run | FINISH, a cheque of $10,000 | 4, a fight | office | Philanthropist |
+| 48, done | `summit` The Summit | a painted mountain, a lectern | 4, a fight | office | Team Lead |
+| 49, done | `waiting` The Waiting List | a row of seats, NOW 0012, YOU 9048 | 4, a fight | office | Chief Efficiency Officer |
+| 50, done | `helpline` The Help Line | booths with headsets, WAITING: 9 | 4, a fight | office | Chief of Staff |
+| 51, done | `plunge` The Cold Plunge | a tub full of ice, 2:00 | 4, a fight | office | Brand Coach |
+| 52, done | `winewall` The Apartment with the Wine Wall | a wall of bottles | 4, a luxury apartment | apartment | Senior Partner |
+| 53, done | `pool` The Apartment with the Pool | a pool on the terrace | 4, a luxury apartment | terrace | Passive Income Man |
+| 54, done | `garden` The Garden on the Roof | raised beds with price tags | 4, a luxury apartment | roof lawn | Philanthropist |
 | 55, done | `rooflawn` The Lawn on the Roof | a lawn on a tower, a sprinkler, KEEP OFF | 4, the last building | roof lawn | Bryce's Father |
-| 56 | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
-| 57 | `smalltable` The Very Small Table | one very small table behind a rope | 4, the last building | office | The Admissions Lady |
-| 58 | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |
-| 59 | `lighthouse` The House Where the Light Is Always On | a lighthouse in a living room | 4, the last building | apartment | Twelve Founders |
+| 56, done | `plsfix` Pls Fix | a printer, a drift of paper, V19 FINAL FINAL 2 | 4, the last building | office | Vivian |
+| 57, done | `smalltable` The Very Small Table | one very small table behind a rope | 4, the last building | office | The Admissions Lady |
+| 58, done | `posted` Keep Me Posted | a wall of post boxes, most of them lit | 4, the last building | apartment | The Investor |
+| 59, done | `lighthouse` The House Where the Light Is Always On | a lighthouse in a living room | 4, the last building | apartment | Twelve Founders |
 
 ## 3. The streets (20)
 
