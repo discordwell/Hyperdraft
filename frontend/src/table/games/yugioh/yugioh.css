@@ -58,6 +58,7 @@
 .yg-block.t-thing::after, .yg-block .t-fate[data-kind=dies] { display: none; }
 .yg-block.t-thing[data-acting] { scale: none; z-index: auto; }
 .yg-body { position: absolute; inset: 0; transition: transform .26s cubic-bezier(.2, .8, .25, 1); }
+.yg-block > .t-fate { translate: var(--away, 0 0); }
 .yg-body[data-held] { z-index: 6; pointer-events: none; }
 .yg-block[data-works] .yg-top { box-shadow: 0 0 calc(34 * var(--s)) calc(12 * var(--s)) rgb(255 226 138 / .95), inset 0 0 0 calc(3 * var(--s)) #fff3c4; } /* at work where it lies (held.ts) */
 .yg-block .yg-undone { position: absolute; left: 50%; top: 50%; width: calc(96 * var(--s)); height: calc(96 * var(--s)); translate: -50% -50%; color: #ff5b50; }
@@ -118,6 +119,9 @@
 .yg-block .yg-chip { font-size: min(calc(48 * var(--s)), calc(var(--w) * .26)); }
 .yg-strength { margin: 0 0 -.3em -.36em; }
 .yg-block[data-side=you] .yg-strength { margin: -.42em 0 0 -.3em; }
+.yg-aim { position: absolute; left: 32%; width: 36%; top: 12%; height: 24%; pointer-events: none; } /* where an arrow ends: on the picture, and never on the number, which hangs at the foot of theirs and at the head of yours */
+.yg-block[data-side=you] .yg-aim { top: auto; bottom: 14%; }
+.yg-strength .t-then { position: static; translate: none; transform: none; margin-left: .2em; padding: .06em .16em 0; } .yg-strength .t-stat[data-change] .t-now { opacity: .5; } /* both numbers whole, side by side */
 .yg-way { font-size: .62em; }
 .yg-chip.yg-becomes { background: var(--yg-gold); box-shadow: 0 .09em 0 #a8791c, 0 .22em .3em rgb(20 20 50 / .38); animation: yg-in .14s; } /* as gold as whatever is only looked at */
 .yg-laid .yg-spiral { position: static; width: .8em; height: .8em; --cut: #1c2140; --edge: transparent; stroke-width: 9; }
@@ -694,7 +698,9 @@
 .yg[data-short] .yg-tray[data-beside] { max-height: calc(var(--yg-line) - 18px); gap: 8px; padding-block: 10px 8px; } .yg[data-short] .yg-tray[data-beside] .yg-pick { width: 100px; } .yg[data-short] .yg-tray[data-beside] .yg-answer-name { margin-top: 8px; font-size: 13px; }
 .yg[data-short] .yg-tray[data-beside] .yg-tray-cards { position: relative; } .yg[data-short] .yg-tray[data-beside] section:only-child > small { position: absolute; top: -34px; pointer-events: none; }
 .yg[data-short] .yg-tray[data-held]:not([data-aside]) { left: auto; right: 12px; max-width: calc(100% - 212px); transform: translateY(2px); }
-.yg[data-short] .yg-tray-head { gap: 6px 12px; } .yg[data-short] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
+.yg[data-short] .yg-pick .yg-answer-name { display: none; } .yg[data-short] .yg-pick .yg-face-title { display: block; font-size: 12px; } .yg[data-short] .yg-pick .yg-face-numbers[data-low] { top: -4cqw; bottom: auto; }
+.yg-tray-ways .yg-peek { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; opacity: .75; }
+.yg[data-short] .yg-tray-head { gap: 6px 12px; } .yg[data-short] .yg-tray-ways .t-button { min-height: 34px; padding: 4px 12px; font-size: 15px; } .yg[data-short] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }

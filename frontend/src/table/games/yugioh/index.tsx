@@ -143,7 +143,7 @@ function about(card: Card, id: string, board: DuelBoard) {
     text: said.filter(Boolean).join('\n'),
     announced: card.told ?? card.text ?? '', // whether it has been read goes by what is printed on it, and not by how it stands now
     line: [gone ? '' : lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
-    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
+    terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands && !/Tribute Summoned/.test(card.text ?? '') ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
 }
